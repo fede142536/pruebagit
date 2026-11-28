@@ -1,0 +1,101 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Football.Core.Common;
+using Football.Core.Domain;
+
+namespace Football.Core.Career
+{
+    // Indicadores de gestión, eventos inesperados y sponsors: la partida los reparte en dos administradores (CareerEventManager y SponsorManager).
+    public sealed partial class CareerSession
+    {
+        private CareerEventManager _events;
+        private SponsorManager _sponsors;
+
+        /// <summary>Parámetros de la carrera.</summary>
+        internal CareerConfigs Config => _cfg;
+
+        /// <summary>Eventos y sponsors de los archivos de datos.</summary>
+        internal CareerContent Content => _cfg.Content;
+
+        /// <summary>Eventos inesperados.</summary>
+        public CareerEventManager Events => _events ?? (_events = new CareerEventManager(this));
+
+        /// <summary>Sponsors.</summary>
+        public SponsorManager Sponsors => _sponsors ?? (_sponsors = new SponsorManager(this));
+
+        /// <summary>Respeto del Plantel (0–100).</summary>
+        public float RespectScore => Data.Ops.Respect;
+
+        /// <summary>Confianza del Vestuario (0–100).</summary>
+        public float TrustScore => Data.Ops.Trust;
+
+        /// <summary>Manejo del Club (0–100).</summary>
+        public float ClubManagementScore => Data.Ops.Management;
+
+        /// <summary>Evento inesperado esperando respuesta (null si no hay).</summary>
+        public PendingEvent PendingEvent => Events.Pending;
+
+        /// <summary>Azar para los eventos y sponsors: fijo por día y por motivo (con la semilla de la partida).</summary>
+        internal IRandom OpsRandom(string salt)
+        {
+            int hash = 17;
+            foreach (char c in salt)
+            {
+                hash = hash * 31 + c;
+            }
+
+            return new SeededRandom(Mix((Data.Today.Ticks / TimeSpan.TicksPerDay) * 1000003L + hash));
+        }
+
+        /// <summary>Publica una noticia en el buzón.</summary>
+        internal void Post(string key, params string[] args) => _inbox.Post(key, args);
+
+        /// <summary>Si el torneo (Apertura, Clausura…) de la temporada en curso ya terminó del todo (con su fase final).</summary>
+        /// <param name="kind">Torneo.</param>
+        internal bool IsCompetitionFinished(TournamentKind kind)
+        {
+            CompetitionInfo c = Data.Competitions.Find(x => x.Id == CompetitionInfo.IdOf(Data.Season, kind));
+            return c != null && RecordOf(c).Finished;
+        }
+
+        /// <summary>Partidos seguidos que ganó (<paramref name="wins"/>) o perdió el usuario, contando hacia atrás desde el último (los empates cortan la racha).</summary>
+        /// <param name="wins">Verdadero para victorias seguidas, falso para derrotas.</param>
+        internal int UserStreak(bool wins)
+        {
+            int streak = 0;
+            foreach (Fixture f in Data.Fixtures.Where(x => x.IsPlayed && Involves(x, Data.UserClubId)).OrderByDescending(x => x.Date).ThenByDescending(x => x.Id))
+            {
+                int diff = f.HomeClubId == Data.UserClubId ? f.HomeGoals.Value - f.AwayGoals.Value : f.AwayGoals.Value - f.HomeGoals.Value;
+                if (diff == 0 && IsCup(f))
+                {
+                    diff = Knockout_Winner(f) == Data.UserClubId ? 1 : -1;
+                }
+
+                if (wins ? diff > 0 : diff < 0)
+                {
+                    streak++;
+                }
+                else
+                {
+                    break;
+                }
+            }
+
+            return streak;
+        }
+
+        private int Knockout_Winner(Fixture f) => CupWinner(f);
+
+        /// <summary>Resuelve el evento pendiente con la decisión elegida (ver <see cref="CareerEventManager.Resolve"/>).</summary>
+        /// <param name="optionIndex">Posición de la decisión.</param>
+        public EventOption ResolveEvent(int optionIndex) => Events.Resolve(optionIndex);
+
+        /// <summary>Se llama al empezar una temporada: se reinician los contadores de la temporada.</summary>
+        private void ResetOperationsForSeason()
+        {
+            Data.Ops.EventCountThisSeason.Clear();
+            Data.Ops.SeasonRedCards = 0;
+        }
+    }
+}

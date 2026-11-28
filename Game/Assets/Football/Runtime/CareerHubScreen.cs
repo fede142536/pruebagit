@@ -568,7 +568,14 @@ namespace Football.Game
                 return;
             }
 
+            if (outcome == DayOutcome.SeasonFinished && Session.Sponsors.NeedsChoice)
+            {
+                Host.Open(CareerSection.Sponsor); // temporada nueva: hay que elegir sponsor
+                return;
+            }
+
             Refresh();
+            Host.CheckPopups(); // evento inesperado o contrato rescindido
         }
     }
 }

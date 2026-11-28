@@ -197,6 +197,9 @@ namespace Football.Core.Career
         /// <summary>Estadísticas de la temporada en curso de cada jugador (partidos, goles, asistencias, notas).</summary>
         public readonly Dictionary<int, CardStats> SeasonStats = new Dictionary<int, CardStats>();
 
+        /// <summary>Indicadores de gestión, eventos inesperados y sponsor.</summary>
+        public OperationsState Ops = new OperationsState();
+
         /// <summary>Estadísticas de la temporada en los partidos de la reserva (simulados), por jugador.</summary>
         public readonly Dictionary<int, CardStats> ReserveStats = new Dictionary<int, CardStats>();
         /// <summary>Salón de la fama.</summary>

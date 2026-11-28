@@ -88,6 +88,8 @@ namespace Football.Game
         private readonly CareerContractsScreen _contracts;
         private readonly CareerTransfersScreen _transfers;
         private readonly CareerReserveScreen _reserve;
+        private readonly SponsorSelectionUI _sponsor;
+        private readonly EventPopupUI _popup;
         private CareerSession _session;
         private PlayerCardPanel _card;
         private CareerSection _section;
@@ -185,6 +187,8 @@ namespace Football.Game
             _contracts = new CareerContractsScreen(Root, this);
             _transfers = new CareerTransfersScreen(Root, this);
             _reserve = new CareerReserveScreen(Root, this);
+            _sponsor = new SponsorSelectionUI(Root, this);
+            _popup = new EventPopupUI(Root, this) { Closed = CheckPopups };
             for (int i = 0; i < Sections; i++)
             {
                 _bar[i] = UiKit.Button(Root, "Seccion" + i, new Vector2(BarLeft + BarStep * 0.5f + i * BarStep, BarY), new Vector2(BarStep - 10f, BarHeight),
@@ -275,8 +279,28 @@ namespace Football.Game
                 _bar[i].SetVisible(career || i <= (int)CareerSection.Squad);
             }
 
-            Open(CareerSection.Hub);
+            Open(session.Sponsors.NeedsChoice ? CareerSection.Sponsor : CareerSection.Hub); // al empezar (y cada temporada) se elige el sponsor
             Show();
+            CheckPopups();
+        }
+
+        /// <inheritdoc />
+        public void CheckPopups()
+        {
+            if (_session == null || _popup.Visible)
+            {
+                return;
+            }
+
+            RescissionNotice notice = _session.Sponsors.TakeRescission();
+            if (notice != null)
+            {
+                _popup.ShowRescission(notice);
+            }
+            else if (_session.PendingEvent != null)
+            {
+                _popup.ShowEvent(_session.PendingEvent);
+            }
         }
 
         /// <summary>Mensaje en la línea de estado de abajo.</summary>
@@ -354,12 +378,14 @@ namespace Football.Game
             _contracts.SetVisible(section == CareerSection.Contracts);
             _transfers.SetVisible(section == CareerSection.Transfers);
             _reserve.SetVisible(section == CareerSection.Reserve);
+            _sponsor.SetVisible(section == CareerSection.Sponsor);
             _marketPanel.gameObject.SetActive(section == CareerSection.Market);
             _hub.SetVisible(section == CareerSection.Hub);
             _office.SetVisible(section == CareerSection.Office);
             _finance.SetVisible(section == CareerSection.Finance);
             _stadium.SetVisible(section == CareerSection.Stadium);
             int highlighted = section == CareerSection.Stadium ? (int)CareerSection.Finance : section == CareerSection.Lineup || section == CareerSection.Contracts || section == CareerSection.Reserve ? (int)CareerSection.Squad
+                : section == CareerSection.Sponsor ? (int)CareerSection.Hub
                 : section == CareerSection.Transfers ? (int)CareerSection.Market
                 : section == CareerSection.Calendar || section == CareerSection.History ? (int)CareerSection.Hub : (int)section;
             for (int i = 0; i < Sections; i++)
@@ -437,6 +463,12 @@ namespace Football.Game
                     continue;
                 }
 
+                if (_popup.Visible)
+                {
+                    _popup.Tap(p); // el popup es modal: nada más recibe toques
+                    continue;
+                }
+
                 if (_alert.activeSelf)
                 {
                     _alert.SetActive(false); // el cartel de alerta se cierra con cualquier toque y no deja pasar el toque
@@ -474,6 +506,7 @@ namespace Football.Game
                     case CareerSection.Contracts: _contracts.Tap(p); break;
                     case CareerSection.Transfers: _transfers.Tap(p); break;
                     case CareerSection.Reserve: _reserve.Tap(p); break;
+                    case CareerSection.Sponsor: _sponsor.Tap(p); break;
                 }
 
                 RefreshHeader();
@@ -503,7 +536,10 @@ namespace Football.Game
                 case CareerSection.Contracts: _contracts.Refresh(); break;
                 case CareerSection.Transfers: _transfers.Refresh(); break;
                 case CareerSection.Reserve: _reserve.Refresh(); break;
+                case CareerSection.Sponsor: _sponsor.Refresh(); break;
             }
+
+            CheckPopups();
         }
 
         private void RefreshHeader()
@@ -529,6 +565,8 @@ namespace Football.Game
             _contracts.SetVisible(false);
             _transfers.SetVisible(false);
             _reserve.SetVisible(false);
+            _sponsor.SetVisible(false);
+            _popup.SetVisible(false);
             _managerPage.SetVisible(false);
             _clubPage.SetVisible(false);
         }

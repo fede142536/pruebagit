@@ -289,7 +289,10 @@ namespace Football.Core.Persistence
                     rating_sum REAL NOT NULL, rated INTEGER NOT NULL)"),
 
             new SqlMigration(18, "Media al empezar la temporada",
-                "ALTER TABLE player_conditions ADD COLUMN season_start_rating INTEGER NOT NULL DEFAULT 0")
+                "ALTER TABLE player_conditions ADD COLUMN season_start_rating INTEGER NOT NULL DEFAULT 0"),
+
+            new SqlMigration(19, "Indicadores de gestión, eventos inesperados y sponsor (texto)",
+                "ALTER TABLE career_meta ADD COLUMN ops_state TEXT NOT NULL DEFAULT ''")
         };
     }
 }

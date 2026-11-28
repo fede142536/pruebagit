@@ -41,6 +41,11 @@ namespace Football.Game
         /// <summary>Verde claro de los títulos pequeños y los encabezados de tabla.</summary>
         public static readonly Color AccentText = new Color(0.498f, 0.863f, 0.667f);
 
+        /// <summary>Texto de cuerpo (#c2d3c9): descripciones y párrafos.</summary>
+        public static readonly Color Body = new Color(0.761f, 0.827f, 0.788f);
+        /// <summary>Verde claro de la prioridad BAJA (#71dcaa).</summary>
+        public static readonly Color PriorityLow = new Color(0.443f, 0.863f, 0.667f);
+
         private const float FrameBorder = 2f, CornerSize = 10f;
 
         /// <summary>

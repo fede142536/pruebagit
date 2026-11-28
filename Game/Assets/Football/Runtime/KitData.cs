@@ -107,6 +107,8 @@ namespace Football.Game
         public string socksColorHex = KitPalette.NightBlack;
         /// <summary>Color plano del dorsal y del apellido (alto contraste con la camiseta).</summary>
         public string numberColorHex = KitPalette.Bone;
+        /// <summary>Texto del sponsor estampado en el pecho (vacío = sin sponsor). Lo fija el contrato vigente de la carrera y se borra si se rescinde.</summary>
+        public string shirtText = string.Empty;
 
         /// <summary>Patrón de la camiseta.</summary>
         public KitPatternId Pattern => KitPatterns.Parse(patternId);

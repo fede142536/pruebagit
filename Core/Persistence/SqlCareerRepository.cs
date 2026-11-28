@@ -60,8 +60,9 @@ namespace Football.Core.Persistence
                 UserTactics t = data.Tactics ?? new UserTactics();
                 SqlHelper.Execute(Connection,
                     @"INSERT INTO career_meta (id, seed, season, today, user_club_id, tournament_only, formation, defensive_formation, style,
-                        fullback_duty, midfield_duty, striker_duty, ticket_level, next_price_override, season_start_cash, lineup, primera_size)
-                      VALUES (1, @seed, @season, @today, @user, @tournament, @formation, @defensive, @style, @fb, @mid, @st, @level, @override, @startcash, @lineup, @primera)", tx,
+                        fullback_duty, midfield_duty, striker_duty, ticket_level, next_price_override, season_start_cash, lineup, primera_size, ops_state)
+                      VALUES (1, @seed, @season, @today, @user, @tournament, @formation, @defensive, @style, @fb, @mid, @st, @level, @override, @startcash, @lineup, @primera, @ops)", tx,
+                    ("@ops", data.Ops.Serialize()),
                     ("@primera", data.PrimeraSize),
                     ("@lineup", t.Lineup ?? string.Empty),
                     ("@level", (int)data.TicketLevel), ("@override", data.NextPriceOverride), ("@startcash", data.SeasonStartCash),
@@ -82,7 +83,7 @@ namespace Football.Core.Persistence
 
             var data = new CareerData();
             Read(@"SELECT seed, season, today, user_club_id, tournament_only, formation, defensive_formation, style, fullback_duty,
-                     midfield_duty, striker_duty, ticket_level, next_price_override, season_start_cash, lineup, primera_size FROM career_meta", r =>
+                     midfield_duty, striker_duty, ticket_level, next_price_override, season_start_cash, lineup, primera_size, ops_state FROM career_meta", r =>
             {
                 data.Seed = r.GetInt32(0);
                 data.Season = r.GetInt32(1);
@@ -96,6 +97,7 @@ namespace Football.Core.Persistence
                     Lineup = r.GetString(14)
                 };
                 data.PrimeraSize = r.GetInt32(15);
+                data.Ops = OperationsState.Parse(r.GetString(16));
                 data.TicketLevel = (TicketLevel)r.GetInt32(11);
                 data.NextPriceOverride = r.GetInt64(12);
                 data.SeasonStartCash = r.GetInt64(13);

@@ -1,0 +1,247 @@
+{
+  "sponsors": [
+    {
+      "id": "ferreteria_anibal",
+      "name": "Ferretería Don Aníbal",
+      "tier": 1,
+      "signingFee": 4000,
+      "completionBonus": 3500,
+      "shirtText": "FERRETERÍA DON ANÍBAL",
+      "rescissionClubManagementPenalty": 5,
+      "challenges": [
+        {
+          "id": "avoid_bottom_5",
+          "kind": "AvoidBottom",
+          "target": 5,
+          "timing": "EndOfSeason",
+          "priority": "HIGH",
+          "mandatory": true
+        },
+        {
+          "id": "home_wins_6",
+          "kind": "HomeWinsMin",
+          "target": 6,
+          "timing": "EndOfSeason",
+          "priority": "LOW",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "id": "almacen_progreso",
+      "name": "Almacén El Progreso",
+      "tier": 1,
+      "signingFee": 4500,
+      "completionBonus": 4000,
+      "shirtText": "ALMACÉN EL PROGRESO",
+      "rescissionClubManagementPenalty": 5,
+      "challenges": [
+        {
+          "id": "reds_max_6",
+          "kind": "RedCardsMax",
+          "target": 6,
+          "timing": "ImmediateOnFail",
+          "priority": "CRITICAL",
+          "mandatory": true
+        },
+        {
+          "id": "home_wins_8",
+          "kind": "HomeWinsMin",
+          "target": 8,
+          "timing": "EndOfSeason",
+          "priority": "HIGH",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "id": "soda_canada",
+      "name": "Soda La Cañada",
+      "tier": 1,
+      "signingFee": 5000,
+      "completionBonus": 4500,
+      "shirtText": "SODA LA CAÑADA",
+      "rescissionClubManagementPenalty": 5,
+      "challenges": [
+        {
+          "id": "avoid_bottom_3",
+          "kind": "AvoidBottom",
+          "target": 3,
+          "timing": "EndOfSeason",
+          "priority": "CRITICAL",
+          "mandatory": true
+        },
+        {
+          "id": "reds_max_8",
+          "kind": "RedCardsMax",
+          "target": 8,
+          "timing": "ImmediateOnFail",
+          "priority": "LOW",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "id": "banco_litoral",
+      "name": "Banco Regional del Litoral",
+      "tier": 2,
+      "signingFee": 9000,
+      "completionBonus": 8500,
+      "shirtText": "BANCO DEL LITORAL",
+      "rescissionClubManagementPenalty": 10,
+      "challenges": [
+        {
+          "id": "youth_share_15",
+          "kind": "YouthMinutesShareMin",
+          "target": 0.15,
+          "timing": "EndOfSeason",
+          "priority": "HIGH",
+          "mandatory": true
+        },
+        {
+          "id": "playoff_any",
+          "kind": "PlayoffQualified",
+          "target": 1,
+          "timing": "EndOfSeason",
+          "priority": "HIGH",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "id": "distribuidora_norte",
+      "name": "Distribuidora Patagonia Norte",
+      "tier": 2,
+      "signingFee": 10000,
+      "completionBonus": 9000,
+      "shirtText": "PATAGONIA NORTE",
+      "rescissionClubManagementPenalty": 10,
+      "challenges": [
+        {
+          "id": "classic_win_1",
+          "kind": "ClassicWinsMin",
+          "target": 1,
+          "timing": "EndOfSeason",
+          "priority": "HIGH",
+          "mandatory": true
+        },
+        {
+          "id": "youth_share_10",
+          "kind": "YouthMinutesShareMin",
+          "target": 0.1,
+          "timing": "EndOfSeason",
+          "priority": "LOW",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "id": "seguros_provincial",
+      "name": "Seguros La Provincial",
+      "tier": 2,
+      "signingFee": 11000,
+      "completionBonus": 10000,
+      "shirtText": "SEGUROS LA PROVINCIAL",
+      "rescissionClubManagementPenalty": 10,
+      "challenges": [
+        {
+          "id": "classic_loss_2",
+          "kind": "ClassicLossesMax",
+          "target": 2,
+          "timing": "ImmediateOnFail",
+          "priority": "CRITICAL",
+          "mandatory": true
+        },
+        {
+          "id": "playoff_apertura",
+          "kind": "PlayoffQualified",
+          "target": 1,
+          "timing": "MidSeason",
+          "priority": "HIGH",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "id": "energia_total",
+      "name": "Energía Total Argentina",
+      "tier": 3,
+      "signingFee": 16500,
+      "completionBonus": 15000,
+      "shirtText": "ENERGÍA TOTAL",
+      "rescissionClubManagementPenalty": 18,
+      "challenges": [
+        {
+          "id": "title_any",
+          "kind": "TitleWon",
+          "target": 1,
+          "timing": "EndOfSeason",
+          "priority": "CRITICAL",
+          "mandatory": true
+        },
+        {
+          "id": "cup_semis",
+          "kind": "CupStageMax",
+          "target": 2,
+          "timing": "EndOfSeason",
+          "priority": "HIGH",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "id": "aerolineas_plata",
+      "name": "Aerolíneas del Plata",
+      "tier": 3,
+      "signingFee": 18000,
+      "completionBonus": 16500,
+      "shirtText": "AEROLÍNEAS DEL PLATA",
+      "rescissionClubManagementPenalty": 18,
+      "challenges": [
+        {
+          "id": "annual_top3",
+          "kind": "AnnualPositionMax",
+          "target": 3,
+          "timing": "EndOfSeason",
+          "priority": "HIGH",
+          "mandatory": true
+        },
+        {
+          "id": "cup_quarters",
+          "kind": "CupStageMax",
+          "target": 4,
+          "timing": "EndOfSeason",
+          "priority": "HIGH",
+          "mandatory": true
+        }
+      ]
+    },
+    {
+      "id": "grupo_pampa",
+      "name": "Grupo Financiero Pampa",
+      "tier": 3,
+      "signingFee": 20000,
+      "completionBonus": 18000,
+      "shirtText": "GRUPO PAMPA",
+      "rescissionClubManagementPenalty": 18,
+      "challenges": [
+        {
+          "id": "title_champion",
+          "kind": "TitleWon",
+          "target": 1,
+          "timing": "EndOfSeason",
+          "priority": "CRITICAL",
+          "mandatory": true
+        },
+        {
+          "id": "annual_top5",
+          "kind": "AnnualPositionMax",
+          "target": 5,
+          "timing": "EndOfSeason",
+          "priority": "HIGH",
+          "mandatory": true
+        }
+      ]
+    }
+  ]
+}

@@ -288,7 +288,34 @@ namespace Football.Game
                 }
             }
 
+            configs.Content = LoadContent();
             return configs;
+        }
+
+        /// <summary>Eventos inesperados y sponsors (<c>Resources/events.json</c> y <c>sponsors.json</c>); si falta uno, esa parte queda vacía.</summary>
+        private static CareerContent LoadContent()
+        {
+            var content = new CareerContent();
+            try
+            {
+                TextAsset events = Resources.Load<TextAsset>("events");
+                if (events != null)
+                {
+                    content.Events = JsonUtility.FromJson<EventsFile>(events.text).events;
+                }
+
+                TextAsset sponsors = Resources.Load<TextAsset>("sponsors");
+                if (sponsors != null)
+                {
+                    content.Sponsors = JsonUtility.FromJson<SponsorsFile>(sponsors.text).sponsors;
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Football: no se pudieron leer los eventos o sponsors (" + e.Message + ")");
+            }
+
+            return content;
         }
     }
 }

@@ -98,6 +98,29 @@ namespace Football.Game
             target.SetPropertyBlock(_block);
         }
 
+        /// <summary>Cómo se estampa el sponsor en el pecho: texto, color plano de alto contraste y, si la camiseta tiene bastones verticales, un recuadro liso de esquinas rectas detrás.</summary>
+        public struct ChestPrint
+        {
+            /// <summary>Texto en mayúsculas (vacío = nada que dibujar).</summary>
+            public string Text;
+            /// <summary>Color plano del texto.</summary>
+            public Color TextColor;
+            /// <summary>Lleva recuadro liso detrás del texto.</summary>
+            public bool HasPlate;
+            /// <summary>Color del recuadro (el de la camiseta).</summary>
+            public Color PlateColor;
+        }
+
+        /// <summary>Decide cómo se estampa el texto del sponsor de una equipación (el texto sale de <see cref="KitData.shirtText"/>).</summary>
+        /// <param name="kit">Equipación.</param>
+        public static ChestPrint ChestPrintOf(KitData kit)
+        {
+            string text = (kit.shirtText ?? string.Empty).Trim().ToUpperInvariant();
+            Color shirt = kit.Primary;
+            ColorUtility.TryParseHtmlString(KitData.BestNumberColorHex(shirt), out Color ink);
+            return new ChestPrint { Text = text, TextColor = ink, HasPlate = text.Length > 0 && kit.Pattern == KitPatternId.Bastones, PlateColor = shirt };
+        }
+
         // ------------------------------------------------------------------ máscaras pintadas por código
 
         // Silueta plana de la camiseta, en coordenadas de media textura (0–1): torso, mangas, cuello y puños. Todo recto, sin curvas.

@@ -313,5 +313,24 @@ namespace Football.Core.Career
         public float DriftPhysicalShare = 0.15f;
         /// <summary>Jugadores disponibles con los que un club quiere llegar a un partido: si en primera hay menos, se convoca a los mejores de la reserva.</summary>
         public int EmergencyCallUpTarget = 18;
+
+        // ------------------------------------------------------------------ eventos inesperados y sponsors
+
+        /// <summary>Titulares: los mejores N del plantel (para los eventos que piden un titular o un suplente).</summary>
+        public int EventStarters = 11;
+        /// <summary>Valor inicial de los tres indicadores de gestión.</summary>
+        public float OpsScoreStart = 50f;
+        /// <summary>Días mínimos entre dos eventos.</summary>
+        public int EventMinDaysBetween = 6;
+        /// <summary>Probabilidad por día de que se dispare un evento si cumple las condiciones y pasó el tiempo mínimo.</summary>
+        public float EventChancePerDay = 0.4f;
+        /// <summary>Dinero que vale una unidad de los archivos de eventos y sponsors («$4.000» = 4000 unidades).</summary>
+        public long OpsMoneyScale = 100000L;
+        /// <summary>Días de baja de un jugador lesionado por un evento.</summary>
+        public int[] EventInjuryDays = { 7, 21 };
+        /// <summary>Puntos de Manejo del Club que da cumplir un contrato de sponsor.</summary>
+        public float SponsorCompletionManagement = 3f;
+        /// <summary>Puntos de Manejo del Club que cambian al firmar con un sponsor.</summary>
+        public float SponsorSignManagement = 1f;
     }
 }

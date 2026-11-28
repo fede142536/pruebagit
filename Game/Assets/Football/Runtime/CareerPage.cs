@@ -32,7 +32,9 @@ namespace Football.Game
         /// <summary>Transferibles, ofertas, cesiones y recompras (se abre desde Mercado).</summary>
         Transfers,
         /// <summary>Reserva y juveniles (se abre desde Plantilla).</summary>
-        Reserve
+        Reserve,
+        /// <summary>Elección del sponsor de la temporada.</summary>
+        Sponsor
     }
 
     /// <summary>Lo que una pantalla de carrera necesita del contenedor: la partida, la línea de estado y la navegación.</summary>
@@ -55,6 +57,9 @@ namespace Football.Game
 
         /// <summary>Entrada (punteros, teclado y texto escrito).</summary>
         PointerInput Input { get; }
+
+        /// <summary>Muestra el popup que corresponda (contrato rescindido o evento inesperado) si hay uno pendiente.</summary>
+        void CheckPopups();
     }
 
     /// <summary>

@@ -17,6 +17,8 @@ cp "$root/Data/locale/ui.es.json" "$root/Game/Assets/Football/Resources/ui_es.js
 for f in matchsim finance management career; do
   cp "$root/Data/balance/$f.json" "$root/Game/Assets/Football/Resources/$f.json"
 done
+cp "$root/Data/events.json" "$root/Game/Assets/Football/Resources/events.json"
+cp "$root/Data/sponsors.json" "$root/Game/Assets/Football/Resources/sponsors.json"
 cp "$root/Data/locale/news.es.json" "$root/Game/Assets/Football/Resources/news_es.json"
 cp "$root/Data/locale/news.en.json" "$root/Game/Assets/Football/Resources/news_en.json"
 cp "$root/Data/locale/ui.en.json" "$root/Game/Assets/Football/Resources/ui_en.json"

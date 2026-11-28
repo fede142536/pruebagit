@@ -22,7 +22,9 @@ namespace Football.Core.Career
         /// <summary>Terminó la temporada (descensos, clasificados, retiros y juveniles ya aplicados).</summary>
         SeasonFinished,
         /// <summary>La directiva despidió al DT: la carrera terminó.</summary>
-        ManagerSacked
+        ManagerSacked,
+        /// <summary>Hay un evento inesperado esperando la respuesta del usuario (<see cref="CareerSession.PendingEvent"/>).</summary>
+        EventPending
     }
 
     /// <summary>Parámetros de todos los sistemas de la carrera, leídos de <c>Data/balance/</c>.</summary>
@@ -40,6 +42,8 @@ namespace Football.Core.Career
         public ReportConfig Report = new ReportConfig();
         /// <summary>Partido en tiempo real (estilos de juego).</summary>
         public MatchConfig Match = new MatchConfig();
+        /// <summary>Eventos inesperados y sponsors (archivos <c>events.json</c> y <c>sponsors.json</c>).</summary>
+        public CareerContent Content = new CareerContent();
     }
 
     /// <summary>Fila de la tabla de promedios.</summary>
@@ -192,6 +196,7 @@ namespace Football.Core.Career
             var data = new CareerData { Seed = seed, Season = season, Today = start, TournamentOnly = tournamentOnly, Manager = manager ?? new ManagerProfile() };
             data.Supporters.Relation = cc.Supporters.StartingRelation;
             data.Tactics.Formation = cc.Formation;
+            data.Ops.Respect = data.Ops.Trust = data.Ops.Management = cc.OpsScoreStart;
             int nextPlayer = 1, nextStaff = 1;
             var strength = new Dictionary<int, double>(); // para repartir las divisiones
             for (int t = 0; t < db.Teams.Length; t++)
@@ -410,6 +415,7 @@ namespace Football.Core.Career
         public void StartSeason()
         {
             CareerConfig cc = _cfg.Career;
+            ResetOperationsForSeason();
             int season = Data.Season;
             bool divisions = Data.PrimeraSize > 0 && !Data.TournamentOnly;
             List<int> ids = Data.Clubs.Where(c => !divisions || c.Division == 1).Select(c => c.Id).ToList(); // los de Primera (todos, sin divisiones)
@@ -502,6 +508,11 @@ namespace Football.Core.Career
         /// </summary>
         public DayOutcome AdvanceDay()
         {
+            if (Events.Pending != null)
+            {
+                return DayOutcome.EventPending; // hay que resolver el evento antes de seguir
+            }
+
             if (Data.Manager.Sacked)
             {
                 return DayOutcome.ManagerSacked;
@@ -566,7 +577,8 @@ namespace Football.Core.Career
                 return Data.Manager.Sacked ? DayOutcome.ManagerSacked : DayOutcome.SeasonFinished;
             }
 
-            return DayOutcome.Continue;
+            Sponsors.CheckMidSeason();
+            return Events.TryTrigger() ? DayOutcome.EventPending : DayOutcome.Continue;
         }
 
         /// <summary>Avanza hasta el próximo partido del usuario (o el fin de temporada).</summary>
@@ -649,6 +661,7 @@ namespace Football.Core.Career
                 if (clubId == Data.UserClubId)
                 {
                     _dressing.RecordMatch(report.Teams[side]);
+                    Data.Ops.SeasonRedCards += report.Teams[side].Players.Sum(pl => pl.Stats.Reds);
                 }
             }
 
@@ -915,6 +928,7 @@ namespace Football.Core.Career
             }
 
             AgeOutReserve(); // los que superan la edad de la reserva firman contrato de primera o se van
+            Sponsors.OnSeasonEnd(); // se evalúan los desafíos y se cobra el bono o se rescinde antes de cerrar nada
             ProcessLoansAtSeasonEnd(); // los prestados vuelven (o se compran) antes de los retiros y los contratos
             ExpireBuybacks();
             List<Player> active = Data.Players.Values.Where(p => p.ClubId.HasValue).ToList();

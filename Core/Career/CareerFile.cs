@@ -16,7 +16,7 @@ namespace Football.Core.Career
     public static partial class CareerFile
     {
         private const uint Magic = 0x50545243; // "PTRC"
-        private const int Version = 13; // 2: estadísticas de temporada; 3: DT, estadio y obras, socios, entradas, fichajes y medidor; 4: alineación elegida; 5: divisiones (Primera y Nacional B); 6: dorsales; 7: negociaciones de renovación; 8: nacionalidad; 9: rol que pide el jugador al renovar; 10: transferibles, préstamos y recompras; 11: reserva, debut y desarrollo; 12: declive, retiro anunciado y estadísticas de la reserva; 13: media al empezar la temporada
+        private const int Version = 14; // 2: estadísticas de temporada; 3: DT, estadio y obras, socios, entradas, fichajes y medidor; 4: alineación elegida; 5: divisiones (Primera y Nacional B); 6: dorsales; 7: negociaciones de renovación; 8: nacionalidad; 9: rol que pide el jugador al renovar; 10: transferibles, préstamos y recompras; 11: reserva, debut y desarrollo; 12: declive, retiro anunciado y estadísticas de la reserva; 13: media al empezar la temporada; 14: indicadores, eventos y sponsor
 
         /// <summary>Guarda la partida en un archivo, sin riesgo de dejarlo a medias.</summary>
         /// <param name="path">Ruta del archivo.</param>
@@ -308,6 +308,7 @@ namespace Football.Core.Career
                     w.Write(b.Expires.Ticks);
                 }
 
+                w.Write(d.Ops.Serialize());
                 w.Write(d.ReserveStats.Count);
                 foreach (KeyValuePair<int, CardStats> st in d.ReserveStats)
                 {
@@ -593,6 +594,11 @@ namespace Football.Core.Career
                             PlayerId = r.ReadInt32(), ClubId = r.ReadInt32(), HolderClubId = r.ReadInt32(), Fee = r.ReadInt64(), Expires = new DateTime(r.ReadInt64())
                         });
                     }
+                }
+
+                if (version >= 14)
+                {
+                    d.Ops = OperationsState.Parse(r.ReadString());
                 }
 
                 if (version >= 12)
