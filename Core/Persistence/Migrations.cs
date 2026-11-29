@@ -292,7 +292,16 @@ namespace Football.Core.Persistence
                 "ALTER TABLE player_conditions ADD COLUMN season_start_rating INTEGER NOT NULL DEFAULT 0"),
 
             new SqlMigration(19, "Indicadores de gestión, eventos inesperados y sponsor (texto)",
-                "ALTER TABLE career_meta ADD COLUMN ops_state TEXT NOT NULL DEFAULT ''")
+                "ALTER TABLE career_meta ADD COLUMN ops_state TEXT NOT NULL DEFAULT ''"),
+
+            new SqlMigration(20, "Préstamos, jugadores en la lista de transferibles y cláusulas de recompra",
+                @"CREATE TABLE loans (
+                    player_id INTEGER PRIMARY KEY, owner_club_id INTEGER NOT NULL, borrower_club_id INTEGER NOT NULL, start_date TEXT NOT NULL,
+                    wage_share REAL NOT NULL, obligation INTEGER NOT NULL, purchase_fee INTEGER NOT NULL, min_minutes REAL NOT NULL)",
+                @"CREATE TABLE listings (
+                    player_id INTEGER PRIMARY KEY, asking_price INTEGER NOT NULL, for_sale INTEGER NOT NULL, for_loan INTEGER NOT NULL, listed_on TEXT NOT NULL)",
+                @"CREATE TABLE buybacks (
+                    player_id INTEGER PRIMARY KEY, club_id INTEGER NOT NULL, holder_club_id INTEGER NOT NULL, fee INTEGER NOT NULL, expires TEXT NOT NULL)")
         };
     }
 }

@@ -9,20 +9,20 @@ namespace Football.Core.MatchSim
     [Serializable]
     public sealed class MatchSimConfig
     {
-        /// <summary>Goles esperados por equipo entre equipos iguales (MatchCore: 1,35).</summary>
-        public float BaseGoals = 1.33f;
+        /// <summary>Goles esperados por equipo entre equipos iguales (MatchCore con HalfDuration 180 s: 1,2; auditoría del 29/11/2026).</summary>
+        public float BaseGoals = 1.27f;
         /// <summary>Cuánto multiplica los goles cada punto de diferencia de fuerza: goles × e^(esto × diferencia).</summary>
-        public float StrengthSensitivity = 0.074f;
+        public float StrengthSensitivity = 0.072f;
         /// <summary>
         /// Variación del «tono» del partido, común a los dos equipos (desviación del logaritmo): hay partidos cerrados y
         /// abiertos. Con goles independientes salen menos empates que en el motor en tiempo real.
         /// </summary>
-        public float Openness = 0.3f;
+        public float Openness = 0.25f;
         /// <summary>
         /// Saturación del favorito: con mucha diferencia, el equipo fuerte no sigue sumando goles al mismo ritmo (en el motor
         /// en tiempo real, con diferencia 20 marca 4,2 y no 5). Se usa diferencia / (1 + diferencia / este valor).
         /// </summary>
-        public float StrengthSaturation = 80f;
+        public float StrengthSaturation = 75f;
         /// <summary>Tiros por equipo entre equipos iguales (MatchCore: 4,7).</summary>
         public float BaseShots = 4.7f;
         /// <summary>Parte de la diferencia de fuerza que se traduce en más tiros (el resto, en mejores ocasiones).</summary>

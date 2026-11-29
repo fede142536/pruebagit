@@ -219,6 +219,10 @@ namespace Football.Game
             rect.sizeDelta = size;
         }
 
+        private bool _hasTap;
+        private Vector2 _tapPoint;
+        private readonly Vector2[] _tapBuffer = new Vector2[1];
+
         private bool OnCard(int i, Vector2 point)
         {
             Vector2 c = _edge[i].rectTransform.anchoredPosition, s = _edge[i].rectTransform.sizeDelta;
@@ -230,7 +234,11 @@ namespace Football.Game
         {
             Choice = MainMenuChoice.None;
             HandleDrag();
-            int n = Taps(out Vector2[] taps);
+            // El toque se decide al soltar y solo si el dedo no se desplazó: así deslizar desde una tarjeta no la abre ni la selecciona.
+            int n = _hasTap ? 1 : 0;
+            Vector2[] taps = _tapBuffer;
+            taps[0] = _tapPoint;
+            _hasTap = false;
             for (int t = 0; t < n; t++)
             {
                 if (_action.Contains(taps[t]) && Entries[_selected].Available)
@@ -277,6 +285,11 @@ namespace Football.Game
                     if (Mathf.Abs(dx) >= SwipeDistance)
                     {
                         Select(_selected + (dx < 0f ? 1 : -1));
+                    }
+                    else
+                    {
+                        _hasTap = true;
+                        _tapPoint = UiKit.ToArea(p.Position);
                     }
 
                     _dragId = -1;

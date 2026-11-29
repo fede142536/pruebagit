@@ -22,7 +22,7 @@ namespace Football.Core.Persistence
 
         private static readonly string[] TablesChildrenFirst =
         {
-            "renewal_talks", "career_meta", "management_history", "signings", "ticket_history", "supporters", "stadium_works", "club_stadiums", "club_info", "manager",
+            "loans", "listings", "buybacks", "renewal_talks", "career_meta", "management_history", "signings", "ticket_history", "supporters", "stadium_works", "club_stadiums", "club_info", "manager",
             "reserve_stats", "player_season_stats", "news", "records", "hall_of_fame", "scouting", "staff", "player_conditions", "rivalries", "fixtures",
             "competitions", "facilities", "ledger", "club_finances", "contracts", "player_attributes", "players", "clubs"
         };
@@ -400,6 +400,26 @@ namespace Football.Core.Persistence
                     ("@n", st.Value.Rated));
             }
 
+            foreach (LoanRecord l in data.Loans)
+            {
+                SqlHelper.Execute(Connection,
+                    "INSERT INTO loans (player_id, owner_club_id, borrower_club_id, start_date, wage_share, obligation, purchase_fee, min_minutes) VALUES (@p, @o, @b, @d, @w, @ob, @f, @m)", tx,
+                    ("@p", l.PlayerId), ("@o", l.OwnerClubId), ("@b", l.BorrowerClubId), ("@d", DateFormat.ToText(l.Start)), ("@w", (double)l.BorrowerWageShare),
+                    ("@ob", l.Obligation ? 1 : 0), ("@f", l.PurchaseFee), ("@m", (double)l.MinMinutes));
+            }
+
+            foreach (TransferListing l in data.Listings.Values)
+            {
+                SqlHelper.Execute(Connection, "INSERT INTO listings (player_id, asking_price, for_sale, for_loan, listed_on) VALUES (@p, @a, @s, @l, @d)", tx,
+                    ("@p", l.PlayerId), ("@a", l.AskingPrice), ("@s", l.ForSale ? 1 : 0), ("@l", l.ForLoan ? 1 : 0), ("@d", DateFormat.ToText(l.Date)));
+            }
+
+            foreach (BuybackClause b in data.Buybacks)
+            {
+                SqlHelper.Execute(Connection, "INSERT INTO buybacks (player_id, club_id, holder_club_id, fee, expires) VALUES (@p, @c, @h, @f, @e)", tx,
+                    ("@p", b.PlayerId), ("@c", b.ClubId), ("@h", b.HolderClubId), ("@f", b.Fee), ("@e", DateFormat.ToText(b.Expires)));
+            }
+
             foreach (int id in data.HallOfFame)
             {
                 SqlHelper.Execute(Connection, "INSERT INTO hall_of_fame (player_id, inducted_season) VALUES (@id, @season)", tx,
@@ -424,6 +444,19 @@ namespace Football.Core.Persistence
 
                 data.Records.Add(new RecordEntry { Key = key, Value = (float)r.GetDouble(1), HolderId = r.GetInt32(2), Season = r.GetInt32(3) });
             });
+            Read("SELECT player_id, owner_club_id, borrower_club_id, start_date, wage_share, obligation, purchase_fee, min_minutes FROM loans ORDER BY player_id", r => data.Loans.Add(new LoanRecord
+            {
+                PlayerId = r.GetInt32(0), OwnerClubId = r.GetInt32(1), BorrowerClubId = r.GetInt32(2), Start = DateFormat.Parse(r.GetString(3)),
+                BorrowerWageShare = (float)r.GetDouble(4), Obligation = r.GetInt32(5) != 0, PurchaseFee = r.GetInt64(6), MinMinutes = (float)r.GetDouble(7)
+            }));
+            Read("SELECT player_id, asking_price, for_sale, for_loan, listed_on FROM listings", r => data.Listings[r.GetInt32(0)] = new TransferListing
+            {
+                PlayerId = r.GetInt32(0), AskingPrice = r.GetInt64(1), ForSale = r.GetInt32(2) != 0, ForLoan = r.GetInt32(3) != 0, Date = DateFormat.Parse(r.GetString(4))
+            });
+            Read("SELECT player_id, club_id, holder_club_id, fee, expires FROM buybacks ORDER BY player_id", r => data.Buybacks.Add(new BuybackClause
+            {
+                PlayerId = r.GetInt32(0), ClubId = r.GetInt32(1), HolderClubId = r.GetInt32(2), Fee = r.GetInt64(3), Expires = DateFormat.Parse(r.GetString(4))
+            }));
             Read("SELECT player_id FROM hall_of_fame ORDER BY inducted_season, player_id", r => data.HallOfFame.Add(r.GetInt32(0)));
             Read("SELECT player_id, matches, goals, assists, rating_sum, rated FROM reserve_stats", r => data.ReserveStats[r.GetInt32(0)] = new CardStats
             {

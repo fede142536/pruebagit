@@ -311,10 +311,19 @@ namespace Football.Game
             _canvas.gameObject.SetActive(true);
 
             MatchConfig config = BalanceConfig.Create(indoor);
-            // La velocidad del juego frena la simulación; la duración en tiempo de simulación se ajusta para que cada parte
-            // siga durando los minutos reales elegidos.
-            _speed = benchmark ? 1f : _settings.SpeedFactor;
-            config.Rules.HalfDuration = benchmark ? BenchmarkHalfSeconds : halfMinutes * 60f * _speed;
+            // La parte dura siempre lo que el motor tiene calibrado (HalfDuration): sus tasas de tiros, faltas y goles son por segundo de
+            // simulación, así que acortarla o alargarla cambiaba los goles. La duración elegida se logra reproduciendo la simulación más
+            // rápido o más lento (compresión), y la velocidad del juego la multiplica (más lenta = el partido dura más en tiempo real).
+            if (benchmark)
+            {
+                config.Rules.HalfDuration = BenchmarkHalfSeconds;
+                _speed = 1f;
+            }
+            else
+            {
+                _speed = config.Rules.HalfDuration / (halfMinutes * 60f) * _settings.SpeedFactor;
+            }
+
             ulong seed = benchmark ? BenchmarkSeed : (ulong)DateTime.Now.Ticks;
             var rng = new SeededRandom(seed);
             IRandom teams = rng.Fork("teams");

@@ -1,8 +1,8 @@
 {
-  "BaseGoals": 1.33,
-  "StrengthSensitivity": 0.074,
-  "Openness": 0.3,
-  "StrengthSaturation": 80,
+  "BaseGoals": 1.27,
+  "StrengthSensitivity": 0.072,
+  "Openness": 0.25,
+  "StrengthSaturation": 75,
   "BaseShots": 4.7,
   "ShotShare": 0.35,
   "DirectnessShots": 0.3,

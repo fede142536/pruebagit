@@ -1,4 +1,7 @@
+using System;
 using System.Linq;
+using Football.Core.Persistence;
+using Microsoft.Data.Sqlite;
 using Football.Core.Career;
 using NUnit.Framework;
 
@@ -68,6 +71,34 @@ namespace Football.Core.Tests.Career
             Assert.DoesNotThrow(() => s.SimulateUserMatch());
             Assert.That(s.Squad(s.Data.UserClubId).Count, Is.GreaterThanOrEqualTo(11));
             Assert.That(s.Inbox.Items.Any(n => n.Key == "news.emergency_signing"), Is.True);
+        }
+
+        [Test]
+        public void TheSqlSave_KeepsLoansListingsAndBuybacks()
+        {
+            CareerSession s = OperationsTestsAccess.New();
+            int user = s.Data.UserClubId;
+            int other = s.Data.Clubs.First(c => c.Id != user).Id;
+            var ids = s.Data.Players.Values.Where(p => p.ClubId == user).Take(3).Select(p => p.Id).ToList();
+            s.Data.Loans.Add(new LoanRecord { PlayerId = ids[0], OwnerClubId = user, BorrowerClubId = other, Start = new DateTime(2027, 2, 3), BorrowerWageShare = 0.6f, Obligation = true, PurchaseFee = 777, MinMinutes = 900f });
+            s.Data.Listings[ids[1]] = new TransferListing { PlayerId = ids[1], AskingPrice = 555, ForSale = true, ForLoan = false, Date = new DateTime(2027, 1, 9) };
+            s.Data.Buybacks.Add(new BuybackClause { PlayerId = ids[2], ClubId = user, HolderClubId = other, Fee = 999, Expires = new DateTime(2029, 6, 30) });
+            s.SyncData();
+            using (var db = new SqliteConnection("Data Source=:memory:"))
+            {
+                db.Open();
+                SqliteConnectionSetup.Apply(db);
+                Migrator.Default.MigrateToLatest(db);
+                var repo = new SqlCareerRepository(db);
+                repo.Save(s.Data);
+                CareerData d = repo.Load();
+                Assert.That(d.Loans.Single().PurchaseFee, Is.EqualTo(777));
+                Assert.That(d.Loans.Single().Obligation, Is.True);
+                Assert.That(d.Loans.Single().Start, Is.EqualTo(new DateTime(2027, 2, 3)));
+                Assert.That(d.Listings[ids[1]].AskingPrice, Is.EqualTo(555));
+                Assert.That(d.Buybacks.Single().Fee, Is.EqualTo(999));
+                Assert.That(d.Buybacks.Single().Expires, Is.EqualTo(new DateTime(2029, 6, 30)));
+            }
         }
 
         [Test]
