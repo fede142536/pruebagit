@@ -33,6 +33,9 @@ namespace Football.Game
         /// <summary>Se pidió jugar el partido de hoy en 3D.</summary>
         public bool PlayRequested { get; private set; }
 
+        /// <summary>Se pidió ver el partido de hoy como espectador (vista táctica).</summary>
+        public bool WatchRequested { get; private set; }
+
         /// <summary>Se pidió volver al menú principal.</summary>
         public bool ExitRequested { get; private set; }
 
@@ -88,6 +91,7 @@ namespace Football.Game
         public void Update()
         {
             PlayRequested = false;
+            WatchRequested = false;
             ExitRequested = false;
             _screen.Update();
             switch (_screen.Action)
@@ -103,6 +107,9 @@ namespace Football.Game
                     break;
                 case CareerAction.Play:
                     PlayRequested = Session?.PendingUserFixture != null;
+                    break;
+                case CareerAction.Watch:
+                    WatchRequested = Session?.PendingUserFixture != null;
                     break;
                 case CareerAction.Save:
                     Save(true);

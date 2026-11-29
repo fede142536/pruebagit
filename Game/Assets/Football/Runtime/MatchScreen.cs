@@ -22,6 +22,7 @@ namespace Football.Game
         private const float WalkOffDelaySeconds = 1.5f;   // tiempo desde el pitazo final hasta que empiezan a irse
         private bool _walkOffStarted;
         private const ulong BenchmarkSeed = 12345UL;
+        private const int SpectatorCameraMode = 1; // táctica (índice de GameSettings.CameraLabelKeys)
         private const string BenchmarkReportFile = "benchmark_report.txt";
         private const float BenchmarkHalfSeconds = 150f;
 
@@ -52,6 +53,7 @@ namespace Football.Game
         private TeamDefinition _homeTeam;
         private TeamDefinition _awayTeam;
         private bool _benchmark;
+        private bool _spectator; // vista táctica: la IA juega por los dos equipos, sin controles ni medición
         private bool _paused;
         private float _accumulator;
         private float _bannerTimer;
@@ -228,6 +230,7 @@ namespace Football.Game
                     }
                 }
 
+                _spectator = false;
                 BeginUnsafe(home, away, homeSquad, awaySquad, homeKit, awayKit, difficulty, halfMinutes, benchmark, indoor);
                 LastError = null;
                 return true;
@@ -261,10 +264,11 @@ namespace Football.Game
         /// <returns>Verdadero si arrancó; si no, el motivo queda en <see cref="LastError"/>.</returns>
         /// <param name="userIsHome">El usuario juega de local; si es visitante, el estadio, la tribuna, el marcador y la hinchada son los del rival.</param>
         public bool BeginCareer(TeamDefinition userTeam, TeamDefinition rivalTeam, MatchTeamSetup user, MatchTeamSetup rival,
-            KitColors userKit, KitColors rivalKit, int difficulty, int halfMinutes, StadiumLook stadium, bool userIsHome = true)
+            KitColors userKit, KitColors rivalKit, int difficulty, int halfMinutes, StadiumLook stadium, bool userIsHome = true, bool spectate = false)
         {
             try
             {
+                _spectator = spectate;
                 BeginUnsafe(userTeam, rivalTeam, null, null, userKit, rivalKit, difficulty, halfMinutes, false, false, user, rival, stadium, !userIsHome);
                 LastError = null;
                 return true;
@@ -290,6 +294,11 @@ namespace Football.Game
             _homeTeam = homeTeam;
             _awayTeam = awayTeam;
             _benchmark = benchmark;
+            if (benchmark)
+            {
+                _spectator = false;
+            }
+
             AllocProbe.Enabled = benchmark;
             AllocProbe.Reset();
             Finished = false;
@@ -317,7 +326,7 @@ namespace Football.Game
             config.ApplyWeather(look.Weather); // césped mojado: el balón rueda más y los controles fallan más
             _engine = new MatchEngine(config, rng.Fork("engine"), home, away, difficulty, difficulty);
             _engine.ManualHalfTime = !benchmark; // en el descanso el partido espera a que salgas del menú (el benchmark sigue solo)
-            _engine.SetHuman(0, !benchmark);
+            _engine.SetHuman(0, !benchmark && !_spectator);
 
             _view?.Destroy();
             var numbers = new int[home.Players.Length + away.Players.Length];
@@ -330,7 +339,7 @@ namespace Football.Game
             _view = new MatchView(_engine.Pitch, homeKit, awayKit, _engine.PlayersPerTeam, _engine.Config.TickRate, look, numbers, hostIsSecondTeam, HostKits(hostIsSecondTeam ? awayTeam : homeTeam));
             _nameTags.Setup(_engine);
             _radar.Setup(_engine, _engine.PlayersPerTeam == RadarTeamSize); // en 3 contra 3 no hace falta
-            _playerHud.SetVisible(!benchmark);
+            _playerHud.SetVisible(!benchmark && !_spectator);
             _previous.CopyFrom(_engine);
             _current.CopyFrom(_engine);
             _accumulator = 0f;
@@ -661,7 +670,7 @@ namespace Football.Game
                 target = preview != null ? preview.Index : -1;
             }
 
-            if (!_benchmark && _engine.TryGetRestartAim(0, out Vec2 aimFrom, out Vec2 aimDir))
+            if (!Automatic && _engine.TryGetRestartAim(0, out Vec2 aimFrom, out Vec2 aimDir))
             {
                 float aimCharge = Mathf.Max(_controls.PassCharge, Mathf.Max(_controls.CrossCharge, _controls.ShootCharge));
                 _view.SetAim(true, aimFrom.X, aimFrom.Y, aimDir.X, aimDir.Y, aimCharge);
@@ -671,14 +680,14 @@ namespace Football.Game
                 _view.SetAim(false, 0f, 0f, 0f, 0f, 0f);
             }
 
-            MatchPlayer next = _benchmark ? null : _engine.PreviewSwitchTarget(0);
+            MatchPlayer next = Automatic ? null : _engine.PreviewSwitchTarget(0);
             AllocProbe.Mark(AllocProbe.Part.Previews);
             _view.Render(_previous, _current, alpha, controlled, target, deltaTime, next != null ? next.Index : -1);
             AllocProbe.Mark(AllocProbe.Part.ViewRender);
             MatchPlayer holder = _engine.Owner ?? _engine.LastToucher;
             _radar.Update(_current, _view, controlled, holder != null && holder.Team == 0);
             AllocProbe.Mark(AllocProbe.Part.Radar);
-            if (!_benchmark)
+            if (!Automatic)
             {
                 float charge = Mathf.Max(_controls.ShootCharge, Mathf.Max(_controls.PassCharge, _controls.CrossCharge));
                 float stamina = controlled >= 0 ? _engine.Players[controlled].Stamina : 1f;
@@ -733,7 +742,7 @@ namespace Football.Game
         private int Step(float deltaTime, MatchInput input)
         {
             bool humanHadBall = _engine.Owner != null && _engine.Owner.Team == 0 && _engine.Teams[0].Controlled == _engine.Owner;
-            if (!_benchmark)
+            if (!Automatic)
             {
                 input.SkipWait = _engine.Phase == MatchPhase.SetPiece && !_engine.AwaitingHumanRestart && TappedThisFrame(); // un toque salta la espera
                 _engine.SetInput(0, input);
@@ -760,7 +769,7 @@ namespace Football.Game
             }
 
             bool kickAction = input.Pass || input.Through || input.Cross || input.Shoot;
-            if (!_benchmark && humanHadBall && kickAction && _engine.Owner != _engine.Teams[0].Controlled)
+            if (!Automatic && humanHadBall && kickAction && _engine.Owner != _engine.Teams[0].Controlled)
             {
                 _debug.RecordLatency(Time.realtimeSinceStartup - _controls.LastActionTime);
             }
@@ -908,7 +917,7 @@ namespace Football.Game
                 }
             }
 
-            if (!_benchmark)
+            if (!Automatic)
             {
                 // Mientras viaja un pase propio el balón no tiene dueño: se mantienen los botones de ataque para que un toque
                 // rápido de PASE no caiga sobre BARRER.
@@ -1366,7 +1375,7 @@ namespace Football.Game
 
         private void ApplyControlsVisibility()
         {
-            if (_benchmark)
+            if (Automatic)
             {
                 _controls.ShowPauseOnly();
             }
@@ -1547,7 +1556,10 @@ namespace Football.Game
                 _engine.Teams[0].HumanPassAssist = GameSettings.AssistValues[_settings.PassAssist];
             }
 
-            _view?.SetCameraMode(_settings.CameraMode);
+            _view?.SetCameraMode(_spectator ? SpectatorCameraMode : _settings.CameraMode);
         }
+
+        /// <summary>Sin persona al mando (benchmark o vista táctica): no hay controles, apuntado ni indicadores de jugador.</summary>
+        private bool Automatic => _benchmark || _spectator;
     }
 }

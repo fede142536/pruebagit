@@ -194,7 +194,8 @@ namespace Football.Game
         }
 
         /// <summary>Partido del día del modo carrera o del torneo, en 3D, con los equipos que armó el núcleo.</summary>
-        private void StartCareerMatch()
+        /// <param name="spectate">Vista táctica: la IA juega por los dos equipos y la persona solo mira.</param>
+        private void StartCareerMatch(bool spectate = false)
         {
             _career.PrepareMatch(out MatchTeamSetup user, out MatchTeamSetup rival, out TeamDefinition userTeam, out TeamDefinition rivalTeam);
             KitColors userKit = KitColors.From(userTeam.Home);
@@ -215,7 +216,7 @@ namespace Football.Game
             _careerMatch = true;
             Go(State.Match);
             if (_match.BeginCareer(userTeam, rivalTeam, user, rival, userKit, rivalKit, _settings.Difficulty, TeamCatalog.HalfMinutes[_settings.Length],
-                    _career.MatchStadium(), _career.UserIsHome))
+                    _career.MatchStadium(), _career.UserIsHome, spectate))
             {
                 return;
             }
@@ -348,6 +349,10 @@ namespace Football.Game
                     else if (_career.PlayRequested)
                     {
                         StartCareerMatch();
+                    }
+                    else if (_career.WatchRequested)
+                    {
+                        StartCareerMatch(true);
                     }
 
                     break;

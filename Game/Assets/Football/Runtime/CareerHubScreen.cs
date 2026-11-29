@@ -35,8 +35,14 @@ namespace Football.Game
         private readonly ClubCrest _bannerCrest, _homeCrest, _awayCrest;
         private readonly Text _bannerClub, _bannerCompetition, _date, _round, _weather, _homeName, _awayName, _versus, _noMatch;
         private readonly StarRating _homeStars, _awayStars;
-        private readonly UiButton _play, _simulate, _advance, _accept, _keep;
+        private readonly UiButton _play, _advance, _advanceMatch, _accept, _keep;
         private readonly GameObject _requestGroup, _matchGroup;
+
+        // elección de cómo vivir el partido de hoy (jugar, resultado rápido o vista táctica) y su resultado
+        private readonly GameObject _mode;
+        private readonly UiButton _modePlay, _modeQuick, _modeWatch, _modeBack, _modeDone;
+        private readonly Text _modeTitle, _modeScore;
+        private readonly GameObject _modeChoices;
         private readonly Text _request;
         private readonly Text[] _news = new Text[NewsRows];
         private readonly Text[] _dayName = new Text[CalendarDays], _dayNumber = new Text[CalendarDays], _dayMatch = new Text[CalendarDays];
@@ -107,9 +113,9 @@ namespace Football.Game
             _homeStars = new StarRating(m, new Vector2(690f, 600f));
             _awayStars = new StarRating(m, new Vector2(960f, 600f));
             _noMatch = UiKit.Label(p, "SinPartido", new Vector2(825f, 680f), new Vector2(500f, 60f), string.Empty, 28, UiTheme.TextDim);
-            _play = UiKit.Button(p, "Jugar", new Vector2(700f, 395f), new Vector2(220f, 84f), Locale.Get("career.play"), 34, UiTheme.AccentDark);
-            _simulate = UiKit.Button(p, "Simular", new Vector2(950f, 395f), new Vector2(220f, 84f), Locale.Get("career.simulate"), 30, UiTheme.Button);
-            _advance = UiKit.Button(p, "Avanzar", new Vector2(825f, 395f), new Vector2(340f, 84f), Locale.Get("career.advance"), 30, UiTheme.Button);
+            _play = UiKit.Button(p, "Jugar", new Vector2(825f, 395f), new Vector2(420f, 84f), Locale.Get("career.play"), 34, UiTheme.AccentDark);
+            _advance = UiKit.Button(p, "Avanzar", new Vector2(690f, 395f), new Vector2(262f, 84f), Locale.Get("career.advance"), 24, UiTheme.AccentDark);
+            _advanceMatch = UiKit.Button(p, "AvanzarPartido", new Vector2(960f, 395f), new Vector2(262f, 84f), Locale.Get("career.advance_match"), 22, UiTheme.Button);
 
             // Calendario de cinco días.
             for (int i = 0; i < CalendarDays; i++)
@@ -157,6 +163,26 @@ namespace Football.Game
             _ceremonyNext = UiKit.Button(c, "CartelContinuar", new Vector2(760f, 350f), new Vector2(340f, 84f), Locale.Get("ceremony.continue"), 30, UiTheme.AccentDark);
             _ceremonyHistory = UiKit.Button(c, "CartelHistorial", new Vector2(1160f, 350f), new Vector2(340f, 84f), Locale.Get("ceremony.history"), 28, UiTheme.Button);
             _ceremony.SetActive(false);
+
+            // Elección del modo de partido: tapa la central hasta que se elige o se vuelve.
+            _mode = CreateGroup(p, "ModoPartido").gameObject;
+            Transform q = _mode.transform;
+            UiKit.Panel(q, "Velo", new Vector2(960f, 540f), new Vector2(1920f, 1080f), new Color(0f, 0f, 0f, 0.75f));
+            UiTheme.Frame(q, "Tarjeta", new Vector2(960f, 540f), new Vector2(1100f, 660f));
+            _modeTitle = UiKit.Label(q, "ModoTitulo", new Vector2(960f, 800f), new Vector2(1000f, 60f), Locale.Get("career.mode.title"), 38, UiTheme.Gold);
+            _modeChoices = CreateGroup(q, "Opciones").gameObject;
+            Transform o = _modeChoices.transform;
+            _modePlay = UiKit.Button(o, "ModoJugar", new Vector2(960f, 700f), new Vector2(760f, 84f), Locale.Get("career.mode.play"), 32, UiTheme.AccentDark);
+            UiKit.Label(o, "ModoJugarDesc", new Vector2(960f, 640f), new Vector2(900f, 36f), Locale.Get("career.mode.play_desc"), 20, UiTheme.TextDim);
+            _modeQuick = UiKit.Button(o, "ModoRapido", new Vector2(960f, 570f), new Vector2(760f, 84f), Locale.Get("career.mode.quick"), 32, UiTheme.Button);
+            UiKit.Label(o, "ModoRapidoDesc", new Vector2(960f, 510f), new Vector2(900f, 36f), Locale.Get("career.mode.quick_desc"), 20, UiTheme.TextDim);
+            _modeWatch = UiKit.Button(o, "ModoTactica", new Vector2(960f, 440f), new Vector2(760f, 84f), Locale.Get("career.mode.watch"), 32, UiTheme.Button);
+            UiKit.Label(o, "ModoTacticaDesc", new Vector2(960f, 380f), new Vector2(900f, 36f), Locale.Get("career.mode.watch_desc"), 20, UiTheme.TextDim);
+            _modeBack = UiKit.Button(o, "ModoVolver", new Vector2(960f, 300f), new Vector2(300f, 64f), Locale.Get("career.mode.back"), 24, UiTheme.Button);
+            _modeScore = UiKit.Label(q, "ModoMarcador", new Vector2(960f, 600f), new Vector2(1000f, 120f), string.Empty, 44, UiTheme.Text);
+            _modeScore.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _modeDone = UiKit.Button(q, "ModoContinuar", new Vector2(960f, 380f), new Vector2(340f, 84f), Locale.Get("career.mode.continue"), 30, UiTheme.AccentDark);
+            _mode.SetActive(false);
         }
 
         /// <inheritdoc />
@@ -327,8 +353,9 @@ namespace Football.Game
             }
 
             _play.SetVisible(today);
-            _simulate.SetVisible(today);
-            _advance.SetVisible(!today && !Session.TournamentOver);
+            bool canAdvance = !today && !Session.TournamentOver;
+            _advance.SetVisible(canAdvance);
+            _advanceMatch.SetVisible(canAdvance && next != null);
         }
 
         private static void SetSide(Club club, ClubCrest crest, Text name, StarRating stars)
@@ -476,6 +503,11 @@ namespace Football.Game
         /// <inheritdoc />
         public override void Tap(Vector2 p)
         {
+            if (TapMode(p))
+            {
+                return;
+            }
+
             if (TapCeremony(p))
             {
                 Refresh();
@@ -539,20 +571,72 @@ namespace Football.Game
 
             if (_play.Contains(p))
             {
+                OpenModeChoice();
+            }
+            else if (_advance.Contains(p))
+            {
+                AfterDay(Session.AdvanceDay()); // un día por toque: así se puede hacer otras cosas y saltan los eventos
+            }
+            else if (_advanceMatch.Contains(p))
+            {
+                AfterDay(Session.AdvanceToNextMatch());
+            }
+        }
+
+        private void OpenModeChoice()
+        {
+            _mode.SetActive(true);
+            _modeChoices.SetActive(true);
+            _modeTitle.text = Locale.Get("career.mode.title");
+            _modeScore.gameObject.SetActive(false);
+            _modeDone.SetVisible(false);
+        }
+
+        /// <summary>Atiende la tarjeta de modo de partido; devuelve verdadero si estaba abierta (se traga el toque).</summary>
+        private bool TapMode(Vector2 p)
+        {
+            if (!_mode.activeSelf)
+            {
+                return false;
+            }
+
+            if (!_modeChoices.activeSelf)
+            {
+                if (_modeDone.Contains(p))
+                {
+                    _mode.SetActive(false);
+                    AfterDay(Session.Data.Manager.Sacked ? DayOutcome.ManagerSacked : DayOutcome.Continue);
+                }
+            }
+            else if (_modePlay.Contains(p))
+            {
+                _mode.SetActive(false);
                 Host.Request(CareerAction.Play);
             }
-            else if (_simulate.Contains(p))
+            else if (_modeWatch.Contains(p))
+            {
+                _mode.SetActive(false);
+                Host.Request(CareerAction.Watch);
+            }
+            else if (_modeQuick.Contains(p))
             {
                 Fixture f = Session.PendingUserFixture;
                 MatchReport r = Session.SimulateUserMatch();
                 CareerData d = Data;
-                Host.SetStatus(d.Club(f.HomeClubId).Name + "  " + r.HomeGoals + " - " + r.AwayGoals + "  " + d.Club(f.AwayClubId).Name);
-                AfterDay(Session.Data.Manager.Sacked ? DayOutcome.ManagerSacked : DayOutcome.Continue);
+                string line = d.Club(f.HomeClubId).Name + "  " + r.HomeGoals + " - " + r.AwayGoals + "  " + d.Club(f.AwayClubId).Name;
+                Host.SetStatus(line);
+                _modeChoices.SetActive(false);
+                _modeTitle.text = Locale.Get("career.mode.result");
+                _modeScore.text = line;
+                _modeScore.gameObject.SetActive(true);
+                _modeDone.SetVisible(true);
             }
-            else if (_advance.Contains(p))
+            else if (_modeBack.Contains(p))
             {
-                AfterDay(Session.AdvanceToNextMatch());
+                _mode.SetActive(false);
             }
+
+            return true;
         }
 
         private void AfterDay(DayOutcome outcome)

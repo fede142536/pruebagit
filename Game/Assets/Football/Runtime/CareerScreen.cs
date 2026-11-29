@@ -23,6 +23,8 @@ namespace Football.Game
         LoadGame,
         /// <summary>Jugar en 3D el partido de hoy.</summary>
         Play,
+        /// <summary>Ver en 3D el partido de hoy como espectador (vista táctica: la IA juega por los dos equipos).</summary>
+        Watch,
         /// <summary>Guardar.</summary>
         Save,
         /// <summary>Volver al menú principal.</summary>
