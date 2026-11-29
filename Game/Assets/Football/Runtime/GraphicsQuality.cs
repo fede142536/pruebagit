@@ -53,6 +53,10 @@ namespace Football.Game
             {
                 property.SetValue(target, value);
             }
+            else
+            {
+                Debug.LogWarning("Football: el perfil gráfico no pudo fijar '" + name + "' (¿recorte de código? ver Assets/Football/link.xml)");
+            }
         }
     }
 }

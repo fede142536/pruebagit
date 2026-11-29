@@ -1,0 +1,6 @@
+<linker>
+  <!-- El perfil gráfico (GraphicsQuality) fija MSAA y la escala de render del asset de URP por reflexión: sin esto el recorte de código de IL2CPP puede eliminar esas propiedades. -->
+  <assembly fullname="Unity.RenderPipelines.Universal.Runtime">
+    <type fullname="UnityEngine.Rendering.Universal.UniversalRenderPipelineAsset" preserve="all"/>
+  </assembly>
+</linker>

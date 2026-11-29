@@ -52,7 +52,7 @@ namespace Football.Game
             _skin = MatchView.SkinTones[(index * 3 + 1) % MatchView.SkinTones.Length];
             _hair = MatchView.HairColors[(index * 2) % MatchView.HairColors.Length];
 
-            _texture = new RenderTexture(TextureWidth, TextureHeight, 16) { antiAliasing = 2 };
+            _texture = new RenderTexture(TextureWidth, TextureHeight, 24) { antiAliasing = 2 }; // 24 bits: con profundidad y stencil (la sombra proyectada usa stencil)
             _texture.Create();
             var cameraObject = new GameObject("CamaraVitrina");
             cameraObject.transform.SetParent(_root.transform, false);

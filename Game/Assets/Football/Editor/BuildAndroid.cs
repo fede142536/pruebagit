@@ -62,6 +62,9 @@ namespace Football.Game.Editor
             PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             EditorUserBuildSettings.buildAppBundle = false;
+            // Solo OpenGL ES 3: evita el requisito de Vulkan en el manifiesto y los controladores Vulkan problemáticos de las Mali de gama baja (Exynos 850 / Mali-G52).
+            PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
+            PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });
 
             string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled && File.Exists(s.path)).Select(s => s.path).ToArray();
             if (scenes.Length == 0)
@@ -87,7 +90,7 @@ namespace Football.Game.Editor
             {
                 string abis = ListAbis(ApkPath);
                 File.WriteAllText("Builds/INFO_APK.txt", "Arquitecturas dentro del APK: " + abis + "\nAndroid mínimo (API): " + (int)PlayerSettings.Android.minSdkVersion
-                    + "\nAndroid objetivo (API): " + (int)PlayerSettings.Android.targetSdkVersion + "\nUnity: " + Application.unityVersion + "\n");
+                    + "\nAndroid objetivo (API): " + (int)PlayerSettings.Android.targetSdkVersion + "\nGráficos: " + string.Join(", ", PlayerSettings.GetGraphicsAPIs(BuildTarget.Android)) + "\nUnity: " + Application.unityVersion + "\n");
                 Debug.Log("Football: APK generado en " + Path.GetFullPath(ApkPath) + " (" + (report.summary.totalSize / 1048576) + " MB). Arquitecturas dentro del APK: " + abis
                           + ". Android mínimo: API " + (int)PlayerSettings.Android.minSdkVersion + ".");
                 if (!Application.isBatchMode)
