@@ -464,5 +464,16 @@
   "DriftPointsPerWeek": 0.2,
   "DriftOverPotential": 3,
   "DriftPhysicalShare": 0.15,
-  "EmergencyCallUpTarget": 18
+  "EmergencyCallUpTarget": 18,
+  "EventStarters": 11,
+  "OpsScoreStart": 50,
+  "EventMinDaysBetween": 6,
+  "EventChancePerDay": 0.4,
+  "OpsMoneyScale": 100000,
+  "EventInjuryDays": [
+    7,
+    21
+  ],
+  "SponsorCompletionManagement": 3,
+  "SponsorSignManagement": 1
 }

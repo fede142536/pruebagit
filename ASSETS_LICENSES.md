@@ -38,5 +38,11 @@ Las texturas del pack no se usan (el juego pinta por vértice con los colores de
 
 | Archivo | Origen | Licencia | Uso |
 |---|---|---|---|
-| `ThirdParty/Mixamo_Soccer/*.fbx` (54 animaciones + `X Bot.fbx`) | Mixamo (Adobe), descargadas por el usuario el 24/11/2026 | Términos de Mixamo: uso gratuito en proyectos propios; **no redistribuir las animaciones sueltas** | Patear, entradas, atajadas, estiradas, saque de banda, cabezazos y trote en 8 direcciones (a integrar al esqueleto del juego) |
+| `ThirdParty/Mixamo_Soccer/*.fbx` (unas 98 animaciones + `X Bot.fbx`; se quitaron 20 duplicados «- copia», idénticos byte a byte) | Mixamo (Adobe), descargadas por el usuario el 24/11/2026 | Términos de Mixamo: uso gratuito en proyectos propios; **no redistribuir las animaciones sueltas** | Patear, entradas, atajadas, estiradas, saque de banda, cabezazos y trote en 8 direcciones (a integrar al esqueleto del juego) |
 | `Game/Assets/Football/Resources/Anim/clips.bytes` | Derivado de las animaciones de Mixamo de arriba con `Tools/mixamo/import_animations.py` (retargeteado a 20 huesos, recortado, sin malla) | Mismos términos de Mixamo; **solo uso personal, no redistribuir el archivo suelto** | 20 animaciones que mueven a los jugadores en el partido |
+
+## Escudos de clubes (aportados por el usuario)
+
+| Archivo | Origen | Licencia | Uso |
+|---|---|---|---|
+| `Game/Assets/MisEscudos/Resources/Crests/*.png` y las hojas `Game/Assets/escudos completos*.jfif` | Capturas aportadas por el usuario (24/11/2026, D-69); recortadas con `Tools/slice_crests.py` | **Marcas registradas de sus clubes**; sin licencia de redistribución | **Solo uso personal. El repositorio debe seguir siendo privado: no publicarlo ni compartir el APK con estos escudos.** |
