@@ -29,7 +29,7 @@ namespace Football.Game
         private enum Group { Starter, Bench, Reserve }
 
         private readonly LineupBoard _board;
-        private readonly UiButton _prev, _next;
+        private readonly UiButton _prev, _next, _penalties;
         private readonly UiButton[] _bench, _reserves;
         private readonly Text _mode, _page;
         private readonly List<int> _starterIds = new List<int>(), _benchIds = new List<int>(), _reserveIds = new List<int>();
@@ -52,6 +52,7 @@ namespace Football.Game
             _prev = UiKit.Button(p, "Anterior", new Vector2(1675f - 170f, 285f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
             _next = UiKit.Button(p, "Siguiente", new Vector2(1675f + 170f, 285f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
             _page = UiKit.Label(p, "Pagina", new Vector2(1675f, 285f), new Vector2(240f, 50f), string.Empty, 22, UiTheme.TextDim);
+            _penalties = UiKit.Button(p, "Penales", new Vector2(1265f, 215f), new Vector2(390f, 56f), Locale.Get("penalties.open"), 22, UiTheme.Button);
             _mode = UiKit.Label(p, "Modo", new Vector2(1265f, 285f), new Vector2(390f, 40f), string.Empty, 22, UiTheme.Amber);
             _board.BenchHeader.text = Locale.Get("lineup.bench").ToUpperInvariant();
             _board.ReservesHeader.text = Locale.Get("lineup.reserves").ToUpperInvariant();
@@ -170,6 +171,12 @@ namespace Football.Game
             if (_board.Done.Contains(p))
             {
                 Host.Open(CareerSection.Squad);
+                return;
+            }
+
+            if (_penalties.Contains(p))
+            {
+                Host.Open(CareerSection.Penalties);
                 return;
             }
 

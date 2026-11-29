@@ -149,6 +149,7 @@ namespace Football.Core.Career
             _dressing = new DressingRoom(_cfg.Management, _bus);
             _inbox = new Inbox(data.UserClubId, _bus, () => Data.Today, ClubOfPlayer);
             _inbox.Restore(data.News);
+            RestorePending();
             _history = new LivingHistory(_cfg.Management, _bus, nextStaff);
             foreach (RecordEntry r in data.Records)
             {
@@ -648,6 +649,16 @@ namespace Football.Core.Career
                 report = QuickMatchSimulator.Play(home, away, _dayRng.Fork("f" + f.Id), _cfg.Sim, _cfg.Report);
             }
 
+            if (IsCup(f) && report.HomeGoals == report.AwayGoals && !report.ExtraTime)
+            {
+                SimulateExtraTime(f, report); // eliminación directa empatada: prórroga de dos tiempos de 15 minutos
+            }
+
+            if (report.ExtraTime)
+            {
+                Data.Ops.ExtraTimeFixtures.Add(f.Id);
+            }
+
             MatchImportance importance = ImportanceOf(f);
             long price = TicketPriceFor(f);
             AttendanceResult crowd = MatchAttendanceCalculator.Compute(AttendanceInputFor(f, importance, price), _cfg.Career.Attendance);
@@ -665,6 +676,11 @@ namespace Football.Core.Career
                     _dressing.RecordMatch(report.Teams[side]);
                     Data.Ops.SeasonRedCards += report.Teams[side].Players.Sum(pl => pl.Stats.Reds);
                 }
+            }
+
+            if (IsCup(f) && f.HomeGoals == f.AwayGoals)
+            {
+                ResolveShootout(f, report); // sigue el empate: tanda de penales
             }
 
             _history.RecordMatch(report, f.HomeClubId, f.AwayClubId, Data.Season);
@@ -1253,6 +1269,7 @@ namespace Football.Core.Career
         /// <summary>Copia en <see cref="Data"/> el estado de los sistemas que viven en memoria (buzón, ojeadores, historia).</summary>
         public void SyncData()
         {
+            SyncPending();
             Data.News.Clear();
             Data.News.AddRange(_inbox.Chronological);
             Data.Scouting.Clear();

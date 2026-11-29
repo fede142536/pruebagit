@@ -34,7 +34,9 @@ namespace Football.Game
         /// <summary>Reserva y juveniles (se abre desde Plantilla).</summary>
         Reserve,
         /// <summary>Elección del sponsor de la temporada.</summary>
-        Sponsor
+        Sponsor,
+        /// <summary>Orden de los pateadores de penales (se abre desde la alineación).</summary>
+        Penalties
     }
 
     /// <summary>Lo que una pantalla de carrera necesita del contenedor: la partida, la línea de estado y la navegación.</summary>

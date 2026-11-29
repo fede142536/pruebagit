@@ -314,6 +314,21 @@ namespace Football.Core.Career
         /// <summary>Jugadores disponibles con los que un club quiere llegar a un partido: si en primera hay menos, se convoca a los mejores de la reserva.</summary>
         public int EmergencyCallUpTarget = 18;
 
+        // ------------------------------------------------------------------ prórroga y tanda de penales
+
+        /// <summary>Probabilidad base de convertir un penal de la tanda (un pateador de nivel medio contra un arquero de nivel medio).</summary>
+        public float ShootoutBaseChance = 0.76f;
+        /// <summary>Cuánto suma a la probabilidad la calidad del pateador (por punto de diferencia con 0,5, escala 0 a 1).</summary>
+        public float ShootoutTakerWeight = 0.3f;
+        /// <summary>Cuánto resta la calidad del arquero (por punto de diferencia con 0,5, escala 0 a 1).</summary>
+        public float ShootoutKeeperWeight = 0.18f;
+        /// <summary>Piso y techo de la probabilidad de convertir un penal.</summary>
+        public float[] ShootoutChanceRange = { 0.45f, 0.95f };
+        /// <summary>Penales por equipo antes de la muerte súbita.</summary>
+        public int ShootoutKicks = 5;
+        /// <summary>Goles esperados de cada equipo en los 30 minutos de la prórroga simulada, respecto de un partido de 90 (el cansancio los baja).</summary>
+        public float ExtraTimeGoalShare = 0.28f;
+
         // ------------------------------------------------------------------ eventos inesperados y sponsors
 
         /// <summary>Titulares: los mejores N del plantel (para los eventos que piden un titular o un suplente).</summary>

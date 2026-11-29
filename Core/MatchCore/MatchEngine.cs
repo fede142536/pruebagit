@@ -48,14 +48,36 @@ namespace Football.Core.MatchCore
         /// Minuto del reloj de pantalla: 0 a 45 en la primera parte y 45 a 90 en la segunda; pasada la hora reglamentaria de cada parte
         /// sigue contando (45:00, 46:10…) mientras dura el tiempo agregado (<see cref="AddedMinutes"/>).
         /// </summary>
-        public float Minute => ((Half - 1) + HalfElapsed / Config.Rules.HalfDuration) * Config.Rules.MinutesPerHalf;
+        public float Minute => StartMinute(Half) + HalfElapsed / HalfLength * HalfMinutes;
+
+        private float StartMinute(int half) =>
+            half <= 2 ? (half - 1) * Config.Rules.MinutesPerHalf : 2f * Config.Rules.MinutesPerHalf + (half - 3) * Config.Rules.ExtraTimeHalfMinutes;
+
+        /// <summary>Duración real (s) de la parte en curso: la de la prórroga es una fracción de la de un tiempo reglamentario.</summary>
+        private float HalfLength => Half > 2 ? Config.Rules.HalfDuration * Config.Rules.ExtraTimeHalfMinutes / Config.Rules.MinutesPerHalf : Config.Rules.HalfDuration;
+
+        private float HalfMinutes => Half > 2 ? Config.Rules.ExtraTimeHalfMinutes : Config.Rules.MinutesPerHalf;
+
+        /// <summary>Eliminatoria: si empatan a los 90 minutos se juega la prórroga (la define quien arma el partido).</summary>
+        public bool ExtraTimeAllowed { get; set; }
+
+        /// <summary>El partido llegó a la prórroga.</summary>
+        public bool ExtraTimePlayed { get; private set; }
+
+        /// <summary>Minutos agregados que tuvo el segundo tiempo.</summary>
+        public int SecondHalfAdded { get; private set; }
+
+        /// <summary>Terminó empatado (en una eliminatoria, después de la prórroga): se define por penales.</summary>
+        public bool EndedTied => IsFinished && Teams[0].Stats.Goals == Teams[1].Stats.Goals;
 
         /// <summary>
         /// Minuto jugado de verdad, sin que la segunda parte retroceda: la segunda parte arranca en 45 + el tiempo agregado de la primera.
         /// Lo usan los minutos de cada jugador y los cambios.
         /// </summary>
         public float PlayedMinute =>
-            (Half == 1 ? 0f : Config.Rules.MinutesPerHalf + FirstHalfAdded) + HalfElapsed / Config.Rules.HalfDuration * Config.Rules.MinutesPerHalf;
+            (Half == 1 ? 0f : Half == 2 ? Config.Rules.MinutesPerHalf + FirstHalfAdded
+                : 2f * Config.Rules.MinutesPerHalf + FirstHalfAdded + SecondHalfAdded + (Half - 3) * Config.Rules.ExtraTimeHalfMinutes)
+            + HalfElapsed / HalfLength * HalfMinutes;
 
         /// <summary>Minutos agregados anunciados en la parte en curso (0 hasta que termina la hora reglamentaria; después quedan los de la última parte).</summary>
         public int AddedMinutes => _addedDecided ? _addedMinutes : 0;
@@ -272,18 +294,18 @@ namespace Football.Core.MatchCore
                     HalfElapsed += _dt;
                 }
 
-                if (HalfElapsed >= Config.Rules.HalfDuration)
+                if (HalfElapsed >= HalfLength)
                 {
                     if (!_addedDecided)
                     {
                         // Termina la hora reglamentaria: se anuncian los minutos que sumaron los hechos de la parte.
                         RulesConfig r = Config.Rules;
-                        _addedMinutes = Math.Min(r.MaxAddedMinutes, Math.Max(r.MinAddedMinutes, (int)Math.Ceiling(_stoppage)));
+                        _addedMinutes = Half > 2 ? 0 : Math.Min(r.MaxAddedMinutes, Math.Max(r.MinAddedMinutes, (int)Math.Ceiling(_stoppage)));
                         _addedDecided = true;
                     }
 
                     // Cumplido el tiempo agregado la parte termina cuando la jugada culmina (no se corta una jugada de gol).
-                    float end = Config.Rules.HalfDuration * (1f + _addedMinutes / Config.Rules.MinutesPerHalf);
+                    float end = HalfLength * (1f + _addedMinutes / HalfMinutes);
                     if (HalfElapsed >= end && !PenaltyPending() && CanEndHalf(HalfElapsed - end))
                     {
                         EndHalf();
@@ -621,11 +643,33 @@ namespace Football.Core.MatchCore
             {
                 AiTeamTalks(); // la persona da la suya desde la pausa mientras dura el descanso
             }
-            AddEvent(Half == 1 ? MatchEventType.HalfTime : MatchEventType.FullTime, -1, -1, Vec2.Zero);
-            if (Half == 2)
+            bool goToExtraTime = Half == 2 && ExtraTimeAllowed && Teams[0].Stats.Goals == Teams[1].Stats.Goals;
+            AddEvent(goToExtraTime ? MatchEventType.ExtraTimeStart : Half == 3 ? MatchEventType.ExtraTimeHalf : Half == 1 ? MatchEventType.HalfTime : MatchEventType.FullTime,
+                -1, -1, Vec2.Zero);
+            if (Half == 4 || (Half == 2 && !goToExtraTime))
             {
                 Phase = MatchPhase.Finished;
                 Owner = null;
+                return;
+            }
+
+            if (Half >= 2)
+            {
+                // Prórroga: dos tiempos de 15' sin tiempo agregado; cambian de lado en cada uno y saca el local en el primero.
+                if (Half == 2)
+                {
+                    SecondHalfAdded = _addedMinutes;
+                }
+
+                _stoppage = 0f;
+                _addedDecided = false;
+                _addedMinutes = 0;
+                Half++;
+                ExtraTimePlayed = true;
+                HalfElapsed = 0f;
+                Teams[0].AttackDirection = Half == 3 ? 1f : -1f;
+                Teams[1].AttackDirection = -Teams[0].AttackDirection;
+                PlaceForKickoff(Half == 3 ? 0 : 1);
                 return;
             }
 

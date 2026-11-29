@@ -1,0 +1,163 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Football.Core.Common;
+using Football.Core.Competitions;
+using Football.Core.Domain;
+
+namespace Football.Core.Career
+{
+    // Prórroga y tanda de penales de las eliminatorias (copas y fases finales).
+    public sealed partial class CareerSession
+    {
+        /// <summary>Tanda de penales del último partido del usuario que se definió así (null si no hubo). Se muestra en el resultado.</summary>
+        public ShootoutResult LastShootout { get; private set; }
+
+        /// <summary>Partido de la <see cref="LastShootout"/> (0 si no hubo).</summary>
+        public int LastShootoutFixtureId { get; private set; }
+
+        /// <summary>El partido se definió con prórroga (sus goles incluyen los de los 30 minutos extra).</summary>
+        /// <param name="fixtureId">Partido.</param>
+        public bool WentToExtraTime(int fixtureId) => Data.Ops.ExtraTimeFixtures.Contains(fixtureId);
+
+        /// <summary>Orden de pateadores elegido por el usuario (vacío = automático por calidad).</summary>
+        public IReadOnlyList<int> PenaltyOrder => Data.Ops.PenaltyOrder;
+
+        /// <summary>
+        /// Elige los pateadores de penales del usuario: los cinco primeros son los designados y el resto el orden de la muerte súbita.
+        /// Se ignoran los repetidos y los que no son del plantel de primera.
+        /// </summary>
+        /// <param name="playerIds">Jugadores en orden.</param>
+        public void SetPenaltyOrder(IEnumerable<int> playerIds)
+        {
+            var valid = new HashSet<int>(Squad(Data.UserClubId).Select(p => p.Id));
+            Data.Ops.PenaltyOrder.Clear();
+            foreach (int id in playerIds)
+            {
+                if (valid.Contains(id) && !Data.Ops.PenaltyOrder.Contains(id))
+                {
+                    Data.Ops.PenaltyOrder.Add(id);
+                }
+            }
+        }
+
+        /// <summary>Los pateadores que saldrían hoy por el usuario, en orden (el elegido completado por calidad).</summary>
+        public List<int> EffectivePenaltyOrder() => OrderedTakers(Squad(Data.UserClubId).ToList(), Data.Ops.PenaltyOrder).Select(t => t.PlayerId).ToList();
+
+        /// <summary>Calidad de un jugador como pateador de penales (0 a 1): remate y sangre fría.</summary>
+        /// <param name="p">Jugador.</param>
+        public static float TakerQuality(Player p) =>
+            MathUtil.Clamp01((p.Attributes[AttributeId.Finishing] + p.Attributes[AttributeId.Composure]) / 200f);
+
+        private void SimulateExtraTime(Fixture f, MatchReport report)
+        {
+            Common.IRandom rng = _dayRng.Fork("prorroga" + f.Id);
+            for (int t = 0; t < 2; t++)
+            {
+                TeamReport team = report.Teams[t];
+                float perMatch = team.Stats != null && team.Stats.Xg > 0.1f ? team.Stats.Xg : _cfg.Sim.BaseGoals;
+                int goals = PoissonGoals(rng, perMatch * _cfg.Career.ExtraTimeGoalShare);
+                for (int g = 0; g < goals; g++)
+                {
+                    List<PlayerReport> field = team.Players.Where(p => p.Role != Position.Goalkeeper && p.Minutes >= 1f && p.Stats.Reds == 0).ToList();
+                    if (field.Count > 0)
+                    {
+                        field[rng.NextInt(0, field.Count)].Stats.Goals++;
+                    }
+
+                    team.Goals++;
+                    if (team.Stats != null)
+                    {
+                        team.Stats.Goals++;
+                    }
+                }
+
+                foreach (PlayerReport p in team.Players.Where(p => p.Minutes >= 1f && p.Stats.Reds == 0 && (p.Started || p.Minutes > 0f)))
+                {
+                    p.Minutes += 30f; // los que seguían en la cancha juegan la prórroga (aproximación: no se simulan cambios de la prórroga)
+                }
+            }
+
+            report.ExtraTime = true;
+            f.HomeGoals = report.HomeGoals;
+            f.AwayGoals = report.AwayGoals;
+        }
+
+        private static int PoissonGoals(Common.IRandom rng, float mean)
+        {
+            double limit = Math.Exp(-Math.Max(0f, mean));
+            int k = 0;
+            double product = rng.NextDouble();
+            while (product > limit && k < 20)
+            {
+                k++;
+                product *= rng.NextDouble();
+            }
+
+            return k;
+        }
+
+        private void ResolveShootout(Fixture f, MatchReport report)
+        {
+            CareerConfig cc = _cfg.Career;
+            var takers = new List<ShootoutTaker>[2];
+            var keepers = new float[2];
+            for (int side = 0; side < 2; side++)
+            {
+                int clubId = side == 0 ? f.HomeClubId : f.AwayClubId;
+                TeamReport team = report.Teams[side];
+                float full = team.Players.Count == 0 ? 0f : team.Players.Max(p => p.Minutes);
+                // En la cancha al final: sin expulsar y con la cantidad de minutos del que no salió (o el que entró).
+                List<Player> onPitch = team.Players.Where(p => p.Stats.Reds == 0 && p.Minutes > 0f && (!p.Started || p.Minutes >= full - 0.5f))
+                    .Select(p => Data.Players.TryGetValue(p.PlayerId, out Player pl) ? pl : null).Where(pl => pl != null).ToList();
+                if (onPitch.Count == 0)
+                {
+                    onPitch = Squad(clubId);
+                }
+
+                takers[side] = OrderedTakers(onPitch, clubId == Data.UserClubId ? Data.Ops.PenaltyOrder : null);
+                Player keeper = onPitch.Where(p => p.Position == Position.Goalkeeper).OrderByDescending(p => p.Attributes[AttributeId.Reflexes]).FirstOrDefault()
+                                ?? Squad(clubId).Where(p => p.Position == Position.Goalkeeper).OrderByDescending(p => p.Attributes[AttributeId.Reflexes]).FirstOrDefault();
+                keepers[side] = keeper == null ? 0.5f : MathUtil.Clamp01((keeper.Attributes[AttributeId.Reflexes] + keeper.Attributes[AttributeId.Positioning]) / 200f);
+            }
+
+            ShootoutResult result = PenaltyShootout.Run(takers[0], takers[1], keepers[0], keepers[1], _dayRng.Fork("tanda" + f.Id),
+                cc.ShootoutKicks, cc.ShootoutBaseChance, cc.ShootoutTakerWeight, cc.ShootoutKeeperWeight, cc.ShootoutChanceRange);
+            f.HomePenalties = result.HomeGoals;
+            f.AwayPenalties = result.AwayGoals;
+            if (Involves(f, Data.UserClubId))
+            {
+                LastShootout = result;
+                LastShootoutFixtureId = f.Id;
+            }
+        }
+
+        /// <summary>Pateadores en orden: primero los elegidos (si están en la cancha), después el resto por calidad.</summary>
+        private static List<ShootoutTaker> OrderedTakers(List<Player> onPitch, IReadOnlyList<int> chosen)
+        {
+            var result = new List<ShootoutTaker>();
+            var used = new HashSet<int>();
+            if (chosen != null)
+            {
+                foreach (int id in chosen)
+                {
+                    Player p = onPitch.Find(x => x.Id == id);
+                    if (p != null && used.Add(id))
+                    {
+                        result.Add(new ShootoutTaker(id, TakerQuality(p)));
+                    }
+                }
+            }
+
+            foreach (Player p in onPitch.OrderByDescending(TakerQuality).ThenBy(p => p.Id))
+            {
+                if (used.Add(p.Id))
+                {
+                    result.Add(new ShootoutTaker(p.Id, TakerQuality(p)));
+                }
+            }
+
+            return result;
+        }
+    }
+}

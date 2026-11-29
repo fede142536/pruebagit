@@ -56,6 +56,8 @@ namespace Football.Core.Domain
         public int AwayGoals => Teams[1].Goals;
         /// <summary>Lo generó el simulador rápido (<c>MatchSim</c>) en lugar del motor en tiempo real.</summary>
         public bool Simulated;
+        /// <summary>El partido llegó a la prórroga (30 minutos más): los goles del informe ya incluyen los de ese tiempo.</summary>
+        public bool ExtraTime;
 
         /// <summary>Busca a un jugador por su identificador.</summary>
         /// <param name="playerId">Identificador del jugador.</param>

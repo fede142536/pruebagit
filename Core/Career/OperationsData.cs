@@ -318,6 +318,12 @@ namespace Football.Core.Career
         public RescissionNotice PendingRescission;
         /// <summary>Jugadores que ya se retiraron: no vuelven a figurar como libres ni a firmar.</summary>
         public readonly HashSet<int> Retired = new HashSet<int>();
+        /// <summary>Orden de los pateadores de penales del usuario (ids de jugador): los cinco primeros son los designados y el resto el orden de la muerte súbita. Vacío = automático.</summary>
+        public readonly List<int> PenaltyOrder = new List<int>();
+        /// <summary>Partidos (ids) que llegaron a la prórroga: sus goles incluyen los de los 30 minutos extra.</summary>
+        public readonly HashSet<int> ExtraTimeFixtures = new HashSet<int>();
+        /// <summary>Estado de la sesión que no vive en tablas propias (ofertas pendientes, ojeadores, ceremonias sin ver, última tanda): una línea de texto por clave.</summary>
+        public readonly Dictionary<string, string> Blobs = new Dictionary<string, string>();
 
         /// <summary>Texto de la camiseta ahora mismo (vacío si no hay sponsor vigente).</summary>
         public string ShirtText => Contract != null && Contract.Status == ContractStatus.Active ? Contract.ShirtText : string.Empty;
@@ -344,6 +350,24 @@ namespace Football.Core.Career
                 .Append(PendingPlayer2.ToString(CultureInfo.InvariantCulture)).Append('\n');
             sb.Append("declined=").Append(DeclinedSeason.ToString(CultureInfo.InvariantCulture)).Append('\n');
             sb.Append("reds=").Append(SeasonRedCards.ToString(CultureInfo.InvariantCulture)).Append('\n');
+            if (PenaltyOrder.Count > 0)
+            {
+                sb.Append("penorder=").Append(string.Join(";", PenaltyOrder)).Append('\n');
+            }
+
+            if (ExtraTimeFixtures.Count > 0)
+            {
+                sb.Append("extratime=").Append(string.Join(";", ExtraTimeFixtures.OrderBy(i => i))).Append('\n');
+            }
+
+            foreach (KeyValuePair<string, string> b in Blobs.OrderBy(k => k.Key, StringComparer.Ordinal))
+            {
+                if (b.Value.Length > 0)
+                {
+                    sb.Append("blob.").Append(b.Key).Append('=').Append(b.Value.Replace('\n', ' ')).Append('\n');
+                }
+            }
+
             if (Retired.Count > 0)
             {
                 sb.Append("retired=").Append(string.Join(";", Retired.OrderBy(i => i))).Append('\n');
@@ -384,6 +408,12 @@ namespace Football.Core.Career
                 }
 
                 string key = raw.Substring(0, eq), value = raw.Substring(eq + 1);
+                if (key.StartsWith("blob.", StringComparison.Ordinal))
+                {
+                    s.Blobs[key.Substring(5)] = value;
+                    continue;
+                }
+
                 string[] p = value.Split(',');
                 try
                 {
@@ -396,6 +426,26 @@ namespace Football.Core.Career
                         case "pending": s.PendingEventId = p[0]; s.PendingPlayer1 = (int)Pl(p[1]); s.PendingPlayer2 = (int)Pl(p[2]); break;
                         case "declined": s.DeclinedSeason = (int)Pl(value); break;
                         case "reds": s.SeasonRedCards = (int)Pl(value); break;
+                        case "penorder":
+                            foreach (string id in value.Split(';'))
+                            {
+                                if (id.Length > 0)
+                                {
+                                    s.PenaltyOrder.Add((int)Pl(id));
+                                }
+                            }
+
+                            break;
+                        case "extratime":
+                            foreach (string id in value.Split(';'))
+                            {
+                                if (id.Length > 0)
+                                {
+                                    s.ExtraTimeFixtures.Add((int)Pl(id));
+                                }
+                            }
+
+                            break;
                         case "retired":
                             foreach (string id in value.Split(';'))
                             {

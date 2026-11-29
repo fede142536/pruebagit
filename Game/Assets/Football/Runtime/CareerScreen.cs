@@ -92,6 +92,7 @@ namespace Football.Game
         private readonly CareerContractsScreen _contracts;
         private readonly CareerTransfersScreen _transfers;
         private readonly CareerReserveScreen _reserve;
+        private readonly CareerPenaltiesScreen _penalties;
         private readonly SponsorSelectionUI _sponsor;
         private readonly EventPopupUI _popup;
         private CareerSession _session;
@@ -191,6 +192,7 @@ namespace Football.Game
             _contracts = new CareerContractsScreen(Root, this);
             _transfers = new CareerTransfersScreen(Root, this);
             _reserve = new CareerReserveScreen(Root, this);
+            _penalties = new CareerPenaltiesScreen(Root, this);
             _sponsor = new SponsorSelectionUI(Root, this);
             _popup = new EventPopupUI(Root, this) { Closed = OnPopupClosed };
             for (int i = 0; i < Sections; i++)
@@ -394,6 +396,7 @@ namespace Football.Game
             _contracts.SetVisible(section == CareerSection.Contracts);
             _transfers.SetVisible(section == CareerSection.Transfers);
             _reserve.SetVisible(section == CareerSection.Reserve);
+            _penalties.SetVisible(section == CareerSection.Penalties);
             _sponsor.SetVisible(section == CareerSection.Sponsor);
             _marketPanel.gameObject.SetActive(section == CareerSection.Market);
             _hub.SetVisible(section == CareerSection.Hub);
@@ -532,6 +535,7 @@ namespace Football.Game
                     case CareerSection.Contracts: _contracts.Tap(p); break;
                     case CareerSection.Transfers: _transfers.Tap(p); break;
                     case CareerSection.Reserve: _reserve.Tap(p); break;
+                    case CareerSection.Penalties: _penalties.Tap(p); break;
                     case CareerSection.Sponsor: _sponsor.Tap(p); break;
                 }
 
@@ -562,6 +566,7 @@ namespace Football.Game
                 case CareerSection.Contracts: _contracts.Refresh(); break;
                 case CareerSection.Transfers: _transfers.Refresh(); break;
                 case CareerSection.Reserve: _reserve.Refresh(); break;
+                case CareerSection.Penalties: _penalties.Refresh(); break;
                 case CareerSection.Sponsor: _sponsor.Refresh(); break;
             }
 
@@ -591,6 +596,7 @@ namespace Football.Game
             _contracts.SetVisible(false);
             _transfers.SetVisible(false);
             _reserve.SetVisible(false);
+            _penalties.SetVisible(false);
             _sponsor.SetVisible(false);
             _popup.SetVisible(false);
             _managerPage.SetVisible(false);

@@ -2,6 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 using Football.Core.Career;
+using Football.Core.Competitions;
 using Football.Core.Data;
 using Football.Core.Domain;
 using Football.Core.Management;
@@ -132,6 +133,40 @@ namespace Football.Game
         }
 
         // ------------------------------------------------------------------ partido 3D
+
+        /// <summary>El partido de hoy es una eliminatoria (copa o fase final): un empate a los 90 minutos va a la prórroga y después a los penales.</summary>
+        public bool MatchIsKnockout => Session?.PendingUserFixture != null && CareerSession.IsCup(Session.PendingUserFixture);
+
+        /// <summary>
+        /// Texto de la prórroga y de la tanda del último partido jugado (vacío si se definió en los 90 minutos): tanda con cada disparo,
+        /// su pateador y el ganador. Se pide después de <see cref="CompleteMatch"/>.
+        /// </summary>
+        public string ShootoutText()
+        {
+            ShootoutResult r = Session?.LastShootout;
+            if (r == null)
+            {
+                return string.Empty;
+            }
+
+            Fixture f = Session.Data.Fixtures.Find(x => x.Id == Session.LastShootoutFixtureId);
+            if (f == null)
+            {
+                return string.Empty;
+            }
+
+            var sb = new System.Text.StringBuilder();
+            sb.Append(Locale.Get("shootout.title")).Append(": ").Append(CareerText.Format("shootout.penalties", r.HomeGoals, r.AwayGoals)).Append('\n');
+            foreach (ShootoutKick k in r.Kicks)
+            {
+                Football.Core.Domain.Player p = Session.Data.Players[k.PlayerId];
+                sb.Append(k.Team == 0 ? Session.Data.Club(f.HomeClubId).ShortName : Session.Data.Club(f.AwayClubId).ShortName).Append(' ').Append(k.Number).Append(". ")
+                    .Append(p.LastName).Append(" — ").Append(Locale.Get(k.Scored ? "shootout.kick_ok" : "shootout.kick_miss")).Append('\n');
+            }
+
+            sb.Append(CareerText.Format("shootout.winner", Session.Data.Club(r.Winner == 0 ? f.HomeClubId : f.AwayClubId).Name));
+            return sb.ToString();
+        }
 
         /// <summary>El usuario juega de local el partido preparado con <see cref="PrepareMatch"/>.</summary>
         public bool UserIsHome => _userIsHome;

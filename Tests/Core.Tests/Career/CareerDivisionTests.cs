@@ -129,7 +129,7 @@ namespace Football.Core.Tests.Career
 
             var resumed = new CareerSession(fromFile, new CareerConfigs());
             Assert.That(resumed.UserDivision, Is.EqualTo(s.UserDivision));
-            Assert.That(resumed.HasCeremony, Is.False, "lo ya terminado no se anuncia de nuevo");
+            Assert.That(resumed.TakeCeremonies().Count, Is.EqualTo(s.TakeCeremonies().Count), "lo ya terminado no se anuncia de nuevo y la ceremonia sin ver se conserva al cargar");
         }
     }
 }

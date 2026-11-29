@@ -654,7 +654,18 @@ namespace Football.Game
                 MatchReport r = Session.SimulateUserMatch();
                 CareerData d = Data;
                 string line = d.Club(f.HomeClubId).Name + "  " + r.HomeGoals + " - " + r.AwayGoals + "  " + d.Club(f.AwayClubId).Name;
+                if (Session.WentToExtraTime(f.Id))
+                {
+                    line += "  " + Locale.Get("shootout.extra_time_tag");
+                }
+
+                if (f.HomePenalties.HasValue && f.AwayPenalties.HasValue)
+                {
+                    line += "\n" + CareerText.Format("shootout.penalties", f.HomePenalties.Value, f.AwayPenalties.Value);
+                }
+
                 Host.SetStatus(line);
+                Host.Request(CareerAction.AutoSave); // omitir el partido también se guarda: el resultado (con prórroga y penales) no se pierde si se cierra la app
                 _modeChoices.SetActive(false);
                 _modeTitle.text = Locale.Get("career.mode.result");
                 _modeScore.text = line;

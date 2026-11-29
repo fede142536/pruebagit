@@ -96,7 +96,11 @@ namespace Football.Core.MatchCore
         /// <summary>Cambio de jugador (PlayerIndex = puesto del que entra; el nombre del que sale queda en el equipo).</summary>
         Substitution,
         /// <summary>Un jugador se lesionó (lesión leve: puede seguir, más lento, hasta que lo cambien).</summary>
-        Injury
+        Injury,
+        /// <summary>Empate al final de los 90 minutos en una eliminatoria: empieza la prórroga.</summary>
+        ExtraTimeStart,
+        /// <summary>Fin del primer tiempo de la prórroga.</summary>
+        ExtraTimeHalf
     }
 
     /// <summary>Por qué terminó una parte (para el informe y las pruebas).</summary>

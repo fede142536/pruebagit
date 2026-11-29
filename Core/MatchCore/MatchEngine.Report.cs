@@ -161,7 +161,7 @@ namespace Football.Core.MatchCore
         /// <returns>Informe con equipos, jugadores (incluidos los que salieron), remates y notas.</returns>
         public MatchReport BuildReport()
         {
-            var report = new MatchReport();
+            var report = new MatchReport { ExtraTime = ExtraTimePlayed };
             int totalTicks = Math.Max(1, Teams[0].Stats.PossessionTicks + Teams[1].Stats.PossessionTicks);
             for (int t = 0; t < 2; t++)
             {

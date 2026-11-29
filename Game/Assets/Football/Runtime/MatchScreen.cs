@@ -53,6 +53,7 @@ namespace Football.Game
         private TeamDefinition _homeTeam;
         private TeamDefinition _awayTeam;
         private bool _benchmark;
+        private bool _knockout; // eliminatoria: un empate a los 90 minutos va a la prórroga
         private bool _spectator; // vista táctica: la IA juega por los dos equipos, sin controles ni medición
         private bool _paused;
         private float _accumulator;
@@ -234,6 +235,7 @@ namespace Football.Game
                 }
 
                 _spectator = false;
+                _knockout = false;
                 BeginUnsafe(home, away, homeSquad, awaySquad, homeKit, awayKit, difficulty, halfMinutes, benchmark, indoor);
                 LastError = null;
                 return true;
@@ -267,11 +269,12 @@ namespace Football.Game
         /// <returns>Verdadero si arrancó; si no, el motivo queda en <see cref="LastError"/>.</returns>
         /// <param name="userIsHome">El usuario juega de local; si es visitante, el estadio, la tribuna, el marcador y la hinchada son los del rival.</param>
         public bool BeginCareer(TeamDefinition userTeam, TeamDefinition rivalTeam, MatchTeamSetup user, MatchTeamSetup rival,
-            KitColors userKit, KitColors rivalKit, int difficulty, int halfMinutes, StadiumLook stadium, bool userIsHome = true, bool spectate = false)
+            KitColors userKit, KitColors rivalKit, int difficulty, int halfMinutes, StadiumLook stadium, bool userIsHome = true, bool spectate = false, bool knockout = false)
         {
             try
             {
                 _spectator = spectate;
+                _knockout = knockout;
                 BeginUnsafe(userTeam, rivalTeam, null, null, userKit, rivalKit, difficulty, halfMinutes, false, false, user, rival, stadium, !userIsHome);
                 LastError = null;
                 return true;
@@ -337,6 +340,7 @@ namespace Football.Game
 
             config.ApplyWeather(look.Weather); // césped mojado: el balón rueda más y los controles fallan más
             _engine = new MatchEngine(config, rng.Fork("engine"), home, away, difficulty, difficulty);
+            _engine.ExtraTimeAllowed = _knockout && !benchmark;
             _engine.ManualHalfTime = !benchmark; // en el descanso el partido espera a que salgas del menú (el benchmark sigue solo)
             _engine.SetHuman(0, !benchmark && !_spectator);
 
@@ -845,6 +849,16 @@ namespace Football.Game
 
                         break;
                     case MatchEventType.FullTime: text = Locale.Get("mx.full_time"); _audio.LongWhistle(); break;
+                    case MatchEventType.ExtraTimeStart:
+                        text = Locale.Get("mx.extra_time");
+                        _audio.LongWhistle();
+                        if (!_benchmark)
+                        {
+                            SetPaused(true); // antes de la prórroga se puede cambiar la táctica y hacer cambios
+                        }
+
+                        break;
+                    case MatchEventType.ExtraTimeHalf: text = Locale.Get("mx.extra_time_half"); _audio.LongWhistle(); break;
                     case MatchEventType.Save: text = Locale.Get("mx.save"); _audio.React(ReactStrong, false); break;
                     case MatchEventType.Woodwork:
                         text = Locale.Get("mx.woodwork");
@@ -1049,7 +1063,8 @@ namespace Football.Game
         /// <summary>Minuto de un hecho para la placa: «23», «45+2» (tiempo agregado de la primera parte) o «90+1».</summary>
         private string MinuteLabel(MatchEvent e)
         {
-            float regulation = _engine.Config.Rules.MinutesPerHalf * Mathf.Max(1, e.Half);
+            RulesConfig rules = _engine.Config.Rules;
+            float regulation = e.Half <= 2 ? rules.MinutesPerHalf * Mathf.Max(1, e.Half) : 2f * rules.MinutesPerHalf + (e.Half - 2) * rules.ExtraTimeHalfMinutes;
             return e.Minute >= regulation
                 ? ((int)regulation).ToString() + "+" + ((int)(e.Minute - regulation) + 1)
                 : ((int)e.Minute + 1).ToString();

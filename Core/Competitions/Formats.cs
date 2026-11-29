@@ -66,8 +66,8 @@ namespace Football.Core.Competitions
         private const int PenaltyRounds = 5;
 
         /// <summary>
-        /// Ganador de un partido a eliminación directa. Si empataron, define por penales (con el azar recibido) y deja el
-        /// resultado de la tanda en el partido.
+        /// Ganador de un partido a eliminación directa. Si empataron y la tanda ya se jugó, gana quien la ganó; si no (partidos de
+        /// versiones viejas), define por penales con una probabilidad fija y deja el resultado de la tanda en el partido.
         /// </summary>
         /// <param name="fixture">Partido jugado.</param>
         /// <param name="rng">Azar para los penales.</param>
@@ -82,6 +82,11 @@ namespace Football.Core.Competitions
             if (fixture.HomeGoals != fixture.AwayGoals)
             {
                 return fixture.HomeGoals > fixture.AwayGoals ? fixture.HomeClubId : fixture.AwayClubId;
+            }
+
+            if (fixture.HomePenalties.HasValue && fixture.AwayPenalties.HasValue && fixture.HomePenalties != fixture.AwayPenalties)
+            {
+                return fixture.HomePenalties > fixture.AwayPenalties ? fixture.HomeClubId : fixture.AwayClubId; // la tanda ya se jugó (ver CareerSession.ResolveShootout)
             }
 
             int home = 0, away = 0, kicks = 0;

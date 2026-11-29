@@ -1,0 +1,92 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using Football.Core.Domain;
+
+namespace Football.Core.Career
+{
+    // Estado de la sesión que no tiene tabla propia (ofertas pendientes, ojeadores, ceremonias sin ver): se guarda como texto dentro de
+    // OperationsState.Blobs y viaja por los dos formatos de guardado sin cambiar su esquema.
+    public sealed partial class CareerSession
+    {
+        private const string OffersKey = "offers", ScoutsKey = "scouts", CeremoniesKey = "ceremonies";
+        private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+
+        private static string Clean(string text) => (text ?? string.Empty).Replace('|', ' ').Replace(';', ' ').Replace(',', ' ').Replace('\n', ' ');
+
+        /// <summary>Copia a <see cref="CareerData"/> lo que la sesión guarda en campos propios.</summary>
+        private void SyncPending()
+        {
+            Data.Ops.Blobs[OffersKey] = string.Join(";", _offers.Select(o => string.Join("|",
+                o.Offer.PlayerId.ToString(Inv), o.Offer.BuyerClubId.ToString(Inv), o.Offer.SellerClubId.ToString(Inv), o.Offer.Fee.ToString(Inv),
+                o.Offer.SellOnShare.ToString("R", Inv), o.Offer.AppearanceBonus.ToString(Inv), o.Offer.ReleaseClause.ToString(Inv), o.Received.Ticks.ToString(Inv),
+                ((int)o.Kind).ToString(Inv), o.WageShare.ToString("R", Inv), o.PurchaseFee.ToString(Inv), o.MinMinutes.ToString("R", Inv),
+                o.Listed ? "1" : "0", ((int)o.Stance).ToString(Inv))));
+            Data.Ops.Blobs[ScoutsKey] = string.Join(";", _scoutAssignments.OrderBy(k => k.Key).Select(k => k.Key.ToString(Inv) + "|" + k.Value.ToString(Inv)));
+            Data.Ops.Blobs[CeremoniesKey] = string.Join(";", _ceremonies.Select(c => string.Join("|",
+                c.CompetitionId.ToString(Inv), c.Season.ToString(Inv), ((int)c.Kind).ToString(Inv), Clean(c.Name), c.Finished ? "1" : "0",
+                c.ChampionClubId.ToString(Inv), c.UserChampion ? "1" : "0", c.UserPosition.ToString(Inv), c.UserPlayed.ToString(Inv),
+                c.UserLastCupRound.ToString(Inv), c.UserLastCupRoundSize.ToString(Inv), c.UserEliminated ? "1" : "0", c.DivisionChange.ToString(Inv))));
+        }
+
+        /// <summary>Recompone ofertas, ojeadores y ceremonias al cargar una partida guardada.</summary>
+        private void RestorePending()
+        {
+            _offers.Clear();
+            _scoutAssignments.Clear();
+            _ceremonies.Clear();
+            foreach (string[] f in Records(OffersKey, 14))
+            {
+                if (!Data.Players.ContainsKey(int.Parse(f[0], Inv)))
+                {
+                    continue;
+                }
+
+                _offers.Add(new PendingOffer
+                {
+                    Offer = new TransferOffer
+                    {
+                        PlayerId = int.Parse(f[0], Inv), BuyerClubId = int.Parse(f[1], Inv), SellerClubId = int.Parse(f[2], Inv), Fee = long.Parse(f[3], Inv),
+                        SellOnShare = float.Parse(f[4], Inv), AppearanceBonus = long.Parse(f[5], Inv), ReleaseClause = long.Parse(f[6], Inv)
+                    },
+                    Received = new DateTime(long.Parse(f[7], Inv)), Kind = (DealKind)int.Parse(f[8], Inv), WageShare = float.Parse(f[9], Inv),
+                    PurchaseFee = long.Parse(f[10], Inv), MinMinutes = float.Parse(f[11], Inv), Listed = f[12] == "1", Stance = (PlayerStance)int.Parse(f[13], Inv)
+                });
+            }
+
+            foreach (string[] f in Records(ScoutsKey, 2))
+            {
+                _scoutAssignments[int.Parse(f[0], Inv)] = int.Parse(f[1], Inv);
+            }
+
+            foreach (string[] f in Records(CeremoniesKey, 13))
+            {
+                _ceremonies.Add(new CompetitionRecord
+                {
+                    CompetitionId = int.Parse(f[0], Inv), Season = int.Parse(f[1], Inv), Kind = (TournamentKind)int.Parse(f[2], Inv), Name = f[3],
+                    Finished = f[4] == "1", ChampionClubId = int.Parse(f[5], Inv), UserChampion = f[6] == "1", UserPosition = int.Parse(f[7], Inv),
+                    UserPlayed = int.Parse(f[8], Inv), UserLastCupRound = int.Parse(f[9], Inv), UserLastCupRoundSize = int.Parse(f[10], Inv),
+                    UserEliminated = f[11] == "1", DivisionChange = int.Parse(f[12], Inv)
+                });
+            }
+        }
+
+        private IEnumerable<string[]> Records(string key, int fields)
+        {
+            if (!Data.Ops.Blobs.TryGetValue(key, out string text) || text.Length == 0)
+            {
+                yield break;
+            }
+
+            foreach (string record in text.Split(';'))
+            {
+                string[] f = record.Split('|');
+                if (f.Length == fields)
+                {
+                    yield return f; // un registro dañado se ignora: no impide cargar la partida
+                }
+            }
+        }
+    }
+}

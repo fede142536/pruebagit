@@ -465,6 +465,15 @@
   "DriftOverPotential": 3,
   "DriftPhysicalShare": 0.15,
   "EmergencyCallUpTarget": 18,
+  "ShootoutBaseChance": 0.76,
+  "ShootoutTakerWeight": 0.3,
+  "ShootoutKeeperWeight": 0.18,
+  "ShootoutChanceRange": [
+    0.45,
+    0.95
+  ],
+  "ShootoutKicks": 5,
+  "ExtraTimeGoalShare": 0.28,
   "EventStarters": 11,
   "OpsScoreStart": 50,
   "EventMinDaysBetween": 6,

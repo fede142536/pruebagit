@@ -1,8 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Football.Core.Persistence;
 using Microsoft.Data.Sqlite;
 using Football.Core.Career;
+using Football.Core.Common;
+using Football.Core.Competitions;
+using Football.Core.Domain;
 using NUnit.Framework;
 
 namespace Football.Core.Tests.Career
@@ -99,6 +103,123 @@ namespace Football.Core.Tests.Career
                 Assert.That(d.Buybacks.Single().Fee, Is.EqualTo(999));
                 Assert.That(d.Buybacks.Single().Expires, Is.EqualTo(new DateTime(2029, 6, 30)));
             }
+        }
+
+        // ------------------------------------------------------------------ tanda de penales
+
+        private static List<ShootoutTaker> Takers(int firstId, int count) => Enumerable.Range(0, count).Select(i => new ShootoutTaker(firstId + i, 0.5f)).ToList();
+
+        private static ShootoutResult Shoot(ulong seed, List<ShootoutTaker> home, List<ShootoutTaker> away) =>
+            PenaltyShootout.Run(home, away, 0.5f, 0.5f, new SeededRandom(seed), 5, 0.76f, 0.3f, 0.18f, new[] { 0.45f, 0.95f });
+
+        [Test]
+        public void AShootout_FollowsTheRules_ForManySeeds()
+        {
+            for (ulong seed = 1; seed <= 3000; seed++)
+            {
+                ShootoutResult r = Shoot(seed, Takers(100, 11), Takers(200, 11));
+                Assert.That(r.HomeGoals, Is.Not.EqualTo(r.AwayGoals), "una tanda siempre tiene ganador");
+                int[] taken = new int[2], goals = new int[2];
+                for (int i = 0; i < r.Kicks.Count; i++)
+                {
+                    ShootoutKick k = r.Kicks[i];
+                    bool last = i == r.Kicks.Count - 1;
+                    taken[k.Team]++;
+                    goals[k.Team] += k.Scored ? 1 : 0;
+                    Assert.That(k.Number, Is.EqualTo(taken[k.Team]));
+                    if (!last && taken[0] <= 5 && taken[1] <= 5)
+                    {
+                        // dentro de los cinco primeros, mientras no se corta, el que pierde todavía alcanza
+                        Assert.That(goals[0] <= goals[1] + (5 - taken[1]) && goals[1] <= goals[0] + (5 - taken[0]), Is.True, "se cortó antes de tiempo");
+                    }
+                }
+
+                if (r.Kicks.Count < 10)
+                {
+                    int lead = Math.Abs(r.HomeGoals - r.AwayGoals), trailing = r.HomeGoals > r.AwayGoals ? 1 : 0;
+                    Assert.That(lead, Is.GreaterThan(5 - taken[trailing]), "terminó antes de los cinco pero todavía se podía empatar");
+                }
+                else if (r.Kicks.Count > 10)
+                {
+                    // muerte súbita: una ronda de a un tiro por equipo; solo la última tiene un converso y un fallo
+                    for (int round = 6; round <= Math.Max(taken[0], taken[1]); round++)
+                    {
+                        ShootoutKick h = r.Kicks.First(k => k.Team == 0 && k.Number == round), a = r.Kicks.First(k => k.Team == 1 && k.Number == round);
+                        bool lastRound = round == Math.Max(taken[0], taken[1]);
+                        Assert.That(h.Scored != a.Scored, Is.EqualTo(lastRound), "la muerte súbita termina en la primera ronda que se desempata");
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void AShootout_UsesTheChosenOrder_ThenTheRestInOrderAndWrapsAround()
+        {
+            List<ShootoutTaker> home = Takers(100, 11);
+            home.Reverse(); // el orden elegido es 110, 109, … 100
+            ShootoutResult r = Shoot(5, home, Takers(200, 11));
+            var homeKicks = r.Kicks.Where(k => k.Team == 0).Select(k => k.PlayerId).ToList();
+            Assert.That(homeKicks, Is.EqualTo(home.Take(homeKicks.Count).Select(t => t.PlayerId).ToList()));
+            ShootoutResult few = PenaltyShootout.Run(Takers(1, 2), Takers(10, 2), 0.5f, 0.5f, new SeededRandom(9), 5, 0.76f, 0.3f, 0.18f, new[] { 0.45f, 0.95f });
+            Assert.That(few.Kicks.Where(k => k.Team == 0).Take(3).Select(k => k.PlayerId), Is.EqualTo(new[] { 1, 2, 1 }), "sin más pateadores se vuelve a empezar la lista");
+        }
+
+        [Test]
+        public void AStrongTaker_ScoresMoreThanAWeakOne()
+        {
+            float strong = PenaltyShootout.Chance(0.9f, 0.5f, 0.76f, 0.3f, 0.18f, 0.45f, 0.95f), weak = PenaltyShootout.Chance(0.2f, 0.5f, 0.76f, 0.3f, 0.18f, 0.45f, 0.95f);
+            Assert.That(strong, Is.GreaterThan(weak));
+            Assert.That(PenaltyShootout.Chance(0.5f, 0.9f, 0.76f, 0.3f, 0.18f, 0.45f, 0.95f), Is.LessThan(PenaltyShootout.Chance(0.5f, 0.2f, 0.76f, 0.3f, 0.18f, 0.45f, 0.95f)));
+        }
+
+        [Test]
+        public void EveryTiedCupMatch_HasExtraTimeAndAShootoutWithAWinner()
+        {
+            CareerSession s = OperationsTestsAccess.New();
+            int guard = 0, target = s.Data.Season + 2;
+            while (s.Data.Season < target && guard++ < 9000)
+            {
+                DayOutcome o = s.AdvanceDay();
+                if (o == DayOutcome.UserMatchToday)
+                {
+                    s.SimulateUserMatch();
+                    s.Data.Manager.Popularity = 100;
+                }
+                else if (o == DayOutcome.EventPending)
+                {
+                    s.ResolveEvent(0);
+                }
+            }
+
+            var cups = s.Data.Fixtures.Where(f => f.IsPlayed && CareerSession.IsCup(f)).ToList();
+            Assert.That(cups, Is.Not.Empty);
+            var tied = cups.Where(f => f.HomeGoals == f.AwayGoals).ToList();
+            Assert.That(tied, Is.Not.Empty, "con tantos cruces alguno termina empatado después de la prórroga");
+            foreach (Fixture f in tied)
+            {
+                Assert.That(f.HomePenalties.HasValue && f.AwayPenalties.HasValue && f.HomePenalties != f.AwayPenalties, Is.True, "tanda con ganador");
+                Assert.That(s.WentToExtraTime(f.Id), Is.True, "antes de los penales hubo prórroga");
+            }
+
+            Assert.That(cups.Count(f => s.WentToExtraTime(f.Id)), Is.GreaterThan(tied.Count - 1), "hay partidos que se definieron en la prórroga o en la tanda");
+        }
+
+        [Test]
+        public void TheSessionState_OffersScoutsAndPenaltyOrder_SurvivesSaveAndLoad()
+        {
+            CareerSession s = OperationsTestsAccess.New();
+            var ids = s.Squad(s.Data.UserClubId).Take(6).Select(p => p.Id).ToList();
+            s.SetPenaltyOrder(ids.AsEnumerable().Reverse());
+            Player other = s.Data.Players.Values.First(p => p.ClubId.HasValue && p.ClubId != s.Data.UserClubId);
+            s.SendScout(other.Id);
+            s.SyncData();
+            Assert.That(s.Data.Ops.Blobs["scouts"], Does.Contain(other.Id.ToString()));
+            var buffer = new System.IO.MemoryStream();
+            CareerFile.Write(buffer, s.Data);
+            buffer.Position = 0;
+            CareerData loaded = CareerFile.Read(buffer);
+            Assert.That(loaded.Ops.PenaltyOrder, Is.EqualTo(ids.AsEnumerable().Reverse().ToList()));
+            Assert.That(loaded.Ops.Blobs["scouts"], Is.EqualTo(s.Data.Ops.Blobs["scouts"]));
         }
 
         [Test]

@@ -221,7 +221,7 @@ namespace Football.Game
             _careerMatch = true;
             Go(State.Match);
             if (_match.BeginCareer(userTeam, rivalTeam, user, rival, userKit, rivalKit, _settings.Difficulty, TeamCatalog.HalfMinutes[_settings.Length],
-                    _career.MatchStadium(), _career.UserIsHome, spectate))
+                    _career.MatchStadium(), _career.UserIsHome, spectate, _career.MatchIsKnockout))
             {
                 return;
             }
@@ -393,6 +393,11 @@ namespace Football.Game
                         if (_careerMatch)
                         {
                             _career.CompleteMatch(_match.BuildReport());
+                            string shootout = _career.ShootoutText();
+                            if (shootout.Length > 0)
+                            {
+                                summary = shootout + "\n\n" + summary; // la tanda de penales va arriba del resumen
+                            }
                         }
 
                         Go(State.Result);
