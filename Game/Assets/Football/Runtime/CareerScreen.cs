@@ -27,6 +27,8 @@ namespace Football.Game
         Watch,
         /// <summary>Guardar.</summary>
         Save,
+        /// <summary>Guardar en silencio (tras avanzar un día, un evento o un sponsor).</summary>
+        AutoSave,
         /// <summary>Volver al menú principal.</summary>
         Exit,
         /// <summary>Del DT a la elección de club (la resuelve la pantalla).</summary>
@@ -190,7 +192,7 @@ namespace Football.Game
             _transfers = new CareerTransfersScreen(Root, this);
             _reserve = new CareerReserveScreen(Root, this);
             _sponsor = new SponsorSelectionUI(Root, this);
-            _popup = new EventPopupUI(Root, this) { Closed = CheckPopups };
+            _popup = new EventPopupUI(Root, this) { Closed = OnPopupClosed };
             for (int i = 0; i < Sections; i++)
             {
                 _bar[i] = UiKit.Button(Root, "Seccion" + i, new Vector2(BarLeft + BarStep * 0.5f + i * BarStep, BarY), new Vector2(BarStep - 10f, BarHeight),
@@ -239,6 +241,7 @@ namespace Football.Game
             SetTopBarVisible(false);
             _status.text = string.Empty;
             _status.rectTransform.anchoredPosition = new Vector2(Centre.x, StartStatusY); // sobre los botones de abajo
+            _status.transform.SetAsLastSibling(); // los marcos de las páginas de inicio no deben tapar los avisos
             _startPanel.SetActive(tournament);
             if (tournament)
             {
@@ -268,6 +271,11 @@ namespace Football.Game
         /// <param name="session">Sesión.</param>
         public void ShowSession(CareerSession session)
         {
+            if (session != _session)
+            {
+                _hub.ResetTransient(); // la tarjeta de modo y las ceremonias de otra partida no se heredan
+            }
+
             _session = session;
             _startPanel.SetActive(false);
             _managerPage.SetVisible(false);
@@ -284,6 +292,12 @@ namespace Football.Game
             Open(session.Sponsors.NeedsChoice ? CareerSection.Sponsor : CareerSection.Hub); // al empezar (y cada temporada) se elige el sponsor
             Show();
             CheckPopups();
+        }
+
+        private void OnPopupClosed()
+        {
+            Refresh(); // la decisión cambió moral, caja y buzón: se redibuja lo que se ve (y se muestra el próximo popup)
+            Action = CareerAction.AutoSave;
         }
 
         /// <inheritdoc />
@@ -429,6 +443,10 @@ namespace Football.Game
                 {
                     ShowStartPage(_managerPage);
                 }
+                else if (_session != null && !_popup.Visible && _section == CareerSection.Hub && _hub.CloseModal())
+                {
+                    // Atrás cierra primero la tarjeta abierta
+                }
                 else
                 {
                     Action = CareerAction.Exit;
@@ -474,6 +492,12 @@ namespace Football.Game
                 if (_alert.activeSelf)
                 {
                     _alert.SetActive(false); // el cartel de alerta se cierra con cualquier toque y no deja pasar el toque
+                    continue;
+                }
+
+                if (_section == CareerSection.Hub && _hub.ModalOpen)
+                {
+                    _hub.Tap(p); // la tarjeta de modo o el cartel de campeón son modales: ni GUARDAR, ni SALIR, ni la barra
                     continue;
                 }
 

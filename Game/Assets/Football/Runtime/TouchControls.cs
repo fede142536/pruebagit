@@ -556,7 +556,7 @@ namespace Football.Game
                 return;
             }
 
-            if (_joystickPointer == NoPointer && OnJoystickSide(canvasPoint))
+            if (_joystickPointer == NoPointer && _enabled && OnJoystickSide(canvasPoint))
             {
                 _joystickPointer = id;
                 _joystickOrigin = canvasPoint;

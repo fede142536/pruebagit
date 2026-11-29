@@ -355,7 +355,8 @@ namespace Football.Game
             _play.SetVisible(today);
             bool canAdvance = !today && !Session.TournamentOver;
             _advance.SetVisible(canAdvance);
-            _advanceMatch.SetVisible(canAdvance && next != null);
+            _advanceMatch.SetVisible(canAdvance);
+            _advanceMatch.Label.text = Locale.Get(next != null ? "career.advance_match" : "career.advance_season");
         }
 
         private static void SetSide(Club club, ClubCrest crest, Text name, StarRating stars)
@@ -583,6 +584,35 @@ namespace Football.Game
             }
         }
 
+        /// <summary>Hay una tarjeta modal abierta (modo de partido o cartel de campeón).</summary>
+        public bool ModalOpen => _mode.activeSelf || _ceremony.activeSelf;
+
+        /// <summary>Cierra la tarjeta de modo si está abierta (Atrás); devuelve verdadero si cerró algo.</summary>
+        public bool CloseModal()
+        {
+            if (!_mode.activeSelf)
+            {
+                return false;
+            }
+
+            bool showingResult = !_modeChoices.activeSelf;
+            _mode.SetActive(false);
+            if (showingResult)
+            {
+                AfterDay(Session.Data.Manager.Sacked ? DayOutcome.ManagerSacked : DayOutcome.Continue);
+            }
+
+            return true;
+        }
+
+        /// <summary>Olvida lo que quedó abierto de otra partida: tarjeta de modo y ceremonias en cola.</summary>
+        public void ResetTransient()
+        {
+            _mode.SetActive(false);
+            _ceremony.SetActive(false);
+            _ceremonies.Clear();
+        }
+
         private void OpenModeChoice()
         {
             _mode.SetActive(true);
@@ -660,6 +690,7 @@ namespace Football.Game
 
             Refresh();
             Host.CheckPopups(); // evento inesperado o contrato rescindido
+            Host.Request(CareerAction.AutoSave);
         }
     }
 }

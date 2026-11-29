@@ -108,6 +108,10 @@ namespace Football.Game
             {
                 _match.PauseIfPlaying(); // al volver, el partido espera en pausa
             }
+            else if (paused && _state == State.Career)
+            {
+                _career.AutoSave(); // el sistema puede cerrar la aplicación en segundo plano sin avisar
+            }
         }
 
         private void OnApplicationFocus(bool focused)
@@ -165,6 +169,7 @@ namespace Football.Game
         private void StartMatch(bool benchmark)
         {
             _lastWasBenchmark = benchmark;
+            _careerMatch = false; // un amistoso nunca devuelve su resultado a la carrera
             if (benchmark)
             {
                 _indoor = false; // la prueba de rendimiento es siempre 11 contra 11
@@ -364,7 +369,15 @@ namespace Football.Game
                         if (_careerMatch)
                         {
                             _careerMatch = false;
-                            _career.AbandonMatch();
+                            if (_match.MatchOver)
+                            {
+                                _career.CompleteMatch(_match.BuildReport()); // el pitazo final ya sonó: vale lo que se jugó
+                            }
+                            else
+                            {
+                                _career.AbandonMatch();
+                            }
+
                             Go(State.Career);
                             _career.Resume();
                         }
@@ -390,7 +403,13 @@ namespace Football.Game
 
                 case State.Result:
                     _result.Update();
-                    if (_pointers.Keyboard.PauseDown)
+                    if (_pointers.Keyboard.PauseDown && _careerMatch)
+                    {
+                        _careerMatch = false;
+                        Go(State.Career);
+                        _career.Resume();
+                    }
+                    else if (_pointers.Keyboard.PauseDown)
                     {
                         Go(State.MainMenu);
                     }

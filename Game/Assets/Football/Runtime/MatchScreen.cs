@@ -78,6 +78,9 @@ namespace Football.Game
         /// <summary>El jugador pidió volver al menú.</summary>
         public bool QuitRequested { get; private set; }
 
+        /// <summary>El motor ya dio el pitazo final (aunque falte la salida de los jugadores).</summary>
+        public bool MatchOver => _engine != null && _engine.IsFinished;
+
         /// <summary>Crea la pantalla (los objetos de interfaz se construyen una sola vez).</summary>
         /// <param name="audio">Sonido del juego.</param>
         public MatchScreen(Transform parent, PointerInput pointers, GameSettings settings, GameAudio audio)
@@ -685,7 +688,7 @@ namespace Football.Game
             _view.Render(_previous, _current, alpha, controlled, target, deltaTime, next != null ? next.Index : -1);
             AllocProbe.Mark(AllocProbe.Part.ViewRender);
             MatchPlayer holder = _engine.Owner ?? _engine.LastToucher;
-            _radar.Update(_current, _view, controlled, holder != null && holder.Team == 0);
+            _radar.Update(_current, _view, controlled, !Automatic && holder != null && holder.Team == 0);
             AllocProbe.Mark(AllocProbe.Part.Radar);
             if (!Automatic)
             {
@@ -786,7 +789,11 @@ namespace Football.Game
                 switch (e.Type)
                 {
                     case MatchEventType.Goal:
-                        Haptics.Pulse(_settings.Vibration);
+                        if (!Automatic)
+                        {
+                            Haptics.Pulse(_settings.Vibration);
+                        }
+
                         _audio.Goal();
                         _view.BulgeNet(e.X >= 0f ? 1f : -1f);
                         _view.Cheer(GoalCheerSeconds); // la hinchada salta
@@ -828,7 +835,11 @@ namespace Football.Game
                     case MatchEventType.Save: text = "¡PARADÓN!"; _audio.React(ReactStrong, false); break;
                     case MatchEventType.Woodwork:
                         text = "¡AL PALO!";
-                        Haptics.Pulse(_settings.Vibration);
+                        if (!Automatic)
+                        {
+                            Haptics.Pulse(_settings.Vibration);
+                        }
+
                         _view.Shake(PostShake);
                         _audio.Post();
                         break;
@@ -1122,7 +1133,7 @@ namespace Football.Game
                 _previous.CopyFrom(_engine);
                 _current.CopyFrom(_engine);
                 _hint.text = string.Empty;
-                _playerHud.SetVisible(true);
+                _playerHud.SetVisible(!Automatic);
                 ApplyControlsVisibility(); // vuelven los botones táctiles
                 return;
             }

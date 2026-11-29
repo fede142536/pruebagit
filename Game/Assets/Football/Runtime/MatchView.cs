@@ -1527,7 +1527,7 @@ namespace Football.Game
                 bool all = true;
                 for (int i = 0; i < _woGone.Length && all; i++)
                 {
-                    all = _woGone[i] || _players[i] == null;
+                    all = _woGone[i] || _players[i] == null || !_visible[i]; // el expulsado ya no está en la cancha
                 }
 
                 WalkOffDone = all;

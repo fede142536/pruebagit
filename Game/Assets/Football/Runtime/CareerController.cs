@@ -57,6 +57,9 @@ namespace Football.Game
             _screen.ShowStart(tournament, favorite, File.Exists(SavePath));
         }
 
+        /// <summary>Guarda en silencio (al pausar la aplicación o salir): el sistema puede cerrarla sin aviso.</summary>
+        public void AutoSave() => Save(false);
+
         /// <summary>Vuelve a la pantalla de la partida (después del partido 3D).</summary>
         public void Resume()
         {
@@ -110,6 +113,9 @@ namespace Football.Game
                     break;
                 case CareerAction.Watch:
                     WatchRequested = Session?.PendingUserFixture != null;
+                    break;
+                case CareerAction.AutoSave:
+                    Save(false);
                     break;
                 case CareerAction.Save:
                     Save(true);
