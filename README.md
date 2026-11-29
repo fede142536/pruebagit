@@ -8,9 +8,10 @@ anuncios ni compras dentro de la aplicación, funciona sin conexión.
 | Parte | Estado |
 |---|---|
 | Fase 0 — fundamentos (RNG determinista, modelo de datos, SQLite con migraciones) | ✅ hecha y probada |
-| Fase 1 — motor de partido `MatchCore` (física, reglas, IA, 5 estilos, 5 dificultades) | ✅ hecha y probada (146 pruebas; 1.000 partidos sin errores) |
+| Fase 1 — motor de partido `MatchCore` (física, reglas, IA, 5 estilos, 5 dificultades) | ✅ hecha y probada (más de 500 pruebas en total; 1.000 partidos sin errores) |
 | Fase 1 — capa Unity (pantallas, cámara, controles táctiles, panel de depuración) | ⚠️ escrita, **sin ejecutar todavía en Unity** |
-| Fases 2 a 8 — gestión, competiciones, pulido | ⏳ pendientes |
+| Fases 2 a 4 — gestión, `MatchSim`, competiciones, Modo Carrera (eventos, sponsors, juveniles y reserva, retiros, playoffs) | ✅ núcleo probado; ⚠️ pantallas Unity escritas **sin ejecutar en Unity** (ver `Docs/DECISIONS.md`) |
+| Fases 5 a 8 — pulido, arte final, audio, lanzamiento | ⏳ pendientes (no se avanza sin confirmación) |
 
 ## Para probarlo
 

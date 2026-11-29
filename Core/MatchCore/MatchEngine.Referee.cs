@@ -527,7 +527,7 @@ namespace Football.Core.MatchCore
                 ? MathUtil.Lerp(Config.Player.HumanPassPowerMin, Config.Player.HumanPassPowerMax, MathUtil.Clamp01(input.PassPower))
                 : 1f;
 
-            if (input.Shoot && kind == RestartKind.FreeKick)
+            if (input.Shoot && kind == RestartKind.FreeKick && !_restart.Indirect)
             {
                 KickShot(t, input.ShootPower > 0f ? input.ShootPower : FreeKickPower, true, HumanAimY(t, team, input));
             }
@@ -627,7 +627,7 @@ namespace Football.Core.MatchCore
                 case RestartKind.FreeKick:
                 {
                     float dg = Vec2.Distance(at, Pitch.GoalCenter(team.AttackDirection));
-                    if (dg <= Config.Rules.FreeKickDirectMaxDistance && dg >= DirectFreeKickMinDistance)
+                    if (!_restart.Indirect && dg <= Config.Rules.FreeKickDirectMaxDistance && dg >= DirectFreeKickMinDistance)
                     {
                         KickShot(t, FreeKickPower, false);
                     }
@@ -655,7 +655,7 @@ namespace Football.Core.MatchCore
         {
             Teams[p.Team].Stats.Offsides++;
             AddEvent(MatchEventType.Offside, p.Team, p.Index, p.Pos);
-            StartSetPiece(new Restart(RestartKind.FreeKick, 1 - p.Team, Pitch.Clamp(p.Pos, OffsideFreeKickClamp)));
+            StartSetPiece(new Restart(RestartKind.FreeKick, 1 - p.Team, Pitch.Clamp(p.Pos, OffsideFreeKickClamp), true)); // el fuera de juego se sanciona con tiro libre indirecto
         }
     }
 }

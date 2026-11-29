@@ -103,7 +103,7 @@ namespace Football.Core.Career
 
         /// <summary>Un jugador sin club que todavía juega (los que ya pasaron la edad de retiro no figuran).</summary>
         /// <param name="p">Jugador.</param>
-        public bool IsFreeAgent(Player p) => !p.ClubId.HasValue && p.AgeOn(Data.Today) < _cfg.Management.FreeAgentMaxAge;
+        public bool IsFreeAgent(Player p) => !p.ClubId.HasValue && p.AgeOn(Data.Today) < _cfg.Management.FreeAgentMaxAge && !Data.Ops.Retired.Contains(p.Id);
 
         /// <summary>Sueldo semanal que pide un jugador libre para firmar con el club del usuario.</summary>
         /// <param name="p">Jugador libre.</param>
@@ -151,6 +151,7 @@ namespace Football.Core.Career
                 ReleaseClause = (long)(_market.Value(p, Data.Today) * (double)_cfg.Career.ReleaseClauseFactor)
             };
             p.ShirtNumber = 0;
+            LeaveReserve(p.Id);
             FixShirtNumbers(Data, clubId);
         }
 
@@ -198,10 +199,21 @@ namespace Football.Core.Career
             }
         }
 
-        private static void Release(Player p)
+        private void Release(Player p)
         {
             p.ClubId = null;
             p.Contract = null;
+            LeaveReserve(p.Id); // un libre no pertenece a la reserva de nadie
+        }
+
+        /// <summary>Quita la marca de reserva de un jugador que cambia de club (ya no es un juvenil de nadie).</summary>
+        private void LeaveReserve(int playerId)
+        {
+            if (Data.Conditions.TryGetValue(playerId, out PlayerCondition c))
+            {
+                c.InReserve = false;
+                c.Debuted = true;
+            }
         }
 
         /// <summary>Los clubes de la computadora que quedaron cortos de plantel firman a los mejores jugadores libres (arqueros primero si faltan).</summary>

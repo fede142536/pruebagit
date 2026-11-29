@@ -27,6 +27,13 @@ namespace Football.Core.Management
         private readonly List<int> _hallOfFame = new List<int>();
         private int _nextStaffId;
 
+        /// <summary>Próximo identificador libre de cuerpo técnico (compartido con las contrataciones del usuario).</summary>
+        public int NextStaffId
+        {
+            get => _nextStaffId;
+            set => _nextStaffId = value;
+        }
+
         /// <summary>Crea la historia.</summary>
         /// <param name="config">Parámetros.</param>
         /// <param name="bus">Bus.</param>

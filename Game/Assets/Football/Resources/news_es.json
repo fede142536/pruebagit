@@ -50,5 +50,6 @@
   "news.playoff_missed": "Tu club quedó afuera de la fase final del {0}.",
   "news.sponsor_completed": "Cumpliste con {0}: cobrás el bono del contrato.",
   "news.sponsor_expired": "El contrato con {0} terminó sin cumplir todo: no hay bono.",
-  "news.sponsor_rescinded": "{0} rescindió el contrato por incumplimiento."
+  "news.sponsor_rescinded": "{0} rescindió el contrato por incumplimiento.",
+  "news.emergency_signing": "Plantel incompleto: se ficharon libres de urgencia para poder jugar (entre ellos {0})."
 }

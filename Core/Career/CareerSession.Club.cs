@@ -510,7 +510,7 @@ namespace Football.Core.Career
                 AverageMorale = squad.Count == 0 ? 50f : squad.Average(p => Data.Conditions[p.Id].Morale),
                 RotationShare = squad.Count == 0 || maxMinutes <= 0f ? 0.6f
                     : (float)squad.Count(p => Data.Conditions[p.Id].SeasonMinutes >= maxMinutes * RotationMinutesShare) / Math.Min(squad.Count, RotationSquad),
-                BrokenPromises = Data.News.Concat(_inbox.Chronological).Count(n => n.Key == "news.promise_broken" && n.Date >= start),
+                BrokenPromises = _inbox.Chronological.Count(n => n.Key == "news.promise_broken" && n.Date >= start),
                 ClubValue = InfoOf(Data.UserClubId).ClubValue, Cash = fin.Cash, StartCash = Math.Max(1L, Data.SeasonStartCash),
                 WageBill = WeeklyWages(Data.UserClubId), WageBudget = Math.Max(1L, fin.WeeklyWageBudget),
                 TransferSpend = -fin.Ledger.Where(e => e.Date >= start && e.Category == FinanceCategory.Transfers && e.Amount < 0).Sum(e => e.Amount),

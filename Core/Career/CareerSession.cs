@@ -608,6 +608,7 @@ namespace Football.Core.Career
         public void PrepareUserMatch(out MatchTeamSetup home, out MatchTeamSetup away)
         {
             Fixture f = PendingUserFixture ?? throw new InvalidOperationException("Hoy no juega el usuario.");
+            EnsurePlayableSquad();
             home = Setup(f.HomeClubId, true);
             away = Setup(f.AwayClubId, false);
         }
@@ -629,6 +630,7 @@ namespace Football.Core.Career
         public MatchReport SimulateUserMatch()
         {
             Fixture f = PendingUserFixture ?? throw new InvalidOperationException("Hoy no juega el usuario.");
+            EnsurePlayableSquad();
             MatchReport report = Play(f, null);
             PendingUserFixture = null;
             AdvanceCup();
@@ -681,6 +683,7 @@ namespace Football.Core.Career
             AfterMatch(f, report, importance, price, crowd);
             if (Involves(f, Data.UserClubId))
             {
+                Sponsors.OnUserMatchPlayed(); // rojas y clásicos perdidos rescinden el contrato en el acto
                 _inbox.Post("news.result", Data.Club(f.HomeClubId).Name, Num(report.HomeGoals), Num(report.AwayGoals), Data.Club(f.AwayClubId).Name);
             }
 
@@ -905,6 +908,7 @@ namespace Football.Core.Career
         {
             CareerConfig cc = _cfg.Career;
             ReviewSeasonWithTheBoard();
+            Sponsors.OnSeasonEnd(); // se evalúan los desafíos y se cobra el bono o se rescinde antes de cerrar nada (con la tabla y la división de la temporada que termina)
             if (HasDivisions)
             {
                 ApplyDivisionChanges();
@@ -928,7 +932,6 @@ namespace Football.Core.Career
             }
 
             AgeOutReserve(); // los que superan la edad de la reserva firman contrato de primera o se van
-            Sponsors.OnSeasonEnd(); // se evalúan los desafíos y se cobra el bono o se rescinde antes de cerrar nada
             ProcessLoansAtSeasonEnd(); // los prestados vuelven (o se compran) antes de los retiros y los contratos
             ExpireBuybacks();
             List<Player> active = Data.Players.Values.Where(p => p.ClubId.HasValue).ToList();
@@ -945,6 +948,7 @@ namespace Football.Core.Career
 
                 p.ClubId = null;
                 p.Contract = null;
+                Data.Ops.Retired.Add(p.Id);
             }
 
             ProcessExpiredContracts();
@@ -1090,7 +1094,7 @@ namespace Football.Core.Career
         public OfferBlock CheckOffer(int playerId, long fee)
         {
             Player p = Data.Players[playerId];
-            if (!p.ClubId.HasValue || p.ClubId == Data.UserClubId)
+            if (!p.ClubId.HasValue || p.ClubId == Data.UserClubId || LoanOf(playerId) != null)
             {
                 return OfferBlock.NotForSale;
             }
@@ -1229,7 +1233,8 @@ namespace Football.Core.Career
                 current.ClubId = null;
             }
 
-            int id = Data.Staff.Count == 0 ? 1 : Data.Staff.Max(s => s.Id) + 1;
+            int id = Math.Max(Data.Staff.Count == 0 ? 1 : Data.Staff.Max(s => s.Id) + 1, _history.NextStaffId);
+            _history.NextStaffId = id + 1; // un solo generador: los técnicos que salen de los retiros no repiten este identificador
             Data.Staff.Add(new StaffMember { Id = id, ClubId = Data.UserClubId, Role = role, Ability = ability, WeeklyWage = wage, Name = name });
             return true;
         }

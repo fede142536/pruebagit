@@ -459,5 +459,44 @@ namespace Football.Core.Career
 
             return squad;
         }
+
+        /// <summary>
+        /// Si el club del usuario no llega a los jugadores que pide la formación (contratos vencidos sin renovar, lesiones, bajas), completa con la
+        /// reserva sin límite de edad y, si hace falta, ficha libres de urgencia por un año al sueldo que piden: el partido siempre se puede jugar.
+        /// </summary>
+        private void EnsurePlayableSquad()
+        {
+            int needed = UserFormation().Slots.Length;
+            List<Player> squad = MatchSquad(Data.UserClubId);
+            int available = squad.Count(p => !Data.Conditions.TryGetValue(p.Id, out PlayerCondition c) || c.Available);
+            if (available >= needed)
+            {
+                return;
+            }
+
+            foreach (Player kid in ReserveSquad(Data.UserClubId).Where(k => Data.Conditions[k.Id].Available && !squad.Contains(k))
+                         .OrderByDescending(k => PlayerRatings.Overall(k.Attributes, k.Position)).ThenBy(k => k.Id).ToList())
+            {
+                if (available >= needed)
+                {
+                    return;
+                }
+
+                Data.Conditions[kid.Id].InReserve = false; // sube a primera de forma definitiva
+                available++;
+            }
+
+            foreach (Player free in Data.Players.Values.Where(IsFreeAgent).OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id).ToList())
+            {
+                if (available >= needed)
+                {
+                    break;
+                }
+
+                SignPlayer(free, Data.UserClubId, FreeAgentWage(free), 1);
+                _inbox.Post("news.emergency_signing", FullName(free));
+                available++;
+            }
+        }
     }
 }

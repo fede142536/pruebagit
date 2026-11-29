@@ -376,7 +376,7 @@ namespace Football.Core.MatchCore
                 }
             }
 
-            StartSetPiece(new Restart(RestartKind.FreeKick, team, at));
+            StartSetPiece(new Restart(RestartKind.FreeKick, team, at, true)); // pelota a tierra: nunca se patea directo al arco
         }
 
         private const float InjuryRestartMargin = 1f;

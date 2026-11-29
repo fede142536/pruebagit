@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 
 namespace Football.Core.Career
@@ -315,6 +316,8 @@ namespace Football.Core.Career
         public int SeasonRedCards;
         /// <summary>Contrato rescindido que todavía no se mostró.</summary>
         public RescissionNotice PendingRescission;
+        /// <summary>Jugadores que ya se retiraron: no vuelven a figurar como libres ni a firmar.</summary>
+        public readonly HashSet<int> Retired = new HashSet<int>();
 
         /// <summary>Texto de la camiseta ahora mismo (vacío si no hay sponsor vigente).</summary>
         public string ShirtText => Contract != null && Contract.Status == ContractStatus.Active ? Contract.ShirtText : string.Empty;
@@ -341,6 +344,11 @@ namespace Football.Core.Career
                 .Append(PendingPlayer2.ToString(CultureInfo.InvariantCulture)).Append('\n');
             sb.Append("declined=").Append(DeclinedSeason.ToString(CultureInfo.InvariantCulture)).Append('\n');
             sb.Append("reds=").Append(SeasonRedCards.ToString(CultureInfo.InvariantCulture)).Append('\n');
+            if (Retired.Count > 0)
+            {
+                sb.Append("retired=").Append(string.Join(";", Retired.OrderBy(i => i))).Append('\n');
+            }
+
             if (Contract != null)
             {
                 sb.Append("contract=").Append(Contract.SponsorId).Append(',').Append(Contract.Season.ToString(CultureInfo.InvariantCulture)).Append(',')
@@ -388,6 +396,16 @@ namespace Football.Core.Career
                         case "pending": s.PendingEventId = p[0]; s.PendingPlayer1 = (int)Pl(p[1]); s.PendingPlayer2 = (int)Pl(p[2]); break;
                         case "declined": s.DeclinedSeason = (int)Pl(value); break;
                         case "reds": s.SeasonRedCards = (int)Pl(value); break;
+                        case "retired":
+                            foreach (string id in value.Split(';'))
+                            {
+                                if (id.Length > 0)
+                                {
+                                    s.Retired.Add((int)Pl(id));
+                                }
+                            }
+
+                            break;
                         case "contract":
                             s.Contract = new SponsorContract
                             {

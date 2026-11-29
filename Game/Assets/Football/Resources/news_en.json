@@ -50,5 +50,6 @@
   "news.playoff_missed": "Your club missed the {0} playoffs.",
   "news.sponsor_completed": "You met all of {0}'s targets: the contract bonus is paid.",
   "news.sponsor_expired": "The contract with {0} ended without meeting everything: no bonus.",
-  "news.sponsor_rescinded": "{0} terminated the contract for breach."
+  "news.sponsor_rescinded": "{0} terminated the contract for breach.",
+  "news.emergency_signing": "Squad too short: free agents were signed in an emergency so the match could be played (including {0})."
 }

@@ -31,6 +31,7 @@ namespace Football.Core.Tests.Career
                 if (outcome == DayOutcome.UserMatchToday)
                 {
                     s.SimulateUserMatch();
+                    s.Data.Manager.Popularity = 100; // la prueba mide plantillas y finanzas: el despido no debe cortar la temporada
                 }
             }
             while (outcome != DayOutcome.SeasonFinished && guard++ < 300);

@@ -86,7 +86,6 @@ namespace Football.Core.Career
 
             Ops.Contract = new SponsorContract { SponsorId = sponsor.id, Season = _s.Data.Season, Status = ContractStatus.Active, ShirtText = sponsor.shirtText };
             Ops.Contract.ChallengeStates.AddRange(sponsor.challenges.Select(c => 0));
-            Ops.SeasonRedCards = 0;
             _s.Data.Finances[_s.Data.UserClubId].Record(_s.Data.Today, FinanceCategory.Sponsors, Money(sponsor.signingFee));
             Ops.Management = Math.Min(ScoreMax, Ops.Management + _s.Config.Career.SponsorSignManagement);
             return true;

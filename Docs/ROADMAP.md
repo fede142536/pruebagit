@@ -124,5 +124,6 @@ con pruebas, **sin interfaz todavía**:
 | Saque IFAB, presentación táctica, selector con escudos, ficha del jugador, controles en arco, estadio y proporciones (D-21) | ✅ núcleo probado; ⚠️ Unity sin ejecutar |
 | Modo Carrera completo (D-22): DT, datos de clubes, directiva y popularidad, público por partido, entradas con rango ideal, socios, remodelación del estadio por semanas, medidor de gestión, Copa Argentina, migración 10 | ✅ núcleo probado; ⚠️ pantallas Unity escritas sin ejecutar |
 | Primera División completa (D-24): 30 clubes con planteles reales, torneos por zonas y selectores paginados | ✅ núcleo probado; ⚠️ UI sin ejecutar en Unity |
-| Falta | Playoffs entre zonas, copas continentales con su calendario real con su calendario real, segunda división (hoy el descenso solo baja reputación), IA de fichajes entre rivales, renovaciones de contrato |
+| Hecho después (ver `DECISIONS.md` D-25 a D-72) | Segunda división con ascensos (D-37), renovaciones de contrato, playoffs (D-67), juveniles y reserva, retiros, eventos inesperados y sponsors (D-70), avance día a día y modos de partido (D-72) |
+| Falta | Copas continentales con su calendario real, IA de fichajes entre rivales más rica, recalibrar los goles (ver `BALANCE.md`) y todo lo que requiere probar en Unity |
 

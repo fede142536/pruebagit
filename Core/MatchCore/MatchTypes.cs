@@ -43,13 +43,16 @@ namespace Football.Core.MatchCore
         public int Team;
         /// <summary>Posición del balón.</summary>
         public Vec2 Position;
+        /// <summary>Tiro libre indirecto (fuera de juego o pelota a tierra tras una lesión): no se puede patear directo al arco.</summary>
+        public bool Indirect;
 
         /// <summary>Crea un saque.</summary>
-        public Restart(RestartKind kind, int team, Vec2 position)
+        public Restart(RestartKind kind, int team, Vec2 position, bool indirect = false)
         {
             Kind = kind;
             Team = team;
             Position = position;
+            Indirect = indirect;
         }
     }
 

@@ -304,6 +304,12 @@ namespace Football.Core.Career
                 return DealOutcome.WindowClosed;
             }
 
+            if (WouldBreakForeignQuota(p, offer.Offer.BuyerClubId))
+            {
+                _offers.Remove(offer); // el comprador ya no tiene cupo de extranjeros: la oferta cae
+                return DealOutcome.Expired;
+            }
+
             if (offer.Kind == DealKind.Sale)
             {
                 if (buybackYears > 0 && buybackFactor < _cfg.Career.BuybackMinFactor)
