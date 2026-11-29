@@ -210,6 +210,13 @@ namespace Football.Core.Career
             }
 
             talk.Reason = reason;
+            if (reason == TalkReason.None && (talk.OfferYears <= ContractYearsLeft(p)
+                                           || WeeklyWages(Data.UserClubId) - p.Contract.WeeklyWage + talk.OfferWage > Data.Finances[Data.UserClubId].WeeklyWageBudget))
+            {
+                reason = TalkReason.Unhappy; // mientras pensaba, el contrato se renovó por otra vía o la oferta ya no entra en el presupuesto de sueldos
+                talk.Reason = reason;
+            }
+
             if (reason == TalkReason.None)
             {
                 Sign(p, talk.OfferWage, talk.OfferYears, talk.OfferPromise);

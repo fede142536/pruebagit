@@ -669,7 +669,7 @@ namespace Football.Core.MatchCore
             AfterKick(p, KickKind.Pass, target);
         }
 
-        private void KickShot(MatchPlayer p, float power, bool human, float aimY = float.NaN)
+        private void KickShot(MatchPlayer p, float power, bool human, float aimY = float.NaN, bool penalty = false)
         {
             AiConfig ai = Config.Ai;
             TeamState team = Teams[p.Team];
@@ -691,7 +691,12 @@ namespace Football.Core.MatchCore
             float finishing = 0.5f * (p.Skill(AttributeId.Finishing) + p.Skill(AttributeId.Composure));
             DifficultyProfile diff = team.Difficulty;
             float errorScale = human ? diff.PlayerErrorScale : diff.ShotErrorScale;
-            float pressure = 1f + ShotPressureWeight * (1f - MathUtil.Clamp01(NearestOpponentDistance(origin, p.Team) / PressureRange));
+            float pressure = penalty ? 1f : 1f + ShotPressureWeight * (1f - MathUtil.Clamp01(NearestOpponentDistance(origin, p.Team) / PressureRange));
+            if (penalty)
+            {
+                errorScale *= Config.Rules.PenaltyErrorFactor;
+            }
+
             float sigma = ai.ShotAngleErrorDeg * MathUtil.Deg2Rad * (1f - 0.7f * finishing) * pressure * errorScale * (1f + distance / 40f)
                           * FatigueError(p) * TalkError(p) * RivalryPressure(p);
             float angle = delta.Angle + _rng.NextGaussian(0f, sigma);

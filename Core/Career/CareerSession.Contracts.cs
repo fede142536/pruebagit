@@ -95,6 +95,7 @@ namespace Football.Core.Career
 
             p.Contract.WeeklyWage = wage;
             p.Contract.ExpiresOn = ContractEnd(years);
+            Data.Talks.Remove(playerId); // la renovación directa cancela cualquier negociación en curso
             _inbox.Post("news.contract_renewed", FullName(p), Num(Data.Season + years - 1));
             return ContractOutcome.Accepted;
         }

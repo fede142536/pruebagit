@@ -1,13 +1,13 @@
 # Decisiones (ADR ligeras)
 
-Formato: contexto → decisión → consecuencias. Estado: **Propuesta** hasta que el usuario apruebe el plan.
+Formato: contexto → decisión → consecuencias. Estado: **Propuesta** hasta que el usuario apruebe el plan (D-01 a D-06 quedaron aprobadas e implementadas al avanzar el proyecto, salvo lo que cada una señala).
 
-## D-01 · Motor y lenguaje — Propuesta
+## D-01 · Motor y lenguaje — Aceptada (implementada)
 **Decisión:** Unity (LTS vigente; propongo Unity 6 LTS), C#, URP.
 **Por qué:** un solo código para Android e iOS, ecosistema móvil maduro (Addressables, UI Toolkit, Test Framework), herramientas de perfilado y C# compartible con el núcleo. Alternativas descartadas: Unreal (más pesado en móvil y memoria, C++ aumenta el coste de iterar en solitario), Godot (menos tooling 3D móvil y de perfilado, ecosistema más pequeño para este alcance).
 **Consecuencias:** el editor de Unity no está en el entorno de nube; la capa Unity solo se compila y prueba en la máquina del usuario.
 
-## D-02 · Núcleo en C# puro y empaquetado — Propuesta
+## D-02 · Núcleo en C# puro y empaquetado — Aceptada (DLL versionada, ver D-09)
 **Decisión (cerrada en Fase 0):** `Core` como proyecto .NET `netstandard2.1` (C# 9, compatible con Unity 6), sin paquetes NuGet, probado con NUnit/`dotnet test` en CI. En Unity se consume como **DLL precompilada**: `Tools/build-core.sh` la genera y copia a `Game/Assets/Plugins/Core/`. Se descartó asmdef porque Unity compilaría las carpetas `obj/` y `bin/` y no admite recursos embebidos; por eso las migraciones SQL son código C#, no archivos `.sql`.
 **Convención reforzada por el compilador:** todo miembro público requiere comentario XML (CS1591 es error).
 **Por qué:** verificabilidad en CI sin editor y límites de dependencia que el compilador hace cumplir.
@@ -23,16 +23,16 @@ Formato: contexto → decisión → consecuencias. Estado: **Propuesta** hasta q
 **Costo:** escribir física del balón y colisiones simples propias. Es asumible: el fútbol necesita pocas colisiones (balón-suelo, balón-poste/larguero, jugador-jugador simplificado).
 **Alternativa:** física de Unity con ajustes — más rápido al inicio, pero pierde determinismo, pruebas y calibración.
 
-## D-04 · Persistencia — Propuesta
+## D-04 · Persistencia — Aceptada (SQLite en pruebas y `CareerFile` en el teléfono)
 **Decisión:** SQLite con migraciones numeradas y repositorios tras interfaces. Librería concreta (p. ej. `sqlite-net` con SQLitePCLRaw) a validar con un spike en Android e iOS en la Fase 0.
 **Avance (Fase 0):** el núcleo no depende de ningún proveedor: repositorios y migrador usan `System.Data.Common` (`DbConnection`). Las pruebas usan `Microsoft.Data.Sqlite`; en Unity/Android habrá que proporcionar una `DbConnection` equivalente.
 **Pendiente (requiere Unity y el Galaxy A13):** spike que demuestre abrir, migrar y leer la base en el dispositivo. Candidatos: Mono.Data.Sqlite o `Microsoft.Data.Sqlite` con SQLitePCLRaw y binarios nativos Android (arm64-v8a/armeabi-v7a). Plan B: JSON versionado + SQLite solo para consultas pesadas.
 
-## D-05 · Determinismo — Propuesta
+## D-05 · Determinismo — Aceptada
 **Decisión:** semilla única, flujos derivados por subsistema, paso fijo. Se garantiza reproducibilidad **dentro de la misma plataforma y build**; no entre arquitecturas de CPU distintas (coma flotante).
 **Consecuencia:** los guardados no dependen de reproducir una simulación; guardan estado, no semillas de replay.
 
-## D-06 · Base de datos ficticia e importador — Propuesta
+## D-06 · Base de datos ficticia e importador — Reemplazada en parte (el importador no existe; por pedido del usuario hay nombres reales, D-12/D-37/D-66)
 **Decisión:** datos por defecto 100 % inventados en `Data/` (JSON), con esquema validado. `Tools/DbImporter` importa CSV/JSON del usuario. No se incluyen nombres, escudos ni equipaciones con licencia.
 
 ## D-08 · Dispositivo de referencia y plataforma inicial — Aceptada
@@ -683,10 +683,17 @@ sin excepciones ni partidos sin terminar. Pase 85,9 %.
 Se revisó por lectura y con simulaciones el núcleo de carrera, el motor de partido, la interfaz de carrera, el partido 3D y los datos/documentos. Todo lo de Unity quedó **sin ejecutar**.
 - **Corregido**: jugador libre ya retirado (`OperationsState.Retired`, persistido en el texto de `Ops`) que volvía a firmar; plantel del usuario por debajo de la formación (reserva sin límite de edad y fichajes libres de urgencia, noticia `news.emergency_signing`) en vez de excepción; rescisión inmediata de sponsors (`OnUserMatchPlayed` ahora se llama al jugar); ids de staff duplicados (generador compartido en `LivingHistory.NextStaffId`); `InReserve`/`Debuted` al liberar o fichar; jugador cedido ya no se puede «comprar» a sí mismo; cupo de extranjeros del comprador al aceptar ofertas; promesas rotas contadas doble; firmar sponsor ya no borra las rojas; sponsors evaluados antes de cambiar la división; tiro libre **indirecto** en fuera de juego y pelota a tierra tras lesión (`Restart.Indirect`); `career.json` regenerado; 20 animaciones duplicadas fuera del repo; licencias de escudos y CLAUDE.md alineados con D-69.
 - **Unity (sin ver)**: autoguardado (tras avanzar, resultado rápido, evento, sponsor y al pausar la app); modales de la central que bloqueaban mal toques; Atrás en el resultado de carrera dejaba `_careerMatch` activo (congelaba el siguiente amistoso); salir tras el pitazo final ya no re-simula; expulsado ya no deja el partido esperando un toque; radar, vibración, joystick flotante y HUD de repetición en vista táctica; avisos tapados en las pantallas de inicio; estado de la central entre partidas.
-- **Pendiente (no corregido)**: (1) *(cerrado en D-74: duración de la parte)*; (2) `MatchSim` respeta mal minutos de entrada/salida, lesiones y doble amarilla *(la calibración de goles se cerró en D-74)*; (3) penales del 3D: 53 % de conversión; (4) prórroga y tanda de penales sin habilidad en las copas; (5) *(SQL: préstamos, listas y recompras cerrados en D-74)*; ofertas pendientes, ojeadores y ceremonias no se guardan; (6) negociaciones de renovación que no se limpian; (7) staff «Manager» por retiro sin uso; (8) textos incrustados en `MatchScreen`/`MatchSetupScreen`, claves muertas y voseo mezclado; (9) rendimiento del partido: nombres y radar cada fotograma, audio sin descargar, `ClipPlayer` sin culling; (10) `BALANCE.md` histórico: recalibrar a 2,5–2,9 goles; (11) números mágicos del motor y de `MatchSim` fuera de JSON; (12) ordenar `DECISIONS.md` (D-07 fuera de lugar, estados «Propuesta») y `ARCHITECTURE.md`.
+- **Pendiente (no corregido)**: (1) *(cerrado en D-74)*; (2) *(parcial en D-75: minutos, lesiones y doble amarilla del simulador)*; (3) *(cerrado en D-75: penales)*; (4) prórroga y tanda de penales sin habilidad en las copas; (5) ofertas pendientes, ojeadores y ceremonias no se guardan; (6) *(cerrado en D-75)*; (7) staff «Manager» por retiro sin uso; (8) *(parcial en D-75)* textos incrustados que quedan en `MatchScreen`/`MatchSetupScreen`, claves muertas y voseo mezclado; (9) rendimiento: `ClipPlayer` sin culling y radar cada fotograma *(nombres y audio, D-75)*; (10) `BALANCE.md` histórico: recalibrar a 2,5–2,9 goles; (11) números mágicos del motor y de `MatchSim` fuera de JSON; (12) ordenar `DECISIONS.md` (D-07 fuera de lugar, estados «Propuesta») y `ARCHITECTURE.md`.
 
 ## D-74 · Cierre de lo crítico y alto de la auditoría (29/11/2026) — Aceptada (pedido del usuario)
 - **Duración de la parte** (`MatchScreen`): el motor juega siempre su `HalfDuration` calibrado (180 s; sus tasas son por segundo de simulación y 120/300 s daban 0,73/1,99 goles por equipo en lugar de 1,14). La duración elegida (2/3/5 min) se logra **reproduciendo la simulación más rápido o más lento** (`180 / (minutos × 60)`) y la velocidad del juego (LENTA 0,6 / NORMAL 0,75 / RÁPIDA 1) lo multiplica: **más lenta = el partido dura más en tiempo real** (antes la duración real era fija y la velocidad solo cambiaba el ritmo). El benchmark no cambia. Sin medir en Unity.
 - **MatchSim recalibrado** (ajuste moderado): `BaseGoals` 1,33→1,27, `StrengthSensitivity` 0,074→0,072, `Openness` 0,3→0,25, `StrengthSaturation` 80→75 (`Data/balance/matchsim.json` regenerado). Hay **dos referencias del 3D que no coinciden**: la prueba `MatchSimTests` (equipos generados; 1,35 goles por equipo con diferencia 0) y los equipos de `argentina.json` con HeadlessSim (≈1,15); el ajuste queda entre las dos (HeadlessSim `--sim`, 2.000 partidos: 2,52 goles por partido, 7+ goles 3,4 %→3,5 %: la cola larga sigue). Pendiente: unificar cómo se mide el 3D y volver a calibrar. El simulador tampoco respeta minutos de entrada/salida, lesiones ni doble amarilla.
 - **Guardado SQL** (migración 20): tablas `loans`, `listings` y `buybacks`; prueba de ida y vuelta.
 - **Menú principal**: el toque se decide al soltar y solo si el dedo no se desplazó (antes, deslizar desde una tarjeta la abría o la seleccionaba).
+
+## D-75 · Pendientes medios de la auditoría (29/11/2026) — Aceptada
+- **Penales del 3D**: sin marca encima y con `RulesConfig.PenaltyErrorFactor` (0,5) el error del tiro baja; conversión medida ≈ 78 % (antes 53 %; real ≈ 76 %).
+- **Renovaciones**: las negociaciones se borran al cerrar la temporada, la renovación directa cancela la vigente y una respuesta pendiente ya no firma si el contrato se alargó mientras tanto o la oferta no entra en el presupuesto de sueldos.
+- **MatchSim**: los remates caen dentro de los minutos en que el tirador estaba en la cancha; la segunda amarilla es roja (como en el 3D); un lesionado deja de sumar minutos. La prueba de ciclo acepta que los minutos totales sean algo menores a 11×90.
+- **Unity (sin ver)**: el tema que se precargaba se descarga al salir del partido; los nombres sobre los jugadores solo mueven su `RectTransform` si se desplazaron un píxel; la medición del panel de depuración solo corre si está visible; 30 textos fijos de `MatchScreen` pasan a `ui.*` (`mx.*`).
+- `ARCHITECTURE.md`, estados de D-01…D-06 y GDD (iOS) puestos al día.

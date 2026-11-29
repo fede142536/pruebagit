@@ -331,6 +331,8 @@ namespace Football.Core.MatchCore
     {
         /// <summary>Duración real de cada parte (s).</summary>
         public float HalfDuration = 180f;
+        /// <summary>Error del tiro de un penal respecto de un tiro normal (sin marca encima y a 11 m el error angular es menor).</summary>
+        public float PenaltyErrorFactor = 0.5f;
         /// <summary>Minutos de partido que representa cada parte (también en el 3 contra 3).</summary>
         public float MinutesPerHalf = 45f;
         /// <summary>

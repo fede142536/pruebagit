@@ -2,7 +2,7 @@
 
 ## 1. Visión
 
-Un juego de fútbol móvil para Android e iOS que une dos mitades en un solo producto coherente:
+Un juego de fútbol móvil para Android (iOS cuando haya un Mac) que une dos mitades en un solo producto coherente:
 
 - **Gestión:** dirigir un club (ficticio por defecto, real mediante base de datos editable) con finanzas, plantilla, cantera, fichajes, estadio, socios y directiva.
 - **Partido jugable:** partidos 3D con controles táctiles, física creíble y varios niveles de dificultad.

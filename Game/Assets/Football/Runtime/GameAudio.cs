@@ -179,6 +179,11 @@ namespace Football.Game
             _bocaSources[0].Stop();
             _bocaSources[1].Stop();
             _bocaCrossing = false;
+            if (_nextRequest != null && _nextRequest.isDone && _nextRequest.asset != null)
+            {
+                Resources.UnloadAsset(_nextRequest.asset); // el tema que se estaba precargando no queda en memoria sin dueño
+            }
+
             _nextRequest = null;
             UnloadVoice(0);
             UnloadVoice(1);

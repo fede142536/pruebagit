@@ -908,6 +908,7 @@ namespace Football.Core.Career
         {
             CareerConfig cc = _cfg.Career;
             ReviewSeasonWithTheBoard();
+            Data.Talks.Clear(); // las negociaciones de renovación no pasan de una temporada a la otra
             Sponsors.OnSeasonEnd(); // se evalúan los desafíos y se cobra el bono o se rescinde antes de cerrar nada (con la tabla y la división de la temporada que termina)
             if (HasDivisions)
             {

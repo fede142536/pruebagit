@@ -644,7 +644,7 @@ namespace Football.Core.MatchCore
                 }
 
                 case RestartKind.Penalty:
-                    KickShot(t, PenaltyPower, false);
+                    KickShot(t, PenaltyPower, false, float.NaN, true);
                     break;
             }
 

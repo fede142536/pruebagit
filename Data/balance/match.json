@@ -122,6 +122,7 @@
   },
   "Rules": {
     "HalfDuration": 180,
+    "PenaltyErrorFactor": 0.5,
     "MinutesPerHalf": 45,
     "FatigueReferenceHalf": 180,
     "FatigueFactor": 1.25,

@@ -159,7 +159,8 @@ namespace Football.Core.Tests.Management
                 }
             }
 
-            Assert.That(homeCond.Values.Sum(x => x.SeasonMinutes), Is.EqualTo(10 * 11 * 90f).Within(1f), "11 en cancha durante 90' en cada partido");
+            float minutes = homeCond.Values.Sum(x => x.SeasonMinutes);
+            Assert.That(minutes, Is.LessThanOrEqualTo(10 * 11 * 90f + 1f).And.GreaterThan(10 * 11 * 90f * 0.9f), "11 en cancha durante 90' en cada partido, menos lo que cortan expulsiones y lesiones");
             Assert.That(homeCond.Values.Count(x => x.SeasonMinutes > 0), Is.GreaterThan(11), "con cambios juegan también suplentes");
             Assert.That(homeCond.Values.Any(x => Math.Abs(x.Form - 6f) > 0.01f), Is.True, "las notas mueven la forma");
         }

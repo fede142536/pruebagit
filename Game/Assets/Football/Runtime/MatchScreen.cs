@@ -139,43 +139,43 @@ namespace Football.Game
             Image dim = pauseRoot;
             _pausePanel = dim.gameObject;
             // Pausa (diseño «Noche + verde cancha»): acciones a la izquierda, táctica con selectores segmentados a la derecha, charla al centro.
-            Text pauseTitle = UiKit.Label(dim.transform, "Titulo", new Vector2(330f, 920f), new Vector2(520f, 120f), "PAUSA", 80, UiTheme.Text, TextAnchor.MiddleLeft);
-            _resume = UiKit.Button(dim.transform, "Reanudar", new Vector2(330f, 770f), new Vector2(520f, 100f), "REANUDAR", 44, UiTheme.Accent);
+            Text pauseTitle = UiKit.Label(dim.transform, "Titulo", new Vector2(330f, 920f), new Vector2(520f, 120f), Locale.Get("mx.pause"), 80, UiTheme.Text, TextAnchor.MiddleLeft);
+            _resume = UiKit.Button(dim.transform, "Reanudar", new Vector2(330f, 770f), new Vector2(520f, 100f), Locale.Get("mx.resume"), 44, UiTheme.Accent);
             _resume.Label.color = UiTheme.OnAccent;
-            _quick = UiKit.Button(dim.transform, "AjustesRapidos", new Vector2(330f, 650f), new Vector2(520f, 92f), "AJUSTES RÁPIDOS ›", 30, UiTheme.Button);
+            _quick = UiKit.Button(dim.transform, "AjustesRapidos", new Vector2(330f, 650f), new Vector2(520f, 92f), Locale.Get("mx.quick_open"), 30, UiTheme.Button);
             _quick.Label.color = UiTheme.AccentStrong;
             // Ajustes rápidos: solo lo que se puede cambiar en vivo (audio, cámara, controles, calidad); las reglas, no.
             Image quick = UiKit.Panel(dim.transform, "PanelAjustes", UiKit.Reference * 0.5f, UiKit.Reference, new Color(0.03f, 0.055f, 0.045f, 0.97f));
             _quickPanel = quick.gameObject;
-            UiKit.Label(quick.transform, "Titulo", new Vector2(960f, 1000f), new Vector2(1200f, 70f), "AJUSTES RÁPIDOS", 46, UiTheme.Text);
+            UiKit.Label(quick.transform, "Titulo", new Vector2(960f, 1000f), new Vector2(1200f, 70f), Locale.Get("mx.quick_title"), 46, UiTheme.Text);
             UiKit.Label(quick.transform, "Nota", new Vector2(960f, 945f), new Vector2(1500f, 40f),
                 "Las reglas del partido (duración, dificultad, velocidad) se cambian desde el menú principal.", 24, UiTheme.TextDim);
             _quickList = new SettingsList(quick.transform, new Vector2(520f, 870f), new Vector2(820f, 62f), 72f, 9, 880f, 2);
-            _quickBack = UiKit.Button(quick.transform, "Volver", new Vector2(1700f, 70f), new Vector2(300f, 80f), "VOLVER", 34, UiTheme.Accent);
+            _quickBack = UiKit.Button(quick.transform, "Volver", new Vector2(1700f, 70f), new Vector2(300f, 80f), Locale.Get("mx.back"), 34, UiTheme.Accent);
             _quickBack.Label.color = UiTheme.OnAccent;
             _quickPanel.SetActive(false);
-            _quit = UiKit.Button(dim.transform, "Salir", new Vector2(330f, 530f), new Vector2(520f, 92f), "SALIR AL MENÚ ›", 30, UiTheme.Button);
+            _quit = UiKit.Button(dim.transform, "Salir", new Vector2(330f, 530f), new Vector2(520f, 92f), Locale.Get("mx.quit"), 30, UiTheme.Button);
             _quit.Label.color = UiTheme.Danger;
             Image tacticBack = UiKit.Panel(dim.transform, "FondoTactica", new Vector2(1560f, 560f), new Vector2(700f, 740f), UiTheme.Panel);
-            Text tacticTitle = UiKit.Label(dim.transform, "TituloTactica", new Vector2(1560f, 880f), new Vector2(620f, 50f), "TÁCTICA", 34, UiTheme.AccentStrong, TextAnchor.MiddleLeft);
-            Text mentalityLabel = UiKit.Label(dim.transform, "EtiquetaMentalidad", new Vector2(1560f, 805f), new Vector2(620f, 36f), "MENTALIDAD", 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            Text tacticTitle = UiKit.Label(dim.transform, "TituloTactica", new Vector2(1560f, 880f), new Vector2(620f, 50f), Locale.Get("mx.tactic"), 34, UiTheme.AccentStrong, TextAnchor.MiddleLeft);
+            Text mentalityLabel = UiKit.Label(dim.transform, "EtiquetaMentalidad", new Vector2(1560f, 805f), new Vector2(620f, 36f), Locale.Get("mx.mentality"), 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
             for (int i = 0; i < _mentalityOptions.Length; i++)
             {
                 _mentalityOptions[i] = UiKit.Button(dim.transform, "Mentalidad" + i, new Vector2(1560f + (i - 2) * 124f, 745f), new Vector2(122f, 70f), MentalityShort[i], 20, UiTheme.Button);
             }
 
-            Text pressingLabel = UiKit.Label(dim.transform, "EtiquetaPresion", new Vector2(1560f, 665f), new Vector2(620f, 36f), "PRESIÓN", 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            Text pressingLabel = UiKit.Label(dim.transform, "EtiquetaPresion", new Vector2(1560f, 665f), new Vector2(620f, 36f), Locale.Get("mx.pressing"), 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
             for (int i = 0; i < _pressingOptions.Length; i++)
             {
                 _pressingOptions[i] = UiKit.Button(dim.transform, "Presion" + i, new Vector2(1560f + (i - 1) * 205f, 605f), new Vector2(203f, 70f), TeamCatalog.PressLabels[i], 22, UiTheme.Button);
             }
 
-            _squadButton = UiKit.Button(dim.transform, "Plantel", new Vector2(1560f, 400f), new Vector2(620f, 84f), "PLANTEL Y TÁCTICA ›", 28, UiTheme.Button);
+            _squadButton = UiKit.Button(dim.transform, "Plantel", new Vector2(1560f, 400f), new Vector2(620f, 84f), Locale.Get("mx.squad"), 28, UiTheme.Button);
             _squadButton.Label.color = UiTheme.AccentStrong;
             // Gritos desde el banco: el botón muestra el siguiente grito; tocarlo lo da (y avanza al siguiente).
             _shoutButton = UiKit.Button(dim.transform, "Grito", new Vector2(1560f, 300f), new Vector2(620f, 76f), string.Empty, 24, UiTheme.Button);
             // Charla del entretiempo (solo en el descanso).
-            _talkTitle = UiKit.Label(dim.transform, "TituloCharla", new Vector2(960f, 770f), new Vector2(560f, 70f), "CHARLA DEL ENTRETIEMPO", 34, Color.white);
+            _talkTitle = UiKit.Label(dim.transform, "TituloCharla", new Vector2(960f, 770f), new Vector2(560f, 70f), Locale.Get("mx.halftime_talk"), 34, Color.white);
             for (int i = 0; i < _talkButtons.Length; i++)
             {
                 _talkButtons[i] = UiKit.Button(dim.transform, "Charla" + i, new Vector2(960f, 660f - i * 104f), new Vector2(480f, 90f),
@@ -710,7 +710,11 @@ namespace Football.Game
             _nameTags.Update(_view, _settings.Names, controlled, _engine.Owner != null ? _engine.Owner.Index : -1, _engine.Teams[0].Players.Length);
             AllocProbe.Mark(AllocProbe.Part.NameTags);
             UpdateHint(deltaTime, input);
-            _debug.Frame(deltaTime, steps);
+            if (_debug.Visible)
+            {
+                _debug.Frame(deltaTime, steps); // la medición solo corre si el panel está a la vista (benchmark o ajuste de depuración)
+            }
+
             AllocProbe.Mark(AllocProbe.Part.Rest);
 
             if (_engine.IsFinished && _celebrationTimer <= 0f)
@@ -813,26 +817,26 @@ namespace Football.Game
                             MatchPlayer celebrator = _engine.Celebrator;
                             _view.Focus(celebrator != null ? celebrator.Index : -1);
                             _celebrationTimer = Mathf.Max(0.5f, _engine.Config.Rules.GoalPauseDuration - CelebrationLead);
-                            ShowPlate("GOL", new Color(1f, 0.85f, 0.2f), e);
+                            ShowPlate(Locale.Get("mx.goal_plate"), new Color(1f, 0.85f, 0.2f), e);
                         }
 
                         bool ownGoal = e.PlayerIndex >= 0 && _engine.Players[e.PlayerIndex].Team != e.Team;
                         // El detalle (minuto, jugador, equipo) va en la placa; el aviso grande solo celebra.
-                        text = ownGoal ? "¡GOL EN CONTRA!" : "¡GOOOL!";
+                        text = ownGoal ? Locale.Get("mx.own_goal") : Locale.Get("mx.goal");
                         break;
-                    case MatchEventType.Offside: text = "FUERA DE JUEGO"; _audio.Whistle(); _audio.React(ReactMild, true); break;
-                    case MatchEventType.Foul: text = "FALTA"; _audio.Whistle(); _audio.React(ReactMedium, true); break;
+                    case MatchEventType.Offside: text = Locale.Get("mx.offside"); _audio.Whistle(); _audio.React(ReactMild, true); break;
+                    case MatchEventType.Foul: text = Locale.Get("mx.foul"); _audio.Whistle(); _audio.React(ReactMedium, true); break;
                     case MatchEventType.Shot: _audio.React(ReactMild, false); break;
                     case MatchEventType.KickOff: _audio.Whistle(); break;
-                    case MatchEventType.YellowCard: ShowPlate("AMARILLA", new Color(1f, 0.85f, 0.1f), e); _audio.React(ReactMedium, true); break;
-                    case MatchEventType.RedCard: ShowPlate("ROJA", new Color(0.9f, 0.15f, 0.15f), e); _audio.React(ReactStrong, true); break;
-                    case MatchEventType.Penalty: text = "¡PENAL!"; _audio.Whistle(); break;
-                    case MatchEventType.Corner: text = "TIRO DE ESQUINA"; break;
-                    case MatchEventType.ThrowIn: text = "SAQUE LATERAL"; break;
-                    case MatchEventType.GoalKick: text = "SAQUE DE ARCO"; break;
-                    case MatchEventType.FreeKick: text = "TIRO LIBRE"; break;
+                    case MatchEventType.YellowCard: ShowPlate(Locale.Get("mx.yellow"), new Color(1f, 0.85f, 0.1f), e); _audio.React(ReactMedium, true); break;
+                    case MatchEventType.RedCard: ShowPlate(Locale.Get("mx.red"), new Color(0.9f, 0.15f, 0.15f), e); _audio.React(ReactStrong, true); break;
+                    case MatchEventType.Penalty: text = Locale.Get("mx.penalty"); _audio.Whistle(); break;
+                    case MatchEventType.Corner: text = Locale.Get("mx.corner"); break;
+                    case MatchEventType.ThrowIn: text = Locale.Get("mx.throw_in"); break;
+                    case MatchEventType.GoalKick: text = Locale.Get("mx.goal_kick"); break;
+                    case MatchEventType.FreeKick: text = Locale.Get("mx.free_kick"); break;
                     case MatchEventType.HalfTime:
-                        text = "FIN DEL PRIMER TIEMPO";
+                        text = Locale.Get("mx.half_time");
                         _audio.LongWhistle();
                         if (!_benchmark)
                         {
@@ -840,10 +844,10 @@ namespace Football.Game
                         }
 
                         break;
-                    case MatchEventType.FullTime: text = "FIN DEL PARTIDO"; _audio.LongWhistle(); break;
-                    case MatchEventType.Save: text = "¡PARADÓN!"; _audio.React(ReactStrong, false); break;
+                    case MatchEventType.FullTime: text = Locale.Get("mx.full_time"); _audio.LongWhistle(); break;
+                    case MatchEventType.Save: text = Locale.Get("mx.save"); _audio.React(ReactStrong, false); break;
                     case MatchEventType.Woodwork:
-                        text = "¡AL PALO!";
+                        text = Locale.Get("mx.woodwork");
                         if (!Automatic)
                         {
                             Haptics.Pulse(_settings.Vibration);
@@ -858,13 +862,13 @@ namespace Football.Game
                         _radar.Setup(_engine, _engine.PlayersPerTeam == RadarTeamSize);
                         TeamState subTeam = _engine.Teams[e.Team];
                         string left = subTeam.SubstitutedOut.Count > 0 ? subTeam.SubstitutedOut[subTeam.SubstitutedOut.Count - 1] : string.Empty;
-                        _plate.Show("CAMBIO", new Color(0.3f, 0.75f, 1f),
+                        _plate.Show(Locale.Get("mx.sub_plate"), new Color(0.3f, 0.75f, 1f),
                             MinuteLabel(e) + "'   ENTRA " + _engine.Players[e.PlayerIndex].Name.ToUpperInvariant() + "  ·  SALE " + left.ToUpperInvariant(),
                             e.Team == 0 ? _homeKit.Shirt : _awayKit.Shirt);
                         break;
                     case MatchEventType.Injury:
                         // Lesión leve: el árbitro para el juego para que se pueda hacer el cambio.
-                        _plate.Show("LESIÓN", new Color(1f, 0.55f, 0.2f), _engine.Players[e.PlayerIndex].Name.ToUpperInvariant()
+                        _plate.Show(Locale.Get("mx.injury_plate"), new Color(1f, 0.55f, 0.2f), _engine.Players[e.PlayerIndex].Name.ToUpperInvariant()
                             + (e.Team == 0 ? "  ·  CÁMBIALO DESDE PLANTEL Y TÁCTICA" : string.Empty), e.Team == 0 ? _homeKit.Shirt : _awayKit.Shirt);
                         break;
                     case MatchEventType.TacticsChanged:
@@ -1113,7 +1117,7 @@ namespace Football.Game
             _replayPasses = _engine.Pitch.Config.Walls ? 1 : 2;
             _replaying = true;
             _view.SetReplayAngle(0, _history[(end - 1 + _history.Length) % _history.Length].BallX);
-            _hint.text = "REPETICIÓN  ·  toca para saltar";
+            _hint.text = Locale.Get("mx.replay_hint");
             _controls.SetActive(false); // repetición limpia, como en la televisión: sin botones táctiles
             _playerHud.SetVisible(false);
         }

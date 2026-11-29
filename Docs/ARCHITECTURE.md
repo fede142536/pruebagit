@@ -6,7 +6,7 @@ Separar el **núcleo de simulación en C# puro** de la **presentación en Unity*
 
 ```
 ┌────────────────────────── Game (Unity) ──────────────────────────┐
-│  UI (UI Toolkit)   HUD de partido   Input táctil   Presentation  │
+│  UI (uGUI)         HUD de partido   Input táctil   Presentation  │
 │        │                 │               │            (arte)    │
 └────────┼─────────────────┼───────────────┼───────────────────────┘
          │ lee estado      │ lee snapshot  │ comandos
@@ -30,12 +30,12 @@ Regla de dependencias: `Game → Core`; dentro de `Core`: `Management`, `Competi
   /MatchSim              motor estadístico rápido (modo Simular)
   /MatchCore             motor de partido en tiempo real SIN gráficos (propuesta, ver DECISIONS D-03)
   /Persistence           SQLite, repositorios, migraciones versionadas
-/Game                    proyecto Unity
-  /Match                 adaptador Unity de MatchCore: render, cámara, árbitro visual
-  /UI                    pantallas de gestión y HUD
-  /Presentation          arte, audio, VFX (intercambiable)
+/Game/Assets/Football    capa Unity (el proyecto de Unity lo crea el usuario; se le copia esta carpeta)
+  /Runtime               presentación del partido (MatchScreen, MatchView…), pantallas de menú y de carrera (uGUI creado por código), entrada táctil, audio
+  /Editor                scripts del editor (construcción del APK, importación de audio, configuración del proyecto)
+  /Resources             datos copiados de /Data (equipos, balance, textos) y animaciones
 /Tests                   NUnit (núcleo) · /Game/Tests (Unity Test Framework)
-/Tools                   HeadlessSim, importador/editor de base de datos, benchmark
+/Tools                   HeadlessSim (simulación masiva y volcado de balance), SkinCheck, mixamo (animaciones), benchmark
 /Data                    JSON/CSV: base de datos ficticia, balance, localización
 /Docs                    GDD, ARCHITECTURE, ROADMAP, BALANCE, DECISIONS
 ```
@@ -125,13 +125,14 @@ Tres capas por jugador: **posicionamiento** (zona dinámica según formación, r
 
 ## 5. Persistencia
 
-- **SQLite** para carrera y guardados; el esquema tiene `schema_version` y migraciones incrementales numeradas (`0001_init.sql`, …) con prueba que migra desde cada versión anterior.
+- **SQLite** para carrera y guardados; el esquema tiene `schema_version` y migraciones incrementales numeradas (en código, `Core/Persistence/Migrations.cs`) con prueba que migra desde cada versión anterior.
 - Repositorios detrás de interfaces (`IClubRepository`…); el dominio no conoce SQL.
 - Guardado atómico (transacción + archivo temporal) y copia de seguridad rotativa: `AtomicSave` (hecho, con pruebas).
 - Migraciones actuales: v1 inicial, v2 contratos, v3 cláusulas y personalidad, v4 finanzas e instalaciones, v5
   competiciones, v6 estado del plantel, cuerpo técnico y scouting, v7 noticias e historia, v8 estado de la partida
   (fecha, temporada, club, semilla, modo y táctica del usuario), v9 estadísticas de temporada, v10 DT, datos de clubes,
-  estadios y obras, socios, historial de entradas, fichajes e historial del medidor.
+  estadios y obras, socios, historial de entradas, fichajes e historial del medidor; v11–v19 reserva, retiros, eventos, sponsors y más
+  (ver el archivo); v20 préstamos, lista de transferibles y cláusulas de recompra. `CareerFile` está en la versión 14.
 - `SqlCareerRepository` guarda y lee una partida completa sobre todas las tablas, en una transacción (`AtomicSave`).
 - En el teléfono, Unity no trae un proveedor de SQLite: la partida se guarda con `CareerFile` (binario propio con versión,
   mismo contenido que las tablas) y `AtomicSave.WriteFile` (temporal, reemplazo atómico y respaldos).
@@ -156,10 +157,10 @@ Implementada en `Game/Assets/Football/Runtime` (Fase 1; **sin ejecutar aún en U
 
 Principios generales de la capa Unity:
 
-- **UI de gestión:** UI Toolkit (UXML/USS), vertical, navegación inferior. Vistas sin lógica: leen *view models* del núcleo.
+- **UI de gestión:** uGUI creado por código (D-10), horizontal, barra de secciones. Vistas sin lógica: leen el estado del núcleo.
 - **HUD de partido:** overlay ligero y horizontal.
 - **Presentación:** modelos, materiales, audio y VFX detrás de interfaces (`IPlayerAvatarFactory`, `IStadiumView`, `IAudioBank`); los placeholders son procedurales y se reemplazan sin tocar lógica.
-- **Contenido pesado:** Addressables.
+- **Contenido pesado:** `Resources` (sin Addressables por ahora).
 - **Escenas y prefabs:** se crean preferentemente por código/Editor scripts para que sean reproducibles y revisables en git.
 
 ## 7. Rendimiento móvil

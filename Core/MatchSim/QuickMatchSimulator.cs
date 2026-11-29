@@ -57,8 +57,8 @@ namespace Football.Core.MatchSim
                 team.Stats = new TeamStats();
                 team.Possession = t == 0 ? possession : 1f - possession;
                 side.Build(team, rng, config);
+                Discipline(side, team, rng, config); // antes de los remates: un expulsado o lesionado ya no juega los minutos que le faltan
                 PlayShots(side, team, Poisson(rng, shots), xgPerShot, t, rng, config, result.Shots);
-                Discipline(side, team, rng, config);
                 Passing(side, team, rng, config);
             }
 
@@ -91,7 +91,8 @@ namespace Football.Core.MatchSim
                 float xg = MathUtil.Clamp(xgPerShot * (0.4f + 1.2f * rng.NextFloat()), 0.01f, c.MaxShotXg);
                 bool goal = rng.NextFloat() < xg;
                 bool onTarget = goal || rng.NextFloat() < (c.OnTargetShare - xgPerShot) / MathF.Max(1f - xgPerShot, 0.05f);
-                float minute = rng.NextFloat() * MatchMinutes;
+                // El remate cae dentro de los minutos en que el tirador estuvo en la cancha: titular, de 0 a su salida; suplente, desde su entrada.
+                float minute = shooter.Started ? rng.NextFloat() * shooter.Minutes : MatchMinutes - shooter.Minutes * rng.NextFloat();
                 shooter.Stats.Shots++;
                 shooter.Stats.Xg += xg;
                 team.Stats.Shots++;
@@ -135,25 +136,40 @@ namespace Football.Core.MatchSim
 
             team.Stats.Fouls = fouls;
             int yellows = Poisson(rng, c.Yellows * aggression);
+            int reds = 0;
             for (int i = 0; i < yellows; i++)
             {
-                side.Pick(rng, c.PassWeights, AttributeId.Aggression).Stats.Yellows++;
+                PlayerReport booked = side.Pick(rng, c.PassWeights, AttributeId.Aggression);
+                booked.Stats.Yellows++;
+                if (booked.Stats.Yellows == 2)
+                {
+                    // La segunda amarilla es roja (como en el motor en tiempo real); la expulsión corta sus minutos.
+                    booked.Stats.Reds++;
+                    booked.Minutes = Math.Max(1f, booked.Minutes * rng.NextFloat());
+                    reds++;
+                }
             }
 
             team.Stats.Yellows = yellows;
             if (rng.NextFloat() < c.Reds * aggression)
             {
                 PlayerReport sent = side.Pick(rng, c.PassWeights, AttributeId.Aggression);
-                sent.Stats.Reds++;
-                sent.Minutes = Math.Max(1f, sent.Minutes * rng.NextFloat());
-                team.Stats.Reds = 1;
+                if (sent.Stats.Reds == 0)
+                {
+                    sent.Stats.Reds++;
+                    sent.Minutes = Math.Max(1f, sent.Minutes * rng.NextFloat());
+                    reds++;
+                }
             }
+
+            team.Stats.Reds = reds;
 
             team.Stats.Corners = Poisson(rng, c.Corners);
             if (rng.NextFloat() < c.Injuries)
             {
                 PlayerReport hurt = side.Pick(rng, c.PassWeights, AttributeId.Stamina);
                 hurt.Stats.Injured = true;
+                hurt.Minutes = Math.Max(1f, hurt.Minutes * rng.NextFloat()); // se lesiona durante el partido y no sigue hasta el final
                 team.Stats.Injuries = 1;
             }
         }

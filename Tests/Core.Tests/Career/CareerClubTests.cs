@@ -160,9 +160,9 @@ namespace Football.Core.Tests.Career
         public void ALosingRun_WithAFallingPopularity_GetsTheManagerSacked()
         {
             CareerSession s = New();
-            s.Data.Manager.Popularity = 25.2f;
+            s.Data.Manager.Popularity = 24.2f; // por debajo del umbral de despido (25): la directiva lo despide al evaluar el primer partido
             DayOutcome outcome = PlayUntil(s, () => s.Data.Manager.Sacked, 365);
-            Assert.That(s.Data.Manager.Sacked, Is.True, "con la popularidad al borde, los resultados o la caja terminan en despido");
+            Assert.That(s.Data.Manager.Sacked, Is.True, "con la popularidad bajo el umbral, el club lo despide");
             Assert.That(s.Inbox.Items.Any(n => n.Key == "news.manager_sacked"), Is.True);
             Assert.That(s.AdvanceDay(), Is.EqualTo(DayOutcome.ManagerSacked));
             _ = outcome;

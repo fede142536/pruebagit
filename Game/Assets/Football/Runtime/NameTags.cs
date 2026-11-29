@@ -30,6 +30,8 @@ namespace Football.Game
         private readonly Canvas _canvas;
         private readonly Text[] _labels = new Text[MatchSnapshot.PlayerCount];
         private readonly RectTransform[] _rects = new RectTransform[MatchSnapshot.PlayerCount];
+        private readonly Vector2[] _lastPosition = new Vector2[MatchSnapshot.PlayerCount];
+        private const float MinMoveSquared = 1f;
         private int _highlighted = -1;
         private int _count;
 
@@ -120,7 +122,12 @@ namespace Football.Game
                 if (show)
                 {
                     // Debajo de los pies (y del anillo): no tapa al jugador ni choca con la flecha.
-                    _rects[i].anchoredPosition = new Vector2(screen.x / scale, screen.y / scale - FeetOffset);
+                    var target = new Vector2(screen.x / scale, screen.y / scale - FeetOffset);
+                    if ((target - _lastPosition[i]).sqrMagnitude >= MinMoveSquared)
+                    {
+                        _lastPosition[i] = target; // mover un RectTransform marca el lienzo como sucio: solo si se movió al menos un píxel
+                        _rects[i].anchoredPosition = target;
+                    }
                 }
             }
         }
