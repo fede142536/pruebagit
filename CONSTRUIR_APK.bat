@@ -27,6 +27,7 @@ echo.
 echo   Unity: "%UNITY%"
 echo   Construyendo (la primera vez tarda varios minutos)...
 if not exist "%PROJ%\Builds" mkdir "%PROJ%\Builds"
+if exist "%PROJ%\Builds\FootballGame.apk" del /f /q "%PROJ%\Builds\FootballGame.apk"
 "%UNITY%" -batchmode -nographics -quit -projectPath "%PROJ%" -buildTarget Android -executeMethod Football.Game.Editor.BuildAndroid.BuildBatch -logFile "%PROJ%\Builds\build.log"
 set "CODE=%ERRORLEVEL%"
 if not "%CODE%"=="0" goto failed
@@ -41,7 +42,14 @@ if errorlevel 1 goto noadb
 adb devices | findstr /r /c:"device$" >nul
 if errorlevel 1 goto nophone
 echo   Instalando en el celular...
-adb install -r "%APK%"
+echo   Arquitecturas del celular:
+adb shell getprop ro.product.cpu.abilist
+echo   Version de Android (API):
+adb shell getprop ro.build.version.sdk
+adb install -r "%APK%" > "%PROJ%\Builds\instalacion.txt" 2>&1
+type "%PROJ%\Builds\instalacion.txt"
+echo.
+echo   Datos del APK: "%PROJ%\Builds\INFO_APK.txt"
 echo.
 echo   Hecho. Abre POTRERO en el celular.
 goto end

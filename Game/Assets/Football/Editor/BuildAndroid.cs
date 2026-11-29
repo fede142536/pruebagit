@@ -70,6 +70,11 @@ namespace Football.Game.Editor
             }
 
             Directory.CreateDirectory("Builds");
+            if (File.Exists(ApkPath))
+            {
+                File.Delete(ApkPath); // nunca se instala un APK viejo si esta compilación falla
+            }
+
             BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
             {
                 scenes = scenes,
@@ -81,6 +86,8 @@ namespace Football.Game.Editor
             if (report.summary.result == BuildResult.Succeeded)
             {
                 string abis = ListAbis(ApkPath);
+                File.WriteAllText("Builds/INFO_APK.txt", "Arquitecturas dentro del APK: " + abis + "\nAndroid mínimo (API): " + (int)PlayerSettings.Android.minSdkVersion
+                    + "\nAndroid objetivo (API): " + (int)PlayerSettings.Android.targetSdkVersion + "\nUnity: " + Application.unityVersion + "\n");
                 Debug.Log("Football: APK generado en " + Path.GetFullPath(ApkPath) + " (" + (report.summary.totalSize / 1048576) + " MB). Arquitecturas dentro del APK: " + abis
                           + ". Android mínimo: API " + (int)PlayerSettings.Android.minSdkVersion + ".");
                 if (!Application.isBatchMode)
