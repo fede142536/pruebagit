@@ -245,7 +245,7 @@ namespace Football.Core.MatchCore
         /// <summary>Altura del centro de la esfera de alcance del portero (m).</summary>
         public float KeeperReachHeight = 1.0f;
         /// <summary>Probabilidad base de parada cuando el balón entra en el alcance.</summary>
-        public float KeeperSaveBase = 0.45f;
+        public float KeeperSaveBase = 0.36f;
         /// <summary>Variación de la parada según la habilidad del portero (±).</summary>
         public float KeeperSaveSkillSpread = 0.30f;
         /// <summary>Velocidad de tiro a partir de la cual la parada se vuelve más difícil (m/s).</summary>
@@ -518,7 +518,7 @@ namespace Football.Core.MatchCore
         public float OwnerDecisionInterval = 0.22f;
 
         /// <summary>Zona de disparo: dentro de esta distancia al arco la IA prioriza patear sobre regatear (m).</summary>
-        public float ShootZoneDistance = 22f;
+        public float ShootZoneDistance = 26f;
         /// <summary>Un tiro tiene línea limpia si ningún jugador de campo rival está a menos de esta distancia del trayecto (m).</summary>
         public float ShotLaneClearance = 1.2f;
         /// <summary>En la zona de disparo, con un rival a menos de esta distancia, la IA patea antes de perder el balón (m).</summary>
@@ -533,7 +533,7 @@ namespace Football.Core.MatchCore
         public float ShotPowerClose = 0.7f;
 
         /// <summary>Distancia máxima a portería para considerar un tiro (m).</summary>
-        public float ShootMaxRange = 30f;
+        public float ShootMaxRange = 32f;
         /// <summary>Escala de la probabilidad de gol esperada.</summary>
         public float XgScale = 0.75f;
         /// <summary>Distancia a la que la probabilidad cae a 1/e (m).</summary>
@@ -541,7 +541,7 @@ namespace Football.Core.MatchCore
         /// <summary>Valor de la posesión tras un tiro fallado.</summary>
         public float ShotMissValue = 0.045f;
         /// <summary>Multiplicador de las ganas de tirar (juego de fútbol: más tiros que en la realidad por menos tiempo de partido).</summary>
-        public float ShotEagerness = 1.6f;
+        public float ShotEagerness = 2.8f;
 
         /// <summary>Valor mínimo de tener el balón en cualquier punto.</summary>
         public float ThreatBase = 0.06f;
@@ -600,7 +600,7 @@ namespace Football.Core.MatchCore
         /// <summary>Velocidad máxima de un tiro (m/s).</summary>
         public float ShotSpeedMax = 31f;
         /// <summary>Error angular típico de un tiro con Shooting = 1 (grados).</summary>
-        public float ShotAngleErrorDeg = 12f;
+        public float ShotAngleErrorDeg = 9.5f;
         /// <summary>Error típico de la elevación (grados).</summary>
         public float ShotLoftErrorDeg = 4f;
         /// <summary>Margen respecto al poste al apuntar a una esquina (m).</summary>
@@ -895,6 +895,7 @@ namespace Football.Core.MatchCore
             r.FreeKickDirectMaxDistance = 14f;
 
             AiConfig a = c.Ai;
+            a.ShotAngleErrorDeg = 12f; // el 3 contra 3 no cambia con el ajuste de goles del 11 contra 11
             a.ShootMaxRange = 12f;
             a.ShootZoneDistance = 10f;
             a.XgDecay = 5f;

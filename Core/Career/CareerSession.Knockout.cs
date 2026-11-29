@@ -159,5 +159,29 @@ namespace Football.Core.Career
 
             return result;
         }
+
+        /// <summary>
+        /// Un ex jugador que dirige un club de la computadora (los líderes y profesionales que se retiran pasan al cuerpo técnico) mejora o empeora los
+        /// atributos de su plantel según su capacidad: hasta <see cref="CareerConfig.AiManagerMaxBonus"/> con capacidad 100.
+        /// </summary>
+        private const float ManagerNeutralAbility = 10f;
+
+        private void ApplyAiManager(MatchTeamSetup setup, int clubId)
+        {
+            StaffMember manager = Data.Staff.Where(s => s.ClubId == clubId && s.Role == StaffRole.Manager).OrderByDescending(s => s.Ability).FirstOrDefault();
+            if (manager == null)
+            {
+                return;
+            }
+
+            float factor = 1f + _cfg.Career.AiManagerMaxBonus * (manager.Ability - ManagerNeutralAbility) / ManagerNeutralAbility; // capacidad 1–20: 10 no cambia nada, 20 da el máximo
+            foreach (PlayerMatchView view in setup.Players.Concat(setup.Bench))
+            {
+                foreach (AttributeId id in AttributeSet.All)
+                {
+                    view.Attributes[id] = Math.Max(AttributeScale.Min, Math.Min(AttributeScale.Max, (int)Math.Round(view.Attributes[id] * factor)));
+                }
+            }
+        }
     }
 }

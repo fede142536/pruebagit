@@ -759,6 +759,11 @@ namespace Football.Core.Career
                 setup.DefensiveFormation = defensive.Slots.Length == formation.Slots.Length ? defensive : null;
             }
 
+            if (!user)
+            {
+                ApplyAiManager(setup, clubId);
+            }
+
             int other = PendingOrNextOpponent(clubId);
             setup.Rivalry = other > 0 ? RivalryBetween(clubId, other) : RivalryLevel.None;
             return setup;

@@ -105,7 +105,7 @@
     "KeeperBaseReach": 1.35,
     "KeeperExtraReach": 1.5,
     "KeeperReachHeight": 1,
-    "KeeperSaveBase": 0.45,
+    "KeeperSaveBase": 0.36,
     "KeeperSaveSkillSpread": 0.3,
     "KeeperSaveSpeedRef": 14,
     "KeeperSaveSpeedPenalty": 0.015,

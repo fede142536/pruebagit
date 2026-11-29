@@ -10,7 +10,7 @@ namespace Football.Core.MatchSim
     public sealed class MatchSimConfig
     {
         /// <summary>Goles esperados por equipo entre equipos iguales (MatchCore con HalfDuration 180 s: 1,2; auditoría del 29/11/2026).</summary>
-        public float BaseGoals = 1.27f;
+        public float BaseGoals = 1.32f;
         /// <summary>Cuánto multiplica los goles cada punto de diferencia de fuerza: goles × e^(esto × diferencia).</summary>
         public float StrengthSensitivity = 0.072f;
         /// <summary>

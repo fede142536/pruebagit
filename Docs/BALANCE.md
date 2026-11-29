@@ -9,7 +9,7 @@ Medición: 1.000 partidos, semilla 1, dificultad Profesional en ambos equipos, c
 
 | Métrica (por equipo y partido) | Medido | Referencia real (90 min) | Estado |
 |---|---|---|---|
-| Goles por partido (total) | **2,34** (medición de la auditoría del 29/11/2026; **2,59** en la primera calibración) | 2,5 – 2,9 | ⚠️ por debajo del rango: la tabla de abajo es **histórica** (anterior a los ajustes de §1.3 y §1.4); hay que volver a calibrar |
+| Goles por partido (total) | **2,63** (30/11/2026, 2.000 partidos, semilla 1; simulador rápido 2,56) | 2,5 – 2,9 | ✅ en rango (recalibrado: `KeeperSaveBase` 0,45→0,36, `ShotAngleErrorDeg` 12→9,5, `ShotEagerness` 1,6→2,8, `ShootZoneDistance` 22→26, `ShootMaxRange` 30→32). El resto de la tabla es **histórico**. |
 | Distribución de goles totales 0..9+ | 79 · 171 · 279 · 221 · 129 · 71 · 31 · 14 · 5 · 0 | Poisson ≈ 2,7 | ✅ plausible |
 | Victoria local / empate / visitante | 38 % / 25 % / 37 % | ≈ 45 / 27 / 28 (con ventaja local) | ⚠️ no hay ventaja de local todavía (Fase 3: afición y estadio) |
 | Tiros | 8,6 | ≈ 12 | ⚠️ algo bajo |

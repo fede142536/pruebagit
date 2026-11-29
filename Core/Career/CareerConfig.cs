@@ -316,6 +316,8 @@ namespace Football.Core.Career
 
         // ------------------------------------------------------------------ prórroga y tanda de penales
 
+        /// <summary>Mejora máxima de los atributos de un club de la IA con un ex jugador como técnico (con capacidad 20; con 10 no mejora ni empeora). Los ex jugadores que se retiran dirigen clubes rivales.</summary>
+        public float AiManagerMaxBonus = 0.03f;
         /// <summary>Probabilidad base de convertir un penal de la tanda (un pateador de nivel medio contra un arquero de nivel medio).</summary>
         public float ShootoutBaseChance = 0.76f;
         /// <summary>Cuánto suma a la probabilidad la calidad del pateador (por punto de diferencia con 0,5, escala 0 a 1).</summary>
