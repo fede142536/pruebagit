@@ -119,7 +119,7 @@ namespace Football.Core.Tests.MatchSim
                     Assert.That(team.Players.All(p => p.Minutes >= 0f && p.Minutes <= 90f), Is.True);
                 }
 
-                Assert.That(a.Teams[0].Players.Count(p => !p.Started), Is.EqualTo(3), "con suplentes, hace los cambios");
+                Assert.That(a.Teams[0].Players.Count(p => !p.Started), Is.EqualTo(new Football.Core.MatchSim.MatchSimConfig().Substitutions), "con suplentes, hace los cambios");
                 Assert.That(a.Teams[0].Possession + a.Teams[1].Possession, Is.EqualTo(1f).Within(1e-5));
             }
         }

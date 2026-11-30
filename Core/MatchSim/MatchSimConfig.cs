@@ -23,16 +23,16 @@ namespace Football.Core.MatchSim
         /// en tiempo real, con diferencia 20 marca 4,2 y no 5). Se usa diferencia / (1 + diferencia / este valor).
         /// </summary>
         public float StrengthSaturation = 75f;
-        /// <summary>Tiros por equipo entre equipos iguales (MatchCore: 4,7).</summary>
-        public float BaseShots = 4.7f;
+        /// <summary>Tiros por equipo entre equipos iguales (MatchCore: 6,6).</summary>
+        public float BaseShots = 6.6f;
         /// <summary>Parte de la diferencia de fuerza que se traduce en más tiros (el resto, en mejores ocasiones).</summary>
         public float ShotShare = 0.35f;
         /// <summary>Cuánto cambia la cantidad de tiros el juego directo (fracción por unidad de Directness por encima de 0,5).</summary>
         public float DirectnessShots = 0.3f;
         /// <summary>xG máximo de un remate.</summary>
         public float MaxShotXg = 0.9f;
-        /// <summary>Fracción de los remates que van al arco (MatchCore: 0,43).</summary>
-        public float OnTargetShare = 0.43f;
+        /// <summary>Fracción de los remates que van al arco (MatchCore: 0,40).</summary>
+        public float OnTargetShare = 0.40f;
         /// <summary>Fracción de los goles con asistencia (MatchCore: 0,42).</summary>
         public float AssistShare = 0.42f;
         /// <summary>Posesión extra por cada punto de diferencia de mediocampo.</summary>
@@ -64,7 +64,7 @@ namespace Football.Core.MatchSim
         /// <summary>Distancia por jugador de campo en un partido (km; MatchCore comprime 90' en 6 min).</summary>
         public float DistanceKm = 1.0f;
         /// <summary>Cambios por equipo cuando hay suplentes.</summary>
-        public int Substitutions = 3;
+        public int Substitutions = 4;
         /// <summary>Primer minuto en que la IA hace cambios.</summary>
         public float SubstitutionFrom = 58f;
         /// <summary>Último minuto de cambios.</summary>

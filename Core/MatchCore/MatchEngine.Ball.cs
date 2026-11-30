@@ -303,6 +303,18 @@ namespace Football.Core.MatchCore
         /// <param name="clean">El jugador se quedó con el balón. Un mal control o un rebote en un compañero no completan el pase.</param>
         private bool OnTouch(MatchPlayer p, bool deliberate, bool clean = true)
         {
+            if (_shotLive && _shotOnTargetCounted && _lastKicker != null && p.Team != _lastKicker.Team && !p.IsKeeper)
+            {
+                // Un defensor de campo bloquea el remate: no fue al arco (ese es el criterio de las estadísticas oficiales).
+                _shotOnTargetCounted = false;
+                _lastKicker.Stats.ShotsOnTarget--;
+                Teams[_lastKicker.Team].Stats.ShotsOnTarget--;
+                if (_shotCount > 0)
+                {
+                    _shots[_shotCount - 1].OnTarget = false;
+                }
+            }
+
             if (_offsideActive)
             {
                 if (p.Team == _offsideTeam && p != _lastKicker && _offsideFlag[p.Index])

@@ -10,7 +10,7 @@ namespace Football.Core.Tests.MatchCore
     /// <summary>Los niveles de dificultad deben ordenarse de verdad y los goles no degenerar. Plantel sintético: el rango de goles es amplio a propósito; la calibración fina se mide con HeadlessSim (BALANCE.md §12).</summary>
     public sealed class DifficultyBalanceTests
     {
-        private const int MatchesPerLevel = 40;
+        private const int MatchesPerLevel = 100;
         private const int HomeLevel = 1;
         private const float MinGoals = 1.5f, MaxGoals = 4.8f;
         private const float MinWinRateGap = 0.08f;  // cada nivel más fácil del rival debe subir al menos esto las victorias del local

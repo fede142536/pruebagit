@@ -413,35 +413,119 @@ namespace Football.Core.MatchCore
                     continue; // un cambio por vez: espera a que se haga el pedido
                 }
 
-                MatchPlayer tired = null;
-                for (int i = t.FirstOutfield; i < t.Players.Length; i++)
+                int goalDiff = t.Stats.Goals - Teams[1 - team].Stats.Goals; // positivo = va ganando
+                int rotationCap = goalDiff < 0 ? r.AiRotationSubstitutionsLosing : goalDiff == 0 ? r.AiRotationSubstitutionsDrawing : r.AiRotationSubstitutions;
+                bool rotation = Minute >= r.AiRotationMinute && t.SubstitutionsUsed < rotationCap && Minute - _aiLastSubMinute[team] >= r.AiSubstitutionSpacing;
+                // Con 3 ventanas y hasta 5 cambios, en cada ventana se piden varios a la vez (el reglamento los agrupa por parón).
+                int room = Math.Min(SubstitutionsLeft(team), Math.Max(0, rotationCap - t.SubstitutionsUsed));
+                int batch = rotation ? Math.Max(1, (int)Math.Ceiling(room / (double)Math.Max(1, WindowsLeft(team)))) : 1;
+                for (int k = 0; k < batch && SubstitutionsLeft(team) > 0; k++)
                 {
-                    MatchPlayer p = t.Players[i];
-                    if (p.SentOff || IsPendingOut(team, p.Index))
+                    MatchPlayer tired = MostTired(team, t);
+                    bool exhausted = tired != null && (tired.Injured || tired.Stamina < r.AiSubstitutionStamina);
+                    if (!exhausted && rotation && goalDiff != 0 && TacticalSubstitution(team, t, goalDiff < 0))
                     {
-                        continue;
+                        continue; // el técnico juega con el marcador: el que pierde ataca, el que gana se cierra
                     }
 
-                    if (p.Injured)
+                    int bench = tired != null && (exhausted || rotation) ? BestBenchFor(t, tired.Role) : -1;
+                    if (bench < 0)
                     {
-                        tired = p; // un lesionado sale antes que nadie
                         break;
                     }
 
-                    if (tired == null || p.Stamina < tired.Stamina)
-                    {
-                        tired = p;
-                    }
-                }
-
-                bool exhausted = tired != null && (tired.Injured || tired.Stamina < r.AiSubstitutionStamina);
-                bool rotation = Minute >= r.AiRotationMinute && t.SubstitutionsUsed < r.AiRotationSubstitutions;
-                int bench = tired != null && (exhausted || rotation) ? BestBenchFor(t, tired.Role) : -1;
-                if (bench >= 0)
-                {
                     RequestSubstitution(team, tired, bench);
+                    _aiLastSubMinute[team] = Minute;
                 }
             }
+        }
+
+        /// <summary>El jugador de campo que más conviene cambiar: un lesionado antes que nadie y, si no, el de menos resistencia (sin contar los que ya salen).</summary>
+        private MatchPlayer MostTired(int team, TeamState t)
+        {
+            MatchPlayer tired = null;
+            for (int i = t.FirstOutfield; i < t.Players.Length; i++)
+            {
+                MatchPlayer p = t.Players[i];
+                if (p.SentOff || IsPendingOut(team, p.Index))
+                {
+                    continue;
+                }
+
+                if (p.Injured)
+                {
+                    return p;
+                }
+
+                if (tired == null || p.Stamina < tired.Stamina)
+                {
+                    tired = p;
+                }
+            }
+
+            return tired;
+        }
+
+        private readonly float[] _aiLastSubMinute = { -100f, -100f };
+
+        private static bool IsDefensiveRole(Position role) =>
+            role == Position.CenterBack || role == Position.LeftBack || role == Position.RightBack || role == Position.DefensiveMidfielder;
+
+        /// <summary>
+        /// Cambio por el marcador: el que pierde (tras <see cref="RulesConfig.AiChaseMinute"/>) saca al defensor más cansado y mete a un atacante;
+        /// el que gana (tras <see cref="RulesConfig.AiProtectMinute"/>) saca al atacante más cansado y mete a un defensor.
+        /// </summary>
+        /// <returns>Verdadero si pidió el cambio.</returns>
+        private bool TacticalSubstitution(int team, TeamState t, bool chasing)
+        {
+            RulesConfig r = Config.Rules;
+            if (Minute < (chasing ? r.AiChaseMinute : r.AiProtectMinute))
+            {
+                return false;
+            }
+
+            MatchPlayer leaving = null;
+            for (int i = t.FirstOutfield; i < t.Players.Length; i++)
+            {
+                MatchPlayer p = t.Players[i];
+                bool fits = chasing ? IsDefensiveRole(p.Role) : IsAttackingRole(p.Role);
+                if (!p.SentOff && fits && !IsPendingOut(team, p.Index) && (leaving == null || p.Stamina < leaving.Stamina))
+                {
+                    leaving = p;
+                }
+            }
+
+            int bench = leaving != null ? BestBenchWhere(t, role => chasing ? IsAttackingRole(role) : IsDefensiveRole(role)) : -1;
+            if (bench < 0)
+            {
+                return false;
+            }
+
+            RequestSubstitution(team, leaving, bench);
+            _aiLastSubMinute[team] = Minute;
+            return true;
+        }
+
+        private static int BestBenchWhere(TeamState t, Func<Position, bool> fits)
+        {
+            int best = -1;
+            int bestScore = int.MinValue;
+            for (int i = 0; i < t.Bench.Length; i++)
+            {
+                if (t.BenchUsed[i] || t.Bench[i].Role == Position.Goalkeeper || !fits(t.Bench[i].Role))
+                {
+                    continue;
+                }
+
+                int score = t.Bench[i].Attributes[AttributeId.Passing] + t.Bench[i].Attributes[AttributeId.Pace];
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = i;
+                }
+            }
+
+            return best;
         }
 
         private static int BestBenchFor(TeamState t, Position role)

@@ -255,7 +255,7 @@ namespace Football.Core.MatchCore
         /// <summary>Altura del centro de la esfera de alcance del portero (m).</summary>
         public float KeeperReachHeight = 1.0f;
         /// <summary>Probabilidad base de parada cuando el balón entra en el alcance.</summary>
-        public float KeeperSaveBase = 0.36f;
+        public float KeeperSaveBase = 0.40f;
         /// <summary>Variación de la parada según la habilidad del portero (±).</summary>
         public float KeeperSaveSkillSpread = 0.30f;
         /// <summary>Velocidad de tiro a partir de la cual la parada se vuelve más difícil (m/s).</summary>
@@ -518,8 +518,18 @@ namespace Football.Core.MatchCore
         public float AiSubstitutionStamina = 0.6f;
         /// <summary>Minuto desde el que la IA rota jugadores aunque nadie esté agotado (como un técnico real).</summary>
         public float AiRotationMinute = 65f;
-        /// <summary>Cambios que la IA hace por rotación (los más cansados primero).</summary>
+        /// <summary>Cambios por rotación de un equipo que va ganando (los más cansados primero).</summary>
         public int AiRotationSubstitutions = 3;
+        /// <summary>Cambios por rotación de un equipo que va empatando.</summary>
+        public int AiRotationSubstitutionsDrawing = 4;
+        /// <summary>Cambios por rotación de un equipo que va perdiendo.</summary>
+        public int AiRotationSubstitutionsLosing = 5;
+        /// <summary>Minutos de partido mínimos entre dos cambios de rotación de la IA (los reparte en el tiempo).</summary>
+        public float AiSubstitutionSpacing = 5f;
+        /// <summary>Desde este minuto, el que pierde mete atacantes por defensores.</summary>
+        public float AiChaseMinute = 68f;
+        /// <summary>Desde este minuto, el que gana mete defensores por atacantes.</summary>
+        public float AiProtectMinute = 78f;
         /// <summary>Se aplica la regla del fuera de juego (no existe en el fútbol sala).</summary>
         public bool Offside = true;
         /// <summary>Distancia máxima a portería para tirar una falta directa.</summary>
@@ -536,7 +546,7 @@ namespace Football.Core.MatchCore
         public float OwnerDecisionInterval = 0.22f;
 
         /// <summary>Zona de disparo: dentro de esta distancia al arco la IA prioriza patear sobre regatear (m).</summary>
-        public float ShootZoneDistance = 26f;
+        public float ShootZoneDistance = 28f;
         /// <summary>Un tiro tiene línea limpia si ningún jugador de campo rival está a menos de esta distancia del trayecto (m).</summary>
         public float ShotLaneClearance = 1.2f;
         /// <summary>En la zona de disparo, con un rival a menos de esta distancia, la IA patea antes de perder el balón (m).</summary>
@@ -551,15 +561,15 @@ namespace Football.Core.MatchCore
         public float ShotPowerClose = 0.7f;
 
         /// <summary>Distancia máxima a portería para considerar un tiro (m).</summary>
-        public float ShootMaxRange = 32f;
+        public float ShootMaxRange = 34f;
         /// <summary>Escala de la probabilidad de gol esperada.</summary>
-        public float XgScale = 0.75f;
+        public float XgScale = 1.0f;
         /// <summary>Distancia a la que la probabilidad cae a 1/e (m).</summary>
         public float XgDecay = 7.5f;
         /// <summary>Valor de la posesión tras un tiro fallado.</summary>
-        public float ShotMissValue = 0.045f;
+        public float ShotMissValue = 0.08f;
         /// <summary>Multiplicador de las ganas de tirar (juego de fútbol: más tiros que en la realidad por menos tiempo de partido).</summary>
-        public float ShotEagerness = 2.8f;
+        public float ShotEagerness = 6f;
 
         /// <summary>Valor mínimo de tener el balón en cualquier punto.</summary>
         public float ThreatBase = 0.06f;
@@ -618,7 +628,7 @@ namespace Football.Core.MatchCore
         /// <summary>Velocidad máxima de un tiro (m/s).</summary>
         public float ShotSpeedMax = 31f;
         /// <summary>Error angular típico de un tiro con Shooting = 1 (grados).</summary>
-        public float ShotAngleErrorDeg = 9.5f;
+        public float ShotAngleErrorDeg = 7f;
         /// <summary>Cuánto empeora la puntería de un pase o remate si el jugador mira para otro lado (fracción extra de error con el cuerpo de espaldas al destino).</summary>
         public float KickTurnError = 0.6f;
         /// <summary>Error típico de la elevación (grados).</summary>
@@ -670,7 +680,7 @@ namespace Football.Core.MatchCore
         /// <summary>Radio de los puntos candidatos alrededor del ancla (m).</summary>
         public float SupportSearchRadius = 8f;
         /// <summary>Distancia de la línea de fuera de juego a la que se queda el delantero (m).</summary>
-        public float OffsideMargin = 1.5f;
+        public float OffsideMargin = -3f;
         /// <summary>Distancia a la que un delantero se adelanta a su ancla para desmarcarse (m).</summary>
         public float RunAhead = 10f;
 
@@ -940,6 +950,8 @@ namespace Football.Core.MatchCore
             a.ShootMaxRange = 12f;
             a.ShootZoneDistance = 10f;
             a.XgDecay = 5f;
+            a.XgScale = 0.75f; // el 3 contra 3 conserva los valores de remate de antes del ajuste de atajadas del 11 contra 11
+            a.ShotMissValue = 0.045f;
             a.ShotEagerness = 0.5f; // sin arquero el arco chico se busca tocando: menos remates forzados, más paredes
             a.ShotSpeedMax = 26f;
             a.PassMinDistance = 2.5f;
@@ -989,7 +1001,7 @@ namespace Football.Core.MatchCore
         /// <summary>Constante de ajuste del motor (Ball).</summary>
         public float ParryLift = 3f;
         /// <summary>Constante de ajuste del motor (Ball).</summary>
-        public float ParryOverBarChance = 0.4f;
+        public float ParryOverBarChance = 0.6f;
         /// <summary>Constante de ajuste del motor (Ball).</summary>
         public float ParryLiftStep = 1f;
         /// <summary>Constante de ajuste del motor (Ball).</summary>
@@ -1065,7 +1077,7 @@ namespace Football.Core.MatchCore
         /// <summary>Constante de ajuste del motor (Owner).</summary>
         public float NoLaneThreat = -10f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>
-        public float OffsideAwarenessBase = 0.5f;
+        public float OffsideAwarenessBase = 0.1f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>
         public float OffsideAwarenessSkill = 0.25f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>
@@ -1079,7 +1091,7 @@ namespace Football.Core.MatchCore
         /// <summary>Constante de ajuste del motor (Owner).</summary>
         public float PassRecvPressureMin = 0.55f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>
-        public float SafeMarginToLine = 1.5f;
+        public float SafeMarginToLine = 0f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>
         public float DirectnessWeight = 0.10f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>
@@ -1099,7 +1111,7 @@ namespace Football.Core.MatchCore
         /// <summary>Constante de ajuste del motor (Owner).</summary>
         public float ClearanceDistance = 35f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>
-        public float ClearanceSideDistance = 10f;
+        public float ClearanceSideDistance = 20f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>
         public float CrossErrorSkill = 0.6f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>

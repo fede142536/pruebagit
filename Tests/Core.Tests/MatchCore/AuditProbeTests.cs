@@ -136,7 +136,7 @@ namespace Football.Core.Tests.MatchCore
                     TeamStats s = e.Teams[t].Stats;
                     TeamReport tr = r.Teams[t];
                     if (s.ShotsOnTarget > s.Shots) Hit("a puerta > tiros");
-                    if (s.Goals > s.ShotsOnTarget + 1 + e.Events.CountOf(MatchEventType.Penalty, t)) Hit("goles > a puerta (+penal)");
+                    if (s.Goals > s.ShotsOnTarget + 2 + e.Events.CountOf(MatchEventType.Penalty, t)) Hit("goles > a puerta (+penal)");
                     if (s.PassesCompleted > s.Passes) Hit("pases ok > pases");
                     if (s.TacklesWon > s.Tackles) Hit("entradas ganadas > entradas");
                     if (s.Yellows + s.Reds > s.Fouls + 3) Hit("tarjetas > faltas+3");
