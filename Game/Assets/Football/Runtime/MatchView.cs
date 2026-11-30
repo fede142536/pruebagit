@@ -265,6 +265,7 @@ namespace Football.Game
             {
                 Mesh mesh = batch.Value.Build();
                 _meshes.Add(mesh);
+                _staticTriangles += (int)(mesh.GetIndexCount(0) / 3);
                 var go = new GameObject("Fijo");
                 go.transform.SetParent(parent, false);
                 go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -890,6 +891,7 @@ namespace Football.Game
             _crowd = new GameObject("Publico").transform;
             _crowd.SetParent(_root.transform, false);
             _gpuBounce = Materials.CrowdShaderAvailable;
+            _crowdDetail = CrowdDetailLevel;
             Shader.SetGlobalVector(CrowdPitchId, new Vector4(_pitch.HalfLength, _pitch.HalfWidth, 0f, 0f));
             Shader.SetGlobalVector(CrowdId, Vector4.zero);
             bool night = _look.Weather == MatchWeather.Night;
@@ -1149,7 +1151,7 @@ namespace Football.Game
         {
             bool merged = Materials.PlayerShaderAvailable;
             // El detalle cuesta triángulos: baja = cajas; media = torso con hombros, cabeza y pelo; alta = también cabeza con mentón y brazos en alto.
-            int detail = GraphicsQuality.Level >= 2 ? 2 : GraphicsQuality.Level >= 1 ? 1 : 0;
+            int detail = CrowdDetailLevel;
             float yaw = alongX ? 0f : 90f;
             int count = (int)(length / spacing);
             for (int k = 0; k < count; k++)
@@ -1171,6 +1173,7 @@ namespace Football.Game
                 Color skin = SkinTones[(seed * 3) % SkinTones.Length];
                 if (merged)
                 {
+                    _crowdFans++;
                     MeshMerge merge = block.Cell(band, Mathf.Clamp((int)((along + length * 0.5f) / length * CrowdSections), 0, CrowdSections - 1));
                     FanShapes.Fan((part, c, size, rotation, color) => merge.Add(FanMeshes.Get(part), c, rotation, size, color), center + p, seed, shirt, skin, detail, yaw);
                 }
@@ -1225,6 +1228,7 @@ namespace Football.Game
         private readonly List<Vector3> _flagAxes = new List<Vector3>();
         private readonly float[] _agitation = new float[3];
         private float _crowdClock;
+        private int _crowdFans, _crowdTriangles, _staticTriangles;
         private bool _gpuBounce;                                                  // el shader del público rebota cada figura; los tramos solo dan la ola lenta
         private static readonly int CrowdId = Shader.PropertyToID("_FootballCrowd"), CrowdPitchId = Shader.PropertyToID("_FootballCrowdPitch");
         private const float GpuBounceShare = 0.35f;                               // con el rebote en la GPU, los tramos se mueven solo esta parte
@@ -1238,6 +1242,7 @@ namespace Football.Game
 
             Mesh mesh = merge.Build();
             _meshes.Add(mesh);
+            _crowdTriangles += (int)(mesh.GetIndexCount(0) / 3);
             var go = new GameObject("Hinchas");
             go.transform.SetParent(parent, false);
             go.AddComponent<MeshFilter>().sharedMesh = mesh;
@@ -1272,6 +1277,55 @@ namespace Football.Game
         public void Cheer(float seconds)
         {
             _cheerTimer = seconds;
+        }
+
+        /// <summary>Nivel de detalle de cada hincha según el perfil gráfico: 0 cajas, 1 torso con hombros, cabeza simple y pelo, 2 cabeza con mentón y brazos en alto.</summary>
+        private static int CrowdDetailLevel => GraphicsQuality.Level >= 2 ? 2 : GraphicsQuality.Level >= 1 ? 1 : 0;
+
+        /// <summary>Figuras del público armadas (sin contar las que la carga oculta).</summary>
+        public int CrowdFans => _crowdFans;
+
+        /// <summary>Triángulos del público y de las banderas (todo lo armado, estén visibles o no).</summary>
+        public int CrowdTriangles => _crowdTriangles;
+
+        /// <summary>Triángulos de las piezas fijas del estadio (tribunas, techo, torres, trapos…).</summary>
+        public int StaticTriangles => _staticTriangles;
+
+        /// <summary>Nivel de detalle con que se armó el público (0 cajas, 1 media, 2 alta).</summary>
+        public int CrowdDetail => _crowdDetail;
+
+        /// <summary>El público usa el shader con rebote en la GPU (si no, solo se mueve por tramos).</summary>
+        public bool CrowdBounceOnGpu => _gpuBounce;
+
+        /// <summary>Porcentaje del público que se está dibujando (100 con la carga completa).</summary>
+        public int CrowdVisiblePercent => _crowdParts.Count == 0 ? 100 : Mathf.RoundToInt(100f * _crowdVisible / _crowdParts.Count);
+
+        private int _crowdDetail, _crowdVisible;
+
+        /// <summary>
+        /// Adelgaza el público según el escalón de carga que decide el regulador: sin cambios en los primeros escalones y, desde <see cref="GraphicsQuality.ThinCrowdStep"/>,
+        /// solo se dibuja la mitad de los tramos de tribuna (la cuarta parte en el último escalón, y sin los paños de las banderas). Es reversible y no arma nada de nuevo.
+        /// </summary>
+        /// <param name="step">Escalón de carga (0 = todo).</param>
+        public void ApplyLoad(int step)
+        {
+            int keepEvery = step > GraphicsQuality.ThinCrowdStep ? 4 : step == GraphicsQuality.ThinCrowdStep ? 2 : 1;
+            _crowdVisible = 0;
+            for (int i = 0; i < _crowdParts.Count; i++)
+            {
+                bool on = keepEvery == 1 || i % keepEvery == 0;
+                _crowdParts[i].gameObject.SetActive(on);
+                if (on)
+                {
+                    _crowdVisible++;
+                }
+            }
+
+            bool flags = step <= GraphicsQuality.ThinCrowdStep;
+            for (int i = 0; i < _flagParts.Count; i++)
+            {
+                _flagParts[i].gameObject.SetActive(flags);
+            }
         }
 
         /// <summary>

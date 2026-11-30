@@ -156,6 +156,7 @@ namespace Football.Game
             _introLineup = new IntroLineup(c);
             _controls = new TouchControls(_canvas);
             _debug = new DebugPanel(c);
+            _debug.Extra = AppendLoadStatus;
 
             // Contenedor de la pausa del tamaño del área de diseño (sus botones se ubican en esas coordenadas) con un
             // fondo oscuro más grande que cubre cualquier proporción de pantalla.
@@ -484,6 +485,7 @@ namespace Football.Game
             _shownHasBall = true;
             _debug.SetVisible(_settings.ShowDebug || benchmark);
             _debug.Reset();
+            StartLoadControl(benchmark);
             _benchmarkStart = Time.realtimeSinceStartup;
             _frameCounter = 0;
             Application.targetFrameRate = _settings.TargetFps;
@@ -516,6 +518,7 @@ namespace Football.Game
                 sb.Append("Fotograma medio / p99: ").Append(_debug.AverageFrameMs.ToString("F1")).Append(" / ").Append(_debug.P99FrameMs.ToString("F1")).Append(" ms\n");
                 sb.Append("Recolecciones de basura (gen0): ").Append(_debug.GcCollections).Append('\n');
                 sb.Append("Asignaciones: ").Append(_debug.AllocKbPerSecond.ToString("F1")).Append(" KB/s (objetivo: 0)\n");
+                AppendLoadStatus(sb);
                 sb.Append(AllocProbe.Report());
                 sb.Append("Ajustes: calidad ").Append(GameSettings.QualityLabels[_settings.Quality]).Append(", resolución ")
                     .Append(GameSettings.ResolutionLabels[_settings.Resolution]).Append(", límite ").Append(_settings.TargetFps).Append(" FPS\n");
@@ -801,6 +804,11 @@ namespace Football.Game
             if (_debug.Visible)
             {
                 _debug.Frame(deltaTime, steps); // la medición solo corre si el panel está a la vista (benchmark o ajuste de depuración)
+            }
+
+            if (!_paused && _settings.AutoQuality && !_benchmark && !_spectator && _governor.Frame(deltaTime))
+            {
+                OnLoadStepChanged();
             }
 
             AllocProbe.Mark(AllocProbe.Part.Rest);
@@ -1728,10 +1736,61 @@ namespace Football.Game
             }
         }
 
+        // ---- Calidad automática ---------------------------------------------------------------------------------------------
+
+        private readonly PerformanceGovernor _governor = new PerformanceGovernor();
+
+        /// <summary>Empieza a regular la carga gráfica con lo que se aprendió en el partido anterior (sin regular en el benchmark ni en las vistas de la galería).</summary>
+        private void StartLoadControl(bool benchmark)
+        {
+            bool control = _settings.AutoQuality && !benchmark && !_spectator;
+            _governor.TargetFps = _settings.TargetFps;
+            _governor.Reset(control ? _settings.LoadStep : 0, control ? _settings.LoadFloor : 0);
+            ApplyLoadStep(_governor.Step);
+        }
+
+        /// <summary>Aplica un escalón de carga: baja la escala de render, el suavizado, las sombras proyectadas y el público (ver <see cref="GraphicsQuality"/>).</summary>
+        private void ApplyLoadStep(int step)
+        {
+            GraphicsQuality.SetLoad(step);
+            Materials.SetPlanarShadows(_settings.Quality > 0 && step < GraphicsQuality.ShadowOffStep);
+            _view?.ApplyLoad(step);
+        }
+
+        private void OnLoadStepChanged()
+        {
+            ApplyLoadStep(_governor.Step);
+            _settings.LoadStep = _governor.Step;
+            _settings.LoadFloor = _governor.Floor;
+            _settings.Save();
+        }
+
+        /// <summary>Líneas del panel de depuración con la calidad, la carga gráfica y el público.</summary>
+        private void AppendLoadStatus(StringBuilder b)
+        {
+            b.Append("Calidad ").Append(GraphicsQuality.Level).Append(_settings.AutoQuality ? "  auto, paso " : "  fija, paso ").Append(GraphicsQuality.LoadStep)
+                .Append("  medido ").Append(_governor.AverageMs.ToString("F1")).Append(" ms\n");
+            b.Append("Render ").Append(Mathf.RoundToInt(GraphicsQuality.RenderScaleNow * 100f)).Append(" %  MSAA ").Append(GraphicsQuality.SamplesNow)
+                .Append("x  sombras ").Append(Materials.PlanarShadowsEnabled ? "sí" : "no").Append('\n');
+            if (_view != null)
+            {
+                b.Append("Público ").Append(_view.CrowdFans).Append(" figuras (").Append(_view.CrowdVisiblePercent).Append(" %), ").Append(_view.CrowdTriangles / 1000)
+                    .Append(" mil tri, detalle ").Append(_view.CrowdDetail).Append(_view.CrowdBounceOnGpu ? ", rebote GPU" : ", rebote CPU").Append('\n');
+                b.Append("Estadio fijo ").Append(_view.StaticTriangles / 1000).Append(" mil tri\n");
+            }
+        }
+
         /// <summary>Aplica los ajustes que se pueden cambiar sin salir del partido.</summary>
         private void ApplyLiveSettings()
         {
             SettingsCatalog.Apply(_settings);
+            _governor.TargetFps = _settings.TargetFps;
+            if (!_settings.AutoQuality && GraphicsQuality.LoadStep != 0)
+            {
+                _governor.Reset(0, 0);
+                ApplyLoadStep(0); // al apagar la calidad automática vuelve el perfil completo
+            }
+
             _controls.Layout(_settings.LeftHanded, _settings.BigButtons, _settings.ShowThrough, _settings.ShowCross);
             _controls.SetStyle(GameSettings.Opacities[_settings.ButtonOpacity], _settings.FixedJoystick);
             float[] deadZones = ViewTuning.Current.Controls.DeadZones;

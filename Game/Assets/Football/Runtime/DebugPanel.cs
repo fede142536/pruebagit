@@ -17,6 +17,7 @@ namespace Football.Game
         private const int LatencyWindow = 64;
         private const float RefreshSeconds = 0.5f;
         private const float DisplayLatencyMs = 16f;
+        private const float PanelHeight = 440f;   // entran las líneas de carga gráfica y público que agrega MatchScreen (Extra)
 
         private readonly GameObject _root;
         private readonly Text _text;
@@ -47,12 +48,15 @@ namespace Football.Game
         /// <summary>El panel está visible.</summary>
         public bool Visible { get; private set; }
 
+        /// <summary>Agrega líneas de información propias de la escena (calidad, carga gráfica, público) justo antes del modelo del dispositivo.</summary>
+        public Action<StringBuilder> Extra;
+
         /// <summary>Crea el panel dentro del lienzo dado.</summary>
         public DebugPanel(Transform canvas)
         {
-            Image background = UiKit.Panel(canvas, "Depuracion", new Vector2(250f, 560f), new Vector2(480f, 330f), new Color(0f, 0f, 0f, 0.6f));
+            Image background = UiKit.Panel(canvas, "Depuracion", new Vector2(250f, 505f), new Vector2(480f, PanelHeight), new Color(0f, 0f, 0f, 0.6f));
             _root = background.gameObject;
-            _text = UiKit.Label(background.transform, "Texto", new Vector2(240f, 165f), new Vector2(460f, 310f), string.Empty, 24, Color.white,
+            _text = UiKit.Label(background.transform, "Texto", new Vector2(240f, PanelHeight * 0.5f), new Vector2(460f, PanelHeight - 20f), string.Empty, 24, Color.white,
                 TextAnchor.UpperLeft);
             SetVisible(false);
         }
@@ -203,6 +207,7 @@ namespace Football.Game
                 .Append((Profiler.GetMonoUsedSizeLong() / 1048576L).ToString()).Append(" MB)\n");
             _builder.Append("Latencia est. p95: ").Append(EstimatedLatencyP95Ms.ToString("F0")).Append(" ms\n");
             _builder.Append("Pasos/fotograma: ").Append(_framesTotal > 0 ? ((float)_ticksTotal / _framesTotal).ToString("F2") : "0").Append('\n');
+            Extra?.Invoke(_builder);
             _builder.Append(SystemInfo.deviceModel).Append("  RAM ").Append(SystemInfo.systemMemorySize).Append(" MB");
             _text.text = _builder.ToString();
         }

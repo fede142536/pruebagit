@@ -19,14 +19,56 @@ namespace Football.Game
         /// <summary>Perfil en uso (0 bajo, 1 medio, 2 alto): la escena del partido lo usa para la cantidad de público.</summary>
         public static int Level { get; private set; } = 1;
 
-        /// <summary>Aplica un perfil (0 bajo, 1 medio, 2 alto) y, si se eligió, una escala de resolución propia.</summary>
+        /// <summary>Cuánto se reduce la escala de render por cada escalón de carga (fracción de la escala del perfil).</summary>
+        public const float LoadScaleStep = 0.08f;
+        /// <summary>Escala de render mínima, aunque se baje la carga al máximo.</summary>
+        public const float MinRenderScale = 0.55f;
+        /// <summary>Desde este escalón de carga se apaga el suavizado (MSAA).</summary>
+        public const int MsaaOffStep = 2;
+        /// <summary>Desde este escalón de carga se apaga la sombra proyectada de los jugadores.</summary>
+        public const int ShadowOffStep = 3;
+        /// <summary>Desde este escalón de carga se adelgaza el público (se oculta parte de las tribunas).</summary>
+        public const int ThinCrowdStep = 3;
+
+        private static float _baseScale = 1f;
+        private static int _baseSamples = 1;
+
+        /// <summary>Escalón de carga en uso (0 = el perfil completo; cada escalón más baja el costo). Lo fija el regulador automático.</summary>
+        public static int LoadStep { get; private set; }
+
+        /// <summary>Escala de render que se está usando (0–1), con la carga incluida.</summary>
+        public static float RenderScaleNow { get; private set; } = 1f;
+
+        /// <summary>Muestras de suavizado (MSAA) en uso, con la carga incluida.</summary>
+        public static int SamplesNow { get; private set; } = 1;
+
+        /// <summary>Aplica un perfil (0 bajo, 1 medio, 2 alto) y, si se eligió, una escala de resolución propia. Mantiene el escalón de carga en uso.</summary>
         /// <param name="level">Perfil.</param>
         /// <param name="resolution">0 la del perfil, 1 75 %, 2 100 %.</param>
         public static void Apply(int level, int resolution = 0)
         {
             level = Mathf.Clamp(level, 0, RenderScale.Length - 1);
             Level = level;
-            int samples = MsaaSamples[level];
+            _baseSamples = MsaaSamples[level];
+            float scale = ResolutionOverride[Mathf.Clamp(resolution, 0, ResolutionOverride.Length - 1)];
+            _baseScale = scale > 0f ? scale : RenderScale[level];
+            Push();
+        }
+
+        /// <summary>Fija el escalón de carga (0 = perfil completo): baja la escala de render y, más abajo, el suavizado.</summary>
+        /// <param name="step">Escalón de carga.</param>
+        public static void SetLoad(int step)
+        {
+            LoadStep = Mathf.Max(0, step);
+            Push();
+        }
+
+        private static void Push()
+        {
+            float scale = Mathf.Max(MinRenderScale, _baseScale * (1f - LoadScaleStep * LoadStep));
+            int samples = LoadStep >= MsaaOffStep ? 1 : _baseSamples;
+            RenderScaleNow = scale;
+            SamplesNow = samples;
             QualitySettings.antiAliasing = samples > 1 ? samples : 0; // pipeline integrado
             try
             {
@@ -37,8 +79,7 @@ namespace Football.Game
                 }
 
                 SetProperty(pipeline, "msaaSampleCount", samples);
-                float scale = ResolutionOverride[Mathf.Clamp(resolution, 0, ResolutionOverride.Length - 1)];
-                SetProperty(pipeline, "renderScale", scale > 0f ? scale : RenderScale[level]);
+                SetProperty(pipeline, "renderScale", scale);
             }
             catch (System.Exception e)
             {

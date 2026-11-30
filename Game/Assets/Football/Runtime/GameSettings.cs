@@ -8,6 +8,9 @@ namespace Football.Game
         private const string LeftKey = "football.left";
         private const string DebugKey = "football.debug";
         private const string FpsKey = "football.fps";
+        private const string AutoQualityKey = "football.autoquality";
+        private const string LoadStepKey = "football.loadstep";
+        private const string LoadFloorKey = "football.loadfloor";
         private const string HomeKey = "football.home";
         private const string OpponentKey = "football.opponent";
         private const string HomeKitKey = "football.homekit";
@@ -50,6 +53,12 @@ namespace Football.Game
         public bool ShowDebug;
         /// <summary>FPS objetivo (30 o 60).</summary>
         public int TargetFps = 30;
+        /// <summary>Calidad automática: el juego baja la carga gráfica si el dispositivo no sostiene los FPS objetivo (y la sube de a poco si sobra).</summary>
+        public bool AutoQuality = true;
+        /// <summary>Escalón de carga aprendido en el partido anterior (con qué carga empezar).</summary>
+        public int LoadStep;
+        /// <summary>Piso aprendido: escalón por debajo del cual la prueba de subir ya fracasó.</summary>
+        public int LoadFloor;
         /// <summary>Equipo del jugador (índice en <see cref="TeamCatalog.Teams"/>).</summary>
         public int HomeTeam;
         /// <summary>Equipo rival.</summary>
@@ -147,6 +156,9 @@ namespace Football.Game
                 LeftHanded = PlayerPrefs.GetInt(LeftKey, 0) == 1,
                 ShowDebug = PlayerPrefs.GetInt(DebugKey, 0) == 1,
                 TargetFps = PlayerPrefs.GetInt(FpsKey, 30),
+                AutoQuality = PlayerPrefs.GetInt(AutoQualityKey, 1) == 1,
+                LoadStep = Mathf.Max(0, PlayerPrefs.GetInt(LoadStepKey, 0)),
+                LoadFloor = Mathf.Max(0, PlayerPrefs.GetInt(LoadFloorKey, 0)),
                 HomeTeam = Mathf.Clamp(PlayerPrefs.GetInt(HomeKey, 0), 0, teams - 1),
                 Opponent = Mathf.Clamp(PlayerPrefs.GetInt(OpponentKey, 1), 0, teams - 1),
                 HomeKit = Mathf.Clamp(PlayerPrefs.GetInt(HomeKitKey, 0), 0, 1),
@@ -189,6 +201,9 @@ namespace Football.Game
             PlayerPrefs.SetInt(LeftKey, LeftHanded ? 1 : 0);
             PlayerPrefs.SetInt(DebugKey, ShowDebug ? 1 : 0);
             PlayerPrefs.SetInt(FpsKey, TargetFps);
+            PlayerPrefs.SetInt(AutoQualityKey, AutoQuality ? 1 : 0);
+            PlayerPrefs.SetInt(LoadStepKey, LoadStep);
+            PlayerPrefs.SetInt(LoadFloorKey, LoadFloor);
             PlayerPrefs.SetInt(HomeKey, HomeTeam);
             PlayerPrefs.SetInt(OpponentKey, Opponent);
             PlayerPrefs.SetInt(HomeKitKey, HomeKit);

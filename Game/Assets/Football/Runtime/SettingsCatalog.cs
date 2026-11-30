@@ -48,6 +48,7 @@ namespace Football.Game
             Item(SettingCategory.Graphics, true, s => Locale.Get("set.resolution") + ": " + GameSettings.ResolutionLabels[s.Resolution],
                 s => s.Resolution = (s.Resolution + 1) % GameSettings.ResolutionLabels.Length),
             Item(SettingCategory.Graphics, true, s => Locale.Get("set.fps") + ": " + s.TargetFps, s => s.TargetFps = s.TargetFps == 30 ? 60 : 30),
+            Item(SettingCategory.Graphics, false, s => Locale.Get("set.autoquality") + ": " + YesNo(s.AutoQuality), s => s.AutoQuality = !s.AutoQuality),
             Item(SettingCategory.Graphics, false, s => Locale.Get("settings.intro") + ": " + YesNo(s.TeamIntro), s => s.TeamIntro = !s.TeamIntro),
             Item(SettingCategory.Graphics, false, s => Locale.Get("set.debug") + ": " + YesNo(s.ShowDebug), s => s.ShowDebug = !s.ShowDebug),
 
@@ -95,7 +96,7 @@ namespace Football.Game
             GraphicsQuality.Apply(s.Quality, s.Resolution);
             Materials.SetRim(s.Quality > 0); // en calidad BAJA, jugadores sin luz de borde
             Materials.SetLighting(s.Quality > 0); // ni volumen de luz direccional
-            Materials.SetPlanarShadows(s.Quality > 0); // la sombra proyectada es de calidad MEDIA y ALTA; en BAJA queda el disco de contacto
+            Materials.SetPlanarShadows(s.Quality > 0 && GraphicsQuality.LoadStep < GraphicsQuality.ShadowOffStep); // la sombra proyectada es de calidad MEDIA y ALTA (y se apaga si el regulador baja mucho la carga); en BAJA queda el disco de contacto
             AudioListener.volume = GameSettings.Volume(s.MasterVolume);
             UseImportedBody(s.Quality > 0); // el cuerpo humano importado es de calidad MEDIA y ALTA; en BAJA se arma el procedural, más liviano
         }
