@@ -1,0 +1,26 @@
+# Written by MakeHuman 1.2.1 alpha
+version v1.2.1
+uuid ac944821-95e2-40e3-bd33-1b657029e395
+name cabeza_01
+camera 358.5 172.5 -0.04611239584839759 0.8726350304584423 -0.017971033135685134 2.1375
+modifier head/head-angle-in|out -0.708000
+modifier head/head-fat-decr|incr -0.638000
+modifier torso/torso-scale-depth-decr|incr 0.570000
+modifier torso/torso-scale-horiz-decr|incr 0.264000
+modifier torso/torso-scale-vert-decr|incr 0.126000
+modifier breast/BreastSize 0.000000
+modifier breast/BreastFirmness 0.500000
+modifier macrodetails/Gender 1.000000
+modifier macrodetails/Age 0.528000
+modifier macrodetails/African 0.000000
+modifier macrodetails/Asian 0.000000
+modifier macrodetails/Caucasian 1.000000
+modifier macrodetails-universal/Muscle 1.000000
+modifier macrodetails-universal/Weight 0.368000
+modifier macrodetails-height/Height 0.667000
+modifier macrodetails-proportions/BodyProportions 0.299000
+eyes HighPolyEyes 2c12f43b-1303-432c-b7ce-d78346baf2e6
+clothesHideFaces True
+skinMaterial skins/default.mhmat
+material HighPolyEyes 2c12f43b-1303-432c-b7ce-d78346baf2e6 eyes/materials/brown.mhmat
+subdivide False
