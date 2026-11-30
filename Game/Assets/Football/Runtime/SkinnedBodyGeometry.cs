@@ -107,7 +107,7 @@ namespace Football.Game
         public Color Boots;
         /// <summary>Guantes del arquero.</summary>
         public Color Gloves;
-        /// <summary>Peinado (0 corto, 1 degradé, 2 melena con vincha, 3 rulos, 4 rapado, 5 jopo, 6 trenzas).</summary>
+        /// <summary>Peinado (0 corto, 1 degradé, 2 melena con vincha, 3 rulos, 4 rapado, 5 jopo, 6 trenzas, 7 rizado corto, 8 fade alto, 9 rizos con degradé).</summary>
         public int HairStyle;
         /// <summary>Vello facial (0 nada, 1 barba, 2 candado).</summary>
         public int FacialHair;
@@ -1190,8 +1190,9 @@ namespace Football.Game
             BodyRing.Pole(0.2f), new BodyRing(0.12f, 0.108f, 0.02f, 0.134f), new BodyRing(-0.04f, 0.098f, 0.02f, 0.136f), BodyRing.Pole(-0.135f)
         };
 
-        private const float HairCapShort = 1f, HairCapFade = 0.965f, HairCapLong = 1.03f, HairCapCurly = 1.05f, HairCapShaved = 0.975f, HairCapQuiff = 0.97f, HairCapBraids = 0.975f;
-        private const int BraidsStyle = 6;
+        private const float HairCapShort = 1f, HairCapFade = 0.965f, HairCapLong = 1.03f, HairCapCurly = 1.05f, HairCapShaved = 0.975f, HairCapQuiff = 0.97f, HairCapBraids = 0.975f, HairCapCrop = 1.01f, HairCapHighTop = 0.965f;
+        private const float FadedSidesSkinShare = 0.3f;     // los costados al ras de los fades se ven como una sombra del color del pelo sobre la piel
+        private const int BraidsStyle = 6, CurlyCropStyle = 7, HighTopStyle = 8, CurlFadeStyle = 9;
         private const float ShavedSkinShare = 0.55f, BraidsScalpShare = 0.2f;      // el rapado se ve como una sombra del color del pelo sobre la piel
 
         private void BuildHair(Color hair)
@@ -1208,10 +1209,14 @@ namespace Football.Game
                 case 4: capSize = HairCapShaved; break;
                 case 5: capSize = HairCapQuiff; break;
                 case 6: capSize = HairCapBraids; break;
+                case CurlyCropStyle: capSize = HairCapCrop; break;
+                case HighTopStyle: case CurlFadeStyle: capSize = HairCapHighTop; break;
                 default: capSize = HairCapShort; break;
             }
 
-            Color capColor = _spec.HairStyle == 4 || _spec.HairStyle == BraidsStyle ? Tag(Color.Lerp(_spec.Hair, _spec.Skin, _spec.HairStyle == 4 ? ShavedSkinShare : BraidsScalpShare), HairId) : hair;
+            bool fadedSides = _spec.HairStyle == HighTopStyle || _spec.HairStyle == CurlFadeStyle;
+            Color capColor = _spec.HairStyle == 4 || _spec.HairStyle == BraidsStyle || fadedSides
+                ? Tag(Color.Lerp(_spec.Hair, _spec.Skin, _spec.HairStyle == 4 ? ShavedSkinShare : fadedSides ? FadedSidesSkinShare : BraidsScalpShare), HairId) : hair;
             Sculpt(cap, HeadSides, null, HeadAt(Vector3.zero, Vector3.zero, new Vector3(capSize, capSize * 0.99f, capSize)), capColor, bind, NoMask, true, false,
                 _spec.HairStyle == BraidsStyle ? DecalMode.Braids : DecalMode.None);
             int low = _low ? 1 : 0;
@@ -1253,6 +1258,33 @@ namespace Football.Game
 
                     break;
                 }
+                case CurlyCropStyle: // rizado corto: bucles chicos y pegados que cubren la coronilla, la nuca y los costados (la frente queda despejada)
+                    Curl(new Vector3(0f, 0.275f, 0.01f), CropCurl * 1.2f, hair, bind);
+                    CurlRing(0.268f, 0.058f, 0.062f, _low ? 3 : 7, CropCurl * 1.1f, hair, bind, false);
+                    CurlRing(0.248f, 0.094f, 0.096f, _low ? 5 : 10, CropCurl * 1.1f, hair, bind, true);
+                    CurlRing(0.205f, 0.112f, 0.11f, _low ? 4 : 10, CropCurl, hair, bind, true);
+                    break;
+                case HighTopStyle: // fade alto: cima plana y ancha sobre los costados al ras
+                    Ellipsoid(HeadAt(new Vector3(0f, 0.274f, 0.006f), Vector3.zero, new Vector3(0.1f, 0.056f, 0.11f)), hair, bind, _low ? 2 : 3, _low ? 5 : 8);
+                    if (!_low)
+                    {
+                        Ellipsoid(HeadAt(new Vector3(0f, 0.3f, 0.006f), Vector3.zero, new Vector3(0.099f, 0.034f, 0.109f)), hair, bind, 2, 8);
+                    }
+
+                    break;
+                case CurlFadeStyle: // rizos con degradé: bucles arriba y costados al ras (el decolorado de las referencias)
+                    Curl(new Vector3(0f, 0.276f, 0.01f), CropCurl * 1.35f, hair, bind);
+                    CurlRing(0.266f, 0.056f, 0.06f, _low ? 3 : 7, CropCurl * 1.2f, hair, bind, false);
+                    if (!_low)
+                    {
+                        CurlRing(0.246f, 0.09f, 0.094f, 9, CropCurl * 1.15f, hair, bind, true);
+                        for (int i = -1; i <= 1; i++)
+                        {
+                            Curl(new Vector3(i * 0.042f, 0.258f, 0.078f), CropCurl, hair, bind);
+                        }
+                    }
+
+                    break;
                 case 4: // rapado: solo la sombra del pelo al ras
                     break;
                 case 6: // trenzas: el casquete lleva las filas pintadas en el shader (DecalMode.Braids), sin triángulos extra
@@ -1278,10 +1310,28 @@ namespace Football.Game
             }
         }
 
+        private const float CropCurl = 0.034f;
+
+        /// <summary>Anillo de bucles a una altura; <c>skipFace</c> deja libre el frente (frente y sienes) para que el pelo no tape la cara.</summary>
+        private void CurlRing(float y, float rx, float rz, int count, float radius, Color hair, Bind bind, bool skipFace)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                float a = i * Mathf.PI * 2f / count;
+                float z = Mathf.Sin(a) * rz;
+                if (skipFace && z > rz * 0.45f)
+                {
+                    continue;
+                }
+
+                Curl(new Vector3(Mathf.Cos(a) * rx, y, z + 0.004f), radius, hair, bind);
+            }
+        }
+
         /// <summary>Bucle: esfera achatada de pelo que se suma a la masa de los rulos.</summary>
         private void Curl(Vector3 at, float radius, Color hair, Bind bind)
         {
-            Ellipsoid(HeadAt(at, Vector3.zero, new Vector3(radius, radius * 0.9f, radius)), hair, bind, 2, _low ? 5 : 6);
+            Ellipsoid(HeadAt(at, Vector3.zero, new Vector3(radius, radius * 0.9f, radius)), hair, bind, 2, _low ? 5 : 8);
         }
 
         private void BuildFacialHair(Color hair)

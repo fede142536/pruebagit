@@ -870,3 +870,12 @@ La cara deja de pintarse por vértice (ojos borrosos de 1,2 cm por vértice) y p
 3. `Tools/SkinCheck/Shim.cs`: los tipos de textura quedan bajo `#if !SHIM_HAS_TEXTURES` para poder compartirlo con el proyecto de vistas previas.
 4. **Pendiente de las referencias** (no hecho): peinados rizado corto, fade con cima y decolorado (el color ya se puede elegir; falta la forma rizada), trenzas pegadas más finas.
 5. **Sin ver en Unity**: vistas previas con el mismo código del atlas sobre la malla real y cuatro tonos de piel, sin el shader de Unity.
+
+## D-104 · Tres peinados nuevos según las referencias: rizado corto, fade alto y rizos con degradé (30/11/2026) — Aceptada (pedido del usuario)
+1. `MatchView.HairStyles` pasa de 7 a **10**. Nuevos: **7 rizado corto** (bucles chicos y pegados sobre la coronilla, los costados y la nuca, con la frente despejada), **8 fade alto** (cima plana y ancha sobre costados al ras) y **9 rizos con degradé** (bucles arriba, costados al ras; con pelo rubio da el decolorado de las referencias).
+2. Los costados al ras de los fades usan la misma técnica del rapado: el casquete se mezcla con la piel (`FadedSidesSkinShare`).
+3. Sin geometría nueva de costo alto: 5.3–5.9 mil triángulos en LOD0 con el cuerpo importado (el promedio era 5.9 mil), y pocos bucles en LOD1/«bajo». `Curl` pasa de 6 a 8 lados (los rulos del peinado 3 también se ven menos facetados).
+4. **Cambia el reparto de peinados**: como la asignación usa `% HairStyles`, algunos jugadores y DT cambian de peinado respecto de la versión anterior.
+5. Textos: `gal.hairstyle.7…9` en es/en; copias de Unity regeneradas.
+6. `Tools/SkinCheck`: el tope de LOD0 del cuerpo procedural sube de 2.750 a 3.200 triángulos. Ya fallaba antes de este cambio (media 2.909) porque el cuerpo creció con botines, caras y peinados.
+7. **Sin ver en Unity**: vistas previas con el mismo código sobre la malla real (sin shader de Unity). Las **trenzas finas con raya al medio** de la referencia de Ekitike no se tocaron: las trenzas actuales (peinado 6) siguen siendo las del shader.

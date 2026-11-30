@@ -107,7 +107,7 @@ namespace Football.Game
         private const float LodHysteresis = 2f;
         private GrassBurst _grass;
         /// <summary>Cantidad de peinados distintos.</summary>
-        public const int HairStyles = 7;
+        public const int HairStyles = 10;
         private const float RunUpDistance = 2.4f;   // el sacador de córner o de saque de arco toma carrera en diagonal
         private const float RunUpSeconds = 0.22f;
         private const float HoldBallHeight = 0.5f;

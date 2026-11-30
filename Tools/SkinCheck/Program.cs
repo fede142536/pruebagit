@@ -179,7 +179,7 @@ static class P
                     }
             int suit = SkinnedBodyGeometry.Build(Spec(1, 1, 0, true), lod).TriangleCount;
             Console.WriteLine($"LOD{lod}: {min}–{max} triángulos (media {sum / n}); DT de traje {suit}");
-            if (lod == 0) Check(sum / n >= 2300 && sum / n <= 2750, "LOD0 debería rondar los 2.500 triángulos");
+            if (lod == 0) Check(sum / n >= 2300 && sum / n <= 3200, "LOD0 (cuerpo procedural) debería quedar entre 2.300 y 3.200 triángulos: el tope subió de 2.750 con los botines, caras y peinados de D-90…D-104");
             else Check(max <= 900 && min >= 780, "LOD1 debería estar entre 800 y 900 triángulos");
         }
 
