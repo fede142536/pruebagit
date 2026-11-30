@@ -67,6 +67,10 @@ namespace Football.Game
         private bool _paused;
         private float _accumulator;
         private float _bannerTimer;
+        private const float CoachSeconds = 3.5f;
+        private float _coachTimer;
+        private Image _coachBox;
+        private Text _coachText;
         private float _endTimer;
         private int _eventsSeen;
         private int _shownHome = -1, _shownAway = -1, _shownSecond = -1;
@@ -132,6 +136,11 @@ namespace Football.Game
             _banner = UiKit.Label(c, "Aviso", new Vector2(960f, 800f), new Vector2(1200f, 120f), string.Empty, 72, Color.white);
             _hint = UiKit.Label(c, "Ayuda", new Vector2(960f, 905f), new Vector2(1500f, 90f), string.Empty, 30, new Color(1f, 1f, 1f, 0.95f));
             _warning = UiKit.Label(c, "Error", new Vector2(960f, 640f), new Vector2(1700f, 300f), string.Empty, 28, new Color(1f, 0.35f, 0.3f));
+            _coachBox = UiKit.Panel(c, "DTCuadro", new Vector2(360f, 850f), new Vector2(620f, 64f), new Color(0.05f, 0.1f, 0.08f, 0.82f));
+            _coachBox.raycastTarget = false;
+            _coachText = UiKit.Label(c, "DTTexto", new Vector2(360f, 850f), new Vector2(590f, 60f), string.Empty, 22, Color.white);
+            _coachBox.gameObject.SetActive(false);
+            _coachText.gameObject.SetActive(false);
             _shootoutText = UiKit.Label(c, "Penales", new Vector2(960f, 700f), new Vector2(1500f, 80f), string.Empty, 46, Color.white);
             Readable(_hint);
             Readable(_banner);
@@ -403,6 +412,9 @@ namespace Football.Game
             AudioListener.pause = false;
             _audio.StartCrowd(IsBoca(hostIsSecondTeam ? awayTeam : homeTeam)); // los cánticos de La 12 son de local: solo suenan si Boca es el dueño de casa
             _bannerTimer = 0f;
+            _coachTimer = 0f;
+            _coachBox.gameObject.SetActive(false);
+            _coachText.gameObject.SetActive(false);
             _endTimer = 0f;
             _walkOffStarted = false;
             _view.EndWalkOff();
@@ -764,6 +776,15 @@ namespace Football.Game
             }
         }
 
+        /// <summary>Indicación del técnico: un cuadro de diálogo chico y discreto (gritos, charla y cambios de actitud del rival) que se va solo.</summary>
+        private void ShowCoach(string text)
+        {
+            _coachText.text = text;
+            _coachBox.gameObject.SetActive(true);
+            _coachText.gameObject.SetActive(true);
+            _coachTimer = CoachSeconds;
+        }
+
         /// <summary>Marcador de la tanda («PENALES ●●○ 2 - 1 ●○○»); solo se rearma cuando hay un disparo nuevo.</summary>
         private void UpdateShootoutHud()
         {
@@ -943,11 +964,11 @@ namespace Football.Game
                         break;
                     case MatchEventType.TacticsChanged:
                         // Solo se anuncia el cambio del rival (el propio lo elige la persona en la pausa) y sin tapar otro aviso.
-                        if (e.Team == 1 && _bannerTimer <= 0f)
+                        if (e.Team == 1)
                         {
                             Mentality m = _engine.Teams[1].Mentality;
-                            text = _awayTeam.Name.ToUpperInvariant() + (m > Mentality.Balanced ? " SE VUELCA AL ATAQUE"
-                                : m < Mentality.Balanced ? " SE CIERRA ATRÁS" : " VUELVE AL EQUILIBRIO");
+                            ShowCoach(string.Format(Locale.Get(m > Mentality.Balanced ? "mx.rival_attack" : m < Mentality.Balanced ? "mx.rival_defend" : "mx.rival_balance"),
+                                _awayTeam.Name.ToUpperInvariant()));
                         }
 
                         break;
@@ -957,6 +978,16 @@ namespace Football.Game
                 {
                     _banner.text = text;
                     _bannerTimer = BannerSeconds;
+                }
+            }
+
+            if (_coachTimer > 0f)
+            {
+                _coachTimer -= Time.unscaledDeltaTime;
+                if (_coachTimer <= 0f)
+                {
+                    _coachBox.gameObject.SetActive(false);
+                    _coachText.gameObject.SetActive(false);
                 }
             }
 
@@ -1004,11 +1035,7 @@ namespace Football.Game
                 _shownAdded = added;
                 _addedLabel.text = AddedTexts[Mathf.Clamp(added, 0, AddedTexts.Length - 1)];
                 _addedPanel.gameObject.SetActive(added > 0);
-                if (added > 0 && !_benchmark && !_engine.IsFinished)
-                {
-                    _banner.text = string.Format(Locale.Get("mx.added"), added, Locale.Get(added == 1 ? "mx.minute" : "mx.minutes"));
-                    _bannerTimer = BannerSeconds;
-                }
+                // Los minutos agregados ya se ven en el marcador (cuadro a la derecha del reloj): no se repiten con un cartel grande.
             }
 
             if (!Automatic)
@@ -1608,15 +1635,15 @@ namespace Football.Game
                 else if (_shoutButton.Contains(point) && _engine != null)
                 {
                     _engine.Shout(0, (TouchlineShout)_shoutChoice);
-                    _banner.text = string.Format(Locale.Get("mx.shoutbanner"), ShoutLabels[_shoutChoice]);
+                    ShowCoach(string.Format(Locale.Get("mx.shoutbanner"), ShoutLabels[_shoutChoice]));
                     _shoutChoice = _shoutChoice % (ShoutLabels.Length - 1) + 1;
                     RefreshPauseLabels();
                 }
                 else if (TalkTapped(point, out int talk) && _engine != null)
                 {
                     _engine.GiveTeamTalk(0, (TeamTalk)talk, out TalkReaction reaction);
-                    _banner.text = string.Format(Locale.Get("mx.talkbanner"), TalkLabels[talk],
-                        Locale.Get(reaction == TalkReaction.Positive ? "mx.talk.pos" : reaction == TalkReaction.Negative ? "mx.talk.neg" : "mx.talk.none"));
+                    ShowCoach(string.Format(Locale.Get("mx.talkbanner"), TalkLabels[talk],
+                        Locale.Get(reaction == TalkReaction.Positive ? "mx.talk.pos" : reaction == TalkReaction.Negative ? "mx.talk.neg" : "mx.talk.none")));
                     RefreshPauseLabels();
                 }
                 else if (_squadButton.Contains(point) && _engine != null)

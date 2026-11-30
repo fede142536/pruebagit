@@ -955,13 +955,10 @@
   "mx.talk.0": "CALMADO",
   "mx.talk.1": "APASIONADO",
   "mx.talk.2": "EXIGENTE",
-  "mx.added": "TIEMPO AGREGADO: {0} {1}",
-  "mx.minute": "MINUTO",
-  "mx.minutes": "MINUTOS",
   "mx.shouting": "GRITANDO: {0} · OTRO ›",
   "mx.shout": "GRITAR: {0} ›",
-  "mx.shoutbanner": "GRITO: {0}",
-  "mx.talkbanner": "CHARLA {0}: {1}",
+  "mx.shoutbanner": "DT: «{0}»",
+  "mx.talkbanner": "DT · charla {0}: {1}",
   "mx.talk.pos": "EL EQUIPO RESPONDE",
   "mx.talk.neg": "EL EQUIPO SE PONE NERVIOSO",
   "mx.talk.none": "SIN EFECTO",
@@ -984,5 +981,8 @@
   "mx.shootout_goal": "¡GOL!",
   "mx.shootout_miss": "¡NO ENTRÓ!",
   "mx.shootout_label": "PENALES",
-  "mx.shootout_help": "Apunta con el joystick (a qué palo) y toca TIRO: mantén para más fuerza"
+  "mx.shootout_help": "Apunta con el joystick (a qué palo) y toca TIRO: mantén para más fuerza",
+  "mx.rival_attack": "DT {0}: «¡A atacar!»",
+  "mx.rival_defend": "DT {0}: «¡Cerremos atrás!»",
+  "mx.rival_balance": "DT {0}: «¡Tranquilos, con equilibrio!»"
 }

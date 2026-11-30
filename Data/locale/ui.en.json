@@ -955,13 +955,10 @@
   "mx.talk.0": "CALM",
   "mx.talk.1": "PASSIONATE",
   "mx.talk.2": "DEMANDING",
-  "mx.added": "ADDED TIME: {0} {1}",
-  "mx.minute": "MINUTE",
-  "mx.minutes": "MINUTES",
   "mx.shouting": "SHOUTING: {0} · NEXT ›",
   "mx.shout": "SHOUT: {0} ›",
-  "mx.shoutbanner": "SHOUT: {0}",
-  "mx.talkbanner": "{0} TALK: {1}",
+  "mx.shoutbanner": "Coach: \"{0}\"",
+  "mx.talkbanner": "Coach · {0} talk: {1}",
   "mx.talk.pos": "THE TEAM RESPONDS",
   "mx.talk.neg": "THE TEAM GETS NERVOUS",
   "mx.talk.none": "NO EFFECT",
@@ -984,5 +981,8 @@
   "mx.shootout_goal": "GOAL!",
   "mx.shootout_miss": "MISSED!",
   "mx.shootout_label": "PENALTIES",
-  "mx.shootout_help": "Aim with the joystick (which post) and tap SHOOT: hold for more power"
+  "mx.shootout_help": "Aim with the joystick (which post) and tap SHOOT: hold for more power",
+  "mx.rival_attack": "{0} coach: \"Push forward!\"",
+  "mx.rival_defend": "{0} coach: \"Sit back!\"",
+  "mx.rival_balance": "{0} coach: \"Stay balanced!\""
 }
