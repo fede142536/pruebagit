@@ -153,6 +153,27 @@ namespace Football.Game
             }
         }
 
+        // En el cuerpo base la piel sube por encima de los hombros (trapecios) hasta el cuello, así que la camiseta parecía arrancar del hombro. Esa piel pasa a ser
+        // camiseta: la tela llega hasta el cuello y la abertura queda alrededor del cuello (que sigue siendo piel).
+        private const float NeckAxisZ = -0.02f, NeckSkinRadius = 0.05f, ShirtToNeckFromY = 1.47f;
+
+        private static void ShirtToNeck(Lod lod)
+        {
+            for (int i = 0; i < lod.Positions.Length; i++)
+            {
+                if (lod.Region[i] != (byte)BodyRegion.Skin || lod.Positions[i].y < ShirtToNeckFromY)
+                {
+                    continue;
+                }
+
+                float dx = lod.Positions[i].x, dz = lod.Positions[i].z - NeckAxisZ;
+                if (Mathf.Sqrt(dx * dx + dz * dz) > NeckSkinRadius)
+                {
+                    lod.Region[i] = (byte)BodyRegion.Shirt;
+                }
+            }
+        }
+
         private static Vector3[] SmoothNormals(Lod lod)
         {
             var normals = new Vector3[lod.Positions.Length];
@@ -218,6 +239,7 @@ namespace Football.Game
                     body.Slim();
                     foreach (Lod lod in body.Lods)
                     {
+                        ShirtToNeck(lod);
                         lod.Normals = SmoothNormals(lod);
                     }
 

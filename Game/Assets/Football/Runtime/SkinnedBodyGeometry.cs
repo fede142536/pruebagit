@@ -244,8 +244,8 @@ namespace Football.Game
         // Cuello de la camiseta sobre el cuerpo importado: banda más alta y ancha, que sobresale de la tela inflada.
         private static readonly BodyRing[] ImportedCollar =
         {
-            BodyRing.Pole(1.553f), new BodyRing(1.55f, 0.064f, 0.06f, 0.068f), new BodyRing(1.535f, 0.074f, 0.068f, 0.082f),
-            new BodyRing(1.51f, 0.095f, 0.086f, 0.104f), new BodyRing(1.49f, 0.108f, 0.094f, 0.114f), BodyRing.Pole(1.47f)
+            BodyRing.Pole(1.58f), new BodyRing(1.575f, 0.058f, 0.054f, 0.062f), new BodyRing(1.562f, 0.064f, 0.06f, 0.068f), new BodyRing(1.545f, 0.07f, 0.066f, 0.074f),
+            new BodyRing(1.525f, 0.074f, 0.07f, 0.078f), BodyRing.Pole(1.51f)
         };
 
         private static readonly BodyRing[] Pelvis =

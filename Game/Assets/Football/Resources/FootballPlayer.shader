@@ -176,14 +176,12 @@ Shader "Football/Player"
 
             // Franja del apellido en coordenadas del parche del dorsal (0–1 = el número): ancho (parches), borde inferior, alto y filas de la textura.
             static const float NameWidth = 2.25, NameBottom = 1.0, NameHeight = 0.23, NameRows = 32.0;
+            static const float NameRingU = 0.9 / 128.0, NameRingV = 0.9 / 320.0, NumberRing = 2.4 / 256.0; // grosor del contorno, en texeles de cada textura
 
-            // Tinta del dorsal y el nombre: la del vértice; si cae sobre una franja o una raya de su mismo color y no se leería, pasa a blanco u oscuro según la luz.
-            half3 InkOver(half3 under, half3 ink)
+            // Contorno de la tinta del dorsal y el nombre: oscuro si la tinta es clara y claro si es oscura, así se lee sobre cualquier franja, raya o banda.
+            half3 InkOutline(half3 ink)
             {
-                half3 d = under - ink;
-                half same = step(dot(d, d), 0.12h);
-                half3 contrast = (dot(under, half3(0.299h, 0.587h, 0.114h)) > 0.5h) ? half3(0.07h, 0.07h, 0.07h) : half3(0.96h, 0.96h, 0.96h);
-                return lerp(ink, contrast, same);
+                return (dot(ink, half3(0.299h, 0.587h, 0.114h)) > 0.5h) ? half3(0.05h, 0.05h, 0.05h) : half3(0.97h, 0.97h, 0.97h);
             }
 
             half4 Frag(Varyings input) : SV_Target
@@ -253,7 +251,12 @@ Shader "Football/Player"
                         {
                             float2 nameUv = float2(nameU, (input.decalData.z + nameV) / NameRows);
                             half nameCoverage = SAMPLE_TEXTURE2D_LOD(_FootballNames, sampler_FootballNames, nameUv, 0).r;
-                            albedo = lerp(albedo, InkOver(albedo, input.ink), smoothstep(0.35h, 0.6h, nameCoverage) * 0.94h);
+                            half nameRing = max(max(SAMPLE_TEXTURE2D_LOD(_FootballNames, sampler_FootballNames, nameUv + float2(NameRingU, 0.0), 0).r,
+                                                    SAMPLE_TEXTURE2D_LOD(_FootballNames, sampler_FootballNames, nameUv - float2(NameRingU, 0.0), 0).r),
+                                                max(SAMPLE_TEXTURE2D_LOD(_FootballNames, sampler_FootballNames, nameUv + float2(0.0, NameRingV), 0).r,
+                                                    SAMPLE_TEXTURE2D_LOD(_FootballNames, sampler_FootballNames, nameUv - float2(0.0, NameRingV), 0).r));
+                            albedo = lerp(albedo, InkOutline(input.ink), smoothstep(0.2h, 0.5h, nameRing) * 0.94h);
+                            albedo = lerp(albedo, input.ink, smoothstep(0.35h, 0.6h, nameCoverage) * 0.94h);
                         }
                     }
 
@@ -262,7 +265,12 @@ Shader "Football/Player"
                         float2 cellOrigin = float2(fmod(cell, 4.0), floor(cell * 0.25));
                         float2 atlasUv = (cellOrigin + float2(local, patch.y) * 0.875 + 0.0625) * 0.25; // margen de 4 px por celda
                         half coverage = SAMPLE_TEXTURE2D_LOD(_FootballAtlas, sampler_FootballAtlas, atlasUv, 0).r;
-                        albedo = lerp(albedo, InkOver(albedo, input.ink), smoothstep(0.42h, 0.58h, coverage) * 0.94h);
+                        half ring = max(max(SAMPLE_TEXTURE2D_LOD(_FootballAtlas, sampler_FootballAtlas, atlasUv + float2(NumberRing, 0.0), 0).r,
+                                            SAMPLE_TEXTURE2D_LOD(_FootballAtlas, sampler_FootballAtlas, atlasUv - float2(NumberRing, 0.0), 0).r),
+                                        max(SAMPLE_TEXTURE2D_LOD(_FootballAtlas, sampler_FootballAtlas, atlasUv + float2(0.0, NumberRing), 0).r,
+                                            SAMPLE_TEXTURE2D_LOD(_FootballAtlas, sampler_FootballAtlas, atlasUv - float2(0.0, NumberRing), 0).r));
+                        albedo = lerp(albedo, InkOutline(input.ink), smoothstep(0.3h, 0.55h, ring) * 0.94h);
+                        albedo = lerp(albedo, input.ink, smoothstep(0.42h, 0.58h, coverage) * 0.94h);
                     }
                 }
 
