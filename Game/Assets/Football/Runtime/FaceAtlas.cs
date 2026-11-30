@@ -25,26 +25,29 @@ namespace Football.Game
         /// <summary>Rasgos de una cara: así se distinguen los jugadores aunque compartan la textura.</summary>
         private struct Face
         {
-            public float EyeX, EyeY, EyeHalfWidth, EyeUpper, EyeLower, Iris, BrowY, BrowArch, BrowThick, BrowInnerX, MouthHalfWidth, LipUpper, LipLower, Stubble, NoseShade;
+            public float EyeX, EyeY, EyeHalfWidth, EyeUpper, EyeLower, Iris, BrowY, BrowArch, BrowThick, BrowInnerX, MouthHalfWidth, LipUpper, LipLower, Stubble, NoseShade, NoseWidth, NoseBridge, Cheek, Jaw, Socket;
         }
 
         private static readonly Face[] Faces =
         {
             // 0 · media
-            new Face { EyeX = 0.036f, EyeY = 0.158f, EyeHalfWidth = 0.02f, EyeUpper = 0.0098f, EyeLower = 0.0075f, Iris = 0.0088f, BrowY = 0.18f, BrowArch = 0.0095f, BrowThick = 0.0078f, BrowInnerX = 0.012f, MouthHalfWidth = 0.026f, LipUpper = 0.0085f, LipLower = 0.0105f, Stubble = 0f, NoseShade = 0.1f },
+            new Face { EyeX = 0.036f, EyeY = 0.158f, EyeHalfWidth = 0.02f, EyeUpper = 0.0098f, EyeLower = 0.0075f, Iris = 0.0088f, BrowY = 0.18f, BrowArch = 0.0095f, BrowThick = 0.0078f, BrowInnerX = 0.012f, MouthHalfWidth = 0.03f, LipUpper = 0.0062f, LipLower = 0.0082f, Stubble = 0f, NoseShade = 0.1f, NoseWidth = 1f, NoseBridge = 0.5f, Cheek = 0.5f, Jaw = 0.5f, Socket = 0.5f },
             // 1 · ojos separados, cejas gruesas y rectas, boca ancha
-            new Face { EyeX = 0.039f, EyeY = 0.158f, EyeHalfWidth = 0.0215f, EyeUpper = 0.0092f, EyeLower = 0.007f, Iris = 0.0086f, BrowY = 0.177f, BrowArch = 0.005f, BrowThick = 0.0105f, BrowInnerX = 0.009f, MouthHalfWidth = 0.029f, LipUpper = 0.0075f, LipLower = 0.0095f, Stubble = 0.1f, NoseShade = 0.14f },
+            new Face { EyeX = 0.039f, EyeY = 0.158f, EyeHalfWidth = 0.0215f, EyeUpper = 0.0092f, EyeLower = 0.007f, Iris = 0.0086f, BrowY = 0.177f, BrowArch = 0.005f, BrowThick = 0.0105f, BrowInnerX = 0.009f, MouthHalfWidth = 0.033f, LipUpper = 0.0055f, LipLower = 0.0078f, Stubble = 0.1f, NoseShade = 0.14f, NoseWidth = 1.2f, NoseBridge = 0.8f, Cheek = 0.7f, Jaw = 0.85f, Socket = 0.8f },
             // 2 · ojos achinados, cejas finas, barba incipiente
-            new Face { EyeX = 0.034f, EyeY = 0.157f, EyeHalfWidth = 0.019f, EyeUpper = 0.0078f, EyeLower = 0.0062f, Iris = 0.0082f, BrowY = 0.181f, BrowArch = 0.0075f, BrowThick = 0.0052f, BrowInnerX = 0.014f, MouthHalfWidth = 0.025f, LipUpper = 0.0065f, LipLower = 0.0085f, Stubble = 0.5f, NoseShade = 0.09f },
+            new Face { EyeX = 0.034f, EyeY = 0.157f, EyeHalfWidth = 0.019f, EyeUpper = 0.0078f, EyeLower = 0.0062f, Iris = 0.0082f, BrowY = 0.181f, BrowArch = 0.0075f, BrowThick = 0.0052f, BrowInnerX = 0.014f, MouthHalfWidth = 0.028f, LipUpper = 0.005f, LipLower = 0.0068f, Stubble = 0.5f, NoseShade = 0.09f, NoseWidth = 0.85f, NoseBridge = 0.35f, Cheek = 0.35f, Jaw = 0.65f, Socket = 0.35f },
             // 3 · ojos grandes, cejas arqueadas, sombra de barba marcada
-            new Face { EyeX = 0.035f, EyeY = 0.159f, EyeHalfWidth = 0.0205f, EyeUpper = 0.0112f, EyeLower = 0.0082f, Iris = 0.0094f, BrowY = 0.184f, BrowArch = 0.0125f, BrowThick = 0.0072f, BrowInnerX = 0.013f, MouthHalfWidth = 0.0255f, LipUpper = 0.0078f, LipLower = 0.01f, Stubble = 0.85f, NoseShade = 0.12f }
+            new Face { EyeX = 0.035f, EyeY = 0.159f, EyeHalfWidth = 0.0205f, EyeUpper = 0.0112f, EyeLower = 0.0082f, Iris = 0.0094f, BrowY = 0.184f, BrowArch = 0.0125f, BrowThick = 0.0072f, BrowInnerX = 0.013f, MouthHalfWidth = 0.0305f, LipUpper = 0.006f, LipLower = 0.0085f, Stubble = 0.85f, NoseShade = 0.12f, NoseWidth = 1.1f, NoseBridge = 0.65f, Cheek = 0.85f, Jaw = 1f, Socket = 0.6f }
         };
 
         private const float PupilRadius = 0.0038f, IrisLift = 0.0012f;
         private const float BrowSpanX = 0.054f, BrowThin = 0.0034f;
-        private const float MouthY = 0.075f;
+        private const float MouthY = 0.075f, LipTint = 0.68f;           // los labios casi no se tiñen: la boca se lee por su línea y su sombra
+        private const float CheekY = 0.105f, CheekX = 0.052f, JawY = 0.045f, EyeLashLift = 0.0016f;
         private const float NoseY = 0.108f, NostrilX = 0.0095f;
         private const float PoreStrength = 0.1f, PoreBase = 0.05f;   // el canal A vale PoreBase sin sombra: el shader resta ese valor, así los poros oscurecen y aclaran un poco
+
+        private const float StubbleDensity = 1.5f, StubbleInk = 0.26f;   // más puntos pero más tenues: se lee como sombra de barba y no como suciedad
 
         private static byte[] _pixels;
 
@@ -81,11 +84,20 @@ namespace Football.Game
                             hair = Mathf.Max(hair, Brow(face, x * side, y, px, py));
                             shade += Gauss(x - side * face.EyeX, y - (face.EyeY + 0.014f), 0.03f, 0.007f) * 0.18f;      // pliegue del párpado
                             shade += Gauss(x - side * face.EyeX, y - (face.EyeY - 0.017f), 0.026f, 0.006f) * 0.1f;      // ojera
-                            shade += Gauss(x - side * 0.014f, y - 0.128f, 0.005f, 0.026f) * face.NoseShade;             // costado del puente de la nariz
-                            shade += Gauss(x - side * NostrilX, y - NoseY, 0.0042f, 0.0032f) * 0.6f;                    // fosa nasal
+                            shade += Gauss(x - side * 0.014f * face.NoseWidth, y - 0.128f, 0.005f, 0.026f) * face.NoseShade;   // costado del puente de la nariz
+                            shade += Gauss(x - side * NostrilX * face.NoseWidth, y - NoseY, 0.0042f, 0.0032f) * 0.6f;           // fosa nasal
+                            shade += Gauss(x - side * 0.0135f * face.NoseWidth, y - (NoseY + 0.004f), 0.0045f, 0.0052f) * 0.22f; // ala de la nariz
+                            shade += Gauss(x - side * 0.03f, y - (face.EyeY + 0.011f), 0.026f, 0.0085f) * 0.2f * face.Socket;   // cuenca bajo la ceja
+                            shade += Gauss(x - side * CheekX, y - CheekY, 0.026f, 0.02f) * 0.13f * face.Cheek;                  // hueco bajo el pómulo
+                            shade += Gauss(x - side * 0.056f, y - 0.185f, 0.012f, 0.026f) * 0.1f;                               // sien
+                            shade += Mathf.Clamp01((Mathf.Abs(x) - 0.088f) / 0.03f) * Smooth(0.14f, 0.04f, y) * 0.14f * face.Jaw; // línea de la mandíbula
                             shade += Gauss(x - side * 0.036f, y - 0.088f, 0.004f, 0.02f) * 0.07f;                      // surco nasolabial
                         }
 
+                        shade += Gauss(x, y - (NoseY - 0.0085f), 0.0095f * face.NoseWidth, 0.0045f) * 0.3f;                       // sombra bajo la punta de la nariz
+                        shade += Gauss(x, y - 0.136f, 0.0042f, 0.02f) * 0.06f * face.NoseBridge;                                    // puente central
+                        shade += Gauss(x, y - 0.0525f, 0.016f, 0.0065f) * 0.17f;                                                    // hueco bajo el labio inferior
+                        shade += Gauss(x, y - 0.025f, 0.02f, 0.012f) * 0.05f * face.Jaw;                                            // mentón
                         white = Mathf.Max(white, Lips(face, x, y, ref shade));
                         hair = Mathf.Max(hair, Stubble(face, x, y, px, py));
                         shade += (Pores(px, py) - 0.5f) * PoreStrength + PoreBase;
@@ -119,7 +131,9 @@ namespace Football.Game
 
             // Línea del párpado superior: un trazo oscuro a lo largo del borde de arriba.
             float lid = Mathf.Abs(dy - limit) < 0.0013f && dy > 0f && Mathf.Abs(dx) < f.EyeHalfWidth * 1.05f ? 1f : 0f;
-            shade += lid * 0.75f;
+            shade += lid * 0.85f;
+            float lash = Mathf.Abs(dy - limit - EyeLashLift) < 0.0016f && dy > 0f && dx * side > -0.3f * f.EyeHalfWidth && dx * side < f.EyeHalfWidth * 1.05f ? 0.55f : 0f;   // pestañas: el borde se engrosa hacia afuera
+            shade += lash;
         }
 
         private static float Brow(Face f, float mirroredX, float y, int px, int py)
@@ -155,7 +169,7 @@ namespace Football.Game
             float lipMask = (1f - Smooth(0.78f, 1f, Mathf.Abs(dy) / Mathf.Max(span * corner, 1e-4f))) * corner;
             float line = (1f - Smooth(0.0007f, 0.0014f, Mathf.Abs(dy + 0.0004f))) * (1f - Smooth(0.85f, 1f, Mathf.Abs(lx)));
             shade += line * 0.95f;
-            return lipMask * 0.8f;
+            return lipMask * LipTint;
         }
 
         /// <summary>Barba incipiente: puntitos del color del pelo sobre la mandíbula, el mentón y el bigote (más densos cuanto mayor es <c>Stubble</c>).</summary>
@@ -170,7 +184,7 @@ namespace Football.Game
             float moustache = (1f - Smooth(0.0f, 0.016f, Mathf.Abs(y - 0.103f))) * (1f - Smooth(0.016f, 0.03f, Mathf.Abs(x)));
             float mouthClear = 1f - Gauss(x, y - 0.0745f, 0.03f, 0.011f);                                                  // sin barba en los labios
             float density = Mathf.Max(jaw * 0.8f, moustache * 0.9f) * mouthClear * f.Stubble;
-            return Hash(px + 17, py + 31) < density ? 0.42f : 0f;
+            return Hash(px + 17, py + 31) < Mathf.Min(1f, density * StubbleDensity) ? StubbleInk : 0f;
         }
 
         private static float Gauss(float dx, float dy, float rx, float ry)

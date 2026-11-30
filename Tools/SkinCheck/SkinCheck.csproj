@@ -4,5 +4,7 @@
   <PropertyGroup><OutputType>Exe</OutputType><TargetFramework>net8.0</TargetFramework><Nullable>disable</Nullable><ImplicitUsings>disable</ImplicitUsings></PropertyGroup>
   <ItemGroup><Compile Include="../../Game/Assets/Football/Runtime/SkinnedBodyGeometry.cs" />
     <Compile Include="../../Game/Assets/Football/Runtime/PlayerAtlasData.cs" />
-    <Compile Include="../../Game/Assets/Football/Runtime/HumanoidBody.cs" /></ItemGroup>
+    <Compile Include="../../Game/Assets/Football/Runtime/HumanoidBody.cs" />
+    <Compile Include="../../Game/Assets/Football/Runtime/PlayerNames.cs" />
+    <Compile Include="../../Game/Assets/Football/Runtime/FaceAtlas.cs" /></ItemGroup>
 </Project>
