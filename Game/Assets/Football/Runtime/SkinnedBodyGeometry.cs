@@ -121,6 +121,8 @@ namespace Football.Game
         public int Number;
         /// <summary>Escudo del pecho: variante del atlas (0–<see cref="PlayerAtlasData.CrestCount"/> − 1); negativo = sin escudo.</summary>
         public int Crest;
+        /// <summary>Fila del apellido en la textura de nombres (de 1 en adelante); 0 = sin nombre en la espalda.</summary>
+        public int NameSlot;
     }
 
     /// <summary>
@@ -237,6 +239,13 @@ namespace Football.Game
         private static readonly BodyRing[] Collar =
         {
             BodyRing.Pole(1.548f), new BodyRing(1.543f, 0.064f, 0.06f, 0.068f), new BodyRing(1.51f, 0.082f, 0.074f, 0.088f), BodyRing.Pole(1.495f)
+        };
+
+        // Cuello de la camiseta sobre el cuerpo importado: banda más alta y ancha, que sobresale de la tela inflada.
+        private static readonly BodyRing[] ImportedCollar =
+        {
+            BodyRing.Pole(1.553f), new BodyRing(1.55f, 0.064f, 0.06f, 0.068f), new BodyRing(1.535f, 0.074f, 0.068f, 0.082f),
+            new BodyRing(1.51f, 0.095f, 0.086f, 0.104f), new BodyRing(1.49f, 0.108f, 0.094f, 0.114f), BodyRing.Pole(1.47f)
         };
 
         private static readonly BodyRing[] Pelvis =
@@ -546,9 +555,10 @@ namespace Football.Game
             Color shorts = Tag(_spec.Shorts, FabricId), socks = Tag(_spec.Socks, FabricId), stripe = Tag(SockStripe(), FabricId);
             Color boot = Tag(_spec.Boots, BootId), glove = Tag(_spec.Gloves, FabricId);
             int offset = Vertices.Count;
+            Vector3[] shaped = ShapeShirt(lod);
             for (int i = 0; i < lod.Positions.Length; i++)
             {
-                Vector3 p = lod.Positions[i];
+                Vector3 p = shaped[i];
                 int b0 = lod.Bone0[i];
                 bool arm = b0 >= ArmBoneFirst && b0 <= ArmBoneLast;
                 bool hand = b0 == (int)BodyBone.WristL || b0 == (int)BodyBone.WristR;
@@ -601,7 +611,7 @@ namespace Football.Game
                 int a = lod.Triangles[i], b = lod.Triangles[i + 1], c = lod.Triangles[i + 2];
                 if (cutPattern && IsPatternTriangle(lod, a, b, c))
                 {
-                    EmitPatternTriangles(lod, offset, a, b, c, shirt, trim);
+                    EmitPatternTriangles(lod, shaped, offset, a, b, c, shirt, trim);
                     continue;
                 }
 
@@ -615,9 +625,80 @@ namespace Football.Game
             Sculpt(Neck, _low ? 6 : 8, null, neckAt, skin, Bind.Single((int)BodyBone.Neck), SweatNeck, false, false);
             if (!_low)
             {
-                Sculpt(Collar, 10, null, neckAt, trim, Bind.Single((int)BodyBone.Chest), NoMask, false, true);
+                Sculpt(ImportedCollar, 12, null, neckAt, trim, Bind.Single((int)BodyBone.Chest), NoMask, false, true);
             }
         }
+
+        // Camiseta separada del cuerpo: se infla hacia afuera (grosor de la tela), el ruedo cae sobre el pantalón y la manga se abre al final, así no parece un traje pegado.
+        private const float ShirtThickness = 0.011f, HemDrop = 0.03f, HemOut = 0.012f, HemBand = 0.035f, SeamY = 0.99f;
+        private const float SleeveFlare = 0.16f, SleeveFlareLength = 0.05f;
+
+        /// <summary>Posiciones del cuerpo con la camiseta separada: los vértices de la camiseta se inflan; los demás quedan igual.</summary>
+        private static Vector3[] ShapeShirt(HumanoidBody.Lod lod)
+        {
+            int count = lod.Positions.Length;
+            var shaped = new Vector3[count];
+            Vector3[] bones = _humanoid.Bones;
+            var sleeveEnd = new float[2];
+            var along = new float[count];
+            var axis = new Vector3[count];
+            for (int i = 0; i < count; i++)
+            {
+                shaped[i] = lod.Positions[i];
+                int b = lod.Bone0[i];
+                if (lod.Region[i] != (byte)BodyRegion.Shirt || !IsArmBone(b))
+                {
+                    continue;
+                }
+
+                int root = b < (int)BodyBone.ShoulderR ? (int)BodyBone.ShoulderL : (int)BodyBone.ShoulderR;
+                Vector3 a = bones[root], e = bones[root + 1], w = bones[root + 2];
+                Vector3 onFirst = ClosestOnSegment(lod.Positions[i], a, e), onSecond = ClosestOnSegment(lod.Positions[i], e, w);
+                bool first = (lod.Positions[i] - onFirst).sqrMagnitude <= (lod.Positions[i] - onSecond).sqrMagnitude;
+                axis[i] = first ? onFirst : onSecond;
+                along[i] = first ? (axis[i] - a).magnitude : (e - a).magnitude + (axis[i] - e).magnitude;
+                int side = root == (int)BodyBone.ShoulderL ? 0 : 1;
+                sleeveEnd[side] = Mathf.Max(sleeveEnd[side], along[i]);
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                if (lod.Region[i] != (byte)BodyRegion.Shirt)
+                {
+                    continue;
+                }
+
+                Vector3 p = lod.Positions[i];
+                Vector3 push = lod.Normals[i] * ShirtThickness;
+                int b = lod.Bone0[i];
+                if (IsArmBone(b))
+                {
+                    int side = b < (int)BodyBone.ShoulderR ? 0 : 1;
+                    float t = Smooth01(sleeveEnd[side] - SleeveFlareLength, sleeveEnd[side], along[i]);
+                    p = axis[i] + (p - axis[i]) * (1f + SleeveFlare * t);
+                }
+                else
+                {
+                    float seam = Mathf.Clamp01((p.y - SeamY) / HemBand);       // 0 en el ruedo, 1 a HemBand por encima
+                    float lip = 1f - seam;
+                    p.y -= HemDrop * lip;
+                    push += new Vector3(lod.Normals[i].x, 0f, lod.Normals[i].z) * (HemOut * lip);
+                }
+
+                shaped[i] = p + push;
+            }
+
+            return shaped;
+        }
+
+        private static Vector3 ClosestOnSegment(Vector3 p, Vector3 a, Vector3 b)
+        {
+            Vector3 ab = b - a;
+            float t = Mathf.Clamp01(Vector3.Dot(p - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+            return a + ab * t;
+        }
+
+        private static bool IsArmBone(int bone) => bone >= ArmBoneFirst && bone <= ArmBoneLast;
 
         private const int SleevesPattern = 6;
         private const float PatternPlaneEpsilon = 1e-5f;
@@ -681,10 +762,10 @@ namespace Football.Game
         private static readonly Vector4[] PlaneBuffer = new Vector4[10];
 
         /// <summary>Corta un triángulo de la camiseta por los planos del diseño y agrega cada pedazo con su color plano (principal o secundario).</summary>
-        private void EmitPatternTriangles(HumanoidBody.Lod lod, int offset, int a, int b, int c, Color shirt, Color trim)
+        private void EmitPatternTriangles(HumanoidBody.Lod lod, Vector3[] shaped, int offset, int a, int b, int c, Color shirt, Color trim)
         {
             int planeCount = PatternPlanes(_spec.Pattern, PlaneBuffer);
-            var pieces = new List<CutVertex[]> { new[] { Cut(lod, a), Cut(lod, b), Cut(lod, c) } };
+            var pieces = new List<CutVertex[]> { new[] { Cut(lod, shaped, a), Cut(lod, shaped, b), Cut(lod, shaped, c) } };
             for (int k = 0; k < planeCount && pieces.Count < 64; k++)
             {
                 var next = new List<CutVertex[]>(pieces.Count + 2);
@@ -727,7 +808,7 @@ namespace Football.Game
             }
         }
 
-        private static CutVertex Cut(HumanoidBody.Lod lod, int i) => new CutVertex { P = lod.Positions[i], Bone0 = lod.Bone0[i], Bone1 = lod.Bone1[i], Weight0 = lod.Weight0[i] };
+        private static CutVertex Cut(HumanoidBody.Lod lod, Vector3[] shaped, int i) => new CutVertex { P = shaped[i], Bone0 = lod.Bone0[i], Bone1 = lod.Bone1[i], Weight0 = lod.Weight0[i] };
 
         /// <summary>Parte un triángulo por un plano (dot(n, p) = d) y agrega los pedazos a <paramref name="output"/>; los huesos del vértice nuevo salen del extremo más cercano.</summary>
         private static void SplitByPlane(CutVertex[] tri, Vector4 plane, List<CutVertex[]> output)
@@ -1730,7 +1811,8 @@ namespace Football.Game
             }
 
             DecalUv.Add(uv);
-            DecalData.Add(new Vector3(_tens, _units, _spec.Crest));
+            // z: en el pecho, la variante del escudo; en la espalda, la fila del apellido (−1 = sin nombre).
+            DecalData.Add(new Vector3(_tens, _units, flag < 0f ? _spec.NameSlot - 1 : _spec.Crest));
             DecalInk.Add(_ink);
         }
 

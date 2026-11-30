@@ -43,6 +43,8 @@ namespace Football.Game
         public int Number;
         /// <summary>Escudo del pecho: variante del atlas (0–5); negativo = sin escudo. Por defecto 0 (con escudo).</summary>
         public int Crest;
+        /// <summary>Fila del apellido en la textura de nombres (<see cref="PlayerNames.Register"/>), de 1 en adelante; 0 = sin nombre en la espalda.</summary>
+        public int NameSlot;
     }
 
     /// <summary>
@@ -297,7 +299,7 @@ namespace Football.Game
             Shirt = look.Shirt, Secondary = look.Secondary, Pattern = (int)look.Pattern, Shorts = look.Shorts, Socks = look.Socks,
             Skin = look.Skin, Hair = look.Hair, Boots = look.Boots, Gloves = look.Gloves, HairStyle = look.HairStyle,
             FacialHair = look.FacialHair != 0 ? look.FacialHair : (look.Beard ? 1 : 0),
-            Keeper = look.Keeper, Trousers = look.Trousers, LongSleeves = look.LongSleeves, Number = look.Number, Crest = look.Crest
+            Keeper = look.Keeper, Trousers = look.Trousers, LongSleeves = look.LongSleeves, Number = look.Number, Crest = look.Crest, NameSlot = look.NameSlot
         };
 
         /// <summary>

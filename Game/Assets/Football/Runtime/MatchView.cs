@@ -102,6 +102,7 @@ namespace Football.Game
         private Rain _rain;
         private readonly KitColors[] _hostKits;   // camiseta titular y suplente del dueño de casa: los colores de todo el público
         private readonly int[] _shirtNumbers;
+        private readonly string[] _shirtNames;
         private const float LodHysteresis = 2f;
         private GrassBurst _grass;
         /// <summary>Cantidad de peinados distintos.</summary>
@@ -148,15 +149,17 @@ namespace Football.Game
         /// <param name="tickRate">Pasos por segundo del motor (para medir la velocidad del balón entre instantáneas).</param>
         /// <param name="look">Público (ocupación), anillos de tribuna y obras del estadio; sin indicar, estadio lleno.</param>
         /// <param name="shirtNumbers">Dorsales por jugador (opcional).</param>
+        /// <param name="shirtNames">Nombres por jugador, en el mismo orden que los dorsales (opcional): en la espalda va el apellido.</param>
         /// <param name="hostKits">Camisetas titular y suplente del dueño de casa (el público solo lleva esos colores); sin indicar, la que viste en el partido.</param>
         /// <param name="hostIsSecondTeam">El dueño de casa es el segundo equipo (el usuario juega de visitante en el modo carrera): la tribuna y los carteles llevan sus colores.</param>
         public MatchView(Pitch pitch, KitColors homeKit, KitColors awayKit, int playersPerTeam, int tickRate, StadiumLook? look = null, int[] shirtNumbers = null,
-            bool hostIsSecondTeam = false, KitColors[] hostKits = null)
+            bool hostIsSecondTeam = false, KitColors[] hostKits = null, string[] shirtNames = null)
         {
             _hostKits = hostKits != null && hostKits.Length > 0 ? hostKits : null;
             _hostIsSecondTeam = hostIsSecondTeam;
             _look = look ?? StadiumLook.Full;
             _shirtNumbers = shirtNumbers;
+            _shirtNames = shirtNames;
             _pitch = pitch;
             _tickRate = tickRate;
             _homeKit = homeKit;
@@ -978,6 +981,7 @@ namespace Football.Game
         {
             Materials.SetDirt(0f); // partido nuevo, ropa limpia
             Materials.SetSweat(0f);
+            PlayerNames.Reset();
             for (int i = 0; i < _players.Length; i++)
             {
                 bool home = i < _perTeam;
@@ -1004,6 +1008,7 @@ namespace Football.Game
                     HairStyle = (i * 13 + 5) % HairStyles,
                     FacialHair = FacialHairFor(i),
                     Number = _shirtNumbers != null && i < _shirtNumbers.Length ? _shirtNumbers[i] : 0,
+                    NameSlot = _shirtNames != null && i < _shirtNames.Length ? PlayerNames.Register(_shirtNames[i]) : 0,
                     Crest = (int)kit.Pattern % PlayerAtlasData.CrestCount,
                     Keeper = keeper,
                     Gloves = home ? new Color(0.95f, 0.9f, 0.2f) : new Color(0.25f, 0.8f, 0.95f)
@@ -1022,6 +1027,8 @@ namespace Football.Game
                 mark.SetParent(_players[i].Root, false);
                 mark.localPosition = new Vector3(0f, TeamMarkHeight, 0f);
             }
+
+            PlayerNames.Publish(); // los apellidos de la espalda, ya anotados, a la textura global
         }
 
         private const uint FacialHairHash = 2654435761u;

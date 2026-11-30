@@ -44,6 +44,8 @@ namespace Football.Game
             public byte[] Region;
             /// <summary>Triángulos (índices de a tres).</summary>
             public ushort[] Triangles;
+            /// <summary>Normal suave de cada vértice (se calcula al leer el cuerpo; sirve para separar la camiseta de la piel).</summary>
+            public Vector3[] Normals;
         }
 
         private const string Magic = "HUM1";
@@ -151,6 +153,27 @@ namespace Football.Game
             }
         }
 
+        private static Vector3[] SmoothNormals(Lod lod)
+        {
+            var normals = new Vector3[lod.Positions.Length];
+            for (int i = 0; i < lod.Triangles.Length; i += 3)
+            {
+                int a = lod.Triangles[i], b = lod.Triangles[i + 1], c = lod.Triangles[i + 2];
+                Vector3 face = Vector3.Cross(lod.Positions[b] - lod.Positions[a], lod.Positions[c] - lod.Positions[a]);
+                normals[a] += face;
+                normals[b] += face;
+                normals[c] += face;
+            }
+
+            for (int i = 0; i < normals.Length; i++)
+            {
+                float length = normals[i].magnitude;
+                normals[i] = length > 1e-9f ? normals[i] / length : new Vector3(0f, 0f, 1f);
+            }
+
+            return normals;
+        }
+
         /// <summary>Lee el archivo de <c>Tools/ImportHumanoid</c>; devuelve null si el formato no es el esperado.</summary>
         public static HumanoidBody Parse(byte[] bytes)
         {
@@ -193,6 +216,11 @@ namespace Football.Game
                     }
 
                     body.Slim();
+                    foreach (Lod lod in body.Lods)
+                    {
+                        lod.Normals = SmoothNormals(lod);
+                    }
+
                     return body;
                 }
             }

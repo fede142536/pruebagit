@@ -116,6 +116,8 @@ Shader "Football/Player"
             half _FootballShadow;      // 1 = sombra proyectada encendida (calidad MEDIA y ALTA)
             TEXTURE2D(_FootballAtlas);
             SAMPLER(sampler_FootballAtlas);
+            TEXTURE2D(_FootballNames);        // apellidos de la espalda: una fila por jugador (PlayerNames.cs)
+            SAMPLER(sampler_FootballNames);
 
             struct Attributes
             {
@@ -170,6 +172,18 @@ Shader "Football/Player"
                 // Trama: dos ondas cruzadas finas en el espacio de la pieza (se interpolan; no hace falta textura).
                 output.weave = (half)(sin(p.x * _WeaveFrequency + p.y * _WeaveFrequency) * sin(p.y * _WeaveFrequency - p.z * _WeaveFrequency));
                 return output;
+            }
+
+            // Franja del apellido en coordenadas del parche del dorsal (0–1 = el número): ancho (parches), borde inferior, alto y filas de la textura.
+            static const float NameWidth = 2.25, NameBottom = 1.0, NameHeight = 0.23, NameRows = 32.0;
+
+            // Tinta del dorsal y el nombre: la del vértice; si cae sobre una franja o una raya de su mismo color y no se leería, pasa a blanco u oscuro según la luz.
+            half3 InkOver(half3 under, half3 ink)
+            {
+                half3 d = under - ink;
+                half same = step(dot(d, d), 0.12h);
+                half3 contrast = (dot(under, half3(0.299h, 0.587h, 0.114h)) > 0.5h) ? half3(0.07h, 0.07h, 0.07h) : half3(0.96h, 0.96h, 0.96h);
+                return lerp(ink, contrast, same);
             }
 
             half4 Frag(Varyings input) : SV_Target
@@ -230,12 +244,25 @@ Shader "Football/Player"
                         local = patch.x;
                     }
 
+                    // Apellido sobre el dorsal (solo espalda): una franja encima del parche del número; decalData.z trae la fila (−1 = sin nombre).
+                    if (flag < 0.0h && input.decalData.z >= 0.0h)
+                    {
+                        float nameU = (input.decalUv.x - 0.5) / NameWidth + 0.5;
+                        float nameV = (input.decalUv.y - NameBottom) / NameHeight;
+                        if (nameU >= 0.0 && nameU <= 1.0 && nameV >= 0.0 && nameV <= 1.0)
+                        {
+                            float2 nameUv = float2(nameU, (input.decalData.z + nameV) / NameRows);
+                            half nameCoverage = SAMPLE_TEXTURE2D_LOD(_FootballNames, sampler_FootballNames, nameUv, 0).r;
+                            albedo = lerp(albedo, InkOver(albedo, input.ink), smoothstep(0.35h, 0.6h, nameCoverage) * 0.94h);
+                        }
+                    }
+
                     if (cell >= 0.0h && patch.x >= 0.0 && patch.x <= 1.0 && patch.y >= 0.0 && patch.y <= 1.0)
                     {
                         float2 cellOrigin = float2(fmod(cell, 4.0), floor(cell * 0.25));
                         float2 atlasUv = (cellOrigin + float2(local, patch.y) * 0.875 + 0.0625) * 0.25; // margen de 4 px por celda
                         half coverage = SAMPLE_TEXTURE2D_LOD(_FootballAtlas, sampler_FootballAtlas, atlasUv, 0).r;
-                        albedo = lerp(albedo, input.ink, smoothstep(0.42h, 0.58h, coverage) * 0.94h);
+                        albedo = lerp(albedo, InkOver(albedo, input.ink), smoothstep(0.42h, 0.58h, coverage) * 0.94h);
                     }
                 }
 
