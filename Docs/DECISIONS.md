@@ -879,3 +879,11 @@ La cara deja de pintarse por vértice (ojos borrosos de 1,2 cm por vértice) y p
 5. Textos: `gal.hairstyle.7…9` en es/en; copias de Unity regeneradas.
 6. `Tools/SkinCheck`: el tope de LOD0 del cuerpo procedural sube de 2.750 a 3.200 triángulos. Ya fallaba antes de este cambio (media 2.909) porque el cuerpo creció con botines, caras y peinados.
 7. **Sin ver en Unity**: vistas previas con el mismo código sobre la malla real (sin shader de Unity). Las **trenzas finas con raya al medio** de la referencia de Ekitike no se tocaron: las trenzas actuales (peinado 6) siguen siendo las del shader.
+
+## D-105 · Público más variado, ola en la hinchada, banderas y trapos (30/11/2026) — Aceptada (pedido del usuario)
+1. **`FanShapes`** (archivo nuevo, geometría pura): cada hincha sale de un hash de su lugar y puede ser **chico** (1 de 12), **de pie** (1 de 5), **calvo** (1 de 6) o tener los **brazos en alto** (1 de 7); el **pelo** tiene 6 tonos. Entrega cajas a un `BoxSink`, así el estadio las agrupa en mallas y las vistas previas las leen igual.
+2. **Costo por calidad**: baja, igual que antes (torso y cabeza, 24 triángulos); media, + pelo (36); alta, + brazos en alto (39 de promedio). Estimado en alta con ~5.000 figuras: unos 200 mil triángulos (antes ~120 mil). **Sin medir en Unity ni en el A13**: si baja la fluidez en calidad alta, quitar los brazos (`arms = false` en `CrowdRow`).
+3. **Ola**: cada tribuna se parte en 6 tramos (18 mallas en vez de 3, mismo material) que suben y bajan con desfase, siempre con un balanceo suave y más fuerte tras un gol. Cero asignaciones por cuadro: solo se mueven 18 `Transform`.
+4. **Banderas y trapos** (calidad media y alta): banderas con palo en los pasillos de las tribunas y trapos de franjas colgados del muro del fondo, con los colores del local en la cabecera izquierda y el lateral, y los del visitante en la derecha. Son cajas fijas agrupadas por color (unas pocas llamadas de dibujo más).
+5. **No toqué** el shader del público (comparte la pasada del cuerpo de los jugadores), la iluminación nocturna ni la vista isométrica de la pantalla del estadio.
+6. **Sin ver en Unity**: la imagen de control usa la geometría real de `FanShapes` con un rasterizador propio, no el juego. Los trapos no están en el estadio de «Cancha cerrada» (3 vs 3).

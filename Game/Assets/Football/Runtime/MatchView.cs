@@ -532,7 +532,7 @@ namespace Football.Game
             KitColors host = _hostIsSecondTeam ? _awayKit : _homeKit;
             KitColors first = _hostKits != null ? _hostKits[0] : host, second = _hostKits != null && _hostKits.Length > 1 ? _hostKits[1] : first;
             Color[] mixed = { first.Shirt, first.Shirt, first.Shirt, second.Shirt, second.Shirt, first.Secondary, second.Secondary, first.Shirt };
-            var crowd = new MeshMerge();
+            MeshMerge[] crowd = NewCrowdSections();
             int seed = NearStandSeed;
             float crowdLength = 2f * halfL + CrowdLateralExtra;
             for (int k = 0; k < steps; k++)
@@ -540,7 +540,7 @@ namespace Football.Game
                 CrowdRow(crowd, new Vector3(0f, StepTop(k), -(halfW + NearStandGap + StepOffset(k))), crowdLength, true, spacing, mixed, ref seed, _look.Attendance);
             }
 
-            FinishCrowd(crowd, _nearStand);
+            FinishCrowd(crowd, _nearStand, 3f * CrowdSections * CrowdSectionLag);
             _nearStand.gameObject.SetActive(false);
         }
 
@@ -727,7 +727,7 @@ namespace Football.Game
             };
             Color[] homeEnd = { first.Shirt, first.Shirt, first.Shirt, first.Shirt, first.Shirt, second.Shirt, first.Secondary, first.Shirt };
             Color[] awayEnd = { first.Shirt, second.Shirt, second.Shirt, first.Shirt, second.Shirt, second.Shirt, second.Secondary, first.Shirt };
-            MeshMerge lateral = new MeshMerge(), left = new MeshMerge(), right = new MeshMerge();
+            MeshMerge[] lateral = NewCrowdSections(), left = NewCrowdSections(), right = NewCrowdSections();
             int seed = 0;
             int steps = tiers * StepsPerTier;
             float lateralLen = 2f * halfL + CrowdLateralExtra, endLen = 2f * halfW + CrowdEndExtra;
@@ -739,9 +739,68 @@ namespace Football.Game
                 CrowdRow(right, new Vector3(halfL + off, top, 0f), endLen, false, spacing, awayEnd, ref seed, _look.Attendance);
             }
 
-            FinishCrowd(lateral);
-            FinishCrowd(left);
-            FinishCrowd(right);
+            FinishCrowd(lateral, _crowd, 0f);
+            FinishCrowd(left, _crowd, CrowdSections * CrowdSectionLag);
+            FinishCrowd(right, _crowd, 2f * CrowdSections * CrowdSectionLag);
+            if (GraphicsQuality.Level >= 1)
+            {
+                BuildFlagsAndBanners(halfL, halfW, tiers, first, second);
+            }
+        }
+
+        private const float FlagPoleHeight = 2.6f, BannerHeight = 1.6f, BannerMinWidth = 5f, BannerExtraWidth = 4f, BannerBottomOverHeads = 1.0f, BannerWallGap = 0.05f;
+        private const int BannerStripes = 3, HomeEndBanners = 3, SideBanners = 2, AwayEndBanners = 1;
+
+        /// <summary>
+        /// Banderas con palo en los pasillos de las tribunas y trapos colgados del muro del fondo: los colores del local en la cabecera «popular» (izquierda)
+        /// y en el lateral, los del visitante en la cabecera derecha. Son cajas fijas agrupadas por color (pocas llamadas de dibujo más).
+        /// </summary>
+        private void BuildFlagsAndBanners(float halfL, float halfW, int tiers, KitColors home, KitColors away)
+        {
+            int steps = tiers * StepsPerTier;
+            float endLen = 2f * halfW + CrowdEndExtra, lateralLen = 2f * halfL + CrowdLateralExtra;
+            BoxSink sink = (c, size, rotation, color) => StaticShape("Bandera", MeshKit.Box, color, c, size, rotation);
+            int seed = FlagSeed;
+            float wallInner = StandFront + steps * StepDepth;
+            float bannerY = StepTop(steps - 1) + BannerBottomOverHeads + BannerHeight * 0.5f;
+
+            // Banderas: sobre los pasillos (libres de público), en dos alturas de la tribuna.
+            foreach (int row in new[] { steps - 2, steps / 2 })
+            {
+                float off = StepOffset(row), top = StepTop(row);
+                for (float a = -endLen * 0.5f + AisleSpacing; a < endLen * 0.5f - AisleWidth; a += AisleSpacing)
+                {
+                    FanShapes.Flag(sink, new Vector3(-halfL - off, top, a), FlagPoleHeight, home.Shirt, home.Secondary, seed++, false);
+                    if (((int)(a / AisleSpacing) & 1) == 0)
+                    {
+                        FanShapes.Flag(sink, new Vector3(halfL + off, top, a), FlagPoleHeight, away.Shirt, away.Secondary, seed++, false);
+                    }
+                }
+
+                for (float a = -lateralLen * 0.5f + AisleSpacing; a < lateralLen * 0.5f - AisleWidth; a += AisleSpacing * 2f)
+                {
+                    FanShapes.Flag(sink, new Vector3(a, top, halfW + off), FlagPoleHeight, home.Shirt, home.Secondary, seed++, true);
+                }
+            }
+
+            // Trapos: paños de franjas colgados del muro, a la altura de las cabezas de la última fila.
+            PlaceBanners(sink, HomeEndBanners, endLen, new Vector3(-(halfL + wallInner - BannerWallGap), bannerY, 0f), false, home, ref seed);
+            PlaceBanners(sink, AwayEndBanners, endLen, new Vector3(halfL + wallInner - BannerWallGap, bannerY, 0f), false, away, ref seed);
+            PlaceBanners(sink, SideBanners, lateralLen, new Vector3(0f, bannerY, halfW + wallInner - BannerWallGap), true, home, ref seed);
+        }
+
+        private const int FlagSeed = 7000;
+
+        private static void PlaceBanners(BoxSink sink, int count, float length, Vector3 wallCenter, bool alongX, KitColors colors, ref int seed)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                uint h = FanShapes.Mix(seed++);
+                float width = BannerMinWidth + BannerExtraWidth * ((h & 3u) / 3f);
+                float along = -length * 0.5f + (i + 1) * length / (count + 1) + (((h >> 4) & 7u) - 3.5f) * 0.6f;
+                Vector3 centre = wallCenter + (alongX ? new Vector3(along, 0f, 0f) : new Vector3(0f, 0f, along));
+                FanShapes.Banner(sink, centre, width, BannerHeight, alongX, colors.Shirt, colors.Secondary, BannerStripes);
+            }
         }
 
         /// <summary>
@@ -799,9 +858,10 @@ namespace Football.Game
         private const uint SeatHash = 2654435761u;
         private const float SeatHashRange = 16777216f; // 2^24: los 24 bits altos del hash
 
-        private void CrowdRow(MeshMerge merge, Vector3 center, float length, bool alongX, float spacing, Color[] palette, ref int seed, float fill)
+        private void CrowdRow(MeshMerge[] sections, Vector3 center, float length, bool alongX, float spacing, Color[] palette, ref int seed, float fill)
         {
             bool merged = Materials.PlayerShaderAvailable;
+            bool hair = GraphicsQuality.Level >= 1, arms = GraphicsQuality.Level >= 2;      // el pelo y los brazos en alto cuestan triángulos: solo en calidad media y alta
             int count = (int)(length / spacing);
             for (int k = 0; k < count; k++)
             {
@@ -820,21 +880,35 @@ namespace Football.Game
                 Vector3 p = alongX ? new Vector3(along, 0f, 0f) : new Vector3(0f, 0f, along);
                 Color shirt = palette[(seed * 13) % palette.Length];
                 Color skin = SkinTones[(seed * 3) % SkinTones.Length];
-                Vector3 body = center + p + new Vector3(0f, 0.38f, 0f);
-                Vector3 head = center + p + new Vector3(0f, 0.86f, 0f);
                 if (merged)
                 {
-                    merge.Add(MeshKit.Box, body, Quaternion.identity, new Vector3(0.45f, 0.62f, 0.32f), shirt);
-                    merge.Add(MeshKit.Box, head, Quaternion.identity, new Vector3(0.24f, 0.26f, 0.24f), skin);
+                    MeshMerge merge = sections[Mathf.Clamp((int)((along + length * 0.5f) / length * sections.Length), 0, sections.Length - 1)];
+                    FanShapes.Fan((c, size, rotation, color) => merge.Add(MeshKit.Box, c, rotation, size, color), center + p, seed, shirt, skin, hair, arms);
                 }
                 else
                 {
-                    StaticShape("Hincha", MeshKit.Box, shirt, body, new Vector3(0.45f, 0.62f, 0.32f));
+                    StaticShape("Hincha", MeshKit.Box, shirt, center + p + new Vector3(0f, 0.38f, 0f), new Vector3(0.45f, 0.62f, 0.32f));
                 }
             }
         }
 
-        private void FinishCrowd(MeshMerge merge) => FinishCrowd(merge, _crowd);
+        private const int CrowdSections = 6;                        // cada tribuna se parte en tramos que se mueven con desfase (la «ola»)
+        private const float CrowdSectionLag = 0.55f;                // desfase (rad) entre tramos vecinos
+        private const float CrowdIdleHeight = 0.03f, CrowdIdleFrequency = 1.7f, CrowdCheerWave = 0.4f;
+        private readonly List<Transform> _crowdParts = new List<Transform>();
+        private readonly List<float> _crowdPhases = new List<float>();
+        private float _crowdClock;
+
+        private static MeshMerge[] NewCrowdSections()
+        {
+            var sections = new MeshMerge[CrowdSections];
+            for (int i = 0; i < sections.Length; i++)
+            {
+                sections[i] = new MeshMerge();
+            }
+
+            return sections;
+        }
 
         private void FinishCrowd(MeshMerge merge, Transform parent)
         {
@@ -854,6 +928,26 @@ namespace Football.Game
             renderer.receiveShadows = false;
         }
 
+        /// <summary>Crea una malla por tramo de tribuna; cada una recuerda su desfase para la ola.</summary>
+        private void FinishCrowd(MeshMerge[] sections, Transform parent, float basePhase)
+        {
+            for (int i = 0; i < sections.Length; i++)
+            {
+                if (sections[i].IsEmpty)
+                {
+                    continue;
+                }
+
+                int before = parent.childCount;
+                FinishCrowd(sections[i], parent);
+                if (parent.childCount > before)
+                {
+                    _crowdParts.Add(parent.GetChild(parent.childCount - 1));
+                    _crowdPhases.Add(basePhase + i * CrowdSectionLag);
+                }
+            }
+        }
+
         /// <summary>La hinchada salta (por ejemplo, tras un gol).</summary>
         /// <param name="seconds">Duración.</param>
         public void Cheer(float seconds)
@@ -869,8 +963,15 @@ namespace Football.Game
             }
 
             _cheerTimer = Mathf.Max(0f, _cheerTimer - deltaTime);
-            float jump = _cheerTimer > 0f ? Mathf.Abs(Mathf.Sin(_cheerTimer * CheerFrequency)) * CheerHeight : 0f;
-            _crowd.localPosition = new Vector3(0f, jump, 0f);
+            _crowdClock += deltaTime;
+            bool cheering = _cheerTimer > 0f;
+            for (int i = 0; i < _crowdParts.Count; i++)
+            {
+                float phase = _crowdPhases[i];
+                float idle = (0.5f + 0.5f * Mathf.Sin(_crowdClock * CrowdIdleFrequency - phase)) * CrowdIdleHeight;
+                float jump = cheering ? Mathf.Abs(Mathf.Sin(_cheerTimer * CheerFrequency - phase * CrowdCheerWave)) * CheerHeight : 0f;
+                _crowdParts[i].localPosition = new Vector3(0f, idle + jump, 0f);
+            }
         }
 
         /// <summary>Cancha cerrada: tableros en el borde del campo (en el fondo, a los lados de la portería).</summary>
