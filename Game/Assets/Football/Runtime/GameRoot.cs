@@ -10,7 +10,7 @@ namespace Football.Game
     /// </summary>
     public sealed class GameRoot : MonoBehaviour
     {
-        private enum State { MainMenu, Teams, Lineup, KitEditor, MatchSetup, Settings, Controls, Match, Result, Career }
+        private enum State { MainMenu, Teams, Lineup, KitEditor, MatchSetup, Settings, Controls, Match, Result, Career, Gallery }
 
         private readonly PointerInput _pointers = new PointerInput();
         private GameSettings _settings;
@@ -22,6 +22,7 @@ namespace Football.Game
         private MatchSetupScreen _matchSetup;
         private SettingsScreen _settingsScreen;
         private ControlsScreen _controlsScreen;
+        private GalleryScreen _gallery;
         private MatchScreen _match;
         private ResultScreen _result;
         private State _state;
@@ -30,6 +31,7 @@ namespace Football.Game
         private GameAudio _audio;
         private readonly TitleStage _title = new TitleStage();
         private CareerController _career;
+        private bool _galleryMatch; // el partido en curso es una vista del estadio abierta desde la galería de calidad
         private bool _careerMatch; // el partido en curso (y su resultado) es del modo carrera o del torneo
 
         /// <summary>Cámara única del juego fuera del partido (menús); el partido la apaga mientras usa la suya.</summary>
@@ -57,6 +59,7 @@ namespace Football.Game
             _matchSetup = new MatchSetupScreen(transform, _pointers, _settings, _friendly);
             _settingsScreen = new SettingsScreen(transform, _pointers, _settings);
             _controlsScreen = new ControlsScreen(transform, _pointers);
+            _gallery = new GalleryScreen(transform, _pointers);
             _audio = new GameAudio(gameObject, _settings);
             _match = new MatchScreen(transform, _pointers, _settings, _audio);
             _result = new ResultScreen(transform, _pointers);
@@ -137,6 +140,7 @@ namespace Football.Game
             _matchSetup.Hide();
             _settingsScreen.Hide();
             _controlsScreen.Hide();
+            _gallery.Hide();
             _result.Hide();
             if (next != State.Career)
             {
@@ -157,6 +161,7 @@ namespace Football.Game
                 case State.MatchSetup: _matchSetup.Show(); break;
                 case State.Settings: _settingsScreen.Show(); break;
                 case State.Controls: _controlsScreen.Show(); break;
+                case State.Gallery: _gallery.Show(); break;
             }
         }
 
@@ -196,6 +201,26 @@ namespace Football.Game
             // Si el partido no puede arrancar se vuelve al menú mostrando el motivo.
             Go(State.MainMenu);
             _mainMenu.SetError(string.Format(Locale.Get("gr.startfail"), _match.LastError));
+        }
+
+        /// <summary>Abre desde la galería de calidad un partido de vista táctica (la IA juega sola) con el estadio armado ahí, para revisar tribunas, público y jugadores.</summary>
+        /// <param name="stadium">Anillos, ocupación, obra y clima.</param>
+        private void StartGalleryMatch(StadiumLook stadium)
+        {
+            _lastWasBenchmark = false;
+            _careerMatch = false;
+            _galleryMatch = true;
+            _indoor = false;
+            _friendly.Indoor = false;
+            Go(State.Match);
+            if (_match.BeginGallery(_friendly.Definition(0), _friendly.Definition(1), _friendly.Squad(0), _friendly.Squad(1), _friendly.KitOf(0), _friendly.KitOf(1),
+                    _settings.Difficulty, TeamCatalog.HalfMinutes[0], stadium))
+            {
+                return;
+            }
+
+            _galleryMatch = false;
+            Go(State.Gallery);
         }
 
         /// <summary>Partido del día del modo carrera o del torneo, en 3D, con los equipos que armó el núcleo.</summary>
@@ -266,6 +291,10 @@ namespace Football.Game
                     else if (_mainMenu.Choice == MainMenuChoice.Benchmark)
                     {
                         StartMatch(true);
+                    }
+                    else if (_mainMenu.Choice == MainMenuChoice.Gallery)
+                    {
+                        Go(State.Gallery);
                     }
 
                     break;
@@ -353,9 +382,27 @@ namespace Football.Game
 
                     break;
 
+                case State.Gallery:
+                    _gallery.Update(Time.unscaledDeltaTime);
+                    if (_gallery.Action == GalleryAction.Back)
+                    {
+                        Go(State.MainMenu);
+                    }
+                    else if (_gallery.Action == GalleryAction.ViewStadium)
+                    {
+                        StartGalleryMatch(_gallery.StadiumPreview);
+                    }
+
+                    break;
+
                 case State.Match:
                     _match.Update(Time.unscaledDeltaTime);
-                    if (_match.QuitRequested)
+                    if (_galleryMatch && (_match.QuitRequested || _match.Finished))
+                    {
+                        _galleryMatch = false;
+                        Go(State.Gallery); // de la vista del estadio se vuelve a la galería, sin pantalla de resultado
+                    }
+                    else if (_match.QuitRequested)
                     {
                         if (_careerMatch)
                         {

@@ -20,7 +20,9 @@ namespace Football.Game
         /// <summary>Torneo.</summary>
         Tournament,
         /// <summary>Prueba de rendimiento.</summary>
-        Benchmark
+        Benchmark,
+        /// <summary>Galería de calidad (jugadores, escudos, camisetas, estadios y más).</summary>
+        Gallery
     }
 
     /// <summary>
@@ -44,7 +46,8 @@ namespace Football.Game
             new Entry { Key = "menu.career", Choice = MainMenuChoice.Career, Available = true },
             new Entry { Key = "menu.tournament", Choice = MainMenuChoice.Tournament, Available = true },
             new Entry { Key = "menu.settings", Choice = MainMenuChoice.Settings, Available = true },
-            new Entry { Key = "menu.benchmark", Choice = MainMenuChoice.Benchmark, Available = true }
+            new Entry { Key = "menu.benchmark", Choice = MainMenuChoice.Benchmark, Available = true },
+            new Entry { Key = "menu.gallery", Choice = MainMenuChoice.Gallery, Available = true }
         };
 
         // Paleta «Noche + verde cancha» del diseño del menú.

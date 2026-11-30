@@ -1033,7 +1033,8 @@ namespace Football.Game
         }
 
         private const int BootStep = 5; // paso primo con la cantidad de colores: cada jugador su botín, repartidos parejo
-        private static readonly Color[] BootColors =
+        /// <summary>Colores de botín que se reparten entre los jugadores (también los usa la galería de calidad).</summary>
+        public static readonly Color[] BootColors =
         {
             new Color(0.08f, 0.08f, 0.08f), new Color(0.93f, 0.93f, 0.93f), new Color(0.95f, 0.45f, 0.08f), new Color(0.1f, 0.3f, 0.8f),
             new Color(0.95f, 0.85f, 0.15f), new Color(0.85f, 0.12f, 0.15f), new Color(0.55f, 0.58f, 0.62f)

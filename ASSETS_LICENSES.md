@@ -46,6 +46,7 @@ Las texturas del pack no se usan (el juego pinta por vértice con los colores de
 | Archivo | Origen | Licencia | Uso |
 |---|---|---|---|
 | `Game/Assets/MisEscudos/Resources/Crests/*.png` y las hojas `Game/Assets/escudos completos*.jfif` | Capturas aportadas por el usuario (24/11/2026, D-69); recortadas con `Tools/slice_crests.py` | **Marcas registradas de sus clubes**; sin licencia de redistribución | **Solo uso personal. El repositorio debe seguir siendo privado: no publicarlo ni compartir el APK con estos escudos.** |
+| `Game/Assets/MisEscudos/Resources/Crests/platense.png`, `deportivo_madryn.png`, `mitre_santiago_del_estero.png` | Capturas de pantalla del celular aportadas por el usuario (30/11/2026: escudo de relieve de Platense, y los de Madryn y Mitre de Wikipedia); recortadas con `Tools/crop_crest_shot.py` (Platense reemplaza al recorte borroso anterior) | **Marcas registradas de sus clubes**; sin licencia de redistribución | **Solo uso personal** (igual que arriba). |
 
 ## Fotos de camisetas de clubes (aportadas por el usuario)
 

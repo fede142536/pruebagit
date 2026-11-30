@@ -314,6 +314,41 @@ namespace Football.Game
             }
         }
 
+        /// <summary>
+        /// Abre un partido de vista táctica (la IA juega por los dos equipos) con un estadio dado, para revisar cómo se ven el estadio, el público y los jugadores desde la
+        /// galería de calidad.
+        /// </summary>
+        /// <param name="home">Local.</param>
+        /// <param name="away">Visitante.</param>
+        /// <param name="homeSquad">Alineación local.</param>
+        /// <param name="awaySquad">Alineación visitante.</param>
+        /// <param name="homeKit">Camiseta local.</param>
+        /// <param name="awayKit">Camiseta visitante.</param>
+        /// <param name="difficulty">Dificultad.</param>
+        /// <param name="halfMinutes">Minutos reales por parte.</param>
+        /// <param name="stadium">Estadio a revisar.</param>
+        /// <returns>Verdadero si arrancó; si no, el motivo queda en <see cref="LastError"/>.</returns>
+        public bool BeginGallery(TeamDefinition home, TeamDefinition away, SquadSelection homeSquad, SquadSelection awaySquad,
+            KitColors homeKit, KitColors awayKit, int difficulty, int halfMinutes, StadiumLook stadium)
+        {
+            try
+            {
+                _spectator = true;
+                _knockout = false;
+                BeginUnsafe(home, away, homeSquad, awaySquad, homeKit, awayKit, difficulty, halfMinutes, false, false, null, null, stadium, false);
+                LastError = null;
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                LastError = e.GetType().Name + ": " + e.Message;
+                End();
+                _engine = null;
+                return false;
+            }
+        }
+
         /// <summary>Informe completo del partido que terminó (para el modo carrera); null si no hay partido.</summary>
         public MatchReport BuildReport() => _engine?.BuildReport();
 

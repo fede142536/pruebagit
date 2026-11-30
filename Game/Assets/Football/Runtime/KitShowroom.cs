@@ -36,6 +36,8 @@ namespace Football.Game
         private float _heading;
         private KitColors _kit;
         private bool _hasKit;
+        private bool _fixedHeading;
+        private float _fixedDegrees;
 
         /// <summary>Crea la vitrina y el recuadro de la interfaz donde se ve.</summary>
         /// <param name="uiParent">Padre de la interfaz (área de diseño de la pantalla).</param>
@@ -150,6 +152,15 @@ namespace Football.Game
             _camera.enabled = visible;
         }
 
+        /// <summary>Deja la figura quieta mirando hacia un lado (de frente o de espalda a la cámara) en vez de girar; con <c>false</c> vuelve a girar.</summary>
+        /// <param name="on">Verdadero para fijar la orientación.</param>
+        /// <param name="degrees">Orientación en grados del motor (−90 = de frente a la cámara, 90 = de espalda).</param>
+        public void SetFixedHeading(bool on, float degrees = 0f)
+        {
+            _fixedHeading = on;
+            _fixedDegrees = degrees;
+        }
+
         /// <summary>Hace girar la figura.</summary>
         /// <param name="deltaTime">Tiempo del fotograma (s).</param>
         public void Update(float deltaTime)
@@ -159,10 +170,17 @@ namespace Football.Game
                 return;
             }
 
-            _heading += SpinDegreesPerSecond * deltaTime;
-            if (_heading >= 360f)
+            if (_fixedHeading)
             {
-                _heading -= 360f;
+                _heading = _fixedDegrees;
+            }
+            else
+            {
+                _heading += SpinDegreesPerSecond * deltaTime;
+                if (_heading >= 360f)
+                {
+                    _heading -= 360f;
+                }
             }
 
             _model.Pose(Vector3.zero, _heading, 0f, ReferenceTopSpeed, PlayerAction.Idle, 0f, false, deltaTime);

@@ -100,6 +100,13 @@ namespace Football.Game
             UseImportedBody(s.Quality > 0); // el cuerpo humano importado es de calidad MEDIA y ALTA; en BAJA se arma el procedural, más liviano
         }
 
+        /// <summary>Cambia entre el cuerpo importado (calidad media y alta) y el procedural (calidad baja); lo usa la galería de calidad para compararlos.</summary>
+        /// <param name="on">Verdadero para el cuerpo importado.</param>
+        public static void SetImportedBody(bool on)
+        {
+            UseImportedBody(on);
+        }
+
         private const string HumanoidResource = "Humanoid/body";
         private static byte[] _humanoidBytes;
         private static bool _humanoidLoaded;
