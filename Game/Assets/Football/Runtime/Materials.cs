@@ -43,6 +43,50 @@ namespace Football.Game
         /// </summary>
         public const int PlayerRenderQueue = 2100;
         private static readonly Dictionary<int, Material> CrowdCache = new Dictionary<int, Material>();
+        private static readonly int CrowdBounceId = Shader.PropertyToID("_CrowdBounce");
+        private static readonly int LightGainId = Shader.PropertyToID("_LightGain");
+
+        /// <summary>Verdadero si el shader del público (con el rebote en la GPU) funciona en este dispositivo; si no, el público usa el material de los jugadores y se mueve solo por tramos.</summary>
+        public static bool CrowdShaderAvailable
+        {
+            get
+            {
+                if (!_crowdShaderChecked)
+                {
+                    _crowdShaderChecked = true;
+                    Shader crowd = Resources.Load<Shader>(CrowdShaderName);
+                    _crowdShader = crowd != null && crowd.isSupported ? crowd : null;
+                }
+
+                return _crowdShader != null;
+            }
+        }
+        private static readonly int AmbientId = Shader.PropertyToID("_Ambient");
+        /// <summary>Ganancia de la luz del público de día (el valor por defecto del shader).</summary>
+        public const float DefaultCrowdGain = 0.95f;
+        /// <summary>Luz ambiente del público de día (el valor por defecto del shader).</summary>
+        public const float DefaultCrowdAmbient = 0.3f;
+        private static float _crowdGain = DefaultCrowdGain, _crowdAmbient = DefaultCrowdAmbient;
+
+        /// <summary>
+        /// Ajusta cuánta luz recibe el público (de noche, menos que los jugadores). Vale para los materiales ya creados y para los nuevos; cada partido
+        /// la fija al armar su estadio, así un partido de noche no deja oscuro el siguiente.
+        /// </summary>
+        /// <param name="gain">Ganancia de la luz principal.</param>
+        /// <param name="ambient">Luz ambiente.</param>
+        public static void SetCrowdLight(float gain, float ambient)
+        {
+            _crowdGain = gain;
+            _crowdAmbient = ambient;
+            foreach (Material material in CrowdCache.Values)
+            {
+                if (material != null)
+                {
+                    material.SetFloat(LightGainId, gain);
+                    material.SetFloat(AmbientId, ambient);
+                }
+            }
+        }
         private static Shader _crowdShader;
         private static bool _crowdShaderChecked;
         private static bool _planarShadows = true;
@@ -94,14 +138,7 @@ namespace Football.Game
         /// <param name="color">Color base (blanco: los colores van por vértice).</param>
         public static Material GetCrowd(Color color)
         {
-            if (!_crowdShaderChecked)
-            {
-                _crowdShaderChecked = true;
-                Shader crowd = Resources.Load<Shader>(CrowdShaderName);
-                _crowdShader = crowd != null && crowd.isSupported ? crowd : null;
-            }
-
-            if (_crowdShader == null)
+            if (!CrowdShaderAvailable)
             {
                 return GetPlayer(color);
             }
@@ -116,6 +153,9 @@ namespace Football.Game
             var material = new Material(_crowdShader);
             material.SetColor(BaseColorId, color);
             material.SetFloat("_Cull", 0f);
+            material.SetFloat(CrowdBounceId, 1f);
+            material.SetFloat(LightGainId, _crowdGain);
+            material.SetFloat(AmbientId, _crowdAmbient);
             CrowdCache[key] = material;
             return material;
         }

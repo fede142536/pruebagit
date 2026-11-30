@@ -433,7 +433,7 @@ namespace Football.Game
             _homeKit = homeKit;
             _awayKit = awayKit;
             _plate.Hide();
-            _weatherTint.color = look.Weather == MatchWeather.Rain ? RainTint : look.Weather == MatchWeather.Cloudy ? CloudyTint : Color.clear;
+            _weatherTint.color = look.Weather == MatchWeather.Rain ? RainTint : look.Weather == MatchWeather.Cloudy ? CloudyTint : look.Weather == MatchWeather.Night ? NightTint : Color.clear;
             _audio.SetRain(look.Weather == MatchWeather.Rain);
             _homeSetup = home;
             _awaySetup = away;
@@ -1353,8 +1353,8 @@ namespace Football.Game
 
         private RectTransform _scoreboard;
         private Image _weatherTint;
-        private static readonly Color CloudyTint = new Color(0.32f, 0.38f, 0.48f, 0.16f), RainTint = new Color(0.1f, 0.16f, 0.26f, 0.34f);
-        private const float RainChance = 0.2f, CloudChance = 0.25f; // clima «al azar» de los amistosos
+        private static readonly Color CloudyTint = new Color(0.32f, 0.38f, 0.48f, 0.16f), RainTint = new Color(0.1f, 0.16f, 0.26f, 0.34f), NightTint = new Color(0.02f, 0.05f, 0.16f, 0.2f);
+        private const float RainChance = 0.2f, CloudChance = 0.25f, NightChance = 0.15f; // clima «al azar» de los amistosos
         private Rect _scoreboardSafeArea;
 
         /// <summary>Recoloca el marcador dentro de la zona segura si cambió (muesca a la izquierda o a la derecha según el giro).</summary>
@@ -1455,7 +1455,7 @@ namespace Football.Game
             }
 
             float roll = rng.NextFloat();
-            return roll < RainChance ? MatchWeather.Rain : roll < RainChance + CloudChance ? MatchWeather.Cloudy : MatchWeather.Sunny;
+            return roll < RainChance ? MatchWeather.Rain : roll < RainChance + CloudChance ? MatchWeather.Cloudy : roll < RainChance + CloudChance + NightChance ? MatchWeather.Night : MatchWeather.Sunny;
         }
 
         private void SetPaused(bool paused)

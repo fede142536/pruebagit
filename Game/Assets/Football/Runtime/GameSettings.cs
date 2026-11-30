@@ -14,6 +14,8 @@ namespace Football.Game
         private const string AwayKitKey = "football.awaykit";
         private const string DifficultyKey = "football.difficulty";
         private const string WeatherKey = "football.weather";
+        /// <summary>Mayor valor de <see cref="Weather"/>: 0 al azar y después cada clima (soleado, nublado, lluvia, noche).</summary>
+        public const int WeatherOptions = 4;
         private const string IntroKey = "football.teamintro";
         private const string LengthKey = "football.length";
         private const string NamesKey = "football.names";
@@ -150,7 +152,7 @@ namespace Football.Game
                 HomeKit = Mathf.Clamp(PlayerPrefs.GetInt(HomeKitKey, 0), 0, 1),
                 AwayKit = Mathf.Clamp(PlayerPrefs.GetInt(AwayKitKey, 1), 0, 1),
                 Difficulty = Mathf.Clamp(PlayerPrefs.GetInt(DifficultyKey, 2), 0, TeamCatalog.DifficultyLabels.Length - 1),
-                Weather = Mathf.Clamp(PlayerPrefs.GetInt(WeatherKey, 0), 0, 3),
+                Weather = Mathf.Clamp(PlayerPrefs.GetInt(WeatherKey, 0), 0, WeatherOptions),
                 TeamIntro = PlayerPrefs.GetInt(IntroKey, 1) == 1,
                 Length = Mathf.Clamp(PlayerPrefs.GetInt(LengthKey, 1), 0, TeamCatalog.HalfMinutes.Length - 1),
                 Names = (NameMode)Mathf.Clamp(PlayerPrefs.GetInt(NamesKey, (int)NameMode.Controlled), 0, 2),

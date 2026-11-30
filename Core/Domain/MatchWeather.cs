@@ -8,6 +8,8 @@ namespace Football.Core.Domain
         /// <summary>Nublado.</summary>
         Cloudy,
         /// <summary>Lluvia.</summary>
-        Rain
+        Rain,
+        /// <summary>Partido de noche: solo cambia la imagen (focos y estadio iluminado), el juego es el mismo que con cielo despejado.</summary>
+        Night
     }
 }

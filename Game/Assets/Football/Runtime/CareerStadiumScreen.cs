@@ -25,7 +25,11 @@ namespace Football.Game
         private static readonly Color Construction = new Color(1f, 0.72f, 0.1f);
         private static readonly Color Concrete = new Color(0.55f, 0.58f, 0.64f);
         private static readonly Color Asphalt = new Color(0.22f, 0.23f, 0.26f);
-        private static readonly Color Grass = new Color(0.2f, 0.55f, 0.25f);
+        private static readonly Color Grass = new Color(0.2f, 0.55f, 0.25f), MownGrass = new Color(0.24f, 0.62f, 0.29f);
+        private static readonly Color RoofLight = new Color(0.82f, 0.83f, 0.86f, 0.92f), TowerBase = new Color(0.12f, 0.12f, 0.15f), LampLight = new Color(0.97f, 0.96f, 0.84f);
+        private static readonly Color ScreenBlue = new Color(0.1f, 0.34f, 0.62f);
+        private const int MowingBands = 8;
+        private const float FansShare = 0.5f, RoofShare = 0.5f, TowerOut = 9f, TowerSize = 14f, LampSize = 8f, ScreenOut = 4f, ScreenThickness = 5f, ScreenLength = 44f, GoalWidth = 4f, GoalLength = 26f;
 
         private readonly UiButton[] _tabs = new UiButton[Categories];
         private readonly UiButton[] _cards = new UiButton[TiersPerCategory];
@@ -40,6 +44,11 @@ namespace Football.Game
         private readonly ClubCrest _crest;
         private readonly Image[] _stands = new Image[4];
         private readonly Image[] _ring = new Image[4];
+        private readonly Image[] _roof = new Image[4];
+        private readonly Image[] _fans = new Image[4];
+        private readonly Image[] _towers = new Image[4];
+        private readonly Image[] _lamps = new Image[4];
+        private readonly Image[] _screens = new Image[2];
         private readonly Image _parkingLot;
         private readonly Image[] _scaffold = new Image[ScaffoldBars];
         private readonly Image _equipmentCrane, _servicesCrane;
@@ -97,9 +106,36 @@ namespace Football.Game
                 _stands[i] = UiKit.Panel(iso, "Tribuna" + i, Vector2.zero, Vector2.one, Concrete);
             }
 
+            for (int i = 0; i < _stands.Length; i++)
+            {
+                _fans[i] = UiKit.Panel(iso, "Hinchada" + i, Vector2.zero, Vector2.one, Color.white);
+                _roof[i] = UiKit.Panel(iso, "Techo" + i, Vector2.zero, Vector2.one, RoofLight);
+            }
+
             UiKit.Panel(iso, "Campo", Vector2.zero, new Vector2(PitchLength, PitchWidth), Grass);
+            float band = PitchLength / MowingBands;
+            for (int i = 0; i < MowingBands; i += 2)
+            {
+                UiKit.Panel(iso, "Franja" + i, new Vector2(-PitchLength * 0.5f + (i + 0.5f) * band, 0f), new Vector2(band, PitchWidth), MownGrass);
+            }
+
             UiKit.Panel(iso, "LineaMedia", Vector2.zero, new Vector2(3f, PitchWidth), Color.white);
             UiKit.Panel(iso, "Circulo", Vector2.zero, new Vector2(36f, 36f), new Color(1f, 1f, 1f, 0.6f), true);
+            for (int end = -1; end <= 1; end += 2)
+            {
+                UiKit.Panel(iso, "Arco" + end, new Vector2(end * (PitchLength * 0.5f - GoalWidth * 0.5f), 0f), new Vector2(GoalWidth, GoalLength), new Color(1f, 1f, 1f, 0.85f));
+            }
+
+            for (int i = 0; i < _towers.Length; i++)
+            {
+                _towers[i] = UiKit.Panel(iso, "Torre" + i, Vector2.zero, new Vector2(TowerSize, TowerSize), TowerBase);
+                _lamps[i] = UiKit.Panel(iso, "Lampara" + i, Vector2.zero, new Vector2(LampSize, LampSize), LampLight);
+            }
+
+            for (int i = 0; i < _screens.Length; i++)
+            {
+                _screens[i] = UiKit.Panel(iso, "Pantalla" + i, Vector2.zero, new Vector2(ScreenThickness, ScreenLength), ScreenBlue);
+            }
             for (int i = 0; i < ScaffoldBars; i++)
             {
                 _scaffold[i] = UiKit.Panel(iso, "Andamio" + i, Vector2.zero, new Vector2(6f, 40f), Construction);
@@ -244,6 +280,31 @@ namespace Football.Game
                 RectTransform st = _stands[i].rectTransform;
                 Place(_ring[i], st.anchoredPosition, st.sizeDelta * 0.55f);
             }
+
+            // Público con los colores del club, techo (con dos anillos o más), torres de luz en las esquinas y una pantalla en cada cabecera.
+            Color shirt = KitColors.From(TeamOf(club).Home).Shirt;
+            bool roof = tiers >= StadiumLook.RoofMinTiers;
+            for (int i = 0; i < _fans.Length; i++)
+            {
+                RectTransform st = _stands[i].rectTransform;
+                _fans[i].color = shirt;
+                Place(_fans[i], st.anchoredPosition, st.sizeDelta * FansShare);
+                _roof[i].gameObject.SetActive(roof);
+                Vector2 outward = i == 0 ? Vector2.up : i == 1 ? Vector2.down : i == 2 ? Vector2.left : Vector2.right;
+                bool lateral = i < 2;
+                Place(_roof[i], st.anchoredPosition + outward * (depth * 0.25f), lateral ? new Vector2(st.sizeDelta.x, depth * RoofShare) : new Vector2(depth * RoofShare, st.sizeDelta.y));
+            }
+
+            for (int i = 0; i < _towers.Length; i++)
+            {
+                var corner = new Vector2((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f);
+                var at = new Vector2(corner.x * (halfL + depth + TowerOut), corner.y * (halfW + depth + TowerOut));
+                Place(_towers[i], at, new Vector2(TowerSize, TowerSize));
+                Place(_lamps[i], at, new Vector2(LampSize, LampSize));
+            }
+
+            Place(_screens[0], new Vector2(-halfL - depth - ScreenOut, 0f), new Vector2(ScreenThickness, ScreenLength));
+            Place(_screens[1], new Vector2(halfL + depth + ScreenOut, 0f), new Vector2(ScreenThickness, ScreenLength));
 
             float lot = 60f + 40f * s.ParkingLevel;
             Place(_parkingLot, new Vector2(halfL + depth + lot * 0.5f + StandGap, 0f), new Vector2(lot, PitchWidth + depth));

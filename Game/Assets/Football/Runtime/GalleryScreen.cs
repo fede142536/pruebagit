@@ -69,6 +69,7 @@ namespace Football.Game
         private readonly KitShowroom _player, _staff, _referee;
         private readonly CrestCell[] _crestCells = new CrestCell[CrestCols * CrestRows];
         private readonly KitCell[] _kitCells = new KitCell[KitCols * KitRows];
+        private const int WeatherCount = 4;       // soleado, nublado, lluvia, noche
         private readonly string[] _tabNames, _hairStyles, _facial, _boots, _views, _bodies, _outfits, _referees, _kitNames, _yesNo, _attendanceNames, _weather;
         private Tab _tab;
         private int _crestPage, _kitPage;
@@ -108,7 +109,7 @@ namespace Football.Game
             _kitNames = Locale.Many("gal.kit", 2);
             _yesNo = Locale.Many("gal.yesno", 2);
             _attendanceNames = Locale.Many("gal.attendance", Attendances.Length);
-            _weather = Locale.Many("weather", 3);
+            _weather = Locale.Many("weather", WeatherCount);
 
             for (int i = 0; i < TabCount; i++)
             {
@@ -186,10 +187,10 @@ namespace Football.Game
         {
             AddRow(Tab.Stadiums, () => Format("gal.row.tiers", _tiers.ToString()), d => _tiers = Mathf.Clamp(_tiers + d, 1, StadiumLook.MaxTiers));
             AddRow(Tab.Stadiums, () => Format("gal.row.work", _yesNo[_work ? 1 : 0]), d => _work = !_work);
-            AddRow(Tab.Stadiums, () => Format("gal.row.weather", _weather[_weatherIndex]), d => _weatherIndex = Wrap(_weatherIndex + d, 3));
+            AddRow(Tab.Stadiums, () => Format("gal.row.weather", _weather[_weatherIndex]), d => _weatherIndex = Wrap(_weatherIndex + d, WeatherCount));
             AddRow(Tab.Crowd, () => Format("gal.row.attendance", _attendanceNames[_attendance]), d => _attendance = Wrap(_attendance + d, Attendances.Length));
             AddRow(Tab.Crowd, () => Format("gal.row.tiers", _tiers.ToString()), d => _tiers = Mathf.Clamp(_tiers + d, 1, StadiumLook.MaxTiers));
-            AddRow(Tab.Crowd, () => Format("gal.row.weather", _weather[_weatherIndex]), d => _weatherIndex = Wrap(_weatherIndex + d, 3));
+            AddRow(Tab.Crowd, () => Format("gal.row.weather", _weather[_weatherIndex]), d => _weatherIndex = Wrap(_weatherIndex + d, WeatherCount));
         }
 
         private void BuildStaffRows()

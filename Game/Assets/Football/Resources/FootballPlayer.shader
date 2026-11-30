@@ -55,6 +55,7 @@ Shader "Football/Player"
         _ShadowStrength ("Intensidad de la sombra proyectada", Range(0, 1)) = 0.4
         _ShadowHeight ("Altura del plano de la sombra (m)", Range(0, 0.1)) = 0.015
         _Cull ("Caras", Float) = 0
+        _CrowdBounce ("Rebote del público (0 = apagado)", Float) = 0
     }
 
     SubShader
@@ -105,6 +106,7 @@ Shader "Football/Player"
                 half _ShadowStrength;
                 half _ShadowHeight;
                 half _Cull;
+                half _CrowdBounce;
             CBUFFER_END
 
             // Globales (fuera del CBUFFER: no rompen el agrupado SRP).
@@ -114,6 +116,8 @@ Shader "Football/Player"
             half _FootballLightAmount; // 0 = sin sombreado ni brillos (calidad baja), 1 = volumen completo
             half _FootballSweat;       // 0 al empezar, 1 al final del partido
             half _FootballShadow;      // 1 = sombra proyectada encendida (calidad MEDIA y ALTA)
+            float4 _FootballCrowd;      // público: x, y, z = agitación de la cabecera izquierda, la derecha y el lateral (0–1); w = 1 mientras festeja un gol
+            float4 _FootballCrowdPitch; // público: x = medio largo y y = medio ancho de la cancha (m), para saber en qué tribuna está cada vértice
             TEXTURE2D(_FootballAtlas);
             SAMPLER(sampler_FootballAtlas);
             TEXTURE2D(_FootballFace);         // cara: R cejas, G ojos y labios, B iris y pupila, A sombras (FaceAtlas.cs)
@@ -148,10 +152,27 @@ Shader "Football/Player"
                 half3 ink : TEXCOORD9;
             };
 
+            // Rebote del público (solo con _CrowdBounce encendido): dos ondas continuas sobre la posición hacen que los vecinos suban y bajen desfasados, sin saltos
+            // entre las piezas de una misma figura. Altura (m) y velocidad (rad/s) en reposo y con la hinchada agitada, y el salto de los festejos.
+            static const float CrowdIdleHeight = 0.02, CrowdAgitatedHeight = 0.14, CrowdIdleSpeed = 2.6, CrowdAgitatedSpeed = 6.2;
+            static const float CrowdJumpHeight = 0.3, CrowdJumpSpeed = 9.0, CrowdEndMargin = 1.0, CrowdLateralDepth = 8.0;
+
             Varyings Vert(Attributes input)
             {
                 Varyings output;
                 float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                if (_CrowdBounce > 0.5h)
+                {
+                    bool endStand = abs(positionWS.x) > _FootballCrowdPitch.x + CrowdEndMargin && abs(positionWS.z) < _FootballCrowdPitch.y + CrowdLateralDepth;
+                    float agitation = endStand ? (positionWS.x < 0.0 ? _FootballCrowd.x : _FootballCrowd.y) : _FootballCrowd.z;
+                    float speed = lerp(CrowdIdleSpeed, CrowdAgitatedSpeed, agitation);
+                    float waveA = sin(_Time.y * speed + 1.9 * positionWS.x + 2.7 * positionWS.z);
+                    float waveB = sin(_Time.y * speed * 1.37 + 3.1 * positionWS.x - 2.3 * positionWS.z);
+                    float bounce = (0.5 + 0.25 * waveA + 0.25 * waveB) * lerp(CrowdIdleHeight, CrowdAgitatedHeight, agitation);
+                    float jump = abs(sin(_Time.y * CrowdJumpSpeed + 0.6 * positionWS.x + 0.9 * positionWS.z)) * CrowdJumpHeight * _FootballCrowd.w;
+                    positionWS.y += bounce + jump;
+                }
+
                 output.positionCS = TransformWorldToHClip(positionWS);
                 output.normalWS = TransformObjectToWorldNormal(input.normalOS);
                 output.viewWS = GetWorldSpaceViewDir(positionWS);
@@ -373,6 +394,7 @@ Shader "Football/Player"
                 half _ShadowStrength;
                 half _ShadowHeight;
                 half _Cull;
+                half _CrowdBounce;
             CBUFFER_END
 
             half4 _FootballLightDir;

@@ -34,6 +34,7 @@ namespace Football.Core.Tests.MatchCore
             float dry = RollDistance(MatchWeather.Sunny), wet = RollDistance(MatchWeather.Rain);
             Assert.That(wet, Is.GreaterThan(dry * 1.1f));
             Assert.That(RollDistance(MatchWeather.Cloudy), Is.EqualTo(dry).Within(0.001f));
+            Assert.That(RollDistance(MatchWeather.Night), Is.EqualTo(dry).Within(0.001f), "la noche es solo visual");
         }
 
         [Test]
@@ -46,6 +47,10 @@ namespace Football.Core.Tests.MatchCore
             cloudy.ApplyWeather(MatchWeather.Cloudy);
             Assert.That(wet.Player.MiscontrolChance, Is.GreaterThan(baseline.Player.MiscontrolChance));
             Assert.That(cloudy.Player.MiscontrolChance, Is.EqualTo(baseline.Player.MiscontrolChance));
+            var night = new MatchConfig();
+            night.ApplyWeather(MatchWeather.Night);
+            Assert.That(night.Player.MiscontrolChance, Is.EqualTo(baseline.Player.MiscontrolChance));
+            Assert.That(night.Ball.RollDrag, Is.EqualTo(baseline.Ball.RollDrag));
         }
     }
 }

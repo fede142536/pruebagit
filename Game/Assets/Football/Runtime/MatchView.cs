@@ -240,6 +240,11 @@ namespace Football.Game
 
         private void StaticShape(string name, Mesh mesh, Color color, Vector3 position, Vector3 scale, Quaternion rotation)
         {
+            if (_look.Weather == MatchWeather.Night && !IsLightSource(name))
+            {
+                color = NightColor(color, NightStands);
+            }
+
             if (!_static.TryGetValue(color, out MeshMerge batch))
             {
                 batch = new MeshMerge();
@@ -322,6 +327,15 @@ namespace Football.Game
         // ---- Campo y estadio ---------------------------------------------------------------------------------------
 
         private const float RainDarken = 0.78f, RainStripeFade = 0.5f, CloudDarken = 0.93f;
+        private const float NightGrass = 0.62f, NightStands = 0.5f, NightCrowdLight = 0.6f, NightCrowdAmbient = 0.2f;
+        private static readonly Vector3 NightTone = new Vector3(0.9f, 1f, 1.25f);   // de noche todo vira al azul (rojo y verde un poco más bajos que el azul)
+
+        /// <summary>Oscurece un color con el tinte azulado de la noche (no toca el alfa).</summary>
+        private static Color NightColor(Color color, float level) =>
+            new Color(Mathf.Min(1f, color.r * level * NightTone.x), Mathf.Min(1f, color.g * level * NightTone.y), Mathf.Min(1f, color.b * level * NightTone.z), 1f);
+
+        /// <summary>Las lámparas y las luces del techo no se oscurecen de noche: son la fuente de luz.</summary>
+        private static bool IsLightSource(string name) => name == "Lampara" || name == "LuzTecho";
 
         /// <summary>Césped según el clima: mojado y más oscuro con lluvia (las franjas casi no se distinguen), algo apagado con el cielo nublado.</summary>
         private Color WetTint(Color color)
@@ -336,6 +350,8 @@ namespace Football.Game
                     Color dull = color * CloudDarken;
                     dull.a = 1f;
                     return dull;
+                case MatchWeather.Night:
+                    return NightColor(color, NightGrass);
                 default:
                     return color;
             }
@@ -350,7 +366,7 @@ namespace Football.Game
             // líneas: el límite del campo se lee al instante aunque la cámara esté lejos.
             var apron = new MeshBuilder();
             apron.Quad(-halfL - 12f, -halfW - 10f, halfL + 12f, halfW + 10f, 0f);
-            AddMesh("Pista", apron, TrackColor);
+            AddMesh("Pista", apron, _look.Weather == MatchWeather.Night ? NightColor(TrackColor, NightGrass) : TrackColor);
 
             var grass = new MeshBuilder();
             grass.Quad(-halfL - GrassMargin, -halfW - GrassMargin, halfL + GrassMargin, halfW + GrassMargin, StripeHeight * 0.5f);
@@ -491,7 +507,7 @@ namespace Football.Game
         private const float AisleSpacing = 18f, AisleWidth = 1.4f;   // pasillos (vomitorios) que cortan las filas de público
         private const int RoofSteps = 3;               // el techo cubre los últimos escalones
         private const float RoofClearance = 3.4f, RoofThickness = 0.25f, RoofOverhang = 1.4f, RoofColumnSpacing = 18f;
-        private const int RoofMinTiers = 2;
+        private const int RoofMinTiers = StadiumLook.RoofMinTiers;
         private const float RoofLampSize = 0.45f, RoofLampSpacing = 5f;
         private const float WallExtraHeight = 2.5f, WallThickness = 0.5f;
         private const float LateralExtra = 30f, EndExtra = 20f;          // cuánto sobresale cada tribuna del largo/ancho del campo
@@ -828,6 +844,11 @@ namespace Football.Game
         {
             _crowd = new GameObject("Publico").transform;
             _crowd.SetParent(_root.transform, false);
+            _gpuBounce = Materials.CrowdShaderAvailable;
+            Shader.SetGlobalVector(CrowdPitchId, new Vector4(_pitch.HalfLength, _pitch.HalfWidth, 0f, 0f));
+            Shader.SetGlobalVector(CrowdId, Vector4.zero);
+            bool night = _look.Weather == MatchWeather.Night;
+            Materials.SetCrowdLight(night ? NightCrowdLight : Materials.DefaultCrowdGain, night ? NightCrowdAmbient : Materials.DefaultCrowdAmbient);
             float spacing = CrowdSpacing[Mathf.Clamp(GraphicsQuality.Level, 0, CrowdSpacing.Length - 1)];
             // Todo el público es del local, con las camisetas titular y suplente de su club (más los detalles de cada una).
             KitColors host = _hostIsSecondTeam ? _awayKit : _homeKit;
@@ -1081,6 +1102,9 @@ namespace Football.Game
         private readonly List<Vector3> _flagAxes = new List<Vector3>();
         private readonly float[] _agitation = new float[3];
         private float _crowdClock;
+        private bool _gpuBounce;                                                  // el shader del público rebota cada figura; los tramos solo dan la ola lenta
+        private static readonly int CrowdId = Shader.PropertyToID("_FootballCrowd"), CrowdPitchId = Shader.PropertyToID("_FootballCrowdPitch");
+        private const float GpuBounceShare = 0.35f;                               // con el rebote en la GPU, los tramos se mueven solo esta parte
 
         private void FinishCrowd(MeshMerge merge, Transform parent)
         {
@@ -1152,14 +1176,20 @@ namespace Football.Game
             _agitation[(int)CrowdEnd.Right] = Mathf.MoveTowards(_agitation[(int)CrowdEnd.Right], nearRight, step);
             _agitation[(int)CrowdEnd.Lateral] = Mathf.MoveTowards(_agitation[(int)CrowdEnd.Lateral], Mathf.Max(nearLeft, nearRight) * CrowdSideShare, step);
             bool cheering = _cheerTimer > 0f;
+            if (_gpuBounce)
+            {
+                Shader.SetGlobalVector(CrowdId, new Vector4(_agitation[(int)CrowdEnd.Left], _agitation[(int)CrowdEnd.Right], _agitation[(int)CrowdEnd.Lateral], cheering ? 1f : 0f));
+            }
+
+            float cpuShare = _gpuBounce ? GpuBounceShare : 1f;
             for (int i = 0; i < _crowdParts.Count; i++)
             {
                 float agitation = _agitation[(int)_crowdEnds[i]];
                 float phase = _crowdPhases[i];
                 float height = Mathf.Lerp(CrowdIdleHeight, CrowdAgitatedHeight, agitation);
                 float frequency = Mathf.Lerp(CrowdIdleFrequency, CrowdAgitatedFrequency, agitation);
-                float bounce = (0.5f + 0.5f * Mathf.Sin(_crowdClock * frequency - phase)) * height;
-                float jump = cheering ? Mathf.Abs(Mathf.Sin(_cheerTimer * CheerFrequency - phase * CrowdCheerWave)) * CheerHeight : 0f;
+                float bounce = (0.5f + 0.5f * Mathf.Sin(_crowdClock * frequency - phase)) * height * cpuShare;
+                float jump = cheering && !_gpuBounce ? Mathf.Abs(Mathf.Sin(_cheerTimer * CheerFrequency - phase * CrowdCheerWave)) * CheerHeight : 0f;
                 float sway = Mathf.Sin(_crowdClock * frequency * 0.5f - phase) * CrowdSway * agitation;
                 _crowdParts[i].localPosition = new Vector3(0f, bounce + jump, 0f) + _crowdAxes[i] * sway;
             }

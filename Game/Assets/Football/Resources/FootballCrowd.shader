@@ -37,6 +37,7 @@ Shader "Football/Crowd"
         _ShadowStrength ("Intensidad de la sombra proyectada", Range(0, 1)) = 0.4
         _ShadowHeight ("Altura del plano de la sombra (m)", Range(0, 0.1)) = 0.015
         _Cull ("Caras", Float) = 0
+        _CrowdBounce ("Rebote del público (0 = apagado)", Float) = 1
     }
 
     SubShader

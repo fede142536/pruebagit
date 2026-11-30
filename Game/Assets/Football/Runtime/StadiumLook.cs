@@ -13,6 +13,8 @@ namespace Football.Game
     {
         /// <summary>Anillos de tribuna como máximo.</summary>
         public const int MaxTiers = 4;
+        /// <summary>Con tantos anillos o más, la tribuna lleva techo.</summary>
+        public const int RoofMinTiers = 2;
         /// <summary>Asientos que representa cada anillo.</summary>
         public const int SeatsPerTier = 20000;
 

@@ -58,10 +58,10 @@ namespace Football.Game
             _speed = UiKit.Button(Root, "ModoVelocidad", new Vector2(1280f, 405f), new Vector2(600f, 84f), string.Empty, 30, UiTheme.Button);
 
             UiKit.Label(Root, "Clima", new Vector2(960f, 315f), new Vector2(800f, 50f), Locale.Get("setup.weather"), 32, UiTheme.Accent);
-            _weather = new UiButton[4];
+            _weather = new UiButton[GameSettings.WeatherOptions + 1];
             for (int i = 0; i < _weather.Length; i++)
             {
-                _weather[i] = UiKit.Button(Root, "Clima" + i, new Vector2(510f + i * 300f, 240f), new Vector2(280f, 84f),
+                _weather[i] = UiKit.Button(Root, "Clima" + i, new Vector2(960f + (i - _weather.Length / 2) * 300f, 240f), new Vector2(280f, 84f),
                     Locale.Get(i == 0 ? "weather.random" : "weather." + (i - 1)).ToUpperInvariant(), 28, UiTheme.Button);
             }
 
