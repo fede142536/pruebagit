@@ -495,6 +495,13 @@ namespace Football.Core.MatchCore
                 }
 
                 TeamState team = Teams[p.Team];
+                if (_shootout != null && !p.IsKeeper)
+                {
+                    p.Target = p.Pos; // en la tanda, mientras vuela el penal, solo se mueven los arqueros
+                    p.SpeedFactor = 0f;
+                    continue;
+                }
+
                 if (team.IsHuman && team.Controlled == p)
                 {
                     continue;

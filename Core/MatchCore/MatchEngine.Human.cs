@@ -250,6 +250,11 @@ namespace Football.Core.MatchCore
 
         private void ApplyHumanInput(float dt)
         {
+            if (_shootout != null)
+            {
+                return; // en la tanda la persona solo apunta y patea el penal (eso lo atiende el saque), no corre
+            }
+
             for (int t = 0; t < 2; t++)
             {
                 TeamState team = Teams[t];
