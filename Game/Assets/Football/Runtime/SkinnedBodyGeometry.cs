@@ -833,84 +833,108 @@ namespace Football.Game
 
         // ------------------------------------------------------------------ pelo y barba (mechones)
 
+        // Melena larga: masa que cae por la nuca y los costados (abierta al frente: la cara y el cuello quedan a la vista).
+        private static readonly BodyRing[] LongHair =
+        {
+            BodyRing.Pole(0.2f), new BodyRing(0.19f, 0.1f, 0.05f, 0.12f), new BodyRing(0.12f, 0.108f, 0.02f, 0.134f), new BodyRing(0.04f, 0.106f, 0.02f, 0.14f),
+            new BodyRing(-0.04f, 0.098f, 0.02f, 0.136f), new BodyRing(-0.11f, 0.082f, 0.02f, 0.118f), BodyRing.Pole(-0.135f)
+        };
+
+        private static readonly BodyRing[] LongHairLow =
+        {
+            BodyRing.Pole(0.2f), new BodyRing(0.12f, 0.108f, 0.02f, 0.134f), new BodyRing(-0.04f, 0.098f, 0.02f, 0.136f), BodyRing.Pole(-0.135f)
+        };
+
+        private const float HairCapShort = 1f, HairCapFade = 0.965f, HairCapLong = 1.03f, HairCapCurly = 1.05f, HairCapShaved = 0.975f, HairCapQuiff = 0.97f;
+        private const float ShavedSkinShare = 0.55f;      // el rapado se ve como una sombra del color del pelo sobre la piel
+
         private void BuildHair(Color hair)
         {
             const int head = (int)BodyBone.Head;
             Bind bind = Bind.Single(head);
             BodyRing[] cap = _low ? HairCapLow : HairCap;
-            Vector3 capScale;
+            float capSize;
             switch (_spec.HairStyle)
             {
-                case 1: capScale = new Vector3(0.985f, 0.97f, 0.985f); break;
-                case 2: capScale = new Vector3(1.04f, 1.02f, 1.04f); break;
-                case 3: capScale = new Vector3(1.03f, 1.02f, 1.03f); break;
-                case 4: capScale = new Vector3(0.975f, 0.96f, 0.975f); break;
-                case 5: capScale = new Vector3(0.98f, 0.97f, 0.98f); break;
-                default: capScale = Vector3.one; break;
+                case 1: capSize = HairCapFade; break;
+                case 2: capSize = HairCapLong; break;
+                case 3: capSize = HairCapCurly; break;
+                case 4: capSize = HairCapShaved; break;
+                case 5: capSize = HairCapQuiff; break;
+                default: capSize = HairCapShort; break;
             }
 
-            Sculpt(cap, HeadSides, null, HeadAt(Vector3.zero, Vector3.zero, capScale), hair, bind, NoMask, true, false);
+            Color capColor = _spec.HairStyle == 4 ? Tag(Color.Lerp(_spec.Hair, _spec.Skin, ShavedSkinShare), HairId) : hair;
+            Sculpt(cap, HeadSides, null, HeadAt(Vector3.zero, Vector3.zero, new Vector3(capSize, capSize * 0.99f, capSize)), capColor, bind, NoMask, true, false);
             int low = _low ? 1 : 0;
             switch (_spec.HairStyle)
             {
-                case 1: // degradé: copete corto peinado hacia delante
-                    for (int i = -2; i <= 2; i += 1 + low)
+                case 1: // degradé: costados al ras y volumen peinado hacia atrás arriba, con el flequillo levantado
+                    Ellipsoid(HeadAt(new Vector3(0f, 0.262f, 0.012f), new Vector3(8f, 0f, 0f), new Vector3(0.088f, 0.05f, 0.118f)), hair, bind, _low ? 2 : 3, _low ? 5 : 8);
+                    for (int i = -1; i <= 1; i += 1 + low)
                     {
-                        Lock(new Vector3(i * 0.032f, 0.262f, -0.02f), new Vector3(i * 0.022f, 0.287f, 0.085f), 0.045f, 0.03f, 0.018f, hair);
+                        Lock(new Vector3(i * 0.034f, 0.255f, 0.07f), new Vector3(i * 0.03f, 0.292f, 0.108f), 0.048f, 0.028f, 0.02f, hair);
                     }
 
                     break;
-                case 2: // melena con vincha: mechones largos sobre la nuca y los costados
-                    Sculpt(Band(0.118f, 0.124f), HeadSides, null, HeadAt(new Vector3(0f, 0.215f, 0.004f), Vector3.zero, Vector3.one), Tag(Color.white, FabricId), bind, NoMask, false, false);
-                    for (int i = -3; i <= 3; i += 1 + low)
+                case 2: // melena con vincha: pelo largo a los costados y la nuca, con una vincha clara
+                    Sculpt(_low ? LongHairLow : LongHair, HeadSides, null, HeadAt(Vector3.zero, Vector3.zero, Vector3.one), hair, bind, NoMask, true, true);
+                    Sculpt(Band(0.116f, 0.122f), HeadSides, null, HeadAt(new Vector3(0f, 0.222f, 0.004f), new Vector3(-6f, 0f, 0f), Vector3.one), Tag(Color.white, FabricId), bind, NoMask, false, false);
+                    if (!_low)
                     {
-                        float x = i * 0.028f;
-                        Lock(new Vector3(x, 0.17f, -0.1f), new Vector3(x * 1.1f, -0.035f - Mathf.Abs(i) * 0.012f, -0.118f), 0.042f, 0.03f, 0.02f, hair);
+                        Lock(new Vector3(-0.1f, 0.15f, 0.02f), new Vector3(-0.112f, 0.02f, 0.03f), 0.042f, 0.03f, 0.02f, hair);
+                        Lock(new Vector3(0.1f, 0.15f, 0.02f), new Vector3(0.112f, 0.02f, 0.03f), 0.042f, 0.03f, 0.02f, hair);
+                    }
+
+                    break;
+                case 3: // rulos: casquete voluminoso cubierto de bucles grandes (coronilla y costados)
+                {
+                    int top = _low ? 1 : 3, around = _low ? 2 : 4;
+                    for (int i = 0; i < top; i++)
+                    {
+                        float a = i * Mathf.PI * 2f / top;
+                        Vector3 at = top == 1 ? new Vector3(0f, 0.275f, 0.01f) : new Vector3(Mathf.Cos(a) * 0.055f, 0.275f, Mathf.Sin(a) * 0.058f + 0.01f);
+                        Curl(at, top == 1 ? 0.075f : 0.06f, hair, bind);
+                    }
+
+                    for (int i = 0; i < around; i++)
+                    {
+                        float a = _low ? (i == 0 ? 0f : Mathf.PI) : (0.25f + i * 0.5f) * Mathf.PI;
+                        Curl(new Vector3(Mathf.Cos(a) * 0.104f, 0.205f, Mathf.Sin(a) * 0.1f - 0.005f), 0.058f, hair, bind);
+                    }
+
+                    break;
+                }
+                case 4: // rapado: solo la sombra del pelo al ras
+                    break;
+                case 5: // jopo: copete alto peinado hacia delante y arriba, costados cortos
+                    Ellipsoid(HeadAt(new Vector3(0f, 0.245f, 0.065f), new Vector3(22f, 0f, 0f), new Vector3(0.088f, 0.05f, 0.11f)), hair, bind, _low ? 2 : 3, _low ? 5 : 8);
+                    break;
+                default: // corto: volumen parejo arriba, flequillo hacia un costado, patillas y nuca prolija
+                    Ellipsoid(HeadAt(new Vector3(0f, 0.252f, 0.01f), Vector3.zero, new Vector3(0.096f, 0.044f, 0.112f)), hair, bind, _low ? 2 : 3, _low ? 5 : 8);
+                    for (int i = -2; i <= 2; i += 1 + low)
+                    {
+                        Lock(new Vector3(i * 0.03f + 0.01f, 0.238f, 0.07f), new Vector3(i * 0.032f + 0.026f, 0.2f, 0.121f), 0.034f, 0.016f, 0.012f, hair);
                     }
 
                     if (!_low)
                     {
-                        Lock(new Vector3(-0.1f, 0.16f, -0.02f), new Vector3(-0.108f, 0.04f, -0.05f), 0.04f, 0.026f, 0.018f, hair);
-                        Lock(new Vector3(0.1f, 0.16f, -0.02f), new Vector3(0.108f, 0.04f, -0.05f), 0.04f, 0.026f, 0.018f, hair);
-                    }
-
-                    break;
-                case 3: // rulos: mechones cortos que salen en todas direcciones desde la coronilla
-                    for (int i = 0; i < (_low ? 4 : 7); i++)
-                    {
-                        float a = i * Mathf.PI * 2f / (_low ? 4 : 7);
-                        var root = new Vector3(Mathf.Cos(a) * 0.06f, 0.262f, Mathf.Sin(a) * 0.065f);
-                        Lock(root, root + new Vector3(Mathf.Cos(a) * 0.04f, 0.035f, Mathf.Sin(a) * 0.04f), 0.05f, 0.036f, 0.03f, hair);
-                    }
-
-                    break;
-                case 4: // rapado: solo el casquete
-                    break;
-                case 5: // jopo: flequillo alto hacia arriba y adelante
-                    for (int i = -2; i <= 2; i += 1 + low)
-                    {
-                        Lock(new Vector3(i * 0.028f, 0.255f, 0.01f), new Vector3(i * 0.018f, 0.305f, 0.095f), 0.05f, 0.032f, 0.02f, hair);
-                    }
-
-                    break;
-                default: // corto: flequillo sobre la frente y mechones en la nuca
-                    for (int i = -2; i <= 2; i += 1 + low)
-                    {
-                        Lock(new Vector3(i * 0.03f, 0.225f, 0.075f), new Vector3(i * 0.033f, 0.19f, 0.123f), 0.032f, 0.016f, 0.012f, hair);
-                    }
-
-                    if (!_low)
-                    {
+                        Lock(new Vector3(-0.1f, 0.15f, 0.0f), new Vector3(-0.103f, 0.118f, 0.014f), 0.034f, 0.024f, 0.02f, hair); // patillas
+                        Lock(new Vector3(0.1f, 0.15f, 0.0f), new Vector3(0.103f, 0.118f, 0.014f), 0.034f, 0.024f, 0.02f, hair);
                         for (int i = -1; i <= 1; i++)
                         {
-                            Lock(new Vector3(i * 0.045f, 0.13f, -0.1f), new Vector3(i * 0.05f, 0.075f, -0.117f), 0.04f, 0.026f, 0.016f, hair);
+                            Lock(new Vector3(i * 0.045f, 0.13f, -0.1f), new Vector3(i * 0.05f, 0.085f, -0.116f), 0.04f, 0.026f, 0.016f, hair);
                         }
-
-                        Lock(new Vector3(0f, 0.255f, 0.02f), new Vector3(0f, 0.292f, 0.03f), 0.06f, 0.036f, 0.018f, hair);
                     }
 
                     break;
             }
+        }
+
+        /// <summary>Bucle: esfera achatada de pelo que se suma a la masa de los rulos.</summary>
+        private void Curl(Vector3 at, float radius, Color hair, Bind bind)
+        {
+            Ellipsoid(HeadAt(at, Vector3.zero, new Vector3(radius, radius * 0.9f, radius)), hair, bind, 2, _low ? 5 : 6);
         }
 
         private void BuildFacialHair(Color hair)

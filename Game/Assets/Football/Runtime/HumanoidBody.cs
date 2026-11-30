@@ -51,7 +51,7 @@ namespace Football.Game
         /// <summary>Donde apoya la cabeza armada por el juego: la base de la mandíbula, sobre el corte del cuello (m).</summary>
         public static readonly Vector3 HeadOrigin = new Vector3(0f, 1.572f, -0.005f);
         /// <summary>Cuánto más grande que la cabeza procedural es la cabeza que va sobre este cuerpo.</summary>
-        public const float HeadSizeFactor = 1.06f;
+        public const float HeadSizeFactor = 1.12f;
         /// <summary>Desplazamiento vertical de los decales (dorsal y escudo) respecto del cuerpo procedural.</summary>
         public const float DecalShiftY = 0.06f;
 
@@ -73,30 +73,81 @@ namespace Football.Game
             return Current != null;
         }
 
-        // El cuerpo base es de complexión atlética y de hombros muy anchos («superhéroe»): se afina de la cintura para arriba para que los jugadores
-        // se vean más normales. Los pies y las piernas no cambian; los huesos se mueven igual que los vértices para que la pose no se rompa.
-        private const float SlimWidth = 0.84f, SlimDepth = 0.92f, SlimFromY = 0.95f, SlimToY = 1.32f;
+        // El cuerpo base es de complexión muy atlética («superhéroe»: hombros anchos y altos, brazos y muslos abultados). Se lleva a una complexión normal de futbolista:
+        // tronco más angosto arriba, hombros con caída, y brazos y piernas más finos alrededor de su eje. Los pies y las manos no cambian; los huesos se mueven igual
+        // que los vértices para que la pose no se rompa.
+        private const float SlimWidth = 0.8f, SlimDepth = 0.9f, SlimFromY = 0.95f, SlimToY = 1.32f;
+        private const float ArmThin = 0.82f, LegThin = 0.88f, ThinRamp = 0.22f;           // factor radial de brazos y piernas y largo de la transición desde la articulación
+        private const float SlopeFromY = 1.3f, SlopeRampY = 0.08f, SlopeInnerX = 0.08f, SlopePerMetre = 0.3f, SlopeMax = 0.05f; // caída de los hombros
+        private const int ArmL = 6, ArmR = 9, LegL = 12, LegR = 16, KeepFromRoot = 2;      // huesos: hombro, cadera y cuántos son parte del tramo (sin mano ni pie)
 
         private static Vector3 Slimmed(Vector3 p)
         {
             float t = Mathf.Clamp01((p.y - SlimFromY) / (SlimToY - SlimFromY));
             t = t * t * (3f - 2f * t);
-            return new Vector3(p.x * Mathf.Lerp(1f, SlimWidth, t), p.y, p.z * Mathf.Lerp(1f, SlimDepth, t));
+            p = new Vector3(p.x * Mathf.Lerp(1f, SlimWidth, t), p.y, p.z * Mathf.Lerp(1f, SlimDepth, t));
+            float w = Mathf.Clamp01((p.y - SlopeFromY) / SlopeRampY);
+            float drop = w * Mathf.Min(SlopeMax, SlopePerMetre * Mathf.Max(0f, Mathf.Abs(p.x) - SlopeInnerX));
+            return new Vector3(p.x, p.y - drop, p.z);
+        }
+
+        /// <summary>Afina un brazo o una pierna alrededor del eje que une sus articulaciones, de forma gradual desde la raíz (para que no se despegue del tronco).</summary>
+        private static Vector3 Thinned(Vector3 p, int bone, Vector3[] bones)
+        {
+            int root;
+            float k;
+            if (bone >= ArmL && bone < ArmL + KeepFromRoot)
+            {
+                root = ArmL; k = ArmThin;
+            }
+            else if (bone >= ArmR && bone < ArmR + KeepFromRoot)
+            {
+                root = ArmR; k = ArmThin;
+            }
+            else if (bone >= LegL && bone < LegL + KeepFromRoot)
+            {
+                root = LegL; k = LegThin;
+            }
+            else if (bone >= LegR && bone < LegR + KeepFromRoot)
+            {
+                root = LegR; k = LegThin;
+            }
+            else
+            {
+                return p;
+            }
+
+            Vector3 a = bones[root], b = bones[root + 1], c = bones[root + 2];
+            Vector3 onFirst = Closest(p, a, b), onSecond = Closest(p, b, c);
+            bool first = (p - onFirst).sqrMagnitude <= (p - onSecond).sqrMagnitude;
+            Vector3 axis = first ? onFirst : onSecond;
+            float along = first ? (axis - a).magnitude : (b - a).magnitude + (axis - b).magnitude;
+            float f = Mathf.Clamp01(along / ThinRamp);
+            f = f * f * (3f - 2f * f);
+            return axis + (p - axis) * Mathf.Lerp(1f, k, f);
+        }
+
+        private static Vector3 Closest(Vector3 p, Vector3 a, Vector3 b)
+        {
+            Vector3 ab = b - a;
+            float t = Mathf.Clamp01(Vector3.Dot(p - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
+            return a + ab * t;
         }
 
         private void Slim()
         {
-            for (int b = 0; b < Bones.Length; b++)
-            {
-                Bones[b] = Slimmed(Bones[b]);
-            }
-
+            Vector3[] original = (Vector3[])Bones.Clone();
             foreach (Lod lod in Lods)
             {
                 for (int v = 0; v < lod.Positions.Length; v++)
                 {
-                    lod.Positions[v] = Slimmed(lod.Positions[v]);
+                    lod.Positions[v] = Slimmed(Thinned(lod.Positions[v], lod.Bone0[v], original));
                 }
+            }
+
+            for (int b = 0; b < Bones.Length; b++)
+            {
+                Bones[b] = Slimmed(Bones[b]);
             }
         }
 
