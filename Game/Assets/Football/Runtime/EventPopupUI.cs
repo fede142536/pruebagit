@@ -15,17 +15,22 @@ namespace Football.Game
     public sealed class EventPopupUI : CareerPage
     {
         private const float BackdropAlpha = 0.88f;
-        private static readonly Vector2 Centre = new Vector2(960f, 540f), BoxSize = new Vector2(1240f, 680f);
-        private const float RowHeight = 100f, RowSpacing = 108f, RowWidth = 1160f, FirstRowY = 575f;
+        private static readonly Vector2 Centre = new Vector2(960f, 540f), CardSize = new Vector2(1500f, 820f);
+        private static readonly Color CardColor = new Color(0.059f, 0.102f, 0.09f);   // #0f1a17: el fondo de la ilustración se funde con este color
+        private const float HeroHeight = 470f, TextWidth = 700f;
+        private const float OptionWidth = 470f, OptionHeight = 170f, OptionStep = 480f, OptionY = 375f;
         private const int Rows = 3;
 
         private readonly Image _edge;
-        private readonly Text _tag, _title, _body;
-        private readonly Image[] _rowEdge = new Image[Rows];
+        private readonly RawImage _hero;
+        private readonly Image _tagBar;
+        private readonly Text _tag, _who, _title, _body, _pick;
+        private readonly Image[] _rowEdge = new Image[Rows], _badge = new Image[Rows];
         private readonly UiButton[] _row = new UiButton[Rows];
-        private readonly Text[] _rowTitle = new Text[Rows], _rowHint = new Text[Rows];
+        private readonly Text[] _rowTitle = new Text[Rows], _rowHint = new Text[Rows], _rowNumber = new Text[Rows];
         private readonly UiButton _resolve;
         private readonly SponsorShirt _shirt;
+        private Texture2D _heroTexture;
         private PendingEvent _event;
         private RescissionNotice _notice;
         private int _selected = -1;
@@ -38,33 +43,94 @@ namespace Football.Game
         {
             Transform p = Panel;
             UiKit.Panel(p, "Velo", UiKit.Reference * 0.5f, UiKit.FullScreenSize, new Color(0f, 0f, 0f, BackdropAlpha));
-            Image fill = UiTheme.Frame(p, "Caja", Centre, BoxSize);
-            fill.color = new Color(0.059f, 0.102f, 0.09f, 1f); // #0f1a17
+            Image fill = UiTheme.Frame(p, "Caja", Centre, CardSize);
+            fill.color = CardColor;
             _edge = UiTheme.FrameEdge(fill);
-            float left = Centre.x - BoxSize.x * 0.5f, top = Centre.y + BoxSize.y * 0.5f;
-            _tag = UiKit.Label(p, "Prioridad", new Vector2(left + 60f + 150f, top - 50f), new Vector2(300f, 40f), string.Empty, 26, UiTheme.Amber, TextAnchor.MiddleLeft);
-            _title = UiKit.Label(p, "Titulo", new Vector2(Centre.x, top - 115f), new Vector2(1120f, 70f), string.Empty, 46, UiTheme.Text, TextAnchor.MiddleLeft);
-            _body = UiKit.Label(p, "Descripcion", new Vector2(Centre.x, top - 225f), new Vector2(1120f, 130f), string.Empty, 26, UiTheme.Body, TextAnchor.UpperLeft, false);
-            _body.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _body.verticalOverflow = VerticalWrapMode.Truncate;
-            _shirt = new SponsorShirt(p, new Vector2(Centre.x + 350f, Centre.y - 40f), 2.4f);
+            float left = Centre.x - CardSize.x * 0.5f, top = Centre.y + CardSize.y * 0.5f;
+
+            // Ilustración del evento (se arma al mostrarlo) pegada al borde de arriba de la tarjeta.
+            var heroObject = new GameObject("Ilustracion", typeof(RectTransform));
+            heroObject.transform.SetParent(p, false);
+            var heroRect = (RectTransform)heroObject.transform;
+            heroRect.anchorMin = heroRect.anchorMax = Vector2.zero;
+            heroRect.pivot = new Vector2(0.5f, 0.5f);
+            heroRect.sizeDelta = new Vector2(CardSize.x - 4f, HeroHeight);
+            heroRect.anchoredPosition = new Vector2(Centre.x, top - 2f - HeroHeight * 0.5f);
+            _hero = heroObject.AddComponent<RawImage>();
+            _hero.raycastTarget = false;
+
+            float textX = left + 60f + TextWidth * 0.5f;
+            _tagBar = UiKit.Panel(p, "MarcaCategoria", new Vector2(left + 60f + 5f, top - 62f), new Vector2(10f, 34f), UiTheme.Gold);
+            _tag = UiKit.Label(p, "Categoria", new Vector2(left + 60f + 30f + 240f, top - 62f), new Vector2(480f, 40f), string.Empty, 28, UiTheme.Gold, TextAnchor.MiddleLeft);
+            _tag.fontStyle = FontStyle.Bold;
+            _who = UiKit.Label(p, "Protagonista", new Vector2(textX, top - 118f), new Vector2(TextWidth, 50f), string.Empty, 38, UiTheme.Gold, TextAnchor.MiddleLeft);
+            _who.fontStyle = FontStyle.Bold;
+            _title = UiKit.Label(p, "Titular", new Vector2(textX, top - 245f), new Vector2(TextWidth, 190f), string.Empty, 76, UiTheme.Text, TextAnchor.MiddleLeft);
+            _title.fontStyle = FontStyle.Bold;
+            _body = UiKit.Label(p, "Descripcion", new Vector2(textX, top - 405f), new Vector2(TextWidth, 130f), string.Empty, 28, UiTheme.Body, TextAnchor.UpperLeft);
+            _body.supportRichText = true;
+            _shirt = new SponsorShirt(p, new Vector2(Centre.x + 450f, top - 235f), 2.4f);
+
             for (int i = 0; i < Rows; i++)
             {
-                float y = FirstRowY - i * RowSpacing;
-                _rowEdge[i] = UiKit.Panel(p, "BordeFila" + i, new Vector2(Centre.x, y), new Vector2(RowWidth + 4f, RowHeight + 4f), UiTheme.Line);
-                _row[i] = UiKit.Button(p, "Fila" + i, new Vector2(Centre.x, y), new Vector2(RowWidth, RowHeight), string.Empty, 20, UiTheme.Panel);
-                _rowTitle[i] = UiKit.Label(p, "TituloFila" + i, new Vector2(Centre.x - 400f, y), new Vector2(420f, RowHeight - 10f), string.Empty, 26, UiTheme.Text, TextAnchor.MiddleLeft, false);
-                _rowTitle[i].horizontalOverflow = HorizontalWrapMode.Wrap;
-                _rowHint[i] = UiKit.Label(p, "PistaFila" + i, new Vector2(Centre.x + 235f, y), new Vector2(640f, RowHeight - 6f), string.Empty, 19, UiTheme.TextDim, TextAnchor.MiddleLeft, false);
-                _rowHint[i].horizontalOverflow = HorizontalWrapMode.Wrap;
+                float x = Centre.x + (i - 1) * OptionStep;
+                _rowEdge[i] = UiKit.Panel(p, "BordeFila" + i, new Vector2(x, OptionY), new Vector2(OptionWidth + 4f, OptionHeight + 4f), UiTheme.Line);
+                _row[i] = UiKit.Button(p, "Fila" + i, new Vector2(x, OptionY), new Vector2(OptionWidth, OptionHeight), string.Empty, 20, UiTheme.Panel);
+                _badge[i] = UiKit.Panel(p, "Numero" + i, new Vector2(x - OptionWidth * 0.5f + 34f, OptionY + OptionHeight * 0.5f - 34f), new Vector2(40f, 40f), UiTheme.Gold, true);
+                _rowNumber[i] = UiKit.Label(p, "TextoNumero" + i, _badge[i].rectTransform.anchoredPosition, new Vector2(40f, 40f), (i + 1).ToString(), 26, UiTheme.OnAccent);
+                _rowNumber[i].fontStyle = FontStyle.Bold;
+                _rowTitle[i] = UiKit.Label(p, "TituloFila" + i, new Vector2(x + 28f, OptionY + OptionHeight * 0.5f - 40f), new Vector2(OptionWidth - 110f, 64f), string.Empty, 25, UiTheme.Text, TextAnchor.MiddleLeft);
+                _rowTitle[i].fontStyle = FontStyle.Bold;
+                _rowHint[i] = UiKit.Label(p, "PistaFila" + i, new Vector2(x, OptionY - 32f), new Vector2(OptionWidth - 30f, 92f), string.Empty, 19, UiTheme.TextDim, TextAnchor.UpperLeft);
                 _rowHint[i].supportRichText = true;
             }
 
-            _resolve = UiKit.Button(p, "Resolver", new Vector2(Centre.x + BoxSize.x * 0.5f - 60f - 190f, Centre.y - BoxSize.y * 0.5f + 70f), new Vector2(380f, 88f), Locale.Get("event.resolve"), 36, UiTheme.Accent);
+            _pick = UiKit.Label(p, "Elegir", new Vector2(left + 60f + 300f, 215f), new Vector2(640f, 44f), Locale.Get("event.pick"), 26, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            _resolve = UiKit.Button(p, "Resolver", new Vector2(Centre.x + CardSize.x * 0.5f - 60f - 200f, 215f), new Vector2(400f, 86f), Locale.Get("event.resolve"), 36, UiTheme.Gold);
             _resolve.Label.color = UiTheme.OnAccent;
+            _resolve.Label.fontStyle = FontStyle.Bold;
         }
 
         private static string NameOf(Player pl) => pl == null ? string.Empty : (pl.FirstName + " " + pl.LastName).Trim();
+
+        // «J. PÉREZ»: inicial del nombre y apellido, como en los titulares.
+        private static string Headline(Player pl)
+        {
+            if (pl == null)
+            {
+                return string.Empty;
+            }
+
+            string last = (pl.LastName ?? string.Empty).Trim();
+            return (string.IsNullOrEmpty(pl.FirstName) ? last : pl.FirstName.Trim().Substring(0, 1) + ". " + last).ToUpperInvariant();
+        }
+
+        private static string Highlight(string text) => "<b><color=#" + ColorUtility.ToHtmlStringRGB(UiTheme.Gold) + ">" + text + "</color></b>";
+
+        // Arma la ilustración del evento y se la pone a la tarjeta (la textura anterior se libera).
+        private void ShowHero(string artId, Color team)
+        {
+            ArtCanvas art = EventArt.Draw(artId, CardColor, team);
+            if (_heroTexture != null)
+            {
+                UnityEngine.Object.Destroy(_heroTexture);
+            }
+
+            _heroTexture = new Texture2D(EventArt.Width, EventArt.Height, TextureFormat.RGBA32, false) { name = "Evento" + artId, filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            _heroTexture.LoadRawTextureData(art.ToRgba());
+            _heroTexture.Apply(false, true);
+            _hero.texture = _heroTexture;
+        }
+
+        private void ReleaseHero()
+        {
+            if (_heroTexture != null)
+            {
+                UnityEngine.Object.Destroy(_heroTexture);
+                _heroTexture = null;
+                _hero.texture = null;
+            }
+        }
 
         /// <summary>Muestra un evento inesperado y bloquea la pantalla hasta resolverlo.</summary>
         /// <param name="pending">Evento pendiente con sus jugadores.</param>
@@ -73,18 +139,27 @@ namespace Football.Game
             _event = pending;
             _notice = null;
             _selected = -1;
-            _edge.color = UiTheme.Accent;
-            _tag.text = string.Empty; // la prioridad es interna: ordena el sorteo, no se le muestra a la persona
+            _edge.color = UiTheme.Gold;
             string id = pending.Definition.id;
+            Color team = KitColors.From(TeamOf(Data.Club(Data.UserClubId)).Home).Shirt;
+            ShowHero(id, team);
+            _tagBar.color = UiTheme.Gold;
+            _tag.text = Locale.Get("event." + id + ".tag");
+            string who = Headline(pending.Player1);
+            if (pending.Player2 != null)
+            {
+                who += "  Y  " + Headline(pending.Player2);
+            }
+
+            _who.text = who;
             _title.text = Locale.Get("event." + id + ".title");
-            _body.text = Locale.Get("event." + id + ".desc").Replace("{PLAYER_NAME}", NameOf(pending.Player1)).Replace("{PLAYER_2_NAME}", NameOf(pending.Player2));
+            _body.text = Locale.Get("event." + id + ".desc").Replace("{PLAYER_NAME}", Highlight(NameOf(pending.Player1))).Replace("{PLAYER_2_NAME}", Highlight(NameOf(pending.Player2)));
+            _body.rectTransform.sizeDelta = new Vector2(TextWidth, 130f);
+            _shirt.Root.SetActive(false);
             for (int i = 0; i < Rows; i++)
             {
                 bool has = i < pending.Definition.options.Count;
-                _row[i].SetVisible(has);
-                _rowEdge[i].gameObject.SetActive(has);
-                _rowTitle[i].gameObject.SetActive(has);
-                _rowHint[i].gameObject.SetActive(has);
+                SetRow(i, has);
                 if (has)
                 {
                     EventOption option = pending.Definition.options[i];
@@ -93,9 +168,18 @@ namespace Football.Game
                 }
             }
 
-            _shirt.Set(KitColors.From(TeamOf(Data.Club(Data.UserClubId)).Home), new KitData());
-            _shirt.Root.SetActive(false);
+            _resolve.Label.text = Locale.Get("event.resolve");
             SetVisible(true);
+        }
+
+        private void SetRow(int i, bool on)
+        {
+            _row[i].SetVisible(on);
+            _rowEdge[i].gameObject.SetActive(on);
+            _badge[i].gameObject.SetActive(on);
+            _rowNumber[i].gameObject.SetActive(on);
+            _rowTitle[i].gameObject.SetActive(on);
+            _rowHint[i].gameObject.SetActive(on);
         }
 
         /// <summary>Muestra el popup crítico de contrato rescindido: el detalle de las penalidades y la camiseta con el pecho vacío.</summary>
@@ -106,18 +190,18 @@ namespace Football.Game
             _event = null;
             _selected = -1;
             _edge.color = UiTheme.Danger;
-            _tag.text = string.Empty;
+            Color team = KitColors.From(TeamOf(Data.Club(Data.UserClubId)).Home).Shirt;
+            ShowHero("rescission", team);
+            _tagBar.color = UiTheme.Danger;
+            _tag.text = Locale.Get("sponsor.rescinded.tag");
+            _who.text = string.Empty;
             _title.text = Locale.Get("sponsor.rescinded.title");
             _body.text = string.Format(System.Globalization.CultureInfo.InvariantCulture, Locale.Get("sponsor.rescinded.body"), notice.SponsorName,
                 Locale.Get("sponsor.challenge." + notice.ChallengeId), CareerText.Money(notice.LostBonus), notice.Penalty);
-            _body.rectTransform.sizeDelta = new Vector2(700f, 330f);
-            _body.rectTransform.anchoredPosition = new Vector2(Centre.x - 250f, Centre.y + 20f);
+            _body.rectTransform.sizeDelta = new Vector2(TextWidth, 330f);
             for (int i = 0; i < Rows; i++)
             {
-                _row[i].SetVisible(false);
-                _rowEdge[i].gameObject.SetActive(false);
-                _rowTitle[i].gameObject.SetActive(false);
-                _rowHint[i].gameObject.SetActive(false);
+                SetRow(i, false);
             }
 
             KitData kit = KitData.FromDefinition(TeamOf(Data.Club(Data.UserClubId)).Home); // sin texto: el pecho queda vacío
@@ -163,8 +247,9 @@ namespace Football.Game
             {
                 bool on = i == _selected;
                 _row[i].Background.color = on ? UiTheme.Selected : UiTheme.Panel;
-                _rowEdge[i].color = on ? UiTheme.Accent : UiTheme.Line;
-                _rowTitle[i].color = on ? UiTheme.AccentText : UiTheme.Text;
+                _rowEdge[i].color = on ? UiTheme.Gold : UiTheme.Line;
+                _rowTitle[i].color = on ? UiTheme.Gold : UiTheme.Text;
+                _badge[i].color = on ? UiTheme.Gold : UiTheme.TextMuted;
             }
 
             if (isEvent)
@@ -172,8 +257,10 @@ namespace Football.Game
                 _resolve.Label.text = Locale.Get("event.resolve");
             }
 
-            _resolve.Background.color = isEvent && _selected < 0 ? UiTheme.Button : UiTheme.Accent;
-            _resolve.Label.color = isEvent && _selected < 0 ? UiTheme.TextMuted : UiTheme.OnAccent;
+            bool waiting = isEvent && _selected < 0;
+            _pick.gameObject.SetActive(waiting);
+            _resolve.Background.color = waiting ? UiTheme.Button : isEvent ? UiTheme.Gold : UiTheme.Danger;
+            _resolve.Label.color = waiting ? UiTheme.TextMuted : UiTheme.OnAccent;
         }
 
         /// <inheritdoc />
@@ -215,8 +302,8 @@ namespace Football.Game
         {
             _event = null;
             _notice = null;
-            _body.rectTransform.sizeDelta = new Vector2(1120f, 130f);
-            _body.rectTransform.anchoredPosition = new Vector2(Centre.x, Centre.y + BoxSize.y * 0.5f - 225f);
+            ReleaseHero();
+            _shirt.Root.SetActive(false);
             SetVisible(false);
             Closed?.Invoke();
         }

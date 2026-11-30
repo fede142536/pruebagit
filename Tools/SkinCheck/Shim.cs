@@ -45,7 +45,7 @@ namespace UnityEngine
         public void LoadRawTextureData(byte[] data) { } public void Apply(bool a, bool b) { } public byte[] GetRawTextureData() => new byte[0]; }
     public static class Shader { public static int PropertyToID(string name) => 0; public static void SetGlobalTexture(int id, Texture2D t) { } }
 #endif
-    public static class Mathf { public static int RoundToInt(float v) => (int)Math.Round(v); public const float PI = (float)Math.PI; public const float Deg2Rad = PI / 180f;
+    public static class Mathf { public static int Min(int a, int b) => a < b ? a : b; public static int RoundToInt(float v) => (int)Math.Round(v); public const float PI = (float)Math.PI; public const float Deg2Rad = PI / 180f;
         public static float Pow(float a, float b) => (float)Math.Pow(a, b); public static float Exp(float a) => (float)Math.Exp(a); public static float Sin(float a) => (float)Math.Sin(a); public static float Cos(float a) => (float)Math.Cos(a); public static float Sqrt(float a) => (float)Math.Sqrt(a);
         public static float Acos(float a) => (float)Math.Acos(a); public static float Abs(float a) => Math.Abs(a); public static float Sign(float a) => a >= 0 ? 1 : -1;
         public static float Min(float a, float b) => Math.Min(a, b); public static float Max(float a, float b) => Math.Max(a, b); public static int Max(int a, int b) => Math.Max(a, b);
