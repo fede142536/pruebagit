@@ -576,7 +576,7 @@ namespace Football.Game
                         decal = arm ? DecalMode.None : DecalMode.Torso;
                         break;
                     case BodyRegion.Shorts: color = shorts; break;
-                    case BodyRegion.Sock: color = _spec.Trousers ? shorts : socks; break;
+                    case BodyRegion.Sock: color = _spec.Trousers ? shorts : (p.y > CuffFrom ? ScaleRgb(socks, CuffShade) : socks); break;
                     case BodyRegion.Stripe: color = _spec.Trousers ? shorts : stripe; break;
                     case BodyRegion.Boot: color = boot; break;
                     default:
@@ -619,6 +619,12 @@ namespace Football.Game
                     continue;
                 }
 
+                if (!_low && !_spec.Trousers && IsRegionTriangle(lod, a, b, c, BodyRegion.Boot))
+                {
+                    EmitBootTriangles(lod, a, b, c, boot);
+                    continue;
+                }
+
                 Triangles.Add(offset + a);
                 Triangles.Add(offset + b);
                 Triangles.Add(offset + c);
@@ -636,6 +642,8 @@ namespace Football.Game
         // Camiseta separada del cuerpo: se infla hacia afuera (grosor de la tela), el ruedo cae sobre el pantalón y la manga se abre al final, así no parece un traje pegado.
         private const float ShirtThickness = 0.011f, HemDrop = 0.03f, HemOut = 0.012f, HemBand = 0.035f, SeamY = 0.99f;
         private const float SleeveFlare = 0.16f, SleeveFlareLength = 0.05f;
+        private const float SockThickness = 0.004f, ShinBulge = 0.007f, ShinFrom = 0.2f, ShinTo = 0.43f, ShinRamp = 0.06f, ShinFrontNormal = 0.3f;
+        private const float CuffFrom = 0.395f, CuffTo = 0.421f, CuffRoll = 0.006f, CuffShade = 0.8f;
 
         /// <summary>Posiciones del cuerpo con la camiseta separada: los vértices de la camiseta se inflan; los demás quedan igual.</summary>
         private static Vector3[] ShapeShirt(HumanoidBody.Lod lod)
@@ -667,7 +675,18 @@ namespace Football.Game
 
             for (int i = 0; i < count; i++)
             {
-                if (lod.Region[i] != (byte)BodyRegion.Shirt)
+                byte region = lod.Region[i];
+                if (region == (byte)BodyRegion.Sock || region == (byte)BodyRegion.Stripe)
+                {
+                    // Media: tela algo gruesa, canillera marcada al frente de la espinilla y borde superior enrollado.
+                    Vector3 q = lod.Positions[i], nrm = lod.Normals[i];
+                    float guard = nrm.z > ShinFrontNormal ? Smooth01(ShinFrom, ShinFrom + ShinRamp, q.y) * Smooth01(ShinTo, ShinTo - ShinRamp, q.y) * ShinBulge : 0f;
+                    float roll = Smooth01(CuffFrom, CuffTo, q.y) * CuffRoll;
+                    shaped[i] = q + nrm * (SockThickness + guard + roll);
+                    continue;
+                }
+
+                if (region != (byte)BodyRegion.Shirt)
                 {
                     continue;
                 }
@@ -700,6 +719,80 @@ namespace Football.Game
             Vector3 ab = b - a;
             float t = Mathf.Clamp01(Vector3.Dot(p - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
             return a + ab * t;
+        }
+
+        // Botín (cuerpo importado): suela clara, cordones, franja lateral y el resto del color del botín, todo cortado por planos como el diseño de la camiseta.
+        private const float BootCentreX = 0.1315f, SoleTop = 0.024f, LaceHalf = 0.0085f, LaceFrom = -0.005f, LaceTo = 0.088f, LaceBottomY = 0.048f;
+        private const float StripeLine = 0.045f, StripeSlope = 0.35f, StripeHalf = 0.0105f, StripeOuter = 0.034f;
+        private const float DarkBootLimit = 0.55f, SoleOnDark = 0.82f, SoleOnLight = 0.16f, AccentOnDark = 0.96f, AccentOnLight = 0.08f;
+
+        private static bool IsRegionTriangle(HumanoidBody.Lod lod, int a, int b, int c, BodyRegion region)
+        {
+            return lod.Region[a] == (byte)region && lod.Region[b] == (byte)region && lod.Region[c] == (byte)region;
+        }
+
+        private void EmitBootTriangles(HumanoidBody.Lod lod, int a, int b, int c, Color boot)
+        {
+            float sx = lod.Positions[a].x + lod.Positions[b].x + lod.Positions[c].x >= 0f ? 1f : -1f;
+            float xc = sx * BootCentreX;
+            int n = 0;
+            PlaneBuffer[n++] = new Vector4(0f, 1f, 0f, SoleTop);
+            PlaneBuffer[n++] = new Vector4(1f, 0f, 0f, xc - LaceHalf);
+            PlaneBuffer[n++] = new Vector4(1f, 0f, 0f, xc + LaceHalf);
+            PlaneBuffer[n++] = new Vector4(0f, 0f, 1f, LaceFrom);
+            PlaneBuffer[n++] = new Vector4(0f, 0f, 1f, LaceTo);
+            PlaneBuffer[n++] = new Vector4(0f, 1f, 0f, LaceBottomY);
+            PlaneBuffer[n++] = new Vector4(0f, 1f, -StripeSlope, StripeLine - StripeHalf);
+            PlaneBuffer[n++] = new Vector4(0f, 1f, -StripeSlope, StripeLine + StripeHalf);
+            PlaneBuffer[n++] = new Vector4(1f, 0f, 0f, xc + sx * StripeOuter);
+            bool dark = _spec.Boots.grayscale < DarkBootLimit;
+            Color sole = Tag(dark ? new Color(SoleOnDark, SoleOnDark, SoleOnDark) : new Color(SoleOnLight, SoleOnLight, SoleOnLight), BootId);
+            Color accent = Tag(dark ? new Color(AccentOnDark, AccentOnDark, AccentOnDark) : new Color(AccentOnLight, AccentOnLight, AccentOnLight), BootId);
+            Color lace = Tag(new Color(AccentOnDark, AccentOnDark, AccentOnDark), FabricId);
+            var pieces = new List<CutVertex[]> { new[] { Cut(lod, lod.Positions, a), Cut(lod, lod.Positions, b), Cut(lod, lod.Positions, c) } };
+            for (int k = 0; k < n && pieces.Count < 64; k++)
+            {
+                var next = new List<CutVertex[]>(pieces.Count + 2);
+                foreach (CutVertex[] piece in pieces)
+                {
+                    SplitByPlane(piece, PlaneBuffer[k], next);
+                }
+
+                pieces = next;
+            }
+
+            foreach (CutVertex[] piece in pieces)
+            {
+                Vector3 m = (piece[0].P + piece[1].P + piece[2].P) / 3f;
+                Color color = boot;
+                if (m.y < SoleTop)
+                {
+                    color = sole;
+                }
+                else if (Mathf.Abs(m.x - xc) < LaceHalf && m.z > LaceFrom && m.z < LaceTo && m.y > LaceBottomY)
+                {
+                    color = lace;
+                }
+                else if (sx * (m.x - xc) > StripeOuter && Mathf.Abs(m.y - StripeSlope * m.z - StripeLine) < StripeHalf)
+                {
+                    color = accent;
+                }
+
+                int first = Vertices.Count;
+                for (int v = 0; v < 3; v++)
+                {
+                    Vertices.Add(piece[v].P);
+                    BaseColors.Add(color);
+                    Colors.Add(color);
+                    Masks.Add(Vector2.zero);
+                    Bone0.Add(piece[v].Bone0);
+                    Bone1.Add(piece[v].Bone1);
+                    Weight0.Add(piece[v].Weight0 / 255f);
+                    Group.Add(_group);
+                    AddDecal(DecalMode.None, piece[v].P);
+                    Triangles.Add(first + v);
+                }
+            }
         }
 
         private static bool IsArmBone(int bone) => bone >= ArmBoneFirst && bone <= ArmBoneLast;
@@ -1843,6 +1936,8 @@ namespace Football.Game
             DecalData.Add(new Vector3(_tens, _units, flag < 0f ? _spec.NameSlot - 1 : _spec.Crest));
             DecalInk.Add(_ink);
         }
+
+        private static Color ScaleRgb(Color c, float k) => new Color(c.r * k, c.g * k, c.b * k, c.a);
 
         private static Color Tag(Color color, float material)
         {

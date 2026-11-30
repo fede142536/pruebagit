@@ -1003,7 +1003,7 @@ namespace Football.Game
                     Socks = kit.Socks,
                     Skin = SkinTones[(i * 7 + 3) % SkinTones.Length],
                     Hair = HairColors[(i * 5 + 1) % HairColors.Length],
-                    Boots = new Color(0.08f, 0.08f, 0.08f),
+                    Boots = BootColors[(i * BootStep + 2) % BootColors.Length],
                     // Aspecto determinista: cada jugador tiene siempre el mismo peinado y barba.
                     HairStyle = (i * 13 + 5) % HairStyles,
                     FacialHair = FacialHairFor(i),
@@ -1032,6 +1032,12 @@ namespace Football.Game
             PlayerNames.Publish(); // los apellidos de la espalda, ya anotados, a la textura global
         }
 
+        private const int BootStep = 5; // paso primo con la cantidad de colores: cada jugador su botín, repartidos parejo
+        private static readonly Color[] BootColors =
+        {
+            new Color(0.08f, 0.08f, 0.08f), new Color(0.93f, 0.93f, 0.93f), new Color(0.95f, 0.45f, 0.08f), new Color(0.1f, 0.3f, 0.8f),
+            new Color(0.95f, 0.85f, 0.15f), new Color(0.85f, 0.12f, 0.15f), new Color(0.55f, 0.58f, 0.62f)
+        };
         private const int FaceStep = 3; // paso primo con el número de caras: jugadores seguidos no repiten rostro
         private const uint FacialHairHash = 2654435761u;
         private const float EyeHeight = 1.65f;      // altura de los ojos para mirar el balón arriba o abajo
