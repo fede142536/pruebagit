@@ -53,3 +53,9 @@ Las texturas del pack no se usan (el juego pinta por vértice con los colores de
 | Archivo | Origen | Licencia | Uso |
 |---|---|---|---|
 | `Game/Assets/MisCamisetas/Resources/Kits/*.png` (48 imágenes, reducidas a 360 px; originales en `Tools/camisetas_originales/`) | Fotos de productos y de prensa aportadas por el usuario el 30/11/2026 (varias llevan marcas de agua de sitios de fútbol) | **Imágenes y marcas registradas de terceros**; sin licencia de redistribución | **Solo uso personal y como referencia en pantalla** (el partido dibuja las camisetas con colores y diseños propios). El repositorio debe seguir siendo privado. |
+
+## Cuerpos y cabezas de MakeHuman (entrada)
+
+| Archivo en `Docs/entrada/makehuman/` | Origen | Licencia | Uso |
+|---|---|---|---|
+| `cabeza_02.obj`, `cabeza_03.obj`, `exports.obj` (+ `.mtl`), `models.mhm`, `brown_eye.png` | Creados por el usuario con MakeHuman 1.2.1 alpha (base y ojos del programa), https://static.makehumancommunity.org | La base y los recursos del sistema de MakeHuman son CC0 (los modelos exportados no llevan restricción); **a confirmar en la página del programa** | Materia prima para reemplazar la cabeza procedural; todavía no se usa en el juego |
