@@ -70,7 +70,7 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
-        public void LooseBall_PassesControlToTheTeammateWhoGetsThereFirst()
+        public void LooseBall_NeverMovesControlWithoutPressingSwitch()
         {
             MatchEngine e = Isolated(2);
             e.SetHuman(0, true);
@@ -89,7 +89,7 @@ namespace Football.Core.Tests.MatchCore
                 e.Tick();
             }
 
-            Assert.That(e.Teams[0].Controlled, Is.SameAs(near));
+            Assert.That(e.Teams[0].Controlled, Is.SameAs(far), "el cambio es manual: aunque otro compañero llegue primero, no se mueve solo");
         }
 
         [Test]

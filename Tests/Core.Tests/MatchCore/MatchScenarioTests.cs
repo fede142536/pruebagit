@@ -673,6 +673,46 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void ControlledPlayer_NeverChangesWithoutPressingSwitch()
+        {
+            MatchEngine e = Isolated();
+            MatchPlayer rival = e.Players[15];
+            e.TestPlaceBall(new Vec3(-20f, 0f, 0f), Vec3.Zero, rival);
+            e.TestPlace(e.Players[4], new Vec2(-19f, 3f));
+            e.TestPlace(e.Players[5], new Vec2(-30f, 3f));
+            rival.ActionTimer = Frozen; // el rival no se mueve ni suelta el balón
+            e.SetHuman(0, true);
+            e.Tick();
+            MatchPlayer first = e.Teams[0].Controlled;
+            Assert.That(first, Is.SameAs(e.Players[4]));
+
+            e.TestPlace(e.Players[5], new Vec2(-20.5f, 0f)); // otro compañero queda mucho más cerca del balón
+            for (int i = 0; i < 120 && (e.Owner == null || e.Owner.Team != 0); i++)
+            {
+                e.Tick(); // hasta que un compañero recupere el balón (ahí el control sigue al poseedor)
+                Assert.That(e.Owner == null || e.Owner.Team != 0 || e.Teams[0].Controlled == e.Owner || e.Teams[0].Controlled == first);
+            }
+
+            Assert.That(e.Owner != null && e.Owner.Team == 0 || e.Teams[0].Controlled == first, "sin pulsar CAMBIAR el control no se mueve");
+        }
+
+        [Test]
+        public void SwitchButton_PicksThePlayerNearestToTheBall()
+        {
+            MatchEngine e = Isolated();
+            e.TestPlaceBall(new Vec3(-20f, 0f, 0f), Vec3.Zero, e.Players[15]);
+            e.TestPlace(e.Players[4], new Vec2(-19f, 3f));
+            e.TestPlace(e.Players[5], new Vec2(-15f, 3f));
+            e.TestPlace(e.Players[6], new Vec2(-5f, 3f));
+            e.SetHuman(0, true);
+            e.Tick();
+            e.SetInput(0, new MatchInput { Switch = true });
+            e.Tick();
+
+            Assert.That(e.Teams[0].Controlled, Is.SameAs(e.Players[5]), "el más cercano al balón después del que ya controlas");
+        }
+
+        [Test]
         public void HumanTackle_ChallengesTheBallCarrier()
         {
             int tackles = 0;

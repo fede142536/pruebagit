@@ -800,7 +800,7 @@ namespace Football.Core.MatchCore
         public float InterceptStep = 0.1f;
         /// <summary>Segundos de ventaja que gana el receptor previsto de un pase al elegir interceptor.</summary>
         public float ReceiverBonus = 0.6f;
-        /// <summary>Distancia entre compañeros a la que se reasigna el control del jugador humano (m).</summary>
+        /// <summary>Sin uso: el cambio de jugador es siempre manual (D-112). Se conserva para no romper archivos de balance viejos.</summary>
         public float SwitchHysteresis = 4.5f;
         /// <summary>Tiempo mínimo entre cambios automáticos de jugador (s).</summary>
         public float SwitchCooldown = 1.2f;

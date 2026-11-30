@@ -32,6 +32,7 @@ namespace Football.Core.Tests.MatchCore
             controlled.Heading = 0f;
             e.Teams[0].Controlled = controlled;
             e.TestPlaceBall(new Vec3(-5f, 0f, 0.11f), new Vec3(6f, 0f, 0f), passer);
+            e.TestMarkPass(passer, controlled);
             return (e, controlled);
         }
 

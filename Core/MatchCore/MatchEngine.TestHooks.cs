@@ -45,6 +45,14 @@ namespace Football.Core.MatchCore
             LastToucher = lastToucher;
         }
 
+        /// <summary>Marca el balón que vuela como un pase de <paramref name="passer"/> a <paramref name="target"/> (como el que dejaría un golpeo real).</summary>
+        internal void TestMarkPass(MatchPlayer passer, MatchPlayer target)
+        {
+            _passActive = true;
+            _passTeam = passer.Team;
+            _passTarget = target;
+        }
+
         internal bool TestPassInFlight => _passActive;
 
         internal MatchPlayer TestPassTarget => _passTarget;

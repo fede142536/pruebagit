@@ -92,8 +92,8 @@ namespace Football.Core.MatchCore
         private bool IsPassComingTo(int team)
         {
             MatchPlayer controlled = Teams[team].Controlled;
-            return controlled != null && Owner == null && LastToucher != null && LastToucher.Team == team && LastToucher != controlled
-                   && Phase == MatchPhase.Playing;
+            return controlled != null && Owner == null && _passActive && _passTeam == team && _passTarget == controlled
+                   && Phase == MatchPhase.Playing; // solo si de verdad viene un pase hacia él: un balón suelto no arma el pase guardado
         }
 
         private void ClearInputImpulses()
@@ -126,8 +126,7 @@ namespace Football.Core.MatchCore
         }
 
         /// <summary>
-        /// Jugador al que pasaría el control con CAMBIAR (para dibujar su aro): con el balón suelto, el que llega primero;
-        /// si no, el más cercano al balón (sin contar al que ya controlas). Null si el equipo no es humano.
+        /// Jugador al que pasaría el control con CAMBIAR (para dibujar su aro): el más cercano al balón (sin contar al que ya controlas). Null si el equipo no es humano.
         /// </summary>
         /// <param name="team">Equipo de la persona.</param>
         public MatchPlayer PreviewSwitchTarget(int team)
@@ -138,11 +137,6 @@ namespace Football.Core.MatchCore
 
         private MatchPlayer SwitchCandidate(TeamState team)
         {
-            if (Owner == null && team.Chaser != null && team.Chaser != team.Controlled && !team.Chaser.SentOff)
-            {
-                return team.Chaser;
-            }
-
             return NearestToBall(team, team.Controlled);
         }
 
@@ -225,24 +219,7 @@ namespace Football.Core.MatchCore
                         team.SwitchTimer = ai.SwitchCooldown;
                     }
                 }
-                else if (team.SwitchTimer <= 0f && Owner == null && team.Chaser != null && team.Chaser != team.Controlled
-                         && !team.Chaser.IsKeeper)
-                {
-                    // Balón dividido o pase largo del rival: el control pasa al compañero que llega primero.
-                    team.Controlled = team.Chaser;
-                    team.SwitchTimer = ai.SwitchCooldown;
-                }
-                else if (team.SwitchTimer <= 0f)
-                {
-                    MatchPlayer nearest = NearestToBall(team, null);
-                    Vec2 ball = Ball.Pos.Horizontal;
-                    if (nearest != null && nearest != team.Controlled
-                        && Vec2.Distance(team.Controlled.Pos, ball) - Vec2.Distance(nearest.Pos, ball) > ai.SwitchHysteresis)
-                    {
-                        team.Controlled = nearest;
-                        team.SwitchTimer = ai.SwitchCooldown;
-                    }
-                }
+                // El cambio de jugador es siempre manual: solo se produce al pulsar CAMBIAR (arriba), nunca solo.
 
                 UpdateSecondPress(team);
             }
