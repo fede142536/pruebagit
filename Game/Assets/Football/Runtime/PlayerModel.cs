@@ -25,7 +25,7 @@ namespace Football.Game
         public Color Hair;
         /// <summary>Botines.</summary>
         public Color Boots;
-        /// <summary>Peinado (0 corto, 1 degradé, 2 melena con vincha, 3 rulos, 4 rapado, 5 jopo).</summary>
+        /// <summary>Peinado (0 corto, 1 degradé, 2 melena con vincha, 3 rulos, 4 rapado, 5 jopo, 6 trenzas).</summary>
         public int HairStyle;
         /// <summary>Pantalón largo (traje o buzo del DT): las piernas van del color del pantalón.</summary>
         public bool Trousers;
@@ -43,6 +43,8 @@ namespace Football.Game
         public int Number;
         /// <summary>Escudo del pecho: variante del atlas (0–5); negativo = sin escudo. Por defecto 0 (con escudo).</summary>
         public int Crest;
+        /// <summary>Cara de la textura (0 a <see cref="FaceAtlas.Variants"/> − 1).</summary>
+        public int FaceVariant;
         /// <summary>Fila del apellido en la textura de nombres (<see cref="PlayerNames.Register"/>), de 1 en adelante; 0 = sin nombre en la espalda.</summary>
         public int NameSlot;
     }
@@ -300,7 +302,7 @@ namespace Football.Game
             Shirt = look.Shirt, Secondary = look.Secondary, Pattern = (int)look.Pattern, Shorts = look.Shorts, Socks = look.Socks,
             Skin = look.Skin, Hair = look.Hair, Boots = look.Boots, Gloves = look.Gloves, HairStyle = look.HairStyle,
             FacialHair = look.FacialHair != 0 ? look.FacialHair : (look.Beard ? 1 : 0),
-            Keeper = look.Keeper, Trousers = look.Trousers, LongSleeves = look.LongSleeves, Number = look.Number, Crest = look.Crest, NameSlot = look.NameSlot
+            Keeper = look.Keeper, Trousers = look.Trousers, LongSleeves = look.LongSleeves, Number = look.Number, Crest = look.Crest, NameSlot = look.NameSlot, FaceVariant = look.FaceVariant
         };
 
         /// <summary>

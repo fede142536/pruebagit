@@ -106,7 +106,7 @@ namespace Football.Game
         private const float LodHysteresis = 2f;
         private GrassBurst _grass;
         /// <summary>Cantidad de peinados distintos.</summary>
-        public const int HairStyles = 6;
+        public const int HairStyles = 7;
         private const float RunUpDistance = 2.4f;   // el sacador de córner o de saque de arco toma carrera en diagonal
         private const float RunUpSeconds = 0.22f;
         private const float HoldBallHeight = 0.5f;
@@ -1007,6 +1007,7 @@ namespace Football.Game
                     // Aspecto determinista: cada jugador tiene siempre el mismo peinado y barba.
                     HairStyle = (i * 13 + 5) % HairStyles,
                     FacialHair = FacialHairFor(i),
+                    FaceVariant = (i * FaceStep + 1) % FaceAtlas.Variants,
                     Number = _shirtNumbers != null && i < _shirtNumbers.Length ? _shirtNumbers[i] : 0,
                     NameSlot = _shirtNames != null && i < _shirtNames.Length ? PlayerNames.Register(_shirtNames[i]) : 0,
                     Crest = (int)kit.Pattern % PlayerAtlasData.CrestCount,
@@ -1031,6 +1032,7 @@ namespace Football.Game
             PlayerNames.Publish(); // los apellidos de la espalda, ya anotados, a la textura global
         }
 
+        private const int FaceStep = 3; // paso primo con el número de caras: jugadores seguidos no repiten rostro
         private const uint FacialHairHash = 2654435761u;
         private const float EyeHeight = 1.65f;      // altura de los ojos para mirar el balón arriba o abajo
         private const float MinLookDistance = 0.5f;

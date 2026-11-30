@@ -107,7 +107,7 @@ namespace Football.Game
         public Color Boots;
         /// <summary>Guantes del arquero.</summary>
         public Color Gloves;
-        /// <summary>Peinado (0 corto, 1 degradé, 2 melena con vincha, 3 rulos, 4 rapado, 5 jopo).</summary>
+        /// <summary>Peinado (0 corto, 1 degradé, 2 melena con vincha, 3 rulos, 4 rapado, 5 jopo, 6 trenzas).</summary>
         public int HairStyle;
         /// <summary>Vello facial (0 nada, 1 barba, 2 candado).</summary>
         public int FacialHair;
@@ -123,6 +123,8 @@ namespace Football.Game
         public int Crest;
         /// <summary>Fila del apellido en la textura de nombres (de 1 en adelante); 0 = sin nombre en la espalda.</summary>
         public int NameSlot;
+        /// <summary>Cara de la textura (0 a <see cref="FaceAtlas.Variants"/> − 1): cambia la forma de los ojos, las cejas, la boca y la barba incipiente.</summary>
+        public int FaceVariant;
     }
 
     /// <summary>
@@ -216,6 +218,7 @@ namespace Football.Game
         private const float BackPatchY = 1.285f, BackPatchW = 0.26f, BackPatchH = 0.2f;
         private const float CrestPatchX = 0.095f, CrestPatchY = 1.34f, CrestPatchW = 0.075f, CrestPatchH = 0.09f;
         private const float DecalFlagRamp = 0.04f;
+        private const float BraidsFlag = 3f;
         private const float FaceFlag = 2f, FaceFrontZ = 0.02f;   // marca de «cara» en el canal de decales y z mínima (cabeza sin escala) del frente
         private const float InkDark = 0.07f, InkLight = 0.96f, InkContrast = 0.35f;
 
@@ -1081,8 +1084,9 @@ namespace Football.Game
             BodyRing.Pole(0.2f), new BodyRing(0.12f, 0.108f, 0.02f, 0.134f), new BodyRing(-0.04f, 0.098f, 0.02f, 0.136f), BodyRing.Pole(-0.135f)
         };
 
-        private const float HairCapShort = 1f, HairCapFade = 0.965f, HairCapLong = 1.03f, HairCapCurly = 1.05f, HairCapShaved = 0.975f, HairCapQuiff = 0.97f;
-        private const float ShavedSkinShare = 0.55f;      // el rapado se ve como una sombra del color del pelo sobre la piel
+        private const float HairCapShort = 1f, HairCapFade = 0.965f, HairCapLong = 1.03f, HairCapCurly = 1.05f, HairCapShaved = 0.975f, HairCapQuiff = 0.97f, HairCapBraids = 0.975f;
+        private const int BraidsStyle = 6;
+        private const float ShavedSkinShare = 0.55f, BraidsScalpShare = 0.2f;      // el rapado se ve como una sombra del color del pelo sobre la piel
 
         private void BuildHair(Color hair)
         {
@@ -1097,11 +1101,13 @@ namespace Football.Game
                 case 3: capSize = HairCapCurly; break;
                 case 4: capSize = HairCapShaved; break;
                 case 5: capSize = HairCapQuiff; break;
+                case 6: capSize = HairCapBraids; break;
                 default: capSize = HairCapShort; break;
             }
 
-            Color capColor = _spec.HairStyle == 4 ? Tag(Color.Lerp(_spec.Hair, _spec.Skin, ShavedSkinShare), HairId) : hair;
-            Sculpt(cap, HeadSides, null, HeadAt(Vector3.zero, Vector3.zero, new Vector3(capSize, capSize * 0.99f, capSize)), capColor, bind, NoMask, true, false);
+            Color capColor = _spec.HairStyle == 4 || _spec.HairStyle == BraidsStyle ? Tag(Color.Lerp(_spec.Hair, _spec.Skin, _spec.HairStyle == 4 ? ShavedSkinShare : BraidsScalpShare), HairId) : hair;
+            Sculpt(cap, HeadSides, null, HeadAt(Vector3.zero, Vector3.zero, new Vector3(capSize, capSize * 0.99f, capSize)), capColor, bind, NoMask, true, false,
+                _spec.HairStyle == BraidsStyle ? DecalMode.Braids : DecalMode.None);
             int low = _low ? 1 : 0;
             switch (_spec.HairStyle)
             {
@@ -1143,8 +1149,7 @@ namespace Football.Game
                 }
                 case 4: // rapado: solo la sombra del pelo al ras
                     break;
-                case 5: // jopo: copete alto peinado hacia delante y arriba, costados cortos
-                    Ellipsoid(HeadAt(new Vector3(0f, 0.245f, 0.065f), new Vector3(22f, 0f, 0f), new Vector3(0.088f, 0.05f, 0.11f)), hair, bind, _low ? 2 : 3, _low ? 5 : 8);
+                case 6: // trenzas: el casquete lleva las filas pintadas en el shader (DecalMode.Braids), sin triángulos extra
                     break;
                 default: // corto: volumen parejo arriba, flequillo hacia un costado, patillas y nuca prolija
                     Ellipsoid(HeadAt(new Vector3(0f, 0.252f, 0.01f), Vector3.zero, new Vector3(0.096f, 0.044f, 0.112f)), hair, bind, _low ? 2 : 3, _low ? 5 : 8);
@@ -1553,7 +1558,7 @@ namespace Football.Game
 
         private enum Orientation { Axis, Centroid }
 
-        private enum DecalMode { None, Torso, Face }
+        private enum DecalMode { None, Torso, Face, Braids }
 
         /// <summary>Lugar de una pieza: traslación del hueso más posición, giro (Euler en grados, orden de Unity) y escala locales.</summary>
         private struct Place
@@ -1792,12 +1797,21 @@ namespace Football.Game
         /// <summary>Proyección plana de los decales sobre la camiseta: dorsal en la espalda y escudo en el pecho izquierdo.</summary>
         private void AddDecal(DecalMode decal, Vector3 p, Vector3 local = default)
         {
+            if (decal == DecalMode.Braids)
+            {
+                // Trenzas: x e y de la cabeza (sin escala) y z = 3 marcan «filas de trenzas» para el shader; la tinta lleva el color del pelo.
+                DecalUv.Add(new Vector3(local.x, local.y, BraidsFlag));
+                DecalData.Add(new Vector3(-1f, -1f, -1f));
+                DecalInk.Add(new Vector3(_spec.Hair.r, _spec.Hair.g, _spec.Hair.b));
+                return;
+            }
+
             if (decal == DecalMode.Face)
             {
                 // Cara: proyección de frente en coordenadas de la cabeza; z = 2 marca «cara» para el shader (solo el frente de la cabeza), y la tinta lleva el color del pelo (cejas).
                 bool front = local.z > FaceFrontZ;
                 DecalUv.Add(new Vector3(local.x / FaceAtlas.WidthMetres + 0.5f, local.y / FaceAtlas.HeightMetres, front ? FaceFlag : 0f));
-                DecalData.Add(new Vector3(-1f, -1f, -1f));
+                DecalData.Add(new Vector3(-1f, -1f, _spec.FaceVariant)); // z: cuál de las caras de la textura
                 DecalInk.Add(new Vector3(_spec.Hair.r, _spec.Hair.g, _spec.Hair.b));
                 return;
             }

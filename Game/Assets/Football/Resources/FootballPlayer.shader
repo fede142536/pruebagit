@@ -177,8 +177,9 @@ Shader "Football/Player"
             }
 
             // Franja del apellido en coordenadas del parche del dorsal (0–1 = el número): ancho (parches), borde inferior, alto y filas de la textura.
+            static const float BraidAxisY = 0.15, BraidRowsPerRadian = 6.3, BraidWeave = 480.0; // eje frente-nuca (altura en la cabeza), filas por radián y frecuencia de la trama
             static const float FaceLipEyeSplit = 0.45;
-            static const half3 FaceLipColor = half3(0.56h, 0.27h, 0.25h), FaceEyeWhite = half3(0.93h, 0.92h, 0.88h), FaceIris = half3(0.2h, 0.12h, 0.07h), FacePupil = half3(0.03h, 0.03h, 0.03h);
+            static const half3 FaceLipTone = half3(0.8h, 0.56h, 0.54h), FaceEyeWhite = half3(0.93h, 0.92h, 0.88h), FaceIris = half3(0.2h, 0.12h, 0.07h), FacePupil = half3(0.03h, 0.03h, 0.03h);
             static const float NameWidth = 2.25, NameBottom = 1.0, NameHeight = 0.23, NameRows = 32.0;
             static const float NameRingU = 0.9 / 128.0, NameRingV = 0.9 / 320.0, NumberRing = 2.4 / 256.0; // grosor del contorno, en texeles de cada textura
 
@@ -229,15 +230,28 @@ Shader "Football/Player"
                 // Decales de la camiseta: dorsal en la espalda (z < 0) y escudo en el pecho (z > 0), leídos del atlas por la proyección plana.
                 half3 albedo = input.color.rgb;
                 half flag = (half)input.decalUv.z;
+                // Trenzas pegadas (flag 3): filas de frente a nuca, en x de la cabeza, con una trama que sube y baja; entre filas se ve el cuero cabelludo (el color del vértice).
+                if (flag > 2.5h)
+                {
+                    // Las filas son meridianos alrededor del eje frente-nuca (ángulo de x, y respecto de ese eje): paralelas arriba y bajando hacia las orejas por los costados.
+                    float2 around = float2(input.decalUv.x, input.decalUv.y - BraidAxisY);
+                    half d = abs(frac(atan2(around.x, around.y) * BraidRowsPerRadian) - 0.5h) * 2.0h;
+                    half ridge = 1.0h - smoothstep(0.42h, 0.62h, d);
+                    half weave = 0.5h + 0.5h * sin(length(around) * BraidWeave);
+                    albedo = lerp(albedo, input.ink * lerp(0.7h, 1.15h, weave), ridge * 0.95h);
+                }
                 // Cara: se proyecta de frente en la cabeza (flag 2); las máscaras de la textura se tiñen con la piel, el pelo (tinta del vértice) y colores fijos.
-                if (flag > 1.5h)
+                else if (flag > 1.5h)
                 {
                     float2 faceUv = input.decalUv.xy;
                     if (faceUv.x > 0.0 && faceUv.x < 1.0 && faceUv.y > 0.0 && faceUv.y < 1.0)
                     {
-                        half4 f = SAMPLE_TEXTURE2D_LOD(_FootballFace, sampler_FootballFace, faceUv, 0);
+                        // La textura trae cuatro caras en una grilla de 2 × 2; decalData.z dice cuál lleva este jugador.
+                        half variant = floor(input.decalData.z + 0.5h);
+                        float2 cell = float2(fmod(variant, 2.0h), floor(variant * 0.5h));
+                        half4 f = SAMPLE_TEXTURE2D_LOD(_FootballFace, sampler_FootballFace, (faceUv + cell) * 0.5, 0);
                         half isEye = step(FaceLipEyeSplit, faceUv.y);
-                        half3 face = lerp(albedo, FaceLipColor, f.g * (1.0h - isEye) * 0.8h);               // labios
+                        half3 face = lerp(albedo, albedo * FaceLipTone, f.g * (1.0h - isEye));                    // labios: la piel un poco más rojiza y oscura (se adapta a cada tono)
                         face = lerp(face, FaceEyeWhite, f.g * isEye * 0.95h);                              // esclerótica
                         face = lerp(face, FaceIris, saturate(f.b * 1.7h));                                 // iris
                         face = lerp(face, FacePupil, smoothstep(0.8h, 1.0h, f.b));                         // pupila
