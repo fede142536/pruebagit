@@ -412,6 +412,8 @@ namespace Football.Game
             AudioListener.pause = false;
             _audio.StartCrowd(IsBoca(hostIsSecondTeam ? awayTeam : homeTeam)); // los cánticos de La 12 son de local: solo suenan si Boca es el dueño de casa
             _bannerTimer = 0f;
+            _shootoutShownKicks = -1; // la tanda del partido anterior no se queda en pantalla
+            _shootoutText.text = string.Empty;
             _coachTimer = 0f;
             _coachBox.gameObject.SetActive(false);
             _coachText.gameObject.SetActive(false);
@@ -785,7 +787,7 @@ namespace Football.Game
             _coachTimer = CoachSeconds;
         }
 
-        /// <summary>Marcador de la tanda («PENALES ●●○ 2 - 1 ●○○»); solo se rearma cuando hay un disparo nuevo.</summary>
+        /// <summary>Marcador de la tanda («PENALES OOX 2 - 1 OXX»); solo se rearma cuando hay un disparo nuevo.</summary>
         private void UpdateShootoutHud()
         {
             if (!_engine.ShootoutActive)
@@ -814,7 +816,7 @@ namespace Football.Game
             {
                 if (result.Kicks[i].Team == team)
                 {
-                    _shootoutBuilder.Append(result.Kicks[i].Scored ? '●' : '○');
+                    _shootoutBuilder.Append(result.Kicks[i].Scored ? 'O' : 'X'); // ASCII: no todas las tipografías de Unity traen los círculos
                 }
             }
         }
