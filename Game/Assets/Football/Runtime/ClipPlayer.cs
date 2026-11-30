@@ -38,6 +38,9 @@ namespace Football.Game
         private AnimClip _diveRight, _diveLeft, _rush, _holdBall, _stumble, _throw, _throwHold;
         private AnimClip[] _dances;
         private static int _danceCounter;           // reparte los bailes de a uno por festejo (solo visual)
+        /// <summary>Verdadero para no reproducir clips y dejar la pose procedural (los jugadores formados y firmes en la presentación).</summary>
+        public bool Suppress { get; set; }
+
         private const float CelebrateStandSpeed = 1.2f; // por debajo, ya llegó y baila; por encima, todavía corre
         private int _band = -1; // 0 reposo, 1 caminata, 2 trote, 3 carrera, 4 esprint (con histéresis)
 
@@ -95,7 +98,19 @@ namespace Football.Game
                 return; // sin animaciones: queda la procedural
             }
 
-            Choose(action, speed, diveRight, diveHeight, holdingThrow, holdingBall);
+            if (Suppress)
+            {
+                // Pose hecha a mano (firmes de la presentación): se suelta el clip y queda la procedural, mezclada desde la última pose.
+                if (_clip != null)
+                {
+                    StartClip(null, 1f, 0, Hold.None);
+                }
+            }
+            else
+            {
+                Choose(action, speed, diveRight, diveHeight, holdingThrow, holdingBall);
+            }
+
             if (_clip != null)
             {
                 Advance(deltaTime, speed);

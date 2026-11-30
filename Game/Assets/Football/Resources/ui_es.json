@@ -1057,9 +1057,9 @@
   "gal.outfit.1": "Buzo del club",
   "gal.ref.0": "Negra",
   "gal.ref.1": "Amarilla",
-  "gal.ref.2": "Roja",
-  "gal.ref.3": "Verde",
-  "gal.ref.4": "Azul",
+  "gal.ref.2": "Verde flúor",
+  "gal.ref.3": "Celeste",
+  "gal.ref.4": "Roja",
   "gal.attendance.0": "10 %",
   "gal.attendance.1": "40 %",
   "gal.attendance.2": "70 %",
@@ -1074,5 +1074,7 @@
   "gal.viewmatch": "VER EN PARTIDO",
   "gal.note.stadium": "Se abre un partido donde juega la máquina sola; salí con Pausa o Atrás para volver acá.",
   "gal.note.referees": "Los árbitros salen en el partido (árbitro y dos asistentes): acá se ve cómo quedan.",
-  "gal.note.staff": "El cuerpo técnico sale en el partido (cada DT recorre su área técnica): acá se ve con traje o buzo."
+  "gal.note.staff": "El cuerpo técnico sale en el partido (cada DT recorre su área técnica): acá se ve con traje o buzo.",
+  "gal.ref.5": "Turquesa",
+  "intro.subs": "SUPLENTES"
 }

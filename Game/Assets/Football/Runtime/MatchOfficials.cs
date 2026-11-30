@@ -13,10 +13,11 @@ namespace Football.Game
     /// </summary>
     public sealed class MatchOfficials
     {
-        /// <summary>Camisetas posibles del árbitro (negra, amarilla, roja, verde y azul); se elige la que más se diferencia de los dos equipos y los arqueros.</summary>
+        /// <summary>Camisetas posibles del árbitro (negra, amarilla, verde flúor, celeste, roja y turquesa); se elige la que más se diferencia de los dos equipos y los arqueros.</summary>
         public static readonly Color[] RefereeShirts =
         {
-            new Color(0.07f, 0.07f, 0.08f), new Color(0.96f, 0.84f, 0.14f), new Color(0.84f, 0.12f, 0.14f), new Color(0.38f, 0.86f, 0.24f), new Color(0.14f, 0.4f, 0.86f)
+            new Color(0.07f, 0.07f, 0.08f), new Color(0.96f, 0.84f, 0.14f), new Color(0.74f, 0.95f, 0.16f), new Color(0.2f, 0.66f, 0.95f),
+            new Color(0.84f, 0.12f, 0.14f), new Color(0.16f, 0.74f, 0.64f)
         };
 
         private const float RefereeTopSpeed = 5.6f, AssistantTopSpeed = 6.2f, ManagerWalkSpeed = 1.3f, ReferenceTopSpeed = 9f;
@@ -82,14 +83,12 @@ namespace Football.Game
             return best;
         }
 
-        /// <summary>Aspecto del árbitro (o de un asistente, con <paramref name="assistant"/>) con la camiseta elegida.</summary>
+        /// <summary>Aspecto del árbitro o de un asistente: los tres visten igual (camiseta de color, pantalón negro, medias del color de la camiseta y botines negros).</summary>
         /// <param name="kitIndex">Índice de <see cref="RefereeShirts"/>.</param>
         /// <param name="variant">Rostro (0 a <see cref="FaceAtlas.Variants"/> − 1); también cambia piel y peinado.</param>
-        /// <param name="assistant">Asistente: camiseta de otro color que el árbitro.</param>
-        public static PlayerLook Look(int kitIndex, int variant, bool assistant = false)
+        public static PlayerLook Look(int kitIndex, int variant)
         {
-            int index = assistant ? (kitIndex + 1) % RefereeShirts.Length : kitIndex;
-            Color shirt = RefereeShirts[index];
+            Color shirt = RefereeShirts[kitIndex];
             bool dark = shirt.grayscale < 0.3f;
             Color black = new Color(0.07f, 0.07f, 0.08f);
             return new PlayerLook
@@ -122,7 +121,8 @@ namespace Football.Game
             for (int i = 0; i < 2; i++)
             {
                 float y = (i == 0 ? -1f : 1f) * (_halfW + AssistantMargin);
-                _assistants[i] = Make(root, meshes, "Asistente" + i, Look(kit, i == 0 ? 2 : 3, true), new Vector2(i == 0 ? -_halfL * 0.5f : _halfL * 0.5f, y), i * 1.7f);
+                _assistants[i] = Make(root, meshes, "Asistente" + i, Look(kit, i == 0 ? 2 : 3), new Vector2(i == 0 ? -_halfL * 0.5f : _halfL * 0.5f, y), i * 1.7f);
+                AttachFlag(_assistants[i].Model);
             }
 
             for (int side = 0; side < 2; side++)
@@ -136,6 +136,30 @@ namespace Football.Game
                 _managers[side] = Make(root, meshes, "DT" + side, look, new Vector2(x, -(_halfW + ManagerMargin)), side * 2.3f);
                 _managers[side].Timer = ManagerStillMin + side * 3f;
             }
+        }
+
+        // Banderín: mástil fino y paño mitad amarillo y mitad rojo, en la mano derecha, apuntando hacia arriba y un poco al frente.
+        private const float FlagPole = 0.5f, FlagCloth = 0.32f, FlagLean = 25f;
+
+        private static void AttachFlag(PlayerModel model)
+        {
+            var holder = new GameObject("Banderin").transform;
+            model.Attach(BodyBone.WristR, holder);
+            holder.localPosition = new Vector3(0f, -0.04f, 0.03f);
+            holder.localRotation = Quaternion.Euler(FlagLean + 180f, 0f, 0f);
+            AddPart(holder, "Mastil", new Color(0.1f, 0.1f, 0.1f), new Vector3(0f, FlagPole * 0.5f, 0f), new Vector3(0.012f, FlagPole, 0.012f));
+            AddPart(holder, "PanoAmarillo", new Color(0.97f, 0.82f, 0.1f), new Vector3(0.003f, FlagPole - FlagCloth * 0.25f, FlagCloth * 0.25f), new Vector3(0.004f, FlagCloth * 0.5f, FlagCloth * 0.5f));
+            AddPart(holder, "PanoRojo", new Color(0.86f, 0.12f, 0.12f), new Vector3(0.003f, FlagPole - FlagCloth * 0.75f, FlagCloth * 0.25f), new Vector3(0.004f, FlagCloth * 0.5f, FlagCloth * 0.5f));
+        }
+
+        private static void AddPart(Transform parent, string name, Color color, Vector3 position, Vector3 scale)
+        {
+            var part = new GameObject(name);
+            part.transform.SetParent(parent, false);
+            part.transform.localPosition = position;
+            part.transform.localScale = scale;
+            part.AddComponent<MeshFilter>().sharedMesh = MeshKit.Box;
+            part.AddComponent<MeshRenderer>().sharedMaterial = Materials.Get(color);
         }
 
         private Figure Make(Transform root, List<Mesh> meshes, string name, PlayerLook look, Vector2 position, float phase)

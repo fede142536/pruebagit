@@ -173,6 +173,7 @@ namespace Football.Game
         private bool _hasPose;
         private bool _isFar;
         private readonly float _pelvisHeight;
+        private readonly float _armOutDegrees;   // cuánto se abre el brazo del cuerpo en reposo (pose en A del cuerpo importado; 0 en el procedural)
         private readonly float _ankleHeight;
         private float _phase;
         private float _amplitude;
@@ -187,6 +188,15 @@ namespace Football.Game
 
         /// <summary>El jugador está lesionado (cojea).</summary>
         public bool Injured { get; set; }
+
+        /// <summary>
+        /// Firmes, como los árbitros formados antes del partido: parado derecho, los brazos caídos a los costados pegados al cuerpo, los pies a la altura de los hombros y la mirada al
+        /// frente. Se usa en la presentación de los equipos; no reproduce clips.
+        /// </summary>
+        public bool Attention { get; set; }
+
+        private const float AttentionElbow = 5f, AttentionArmGap = 6f;     // codo casi estirado; los brazos cuelgan a 6° de la vertical, sin tocar el cuerpo
+
         private float _shownHeading;
         private bool _hasShownHeading;
         private const float MaxBodyTurnDegreesPerSecond = 540f, MaxTurnFrame = 0.25f;
@@ -245,6 +255,8 @@ namespace Football.Game
             _elbowL = Bone(BodyBone.ElbowL);
             _elbowR = Bone(BodyBone.ElbowR);
             _pelvisHeight = SkinnedBodyGeometry.BindPositions[(int)BodyBone.Pelvis].y;
+            Vector3 shoulder = SkinnedBodyGeometry.BindPositions[(int)BodyBone.ShoulderL], wrist = SkinnedBodyGeometry.BindPositions[(int)BodyBone.WristL];
+            _armOutDegrees = Mathf.Atan2(Mathf.Abs(wrist.x - shoulder.x), Mathf.Max(0.01f, shoulder.y - wrist.y)) * Mathf.Rad2Deg;
             _clips = new ClipPlayer(_bones, look.Keeper);
             _ankleHeight = SkinnedBodyGeometry.BindPositions[(int)BodyBone.AnkleL].y;
 
@@ -393,6 +405,14 @@ namespace Football.Game
 
         /// <summary>Alguna cámara lo ve (en el último fotograma): fuera de cuadro no hace falta animarlo en cada fotograma.</summary>
         public bool OnCamera => _near != null && _near.isVisible || _far != null && _far.isVisible;
+
+        /// <summary>Cuelga un objeto de un hueso (el banderín del asistente en la mano); sigue al hueso cuando se anima.</summary>
+        /// <param name="bone">Hueso.</param>
+        /// <param name="child">Objeto a colgar.</param>
+        public void Attach(BodyBone bone, Transform child)
+        {
+            child.SetParent(_bones[(int)bone], false);
+        }
 
         /// <summary>Solo lo mueve de lugar, sin animarlo (jugadores que no se ven).</summary>
         /// <param name="position">Posición de los pies en coordenadas de Unity.</param>
@@ -629,8 +649,28 @@ namespace Football.Game
                 armSpreadR = HoldSpread;
             }
 
+            if (Attention && speed < IdleSpeed)
+            {
+                // Los brazos cuelgan de los hombros: se giran hacia adentro lo que el cuerpo trae abierto (pose en A) menos un pequeño hueco; piernas rectas y sin zancada.
+                float inward = Mathf.Max(0f, _armOutDegrees - AttentionArmGap);
+                armL = 0f;
+                armR = 0f;
+                armSpreadL = inward;
+                armSpreadR = -inward;
+                legL = 0f;
+                legR = 0f;
+                kneeL = 0f;
+                kneeR = 0f;
+                lean = 0f;
+                baseLegL = baseLegR = baseKneeL = baseKneeR = 0f;
+                baseArmL = baseArmR = 0f;
+                baseSpreadL = inward;
+                baseSpreadR = -inward;
+                baseLean = 0f;
+            }
+
             // Codo: algo doblado en reposo y más al correr; estirado al lanzarse, festejar o sacar de banda.
-            float baseElbow = ElbowRest + _amplitude * ElbowRunFactor;
+            float baseElbow = (Attention && speed < IdleSpeed) ? AttentionElbow : ElbowRest + _amplitude * ElbowRunFactor;
             float elbow = baseElbow;
             if (action == PlayerAction.Dive || action == PlayerAction.Celebrate || holdingThrow || (_kickTimer > 0f && _strike == PlayerAction.ThrowIn))
             {
@@ -698,6 +738,7 @@ namespace Football.Game
 
             Look(lookYaw, lookPitch);
             // Animaciones de fútbol (Mixamo): si hay clip para lo que hace el jugador pisan la pose procedural, con fundido en los cambios.
+            _clips.Suppress = Attention && speed < IdleSpeed;
             _clips.Update(deltaTime, action, speed, diveRight, diveHeight, holdingThrow, holdingBall);
         }
 

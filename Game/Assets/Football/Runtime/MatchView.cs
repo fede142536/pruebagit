@@ -1131,7 +1131,10 @@ namespace Football.Game
         private const float IntroHostDelay = 3f;          // el local sale este tiempo después del visitante
         private const float IntroGap = 0.28f;             // entre un jugador y el siguiente al salir del túnel
         private const float IntroWalkSpeed = 3.1f;        // m/s al salir del túnel (trote suave)
-        private const float IntroPhotoSeconds = 2.6f;     // cada equipo posa para la foto
+        private const int IntroGroupSize = 3;              // la presentación muestra de a tres jugadores
+        private const float IntroGroupSeconds = 2.4f;      // cada grupo se queda este tiempo frente a la cámara
+        private const float IntroGroupTail = 0.7f;         // y al final la cámara se abre un momento para ver al equipo completo
+        private const float IntroGroupDistance = 6.6f, IntroGroupHeight = 1.5f, IntroGroupLook = 1.2f;
         private const float IntroRunSpeed = 4.4f;         // m/s hacia su posición de saque
         private const float IntroRunJitter = 0.7f;        // no arrancan todos a la vez
         private const float IntroEndPause = 0.4f;
@@ -1153,6 +1156,56 @@ namespace Football.Game
 
         /// <summary>Hay una introducción en curso.</summary>
         public bool TeamIntroRunning => _teamIntro;
+
+        /// <summary>Grupos de tres jugadores que se presentan por equipo (los once en grupos de a tres).</summary>
+        public int IntroGroupCount => (_perTeam + IntroGroupSize - 1) / IntroGroupSize;
+
+        /// <summary>Se está presentando un grupo de jugadores de a tres frente a la cámara.</summary>
+        public bool IntroPresenting { get; private set; }
+
+        /// <summary>Equipo (índice del motor) del grupo que se presenta.</summary>
+        public int IntroGroupTeam { get; private set; }
+
+        /// <summary>Primer jugador del grupo (posición dentro del equipo, 0 = arquero).</summary>
+        public int IntroGroupFirst { get; private set; }
+
+        /// <summary>Cuántos jugadores tiene el grupo (hasta tres).</summary>
+        public int IntroGroupLength { get; private set; }
+
+        /// <summary>
+        /// Lugar de un jugador en el dibujo de la formación, entre 0 y 1: <paramref name="lateral"/> de lado a lado y <paramref name="depth"/> del arco propio (0) al ataque (1),
+        /// calculado con las posiciones de saque. Solo vale una vez empezada la introducción.
+        /// </summary>
+        /// <param name="team">Equipo del motor.</param>
+        /// <param name="k">Posición dentro del equipo.</param>
+        /// <param name="lateral">Posición lateral.</param>
+        /// <param name="depth">Profundidad.</param>
+        public bool IntroSlot(int team, int k, out float lateral, out float depth)
+        {
+            lateral = 0.5f;
+            depth = 0f;
+            if (_tiKickX == null || k < 0 || k >= _perTeam)
+            {
+                return false;
+            }
+
+            float mean = 0f, min = float.MaxValue, max = float.MinValue;
+            for (int j = 0; j < _perTeam; j++)
+            {
+                float x = _tiKickX[team * _perTeam + j];
+                mean += x;
+                min = Mathf.Min(min, Mathf.Abs(x));
+                max = Mathf.Max(max, Mathf.Abs(x));
+            }
+
+            float attack = mean <= 0f ? 1f : -1f;                       // hacia dónde ataca (el equipo que está en la mitad negativa ataca hacia +x)
+            int i = team * _perTeam + k;
+            float own = _tiKickX[i] * attack;                            // creciente hacia el ataque
+            float lo = -max, hi = -min;                                  // los jugadores están todos del lado propio
+            depth = hi > lo ? Mathf.Clamp01((own - lo) / (hi - lo)) : 0.5f;
+            lateral = Mathf.Clamp01(0.5f + _tiKickY[i] * attack / (2f * _pitch.HalfWidth * 0.8f));
+            return true;
+        }
 
         /// <summary>
         /// Empieza la introducción de TV: el visitante y después el local salen del túnel en fila y se ubican en dos filas frente a la cámara, cada equipo
@@ -1188,9 +1241,10 @@ namespace Football.Game
                 _tiKickY[i] = kickoff.PlayerY[i];
             }
 
+            float presentSeconds = IntroGroupCount * IntroGroupSeconds + IntroGroupTail;
             _tiPhotoFirst = lastArrive + 0.4f;
-            _tiPhotoSecond = _tiPhotoFirst + IntroPhotoSeconds;
-            _tiRunBegin = _tiPhotoSecond + IntroPhotoSeconds;
+            _tiPhotoSecond = _tiPhotoFirst + presentSeconds;
+            _tiRunBegin = _tiPhotoSecond + presentSeconds;
             float end = _tiRunBegin;
             for (int i = 0; i < n; i++)
             {
@@ -1215,6 +1269,7 @@ namespace Football.Game
             _teamIntro = false;
             TeamIntroDone = false;
             IntroTeamShown = -1;
+            IntroPresenting = false;
             _camReady = false; // la transmisión retoma desde su toma
         }
 
@@ -1270,6 +1325,7 @@ namespace Football.Game
             float s = _cameraScale;
             Vector3 targetPos, targetLook;
             IntroTeamShown = -1;
+            IntroPresenting = false;
             if (t < IntroAerialSeconds)
             {
                 targetPos = new Vector3(0f, IntroHeight * 0.55f * s, -IntroHeight * 0.45f * s);
@@ -1283,11 +1339,33 @@ namespace Football.Game
             }
             else if (t < _tiRunBegin)
             {
+                // Presentación: la cámara va de a tres jugadores (cada grupo un rato), y al final se abre un momento para ver al equipo completo.
                 bool first = t < _tiPhotoSecond;
-                float cx = TeamCenterX(first ? _tiFirstTeam : _tiSecondTeam);
-                targetPos = new Vector3(cx, IntroPhotoHeight, rowY + IntroPhotoDistance * s);
-                targetLook = new Vector3(cx, 1.2f, rowY);
-                IntroTeamShown = first ? _tiFirstTeam : _tiSecondTeam;
+                int team = first ? _tiFirstTeam : _tiSecondTeam;
+                float u = t - (first ? _tiPhotoFirst : _tiPhotoSecond);
+                int groups = IntroGroupCount;
+                int g = Mathf.Min(groups - 1, (int)(u / IntroGroupSeconds));
+                bool tail = u >= groups * IntroGroupSeconds;
+                int firstK = g * IntroGroupSize;
+                int length = Mathf.Min(IntroGroupSize, _perTeam - firstK);
+                float centre = TeamCenterX(team) + (firstK + (length - 1) * 0.5f - (_perTeam - 1) * 0.5f) * IntroRowGap;
+                if (tail)
+                {
+                    centre = TeamCenterX(team);
+                    targetPos = new Vector3(centre, IntroPhotoHeight, rowY + IntroPhotoDistance * s);
+                    targetLook = new Vector3(centre, 1.2f, rowY);
+                }
+                else
+                {
+                    targetPos = new Vector3(centre, IntroGroupHeight, rowY + IntroGroupDistance * s);
+                    targetLook = new Vector3(centre, IntroGroupLook, rowY);
+                }
+
+                IntroTeamShown = team;
+                IntroPresenting = !tail;
+                IntroGroupTeam = team;
+                IntroGroupFirst = firstK;
+                IntroGroupLength = length;
             }
             else
             {
@@ -1498,6 +1576,9 @@ namespace Football.Game
                     _heads[i] = ToUnity(x, y, NameHeight);
                     continue;
                 }
+
+                // Presentación de los equipos: mientras posan frente a la cámara, firmes (brazos caídos, como los árbitros formados).
+                model.Attention = _teamIntro && _teamIntroTime >= _tiArrive[i] && _teamIntroTime < _tiRunStart[i];
 
                 // Ángulo hacia el balón relativo a la orientación (positivo = a la izquierda en el plano del motor).
                 float toBall = Mathf.Atan2(by - y, bx - x) * Mathf.Rad2Deg;

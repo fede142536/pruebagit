@@ -1057,9 +1057,9 @@
   "gal.outfit.1": "Club tracksuit",
   "gal.ref.0": "Black",
   "gal.ref.1": "Yellow",
-  "gal.ref.2": "Red",
-  "gal.ref.3": "Green",
-  "gal.ref.4": "Blue",
+  "gal.ref.2": "Neon green",
+  "gal.ref.3": "Sky blue",
+  "gal.ref.4": "Red",
   "gal.attendance.0": "10 %",
   "gal.attendance.1": "40 %",
   "gal.attendance.2": "70 %",
@@ -1074,5 +1074,7 @@
   "gal.viewmatch": "VIEW IN MATCH",
   "gal.note.stadium": "A match opens where the machine plays on its own; leave with Pause or Back to return here.",
   "gal.note.referees": "Referees appear in the match (referee and two assistants): this shows how they look.",
-  "gal.note.staff": "The coaching staff appears in the match (each manager walks his technical area): this shows a suit or tracksuit."
+  "gal.note.staff": "The coaching staff appears in the match (each manager walks his technical area): this shows a suit or tracksuit.",
+  "gal.ref.5": "Teal",
+  "intro.subs": "SUBSTITUTES"
 }

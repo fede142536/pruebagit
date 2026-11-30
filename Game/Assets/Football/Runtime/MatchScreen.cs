@@ -153,6 +153,7 @@ namespace Football.Game
             _plate = new LowerThird(_canvas.transform);
             BuildLineupCard(c);
             _presentation = new TacticalPresentation(c);
+            _introLineup = new IntroLineup(c);
             _controls = new TouchControls(_canvas);
             _debug = new DebugPanel(c);
 
@@ -695,10 +696,25 @@ namespace Football.Game
                     _plate.Hide();
                     _introTimer = 0f;
                     _lineupCard.SetActive(false);
+                    _introLineup.Hide();
                 }
                 else
                 {
-                    ShowIntroPlate(_view.IntroTeamShown);
+                    if (_view.IntroPresenting)
+                    {
+                        // Presentación de a tres: las alineaciones reemplazan a la placa mientras los jugadores están en cámara.
+                        _plate.Hide();
+                        _introShownTeam = -2;
+                        int t = _view.IntroGroupTeam;
+                        _introLineup.Show(_view, t, _view.IntroGroupFirst, _view.IntroGroupLength, t == 0 ? _homeSetup : _awaySetup, t == 0 ? _homeTeam : _awayTeam,
+                            t == 0 ? _homeKit : _awayKit, _engine.Teams[t].Formation.Name);
+                    }
+                    else
+                    {
+                        _introLineup.Hide();
+                        ShowIntroPlate(_view.IntroTeamShown);
+                    }
+
                     IntroAmbience(deltaTime);
                     _view.Render(_previous, _current, 1f, -1, -1, deltaTime);
                     return;
@@ -1132,6 +1148,7 @@ namespace Football.Game
         private const int LineupRows = 11;
         private LowerThird _plate;
         private GameObject _lineupCard;
+        private IntroLineup _introLineup;       // alineaciones de a tres sobre la cámara de la presentación de TV
         private readonly Text[] _lineupHome = new Text[LineupRows];
         private readonly Text[] _lineupAway = new Text[LineupRows];
         private Text _lineupHomeTitle, _lineupAwayTitle;
