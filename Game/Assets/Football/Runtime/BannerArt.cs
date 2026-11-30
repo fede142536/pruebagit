@@ -84,7 +84,12 @@ namespace Football.Game
         /// <param name="text">Texto (ya normalizado con <see cref="Normalize"/>).</param>
         /// <param name="scale">Escala (1 = letras de 5×7 celdas).</param>
         /// <returns>Ancho en celdas.</returns>
-        public static int TextWidth(string text, int scale) => text.Length == 0 ? 0 : text.Length * (GlyphWidth + 1) * scale - scale;
+        public static int TextWidth(string text, int scale) => text.Length == 0 ? 0 : text.Length * (GlyphWidth * scale + Gap(scale)) - Gap(scale);
+
+        /// <summary>Separación (celdas) entre dos letras: deja lugar al contorno de una celda de cada lado para que no se junten.</summary>
+        /// <param name="scale">Escala del texto.</param>
+        /// <returns>Celdas entre una letra y la siguiente.</returns>
+        public static int Gap(int scale) => scale <= 1 ? 2 : scale + 1;
 
         /// <summary>Pasa un texto a mayúsculas sin acentos, con solo los caracteres que tiene la fuente (los demás pasan a espacio).</summary>
         /// <param name="text">Texto.</param>
@@ -136,7 +141,7 @@ namespace Football.Game
                     {
                         if (lines[row][col] == '#')
                         {
-                            blocks.Add(x + (n * (GlyphWidth + 1) + col) * scale);
+                            blocks.Add(x + n * (GlyphWidth * scale + Gap(scale)) + col * scale);
                             blocks.Add(y + row * scale);
                         }
                     }

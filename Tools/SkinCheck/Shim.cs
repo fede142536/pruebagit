@@ -52,4 +52,5 @@ namespace UnityEngine
         public static float Clamp(float v, float a, float b) => v < a ? a : v > b ? b : v; public static float Clamp01(float v) => Clamp(v, 0, 1);
         public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t); }
 }
-namespace Football.Game { public enum KitPattern { Solid, Stripes, Band, Sash, Chevron, Halves } }
+namespace Football.Game { public enum KitPattern { Solid, Stripes, Band, Sash, Chevron, Halves, Sleeves, BandCenter }
+    public struct KitColors { public UnityEngine.Color Shirt, Secondary, Tertiary, Shorts, Socks; public KitPattern Pattern; } }

@@ -38,8 +38,8 @@ namespace Football.Game
         public const int PhraseCount = 4;
 
         private const float SlopeThickness = 0.08f, WallThickness = 0.06f, StreamerThickness = 0.05f;
-        private const int TifoWidth = 64, TifoHeight = 18, TifoStripes = 8, TifoBorder = 2, TifoTextScale = 3;
-        private const int IdolWidth = 32, IdolHeight = 48, IdolBustScale = 2, IdolTextY = 41;
+        private const int TifoWidth = 72, TifoHeight = 18, TifoStripes = 8, TifoBorder = 2, TifoTextScale = 3;
+        private const int IdolMinWidth = 36, IdolHeight = 48, IdolBustScale = 2, IdolBustWidth = 16 * IdolBustScale, IdolTextY = 41, IdolTextPad = 4;
         /// <summary>Alto, en celdas, de un trapo.</summary>
         public const int TrapoHeightCells = 11;
         private const int TrapoHeight = TrapoHeightCells, TrapoCrest = 9, TrapoPad = 3, PlateHeight = 13;
@@ -49,7 +49,7 @@ namespace Football.Game
         /// <summary>Telón gigante con el diseño de la camiseta y el nombre del club (como el «Jugador N°12» de La 12).</summary>
         /// <param name="kit">Camiseta del club.</param>
         /// <param name="name">Nombre corto del club.</param>
-        /// <returns>La imagen (64×18 celdas).</returns>
+        /// <returns>La imagen (72×18 celdas).</returns>
         public static BannerArt Tifo(KitColors kit, string name)
         {
             var art = new BannerArt(TifoWidth, TifoHeight, kit.Shirt);
@@ -74,15 +74,16 @@ namespace Football.Game
         /// <param name="skin">Color de la piel del busto.</param>
         /// <param name="hair">Color del pelo del busto.</param>
         /// <param name="caption">Leyenda (ya normalizada).</param>
-        /// <returns>La imagen (32×48 celdas).</returns>
+        /// <returns>La imagen (de 48 celdas de alto y ancho según la leyenda, 36 como mínimo).</returns>
         public static BannerArt Idol(KitColors kit, Color skin, Color hair, string caption)
         {
-            var art = new BannerArt(IdolWidth, IdolHeight, kit.Secondary);
-            art.Fill(0, 0, IdolWidth, 2, kit.Shirt);
-            art.Fill(0, IdolHeight - 2, IdolWidth, 2, kit.Shirt);
-            art.Bust(0, 0, IdolBustScale, skin, hair, kit.Shirt, kit.Secondary);
             int w = BannerArt.TextWidth(caption, 1);
-            art.Text(caption, (IdolWidth - w) / 2, IdolTextY, 1, kit.Shirt, Contrast(art, kit));
+            int width = System.Math.Max(IdolMinWidth, w + IdolTextPad);
+            var art = new BannerArt(width, IdolHeight, kit.Secondary);
+            art.Fill(0, 0, width, 2, kit.Shirt);
+            art.Fill(0, IdolHeight - 2, width, 2, kit.Shirt);
+            art.Bust((width - IdolBustWidth) / 2, 0, IdolBustScale, skin, hair, kit.Shirt, kit.Secondary);
+            art.Text(caption, (width - w) / 2, IdolTextY, 1, kit.Shirt, Contrast(art, kit));
             return art;
         }
 

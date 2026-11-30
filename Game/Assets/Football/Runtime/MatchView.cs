@@ -1001,7 +1001,7 @@ namespace Football.Game
         private const float TifoSlopeShare = 0.55f, TifoBottomShare = 0.08f, TifoLift = 1.45f, TifoMinCell = 0.22f, TifoMaxCell = 0.65f, TifoWidthShare = 0.55f;
         private const float IdolCellShare = 0.55f, IdolTopShare = 0.96f, IdolGap = 2.5f, IdolMaxSlopeShare = 0.55f, IdolLift = 1.5f;
         private const float TrapoCell = 0.16f, TrapoBottomOverHeads = 0.6f, TrapoWallGap = 0.05f, TrapoWidthShare = 0.4f;
-        private const float StreamerWidth = 0.9f, StreamerLift = 1.8f, StreamerShift = 8f, StreamerTopShare = 0.97f, StreamerBottomShare = 0.1f;
+        private const float StreamerWidth = 0.9f, StreamerLift = 1.15f, StreamerShift = 8f, StreamerTopShare = 0.97f, StreamerBottomShare = 0.1f;
         private const int HomeStreamers = 7, SideStreamers = 5, AwayStreamers = 3;
         private const int ArtSeed = 9100;
 
