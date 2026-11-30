@@ -46,3 +46,9 @@ Las texturas del pack no se usan (el juego pinta por vértice con los colores de
 | Archivo | Origen | Licencia | Uso |
 |---|---|---|---|
 | `Game/Assets/MisEscudos/Resources/Crests/*.png` y las hojas `Game/Assets/escudos completos*.jfif` | Capturas aportadas por el usuario (24/11/2026, D-69); recortadas con `Tools/slice_crests.py` | **Marcas registradas de sus clubes**; sin licencia de redistribución | **Solo uso personal. El repositorio debe seguir siendo privado: no publicarlo ni compartir el APK con estos escudos.** |
+
+## Fotos de camisetas de clubes (aportadas por el usuario)
+
+| Archivo | Origen | Licencia | Uso |
+|---|---|---|---|
+| `Game/Assets/MisCamisetas/Resources/Kits/*.png` (48 imágenes, reducidas a 360 px; originales en `Tools/camisetas_originales/`) | Fotos de productos y de prensa aportadas por el usuario el 30/11/2026 (varias llevan marcas de agua de sitios de fútbol) | **Imágenes y marcas registradas de terceros**; sin licencia de redistribución | **Solo uso personal y como referencia en pantalla** (el partido dibuja las camisetas con colores y diseños propios). El repositorio debe seguir siendo privado. |

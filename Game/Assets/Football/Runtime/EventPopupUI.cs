@@ -53,8 +53,11 @@ namespace Football.Game
                 float y = FirstRowY - i * RowSpacing;
                 _rowEdge[i] = UiKit.Panel(p, "BordeFila" + i, new Vector2(Centre.x, y), new Vector2(RowWidth + 4f, RowHeight + 4f), UiTheme.Line);
                 _row[i] = UiKit.Button(p, "Fila" + i, new Vector2(Centre.x, y), new Vector2(RowWidth, RowHeight), string.Empty, 20, UiTheme.Panel);
-                _rowTitle[i] = UiKit.Label(p, "TituloFila" + i, new Vector2(Centre.x - 160f, y), new Vector2(720f, RowHeight - 10f), string.Empty, 28, UiTheme.Text, TextAnchor.MiddleLeft);
-                _rowHint[i] = UiKit.Label(p, "PistaFila" + i, new Vector2(Centre.x + 400f, y), new Vector2(360f, RowHeight - 10f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleRight);
+                _rowTitle[i] = UiKit.Label(p, "TituloFila" + i, new Vector2(Centre.x - 400f, y), new Vector2(420f, RowHeight - 10f), string.Empty, 26, UiTheme.Text, TextAnchor.MiddleLeft, false);
+                _rowTitle[i].horizontalOverflow = HorizontalWrapMode.Wrap;
+                _rowHint[i] = UiKit.Label(p, "PistaFila" + i, new Vector2(Centre.x + 235f, y), new Vector2(640f, RowHeight - 6f), string.Empty, 19, UiTheme.TextDim, TextAnchor.MiddleLeft, false);
+                _rowHint[i].horizontalOverflow = HorizontalWrapMode.Wrap;
+                _rowHint[i].supportRichText = true;
             }
 
             _resolve = UiKit.Button(p, "Resolver", new Vector2(Centre.x + BoxSize.x * 0.5f - 60f - 190f, Centre.y - BoxSize.y * 0.5f + 70f), new Vector2(380f, 88f), Locale.Get("event.resolve"), 36, UiTheme.Accent);
@@ -63,10 +66,6 @@ namespace Football.Game
 
         private static string NameOf(Player pl) => pl == null ? string.Empty : (pl.FirstName + " " + pl.LastName).Trim();
 
-        private static Color PriorityColor(OpsPriority p) => p == OpsPriority.Critical ? UiTheme.Danger : p == OpsPriority.High ? UiTheme.Amber : UiTheme.PriorityLow;
-
-        private static string PriorityText(OpsPriority p) => Locale.Get(p == OpsPriority.Critical ? "ops.priority.critical" : p == OpsPriority.High ? "ops.priority.high" : "ops.priority.low");
-
         /// <summary>Muestra un evento inesperado y bloquea la pantalla hasta resolverlo.</summary>
         /// <param name="pending">Evento pendiente con sus jugadores.</param>
         public void ShowEvent(PendingEvent pending)
@@ -74,10 +73,8 @@ namespace Football.Game
             _event = pending;
             _notice = null;
             _selected = -1;
-            OpsPriority priority = pending.Definition.PriorityEnum;
             _edge.color = UiTheme.Accent;
-            _tag.text = PriorityText(priority);
-            _tag.color = PriorityColor(priority);
+            _tag.text = string.Empty; // la prioridad es interna: ordena el sorteo, no se le muestra a la persona
             string id = pending.Definition.id;
             _title.text = Locale.Get("event." + id + ".title");
             _body.text = Locale.Get("event." + id + ".desc").Replace("{PLAYER_NAME}", NameOf(pending.Player1)).Replace("{PLAYER_2_NAME}", NameOf(pending.Player2));
@@ -92,7 +89,7 @@ namespace Football.Game
                 {
                     EventOption option = pending.Definition.options[i];
                     _rowTitle[i].text = Locale.Get("event." + id + ".opt." + option.id);
-                    _rowHint[i].text = HintText(option);
+                    _rowHint[i].text = HintText(option, pending);
                 }
             }
 
@@ -109,8 +106,7 @@ namespace Football.Game
             _event = null;
             _selected = -1;
             _edge.color = UiTheme.Danger;
-            _tag.text = PriorityText(OpsPriority.Critical);
-            _tag.color = UiTheme.Danger;
+            _tag.text = string.Empty;
             _title.text = Locale.Get("sponsor.rescinded.title");
             _body.text = string.Format(System.Globalization.CultureInfo.InvariantCulture, Locale.Get("sponsor.rescinded.body"), notice.SponsorName,
                 Locale.Get("sponsor.challenge." + notice.ChallengeId), CareerText.Money(notice.LostBonus), notice.Penalty);
@@ -131,20 +127,32 @@ namespace Football.Game
             SetVisible(true);
         }
 
-        private static string HintText(EventOption option)
+        private static string Paint(string text, bool good) => "<color=#" + ColorUtility.ToHtmlStringRGB(good ? UiTheme.AccentText : UiTheme.Danger) + ">" + text + "</color>";
+
+        private static string Signed(float value) => (value > 0f ? "+" : "-") + Mathf.Abs(Mathf.RoundToInt(value)).ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>
+        /// Impacto de una decisión, con los números: indicadores de gestión en la primera línea y consecuencias sobre jugadores, partidos y caja en la segunda.
+        /// En verde lo que conviene y en rojo lo que perjudica (más suspensión o riesgo de lesión es malo aunque el número sea positivo).
+        /// </summary>
+        private string HintText(EventOption option, PendingEvent pending)
         {
-            var sb = new StringBuilder();
-            foreach (System.Collections.Generic.KeyValuePair<string, int> hint in CareerEventManager.Hints(option))
-            {
-                if (sb.Length > 0)
-                {
-                    sb.Append("  ·  ");
-                }
-
-                sb.Append(Locale.Get("event.hint." + hint.Key)).Append(hint.Value > 0 ? " +" : " -");
-            }
-
-            return sb.ToString();
+            EventEffect e = option.effect;
+            var indicators = new System.Collections.Generic.List<string>();
+            var others = new System.Collections.Generic.List<string>();
+            if (e.respect != 0f) { indicators.Add(Paint(Locale.Get("event.eff.respect") + " " + Signed(e.respect), e.respect > 0f)); }
+            if (e.trust != 0f) { indicators.Add(Paint(Locale.Get("event.eff.trust") + " " + Signed(e.trust), e.trust > 0f)); }
+            if (e.management != 0f) { indicators.Add(Paint(Locale.Get("event.eff.management") + " " + Signed(e.management), e.management > 0f)); }
+            string who = Locale.Get("event.eff.target." + (e.target ?? "PLAYER").ToLowerInvariant());
+            if (e.morale != 0f) { others.Add(Paint(Locale.Get("event.eff.morale") + " " + who + " " + Signed(e.morale), e.morale > 0f)); }
+            if (e.energyPercent != 0f) { others.Add(Paint(Locale.Get("event.eff.energy") + " " + who + " " + Signed(e.energyPercent) + "%", e.energyPercent > 0f)); }
+            if (e.suspendMatches != 0) { others.Add(Paint(CareerText.Format("event.eff.suspension", e.suspendMatches), false)); }
+            if (e.injuryRisk != 0f) { others.Add(Paint(CareerText.Format("event.eff.injury", Mathf.RoundToInt(e.injuryRisk * 100f)), e.injuryRisk < 0f)); }
+            if (e.budget != 0L) { others.Add(Paint(Locale.Get("event.eff.budget") + " " + (e.budget > 0L ? "+" : "-") + CareerText.Money(System.Math.Abs(Session.Sponsors.Money(e.budget))), e.budget > 0L)); }
+            var lines = new System.Collections.Generic.List<string>();
+            if (indicators.Count > 0) { lines.Add(string.Join("   ", indicators)); }
+            if (others.Count > 0) { lines.Add(string.Join("   ", others)); }
+            return lines.Count == 0 ? Locale.Get("event.eff.none") : string.Join("\n", lines);
         }
 
         /// <inheritdoc />

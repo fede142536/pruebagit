@@ -73,6 +73,33 @@ namespace Football.Game
             return Current != null;
         }
 
+        // El cuerpo base es de complexión atlética y de hombros muy anchos («superhéroe»): se afina de la cintura para arriba para que los jugadores
+        // se vean más normales. Los pies y las piernas no cambian; los huesos se mueven igual que los vértices para que la pose no se rompa.
+        private const float SlimWidth = 0.84f, SlimDepth = 0.92f, SlimFromY = 0.95f, SlimToY = 1.32f;
+
+        private static Vector3 Slimmed(Vector3 p)
+        {
+            float t = Mathf.Clamp01((p.y - SlimFromY) / (SlimToY - SlimFromY));
+            t = t * t * (3f - 2f * t);
+            return new Vector3(p.x * Mathf.Lerp(1f, SlimWidth, t), p.y, p.z * Mathf.Lerp(1f, SlimDepth, t));
+        }
+
+        private void Slim()
+        {
+            for (int b = 0; b < Bones.Length; b++)
+            {
+                Bones[b] = Slimmed(Bones[b]);
+            }
+
+            foreach (Lod lod in Lods)
+            {
+                for (int v = 0; v < lod.Positions.Length; v++)
+                {
+                    lod.Positions[v] = Slimmed(lod.Positions[v]);
+                }
+            }
+        }
+
         /// <summary>Lee el archivo de <c>Tools/ImportHumanoid</c>; devuelve null si el formato no es el esperado.</summary>
         public static HumanoidBody Parse(byte[] bytes)
         {
@@ -114,6 +141,7 @@ namespace Football.Game
                         body.Lods[l] = lod;
                     }
 
+                    body.Slim();
                     return body;
                 }
             }

@@ -22,7 +22,10 @@ namespace Football.Game
         private readonly UiButton[] _patterns = new UiButton[6];
         private readonly UiButton[,] _swatches = new UiButton[Rows, 14];
         private readonly Image[] _marks = new Image[Rows];
-        private readonly UiButton _back, _save, _reset;
+        private readonly UiButton _back, _save, _reset, _photos;
+        private readonly GameObject _photoView;
+        private readonly RawImage _photoHome, _photoAway;
+        private readonly Text _photoHomeLabel, _photoAwayLabel, _photoMissing;
         private readonly Text _team;
         private TeamDefinition _target;
         private KitData _kit = KitData.Default();
@@ -63,6 +66,56 @@ namespace Football.Game
             _back = UiKit.Button(Root, "Atras", new Vector2(220f, 60f), new Vector2(300f, 84f), Locale.Get("kit.back"), 36, UiTheme.Button);
             _reset = UiKit.Button(Root, "Restaurar", new Vector2(960f, 60f), new Vector2(420f, 84f), Locale.Get("kit.reset"), 30, UiTheme.Button);
             _save = UiKit.Button(Root, "Guardar", new Vector2(1680f, 60f), new Vector2(400f, 84f), Locale.Get("kit.save"), 38, UiTheme.AccentDark);
+            _photos = UiKit.Button(Root, "CamisetaReal", new Vector2(560f, 60f), new Vector2(340f, 84f), Locale.Get("kit.real"), 26, UiTheme.Button);
+
+            // Fotos de las camisetas reales (referencia): velo con las dos equipaciones; un toque lo cierra.
+            _photoView = CareerPage.CreateGroup(Root, "FotosCamiseta").gameObject;
+            Transform v = _photoView.transform;
+            UiKit.Panel(v, "Velo", UiKit.Reference * 0.5f, UiKit.FullScreenSize, new Color(0f, 0f, 0f, 0.88f));
+            _photoHome = NewPhoto(v, "FotoTitular", new Vector2(600f, 540f));
+            _photoAway = NewPhoto(v, "FotoSuplente", new Vector2(1320f, 540f));
+            _photoHomeLabel = UiKit.Label(v, "TextoTitular", new Vector2(600f, 130f), new Vector2(600f, 50f), Locale.Get("kit.real_home"), 32, UiTheme.Text);
+            _photoAwayLabel = UiKit.Label(v, "TextoSuplente", new Vector2(1320f, 130f), new Vector2(600f, 50f), Locale.Get("kit.real_away"), 32, UiTheme.Text);
+            _photoMissing = UiKit.Label(v, "SinFoto", new Vector2(960f, 540f), new Vector2(1200f, 60f), Locale.Get("kit.real_none"), 30, UiTheme.TextDim);
+            UiKit.Label(v, "Cerrar", new Vector2(960f, 60f), new Vector2(1200f, 40f), Locale.Get("kit.real_close"), 24, UiTheme.TextDim);
+            _photoView.SetActive(false);
+        }
+
+        private static RawImage NewPhoto(Transform parent, string name, Vector2 center)
+        {
+            var go = new GameObject(name, typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = rect.anchorMax = Vector2.zero;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.sizeDelta = new Vector2(560f, 700f);
+            rect.anchoredPosition = center;
+            var image = go.AddComponent<RawImage>();
+            image.raycastTarget = false;
+            return image;
+        }
+
+        private void ShowPhotos()
+        {
+            Texture home = KitPhotoLibrary.Find(_target, false), away = KitPhotoLibrary.Find(_target, true);
+            Place(_photoHome, _photoHomeLabel, home);
+            Place(_photoAway, _photoAwayLabel, away);
+            _photoMissing.gameObject.SetActive(home == null && away == null);
+            _photoView.SetActive(true);
+        }
+
+        private static void Place(RawImage image, Text label, Texture texture)
+        {
+            image.gameObject.SetActive(texture != null);
+            label.gameObject.SetActive(texture != null);
+            if (texture == null)
+            {
+                return;
+            }
+
+            image.texture = texture;
+            float aspect = texture.height > 0 ? (float)texture.width / texture.height : 1f;
+            ((RectTransform)image.transform).sizeDelta = aspect >= 560f / 700f ? new Vector2(560f, 560f / aspect) : new Vector2(700f * aspect, 700f); // cabe en 560 × 700 sin deformarse
         }
 
         /// <summary>Abre el editor con la camiseta CASA de un club.</summary>
@@ -74,6 +127,8 @@ namespace Football.Game
             Done = false;
             base.Show();
             _showroom.SetVisible(true);
+            _photoView.SetActive(false);
+            _photos.SetVisible(true);
             Refresh();
         }
 
@@ -127,6 +182,16 @@ namespace Football.Game
         {
             Done = false;
             _showroom.Update(Time.unscaledDeltaTime);
+            if (_photoView.activeSelf)
+            {
+                if (BackKey || Taps(out Vector2[] _) > 0)
+                {
+                    _photoView.SetActive(false); // cualquier toque cierra las fotos
+                }
+
+                return;
+            }
+
             if (BackKey)
             {
                 Done = true;
@@ -138,6 +203,7 @@ namespace Football.Game
             {
                 Vector2 p = taps[t];
                 if (_back.Contains(p)) { Done = true; return; }
+                if (_photos.Contains(p)) { ShowPhotos(); return; }
                 if (_save.Contains(p))
                 {
                     KitStore.Save(_target, _kit.ToDefinition());

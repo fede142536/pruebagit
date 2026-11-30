@@ -151,7 +151,11 @@ namespace Football.Game
         private int _posFilter, _minAge = 18, _maxAge = 34, _minRating = 55, _maxRating = 90;
         private long _fee;
         private UiButton _scout, _feeMinus, _feePlus, _offer, _clause;
-        private UiButton _nameField, _nameClear, _freeToggle, _signFree, _signYears;
+        private UiButton _nameField, _nameClear, _freeToggle, _signFree, _signYears, _signRole;
+        private Text _negWage;
+        private int _negPlayer;           // jugador libre al que se le está ofreciendo (al cambiar, se parte de lo que pide)
+        private long _negWageValue;
+        private PlayingTimePromise _negRole;
         private string _nameQuery = string.Empty;
         private bool _freeOnly, _nameEditing, _caretOn;
         private int _signYearsValue = 3;
@@ -646,8 +650,8 @@ namespace Football.Game
         private void BuildSquad(Transform p)
         {
             UiTheme.Frame(p, "Plantel", new Vector2(640f, 520f), new Vector2(1200f, 900f));
-            _squad = new TextGrid(p, "Jugadores", new Vector2(60f, 940f), 56f, new[] { 215f, 410f, 483f, 556f, 629f, 702f, 785f, 892f, 1040f },
-                new[] { 300f, 70f, 70f, 70f, 70f, 70f, 90f, 110f, 150f }, SquadRows + 1, 22);
+            _squad = new TextGrid(p, "Jugadores", new Vector2(60f, 940f), 56f, new[] { 215f, 410f, 483f, 556f, 629f, 702f, 775f, 858f, 965f, 1113f },
+                new[] { 300f, 70f, 70f, 70f, 70f, 70f, 70f, 90f, 110f, 150f }, SquadRows + 1, 22);
             _squadPrev = UiKit.Button(p, "Anterior", new Vector2(420f, 110f), new Vector2(120f, 64f), "<", 34, UiTheme.Button);
             _squadNext = UiKit.Button(p, "Siguiente", new Vector2(860f, 110f), new Vector2(120f, 64f), ">", 34, UiTheme.Button);
             _squadPage = UiKit.Label(p, "Pagina", new Vector2(640f, 110f), new Vector2(300f, 60f), string.Empty, 24, UiTheme.TextDim);
@@ -733,11 +737,12 @@ namespace Football.Game
                 case 0: return x => x.LastName;
                 case 1: return x => (int)x.Position;
                 case 2: return x => x.Nationality;
-                case 3: return x => _session.VisibleRating(x);
-                case 4: return x => d.Conditions[x.Id].Form;
-                case 5: return x => d.Conditions[x.Id].Morale;
-                case 6: return x => d.Conditions[x.Id].Fitness;
-                case 7: return x => x.Contract == null ? 0 : x.Contract.ExpiresOn.Year;
+                case 3: return x => x.AgeOn(d.Today);
+                case 4: return x => _session.VisibleRating(x);
+                case 5: return x => d.Conditions[x.Id].Form;
+                case 6: return x => d.Conditions[x.Id].Morale;
+                case 7: return x => d.Conditions[x.Id].Fitness;
+                case 8: return x => x.Contract == null ? 0 : x.Contract.ExpiresOn.Year;
                 default: return x => d.Conditions[x.Id].InjuryDays + d.Conditions[x.Id].SuspendedMatches;
             }
         }
@@ -750,7 +755,7 @@ namespace Football.Game
             _squad.Clear();
             string[] headers =
             {
-                Locale.Get("career.col.name"), Locale.Get("career.col.pos"), Locale.Get("career.col.nation"), Locale.Get("career.col.rating"), Locale.Get("career.col.form"),
+                Locale.Get("career.col.name"), Locale.Get("career.col.pos"), Locale.Get("career.col.nation"), Locale.Get("career.col.age"), Locale.Get("career.col.rating"), Locale.Get("career.col.form"),
                 Locale.Get("career.col.morale"), Locale.Get("career.col.fitness"), Locale.Get("career.col.contract"), Locale.Get("career.col.status")
             };
             for (int h = 0; h < headers.Length; h++)
@@ -765,11 +770,11 @@ namespace Football.Game
                 PlayerCondition c = d.Conditions[pl.Id];
                 string status = c.InjuryDays > 0 ? Format("career.status.injured", c.InjuryDays)
                     : c.SuspendedMatches > 0 ? Format("career.status.banned", c.SuspendedMatches) : Locale.Get("career.status.ok");
-                _squad.SetRow(i + 1, Num(pl.ShirtNumber) + "  " + FullName(pl), PositionCode(pl.Position), pl.Nationality, Num(_session.VisibleRating(pl)),
+                _squad.SetRow(i + 1, Num(pl.ShirtNumber) + "  " + FullName(pl), PositionCode(pl.Position), pl.Nationality, Num(pl.AgeOn(d.Today)), Num(_session.VisibleRating(pl)),
                     c.Form.ToString("0.0", CultureInfo.InvariantCulture), Num((int)c.Morale), Num((int)(c.Fitness * 100f)) + "%",
                     pl.Contract != null ? pl.Contract.ExpiresOn.Year.ToString(CultureInfo.InvariantCulture) : "-", status);
                 int yearsLeft = _session.ContractYearsLeft(pl);
-                _squad.SetColor(i + 1, 7, yearsLeft <= 1 ? StatusColors.Bad : yearsLeft == 2 ? StatusColors.Fair : UiTheme.Text); // los que vencen este año, en rojo
+                _squad.SetColor(i + 1, 8, yearsLeft <= 1 ? StatusColors.Bad : yearsLeft == 2 ? StatusColors.Fair : UiTheme.Text); // los que vencen este año, en rojo
                 if (_session.IsForeign(pl))
                 {
                     _squad.SetColor(i + 1, 2, UiTheme.AccentStrong); // extranjeros resaltados (ocupan cupo)
@@ -946,10 +951,12 @@ namespace Football.Game
             _offer = UiKit.Button(p, "Ofertar", new Vector2(1660f, 605f), new Vector2(140f, 64f), Locale.Get("career.offer"), 22, UiTheme.AccentDark);
             _clause = UiKit.Button(p, "Clausula", new Vector2(1660f, 495f), new Vector2(420f, 70f), Locale.Get("career.pay_clause"), 26, UiTheme.Button);
             // Jugador libre: se firma sin transferencia, eligiendo los años del contrato (en el lugar de la oferta y la cláusula).
-            _signFree = UiKit.Button(p, "FicharLibre", new Vector2(1660f, 605f), new Vector2(420f, 64f), Locale.Get("career.sign_free"), 26, UiTheme.AccentDark);
+            _signFree = UiKit.Button(p, "FicharLibre", new Vector2(1660f, 470f), new Vector2(420f, 64f), Locale.Get("career.sign_free"), 26, UiTheme.AccentDark);
+            _negWage = UiKit.Label(p, "SueldoOfrecido", new Vector2(1660f, 605f), new Vector2(160f, 64f), string.Empty, 20, UiTheme.Text);
+            _signRole = UiKit.Button(p, "RolLibre", new Vector2(1765f, 540f), new Vector2(200f, 56f), string.Empty, 20, UiTheme.Button);
             _loanRequest = UiKit.Button(p, "PedirCesion", new Vector2(1555f, 437f), new Vector2(200f, 40f), Locale.Get("transfers.request_loan"), 18, UiTheme.Button);
             _loanBuyRequest = UiKit.Button(p, "PedirCesionCompra", new Vector2(1765f, 437f), new Vector2(200f, 40f), Locale.Get("transfers.request_loan_buy"), 18, UiTheme.Button);
-            _signYears = UiKit.Button(p, "AniosLibre", new Vector2(1660f, 495f), new Vector2(420f, 70f), string.Empty, 26, UiTheme.Button);
+            _signYears = UiKit.Button(p, "AniosLibre", new Vector2(1555f, 540f), new Vector2(200f, 56f), string.Empty, 20, UiTheme.Button);
 
             UiTheme.Frame(p, "Recibidas", new Vector2(1660f, 240f), new Vector2(480f, 330f));
             UiKit.Label(p, "RecibidasTitulo", new Vector2(1660f, 375f), new Vector2(440f, 40f), Locale.Get("career.offers_in"), 24, UiTheme.Accent);
@@ -992,9 +999,13 @@ namespace Football.Game
             }
 
             bool free = selected && !_found[_selected].ClubId.HasValue;
-            _feeMinus.SetVisible(!free);
-            _feePlus.SetVisible(!free);
-            _offer.SetVisible(!free);
+            _feeMinus.SetVisible(selected);
+            _feePlus.SetVisible(selected);
+            _feeMinus.Label.text = free ? "-5%" : "-10%";
+            _feePlus.Label.text = free ? "+5%" : "+10%";
+            _offer.SetVisible(selected && !free);
+            _negWage.gameObject.SetActive(free);
+            _signRole.SetVisible(free);
             _clause.SetVisible(!free);
             _signFree.SetVisible(free);
             _signYears.SetVisible(free);
@@ -1002,8 +1013,20 @@ namespace Football.Game
             _loanBuyRequest.SetVisible(selected && !free);
             if (free)
             {
-                _feeText.text = Format("career.free_wage", Money(_session.FreeAgentWage(_found[_selected])));
-                _signYears.Label.text = Format("career.contract_years", _signYearsValue);
+                Player target = _found[_selected];
+                RenewalDemand want = _session.FreeAgentDemand(target);
+                if (_negPlayer != target.Id)
+                {
+                    _negPlayer = target.Id; // otro jugador: se parte de lo que pide
+                    _negWageValue = want.Wage;
+                    _signYearsValue = want.Years;
+                    _negRole = want.Role;
+                }
+
+                _feeText.text = Format("career.free_asks", Money(want.Wage), want.Years, Locale.Get("promise." + want.Role));
+                _negWage.text = Money(_negWageValue);
+                _signYears.Label.text = Format("career.free_years", _signYearsValue);
+                _signRole.Label.text = Locale.Get("promise." + _negRole);
             }
             else
             {
@@ -1139,6 +1162,17 @@ namespace Football.Game
             }
         }
 
+        private static PlayingTimePromise NextRole(PlayingTimePromise r)
+        {
+            switch (r)
+            {
+                case PlayingTimePromise.Star: return PlayingTimePromise.Regular;
+                case PlayingTimePromise.Regular: return PlayingTimePromise.Rotation;
+                case PlayingTimePromise.Rotation: return PlayingTimePromise.Backup;
+                default: return PlayingTimePromise.Star;
+            }
+        }
+
         private void TapMarketActions(Vector2 p)
         {
             IReadOnlyList<PendingOffer> offers = _session.Offers;
@@ -1159,10 +1193,25 @@ namespace Football.Game
             Player pl = _found[_selected];
             if (!pl.ClubId.HasValue)
             {
-                if (_signYears.Contains(p)) { _signYearsValue = _signYearsValue % MaxContractYears + 1; }
+                if (_feeMinus.Contains(p)) { _negWageValue = Math.Max(1L, (long)(_negWageValue * 0.95)); }
+                else if (_feePlus.Contains(p)) { _negWageValue = (long)(_negWageValue * 1.05) + 1L; }
+                else if (_signYears.Contains(p)) { _signYearsValue = _signYearsValue % MaxContractYears + 1; }
+                else if (_signRole.Contains(p)) { _negRole = NextRole(_negRole); }
                 else if (_signFree.Contains(p))
                 {
-                    ContractOutcome r = _session.SignFreeAgent(pl.Id, _signYearsValue);
+                    CareerSession.FreeAgentReply reply = _session.NegotiateFreeAgent(pl.Id, _negWageValue, _signYearsValue, _negRole);
+                    ContractOutcome r = reply.Outcome;
+                    if (r == ContractOutcome.Unhappy)
+                    {
+                        // Contraoferta: dice qué le molestó y qué pide; las condiciones quedan cargadas para aceptarlas con OFERTAR.
+                        SetStatus(Format("career.free_counter", Locale.Get("career.free_reason." + reply.Reason), Money(reply.CounterWage), reply.CounterYears,
+                            Locale.Get("promise." + reply.CounterRole)));
+                        _negWageValue = reply.CounterWage;
+                        _signYearsValue = reply.CounterYears;
+                        _negRole = reply.CounterRole;
+                        return;
+                    }
+
                     if (r == ContractOutcome.ForeignQuota)
                     {
                         ShowAlert(Format("alert.foreign_quota", _session.MaxForeigners));

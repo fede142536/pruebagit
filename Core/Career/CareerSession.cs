@@ -170,6 +170,11 @@ namespace Football.Core.Career
             _bus.Subscribe<MonthClosed>(OnMonthClosed);
             _bus.Subscribe<WeekPassed>(OnWeekPassed);
             _dayRng = DayRandom();
+            if (!data.TournamentOnly && !data.Conditions.Values.Any(c => c.InReserve))
+            {
+                SeedInitialReserve(); // una partida nueva (o guardada antes de existir la reserva) empieza con juveniles de 16 a 19 años en la reserva de cada club
+            }
+
             PendingUserFixture = TodaysUserFixture();
         }
 
@@ -977,18 +982,7 @@ namespace Football.Core.Career
 
             foreach (Club club in Data.Clubs)
             {
-                StaffMember coach = Data.Staff.Find(s => s.ClubId == club.Id && s.Role == StaffRole.YouthCoach);
-                foreach (Player p in _youth.Generate(club.Id, Data.Facilities[club.Id][FacilityKind.YouthAcademy].Level,
-                             coach?.Ability ?? cc.StaffAbilityPivot, Data.Today, _dayRng.Fork("cantera" + club.Id)))
-                {
-                    p.Contract = new Contract
-                    {
-                        WeeklyWage = _market.WageDemand(p, PlayingTimePromise.Youngster), ExpiresOn = ContractEnd(cc.YouthContractYears + 1) // el contrato corre desde la temporada que viene
-                    };
-                    p.Contract.WeeklyWage = (long)(p.Contract.WeeklyWage * (double)cc.YouthWageFactor); // contrato de juvenil
-                    Data.Players[p.Id] = p;
-                    Data.Conditions[p.Id] = new PlayerCondition { PlayerId = p.Id, InReserve = true, Debuted = false };
-                }
+                AddYouthIntake(club, "cantera" + club.Id, 0, ContractEnd(cc.YouthContractYears + 1)); // el contrato corre desde la temporada que viene
             }
 
             PromoteAiYouth();

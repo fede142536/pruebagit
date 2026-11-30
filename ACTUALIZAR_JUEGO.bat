@@ -41,6 +41,13 @@ if exist "%SRC%\MisEscudos" (
     if errorlevel 8 goto fail
 )
 
+rem Fotos de camisetas (si vienen en el ZIP): igual que los escudos, se COPIAN sin borrar nada.
+if exist "%SRC%\MisCamisetas" (
+    echo   Copiando MisCamisetas...
+    robocopy "%SRC%\MisCamisetas" "%PROJ%\Assets\MisCamisetas" /E /XF *.meta /NFL /NDL /NJH /NJS /NP
+    if errorlevel 8 goto fail
+)
+
 rem Copias "(1)", "(2)"... que quedaron de actualizaciones manuales: dentro de las carpetas del juego se borran.
 for /f "delims=" %%F in ('dir /s /b "%PROJ%\Assets\Football\*(1).*" "%PROJ%\Assets\Football\*(2).*" "%PROJ%\Assets\Plugins\Core\*(1).*" 2^>nul') do (
     echo   Borrando copia duplicada: %%F

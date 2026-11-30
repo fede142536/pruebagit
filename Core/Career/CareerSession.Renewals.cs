@@ -79,10 +79,13 @@ namespace Football.Core.Career
         /// <param name="years">Años ofrecidos.</param>
         /// <param name="role">Rol ofrecido.</param>
         /// <param name="worst">El aspecto que más pesa en contra (para explicar el rechazo).</param>
-        public float Satisfaction(Player p, long wage, int years, PlayingTimePromise role, out TalkReason worst)
+        public float Satisfaction(Player p, long wage, int years, PlayingTimePromise role, out TalkReason worst) =>
+            Satisfaction(p, DemandOf(p), wage, years, role, out worst);
+
+        /// <summary>Lo mismo que <see cref="Satisfaction(Player, long, int, PlayingTimePromise, out TalkReason)"/> contra lo que pide el jugador (<paramref name="want"/>).</summary>
+        public float Satisfaction(Player p, RenewalDemand want, long wage, int years, PlayingTimePromise role, out TalkReason worst)
         {
             CareerConfig cc = _cfg.Career;
-            RenewalDemand want = DemandOf(p);
             int k = Math.Min((int)p.Personality, cc.RenewalWageWeight.Length - 1);
             float wageTerm = Math.Max(-1f, Math.Min(cc.RenewalWageBonusCap, want.Wage > 0 ? (float)wage / want.Wage - 1f : 0f));
             float yearsTerm = Math.Max(-1f, Math.Min(1f, (years - want.Years) / cc.RenewalYearsSpan));

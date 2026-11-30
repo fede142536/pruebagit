@@ -16,11 +16,11 @@
         "Socks": "#0A2A6B"
       },
       "Away": {
-        "Shirt": "#FFC20E",
+        "Shirt": "#F2F2F2",
         "Secondary": "#0A2A6B",
-        "Pattern": "Solid",
+        "Pattern": "Chevron",
         "Shorts": "#0A2A6B",
-        "Socks": "#FFC20E"
+        "Socks": "#F2F2F2"
       },
       "Players": [
         {
@@ -275,7 +275,7 @@
       "Away": {
         "Shirt": "#1A1A1A",
         "Secondary": "#D7001E",
-        "Pattern": "Sash",
+        "Pattern": "Stripes",
         "Shorts": "#1A1A1A",
         "Socks": "#1A1A1A"
       },
@@ -522,11 +522,11 @@
         "Socks": "#FFFFFF"
       },
       "Away": {
-        "Shirt": "#1E2A4A",
+        "Shirt": "#3A3F44",
         "Secondary": "#75AADB",
         "Pattern": "Solid",
-        "Shorts": "#1E2A4A",
-        "Socks": "#1E2A4A"
+        "Shorts": "#75AADB",
+        "Socks": "#3A3F44"
       },
       "Players": [
         {
@@ -739,11 +739,11 @@
         "Socks": "#E30613"
       },
       "Away": {
-        "Shirt": "#1C2B5A",
-        "Secondary": "#FFFFFF",
+        "Shirt": "#F2F2F0",
+        "Secondary": "#B42634",
         "Pattern": "Solid",
-        "Shorts": "#1C2B5A",
-        "Socks": "#1C2B5A"
+        "Shorts": "#F2F2F0",
+        "Socks": "#F2F2F0"
       },
       "Players": [
         {
@@ -1165,11 +1165,11 @@
         "Socks": "#E2001A"
       },
       "Away": {
-        "Shirt": "#FFFFFF",
-        "Secondary": "#E2001A",
+        "Shirt": "#F2F2F2",
+        "Secondary": "#1A1A1A",
         "Pattern": "Solid",
-        "Shorts": "#FFFFFF",
-        "Socks": "#FFFFFF"
+        "Shorts": "#F2F2F2",
+        "Socks": "#F2F2F2"
       },
       "Players": [
         {
@@ -1551,11 +1551,11 @@
         "Socks": "#0B7A3B"
       },
       "Away": {
-        "Shirt": "#0B7A3B",
-        "Secondary": "#F5D300",
+        "Shirt": "#F0F0EC",
+        "Secondary": "#2E6B3A",
         "Pattern": "Solid",
-        "Shorts": "#0B7A3B",
-        "Socks": "#F5D300"
+        "Shorts": "#2E6B3A",
+        "Socks": "#F0F0EC"
       },
       "Players": [
         {
@@ -1760,11 +1760,11 @@
         "Socks": "#FFFFFF"
       },
       "Away": {
-        "Shirt": "#0B6E2E",
-        "Secondary": "#111111",
-        "Pattern": "Stripes",
-        "Shorts": "#111111",
-        "Socks": "#0B6E2E"
+        "Shirt": "#131313",
+        "Secondary": "#2E7A45",
+        "Pattern": "Sash",
+        "Shorts": "#131313",
+        "Socks": "#131313"
       },
       "Players": [
         {
@@ -1962,11 +1962,11 @@
       "Style": "Possession",
       "Formation": "4-2-3-1",
       "Home": {
-        "Shirt": "#7A1F2B",
-        "Secondary": "#7A1F2B",
+        "Shirt": "#6E0B28",
+        "Secondary": "#6E0B28",
         "Pattern": "Solid",
-        "Shorts": "#7A1F2B",
-        "Socks": "#7A1F2B"
+        "Shorts": "#6E0B28",
+        "Socks": "#6E0B28"
       },
       "Away": {
         "Shirt": "#FFFFFF",
@@ -2178,11 +2178,11 @@
         "Socks": "#FFFFFF"
       },
       "Away": {
-        "Shirt": "#1B2A4A",
-        "Secondary": "#FFFFFF",
+        "Shirt": "#8A8B8C",
+        "Secondary": "#1B2A4A",
         "Pattern": "Band",
         "Shorts": "#1B2A4A",
-        "Socks": "#1B2A4A"
+        "Socks": "#8A8B8C"
       },
       "Players": [
         {
@@ -2387,11 +2387,11 @@
         "Socks": "#102A5C"
       },
       "Away": {
-        "Shirt": "#0D1B3D",
-        "Secondary": "#6CB4E4",
+        "Shirt": "#0A4C6C",
+        "Secondary": "#182550",
         "Pattern": "Solid",
-        "Shorts": "#0D1B3D",
-        "Socks": "#0D1B3D"
+        "Shorts": "#0A4C6C",
+        "Socks": "#0A4C6C"
       },
       "Players": [
         {
@@ -2589,18 +2589,18 @@
       "Style": "Defensive",
       "Formation": "4-4-2",
       "Home": {
-        "Shirt": "#6CB4E4",
-        "Secondary": "#6CB4E4",
+        "Shirt": "#0F88C6",
+        "Secondary": "#FFFFFF",
         "Pattern": "Solid",
         "Shorts": "#FFFFFF",
-        "Socks": "#6CB4E4"
+        "Socks": "#0F88C6"
       },
       "Away": {
-        "Shirt": "#111111",
-        "Secondary": "#FFFFFF",
-        "Pattern": "Band",
-        "Shorts": "#111111",
-        "Socks": "#111111"
+        "Shirt": "#1F2228",
+        "Secondary": "#3B7DC8",
+        "Pattern": "Solid",
+        "Shorts": "#1F2228",
+        "Socks": "#1F2228"
       },
       "Players": [
         {
@@ -2806,7 +2806,7 @@
       },
       "Away": {
         "Shirt": "#FFFFFF",
-        "Secondary": "#0A3C8C",
+        "Secondary": "#F2C200",
         "Pattern": "Band",
         "Shorts": "#FFFFFF",
         "Socks": "#FFFFFF"
@@ -3216,18 +3216,18 @@
       "Style": "Counter Attack",
       "Formation": "4-4-2",
       "Home": {
-        "Shirt": "#FFFFFF",
+        "Shirt": "#F2F2F0",
         "Secondary": "#D6001C",
         "Pattern": "Solid",
-        "Shorts": "#FFFFFF",
-        "Socks": "#FFFFFF"
+        "Shorts": "#F2F2F0",
+        "Socks": "#F2F2F0"
       },
       "Away": {
-        "Shirt": "#D6001C",
+        "Shirt": "#D82A2A",
         "Secondary": "#FFFFFF",
-        "Pattern": "Band",
-        "Shorts": "#D6001C",
-        "Socks": "#D6001C"
+        "Pattern": "Solid",
+        "Shorts": "#D82A2A",
+        "Socks": "#D82A2A"
       },
       "Players": [
         {
@@ -3450,18 +3450,18 @@
       "Style": "Possession",
       "Formation": "4-2-3-1",
       "Home": {
-        "Shirt": "#D8101B",
+        "Shirt": "#E0232B",
         "Secondary": "#FFFFFF",
-        "Pattern": "Chevron",
-        "Shorts": "#FFFFFF",
-        "Socks": "#D8101B"
-      },
-      "Away": {
-        "Shirt": "#FFFFFF",
-        "Secondary": "#D8101B",
         "Pattern": "Solid",
         "Shorts": "#FFFFFF",
-        "Socks": "#FFFFFF"
+        "Socks": "#E0232B"
+      },
+      "Away": {
+        "Shirt": "#F0F0F1",
+        "Secondary": "#C7C7CB",
+        "Pattern": "Band",
+        "Shorts": "#F0F0F1",
+        "Socks": "#F0F0F1"
       },
       "Players": [
         {
@@ -3691,11 +3691,11 @@
         "Socks": "#1B4DA8"
       },
       "Away": {
-        "Shirt": "#FFFFFF",
+        "Shirt": "#F2F2F2",
         "Secondary": "#1B4DA8",
-        "Pattern": "Band",
-        "Shorts": "#FFFFFF",
-        "Socks": "#FFFFFF"
+        "Pattern": "Stripes",
+        "Shorts": "#F2F2F2",
+        "Socks": "#F2F2F2"
       },
       "Players": [
         {
@@ -3925,11 +3925,11 @@
         "Socks": "#0B2A6F"
       },
       "Away": {
-        "Shirt": "#D6001C",
-        "Secondary": "#0B2A6F",
+        "Shirt": "#F2F2F2",
+        "Secondary": "#323B6C",
         "Pattern": "Solid",
-        "Shorts": "#D6001C",
-        "Socks": "#D6001C"
+        "Shorts": "#323B6C",
+        "Socks": "#F2F2F2"
       },
       "Players": [
         {
@@ -4393,11 +4393,11 @@
         "Socks": "#D50000"
       },
       "Away": {
-        "Shirt": "#FFFFFF",
-        "Secondary": "#D50000",
+        "Shirt": "#E9454B",
+        "Secondary": "#2A2F6C",
         "Pattern": "Solid",
-        "Shorts": "#FFFFFF",
-        "Socks": "#FFFFFF"
+        "Shorts": "#2A2F6C",
+        "Socks": "#E9454B"
       },
       "Players": [
         {
@@ -5078,18 +5078,18 @@
       "Style": "Defensive",
       "Formation": "4-4-2",
       "Home": {
-        "Shirt": "#111111",
-        "Secondary": "#FFFFFF",
+        "Shirt": "#E9E9EA",
+        "Secondary": "#1A1A1A",
         "Pattern": "Stripes",
-        "Shorts": "#111111",
-        "Socks": "#111111"
+        "Shorts": "#1A1A1A",
+        "Socks": "#E9E9EA"
       },
       "Away": {
-        "Shirt": "#C8102E",
-        "Secondary": "#FFFFFF",
-        "Pattern": "Solid",
-        "Shorts": "#C8102E",
-        "Socks": "#C8102E"
+        "Shirt": "#B02A30",
+        "Secondary": "#8E1D22",
+        "Pattern": "Stripes",
+        "Shorts": "#B02A30",
+        "Socks": "#B02A30"
       },
       "Players": [
         {
@@ -5780,18 +5780,18 @@
       "Style": "High Press",
       "Formation": "4-2-3-1",
       "Home": {
-        "Shirt": "#000040",
+        "Shirt": "#2B3A5C",
         "Secondary": "#FFFFFF",
         "Pattern": "Solid",
-        "Shorts": "#000040",
-        "Socks": "#000040"
+        "Shorts": "#2B3A5C",
+        "Socks": "#2B3A5C"
       },
       "Away": {
-        "Shirt": "#FFFFFF",
-        "Secondary": "#000040",
-        "Pattern": "Band",
-        "Shorts": "#FFFFFF",
-        "Socks": "#FFFFFF"
+        "Shirt": "#F0F0EC",
+        "Secondary": "#131928",
+        "Pattern": "Solid",
+        "Shorts": "#F0F0EC",
+        "Socks": "#F0F0EC"
       },
       "Players": [
         {

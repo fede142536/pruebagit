@@ -498,5 +498,51 @@ namespace Football.Core.Career
                 available++;
             }
         }
+
+        private const int InitialReserveBatches = 3;
+
+        /// <summary>
+        /// Camada de juveniles de un club: los deja en la reserva con contrato de juvenil.
+        /// </summary>
+        /// <param name="club">Club.</param>
+        /// <param name="rngKey">Clave del azar.</param>
+        /// <param name="extraYears">Años que se les suman a la edad de la camada (las tandas iniciales tienen 16 a 19 años).</param>
+        /// <param name="contractEnd">Fin del contrato.</param>
+        private void AddYouthIntake(Club club, string rngKey, int extraYears, DateTime contractEnd)
+        {
+            CareerConfig cc = _cfg.Career;
+            StaffMember coach = Data.Staff.Find(s => s.ClubId == club.Id && s.Role == StaffRole.YouthCoach);
+            foreach (Player p in _youth.Generate(club.Id, Data.Facilities[club.Id][FacilityKind.YouthAcademy].Level,
+                         coach?.Ability ?? cc.StaffAbilityPivot, Data.Today, _dayRng.Fork(rngKey)))
+            {
+                p.BirthDate = p.BirthDate.AddYears(-extraYears);
+                p.Contract = new Contract { WeeklyWage = _market.WageDemand(p, PlayingTimePromise.Youngster), ExpiresOn = contractEnd };
+                p.Contract.WeeklyWage = (long)(p.Contract.WeeklyWage * (double)cc.YouthWageFactor); // contrato de juvenil
+                Data.Players[p.Id] = p;
+                Data.Conditions[p.Id] = new PlayerCondition { PlayerId = p.Id, InReserve = true, Debuted = false };
+            }
+        }
+
+        /// <summary>Al empezar una partida nueva: cada club tiene ya juveniles de 16 a 19 años en su reserva (hasta el máximo de la reserva), para poder subirlos desde el primer día.</summary>
+        private void SeedInitialReserve()
+        {
+            foreach (Club club in Data.Clubs)
+            {
+                for (int b = 0; b < InitialReserveBatches; b++)
+                {
+                    AddYouthIntake(club, "reservainicial" + club.Id + "_" + b, b, ContractEnd(_cfg.Career.YouthContractYears + b));
+                }
+
+                // Lo que pasa del máximo se descarta sin más (todavía no existía: no queda como jugador libre).
+                int max = club.Id == Data.UserClubId ? _cfg.Career.MaxReserveSize : _cfg.Career.MaxAiReserveSize;
+                foreach (Player extra in ReserveSquad(club.Id).OrderBy(p => p.Potential).ThenBy(p => p.Id).Take(Math.Max(0, ReserveSquad(club.Id).Count - max)).ToList())
+                {
+                    Data.Players.Remove(extra.Id);
+                    Data.Conditions.Remove(extra.Id);
+                }
+
+                FixShirtNumbers(Data, club.Id); // también los juveniles llevan dorsal
+            }
+        }
     }
 }

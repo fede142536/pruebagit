@@ -223,6 +223,34 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
+        public void ANewCareer_StartsWithYoungstersInTheReserveOfEveryClub()
+        {
+            CareerSession s = OperationsTestsAccess.New();
+            List<Player> mine = s.ReserveSquad(s.Data.UserClubId);
+            Assert.That(mine.Count, Is.GreaterThan(5), "la reserva del usuario no está vacía");
+            Assert.That(mine.All(p => p.AgeOn(s.Data.Today) >= 15 && p.AgeOn(s.Data.Today) <= 20), Is.True);
+            Assert.That(s.Data.Clubs.All(c => s.ReserveSquad(c.Id).Count > 0), Is.True, "todos los clubes");
+            Assert.That(s.Squad(s.Data.UserClubId).Count, Is.GreaterThanOrEqualTo(15), "la reserva no se mezcla con el plantel de primera");
+        }
+
+        [Test]
+        public void AFreeAgent_AcceptsAFairOffer_AndCountersAnInsultingOne()
+        {
+            CareerSession s = OperationsTestsAccess.New();
+            s.Data.Finances[s.Data.UserClubId].WeeklyWageBudget = long.MaxValue / 4;
+            Player free = s.Data.Players.Values.Where(p => s.IsFreeAgent(p) && !s.IsForeign(p)).OrderByDescending(p => p.Attributes[AttributeId.Finishing]).First();
+            RenewalDemand want = s.FreeAgentDemand(free);
+            CareerSession.FreeAgentReply low = s.NegotiateFreeAgent(free.Id, want.Wage / 4, 1, PlayingTimePromise.Backup);
+            Assert.That(low.Outcome, Is.EqualTo(ContractOutcome.Unhappy), "una oferta muy baja se contesta con lo que pide");
+            Assert.That(low.CounterWage, Is.EqualTo(want.Wage));
+            Assert.That(free.ClubId.HasValue, Is.False);
+            CareerSession.FreeAgentReply fair = s.NegotiateFreeAgent(free.Id, low.CounterWage, low.CounterYears, low.CounterRole);
+            Assert.That(fair.Outcome, Is.EqualTo(ContractOutcome.Accepted));
+            Assert.That(free.ClubId, Is.EqualTo(s.Data.UserClubId));
+            Assert.That(free.Contract.WeeklyWage, Is.EqualTo(want.Wage));
+        }
+
+        [Test]
         public void TheRetiredList_SurvivesTheTextCodec()
         {
             var ops = new OperationsState();

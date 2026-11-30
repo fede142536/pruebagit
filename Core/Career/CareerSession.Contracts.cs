@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Football.Core.Domain;
+using Football.Core.MatchCore;
 using Football.Core.Management;
 
 namespace Football.Core.Career
@@ -140,6 +141,101 @@ namespace Football.Core.Career
             Data.Signings.Add(new SigningRecord { PlayerId = p.Id, Name = FullName(p), Fee = 0, Date = Data.Today });
             _inbox.Post("news.free_agent_signed", FullName(p));
             return ContractOutcome.Accepted;
+        }
+
+        /// <summary>Respuesta de un jugador libre a una oferta del usuario.</summary>
+        public struct FreeAgentReply
+        {
+            /// <summary>Resultado: <see cref="ContractOutcome.Accepted"/> (firmó), <see cref="ContractOutcome.Unhappy"/> (contraoferta: lo que pide está en los campos <c>Counter</c>) o el motivo por el que no se puede.</summary>
+            public ContractOutcome Outcome;
+            /// <summary>Lo que más le molestó de la oferta.</summary>
+            public TalkReason Reason;
+            /// <summary>Sueldo semanal con el que firmaría.</summary>
+            public long CounterWage;
+            /// <summary>Años con los que firmaría.</summary>
+            public int CounterYears;
+            /// <summary>Rol con el que firmaría.</summary>
+            public PlayingTimePromise CounterRole;
+        }
+
+        /// <summary>Lo que pide un jugador libre para venir al club del usuario: sueldo de mercado, años según su edad y el rol que le corresponde por su nivel en este plantel.</summary>
+        /// <param name="p">Jugador libre.</param>
+        public RenewalDemand FreeAgentDemand(Player p)
+        {
+            CareerConfig cc = _cfg.Career;
+            int age = p.AgeOn(Data.Today);
+            int years = 1;
+            for (int i = 0; i < cc.RenewalYearsByAge.Length; i++)
+            {
+                if (age <= cc.RenewalYearsByAge[i])
+                {
+                    years = cc.RenewalYearsWanted[i];
+                    break;
+                }
+            }
+
+            int rank = Squad(Data.UserClubId).Count(x => RosterFactory.DisplayRating(x.Attributes, x.Position) > RosterFactory.DisplayRating(p.Attributes, p.Position));
+            int value = rank < 3 ? 3 : rank < 11 ? 2 : rank < 18 ? 1 : 0;
+            int personality = (int)p.Personality;
+            return new RenewalDemand
+            {
+                Wage = FreeAgentWage(p), Years = Math.Min(years, cc.MaxContractYears), WantsPlayingTime = false, Role = RoleOf(value),
+                Flexibility = _cfg.Management.WageFlexibility[Math.Min(personality, _cfg.Management.WageFlexibility.Length - 1)]
+            };
+        }
+
+        /// <summary>
+        /// Negocia con un jugador libre: si la oferta (sueldo, años y rol) lo deja conforme, firma en el acto con esas condiciones; si no, contesta con lo que pide.
+        /// Se puede compensar una cosa con otra (menos sueldo con un rol más importante, por ejemplo).
+        /// </summary>
+        /// <param name="playerId">Jugador libre.</param>
+        /// <param name="wage">Sueldo semanal ofrecido.</param>
+        /// <param name="years">Años de contrato.</param>
+        /// <param name="role">Rol que se le promete.</param>
+        public FreeAgentReply NegotiateFreeAgent(int playerId, long wage, int years, PlayingTimePromise role)
+        {
+            var reply = new FreeAgentReply { Outcome = ContractOutcome.NotAvailable };
+            if (!Data.Players.TryGetValue(playerId, out Player p) || !IsFreeAgent(p))
+            {
+                return reply;
+            }
+
+            RenewalDemand want = FreeAgentDemand(p);
+            reply.CounterWage = want.Wage;
+            reply.CounterYears = want.Years;
+            reply.CounterRole = want.Role;
+            if (years < 1 || years > _cfg.Career.MaxContractYears)
+            {
+                reply.Outcome = ContractOutcome.InvalidYears;
+                return reply;
+            }
+
+            if (WouldBreakForeignQuota(p, Data.UserClubId))
+            {
+                reply.Outcome = ContractOutcome.ForeignQuota;
+                return reply;
+            }
+
+            float satisfaction = Satisfaction(p, want, wage, years, role, out TalkReason worst);
+            reply.Reason = worst;
+            if (satisfaction < -want.Flexibility)
+            {
+                reply.Outcome = ContractOutcome.Unhappy; // contraoferta
+                return reply;
+            }
+
+            if (WeeklyWages(Data.UserClubId) + wage > Data.Finances[Data.UserClubId].WeeklyWageBudget)
+            {
+                reply.Outcome = ContractOutcome.NoBudget;
+                return reply;
+            }
+
+            SignPlayer(p, Data.UserClubId, wage, years);
+            p.Contract.Promise = role;
+            Data.Signings.Add(new SigningRecord { PlayerId = p.Id, Name = FullName(p), Fee = 0, Date = Data.Today });
+            _inbox.Post("news.free_agent_signed", FullName(p));
+            reply.Outcome = ContractOutcome.Accepted;
+            return reply;
         }
 
         private void SignPlayer(Player p, int clubId, long wage, int years)

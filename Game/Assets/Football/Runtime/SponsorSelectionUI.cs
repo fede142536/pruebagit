@@ -14,7 +14,7 @@ namespace Football.Game
     {
         private const int Cards = 3, ChallengesPerCard = 2;
         private const float CardWidth = 410f, CardHeight = 640f, CardY = 520f, FirstCardX = 270f, CardStep = 440f;
-        private static readonly Vector2 PreviewCentre = new Vector2(1600f, 520f), PreviewSize = new Vector2(560f, 640f);
+        private static readonly Vector2 PreviewCentre = new Vector2(1650f, 520f), PreviewSize = new Vector2(460f, 640f); // empieza a la derecha de la tarjeta 3 (que termina en x = 1355)
 
         private readonly Image[] _edge = new Image[Cards], _fill = new Image[Cards];
         private readonly UiButton[] _card = new UiButton[Cards];
@@ -53,7 +53,7 @@ namespace Football.Game
             }
 
             UiTheme.Frame(p, "Vista", PreviewCentre, PreviewSize);
-            _shirt = new SponsorShirt(p, PreviewCentre + new Vector2(0f, 30f), 3.4f);
+            _shirt = new SponsorShirt(p, PreviewCentre + new Vector2(0f, 30f), 2.2f); // la camiseta con mangas mide ~190 de ancho sin escalar: así cabe en el marco
             _hint = UiKit.Label(p, "Ayuda", PreviewCentre + new Vector2(0f, -PreviewSize.y * 0.5f + 40f), new Vector2(PreviewSize.x - 40f, 50f), Locale.Get("sponsor.pick"), 24, UiTheme.TextDim);
             _back = UiKit.Button(p, "Atras", new Vector2(220f, 90f), new Vector2(300f, 84f), Locale.Get("sponsor.back"), 36, UiTheme.Button);
             _sign = UiKit.Button(p, "Firmar", new Vector2(1680f, 90f), new Vector2(440f, 84f), Locale.Get("sponsor.sign"), 34, UiTheme.Accent);

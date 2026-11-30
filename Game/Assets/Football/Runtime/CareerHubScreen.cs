@@ -35,7 +35,7 @@ namespace Football.Game
         private readonly ClubCrest _bannerCrest, _homeCrest, _awayCrest;
         private readonly Text _bannerClub, _bannerCompetition, _date, _round, _weather, _homeName, _awayName, _versus, _noMatch;
         private readonly StarRating _homeStars, _awayStars;
-        private readonly UiButton _play, _advance, _advanceMatch, _accept, _keep;
+        private readonly UiButton _play, _advance, _accept, _keep;
         private readonly GameObject _requestGroup, _matchGroup;
 
         // elección de cómo vivir el partido de hoy (jugar, resultado rápido o vista táctica) y su resultado
@@ -114,8 +114,7 @@ namespace Football.Game
             _awayStars = new StarRating(m, new Vector2(960f, 600f));
             _noMatch = UiKit.Label(p, "SinPartido", new Vector2(825f, 680f), new Vector2(500f, 60f), string.Empty, 28, UiTheme.TextDim);
             _play = UiKit.Button(p, "Jugar", new Vector2(825f, 395f), new Vector2(420f, 84f), Locale.Get("career.play"), 34, UiTheme.AccentDark);
-            _advance = UiKit.Button(p, "Avanzar", new Vector2(690f, 395f), new Vector2(262f, 84f), Locale.Get("career.advance"), 24, UiTheme.AccentDark);
-            _advanceMatch = UiKit.Button(p, "AvanzarPartido", new Vector2(960f, 395f), new Vector2(262f, 84f), Locale.Get("career.advance_match"), 22, UiTheme.Button);
+            _advance = UiKit.Button(p, "Avanzar", new Vector2(825f, 395f), new Vector2(420f, 84f), Locale.Get("career.advance"), 34, UiTheme.AccentDark);
 
             // Calendario de cinco días.
             for (int i = 0; i < CalendarDays; i++)
@@ -355,8 +354,6 @@ namespace Football.Game
             _play.SetVisible(today);
             bool canAdvance = !today && !Session.TournamentOver;
             _advance.SetVisible(canAdvance);
-            _advanceMatch.SetVisible(canAdvance);
-            _advanceMatch.Label.text = Locale.Get(next != null ? "career.advance_match" : "career.advance_season");
         }
 
         private static void SetSide(Club club, ClubCrest crest, Text name, StarRating stars)
@@ -576,11 +573,7 @@ namespace Football.Game
             }
             else if (_advance.Contains(p))
             {
-                AfterDay(Session.AdvanceDay()); // un día por toque: así se puede hacer otras cosas y saltan los eventos
-            }
-            else if (_advanceMatch.Contains(p))
-            {
-                AfterDay(Session.AdvanceToNextMatch());
+                AfterDay(Session.AdvanceDay()); // un solo botón: avanza un día por toque y se frena solo ante un evento inesperado, el día de partido o el fin de temporada
             }
         }
 

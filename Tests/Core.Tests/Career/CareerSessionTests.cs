@@ -168,7 +168,7 @@ namespace Football.Core.Tests.Career
         public void Market_ReleaseClauseClosesTheDeal_AndRivalOffersArriveInTheWindow()
         {
             CareerSession s = NewCareer();
-            Player cheapest = s.Data.Players.Values.Where(p => p.ClubId.HasValue && p.ClubId != s.Data.UserClubId).OrderBy(p => p.Contract.ReleaseClause).First();
+            Player cheapest = s.Data.Players.Values.Where(p => p.ClubId.HasValue && p.ClubId != s.Data.UserClubId && !s.IsInReserve(p.Id)).OrderBy(p => p.Contract.ReleaseClause).First();
             Assert.That(s.TransferWindowOpen, Is.True, "enero: libro abierto");
             s.Data.Finances[s.Data.UserClubId].TransferBudget = cheapest.Contract.ReleaseClause * 2;
             long budget = s.Data.Finances[s.Data.UserClubId].TransferBudget;

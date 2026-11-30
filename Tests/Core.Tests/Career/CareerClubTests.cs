@@ -145,7 +145,7 @@ namespace Football.Core.Tests.Career
         public void TheManagementRating_IsTrackedMatchByMatch_AndSigningsCount()
         {
             CareerSession s = New();
-            Player target = s.Data.Players.Values.Where(p => p.ClubId.HasValue && p.ClubId != s.Data.UserClubId).OrderBy(p => p.Contract.ReleaseClause).First();
+            Player target = s.Data.Players.Values.Where(p => p.ClubId.HasValue && p.ClubId != s.Data.UserClubId && !s.IsInReserve(p.Id)).OrderBy(p => p.Contract.ReleaseClause).First();
             s.Data.Finances[s.Data.UserClubId].TransferBudget = target.Contract.ReleaseClause * 2;
             Assert.That(s.PayReleaseClause(target.Id), Is.True);
             Assert.That(s.Data.Signings.Single().PlayerId, Is.EqualTo(target.Id));
@@ -160,7 +160,7 @@ namespace Football.Core.Tests.Career
         public void ALosingRun_WithAFallingPopularity_GetsTheManagerSacked()
         {
             CareerSession s = New();
-            s.Data.Manager.Popularity = 24.2f; // por debajo del umbral de despido (25): la directiva lo despide al evaluar el primer partido
+            s.Data.Manager.Popularity = 5f; // muy por debajo del umbral de despido (25): ni una victoria lo salva, la directiva lo despide al evaluar el primer partido
             DayOutcome outcome = PlayUntil(s, () => s.Data.Manager.Sacked, 365);
             Assert.That(s.Data.Manager.Sacked, Is.True, "con la popularidad bajo el umbral, el club lo despide");
             Assert.That(s.Inbox.Items.Any(n => n.Key == "news.manager_sacked"), Is.True);
