@@ -203,19 +203,12 @@ namespace Football.Game
         private void StartCareerMatch(bool spectate = false)
         {
             _career.PrepareMatch(out MatchTeamSetup user, out MatchTeamSetup rival, out TeamDefinition userTeam, out TeamDefinition rivalTeam);
-            KitColors userKit = KitColors.From(userTeam.Home);
+            // La camiseta la elige la persona en la pantalla previa al partido (por defecto la titular); si la del rival se confunde con ella, el rival sale con la alternativa.
+            KitColors userKit = KitColors.From(_career.KitChoice == 1 ? userTeam.Away : userTeam.Home);
             KitColors rivalKit = KitColors.From(rivalTeam.Home);
             if (userKit.Distance(rivalKit) < TeamCatalog.KitClashDistance)
             {
-                // Si se confunden, el visitante usa la alternativa: el dueño de casa siempre sale con su camiseta titular.
-                if (_career.UserIsHome)
-                {
-                    rivalKit = KitColors.From(rivalTeam.Away);
-                }
-                else
-                {
-                    userKit = KitColors.From(userTeam.Away);
-                }
+                rivalKit = KitColors.From(rivalTeam.Away);
             }
 
             _careerMatch = true;

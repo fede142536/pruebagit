@@ -170,7 +170,7 @@ namespace Football.Game
         {
             if (_board.Done.Contains(p))
             {
-                Host.Open(CareerSection.Squad);
+                Host.Open(Host.TakeBack(CareerSection.Squad)); // desde la pantalla previa al partido vuelve a ella
                 return;
             }
 

@@ -809,7 +809,7 @@
   "sponsor.state.0": "IN PROGRESS",
   "sponsor.state.1": "MET",
   "sponsor.state.2": "FAILED",
-  "career.mode.title": "HOW DO YOU WANT TO PLAY THE MATCH?",
+  "career.mode.title": "BEFORE THE MATCH",
   "career.mode.play": "PLAY",
   "career.mode.play_desc": "You control your team in 3D.",
   "career.mode.quick": "QUICK RESULT",
@@ -893,5 +893,16 @@
   "kit.real_home": "HOME KIT",
   "kit.real_away": "AWAY KIT",
   "kit.real_none": "No photos for this club in Assets/MisCamisetas.",
-  "kit.real_close": "Tap to close"
+  "kit.real_close": "Tap to close",
+  "career.stop": "STOP",
+  "career.prematch.kit": "KIT",
+  "career.prematch.lineup": "LINEUP",
+  "career.prematch.mode": "MATCH MODE",
+  "career.prematch.pick_lineup": "PICK LINEUP",
+  "career.prematch.home": "you play at home",
+  "career.prematch.away": "you play away",
+  "career.prematch.clash": "It looks like the opponent's ({0}): they will wear their alternative kit.",
+  "career.prematch.lineup_summary": "{0} · {1}\nStarting XI rating: {2}\nUnavailable: {3}\n{4}",
+  "career.prematch.custom": "Lineup picked by you",
+  "career.prematch.auto": "Automatic lineup"
 }

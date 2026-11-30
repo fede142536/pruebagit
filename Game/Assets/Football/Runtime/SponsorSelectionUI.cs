@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Football.Core.Career;
+using Football.Core.Data;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -23,6 +24,9 @@ namespace Football.Game
         private readonly Text _title, _subtitle, _hint;
         private readonly UiButton _back, _sign;
         private readonly SponsorShirt _shirt;
+        private readonly KitView _photo;
+        private readonly Text _photoText;
+        private const float PhotoChestShare = 0.30f; // el pecho está a un 30 % del alto de la foto, desde arriba
         private List<SponsorData> _offers = new List<SponsorData>();
         private int _selected = -1;
 
@@ -54,6 +58,10 @@ namespace Football.Game
 
             UiTheme.Frame(p, "Vista", PreviewCentre, PreviewSize);
             _shirt = new SponsorShirt(p, PreviewCentre + new Vector2(0f, 30f), 2.2f); // la camiseta con mangas mide ~190 de ancho sin escalar: así cabe en el marco
+            _photo = new KitView(p, PreviewCentre + new Vector2(0f, 30f), new Vector2(PreviewSize.x - 40f, PreviewSize.y - 130f));
+            _photoText = UiKit.Label(p, "TextoFoto", PreviewCentre, new Vector2(PreviewSize.x - 120f, 60f), string.Empty, 34, Color.white);
+            _photoText.fontStyle = FontStyle.Bold;
+            _photoText.horizontalOverflow = HorizontalWrapMode.Overflow;
             _hint = UiKit.Label(p, "Ayuda", PreviewCentre + new Vector2(0f, -PreviewSize.y * 0.5f + 40f), new Vector2(PreviewSize.x - 40f, 50f), Locale.Get("sponsor.pick"), 24, UiTheme.TextDim);
             _back = UiKit.Button(p, "Atras", new Vector2(220f, 90f), new Vector2(300f, 84f), Locale.Get("sponsor.back"), 36, UiTheme.Button);
             _sign = UiKit.Button(p, "Firmar", new Vector2(1680f, 90f), new Vector2(440f, 84f), Locale.Get("sponsor.sign"), 34, UiTheme.Accent);
@@ -124,7 +132,22 @@ namespace Football.Game
             bool picked = _selected >= 0 && _selected < _offers.Count;
             var kit = KitData.FromDefinition(TeamOf(Data.Club(Data.UserClubId)).Home);
             kit.shirtText = picked ? _offers[_selected].shirtText : string.Empty;
-            _shirt.Set(KitColors.From(TeamOf(Data.Club(Data.UserClubId)).Home), kit);
+            TeamDefinition mine = TeamOf(Data.Club(Data.UserClubId));
+            _shirt.Set(KitColors.From(mine.Home), kit);
+            // Con la foto real de la camiseta (Assets/MisCamisetas) se muestra la foto con el nombre del sponsor encima del pecho; sin foto, la camiseta plana.
+            _photo.Set(mine, false);
+            bool photo = _photo.HasPhoto;
+            _shirt.Root.SetActive(!photo);
+            _photoText.gameObject.SetActive(photo && picked);
+            if (photo && picked)
+            {
+                var textRect = _photoText.rectTransform;
+                float top = PreviewCentre.y + 30f + (PreviewSize.y - 130f) * 0.5f;
+                textRect.anchoredPosition = new Vector2(PreviewCentre.x, top - (PreviewSize.y - 130f) * PhotoChestShare);
+                _photoText.text = _offers[_selected].shirtText;
+                _photoText.color = UiTheme.Text;
+            }
+
             _hint.text = picked ? _offers[_selected].name.ToUpperInvariant() : Locale.Get("sponsor.pick");
             _sign.Background.color = picked ? UiTheme.Accent : UiTheme.Button;
             _sign.Label.color = picked ? UiTheme.OnAccent : UiTheme.TextMuted;

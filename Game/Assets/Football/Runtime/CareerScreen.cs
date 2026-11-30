@@ -307,6 +307,29 @@ namespace Football.Game
         }
 
         /// <inheritdoc />
+        public int KitChoice { get; set; }
+
+        private CareerSection? _back;
+
+        /// <inheritdoc />
+        public void OpenFrom(CareerSection section, CareerSection back)
+        {
+            Open(section);
+            _back = back; // después de Open: abrir otra sección no debe borrar el destino de vuelta
+        }
+
+        /// <inheritdoc />
+        public CareerSection TakeBack(CareerSection fallback)
+        {
+            CareerSection target = _back ?? fallback;
+            _back = null;
+            return target;
+        }
+
+        /// <inheritdoc />
+        public bool PopupVisible => _popup != null && _popup.Visible;
+
+        /// <inheritdoc />
         public void CheckPopups()
         {
             if (_session == null || _popup.Visible)
@@ -440,6 +463,11 @@ namespace Football.Game
         {
             Action = CareerAction.None;
             _startPage?.Tick(Time.deltaTime);
+            if (_session != null && _section == CareerSection.Hub && !_card.Visible)
+            {
+                _hub.Tick(Time.unscaledDeltaTime); // avance automático de días
+            }
+
             if (_session != null && _section == CareerSection.Market)
             {
                 TickNameSearch(Time.deltaTime);

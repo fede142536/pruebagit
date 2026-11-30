@@ -809,7 +809,7 @@
   "sponsor.state.0": "EN CURSO",
   "sponsor.state.1": "CUMPLIDO",
   "sponsor.state.2": "FALLADO",
-  "career.mode.title": "¿CÓMO QUIERES VIVIR EL PARTIDO?",
+  "career.mode.title": "ANTES DEL PARTIDO",
   "career.mode.play": "JUGAR",
   "career.mode.play_desc": "Controlas a tu equipo en 3D.",
   "career.mode.quick": "RESULTADO RÁPIDO",
@@ -893,5 +893,16 @@
   "kit.real_home": "PRIMERA EQUIPACIÓN",
   "kit.real_away": "SEGUNDA EQUIPACIÓN",
   "kit.real_none": "No hay fotos de este club en Assets/MisCamisetas.",
-  "kit.real_close": "Toca para cerrar"
+  "kit.real_close": "Toca para cerrar",
+  "career.stop": "PARAR",
+  "career.prematch.kit": "CAMISETA",
+  "career.prematch.lineup": "ALINEACIÓN",
+  "career.prematch.mode": "MODO DE JUEGO",
+  "career.prematch.pick_lineup": "ELEGIR ALINEACIÓN",
+  "career.prematch.home": "juegas de local",
+  "career.prematch.away": "juegas de visitante",
+  "career.prematch.clash": "Se parece a la del rival ({0}): el rival usará su camiseta alternativa.",
+  "career.prematch.lineup_summary": "{0} · {1}\nMedia del once: {2}\nNo disponibles: {3}\n{4}",
+  "career.prematch.custom": "Alineación elegida por vos",
+  "career.prematch.auto": "Alineación automática"
 }

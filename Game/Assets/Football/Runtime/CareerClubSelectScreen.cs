@@ -33,7 +33,7 @@ namespace Football.Game
         private readonly Text _name, _league, _tier, _founded, _history, _budget, _value, _stadium, _capacity;
         private readonly Text[] _priority = new Text[Objectives], _objective = new Text[Objectives], _target = new Text[Objectives];
         private readonly Image[] _badge = new Image[Objectives], _badgeEdge = new Image[Objectives];
-        private readonly KitPreview _home, _away;
+        private readonly KitView _home, _away;
         private CareerConfig _config = new CareerConfig();
 
         /// <summary>Club elegido (índice de <see cref="TeamCatalog.AllTeams"/>; los 30 clásicos conservan su índice de <see cref="TeamCatalog.Teams"/>).</summary>
@@ -148,8 +148,8 @@ namespace Football.Game
             _value = UiKit.Label(p, "Valor", new Vector2(1590f, 595f), new Vector2(540f, 40f), string.Empty, 24, UiTheme.Text, TextAnchor.MiddleLeft);
             UiKit.Label(p, "Titular", new Vector2(1460f, 530f), new Vector2(240f, 36f), Locale.Get("career.kit_home"), 22, UiTheme.TextDim);
             UiKit.Label(p, "Alternativa", new Vector2(1720f, 530f), new Vector2(240f, 36f), Locale.Get("career.kit_away"), 22, UiTheme.TextDim);
-            _home = new KitPreview(p, new Vector2(1460f, 380f));
-            _away = new KitPreview(p, new Vector2(1720f, 380f));
+            _home = new KitView(p, new Vector2(1460f, 355f), new Vector2(240f, 300f));
+            _away = new KitView(p, new Vector2(1720f, 355f), new Vector2(240f, 300f));
 
             _go = UiKit.Button(p, "Dirigir", new Vector2(960f, 90f), new Vector2(560f, 100f), Locale.Get("career.take_club"), 38, UiTheme.AccentDark);
         }
@@ -193,8 +193,8 @@ namespace Football.Game
             _history.text = info.History;
             _budget.text = Locale.Get("career.transfer_budget") + ": " + CareerText.Money(info.TransferBudget);
             _value.text = Locale.Get("career.club_value") + ": " + CareerText.Money(info.ClubValue);
-            _home.Set(KitColors.From(team.Home));
-            _away.Set(KitColors.From(team.Away));
+            _home.Set(team, false); // la foto real de la camiseta si está en Assets/MisCamisetas; si no, la plana con los colores del club
+            _away.Set(team, true);
 
             int clubsInDivision = _vintage ? (division == 1 ? size : TeamCatalog.AllTeams.Length - size) : TeamCatalog.Teams.Length;
             List<BoardObjective> objectives = BoardExpectations.Generate(tier, clubsInDivision, _config.Board);

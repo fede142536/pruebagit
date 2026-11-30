@@ -62,6 +62,18 @@ namespace Football.Game
 
         /// <summary>Muestra el popup que corresponda (contrato rescindido o evento inesperado) si hay uno pendiente.</summary>
         void CheckPopups();
+
+        /// <summary>Hay un popup abierto (evento o rescisión): el avance automático de días espera.</summary>
+        bool PopupVisible { get; }
+
+        /// <summary>Camiseta elegida para el próximo partido: 0 titular (primera equipación), 1 alternativa (segunda).</summary>
+        int KitChoice { get; set; }
+
+        /// <summary>Abre una sección y recuerda a cuál volver cuando se salga de ella (por ejemplo, de la alineación a la pantalla previa al partido).</summary>
+        void OpenFrom(CareerSection section, CareerSection back);
+
+        /// <summary>A qué sección volver: la que se recordó con <see cref="OpenFrom"/> (una sola vez) o la indicada por defecto.</summary>
+        CareerSection TakeBack(CareerSection fallback);
     }
 
     /// <summary>
