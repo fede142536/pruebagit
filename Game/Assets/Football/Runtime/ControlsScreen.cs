@@ -26,7 +26,7 @@ namespace Football.Game
         /// <summary>Crea la pantalla.</summary>
         public ControlsScreen(Transform parent, PointerInput pointers) : base(parent, pointers, "ControlesUI")
         {
-            Title("CONTROLES DE TECLADO", "Toca una acción y pulsa la tecla que quieres usar");
+            Title(Locale.Get("keys.title"), Locale.Get("keys.subtitle"));
             for (int i = 0; i < _rows.Length; i++)
             {
                 float x = i < RowsPerColumn ? ColumnLeft : ColumnRight;
@@ -35,8 +35,8 @@ namespace Football.Game
             }
 
             _help = UiKit.Label(Root, "Ayuda", new Vector2(960f, 150f), new Vector2(1700f, 50f), string.Empty, 28, UiTheme.Warning);
-            _reset = UiKit.Button(Root, "Restablecer", new Vector2(1500f, 60f), new Vector2(420f, 84f), "RESTABLECER", 32, UiTheme.Button);
-            _back = UiKit.Button(Root, "Atras", new Vector2(220f, 60f), new Vector2(300f, 84f), "ATRÁS", 36, UiTheme.Button);
+            _reset = UiKit.Button(Root, "Restablecer", new Vector2(1500f, 60f), new Vector2(420f, 84f), Locale.Get("keys.reset"), 32, UiTheme.Button);
+            _back = UiKit.Button(Root, "Atras", new Vector2(220f, 60f), new Vector2(300f, 84f), Locale.Get("common.back"), 36, UiTheme.Button);
         }
 
         /// <inheritdoc />

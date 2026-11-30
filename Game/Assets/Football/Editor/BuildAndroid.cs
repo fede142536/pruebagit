@@ -48,10 +48,12 @@ namespace Football.Game.Editor
             EditorApplication.Exit(ok ? 0 : 1);
         }
 
-        private static bool RunBuild()
+        /// <summary>
+        /// Deja los ajustes de Android que necesita el teléfono de pruebas (Galaxy A13): IL2CPP, 32 y 64 bits, API 24 y solo OpenGL ES 3. Se llama al construir con el menú y
+        /// también cada vez que se abre el proyecto (<see cref="AndroidSettingsEnforcer"/>), para que construir con File &gt; Build Profiles dé el mismo APK compatible.
+        /// </summary>
+        public static void ApplyAndroidSettings()
         {
-            FootballProjectSetup.EnsureMaterial();
-
             PlayerSettings.companyName = "Personal";
             PlayerSettings.productName = "Football Game";
             PlayerSettings.SetApplicationIdentifier(NamedBuildTarget.Android, "com.personal.footballgame");
@@ -65,6 +67,13 @@ namespace Football.Game.Editor
             // Solo OpenGL ES 3: evita el requisito de Vulkan en el manifiesto y los controladores Vulkan problemáticos de las Mali de gama baja (Exynos 850 / Mali-G52).
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });
+        }
+
+        private static bool RunBuild()
+        {
+            FootballProjectSetup.EnsureMaterial();
+
+            ApplyAndroidSettings();
 
             string[] scenes = EditorBuildSettings.scenes.Where(s => s.enabled && File.Exists(s.path)).Select(s => s.path).ToArray();
             if (scenes.Length == 0)

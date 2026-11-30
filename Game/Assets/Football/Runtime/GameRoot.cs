@@ -195,7 +195,7 @@ namespace Football.Game
 
             // Si el partido no puede arrancar se vuelve al menú mostrando el motivo.
             Go(State.MainMenu);
-            _mainMenu.SetError("No se pudo empezar el partido. Manda una captura de este mensaje:\n" + _match.LastError);
+            _mainMenu.SetError(string.Format(Locale.Get("gr.startfail"), _match.LastError));
         }
 
         /// <summary>Partido del día del modo carrera o del torneo, en 3D, con los equipos que armó el núcleo.</summary>

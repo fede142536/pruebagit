@@ -13,6 +13,8 @@ namespace Football.Game
     public sealed class Radar
     {
         private const float Width = 300f;
+        private const float UpdateInterval = 0.05f;
+        private float _lastUpdate = -1f;
         private const float BottomMargin = 18f;
         private const float DotSize = 11f;
         private const float BallDotSize = 8f;
@@ -160,6 +162,13 @@ namespace Football.Game
         /// <param name="ownTeamHasBall">Tu equipo tiene el balón (solo entonces se muestran las fichas).</param>
         public void Update(MatchSnapshot s, MatchView view, int controlled, bool ownTeamHasBall)
         {
+            // El radar y las flechas se redibujan 20 veces por segundo: a 60 fotogramas por segundo cada actualización marca el lienzo como sucio y lo reconstruye.
+            if (Time.unscaledTime - _lastUpdate < UpdateInterval)
+            {
+                return;
+            }
+
+            _lastUpdate = Time.unscaledTime;
             if (_radarEnabled)
             {
                 for (int i = 0; i < _count; i++)

@@ -39,7 +39,8 @@ namespace Football.Game
         public static readonly float[] Speeds = { 0.6f, 0.75f, 1f };
 
         /// <summary>Nombres de las velocidades.</summary>
-        public static readonly string[] SpeedLabels = { "LENTA", "NORMAL", "RÁPIDA" };
+        public static string[] SpeedLabels => _SpeedLabels ?? (_SpeedLabels = Locale.Many("lbl.speed", 3));
+        private static string[] _SpeedLabels;
 
         /// <summary>Controles invertidos para zurdos.</summary>
         public bool LeftHanded;
@@ -64,7 +65,7 @@ namespace Football.Game
         /// <summary>Duración elegida (índice en <see cref="TeamCatalog.HalfMinutes"/>).</summary>
         public int Length = 1;
         /// <summary>Qué nombres se muestran sobre los jugadores.</summary>
-        public NameMode Names = NameMode.All;
+        public NameMode Names = NameMode.Controlled; // en el teléfono, 22 textos con sombra son caros: por defecto solo el jugador controlado y el que lleva el balón (se puede cambiar en Ajustes)
         /// <summary>Velocidad del juego (índice en <see cref="Speeds"/>).</summary>
         public int Speed = 1;
         /// <summary>Mostrar el botón de pase filtrado.</summary>
@@ -99,18 +100,21 @@ namespace Football.Game
         /// <summary>Zona muerta del joystick: índice de <c>ViewTuning.Controls.DeadZones</c> (0 sensible, 1 normal, 2 firme).</summary>
         public int DeadZone = 1;
         /// <summary>Nombres de las zonas muertas.</summary>
-        public static readonly string[] DeadZoneLabels = { "SENSIBLE", "NORMAL", "FIRME" };
+        public static string[] DeadZoneLabels => _DeadZoneLabels ?? (_DeadZoneLabels = Locale.Many("lbl.deadzone", 3));
+        private static string[] _DeadZoneLabels;
 
         /// <summary>Etiquetas de volumen.</summary>
         public static readonly string[] VolumeLabels = { "0 %", "25 %", "50 %", "75 %", "100 %" };
         /// <summary>Etiquetas de escala de resolución.</summary>
-        public static readonly string[] ResolutionLabels = { "SEGÚN CALIDAD", "75 %", "100 %" };
+        public static string[] ResolutionLabels => _resolutionLabels ?? (_resolutionLabels = new[] { Locale.Get("lbl.res0"), "75 %", "100 %" });
+        private static string[] _resolutionLabels;
         /// <summary>Etiquetas de opacidad.</summary>
         public static readonly string[] OpacityLabels = { "40 %", "55 %", "75 %" };
         /// <summary>Opacidad de cada nivel.</summary>
         public static readonly float[] Opacities = { 0.4f, 0.55f, 0.75f };
         /// <summary>Etiquetas de la asistencia de pase.</summary>
-        public static readonly string[] AssistLabels = { "SEGÚN DIFICULTAD", "BAJA", "MEDIA", "ALTA" };
+        public static string[] AssistLabels => _AssistLabels ?? (_AssistLabels = Locale.Many("lbl.assist", 4));
+        private static string[] _AssistLabels;
         /// <summary>Valor de la asistencia de cada nivel (el 0 usa la dificultad).</summary>
         public static readonly float[] AssistValues = { -1f, 0.2f, 0.55f, 0.9f };
         /// <summary>Etiquetas de los tipos de cámara.</summary>
@@ -124,7 +128,8 @@ namespace Football.Game
         public static float Volume(int level) => Mathf.Clamp01(level / 4f);
 
         /// <summary>Nombres de los perfiles gráficos.</summary>
-        public static readonly string[] QualityLabels = { "BAJA", "MEDIA", "ALTA" };
+        public static string[] QualityLabels => _QualityLabels ?? (_QualityLabels = Locale.Many("lbl.quality", 3));
+        private static string[] _QualityLabels;
         /// <summary>Vibración en goles y palos (solo teléfono).</summary>
         public bool Vibration = true;
 
@@ -148,7 +153,7 @@ namespace Football.Game
                 Weather = Mathf.Clamp(PlayerPrefs.GetInt(WeatherKey, 0), 0, 3),
                 TeamIntro = PlayerPrefs.GetInt(IntroKey, 1) == 1,
                 Length = Mathf.Clamp(PlayerPrefs.GetInt(LengthKey, 1), 0, TeamCatalog.HalfMinutes.Length - 1),
-                Names = (NameMode)Mathf.Clamp(PlayerPrefs.GetInt(NamesKey, 0), 0, 2),
+                Names = (NameMode)Mathf.Clamp(PlayerPrefs.GetInt(NamesKey, (int)NameMode.Controlled), 0, 2),
                 Speed = Mathf.Clamp(PlayerPrefs.GetInt(SpeedKey, 1), 0, Speeds.Length - 1),
                 ShowThrough = PlayerPrefs.GetInt(ThroughKey, 0) == 1,
                 ShowCross = PlayerPrefs.GetInt(CrossKey, 0) == 1,

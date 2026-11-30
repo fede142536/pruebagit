@@ -41,7 +41,8 @@ namespace Football.Game
         private readonly GameObject _pausePanel;
         private readonly UiButton _resume, _quit, _quick, _quickBack;
         private readonly UiButton[] _mentalityOptions = new UiButton[5], _pressingOptions = new UiButton[3]; // selectores segmentados de la pausa
-        private static readonly string[] MentalityShort = { "MUY DEF.", "DEF.", "EQUIL.", "OFENS.", "MUY OF." };
+        private static string[] MentalityShort => _mentalityShort ?? (_mentalityShort = Locale.Many("mx.mentshort", 5));
+        private static string[] _mentalityShort;
         private readonly GameObject _quickPanel;
         private readonly SettingsList _quickList;
         private readonly NameTags _nameTags;
@@ -950,7 +951,7 @@ namespace Football.Game
                 _addedPanel.gameObject.SetActive(added > 0);
                 if (added > 0 && !_benchmark && !_engine.IsFinished)
                 {
-                    _banner.text = "TIEMPO AGREGADO: " + added + (added == 1 ? " MINUTO" : " MINUTOS");
+                    _banner.text = string.Format(Locale.Get("mx.added"), added, Locale.Get(added == 1 ? "mx.minute" : "mx.minutes"));
                     _bannerTimer = BannerSeconds;
                 }
             }
@@ -988,8 +989,10 @@ namespace Football.Game
         private readonly UiButton[] _talkButtons = new UiButton[3];
         private Text _talkTitle;
         private int _shoutChoice = 1;
-        private static readonly string[] ShoutLabels = { "", "ENCARAR MÁS", "TOCAR EN CORTO", "PERDER TIEMPO", "PRESIÓN TRAS PÉRDIDA", "BUSCAR AL 9" };
-        private static readonly string[] TalkLabels = { "CALMADO", "APASIONADO", "EXIGENTE" };
+        private static string[] ShoutLabels => _shoutLabels ?? (_shoutLabels = Locale.Many("mx.shout", 6));
+        private static string[] _shoutLabels;
+        private static string[] TalkLabels => _talkLabels ?? (_talkLabels = Locale.Many("mx.talk", 3));
+        private static string[] _talkLabels;
         private TacticsPanel _tacticsPanel;
         private PlayerCardPanel _card;
         private readonly HoldDetector _hold = new HoldDetector();
@@ -1469,8 +1472,8 @@ namespace Football.Game
                 }
 
                 _shoutButton.Label.text = own.Shout != TouchlineShout.None
-                    ? "GRITANDO: " + ShoutLabels[(int)own.Shout] + " · OTRO ›"
-                    : "GRITAR: " + ShoutLabels[_shoutChoice] + " ›";
+                    ? string.Format(Locale.Get("mx.shouting"), ShoutLabels[(int)own.Shout])
+                    : string.Format(Locale.Get("mx.shout"), ShoutLabels[_shoutChoice]);
                 bool talk = _engine.InHalfTimeBreak && !own.TalkGiven;
                 _talkTitle.gameObject.SetActive(talk);
                 for (int i = 0; i < _talkButtons.Length; i++)
@@ -1549,15 +1552,15 @@ namespace Football.Game
                 else if (_shoutButton.Contains(point) && _engine != null)
                 {
                     _engine.Shout(0, (TouchlineShout)_shoutChoice);
-                    _banner.text = "GRITO: " + ShoutLabels[_shoutChoice];
+                    _banner.text = string.Format(Locale.Get("mx.shoutbanner"), ShoutLabels[_shoutChoice]);
                     _shoutChoice = _shoutChoice % (ShoutLabels.Length - 1) + 1;
                     RefreshPauseLabels();
                 }
                 else if (TalkTapped(point, out int talk) && _engine != null)
                 {
                     _engine.GiveTeamTalk(0, (TeamTalk)talk, out TalkReaction reaction);
-                    _banner.text = "CHARLA " + TalkLabels[talk] + ": " + (reaction == TalkReaction.Positive ? "EL EQUIPO RESPONDE"
-                        : reaction == TalkReaction.Negative ? "EL EQUIPO SE PONE NERVIOSO" : "SIN EFECTO");
+                    _banner.text = string.Format(Locale.Get("mx.talkbanner"), TalkLabels[talk],
+                        Locale.Get(reaction == TalkReaction.Positive ? "mx.talk.pos" : reaction == TalkReaction.Negative ? "mx.talk.neg" : "mx.talk.none"));
                     RefreshPauseLabels();
                 }
                 else if (_squadButton.Contains(point) && _engine != null)

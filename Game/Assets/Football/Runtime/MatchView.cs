@@ -1425,6 +1425,7 @@ namespace Football.Game
             // La ropa se va ensuciando a lo largo del partido.
             Materials.SetDirt(current.Minute / DirtFullMinute * MaxDirt);
             Materials.SetSweat(current.Minute / DirtFullMinute);
+            _poseFrame++;
             for (int i = 0; i < _players.Length; i++)
             {
                 PlayerModel model = _players[i];
@@ -1469,6 +1470,15 @@ namespace Football.Game
                     }
 
                     walkAction = PlayerAction.Idle;
+                }
+
+                // Fuera de cuadro solo se lo coloca y se lo anima una de cada cuatro veces (22 jugadores con 20 huesos cada uno son lo más caro del fotograma en el teléfono).
+                if (!_teamIntro && !_walkOff && !model.OnCamera && ((_poseFrame + i) & OffscreenPoseMask) != 0)
+                {
+                    Vector3 spot = ToUnity(x, y, 0f);
+                    model.MoveOnly(spot);
+                    _heads[i] = ToUnity(x, y, NameHeight);
+                    continue;
                 }
 
                 // Ángulo hacia el balón relativo a la orientación (positivo = a la izquierda en el plano del motor).
@@ -1772,6 +1782,8 @@ namespace Football.Game
         private float _replayGoalEnd = 1f;
         private int _cameraTarget = -1;
         private float _cameraTargetHeading, _cameraTargetSpeed;
+        private int _poseFrame;
+        private const int OffscreenPoseMask = 3; // animar a los jugadores fuera de cuadro 1 de cada 4 fotogramas
         private float _proYaw = float.NaN;
         private Vector3 _camPosition, _camLook;
         private bool _camReady;

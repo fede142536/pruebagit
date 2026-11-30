@@ -11,24 +11,7 @@ namespace Football.Game
         private const float MaxArrowDegrees = 90f;
 
         /// <summary>Abreviatura del puesto (POR, DFC, LI, LD, MCD, MC, MCO, MI, MD, EI, ED, DC).</summary>
-        public static string Code(Position p)
-        {
-            switch (p)
-            {
-                case Position.Goalkeeper: return "POR";
-                case Position.LeftBack: return "LI";
-                case Position.RightBack: return "LD";
-                case Position.CenterBack: return "DFC";
-                case Position.DefensiveMidfielder: return "MCD";
-                case Position.CentralMidfielder: return "MC";
-                case Position.AttackingMidfielder: return "MCO";
-                case Position.LeftMidfielder: return "MI";
-                case Position.RightMidfielder: return "MD";
-                case Position.LeftWinger: return "EI";
-                case Position.RightWinger: return "ED";
-                default: return "DC";
-            }
-        }
+        public static string Code(Position p) => Locale.Get("pos." + (p == Position.Goalkeeper || p == Position.LeftBack || p == Position.RightBack || p == Position.CenterBack || p == Position.DefensiveMidfielder || p == Position.CentralMidfielder || p == Position.AttackingMidfielder || p == Position.LeftMidfielder || p == Position.RightMidfielder || p == Position.LeftWinger || p == Position.RightWinger ? p.ToString() : "Striker"));
 
         /// <summary>Apellido para mostrar (la última palabra del nombre).</summary>
         public static string Surname(string name)

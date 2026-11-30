@@ -33,10 +33,10 @@ namespace Football.Game
         {
             _settings = settings;
             _setup = setup;
-            Title("AJUSTES DEL PARTIDO");
+            Title(Locale.Get("setup.title"));
             _match = UiKit.Label(Root, "Partido", new Vector2(960f, 880f), new Vector2(1700f, 70f), string.Empty, 46, UiTheme.Text);
 
-            UiKit.Label(Root, "Dificultad", new Vector2(960f, 800f), new Vector2(800f, 50f), "DIFICULTAD DEL RIVAL", 32, UiTheme.Accent);
+            UiKit.Label(Root, "Dificultad", new Vector2(960f, 800f), new Vector2(800f, 50f), Locale.Get("setup.difficulty"), 32, UiTheme.Accent);
             _difficulties = new UiButton[TeamCatalog.DifficultyLabels.Length];
             for (int i = 0; i < _difficulties.Length; i++)
             {
@@ -44,7 +44,7 @@ namespace Football.Game
                     TeamCatalog.DifficultyLabels[i].ToUpperInvariant(), 28, UiTheme.Button);
             }
 
-            UiKit.Label(Root, "Duracion", new Vector2(960f, 645f), new Vector2(800f, 50f), "MINUTOS POR TIEMPO", 32, UiTheme.Accent);
+            UiKit.Label(Root, "Duracion", new Vector2(960f, 645f), new Vector2(800f, 50f), Locale.Get("setup.minutes"), 32, UiTheme.Accent);
             _lengths = new UiButton[TeamCatalog.HalfMinutes.Length];
             for (int i = 0; i < _lengths.Length; i++)
             {
@@ -52,9 +52,9 @@ namespace Football.Game
                     TeamCatalog.HalfMinutes[i].ToString(), 36, UiTheme.Button);
             }
 
-            UiKit.Label(Root, "Nombres", new Vector2(640f, 480f), new Vector2(600f, 50f), "NOMBRES SOBRE LOS JUGADORES", 32, UiTheme.Accent);
+            UiKit.Label(Root, "Nombres", new Vector2(640f, 480f), new Vector2(600f, 50f), Locale.Get("setup.names"), 32, UiTheme.Accent);
             _names = UiKit.Button(Root, "ModoNombres", new Vector2(640f, 405f), new Vector2(600f, 84f), string.Empty, 30, UiTheme.Button);
-            UiKit.Label(Root, "Velocidad", new Vector2(1280f, 480f), new Vector2(600f, 50f), "VELOCIDAD DEL JUEGO", 32, UiTheme.Accent);
+            UiKit.Label(Root, "Velocidad", new Vector2(1280f, 480f), new Vector2(600f, 50f), Locale.Get("setup.speed"), 32, UiTheme.Accent);
             _speed = UiKit.Button(Root, "ModoVelocidad", new Vector2(1280f, 405f), new Vector2(600f, 84f), string.Empty, 30, UiTheme.Button);
 
             UiKit.Label(Root, "Clima", new Vector2(960f, 315f), new Vector2(800f, 50f), Locale.Get("setup.weather"), 32, UiTheme.Accent);
@@ -65,8 +65,8 @@ namespace Football.Game
                     Locale.Get(i == 0 ? "weather.random" : "weather." + (i - 1)).ToUpperInvariant(), 28, UiTheme.Button);
             }
 
-            _back = UiKit.Button(Root, "Atras", new Vector2(220f, 60f), new Vector2(300f, 84f), "ATRÁS", 36, UiTheme.Button);
-            _play = UiKit.Button(Root, "Jugar", new Vector2(1660f, 80f), new Vector2(440f, 120f), "JUGAR", 56, UiTheme.AccentDark);
+            _back = UiKit.Button(Root, "Atras", new Vector2(220f, 60f), new Vector2(300f, 84f), Locale.Get("common.back"), 36, UiTheme.Button);
+            _play = UiKit.Button(Root, "Jugar", new Vector2(1660f, 80f), new Vector2(440f, 120f), Locale.Get("setup.play"), 56, UiTheme.AccentDark);
         }
 
         /// <inheritdoc />
@@ -101,7 +101,7 @@ namespace Football.Game
 
         /// <summary>Texto de cada modo de nombres.</summary>
         public static string NameModeLabel(NameMode mode) =>
-            mode == NameMode.All ? "TODOS" : (mode == NameMode.Controlled ? "SOLO EL TUYO Y EL DEL BALÓN" : "NINGUNO");
+            Locale.Get(mode == NameMode.All ? "lbl.names.all" : (mode == NameMode.Controlled ? "lbl.names.controlled" : "lbl.names.none"));
 
         /// <summary>Procesa los toques del fotograma.</summary>
         public void Update()
@@ -189,7 +189,7 @@ namespace Football.Game
         public SettingsScreen(Transform parent, PointerInput pointers, GameSettings settings) : base(parent, pointers, "AjustesUI")
         {
             _settings = settings;
-            Title("AJUSTES");
+            Title(Locale.Get("settings.title"));
             for (int i = 0; i < _tabs.Length; i++)
             {
                 _tabs[i] = UiKit.Button(Root, "Seccion" + i, new Vector2(330f + i * 420f, 900f), new Vector2(400f, 64f),
@@ -200,11 +200,11 @@ namespace Football.Game
             // Guía de controles: solo en la pestaña de controles, sobre un panel opaco para que se lea bien.
             Image panel = UiKit.Panel(Root, "Guia", new Vector2(1440f, 500f), new Vector2(820f, 700f), new Color(0.07f, 0.09f, 0.13f, 1f));
             _guidePanel = panel.gameObject;
-            UiKit.Label(panel.transform, "TituloGuia", new Vector2(410f, 655f), new Vector2(760f, 50f), "CONTROLES", 34, Color.white);
+            UiKit.Label(panel.transform, "TituloGuia", new Vector2(410f, 655f), new Vector2(760f, 50f), Locale.Get("settings.guide"), 34, Color.white);
             _guide = UiKit.Label(panel.transform, "Texto", new Vector2(410f, 320f), new Vector2(760f, 600f), string.Empty, 23, UiTheme.Text,
                 TextAnchor.UpperLeft);
-            _keys = UiKit.Button(Root, "Teclas", new Vector2(560f, 100f), new Vector2(880f, 64f), "CONTROLES DE TECLADO (ORDENADOR) ›", 26, UiTheme.Button);
-            _back = UiKit.Button(Root, "Atras", new Vector2(1440f, 60f), new Vector2(300f, 84f), "ATRÁS", 36, UiTheme.Button);
+            _keys = UiKit.Button(Root, "Teclas", new Vector2(560f, 100f), new Vector2(880f, 64f), Locale.Get("settings.keys"), 26, UiTheme.Button);
+            _back = UiKit.Button(Root, "Atras", new Vector2(1440f, 60f), new Vector2(300f, 84f), Locale.Get("common.back"), 36, UiTheme.Button);
         }
 
         /// <inheritdoc />
@@ -282,11 +282,11 @@ namespace Football.Game
         /// <summary>Crea la pantalla.</summary>
         public ResultScreen(Transform parent, PointerInput pointers) : base(parent, pointers, "ResultadoUI")
         {
-            Title("FINAL DEL PARTIDO");
+            Title(Locale.Get("result.title"));
             _score = UiKit.Label(Root, "Marcador", new Vector2(960f, 840f), new Vector2(1700f, 110f), string.Empty, 68, UiTheme.Text);
             Image panel = UiTheme.Frame(Root, "Estadisticas", new Vector2(960f, 480f), new Vector2(1300f, 520f));
             _body = UiKit.Label(panel.transform, "Texto", new Vector2(650f, 260f), new Vector2(1240f, 500f), string.Empty, 34, UiTheme.Text);
-            _again = UiKit.Button(Root, "Otra", new Vector2(640f, 110f), new Vector2(520f, 110f), "REVANCHA", 44, UiTheme.AccentDark);
+            _again = UiKit.Button(Root, "Otra", new Vector2(640f, 110f), new Vector2(520f, 110f), Locale.Get("result.rematch"), 44, UiTheme.AccentDark);
             _menu = UiKit.Button(Root, "Menu", new Vector2(1280f, 110f), new Vector2(520f, 110f), MenuLabel, 44, UiTheme.Button);
         }
 
@@ -311,7 +311,7 @@ namespace Football.Game
             Show();
         }
 
-        private const string MenuLabel = "MENÚ PRINCIPAL";
+        private static string MenuLabel => Locale.Get("result.menu");
 
         /// <summary>Procesa los toques del fotograma.</summary>
         public void Update()

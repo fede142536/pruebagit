@@ -135,24 +135,7 @@ namespace Football.Game
         }
 
         /// <summary>Código corto en español de una posición (POR, DFC, LI…).</summary>
-        public static string Code(Position p)
-        {
-            switch (p)
-            {
-                case Position.Goalkeeper: return "POR";
-                case Position.CenterBack: return "DFC";
-                case Position.LeftBack: return "LI";
-                case Position.RightBack: return "LD";
-                case Position.DefensiveMidfielder: return "MCD";
-                case Position.CentralMidfielder: return "MC";
-                case Position.AttackingMidfielder: return "MCO";
-                case Position.LeftMidfielder: return "MI";
-                case Position.RightMidfielder: return "MD";
-                case Position.LeftWinger: return "EI";
-                case Position.RightWinger: return "ED";
-                default: return "DC";
-            }
-        }
+        public static string Code(Position p) => Locale.Get("pos." + (p == Position.Goalkeeper || p == Position.LeftBack || p == Position.RightBack || p == Position.CenterBack || p == Position.DefensiveMidfielder || p == Position.CentralMidfielder || p == Position.AttackingMidfielder || p == Position.LeftMidfielder || p == Position.RightMidfielder || p == Position.LeftWinger || p == Position.RightWinger ? p.ToString() : "Striker"));
     }
 
     /// <summary>Cinco estrellas (círculos) que resumen la media de un equipo.</summary>

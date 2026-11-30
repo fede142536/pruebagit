@@ -386,6 +386,13 @@ namespace Football.Game
             return go.transform;
         }
 
+        /// <summary>Alguna cámara lo ve (en el último fotograma): fuera de cuadro no hace falta animarlo en cada fotograma.</summary>
+        public bool OnCamera => _near != null && _near.isVisible || _far != null && _far.isVisible;
+
+        /// <summary>Solo lo mueve de lugar, sin animarlo (jugadores que no se ven).</summary>
+        /// <param name="position">Posición de los pies en coordenadas de Unity.</param>
+        public void MoveOnly(Vector3 position) => Root.localPosition = position;
+
         /// <summary>Muestra u oculta al jugador (por ejemplo, si lo expulsan).</summary>
         public void SetVisible(bool visible)
         {

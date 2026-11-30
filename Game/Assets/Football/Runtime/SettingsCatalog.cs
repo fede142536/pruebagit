@@ -37,44 +37,45 @@ namespace Football.Game
     public static class SettingsCatalog
     {
         /// <summary>Nombres de las secciones.</summary>
-        public static readonly string[] CategoryLabels = { "GRÁFICOS", "AUDIO", "CONTROLES Y CÁMARA", "REGLAS" };
+        public static string[] CategoryLabels => _CategoryLabels ?? (_CategoryLabels = Locale.Many("lbl.category", 4));
+        private static string[] _CategoryLabels;
 
         /// <summary>Todos los ajustes.</summary>
         public static readonly SettingItem[] Items =
         {
-            Item(SettingCategory.Graphics, true, s => "CALIDAD GRÁFICA: " + GameSettings.QualityLabels[s.Quality],
+            Item(SettingCategory.Graphics, true, s => Locale.Get("set.quality") + ": " + GameSettings.QualityLabels[s.Quality],
                 s => s.Quality = (s.Quality + 1) % GameSettings.QualityLabels.Length),
-            Item(SettingCategory.Graphics, true, s => "ESCALA DE RESOLUCIÓN: " + GameSettings.ResolutionLabels[s.Resolution],
+            Item(SettingCategory.Graphics, true, s => Locale.Get("set.resolution") + ": " + GameSettings.ResolutionLabels[s.Resolution],
                 s => s.Resolution = (s.Resolution + 1) % GameSettings.ResolutionLabels.Length),
-            Item(SettingCategory.Graphics, true, s => "LÍMITE DE FPS: " + s.TargetFps, s => s.TargetFps = s.TargetFps == 30 ? 60 : 30),
+            Item(SettingCategory.Graphics, true, s => Locale.Get("set.fps") + ": " + s.TargetFps, s => s.TargetFps = s.TargetFps == 30 ? 60 : 30),
             Item(SettingCategory.Graphics, false, s => Locale.Get("settings.intro") + ": " + YesNo(s.TeamIntro), s => s.TeamIntro = !s.TeamIntro),
-            Item(SettingCategory.Graphics, false, s => "PANEL DE DEPURACIÓN: " + YesNo(s.ShowDebug), s => s.ShowDebug = !s.ShowDebug),
+            Item(SettingCategory.Graphics, false, s => Locale.Get("set.debug") + ": " + YesNo(s.ShowDebug), s => s.ShowDebug = !s.ShowDebug),
 
-            Item(SettingCategory.Audio, true, s => "VOLUMEN GENERAL: " + GameSettings.VolumeLabels[s.MasterVolume], s => s.MasterVolume = (s.MasterVolume + 1) % 5),
-            Item(SettingCategory.Audio, true, s => "AMBIENTE DE ESTADIO: " + GameSettings.VolumeLabels[s.StadiumVolume], s => s.StadiumVolume = (s.StadiumVolume + 1) % 5),
-            Item(SettingCategory.Audio, true, s => "MÚSICA DE LOS MENÚS: " + GameSettings.VolumeLabels[s.MusicVolume], s => s.MusicVolume = (s.MusicVolume + 1) % 5),
+            Item(SettingCategory.Audio, true, s => Locale.Get("set.master") + ": " + GameSettings.VolumeLabels[s.MasterVolume], s => s.MasterVolume = (s.MasterVolume + 1) % 5),
+            Item(SettingCategory.Audio, true, s => Locale.Get("set.stadium") + ": " + GameSettings.VolumeLabels[s.StadiumVolume], s => s.StadiumVolume = (s.StadiumVolume + 1) % 5),
+            Item(SettingCategory.Audio, true, s => Locale.Get("set.music") + ": " + GameSettings.VolumeLabels[s.MusicVolume], s => s.MusicVolume = (s.MusicVolume + 1) % 5),
             Item(SettingCategory.Audio, false, s => Locale.Get("music.all") + ": " + MenuMusic.OnCount(s.MenuSongs) + " / " + MenuMusic.Count,
                 s => s.MenuSongs = MenuMusic.ToggleAll(s.MenuSongs)),
             Song(0), Song(1), Song(2), Song(3), Song(4), Song(5), Song(6),
-            Item(SettingCategory.Audio, true, s => "BALÓN, SILBATO Y RED: " + GameSettings.VolumeLabels[s.EffectsVolume], s => s.EffectsVolume = (s.EffectsVolume + 1) % 5),
-            Item(SettingCategory.Audio, true, s => "VIBRACIÓN (GOLES Y PALOS): " + YesNo(s.Vibration), s => s.Vibration = !s.Vibration),
+            Item(SettingCategory.Audio, true, s => Locale.Get("set.effects") + ": " + GameSettings.VolumeLabels[s.EffectsVolume], s => s.EffectsVolume = (s.EffectsVolume + 1) % 5),
+            Item(SettingCategory.Audio, true, s => Locale.Get("set.vibration") + ": " + YesNo(s.Vibration), s => s.Vibration = !s.Vibration),
 
-            Item(SettingCategory.Controls, true, s => "CÁMARA: " + GameSettings.CameraLabel(s.CameraMode), s => s.CameraMode = (s.CameraMode + 1) % GameSettings.CameraLabelKeys.Length),
-            Item(SettingCategory.Controls, true, s => "JOYSTICK: " + (s.FixedJoystick ? "FIJO" : "FLOTANTE"), s => s.FixedJoystick = !s.FixedJoystick),
-            Item(SettingCategory.Controls, true, s => "ZONA MUERTA DEL JOYSTICK: " + GameSettings.DeadZoneLabels[s.DeadZone],
+            Item(SettingCategory.Controls, true, s => Locale.Get("set.camera") + ": " + GameSettings.CameraLabel(s.CameraMode), s => s.CameraMode = (s.CameraMode + 1) % GameSettings.CameraLabelKeys.Length),
+            Item(SettingCategory.Controls, true, s => Locale.Get("set.joystick") + ": " + Locale.Get(s.FixedJoystick ? "lbl.fixed" : "lbl.floating"), s => s.FixedJoystick = !s.FixedJoystick),
+            Item(SettingCategory.Controls, true, s => Locale.Get("set.deadzone") + ": " + GameSettings.DeadZoneLabels[s.DeadZone],
                 s => s.DeadZone = (s.DeadZone + 1) % GameSettings.DeadZoneLabels.Length),
-            Item(SettingCategory.Controls, true, s => "TAMAÑO DE LOS BOTONES: " + (s.BigButtons ? "GRANDE" : "NORMAL"), s => s.BigButtons = !s.BigButtons),
-            Item(SettingCategory.Controls, true, s => "OPACIDAD DE LOS BOTONES: " + GameSettings.OpacityLabels[s.ButtonOpacity], s => s.ButtonOpacity = (s.ButtonOpacity + 1) % 3),
-            Item(SettingCategory.Controls, true, s => "ASISTENCIA DE PASE: " + GameSettings.AssistLabels[s.PassAssist], s => s.PassAssist = (s.PassAssist + 1) % 4),
-            Item(SettingCategory.Controls, true, s => "CONTROLES PARA ZURDOS: " + YesNo(s.LeftHanded), s => s.LeftHanded = !s.LeftHanded),
-            Item(SettingCategory.Controls, true, s => "BOTÓN FILTRADO: " + YesNo(s.ShowThrough), s => s.ShowThrough = !s.ShowThrough),
-            Item(SettingCategory.Controls, true, s => "BOTÓN CENTRO: " + YesNo(s.ShowCross), s => s.ShowCross = !s.ShowCross),
-            Item(SettingCategory.Controls, true, s => "NOMBRES: " + MatchSetupScreen.NameModeLabel(s.Names), s => s.Names = (NameMode)(((int)s.Names + 1) % 3)),
+            Item(SettingCategory.Controls, true, s => Locale.Get("set.buttonsize") + ": " + Locale.Get(s.BigButtons ? "lbl.big" : "lbl.normal"), s => s.BigButtons = !s.BigButtons),
+            Item(SettingCategory.Controls, true, s => Locale.Get("set.opacity") + ": " + GameSettings.OpacityLabels[s.ButtonOpacity], s => s.ButtonOpacity = (s.ButtonOpacity + 1) % 3),
+            Item(SettingCategory.Controls, true, s => Locale.Get("set.assist") + ": " + GameSettings.AssistLabels[s.PassAssist], s => s.PassAssist = (s.PassAssist + 1) % 4),
+            Item(SettingCategory.Controls, true, s => Locale.Get("set.lefty") + ": " + YesNo(s.LeftHanded), s => s.LeftHanded = !s.LeftHanded),
+            Item(SettingCategory.Controls, true, s => Locale.Get("set.through") + ": " + YesNo(s.ShowThrough), s => s.ShowThrough = !s.ShowThrough),
+            Item(SettingCategory.Controls, true, s => Locale.Get("set.cross") + ": " + YesNo(s.ShowCross), s => s.ShowCross = !s.ShowCross),
+            Item(SettingCategory.Controls, true, s => Locale.Get("set.names") + ": " + MatchSetupScreen.NameModeLabel(s.Names), s => s.Names = (NameMode)(((int)s.Names + 1) % 3)),
 
-            Item(SettingCategory.Rules, false, s => "MINUTOS POR TIEMPO: " + TeamCatalog.HalfMinutes[s.Length], s => s.Length = (s.Length + 1) % TeamCatalog.HalfMinutes.Length),
-            Item(SettingCategory.Rules, false, s => "DIFICULTAD: " + TeamCatalog.DifficultyLabels[s.Difficulty].ToUpperInvariant(),
+            Item(SettingCategory.Rules, false, s => Locale.Get("set.minutes") + ": " + TeamCatalog.HalfMinutes[s.Length], s => s.Length = (s.Length + 1) % TeamCatalog.HalfMinutes.Length),
+            Item(SettingCategory.Rules, false, s => Locale.Get("set.difficulty") + ": " + TeamCatalog.DifficultyLabels[s.Difficulty].ToUpperInvariant(),
                 s => s.Difficulty = (s.Difficulty + 1) % TeamCatalog.DifficultyLabels.Length),
-            Item(SettingCategory.Rules, false, s => "VELOCIDAD DEL JUEGO: " + GameSettings.SpeedLabels[s.Speed], s => s.Speed = (s.Speed + 1) % GameSettings.Speeds.Length)
+            Item(SettingCategory.Rules, false, s => Locale.Get("set.speed") + ": " + GameSettings.SpeedLabels[s.Speed], s => s.Speed = (s.Speed + 1) % GameSettings.Speeds.Length)
         };
 
         private static SettingItem Item(SettingCategory c, bool live, Func<GameSettings, string> text, Action<GameSettings> next) =>
@@ -85,7 +86,7 @@ namespace Football.Game
             Item(SettingCategory.Audio, false, s => Locale.Get("music." + index) + ": " + YesNo(MenuMusic.IsOn(s.MenuSongs, index)),
                 s => s.MenuSongs = MenuMusic.Toggle(s.MenuSongs, index));
 
-        private static string YesNo(bool v) => v ? "SÍ" : "NO";
+        private static string YesNo(bool v) => Locale.Get(v ? "lbl.yes" : "lbl.no");
 
         /// <summary>Aplica lo que tiene efecto inmediato fuera del partido (FPS, calidad, volumen general).</summary>
         public static void Apply(GameSettings s)

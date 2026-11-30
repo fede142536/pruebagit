@@ -28,6 +28,20 @@ namespace Football.Game
             return StringTable.Get(_table, key);
         }
 
+        /// <summary>Lista de textos numerados <c>prefijo.0</c>, <c>prefijo.1</c>… (para etiquetas indexadas por ajuste).</summary>
+        /// <param name="prefix">Prefijo de las claves.</param>
+        /// <param name="count">Cantidad de elementos.</param>
+        public static string[] Many(string prefix, int count)
+        {
+            string[] list = new string[count];
+            for (int i = 0; i < count; i++)
+            {
+                list[i] = Get(prefix + "." + i);
+            }
+
+            return list;
+        }
+
         private static Dictionary<string, string> Load(string language)
         {
             try

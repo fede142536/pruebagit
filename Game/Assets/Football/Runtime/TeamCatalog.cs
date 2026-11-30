@@ -83,13 +83,16 @@ namespace Football.Game
         private static float[] _ratings, _allRatings;
 
         /// <summary>Nombres en español de las dificultades de <c>MatchConfig.Difficulties</c>, en el mismo orden.</summary>
-        public static readonly string[] DifficultyLabels = { "Principiante", "Amateur", "Profesional", "Mundial", "Leyenda" };
+        public static string[] DifficultyLabels => _DifficultyLabels ?? (_DifficultyLabels = Locale.Many("lbl.difficulty", 5));
+        private static string[] _DifficultyLabels;
 
         /// <summary>Nombres de las mentalidades, de muy defensiva (índice 0) a muy ofensiva (índice 4).</summary>
-        public static readonly string[] MentalityLabels = { "MUY DEFENSIVA", "DEFENSIVA", "EQUILIBRADA", "OFENSIVA", "MUY OFENSIVA" };
+        public static string[] MentalityLabels => _MentalityLabels ?? (_MentalityLabels = Locale.Many("lbl.mentality", 5));
+        private static string[] _MentalityLabels;
 
         /// <summary>Nombres de los niveles de presión, de baja (índice 0) a alta (índice 2).</summary>
-        public static readonly string[] PressLabels = { "BAJA", "NORMAL", "ALTA" };
+        public static string[] PressLabels => _PressLabels ?? (_PressLabels = Locale.Many("lbl.press", 3));
+        private static string[] _PressLabels;
 
         /// <summary>Opciones de duración de cada parte, en minutos reales.</summary>
         public static readonly int[] HalfMinutes = { 2, 3, 5 };
