@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using Football.Core.Career;
 using Football.Core.Competitions;
 using Football.Core.Data;
@@ -137,6 +138,9 @@ namespace Football.Game
         /// <summary>Camiseta elegida para el partido de hoy en la pantalla previa: 0 titular, 1 alternativa.</summary>
         public int KitChoice => _screen.KitChoice;
 
+        /// <summary>Pateadores elegidos para la tanda de penales (identificadores en orden; los cinco primeros son los designados).</summary>
+        public int[] ShootoutOrder => Session != null ? Session.EffectivePenaltyOrder().ToArray() : null;
+
         /// <summary>Camiseta del rival elegida en la pantalla previa: 0 titular, 1 alternativa.</summary>
         public int RivalKitChoice => _screen.RivalKitChoice;
 
@@ -222,6 +226,16 @@ namespace Football.Game
                 ShotRecord s = report.Shots[i];
                 s.Team = 1 - s.Team;
                 report.Shots[i] = s;
+            }
+
+            if (report.Shootout != null)
+            {
+                // La tanda también se jugó con el usuario como lado 0: se pasa a local y visitante.
+                (report.Shootout.HomeGoals, report.Shootout.AwayGoals) = (report.Shootout.AwayGoals, report.Shootout.HomeGoals);
+                foreach (ShootoutKick kick in report.Shootout.Kicks)
+                {
+                    kick.Team = 1 - kick.Team;
+                }
             }
 
             return report;

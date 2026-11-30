@@ -303,6 +303,17 @@ namespace Football.Core.MatchCore
         /// <param name="clean">El jugador se quedó con el balón. Un mal control o un rebote en un compañero no completan el pase.</param>
         private bool OnTouch(MatchPlayer p, bool deliberate, bool clean = true)
         {
+            if (_shootout != null && _shootoutKickLive)
+            {
+                if (p.IsKeeper || p.Team != Teams[_shootout.NextTeam].Index)
+                {
+                    ResolveShootoutKick(false, Ball.Pos.Horizontal); // el arquero (o cualquier rival) tocó el balón: no es gol
+                    return true;
+                }
+
+                return false;
+            }
+
             if (_shotLive && _shotOnTargetCounted && _lastKicker != null && p.Team != _lastKicker.Team && !p.IsKeeper)
             {
                 // Un defensor de campo bloquea el remate: no fue al arco (ese es el criterio de las estadísticas oficiales).
@@ -434,6 +445,16 @@ namespace Football.Core.MatchCore
             if (_rng.NextFloat() >= chance)
             {
                 _beatenKeeper = keeper;
+                return;
+            }
+
+            if (_shootout != null)
+            {
+                keeper.Action = PlayerAction.Dive;
+                keeper.ActionDisplayTimer = Config.Tuning.ActionDisplay;
+                keeper.DiveHeight = Ball.Pos.Z;
+                Ball.Vel = new Vec3(Ball.Vel.X * Config.Tuning.ParryRetainFactor * 0.25f, Ball.Vel.Y * 0.25f, 0f); // el penal atajado queda en las manos del arquero
+                ResolveShootoutKick(false, Ball.Pos.Horizontal);
                 return;
             }
 
@@ -891,6 +912,12 @@ namespace Football.Core.MatchCore
 
         private void ScoreGoal(float endSign, Vec2 at)
         {
+            if (_shootout != null)
+            {
+                ResolveShootoutKick(true, at); // un gol de la tanda no suma al marcador del partido
+                return;
+            }
+
             int scoring = Teams[0].AttackDirection == endSign ? 0 : 1;
             Teams[scoring].Stats.Goals++;
             if (_shotLive)
@@ -945,6 +972,12 @@ namespace Football.Core.MatchCore
             _phaseTimer -= dt;
             if (_phaseTimer <= 0f)
             {
+                if (_shootout != null)
+                {
+                    AdvanceShootout();
+                    return;
+                }
+
                 PlaceForKickoff(_kickoffTeam);
             }
         }

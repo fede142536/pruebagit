@@ -99,6 +99,20 @@ namespace Football.Core.Career
 
         private void ResolveShootout(Fixture f, MatchReport report)
         {
+            if (report.Shootout != null)
+            {
+                // La tanda se jugó en la cancha (partido en 3D): se toma tal cual.
+                f.HomePenalties = report.Shootout.HomeGoals;
+                f.AwayPenalties = report.Shootout.AwayGoals;
+                if (Involves(f, Data.UserClubId))
+                {
+                    LastShootout = report.Shootout;
+                    LastShootoutFixtureId = f.Id;
+                }
+
+                return;
+            }
+
             CareerConfig cc = _cfg.Career;
             var takers = new List<ShootoutTaker>[2];
             var keepers = new float[2];

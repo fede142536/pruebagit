@@ -209,6 +209,7 @@ namespace Football.Game
 
             _careerMatch = true;
             Go(State.Match);
+            _match.ShootoutOrder = _career.ShootoutOrder;
             if (_match.BeginCareer(userTeam, rivalTeam, user, rival, userKit, rivalKit, _settings.Difficulty, TeamCatalog.HalfMinutes[_settings.Length],
                     _career.MatchStadium(), _career.UserIsHome, spectate, _career.MatchIsKnockout))
             {

@@ -92,5 +92,7 @@ namespace Football.Core.MatchCore
         internal float TestTalkError(MatchPlayer p) => TalkError(p);
 
         internal float TestFatigueReaction(MatchPlayer p) => FatigueReaction(p);
+
+        internal void TestForceFinished() => Phase = MatchPhase.Finished;
     }
 }

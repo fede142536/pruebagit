@@ -979,5 +979,10 @@
   "pos.RightWinger": "RW",
   "pos.Striker": "ST",
   "career.prematch.side_home": "HOME",
-  "career.prematch.side_away": "AWAY"
+  "career.prematch.side_away": "AWAY",
+  "mx.shootout": "PENALTY SHOOTOUT",
+  "mx.shootout_goal": "GOAL!",
+  "mx.shootout_miss": "MISSED!",
+  "mx.shootout_label": "PENALTIES",
+  "mx.shootout_help": "Aim with the joystick (which post) and tap SHOOT: hold for more power"
 }

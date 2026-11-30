@@ -283,7 +283,8 @@ namespace Football.Core.MatchCore
                     break;
             }
 
-            if (Phase != MatchPhase.Finished)
+            TickShootoutKick(_dt);
+            if (Phase != MatchPhase.Finished && _shootout == null)
             {
                 // El reloj no corre mientras se espera el saque del medio (inicio de cada parte y después de cada gol): arranca con el puntapié.
                 bool waitingKickoff = Phase == MatchPhase.SetPiece && _restart.Kind == RestartKind.KickOff;

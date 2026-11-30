@@ -925,6 +925,13 @@ namespace Football.Core.MatchCore
                 TeamState team = Teams[p.Team];
                 bool taking = p.Team == r.Team;
                 float dir = team.AttackDirection;
+                if (_shootout != null && p != _taker)
+                {
+                    p.Target = p.Pos; // en la tanda nadie se mueve salvo el pateador (y el arquero cuando patean)
+                    p.SpeedFactor = 0f;
+                    continue;
+                }
+
                 p.WantsTackle = false;
                 p.Diving = false;
                 p.SpeedFactor = r.Kind == RestartKind.Corner && taking && p == ShortCornerPlayer(team) && team.Corners == CornerRoutine.Short ? 1f : Config.Tuning.SetPieceWalk;

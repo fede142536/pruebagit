@@ -3,6 +3,7 @@ using System.Text;
 using UnityEngine;
 using UnityEngine.UI;
 using Football.Core.Common;
+using Football.Core.Competitions;
 using Football.Core.Data;
 using Football.Core.MatchCore;
 using Football.Core.Domain;
@@ -55,6 +56,13 @@ namespace Football.Game
         private TeamDefinition _awayTeam;
         private bool _benchmark;
         private bool _knockout; // eliminatoria: un empate a los 90 minutos va a la prórroga
+        private bool _careerUserIsHome = true; // la persona es el equipo 0 del motor; en la carrera quién es local decide quién patea primero la tanda
+        private Text _shootoutText;
+        private int _shootoutShownKicks = -1;
+        private readonly System.Text.StringBuilder _shootoutBuilder = new System.Text.StringBuilder(64);
+
+        /// <summary>Pateadores de la persona en la tanda de penales, en orden (null = por calidad).</summary>
+        public int[] ShootoutOrder;
         private bool _spectator; // vista táctica: la IA juega por los dos equipos, sin controles ni medición
         private bool _paused;
         private float _accumulator;
@@ -124,9 +132,11 @@ namespace Football.Game
             _banner = UiKit.Label(c, "Aviso", new Vector2(960f, 800f), new Vector2(1200f, 120f), string.Empty, 72, Color.white);
             _hint = UiKit.Label(c, "Ayuda", new Vector2(960f, 905f), new Vector2(1500f, 90f), string.Empty, 30, new Color(1f, 1f, 1f, 0.95f));
             _warning = UiKit.Label(c, "Error", new Vector2(960f, 640f), new Vector2(1700f, 300f), string.Empty, 28, new Color(1f, 0.35f, 0.3f));
+            _shootoutText = UiKit.Label(c, "Penales", new Vector2(960f, 700f), new Vector2(1500f, 80f), string.Empty, 46, Color.white);
             Readable(_hint);
             Readable(_banner);
             Readable(_warning);
+            Readable(_shootoutText);
 
             _plate = new LowerThird(_canvas.transform);
             BuildLineupCard(c);
@@ -276,6 +286,7 @@ namespace Football.Game
             {
                 _spectator = spectate;
                 _knockout = knockout;
+                _careerUserIsHome = userIsHome;
                 BeginUnsafe(userTeam, rivalTeam, null, null, userKit, rivalKit, difficulty, halfMinutes, false, false, user, rival, stadium, !userIsHome);
                 LastError = null;
                 return true;
@@ -722,6 +733,13 @@ namespace Football.Game
 
             AllocProbe.Mark(AllocProbe.Part.Rest);
 
+            if (_engine.IsFinished && !_benchmark && _knockout && _engine.EndedTied && !_engine.ShootoutActive && _celebrationTimer <= 0f)
+            {
+                // Eliminatoria empatada tras la prórroga: la tanda de penales se juega en la cancha (primero patea el local de la carrera).
+                _engine.BeginShootout(ShootoutOrder, null, _careerUserIsHome ? 0 : 1);
+            }
+
+            UpdateShootoutHud();
             if (_engine.IsFinished && _celebrationTimer <= 0f)
             {
                 _endTimer += deltaTime;
@@ -742,6 +760,40 @@ namespace Football.Game
                     {
                         Finished = true;
                     }
+                }
+            }
+        }
+
+        /// <summary>Marcador de la tanda («PENALES ●●○ 2 - 1 ●○○»); solo se rearma cuando hay un disparo nuevo.</summary>
+        private void UpdateShootoutHud()
+        {
+            if (!_engine.ShootoutActive)
+            {
+                return;
+            }
+
+            ShootoutResult result = _engine.ShootoutResult;
+            if (result.Kicks.Count == _shootoutShownKicks)
+            {
+                return;
+            }
+
+            _shootoutShownKicks = result.Kicks.Count;
+            _shootoutBuilder.Length = 0;
+            _shootoutBuilder.Append(Locale.Get("mx.shootout_label")).Append("   ");
+            AppendMarks(0, result);
+            _shootoutBuilder.Append("  ").Append(_engine.ShootoutGoals(0)).Append(" - ").Append(_engine.ShootoutGoals(1)).Append("  ");
+            AppendMarks(1, result);
+            _shootoutText.text = _shootoutBuilder.ToString();
+        }
+
+        private void AppendMarks(int team, ShootoutResult result)
+        {
+            for (int i = 0; i < result.Kicks.Count; i++)
+            {
+                if (result.Kicks[i].Team == team)
+                {
+                    _shootoutBuilder.Append(result.Kicks[i].Scored ? '●' : '○');
                 }
             }
         }
@@ -860,6 +912,9 @@ namespace Football.Game
 
                         break;
                     case MatchEventType.ExtraTimeHalf: text = Locale.Get("mx.extra_time_half"); _audio.LongWhistle(); break;
+                    case MatchEventType.ShootoutStart: text = Locale.Get("mx.shootout"); _audio.LongWhistle(); break;
+                    case MatchEventType.ShootoutGoal: text = Locale.Get("mx.shootout_goal"); _audio.React(ReactStrong, false); break;
+                    case MatchEventType.ShootoutMiss: text = Locale.Get("mx.shootout_miss"); _audio.React(ReactMedium, false); break;
                     case MatchEventType.Save: text = Locale.Get("mx.save"); _audio.React(ReactStrong, false); break;
                     case MatchEventType.Woodwork:
                         text = Locale.Get("mx.woodwork");
@@ -1059,6 +1114,7 @@ namespace Football.Game
             _hint.text = !waiting ? string.Empty
                 : kind == RestartKind.Corner ? "Apunta con el joystick: PASE (corto o al área) · CENTRO al área"
                 : kind == RestartKind.FreeKick ? "Apunta con el joystick: PASE · CENTRO · TIRO (mantén) al arco"
+                : kind == RestartKind.Penalty ? Locale.Get("mx.shootout_help")
                 : "Apunta con el joystick y toca PASE (mantén para más fuerza)";
         }
 

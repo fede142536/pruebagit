@@ -697,6 +697,11 @@ namespace Football.Core.MatchCore
             float spin = _rng.NextGaussian(0f, ai.ShotMaxSpin * Config.Tuning.ShotCurl);
             Ballistics.Launch(Ball, Vec2.FromAngle(angle), speed, loft, spin);
             AfterKick(p, KickKind.Shot, null);
+            if (penalty && _shootout != null)
+            {
+                _shootoutKickLive = true;
+                _shootoutKickTimer = Config.Rules.ShootoutKickSeconds;
+            }
         }
 
         private void KickCross(MatchPlayer p, Vec2 target, bool human, float spin, KickKind kind = KickKind.Cross)
@@ -780,8 +785,11 @@ namespace Football.Core.MatchCore
 
             if (kind == KickKind.Shot)
             {
-                team.Stats.Shots++;
-                RecordShot(p);
+                if (_shootout == null)
+                {
+                    team.Stats.Shots++;
+                    RecordShot(p); // los penales de la tanda no cuentan en las estadísticas del partido
+                }
                 _shotStartTick = TickCount;
                 AddEvent(MatchEventType.Shot, p.Team, p.Index, Ball.Pos.Horizontal);
             }

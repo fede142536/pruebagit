@@ -344,7 +344,7 @@ namespace Football.Core.MatchCore
         /// <summary>Minutos de partido de cada tiempo de la prórroga (dos tiempos).</summary>
         public float ExtraTimeHalfMinutes = 15f;
         /// <summary>Error del tiro de un penal respecto de un tiro normal (sin marca encima y a 11 m el error angular es menor).</summary>
-        public float PenaltyErrorFactor = 0.5f;
+        public float PenaltyErrorFactor = 0.75f;
         /// <summary>Minutos de partido que representa cada parte (también en el 3 contra 3).</summary>
         public float MinutesPerHalf = 45f;
         /// <summary>
@@ -422,6 +422,14 @@ namespace Football.Core.MatchCore
         public float TakerTimeout = 1.2f;
         /// <summary>Tiempo del gesto del arquero al sacar de arco antes de soltar el balón (s): se ve cómo se prepara y patea (como el saque de banda).</summary>
         public float GoalKickReleaseDelay = 0.7f;
+        /// <summary>Disparos por equipo de la primera fase de la tanda de penales.</summary>
+        public int ShootoutKicks = 5;
+        /// <summary>Pausa tras un penal convertido en la tanda (s).</summary>
+        public float ShootoutGoalPause = 2.5f;
+        /// <summary>Pausa tras un penal errado o atajado en la tanda (s).</summary>
+        public float ShootoutMissPause = 1.5f;
+        /// <summary>Segundos máximos que un penal de la tanda puede seguir sin resolverse (palo y rebotes) antes de darlo por errado.</summary>
+        public float ShootoutKickSeconds = 6f;
         /// <summary>Segundos de simulación que el balón sigue su camino tras salir por la línea (saque de banda, de arco o córner) antes de ponerse en su sitio; un toque lo salta.</summary>
         public float BallOutLinger = 1.0f;
         /// <summary>Velocidad (m/s) por debajo de la cual el balón que salió ya se puso en su sitio sin esperar más.</summary>
@@ -990,6 +998,12 @@ namespace Football.Core.MatchCore
     /// <summary>Constantes de ajuste del motor del partido (antes fijas en el código): parada del arquero, salidas, entradas, controles humanos, decisiones del poseedor y planes del equipo.</summary>
     public sealed class TuningConfig
     {
+        /// <summary>Tanda de penales: distancia del arquero a la línea de gol (m).</summary>
+        public float ShootoutKeeperInset = 0.8f;
+        /// <summary>Tanda de penales: distancia a la línea de mitad de cancha a la que esperan los demás (m).</summary>
+        public float ShootoutWaitX = 3f;
+        /// <summary>Tanda de penales: separación entre los que esperan (m).</summary>
+        public float ShootoutWaitSpacing = 2f;
         /// <summary>Distancia al punto de saque (m) a la que el que saca ya se queda quieto en vez de trotar sobre el lugar.</summary>
         public float TakerStopDistance = 0.35f;
         /// <summary>Hasta dónde llega el balón fuera de la cancha mientras sigue su camino (m más allá de la línea).</summary>

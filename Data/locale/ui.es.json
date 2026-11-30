@@ -979,5 +979,10 @@
   "pos.RightWinger": "ED",
   "pos.Striker": "DC",
   "career.prematch.side_home": "LOCAL",
-  "career.prematch.side_away": "VISITANTE"
+  "career.prematch.side_away": "VISITANTE",
+  "mx.shootout": "TANDA DE PENALES",
+  "mx.shootout_goal": "¡GOL!",
+  "mx.shootout_miss": "¡NO ENTRÓ!",
+  "mx.shootout_label": "PENALES",
+  "mx.shootout_help": "Apunta con el joystick (a qué palo) y toca TIRO: mantén para más fuerza"
 }

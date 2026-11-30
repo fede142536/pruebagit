@@ -49,15 +49,111 @@ namespace Football.Core.Competitions
     }
 
     /// <summary>
-    /// Tanda de penales con las reglas del reglamento: cada equipo patea hasta 5 veces, alternando; termina antes si uno ya no puede alcanzar
-    /// al otro. Si siguen empatados, desde el sexto disparo patea uno por equipo: si uno convierte y el otro falla, termina y gana el que
-    /// convirtió. Los cinco primeros pateadores de cada lista son los designados; el resto de la lista es el orden para la muerte súbita
-    /// (si se acaba la lista se vuelve a empezar).
+    /// Estado de una tanda de penales, disparo por disparo (la juegan la simulación rápida y el partido en 3D): cada equipo patea hasta 5 veces, alternando;
+    /// termina antes si uno ya no puede alcanzar al otro. Si siguen empatados, desde el sexto disparo patea uno por equipo: si uno convierte y el otro falla,
+    /// termina. Los cinco primeros pateadores de cada lista son los designados; el resto es el orden para la muerte súbita (si se acaba la lista, se repite).
     /// </summary>
+    public sealed class ShootoutState
+    {
+        /// <summary>Rondas máximas de muerte súbita antes de cerrar la tanda a la fuerza (no ocurre con probabilidades razonables).</summary>
+        public const int MaxSuddenDeathRounds = 200;
+
+        private readonly IReadOnlyList<ShootoutTaker>[] _takers;
+        private readonly int _kicksPerTeam, _first;
+        private readonly int[] _taken = new int[2];
+        private readonly int[] _goals = new int[2];
+
+        /// <summary>Crea la tanda.</summary>
+        /// <param name="home">Pateadores del local en orden (los cinco primeros son los designados).</param>
+        /// <param name="away">Pateadores del visitante en orden.</param>
+        /// <param name="kicksPerTeam">Disparos de la primera fase (5).</param>
+        /// <param name="firstTeam">Equipo que patea primero (0 local, 1 visitante).</param>
+        public ShootoutState(IReadOnlyList<ShootoutTaker> home, IReadOnlyList<ShootoutTaker> away, int kicksPerTeam, int firstTeam = 0)
+        {
+            if (home == null || away == null || home.Count == 0 || away.Count == 0)
+            {
+                throw new ArgumentException("Cada equipo necesita al menos un pateador.");
+            }
+
+            _takers = new[] { home, away };
+            _kicksPerTeam = kicksPerTeam;
+            _first = firstTeam == 1 ? 1 : 0;
+        }
+
+        /// <summary>Todos los disparos hechos hasta ahora, en orden.</summary>
+        public ShootoutResult Result { get; } = new ShootoutResult();
+
+        /// <summary>La tanda ya tiene ganador.</summary>
+        public bool Decided { get; private set; }
+
+        /// <summary>Equipo al que le toca patear (0 local, 1 visitante).</summary>
+        public int NextTeam => _taken[0] == _taken[1] ? _first : 1 - _first;
+
+        /// <summary>Penales convertidos por un equipo.</summary>
+        /// <param name="team">Equipo.</param>
+        public int Goals(int team) => _goals[team];
+
+        /// <summary>Disparos hechos por un equipo.</summary>
+        /// <param name="team">Equipo.</param>
+        public int Taken(int team) => _taken[team];
+
+        /// <summary>El pateador que corresponde al próximo disparo de un equipo.</summary>
+        /// <param name="team">Equipo.</param>
+        public ShootoutTaker TakerFor(int team) => _takers[team][_taken[team] % _takers[team].Count];
+
+        /// <summary>El próximo disparo es de muerte súbita (después de los cinco de cada equipo).</summary>
+        public bool InSuddenDeath => _taken[0] >= _kicksPerTeam && _taken[1] >= _kicksPerTeam;
+
+        /// <summary>Anota el resultado del disparo del equipo al que le tocaba y decide si la tanda terminó.</summary>
+        /// <param name="scored">Se convirtió.</param>
+        public void Record(bool scored)
+        {
+            if (Decided)
+            {
+                return;
+            }
+
+            int team = NextTeam;
+            ShootoutTaker taker = TakerFor(team);
+            _taken[team]++;
+            _goals[team] += scored ? 1 : 0;
+            Result.Kicks.Add(new ShootoutKick { Team = team, PlayerId = taker.PlayerId, Number = _taken[team], Scored = scored });
+            if (_taken[0] < _kicksPerTeam || _taken[1] < _kicksPerTeam)
+            {
+                // Primera fase: ¿alguno ya no puede alcanzar al otro con los disparos que le quedan?
+                int leftHome = _kicksPerTeam - _taken[0], leftAway = _kicksPerTeam - _taken[1];
+                Decided = _goals[0] > _goals[1] + leftAway || _goals[1] > _goals[0] + leftHome;
+            }
+            else if (_taken[0] == _taken[1])
+            {
+                Decided = _goals[0] != _goals[1]; // muerte súbita: se decide al terminar la pareja de disparos
+                if (!Decided && _taken[0] - _kicksPerTeam >= MaxSuddenDeathRounds)
+                {
+                    ForceWinner();
+                }
+            }
+
+            if (Decided)
+            {
+                Result.HomeGoals = _goals[0];
+                Result.AwayGoals = _goals[1];
+            }
+        }
+
+        private void ForceWinner()
+        {
+            // Una tanda interminable se define con un disparo más del local, convertido.
+            var taker = TakerFor(0);
+            _taken[0]++;
+            _goals[0]++;
+            Result.Kicks.Add(new ShootoutKick { Team = 0, PlayerId = taker.PlayerId, Number = _taken[0], Scored = true });
+            Decided = true;
+        }
+    }
+
+    /// <summary>Tanda de penales resuelta de una vez (simulación rápida) con las reglas de <see cref="ShootoutState"/>.</summary>
     public static class PenaltyShootout
     {
-        private const int MaxSuddenDeathRounds = 200;
-
         /// <summary>Probabilidad de convertir un penal.</summary>
         /// <param name="takerQuality">Calidad del pateador (0 a 1).</param>
         /// <param name="keeperQuality">Calidad del arquero (0 a 1).</param>
@@ -83,55 +179,16 @@ namespace Football.Core.Competitions
         public static ShootoutResult Run(IReadOnlyList<ShootoutTaker> home, IReadOnlyList<ShootoutTaker> away, float homeKeeper, float awayKeeper, IRandom rng,
             int kicksPerTeam, float baseChance, float takerWeight, float keeperWeight, float[] range)
         {
-            if (home == null || away == null || home.Count == 0 || away.Count == 0)
-            {
-                throw new ArgumentException("Cada equipo necesita al menos un pateador.");
-            }
-
-            var result = new ShootoutResult();
-            IReadOnlyList<ShootoutTaker>[] takers = { home, away };
+            var state = new ShootoutState(home, away, kicksPerTeam);
             float[] keepers = { homeKeeper, awayKeeper };
-            int[] goals = new int[2];
-            int[] taken = new int[2];
-
-            void Kick(int team)
+            while (!state.Decided)
             {
-                ShootoutTaker t = takers[team][taken[team] % takers[team].Count];
-                float chance = Chance(t.Quality, keepers[1 - team], baseChance, takerWeight, keeperWeight, range[0], range[1]);
-                bool scored = rng.Chance(chance);
-                taken[team]++;
-                goals[team] += scored ? 1 : 0;
-                result.Kicks.Add(new ShootoutKick { Team = team, PlayerId = t.PlayerId, Number = taken[team], Scored = scored });
+                int team = state.NextTeam;
+                float chance = Chance(state.TakerFor(team).Quality, keepers[1 - team], baseChance, takerWeight, keeperWeight, range[0], range[1]);
+                state.Record(rng.Chance(chance));
             }
 
-            bool decided = false;
-            for (int round = 0; round < kicksPerTeam && !decided; round++)
-            {
-                for (int team = 0; team < 2 && !decided; team++)
-                {
-                    Kick(team);
-                    // ¿Alguno ya no puede alcanzar al otro con los disparos que le quedan?
-                    int leftHome = kicksPerTeam - taken[0], leftAway = kicksPerTeam - taken[1];
-                    decided = goals[0] > goals[1] + leftAway || goals[1] > goals[0] + leftHome;
-                }
-            }
-
-            for (int round = 0; !decided && goals[0] == goals[1] && round < MaxSuddenDeathRounds; round++)
-            {
-                Kick(0);
-                Kick(1);
-            }
-
-            if (goals[0] == goals[1])
-            {
-                Kick(0); // seguro: una tanda interminable (no ocurre con probabilidades razonables) se define con un disparo más del local, convertido
-                goals[0] += result.Kicks[result.Kicks.Count - 1].Scored ? 0 : 1;
-                result.Kicks[result.Kicks.Count - 1].Scored = true;
-            }
-
-            result.HomeGoals = goals[0];
-            result.AwayGoals = goals[1];
-            return result;
+            return state.Result;
         }
     }
 }

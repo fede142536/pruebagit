@@ -111,6 +111,12 @@ namespace Football.Core.MatchCore
 
         private void StartSetPiece(Restart restart)
         {
+            if (_shootout != null && _shootoutKickLive && restart.Kind != RestartKind.Penalty)
+            {
+                ResolveShootoutKick(false, Ball.Pos.Horizontal); // el balón salió por el fondo: penal errado
+                return;
+            }
+
             Owner = null;
             if (_passActive)
             {
@@ -189,6 +195,11 @@ namespace Football.Core.MatchCore
 
         private MatchPlayer ChooseTaker(Restart r)
         {
+            if (_shootout != null && r.Kind == RestartKind.Penalty && _shootoutTaker != null)
+            {
+                return _shootoutTaker; // en la tanda patea el designado
+            }
+
             TeamState team = Teams[r.Team];
             if (r.Kind == RestartKind.GoalKick && team.HasKeeper)
             {
@@ -445,7 +456,7 @@ namespace Football.Core.MatchCore
             Phase == MatchPhase.SetPiece && _taker != null && HumanTakes(Teams[_taker.Team]) && _phaseTimer <= 0f
             && Vec2.Distance(_taker.Pos, _restart.Position) <= TakerReachDistance;
 
-        private bool HumanTakes(TeamState team) => team.IsHuman && _restart.Kind != RestartKind.Penalty;
+        private bool HumanTakes(TeamState team) => team.IsHuman && (_restart.Kind != RestartKind.Penalty || _shootout != null); // los penales del partido los patea la IA; los de la tanda, la persona
 
         private float RestartDelayFor(RestartKind kind)
         {
@@ -558,7 +569,13 @@ namespace Football.Core.MatchCore
                 ? MathUtil.Lerp(Config.Player.HumanPassPowerMin, Config.Player.HumanPassPowerMax, MathUtil.Clamp01(input.PassPower))
                 : 1f;
 
-            if (input.Shoot && kind == RestartKind.FreeKick && !_restart.Indirect)
+            if (kind == RestartKind.Penalty)
+            {
+                // Penal de la tanda: la persona apunta con el joystick (a qué lado y a qué altura del arco) y elige la fuerza; cualquier botón patea.
+                float penaltyPower = input.ShootPower > 0f ? MathUtil.Clamp01(input.ShootPower) : Config.Tuning.PenaltyPower;
+                KickShot(t, penaltyPower, true, HumanAimY(t, team, input), true);
+            }
+            else if (input.Shoot && kind == RestartKind.FreeKick && !_restart.Indirect)
             {
                 KickShot(t, input.ShootPower > 0f ? input.ShootPower : Config.Tuning.FreeKickPower, true, HumanAimY(t, team, input));
             }

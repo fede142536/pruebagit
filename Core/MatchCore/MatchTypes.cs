@@ -100,7 +100,13 @@ namespace Football.Core.MatchCore
         /// <summary>Empate al final de los 90 minutos en una eliminatoria: empieza la prórroga.</summary>
         ExtraTimeStart,
         /// <summary>Fin del primer tiempo de la prórroga.</summary>
-        ExtraTimeHalf
+        ExtraTimeHalf,
+        /// <summary>Empieza la tanda de penales.</summary>
+        ShootoutStart,
+        /// <summary>Penal convertido en la tanda (no cuenta como gol del partido).</summary>
+        ShootoutGoal,
+        /// <summary>Penal atajado o errado en la tanda.</summary>
+        ShootoutMiss
     }
 
     /// <summary>Por qué terminó una parte (para el informe y las pruebas).</summary>

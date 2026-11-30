@@ -127,7 +127,7 @@
   "Rules": {
     "HalfDuration": 180,
     "ExtraTimeHalfMinutes": 15,
-    "PenaltyErrorFactor": 0.5,
+    "PenaltyErrorFactor": 0.75,
     "MinutesPerHalf": 45,
     "FatigueReferenceHalf": 180,
     "FatigueFactor": 1.25,
@@ -163,6 +163,10 @@
     "CelebrationMateGap": 2.6,
     "TakerTimeout": 1.2,
     "GoalKickReleaseDelay": 0.7,
+    "ShootoutKicks": 5,
+    "ShootoutGoalPause": 2.5,
+    "ShootoutMissPause": 1.5,
+    "ShootoutKickSeconds": 6,
     "BallOutLinger": 1,
     "BallOutLingerMinSpeed": 0.6,
     "ShortCornerMaxWait": 2.5,
@@ -395,6 +399,9 @@
     "RainKickErrorScale": 1.12
   },
   "Tuning": {
+    "ShootoutKeeperInset": 0.8,
+    "ShootoutWaitX": 3,
+    "ShootoutWaitSpacing": 2,
     "TakerStopDistance": 0.35,
     "BallOutMargin": 6,
     "ParryLateralSpeed": 5,

@@ -58,6 +58,8 @@ namespace Football.Core.Domain
         public bool Simulated;
         /// <summary>El partido llegó a la prórroga (30 minutos más): los goles del informe ya incluyen los de ese tiempo.</summary>
         public bool ExtraTime;
+        /// <summary>Tanda de penales jugada en el motor en tiempo real (null si no hubo o se simuló al terminar).</summary>
+        public Football.Core.Competitions.ShootoutResult Shootout;
 
         /// <summary>Busca a un jugador por su identificador.</summary>
         /// <param name="playerId">Identificador del jugador.</param>
