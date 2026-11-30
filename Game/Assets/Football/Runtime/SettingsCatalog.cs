@@ -27,6 +27,8 @@ namespace Football.Game
         public Func<GameSettings, string> Text;
         /// <summary>Pasa al siguiente valor.</summary>
         public Action<GameSettings> Next;
+        /// <summary>Solo tiene sentido en el ordenador (pantalla completa, botones en pantalla): en el celular no se muestra.</summary>
+        public bool DesktopOnly;
     }
 
     /// <summary>
@@ -49,6 +51,7 @@ namespace Football.Game
                 s => s.Resolution = (s.Resolution + 1) % GameSettings.ResolutionLabels.Length),
             Item(SettingCategory.Graphics, true, s => Locale.Get("set.fps") + ": " + s.TargetFps, s => s.TargetFps = s.TargetFps == 30 ? 60 : 30),
             Item(SettingCategory.Graphics, false, s => Locale.Get("set.autoquality") + ": " + YesNo(s.AutoQuality), s => s.AutoQuality = !s.AutoQuality),
+            Item(SettingCategory.Graphics, false, s => Locale.Get("set.fullscreen") + ": " + YesNo(s.Fullscreen), s => s.Fullscreen = !s.Fullscreen, true),
             Item(SettingCategory.Graphics, false, s => Locale.Get("settings.intro") + ": " + YesNo(s.TeamIntro), s => s.TeamIntro = !s.TeamIntro),
             Item(SettingCategory.Graphics, false, s => Locale.Get("set.debug") + ": " + YesNo(s.ShowDebug), s => s.ShowDebug = !s.ShowDebug),
 
@@ -61,6 +64,7 @@ namespace Football.Game
             Item(SettingCategory.Audio, true, s => Locale.Get("set.effects") + ": " + GameSettings.VolumeLabels[s.EffectsVolume], s => s.EffectsVolume = (s.EffectsVolume + 1) % 5),
             Item(SettingCategory.Audio, true, s => Locale.Get("set.vibration") + ": " + YesNo(s.Vibration), s => s.Vibration = !s.Vibration),
 
+            Item(SettingCategory.Controls, false, s => Locale.Get("set.screenbuttons") + ": " + YesNo(s.ScreenButtons), s => s.ScreenButtons = !s.ScreenButtons, true),
             Item(SettingCategory.Controls, true, s => Locale.Get("set.camera") + ": " + GameSettings.CameraLabel(s.CameraMode), s => s.CameraMode = (s.CameraMode + 1) % GameSettings.CameraLabelKeys.Length),
             Item(SettingCategory.Controls, true, s => Locale.Get("set.joystick") + ": " + Locale.Get(s.FixedJoystick ? "lbl.fixed" : "lbl.floating"), s => s.FixedJoystick = !s.FixedJoystick),
             Item(SettingCategory.Controls, true, s => Locale.Get("set.deadzone") + ": " + GameSettings.DeadZoneLabels[s.DeadZone],
@@ -79,8 +83,8 @@ namespace Football.Game
             Item(SettingCategory.Rules, false, s => Locale.Get("set.speed") + ": " + GameSettings.SpeedLabels[s.Speed], s => s.Speed = (s.Speed + 1) % GameSettings.Speeds.Length)
         };
 
-        private static SettingItem Item(SettingCategory c, bool live, Func<GameSettings, string> text, Action<GameSettings> next) =>
-            new SettingItem { Category = c, Live = live, Text = text, Next = next };
+        private static SettingItem Item(SettingCategory c, bool live, Func<GameSettings, string> text, Action<GameSettings> next, bool desktopOnly = false) =>
+            new SettingItem { Category = c, Live = live, Text = text, Next = next, DesktopOnly = desktopOnly };
 
         /// <summary>Encender o apagar una canción de los menús (no se puede cambiar en el partido: ahí la música no suena).</summary>
         private static SettingItem Song(int index) =>
@@ -89,10 +93,27 @@ namespace Football.Game
 
         private static string YesNo(bool v) => Locale.Get(v ? "lbl.yes" : "lbl.no");
 
+        /// <summary>Pantalla completa o ventana en el ordenador (en el celular y en el editor no hace nada).</summary>
+        /// <param name="s">Ajustes.</param>
+        public static void ApplyWindow(GameSettings s)
+        {
+            if (Application.isMobilePlatform || Application.isEditor)
+            {
+                return;
+            }
+
+            FullScreenMode mode = s.Fullscreen ? FullScreenMode.FullScreenWindow : FullScreenMode.Windowed;
+            if (Screen.fullScreenMode != mode)
+            {
+                Screen.fullScreenMode = mode;
+            }
+        }
+
         /// <summary>Aplica lo que tiene efecto inmediato fuera del partido (FPS, calidad, volumen general).</summary>
         public static void Apply(GameSettings s)
         {
             Application.targetFrameRate = s.TargetFps;
+            ApplyWindow(s);
             GraphicsQuality.Apply(s.Quality, s.Resolution);
             Materials.SetRim(s.Quality > 0); // en calidad BAJA, jugadores sin luz de borde
             Materials.SetLighting(s.Quality > 0); // ni volumen de luz direccional

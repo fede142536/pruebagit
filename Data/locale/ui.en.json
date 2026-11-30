@@ -925,6 +925,8 @@
   "set.resolution": "RESOLUTION SCALE",
   "set.fps": "FPS LIMIT",
   "set.autoquality": "AUTOMATIC QUALITY",
+  "set.fullscreen": "FULL SCREEN (F11)",
+  "set.screenbuttons": "ON-SCREEN BUTTONS",
   "set.debug": "DEBUG PANEL",
   "set.master": "MASTER VOLUME",
   "set.stadium": "STADIUM AMBIENCE",

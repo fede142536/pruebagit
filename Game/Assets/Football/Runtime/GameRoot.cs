@@ -250,6 +250,12 @@ namespace Football.Game
         private void Update()
         {
             _pointers.Update();
+            if (_pointers.Keyboard.FullscreenDown)
+            {
+                _settings.Fullscreen = !_settings.Fullscreen; // F11: pantalla completa o ventana (solo en el ordenador)
+                _settings.Save();
+                SettingsCatalog.ApplyWindow(_settings);
+            }
             _audio.Tick(Time.unscaledDeltaTime);
             if (_state != State.Match)
             {

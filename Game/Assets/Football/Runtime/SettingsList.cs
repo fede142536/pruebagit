@@ -39,6 +39,11 @@ namespace Football.Game
             for (int i = 0; i < SettingsCatalog.Items.Length && _count < _rows.Length; i++)
             {
                 SettingItem item = SettingsCatalog.Items[i];
+                if (item.DesktopOnly && Application.isMobilePlatform)
+                {
+                    continue;
+                }
+
                 if (liveOnly ? item.Live : item.Category == category)
                 {
                     _items[_count++] = i;

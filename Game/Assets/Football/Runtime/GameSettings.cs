@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace Football.Game
@@ -9,6 +10,8 @@ namespace Football.Game
         private const string DebugKey = "football.debug";
         private const string FpsKey = "football.fps";
         private const string AutoQualityKey = "football.autoquality";
+        private const string FullscreenKey = "football.fullscreen";
+        private const string ScreenButtonsKey = "football.screenbuttons";
         private const string LoadStepKey = "football.loadstep";
         private const string LoadFloorKey = "football.loadfloor";
         private const string HomeKey = "football.home";
@@ -53,6 +56,10 @@ namespace Football.Game
         public bool ShowDebug;
         /// <summary>FPS objetivo (30 o 60).</summary>
         public int TargetFps = 30;
+        /// <summary>Pantalla completa (solo en el ordenador; en el celular no hace nada). F11 también la alterna.</summary>
+        public bool Fullscreen;
+        /// <summary>Mostrar los botones táctiles en pantalla durante el partido (en el celular, siempre; en el ordenador, apagados por defecto: se juega con el teclado).</summary>
+        public bool ScreenButtons = true;
         /// <summary>Calidad automática: el juego baja la carga gráfica si el dispositivo no sostiene los FPS objetivo (y la sube de a poco si sobra).</summary>
         public bool AutoQuality = true;
         /// <summary>Escalón de carga aprendido en el partido anterior (con qué carga empezar).</summary>
@@ -157,6 +164,8 @@ namespace Football.Game
                 ShowDebug = PlayerPrefs.GetInt(DebugKey, 0) == 1,
                 TargetFps = PlayerPrefs.GetInt(FpsKey, 30),
                 AutoQuality = PlayerPrefs.GetInt(AutoQualityKey, 1) == 1,
+                Fullscreen = PlayerPrefs.GetInt(FullscreenKey, 0) == 1,
+                ScreenButtons = PlayerPrefs.GetInt(ScreenButtonsKey, Application.isMobilePlatform ? 1 : 0) == 1,
                 LoadStep = Mathf.Max(0, PlayerPrefs.GetInt(LoadStepKey, 0)),
                 LoadFloor = Mathf.Max(0, PlayerPrefs.GetInt(LoadFloorKey, 0)),
                 HomeTeam = Mathf.Clamp(PlayerPrefs.GetInt(HomeKey, 0), 0, teams - 1),
@@ -172,7 +181,7 @@ namespace Football.Game
                 ShowThrough = PlayerPrefs.GetInt(ThroughKey, 0) == 1,
                 ShowCross = PlayerPrefs.GetInt(CrossKey, 0) == 1,
                 BigButtons = PlayerPrefs.GetInt(BigButtonsKey, 0) == 1,
-                Quality = Mathf.Clamp(PlayerPrefs.GetInt(QualityKey, 1), 0, QualityLabels.Length - 1),
+                Quality = Mathf.Clamp(PlayerPrefs.GetInt(QualityKey, DefaultQuality()), 0, QualityLabels.Length - 1),
                 MasterVolume = Mathf.Clamp(PlayerPrefs.GetInt(MasterKey, 4), 0, 4),
                 StadiumVolume = Mathf.Clamp(PlayerPrefs.GetInt(StadiumKey, 3), 0, 4),
                 MusicVolume = Mathf.Clamp(PlayerPrefs.GetInt(MusicKey, 3), 0, 4),
@@ -195,6 +204,22 @@ namespace Football.Game
             return s;
         }
 
+        /// <summary>
+        /// Perfil gráfico de la primera vez: medio en el celular y en una PC con placa de video propia; bajo en una PC con gráficos integrados de Intel (por ejemplo, una HD Graphics 4000),
+        /// donde la calidad media no sostiene los FPS. Se puede cambiar en Ajustes.
+        /// </summary>
+        public static int DefaultQuality()
+        {
+            if (Application.isMobilePlatform)
+            {
+                return 1;
+            }
+
+            string gpu = SystemInfo.graphicsDeviceName ?? string.Empty;
+            bool integratedIntel = gpu.IndexOf("Intel", StringComparison.OrdinalIgnoreCase) >= 0 && gpu.IndexOf("Arc", StringComparison.OrdinalIgnoreCase) < 0;
+            return integratedIntel ? 0 : 1;
+        }
+
         /// <summary>Guarda los ajustes.</summary>
         public void Save()
         {
@@ -202,6 +227,8 @@ namespace Football.Game
             PlayerPrefs.SetInt(DebugKey, ShowDebug ? 1 : 0);
             PlayerPrefs.SetInt(FpsKey, TargetFps);
             PlayerPrefs.SetInt(AutoQualityKey, AutoQuality ? 1 : 0);
+            PlayerPrefs.SetInt(FullscreenKey, Fullscreen ? 1 : 0);
+            PlayerPrefs.SetInt(ScreenButtonsKey, ScreenButtons ? 1 : 0);
             PlayerPrefs.SetInt(LoadStepKey, LoadStep);
             PlayerPrefs.SetInt(LoadFloorKey, LoadFloor);
             PlayerPrefs.SetInt(HomeKey, HomeTeam);

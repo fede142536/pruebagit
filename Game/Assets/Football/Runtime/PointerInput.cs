@@ -65,6 +65,8 @@ namespace Football.Game
         public bool SwitchDown;
         /// <summary>Pausa pulsada en este fotograma.</summary>
         public bool PauseDown;
+        /// <summary>F11 pulsada en este fotograma (alterna pantalla completa y ventana en el ordenador).</summary>
+        public bool FullscreenDown;
     }
 
     /// <summary>
@@ -342,6 +344,7 @@ namespace Football.Game
             Keyboard.KeeperDown = Pressed(kb, GameAction.Keeper);
             Keyboard.SwitchDown = Pressed(kb, GameAction.Switch);
             Keyboard.PauseDown = Pressed(kb, GameAction.Pause) || kb.escapeKey.wasPressedThisFrame;
+            Keyboard.FullscreenDown = kb.f11Key.wasPressedThisFrame;
         }
 
         private const float StickDeadZone = 0.2f;
@@ -468,6 +471,7 @@ namespace Football.Game
             Keyboard.KeeperDown = Pressed(GameAction.Keeper);
             Keyboard.SwitchDown = Pressed(GameAction.Switch);
             Keyboard.PauseDown = Pressed(GameAction.Pause) || Input.GetKeyDown(KeyCode.Escape);
+            Keyboard.FullscreenDown = Input.GetKeyDown(KeyCode.F11);
         }
 #endif
     }

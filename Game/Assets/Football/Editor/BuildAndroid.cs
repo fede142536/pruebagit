@@ -135,7 +135,7 @@ namespace Football.Game.Editor
             }
         }
 
-        private static string CreateEmptyScene()
+        internal static string CreateEmptyScene()
         {
             if (!AssetDatabase.IsValidFolder(SceneFolder))
             {

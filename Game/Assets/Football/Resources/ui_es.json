@@ -925,6 +925,8 @@
   "set.resolution": "ESCALA DE RESOLUCIÓN",
   "set.fps": "LÍMITE DE FPS",
   "set.autoquality": "CALIDAD AUTOMÁTICA",
+  "set.fullscreen": "PANTALLA COMPLETA (F11)",
+  "set.screenbuttons": "BOTONES EN PANTALLA",
   "set.debug": "PANEL DE DEPURACIÓN",
   "set.master": "VOLUMEN GENERAL",
   "set.stadium": "AMBIENTE DE ESTADIO",

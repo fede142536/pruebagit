@@ -1569,9 +1569,9 @@ namespace Football.Game
 
         private void ApplyControlsVisibility()
         {
-            if (Automatic)
+            if (Automatic || !_settings.ScreenButtons)
             {
-                _controls.ShowPauseOnly();
+                _controls.ShowPauseOnly(); // en el ordenador se juega con el teclado: solo queda el botón de pausa (Ajustes → Controles lo vuelve a mostrar todo)
             }
             else
             {

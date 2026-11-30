@@ -62,6 +62,7 @@ Reglas:
   sincroniza `Assets/Football` y `Assets/Plugins/Core` con `robocopy /MIR`, borrando archivos que ya no existen). Si se renombra o
   elimina un archivo de `Game/Assets`, mencionarlo explícitamente.
 - Su proyecto está en `C:\Users\Charly\Juego de futbol` (Unity 6.6, plantilla Universal 3D con Input System).
+- Versión para Windows (notebook con Intel HD Graphics 4000, sin Unity): `CONSTRUIR_WINDOWS.bat` deja `Builds\POTRERO_Windows.zip`; pasos en `Docs/COMO_PROBAR_EN_WINDOWS.md` (D-111).
 
 ## Flujo de trabajo y git
 
