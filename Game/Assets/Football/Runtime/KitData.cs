@@ -168,7 +168,8 @@ namespace Football.Game
             switch ((kit.Pattern ?? string.Empty).ToLowerInvariant())
             {
                 case "stripes": pattern = KitPatternId.Bastones; break;
-                case "band": pattern = KitPatternId.FranjaHorizontal; break;
+                case "band":
+                case "bandcenter": pattern = KitPatternId.FranjaHorizontal; break;
                 case "sash": pattern = KitPatternId.BandaDiagonal; break;
                 case "halves": pattern = KitPatternId.Mitades; break;
                 case "sleeves": pattern = KitPatternId.MangasContraste; break;

@@ -14,7 +14,9 @@ namespace Football.Core.Data
         public string Shirt = "#FFFFFF";
         /// <summary>Color secundario (franja, banda o rayas).</summary>
         public string Secondary = "#000000";
-        /// <summary>Diseño: <c>Solid</c> (liso), <c>Stripes</c> (rayas verticales), <c>Band</c> (franja horizontal) o <c>Sash</c> (banda diagonal).</summary>
+        /// <summary>Tercer color opcional (el centro de la franja del diseño <c>BandCenter</c>); vacío si el diseño no lo usa.</summary>
+        public string Tertiary = "";
+        /// <summary>Diseño: <c>Solid</c> (liso), <c>Stripes</c> (rayas verticales), <c>Band</c> (franja horizontal), <c>BandCenter</c> (franja con centro de otro color), <c>Sash</c> (banda diagonal), <c>Chevron</c>, <c>Halves</c> o <c>Sleeves</c>.</summary>
         public string Pattern = "Solid";
         /// <summary>Color del pantalón.</summary>
         public string Shorts = "#FFFFFF";

@@ -69,7 +69,7 @@ namespace Football.Core.Tests.MatchCore
                         Assert.That(hex.IsMatch(color), Is.True, $"{t.Name}: color inválido {color}");
                     }
 
-                    Assert.That(new[] { "Solid", "Stripes", "Band", "Sash", "Chevron", "Halves" }, Does.Contain(k.Pattern));
+                    Assert.That(new[] { "Solid", "Stripes", "Band", "BandCenter", "Sash", "Chevron", "Halves" }, Does.Contain(k.Pattern));
                 }
 
                 foreach (PlayerDefinition p in t.Players)

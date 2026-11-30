@@ -18,7 +18,8 @@
       "Away": {
         "Shirt": "#F2F2F2",
         "Secondary": "#0A2A6B",
-        "Pattern": "Chevron",
+        "Tertiary": "#FFC20E",
+        "Pattern": "BandCenter",
         "Shorts": "#0A2A6B",
         "Socks": "#F2F2F2"
       },

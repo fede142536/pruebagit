@@ -23,7 +23,9 @@ namespace Football.Game
         /// <summary>Mitades verticales de dos colores (como la de Newell's).</summary>
         Halves,
         /// <summary>Torso de un color y mangas de otro (mangas en contraste).</summary>
-        Sleeves
+        Sleeves,
+        /// <summary>Franja de pecho del color secundario con una franja central del terciario (como la suplente de Boca).</summary>
+        BandCenter
     }
 
     /// <summary>Colores de una equipación ya convertidos para Unity.</summary>
@@ -33,6 +35,8 @@ namespace Football.Game
         public Color Shirt;
         /// <summary>Color secundario (rayas, franja o banda).</summary>
         public Color Secondary;
+        /// <summary>Tercer color (el centro de la franja de <see cref="KitPattern.BandCenter"/>).</summary>
+        public Color Tertiary;
         /// <summary>Pantalón.</summary>
         public Color Shorts;
         /// <summary>Medias.</summary>
@@ -53,6 +57,7 @@ namespace Football.Game
             {
                 Shirt = Parse(kit.Shirt, Color.white),
                 Secondary = Parse(kit.Secondary, Color.black),
+                Tertiary = Parse(kit.Tertiary, Color.white),
                 Shorts = Parse(kit.Shorts, Color.white),
                 Socks = Parse(kit.Socks, Color.white),
                 Pattern = pattern
