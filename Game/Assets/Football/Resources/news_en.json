@@ -51,5 +51,9 @@
   "news.sponsor_completed": "You met all of {0}'s targets: the contract bonus is paid.",
   "news.sponsor_expired": "The contract with {0} ended without meeting everything: no bonus.",
   "news.sponsor_rescinded": "{0} terminated the contract for breach.",
-  "news.emergency_signing": "Squad too short: free agents were signed in an emergency so the match could be played (including {0})."
+  "news.emergency_signing": "Squad too short: free agents were signed in an emergency so the match could be played (including {0}).",
+  "news.libertadores": "{0} qualified for the {1} Copa Libertadores.",
+  "news.user_libertadores": "{0} qualified for the {1} Copa Libertadores! It is the biggest tournament in South America.",
+  "news.sudamericana": "Qualified for the {1} Copa Sudamericana: {0}.",
+  "news.user_sudamericana": "Your club will play the {1} Copa Sudamericana! Qualified: {0}."
 }

@@ -117,7 +117,8 @@ namespace Football.Core.Tests.Career
             Assert.That(s.Data.Fixtures.Where(f => f.CompetitionId / 10 == 2027).All(f => f.IsPlayed), Is.True);
             Assert.That(s.Data.Fixtures.Any(f => f.CompetitionId / 10 == 2028), Is.True, "calendario de la temporada siguiente");
             string[] keys = s.Inbox.Items.Select(n => n.Key).ToArray();
-            Assert.That(keys, Does.Contain("news.qualified"));
+            Assert.That(keys.Count(k => k == "news.libertadores" || k == "news.user_libertadores"), Is.EqualTo(6), "seis cupos de Libertadores");
+            Assert.That(keys.Any(k => k == "news.sudamericana" || k == "news.user_sudamericana"), Is.True);
             Assert.That(keys.Count(k => k == "news.relegated" || k == "news.user_relegated"), Is.EqualTo(2));
             Assert.That(keys, Does.Contain("news.season_end"));
             Assert.That(s.Data.Players.Count, Is.GreaterThan(playersBefore), "llegaron juveniles");

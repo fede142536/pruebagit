@@ -332,6 +332,7 @@ namespace Football.Core.Career
             }
 
             var session = new CareerSession(data, configs);
+            session.SeedContinental(data.Clubs.Where(c => data.PrimeraSize == 0 || c.Division == 1).OrderByDescending(c => strength[c.Id]).Select(c => c.Id).ToList());
             session.StartSeason();
             return session;
         }
@@ -951,11 +952,24 @@ namespace Football.Core.Career
                 }
             }
 
-            foreach (Standing s in AnnualTable(Data.Season, 1).Take(cc.CupQualifiers))
+            AssignContinentalSlots();
+            ContinentalSlots next = Continental(Data.Season + 1);
+            if (next.Libertadores.Count == 0)
             {
-                ClubFinances fin = Data.Finances[s.ClubId];
-                fin.Reputation = Math.Min(MaxReputation, fin.Reputation + ReputationStepForQualifying);
-                _inbox.Post("news.qualified", Data.Club(s.ClubId).Name);
+                foreach (Standing s in AnnualTable(Data.Season, 1).Take(cc.CupQualifiers)) // antes de las copas continentales: la copa internacional genérica
+                {
+                    ClubFinances fin = Data.Finances[s.ClubId];
+                    fin.Reputation = Math.Min(MaxReputation, fin.Reputation + ReputationStepForQualifying);
+                    _inbox.Post("news.qualified", Data.Club(s.ClubId).Name);
+                }
+            }
+            else
+            {
+                foreach (int clubId in next.Libertadores.Concat(next.Sudamericana))
+                {
+                    ClubFinances fin = Data.Finances[clubId];
+                    fin.Reputation = Math.Min(MaxReputation, fin.Reputation + (next.Libertadores.Contains(clubId) ? ReputationStepForQualifying : ReputationStepForQualifying / 2));
+                }
             }
 
             AgeOutReserve(); // los que superan la edad de la reserva firman contrato de primera o se van

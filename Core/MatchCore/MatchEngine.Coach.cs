@@ -199,15 +199,15 @@ namespace Football.Core.MatchCore
             switch (routine)
             {
                 case CornerRoutine.NearPost:
-                    return new Vec2(goalX - goalSign * (BoxAttackDepth + BoxStep * (p.Slot % 3)),
-                        postSide * (Pitch.GoalHalfWidth + ((p.Slot % 3) - 1) * NearPostSpread));
+                    return new Vec2(goalX - goalSign * (Config.Tuning.BoxAttackDepth + Config.Tuning.BoxStep * (p.Slot % 3)),
+                        postSide * (Pitch.GoalHalfWidth + ((p.Slot % 3) - 1) * Config.Tuning.NearPostSpread));
                 case CornerRoutine.PenaltySpot:
-                    return new Vec2(goalX - goalSign * (Config.Pitch.PenaltySpotDistance + ((p.Slot % 3) - 1) * SpotSpread),
-                        ((p.Slot * 7) % 5 - 2) * SpotSpread);
+                    return new Vec2(goalX - goalSign * (Config.Pitch.PenaltySpotDistance + ((p.Slot % 3) - 1) * Config.Tuning.SpotSpread),
+                        ((p.Slot * 7) % 5 - 2) * Config.Tuning.SpotSpread);
                 case CornerRoutine.Short when p == ShortCornerPlayer(team):
-                    return Pitch.Clamp(r.Position + new Vec2(-goalSign * ShortCornerBack, -postSide * ShortCornerInward), TargetMargin);
+                    return Pitch.Clamp(r.Position + new Vec2(-goalSign * Config.Tuning.ShortCornerBack, -postSide * Config.Tuning.ShortCornerInward), Config.Tuning.TargetMargin);
                 default:
-                    return new Vec2(goalSign * (Pitch.HalfLength - BoxAttackDepth - BoxStep * (p.Slot % 3)), ((p.Slot * 7) % 9 - 4) * 3.2f);
+                    return new Vec2(goalSign * (Pitch.HalfLength - Config.Tuning.BoxAttackDepth - Config.Tuning.BoxStep * (p.Slot % 3)), ((p.Slot * 7) % 9 - 4) * 3.2f);
             }
         }
 
@@ -220,11 +220,11 @@ namespace Football.Core.MatchCore
                 if (!rival.SentOff && rival != _taker)
                 {
                     Vec2 goal = Pitch.GoalCenter(team.DefendedEnd);
-                    return rival.Pos + (goal - rival.Pos).Normalized * ManMarkDistance;
+                    return rival.Pos + (goal - rival.Pos).Normalized * Config.Tuning.ManMarkDistance;
                 }
             }
 
-            return new Vec2(goalSign * (Pitch.HalfLength - BoxDefendDepth - BoxStep * (p.Slot % 3)), ((p.Slot * 5) % 9 - 4) * 2.8f);
+            return new Vec2(goalSign * (Pitch.HalfLength - Config.Tuning.BoxDefendDepth - Config.Tuning.BoxStep * (p.Slot % 3)), ((p.Slot * 5) % 9 - 4) * 2.8f);
         }
 
         /// <summary>Multiplicador de faltas por la rivalidad del partido.</summary>
@@ -234,10 +234,5 @@ namespace Football.Core.MatchCore
         private float RivalryPressure(MatchPlayer p) =>
             1f + Config.Coach.RivalryPressureStep * (int)Teams[p.Team].Rivalry * (1f - p.Skill(AttributeId.Composure));
 
-        private const float NearPostSpread = 1.6f;
-        private const float SpotSpread = 1.6f;
-        private const float ShortCornerBack = 4f;
-        private const float ShortCornerInward = 6f;
-        private const float ManMarkDistance = 1f;
     }
 }

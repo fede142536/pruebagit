@@ -108,6 +108,10 @@ namespace Football.Core.MatchCore
         public Vec2 InterceptPoint;
         /// <summary>Coordenada X de la línea de fuera de juego que enfrenta este equipo al atacar.</summary>
         public float OffsideLine;
+        /// <summary>Profundidad (sobre el eje de ataque, en metros) de la línea defensiva coordinada; solo vale con <see cref="DefLineActive"/>.</summary>
+        public float DefLineDepth;
+        /// <summary>El equipo defiende con una línea coordinada en este instante.</summary>
+        public bool DefLineActive;
 
         /// <summary>Extremo (+1/-1) cuya portería defiende el equipo.</summary>
         public float DefendedEnd => -AttackDirection;

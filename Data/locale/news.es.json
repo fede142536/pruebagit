@@ -51,5 +51,9 @@
   "news.sponsor_completed": "Cumpliste con {0}: cobrás el bono del contrato.",
   "news.sponsor_expired": "El contrato con {0} terminó sin cumplir todo: no hay bono.",
   "news.sponsor_rescinded": "{0} rescindió el contrato por incumplimiento.",
-  "news.emergency_signing": "Plantel incompleto: se ficharon libres de urgencia para poder jugar (entre ellos {0})."
+  "news.emergency_signing": "Plantel incompleto: se ficharon libres de urgencia para poder jugar (entre ellos {0}).",
+  "news.libertadores": "{0} se clasificó a la Copa Libertadores {1}.",
+  "news.user_libertadores": "¡{0} se clasificó a la Copa Libertadores {1}! Es el torneo más importante de América.",
+  "news.sudamericana": "Clasificados a la Copa Sudamericana {1}: {0}.",
+  "news.user_sudamericana": "¡Tu club jugará la Copa Sudamericana {1}! Clasificados: {0}."
 }

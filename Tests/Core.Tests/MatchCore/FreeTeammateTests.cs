@@ -11,7 +11,7 @@ namespace Football.Core.Tests.MatchCore
         {
             float sum = 0f;
             int passes = 0;
-            for (ulong seed = 1; seed <= 4; seed++)
+            for (ulong seed = 1; seed <= 12; seed++)
             {
                 MatchConfig cfg = new MatchConfig();
                 cfg.Ai.FreeTeammateWeight = weight;

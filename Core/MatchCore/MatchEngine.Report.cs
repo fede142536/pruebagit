@@ -8,8 +8,6 @@ namespace Football.Core.MatchCore
     public sealed partial class MatchEngine
     {
         private const int MaxShots = 256;
-        private const float OnTargetProbeSeconds = 4f;
-        private const float OnTargetMinSpeed = 0.5f;
 
         private readonly ShotRecord[] _shots = new ShotRecord[MaxShots];
         private int _shotCount;
@@ -108,7 +106,7 @@ namespace Football.Core.MatchCore
             _shotProbe.Vel = Ball.Vel;
             _shotProbe.Spin = Ball.Spin;
             float dt = _dt;
-            int steps = (int)(OnTargetProbeSeconds / dt);
+            int steps = (int)(Config.Tuning.OnTargetProbeSeconds / dt);
             for (int i = 0; i < steps; i++)
             {
                 if (BallPhysics.Step(_shotProbe, dt, Config.Ball, Pitch) != BallHit.None)
@@ -121,7 +119,7 @@ namespace Football.Core.MatchCore
                     return MathF.Abs(_shotProbe.Pos.Y) < Pitch.GoalHalfWidth && _shotProbe.Pos.Z < Pitch.GoalHeight;
                 }
 
-                if (_shotProbe.Vel.HorizontalLength < OnTargetMinSpeed)
+                if (_shotProbe.Vel.HorizontalLength < Config.Tuning.OnTargetMinSpeed)
                 {
                     return false;
                 }

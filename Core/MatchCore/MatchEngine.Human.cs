@@ -6,23 +6,6 @@ namespace Football.Core.MatchCore
 {
     public sealed partial class MatchEngine
     {
-        private const float HumanMoveDeadZone = 0.1f;
-        private const float HumanTargetDistance = 5f;
-        private const float HumanMinMove = 0.3f;
-        private const float HumanTackleWindow = 0.35f;
-        private const float HumanDefaultPower = 0.8f;
-        private const float HumanAimDeadZone = 0.3f;
-        private const float HumanAimForward = 0.2f;
-        private const float HumanAimOverflow = 1f;
-        private const float HumanAssistBaseAngle = 40f;
-        private const float HumanAssistAngleRange = 40f;
-        private const float HumanThroughLead = 0.9f;
-        private const float HumanThroughAhead = 5f;
-        private const float HumanThroughMinAdvance = 3f;
-        private const float HumanLobMinDistance = 25f;
-        private const float HumanBlindDistance = 15f;
-        private const float HumanCrossProgressFactor = 0.9f;
-        private const float PressLead = 0.25f;
 
         /// <summary>Indica si un equipo está controlado por una persona (por defecto la IA controla a ambos).</summary>
         /// <param name="team">Equipo (0 local, 1 visitante).</param>
@@ -287,10 +270,10 @@ namespace Football.Core.MatchCore
                 {
                     ApplyPress(p, input);
                 }
-                else if (length > HumanMoveDeadZone)
+                else if (length > Config.Tuning.HumanMoveDeadZone)
                 {
-                    p.Target = p.Pos + input.Move / length * HumanTargetDistance;
-                    p.SpeedFactor = input.Sprint ? 1f : Config.Player.JogFraction * MathUtil.Clamp(length, HumanMinMove, 1f);
+                    p.Target = p.Pos + input.Move / length * Config.Tuning.HumanTargetDistance;
+                    p.SpeedFactor = input.Sprint ? 1f : Config.Player.JogFraction * MathUtil.Clamp(length, Config.Tuning.HumanMinMove, 1f);
                 }
                 else
                 {
@@ -310,7 +293,7 @@ namespace Football.Core.MatchCore
                 {
                     if (input.Slide)
                     {
-                        if (length > HumanMoveDeadZone)
+                        if (length > Config.Tuning.HumanMoveDeadZone)
                         {
                             p.Heading = input.Move.Angle; // se barre hacia donde apunta el joystick
                         }
@@ -323,7 +306,7 @@ namespace Football.Core.MatchCore
                     p.TackleWindow -= dt;
                     if (input.Tackle)
                     {
-                        p.TackleWindow = HumanTackleWindow;
+                        p.TackleWindow = Config.Tuning.HumanTackleWindow;
                         ConsumeDefend(team);
                     }
 
@@ -411,7 +394,7 @@ namespace Football.Core.MatchCore
             bool rivalBall = Owner != null && Owner.Team != p.Team;
             if (rivalBall)
             {
-                p.Target = IsBehind(p, Owner) ? ContainPoint(p, PressLead) : Owner.Pos + Owner.Velocity * PressLead;
+                p.Target = IsBehind(p, Owner) ? ContainPoint(p, Config.Tuning.PressLead) : Owner.Pos + Owner.Velocity * Config.Tuning.PressLead;
             }
             else
             {
@@ -425,7 +408,7 @@ namespace Football.Core.MatchCore
         {
             if (input.Shoot)
             {
-                float power = input.ShootPower > 0f ? input.ShootPower : HumanDefaultPower;
+                float power = input.ShootPower > 0f ? input.ShootPower : Config.Tuning.HumanDefaultPower;
                 KickShot(p, power, true, HumanAimY(p, team, input));
             }
             else if (input.Pass)
@@ -450,11 +433,11 @@ namespace Football.Core.MatchCore
         {
             Vec2 origin = Ball.Pos.Horizontal;
             float dir = team.AttackDirection;
-            if (input.Move.Length > HumanAimDeadZone && input.Move.X * dir > HumanAimForward)
+            if (input.Move.Length > Config.Tuning.HumanAimDeadZone && input.Move.X * dir > Config.Tuning.HumanAimForward)
             {
                 float dx = MathF.Abs(Pitch.HalfLength * dir - origin.X);
                 float y = origin.Y + input.Move.Y / (input.Move.X * dir) * dx;
-                float limit = Pitch.GoalHalfWidth + HumanAimOverflow;
+                float limit = Pitch.GoalHalfWidth + Config.Tuning.HumanAimOverflow;
                 return MathUtil.Clamp(y, -limit, limit);
             }
 
@@ -467,11 +450,11 @@ namespace Football.Core.MatchCore
             AiConfig ai = Config.Ai;
             Vec2 origin = Ball.Pos.Horizontal;
             float dir = team.AttackDirection;
-            Vec2 stick = input.Move.Length > HumanMoveDeadZone ? input.Move.Normalized : Vec2.FromAngle(p.Heading);
+            Vec2 stick = input.Move.Length > Config.Tuning.HumanMoveDeadZone ? input.Move.Normalized : Vec2.FromAngle(p.Heading);
             float assist = team.HumanPassAssist >= 0f ? team.HumanPassAssist : team.Difficulty.PassAssist;
-            float maxAngle = (HumanAssistBaseAngle + HumanAssistAngleRange * assist) * MathUtil.Deg2Rad;
+            float maxAngle = (Config.Tuning.HumanAssistBaseAngle + Config.Tuning.HumanAssistAngleRange * assist) * MathUtil.Deg2Rad;
 
-            point = origin + stick * HumanBlindDistance;
+            point = origin + stick * Config.Tuning.HumanBlindDistance;
             target = null;
             float bestScore = float.MinValue;
             for (int i = 0; i < team.Players.Length; i++)
@@ -500,12 +483,12 @@ namespace Football.Core.MatchCore
                 float score = 2f * cos - d / 50f + 0.3f * MathUtil.Clamp01(NearestOpponentDistance(t.Pos, p.Team) / 6f);
                 if (through)
                 {
-                    if (advance < HumanThroughMinAdvance)
+                    if (advance < Config.Tuning.HumanThroughMinAdvance)
                     {
                         continue;
                     }
 
-                    candidate = t.Pos + t.Velocity * HumanThroughLead + new Vec2(dir * HumanThroughAhead, 0f);
+                    candidate = t.Pos + t.Velocity * Config.Tuning.HumanThroughLead + new Vec2(dir * Config.Tuning.HumanThroughAhead, 0f);
                     score += 0.5f * MathUtil.Clamp01(advance / 30f);
                 }
                 else
@@ -517,7 +500,7 @@ namespace Football.Core.MatchCore
                 {
                     bestScore = score;
                     target = t;
-                    point = Pitch.Clamp(candidate, -SafeMarginToLine);
+                    point = Pitch.Clamp(candidate, -Config.Tuning.SafeMarginToLine);
                 }
             }
 
@@ -547,15 +530,15 @@ namespace Football.Core.MatchCore
             AiConfig ai = Config.Ai;
             Vec2 origin = Ball.Pos.Horizontal;
             float dir = team.AttackDirection;
-            float spin = (origin.Y > 0f ? -1f : 1f) * CrossSpin * dir;
-            if (Pitch.Progress(dir, origin.X) >= ai.CrossMinProgress * HumanCrossProgressFactor)
+            float spin = (origin.Y > 0f ? -1f : 1f) * Config.Tuning.CrossSpin * dir;
+            if (Pitch.Progress(dir, origin.X) >= ai.CrossMinProgress * Config.Tuning.HumanCrossProgressFactor)
             {
                 var target = new Vec2(dir * (Pitch.HalfLength - 9f), _rng.NextGaussian(0f, ai.CrossTargetSpread));
                 KickCross(p, target, true, spin, KickKind.Cross);
                 return;
             }
 
-            ChooseHumanTarget(p, team, input, false, HumanLobMinDistance, out Vec2 point, out _);
+            ChooseHumanTarget(p, team, input, false, Config.Tuning.HumanLobMinDistance, out Vec2 point, out _);
             KickCross(p, point, true, 0f, KickKind.Cross);
         }
     }

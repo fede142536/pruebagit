@@ -6,24 +6,6 @@ namespace Football.Core.MatchCore
 {
     public sealed partial class MatchEngine
     {
-        private const float PenaltyDelayFactor = 1.8f;
-        private const float KickoffOwnHalfLimit = 1f;
-        private const float KickoffCircleClearance = 0.5f;
-        private const float TakerOffset = 0.8f;
-        private const float ThrowInMaxSpeed = 14f;
-        private const float ThrowInMaxDistance = 25f;
-        private const float KickoffMaxDistance = 20f;
-        private const float KickoffReceiverDepth = 11f;  // los dos receptores del pase atrás, a esta distancia de la línea
-        private const float KickoffReceiverWidth = 7f;
-        private const float GoalKickShortDistance = 22f;
-        private const float GoalKickLongDistance = 55f;
-        private const float CornerTargetDepth = 9f;
-        private const float CornerSpin = 25f;
-        private const float DirectFreeKickMinDistance = 16f;
-        private const float FreeKickCrossDistance = 45f;
-        private const float PenaltyPower = 0.9f;
-        private const float FreeKickPower = 0.8f;
-        private const float OffsideFreeKickClamp = 0f;
 
         private void PlaceForKickoff(int kickingTeam)
         {
@@ -54,7 +36,7 @@ namespace Football.Core.MatchCore
                     FormationSlot slot = team.Formation.Slots[s];
                     var a = new Vec2(dir * MathUtil.Lerp(-Pitch.HalfLength, Pitch.HalfLength, slot.X), slot.Y * dir * Pitch.HalfWidth * 0.92f);
                     // Regla IFAB actual: solo el ejecutante entra al círculo; nadie más (de ningún equipo) queda dentro.
-                    float limit = MathF.Abs(a.Y) < circle ? -(circle + KickoffCircleClearance) : -KickoffOwnHalfLimit;
+                    float limit = MathF.Abs(a.Y) < circle ? -(circle + Config.Tuning.KickoffCircleClearance) : -Config.Tuning.KickoffOwnHalfLimit;
                     if (dir * a.X > limit)
                     {
                         a.X = dir * limit;
@@ -78,7 +60,7 @@ namespace Football.Core.MatchCore
             _taker = KickoffTaker(kicking);
             // Un único ejecutante, del lado rival del balón y de frente a su propio arco: el pase atrás sale sin girar.
             float kdir = kicking.AttackDirection;
-            _taker.Pos = new Vec2(kdir * TakerOffset, 0f);
+            _taker.Pos = new Vec2(kdir * Config.Tuning.TakerOffset, 0f);
             _taker.Target = _taker.Pos;
             _taker.Heading = kdir > 0f ? MathF.PI : 0f;
             PlaceKickoffReceivers(kicking, circle);
@@ -98,8 +80,8 @@ namespace Football.Core.MatchCore
         private void PlaceKickoffReceivers(TeamState team, float circle)
         {
             float dir = team.AttackDirection;
-            float depth = MathF.Max(KickoffReceiverDepth, circle + KickoffCircleClearance);
-            float width = MathF.Min(KickoffReceiverWidth, Pitch.HalfWidth * 0.5f);
+            float depth = MathF.Max(Config.Tuning.KickoffReceiverDepth, circle + Config.Tuning.KickoffCircleClearance);
+            float width = MathF.Min(Config.Tuning.KickoffReceiverWidth, Pitch.HalfWidth * 0.5f);
             MatchPlayer first = null;
             for (int side = -1; side <= 1; side += 2)
             {
@@ -327,7 +309,7 @@ namespace Football.Core.MatchCore
                     // Córner corto: se espera (poco) a que el compañero llegue cerca del banderín; si no, el pase saldría a cualquier lado.
                     MatchPlayer mate = ShortCornerPlayer(team);
                     _shortWait += dt;
-                    if (mate != null && Vec2.Distance(mate.Pos, _restart.Position) > ShortCornerArrive && _shortWait < Config.Rules.ShortCornerMaxWait)
+                    if (mate != null && Vec2.Distance(mate.Pos, _restart.Position) > Config.Tuning.ShortCornerArrive && _shortWait < Config.Rules.ShortCornerMaxWait)
                     {
                         return;
                     }
@@ -342,7 +324,7 @@ namespace Football.Core.MatchCore
                         _windStarted = true;
                         _windTimer = throwIn ? Config.Rules.ThrowInReleaseDelay : Config.Rules.GoalKickReleaseDelay;
                         _taker.Action = throwIn ? PlayerAction.ThrowIn : PlayerAction.Kick;
-                        _taker.ActionDisplayTimer = _windTimer + KickDisplay;
+                        _taker.ActionDisplayTimer = _windTimer + Config.Tuning.KickDisplay;
                     }
 
                     if (throwIn)
@@ -376,10 +358,9 @@ namespace Football.Core.MatchCore
         /// <summary>Donde se para el que saca: pegado a la línea en un lateral, detrás del balón en los demás saques.</summary>
         private Vec2 TakerSpot() => _restart.Kind == RestartKind.ThrowIn
             ? _restart.Position + new Vec2(0f, (_restart.Position.Y > 0f ? 1f : -1f) * Config.Rules.ThrowInStandOutside)
-            : _restart.Position - new Vec2(Teams[_restart.Team].AttackDirection * TakerOffset, 0f);
+            : _restart.Position - new Vec2(Teams[_restart.Team].AttackDirection * Config.Tuning.TakerOffset, 0f);
         private MatchInput _pendingInput;
         private float _windTimer, _faceTimer, _shortWait;
-        private const float ShortCornerArrive = 9f;
 
         /// <summary>
         /// El ejecutante se da vuelta hacia donde va a sacar antes de hacerlo (el arquero que llega al balón de espaldas al campo se giraba y pateaba
@@ -418,13 +399,12 @@ namespace Football.Core.MatchCore
         /// <summary>Lateral: el balón va en las manos del que saca, arriba de su cabeza (sale de ahí).</summary>
         private void HoldThrowInBall()
         {
-            Vec2 hands = _taker.Pos + Vec2.FromAngle(_taker.Heading) * ThrowInHandsForward;
+            Vec2 hands = _taker.Pos + Vec2.FromAngle(_taker.Heading) * Config.Tuning.ThrowInHandsForward;
             Ball.Pos = new Vec3(hands.X, hands.Y, Config.Rules.ThrowInReleaseHeight);
             Ball.Vel = Vec3.Zero;
             _prevBallPos = Ball.Pos;
         }
 
-        private const float ThrowInHandsForward = 0.2f;
 
         private float _humanRestartTimer;
 
@@ -443,13 +423,12 @@ namespace Football.Core.MatchCore
                 case RestartKind.ThrowIn: return r.ThrowInDelay;
                 case RestartKind.GoalKick: return r.GoalKickDelay;
                 case RestartKind.Corner: return r.CornerDelay;
-                case RestartKind.Penalty: return r.RestartDelay * PenaltyDelayFactor;
+                case RestartKind.Penalty: return r.RestartDelay * Config.Tuning.PenaltyDelayFactor;
                 default: return r.RestartDelay;
             }
         }
 
         private bool _restartKick;
-        private const float NearPostDepth = 2.5f;
 
         /// <summary>Quién saca ahora (durante un saque), o null.</summary>
         public MatchPlayer Taker => Phase == MatchPhase.SetPiece ? _taker : null;
@@ -485,7 +464,6 @@ namespace Football.Core.MatchCore
             return true;
         }
 
-        private const float AimDeadZone = 0.2f;
 
         private Vec2 RestartAim(Vec2 stick)
         {
@@ -519,7 +497,7 @@ namespace Football.Core.MatchCore
                     break;
             }
 
-            if (stick.Length < AimDeadZone)
+            if (stick.Length < Config.Tuning.AimDeadZone)
             {
                 // Sin joystick: córner al punto penal; el resto, al centro del cono.
                 return _restart.Kind == RestartKind.Corner ? (Pitch.PenaltySpot(team.AttackDirection) - at).Normalized : center;
@@ -550,15 +528,15 @@ namespace Football.Core.MatchCore
 
             if (input.Shoot && kind == RestartKind.FreeKick && !_restart.Indirect)
             {
-                KickShot(t, input.ShootPower > 0f ? input.ShootPower : FreeKickPower, true, HumanAimY(t, team, input));
+                KickShot(t, input.ShootPower > 0f ? input.ShootPower : Config.Tuning.FreeKickPower, true, HumanAimY(t, team, input));
             }
             else if (input.Shoot || input.Clear)
             {
                 float power = input.Shoot ? MathUtil.Clamp01(input.ShootPower) : 1f;
-                Vec2 point = Pitch.Clamp(at + aim * MathUtil.Lerp(r.SetPieceLongMin, r.SetPieceLongMax, power), -SafeMarginToLine);
+                Vec2 point = Pitch.Clamp(at + aim * MathUtil.Lerp(r.SetPieceLongMin, r.SetPieceLongMax, power), -Config.Tuning.SafeMarginToLine);
                 if (kind == RestartKind.ThrowIn)
                 {
-                    KickPass(t, at + aim * ThrowInMaxDistance, null, false, true, ThrowInMaxSpeed);
+                    KickPass(t, at + aim * Config.Tuning.ThrowInMaxDistance, null, false, true, Config.Tuning.ThrowInMaxSpeed);
                 }
                 else
                 {
@@ -571,12 +549,12 @@ namespace Football.Core.MatchCore
                 float distance = MathUtil.Lerp(r.SetPieceCrossMin, r.SetPieceCrossMax, power);
                 if (kind == RestartKind.ThrowIn)
                 {
-                    KickPass(t, at + aim * MathF.Min(distance, ThrowInMaxDistance), null, false, true, ThrowInMaxSpeed);
+                    KickPass(t, at + aim * MathF.Min(distance, Config.Tuning.ThrowInMaxDistance), null, false, true, Config.Tuning.ThrowInMaxSpeed);
                 }
                 else
                 {
-                    float spin = kind == RestartKind.Corner ? (at.Y > 0f ? -CornerSpin : CornerSpin) : 0f;
-                    KickCross(t, Pitch.Clamp(at + aim * distance, -SafeMarginToLine), true, spin);
+                    float spin = kind == RestartKind.Corner ? (at.Y > 0f ? -Config.Tuning.CornerSpin : Config.Tuning.CornerSpin) : 0f;
+                    KickCross(t, Pitch.Clamp(at + aim * distance, -Config.Tuning.SafeMarginToLine), true, spin);
                 }
             }
             else
@@ -585,13 +563,13 @@ namespace Football.Core.MatchCore
                 if (kind == RestartKind.ThrowIn)
                 {
                     Vec2 toPoint = point - at;
-                    if (toPoint.Length > ThrowInMaxDistance)
+                    if (toPoint.Length > Config.Tuning.ThrowInMaxDistance)
                     {
-                        point = at + toPoint.Normalized * ThrowInMaxDistance;
+                        point = at + toPoint.Normalized * Config.Tuning.ThrowInMaxDistance;
                         target = null;
                     }
 
-                    KickPass(t, point, target, false, true, ThrowInMaxSpeed, passScale);
+                    KickPass(t, point, target, false, true, Config.Tuning.ThrowInMaxSpeed, passScale);
                 }
                 else
                 {
@@ -611,17 +589,17 @@ namespace Football.Core.MatchCore
             switch (_restart.Kind)
             {
                 case RestartKind.KickOff:
-                    RestartPass(t, KickoffMaxDistance, float.MaxValue);
+                    RestartPass(t, Config.Tuning.KickoffMaxDistance, float.MaxValue);
                     break;
                 case RestartKind.ThrowIn:
-                    RestartPass(t, ThrowInMaxDistance, ThrowInMaxSpeed);
+                    RestartPass(t, Config.Tuning.ThrowInMaxDistance, Config.Tuning.ThrowInMaxSpeed);
                     break;
                 case RestartKind.GoalKick:
-                    RestartPass(t, _rng.NextFloat() < team.Style.Directness ? GoalKickLongDistance : GoalKickShortDistance, float.MaxValue);
+                    RestartPass(t, _rng.NextFloat() < team.Style.Directness ? Config.Tuning.GoalKickLongDistance : Config.Tuning.GoalKickShortDistance, float.MaxValue);
                     break;
                 case RestartKind.Corner:
                 {
-                    float goalX = team.AttackDirection * (Pitch.HalfLength - CornerTargetDepth);
+                    float goalX = team.AttackDirection * (Pitch.HalfLength - Config.Tuning.CornerTargetDepth);
                     var target = new Vec2(goalX, _rng.NextGaussian(0f, Config.Ai.CrossTargetSpread));
                     MatchPlayer shortOption = team.Corners == CornerRoutine.Short ? ShortCornerPlayer(team) : null;
                     if (shortOption != null)
@@ -634,38 +612,38 @@ namespace Football.Core.MatchCore
                     if (team.Corners == CornerRoutine.NearPost)
                     {
                         float postSide = at.Y >= 0f ? 1f : -1f;
-                        target = new Vec2(team.AttackDirection * (Pitch.HalfLength - NearPostDepth), postSide * Pitch.GoalHalfWidth);
+                        target = new Vec2(team.AttackDirection * (Pitch.HalfLength - Config.Tuning.NearPostDepth), postSide * Pitch.GoalHalfWidth);
                     }
                     else if (team.Corners == CornerRoutine.PenaltySpot)
                     {
                         target = new Vec2(team.AttackDirection * (Pitch.HalfLength - Config.Pitch.PenaltySpotDistance), 0f);
                     }
 
-                    KickCross(t, target, false, at.Y > 0f ? -CornerSpin : CornerSpin);
+                    KickCross(t, target, false, at.Y > 0f ? -Config.Tuning.CornerSpin : Config.Tuning.CornerSpin);
                     break;
                 }
 
                 case RestartKind.FreeKick:
                 {
                     float dg = Vec2.Distance(at, Pitch.GoalCenter(team.AttackDirection));
-                    if (!_restart.Indirect && dg <= Config.Rules.FreeKickDirectMaxDistance && dg >= DirectFreeKickMinDistance)
+                    if (!_restart.Indirect && dg <= Config.Rules.FreeKickDirectMaxDistance && dg >= Config.Tuning.DirectFreeKickMinDistance)
                     {
-                        KickShot(t, FreeKickPower, false);
+                        KickShot(t, Config.Tuning.FreeKickPower, false);
                     }
-                    else if (dg < FreeKickCrossDistance)
+                    else if (dg < Config.Tuning.FreeKickCrossDistance)
                     {
-                        RestartPass(t, GoalKickLongDistance, float.MaxValue);
+                        RestartPass(t, Config.Tuning.GoalKickLongDistance, float.MaxValue);
                     }
                     else
                     {
-                        RestartPass(t, GoalKickShortDistance, float.MaxValue);
+                        RestartPass(t, Config.Tuning.GoalKickShortDistance, float.MaxValue);
                     }
 
                     break;
                 }
 
                 case RestartKind.Penalty:
-                    KickShot(t, PenaltyPower, false, float.NaN, true);
+                    KickShot(t, Config.Tuning.PenaltyPower, false, float.NaN, true);
                     break;
             }
 
@@ -676,7 +654,7 @@ namespace Football.Core.MatchCore
         {
             Teams[p.Team].Stats.Offsides++;
             AddEvent(MatchEventType.Offside, p.Team, p.Index, p.Pos);
-            StartSetPiece(new Restart(RestartKind.FreeKick, 1 - p.Team, Pitch.Clamp(p.Pos, OffsideFreeKickClamp), true)); // el fuera de juego se sanciona con tiro libre indirecto
+            StartSetPiece(new Restart(RestartKind.FreeKick, 1 - p.Team, Pitch.Clamp(p.Pos, Config.Tuning.OffsideFreeKickClamp), true)); // el fuera de juego se sanciona con tiro libre indirecto
         }
     }
 }

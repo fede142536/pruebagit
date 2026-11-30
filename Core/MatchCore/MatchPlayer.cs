@@ -63,6 +63,8 @@ namespace Football.Core.MatchCore
         public MatchPlayer MarkTarget;
         /// <summary>Posición base que le corresponde según formación, balón y estilo del equipo.</summary>
         public Vec2 Anchor;
+        /// <summary>Segundos que el arquero lleva con el balón en las manos (se reinicia al soltarlo).</summary>
+        public float HoldTime;
 
         /// <summary>Tiempo hasta la próxima decisión sin balón (s).</summary>
         public float DecisionTimer;

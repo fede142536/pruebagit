@@ -20,33 +20,6 @@ namespace Football.Core.MatchCore
         }
 
         private const int MaxOptions = 32;
-        private const float NoLaneThreat = -10f;
-        private const float OffsideAwarenessBase = 0.5f;
-        private const float OffsideAwarenessSkill = 0.25f;
-        private const float OppositeThreatRange = 1f;
-        private const float PressureRange = 4f;
-        private const float PassPressureRange = 6f;
-        private const float PassLaneMin = 0.3f;
-        private const float PassRecvPressureMin = 0.55f;
-        private const float SafeMarginToLine = 1.5f;
-        private const float DirectnessWeight = 0.10f;
-        private const float RiskBase = 1.5f;
-        private const float ShotPowerRange = 0.25f;
-        private const float ShotMinHeight = 0.3f;
-        private const float ShotMaxHeight = 1.9f;
-        private const float ShotPressureWeight = 0.5f;
-        private const float ShotCurl = 0.25f;
-        private const float GoalAngleReference = 0.64f;
-        private const float ClearanceDistance = 35f;
-        private const float ClearanceSideDistance = 10f;
-        private const float CrossErrorSkill = 0.6f;
-        private const float CrossSpeedError = 0.06f;
-        private const float CrossSpin = 15f;
-        private const float ThrowDirectionFallback = 15f;
-        private const float DribbleSprintFree = 0.5f;
-        private const float DribbleAngleStep = 35f;
-        private const float KickDisplay = 0.3f;
-        private const float BoxTeammatesForCross = 2f;
 
         private readonly Option[] _options = new Option[MaxOptions];
         private int _optionCount;
@@ -85,7 +58,7 @@ namespace Football.Core.MatchCore
             AiConfig ai = Config.Ai;
             float averageBallSpeed = 0.5f * (Ballistics.GroundSpeedForDistance(distance, ai.PassArrivalSpeed, Config.Ball) + ai.PassArrivalSpeed);
             TeamState opponents = Teams[1 - team];
-            float slack = NoLaneThreat;
+            float slack = Config.Tuning.NoLaneThreat;
             for (int i = 0; i < opponents.Players.Length; i++)
             {
                 MatchPlayer o = opponents.Players[i];
@@ -155,10 +128,10 @@ namespace Football.Core.MatchCore
             float goalX = dir * Pitch.HalfLength;
             float dx = MathF.Max(0.5f, MathF.Abs(goalX - origin.X));
             float angle = MathF.Abs(MathF.Atan2(origin.Y + Pitch.GoalHalfWidth, dx) - MathF.Atan2(origin.Y - Pitch.GoalHalfWidth, dx));
-            float angleFactor = MathUtil.Clamp01(angle / GoalAngleReference);
+            float angleFactor = MathUtil.Clamp01(angle / Config.Tuning.GoalAngleReference);
             float finishing = 0.5f * (p.Skill(AttributeId.Finishing) + p.Skill(AttributeId.Shooting));
             float block = 0.5f + 0.5f * MathUtil.Clamp01(LaneClearance(origin, Pitch.GoalCenter(dir), p.Team) / 3f);
-            float pressure = 0.7f + 0.3f * MathUtil.Clamp01(opponentDistance / PressureRange);
+            float pressure = 0.7f + 0.3f * MathUtil.Clamp01(opponentDistance / Config.Tuning.PressureRange);
             return ai.XgScale * MathF.Exp(-distance / ai.XgDecay) * angleFactor * (0.6f + 0.8f * finishing) * block * pressure;
         }
 
@@ -170,8 +143,8 @@ namespace Football.Core.MatchCore
             float baseChance = ai.PassBase + ai.PassSkillSpread * skill;
             float ratio = distance / ai.PassDistanceScale;
             float distanceFactor = 1f / (1f + ratio * ratio);
-            float lane = PassLaneMin + (1f - PassLaneMin) * MathUtil.Clamp01(-laneSlack / ai.PassLaneSlackRange);
-            float receiver = PassRecvPressureMin + (1f - PassRecvPressureMin) * MathUtil.Clamp01(receiverOpponentDistance / PassPressureRange);
+            float lane = Config.Tuning.PassLaneMin + (1f - Config.Tuning.PassLaneMin) * MathUtil.Clamp01(-laneSlack / ai.PassLaneSlackRange);
+            float receiver = Config.Tuning.PassRecvPressureMin + (1f - Config.Tuning.PassRecvPressureMin) * MathUtil.Clamp01(receiverOpponentDistance / Config.Tuning.PassPressureRange);
             return baseChance * distanceFactor * lane * receiver;
         }
 
@@ -196,8 +169,8 @@ namespace Football.Core.MatchCore
                     continue;
                 }
 
-                Vec2 point = Pitch.Clamp(t.Pos + t.Velocity * ai.PassLeadTime, -SafeMarginToLine);
-                bool aware = _rng.NextFloat() < OffsideAwarenessBase + OffsideAwarenessSkill * p.Skill(AttributeId.Decisions);
+                Vec2 point = Pitch.Clamp(t.Pos + t.Velocity * ai.PassLeadTime, -Config.Tuning.SafeMarginToLine);
+                bool aware = _rng.NextFloat() < Config.Tuning.OffsideAwarenessBase + Config.Tuning.OffsideAwarenessSkill * p.Skill(AttributeId.Decisions);
                 if (!_offsideExempt && aware && Rules.IsOffsidePosition(dir, point.X, origin.X, team.OffsideLine))
                 {
                     continue;
@@ -211,13 +184,13 @@ namespace Football.Core.MatchCore
 
                 float receiverRival = NearestOpponentDistance(point, p.Team);
                 float success = PassSuccess(p, origin, point, slack, receiverRival);
-                success = MathF.Pow(success, RiskBase - team.Style.Risk);
+                success = MathF.Pow(success, Config.Tuning.RiskBase - team.Style.Risk);
 
                 float value = Threat(dir, point);
                 float lost = Threat(-dir, point);
                 float utility = success * value - (1f - success) * ai.LossWeight * lost;
                 float gain = Pitch.Progress(dir, point.X) - currentProgress;
-                utility += DirectnessWeight * (team.Style.Directness - 0.5f) * gain;
+                utility += Config.Tuning.DirectnessWeight * (team.Style.Directness - 0.5f) * gain;
                 utility += _rng.NextGaussian(0f, noiseSigma);
 
                 _freeness[_optionCount] = MathUtil.Clamp01(receiverRival / ai.FreeTeammateRange);
@@ -369,7 +342,7 @@ namespace Football.Core.MatchCore
         {
             AiConfig ai = Config.Ai;
             float byDistance = MathUtil.Lerp(ai.ShotPowerClose, 1f, MathUtil.Clamp01(goalDistance / ai.ShootZoneDistance));
-            return MathUtil.Clamp01(byDistance + _rng.NextGaussian(0f, ShotPowerRange * 0.25f));
+            return MathUtil.Clamp01(byDistance + _rng.NextGaussian(0f, Config.Tuning.ShotPowerRange * 0.25f));
         }
 
         private void OwnerDecide(MatchPlayer p)
@@ -439,7 +412,7 @@ namespace Football.Core.MatchCore
                     KickPass(p, o.Point, o.Target, true, false, float.MaxValue);
                     break;
                 case OptionKind.Cross:
-                    KickCross(p, o.Point, false, (pos.Y > 0f ? -1f : 1f) * CrossSpin * dir, KickKind.Cross);
+                    KickCross(p, o.Point, false, (pos.Y > 0f ? -1f : 1f) * Config.Tuning.CrossSpin * dir, KickKind.Cross);
                     break;
                 case OptionKind.Hold:
                     p.Target = o.Point;
@@ -490,7 +463,7 @@ namespace Football.Core.MatchCore
 
             Vec2 away = pos - NearestOpponentPos(pos, p.Team);
             Vec2 step = away.LengthSquared > 0.0001f ? away.Normalized * ai.HoldStep : Vec2.Zero;
-            Vec2 point = Pitch.Clamp(pos + step, -SafeMarginToLine);
+            Vec2 point = Pitch.Clamp(pos + step, -Config.Tuning.SafeMarginToLine);
             _options[_optionCount++] = new Option { Kind = OptionKind.Hold, Point = point, Cautious = true, Utility = utility };
         }
 
@@ -521,7 +494,7 @@ namespace Football.Core.MatchCore
         private Vec2 ClearanceTarget(MatchPlayer p, Vec2 pos, float dir)
         {
             float away = pos.Y > 0f ? -1f : 1f;
-            return Pitch.Clamp(new Vec2(pos.X + dir * ClearanceDistance, pos.Y + away * ClearanceSideDistance), -SafeMarginToLine);
+            return Pitch.Clamp(new Vec2(pos.X + dir * Config.Tuning.ClearanceDistance, pos.Y + away * Config.Tuning.ClearanceSideDistance), -Config.Tuning.SafeMarginToLine);
         }
 
         private void AddCrossOption(MatchPlayer p, Vec2 pos, float noiseSigma)
@@ -551,8 +524,8 @@ namespace Football.Core.MatchCore
             }
 
             float skill = p.Skill(AttributeId.Crossing);
-            float success = ai.CrossBase + 0.4f * skill * MathF.Min(1f, inBox / BoxTeammatesForCross);
-            success = MathF.Pow(success, RiskBase - team.Style.Risk);
+            float success = ai.CrossBase + 0.4f * skill * MathF.Min(1f, inBox / Config.Tuning.BoxTeammatesForCross);
+            success = MathF.Pow(success, Config.Tuning.RiskBase - team.Style.Risk);
             float lost = Threat(-dir, pos);
             float utility = success * ai.CrossBoxValue - (1f - success) * ai.LossWeight * lost + _rng.NextGaussian(0f, noiseSigma);
             var target = new Vec2(dir * (Pitch.HalfLength - 9f), _rng.NextGaussian(0f, ai.CrossTargetSpread));
@@ -569,9 +542,9 @@ namespace Football.Core.MatchCore
             float lostHere = Threat(-dir, pos);
             for (int k = -2; k <= 2 && _optionCount < MaxOptions; k++)
             {
-                Vec2 d = toGoal.Rotated(k * DribbleAngleStep * MathUtil.Deg2Rad);
+                Vec2 d = toGoal.Rotated(k * Config.Tuning.DribbleAngleStep * MathUtil.Deg2Rad);
                 Vec2 end = pos + d * ai.DribbleLookahead;
-                Vec2 inside = Pitch.Clamp(end, -SafeMarginToLine);
+                Vec2 inside = Pitch.Clamp(end, -Config.Tuning.SafeMarginToLine);
                 if (Vec2.Distance(inside, end) > 0.5f)
                 {
                     continue;
@@ -582,7 +555,7 @@ namespace Football.Core.MatchCore
                 float utility = success * Threat(dir, end) - (1f - success) * ai.LossWeight * lostHere
                                 + ai.DribbleBias + _rng.NextGaussian(0f, noiseSigma);
                 // Con rivales cerca se conduce al trote para no perder el control.
-                bool cautious = free < ai.DribbleSafeDistance * DribbleSprintFree;
+                bool cautious = free < ai.DribbleSafeDistance * Config.Tuning.DribbleSprintFree;
                 _options[_optionCount++] = new Option { Kind = OptionKind.Dribble, Point = end, Cautious = cautious, Utility = utility };
             }
         }
@@ -615,7 +588,7 @@ namespace Football.Core.MatchCore
                 }
             }
 
-            Vec2 point = nearest != null ? nearest.Pos : origin + new Vec2(team.AttackDirection * ThrowDirectionFallback, 0f);
+            Vec2 point = nearest != null ? nearest.Pos : origin + new Vec2(team.AttackDirection * Config.Tuning.ThrowDirectionFallback, 0f);
             KickPass(p, point, nearest, false, false, maxSpeed);
         }
 
@@ -633,7 +606,7 @@ namespace Football.Core.MatchCore
             float distance = delta.Length;
             float skill = p.Skill(AttributeId.Passing);
             DifficultyProfile diff = Teams[p.Team].Difficulty;
-            float pressure = 1f + 0.6f * (1f - MathUtil.Clamp01(NearestOpponentDistance(origin, p.Team) / PressureRange));
+            float pressure = 1f + 0.6f * (1f - MathUtil.Clamp01(NearestOpponentDistance(origin, p.Team) / Config.Tuning.PressureRange));
             float errorScale = human ? diff.PlayerErrorScale : diff.PassErrorScale;
             float sigma = ai.PassAngleErrorDeg * MathUtil.Deg2Rad * (1f - 0.8f * skill) * (1f + distance / 40f) * pressure * errorScale
                           * FatigueError(p) * TalkError(p) * RivalryPressure(p);
@@ -693,14 +666,14 @@ namespace Football.Core.MatchCore
                 aimY = side * (Pitch.GoalHalfWidth - ai.ShotCornerMargin);
             }
 
-            float aimHeight = MathUtil.Lerp(ShotMinHeight, ShotMaxHeight, _rng.NextFloat());
+            float aimHeight = MathUtil.Lerp(Config.Tuning.ShotMinHeight, Config.Tuning.ShotMaxHeight, _rng.NextFloat());
             var aim = new Vec2(goal.X, aimY);
             Vec2 delta = aim - origin;
 
             float finishing = 0.5f * (p.Skill(AttributeId.Finishing) + p.Skill(AttributeId.Composure));
             DifficultyProfile diff = team.Difficulty;
             float errorScale = human ? diff.PlayerErrorScale : diff.ShotErrorScale;
-            float pressure = penalty ? 1f : 1f + ShotPressureWeight * (1f - MathUtil.Clamp01(NearestOpponentDistance(origin, p.Team) / PressureRange));
+            float pressure = penalty ? 1f : 1f + Config.Tuning.ShotPressureWeight * (1f - MathUtil.Clamp01(NearestOpponentDistance(origin, p.Team) / Config.Tuning.PressureRange));
             if (penalty)
             {
                 errorScale *= Config.Rules.PenaltyErrorFactor;
@@ -721,7 +694,7 @@ namespace Football.Core.MatchCore
             loft += _rng.NextGaussian(0f, ai.ShotLoftErrorDeg * MathUtil.Deg2Rad * (1f - 0.5f * finishing) * errorScale);
             loft = MathUtil.Clamp(loft, 0f, 60f * MathUtil.Deg2Rad);
 
-            float spin = _rng.NextGaussian(0f, ai.ShotMaxSpin * ShotCurl);
+            float spin = _rng.NextGaussian(0f, ai.ShotMaxSpin * Config.Tuning.ShotCurl);
             Ballistics.Launch(Ball, Vec2.FromAngle(angle), speed, loft, spin);
             AfterKick(p, KickKind.Shot, null);
         }
@@ -735,7 +708,7 @@ namespace Football.Core.MatchCore
             float skill = p.Skill(AttributeId.Crossing);
             DifficultyProfile diff = Teams[p.Team].Difficulty;
             float errorScale = human ? diff.PlayerErrorScale : diff.PassErrorScale;
-            float sigma = ai.PassAngleErrorDeg * MathUtil.Deg2Rad * (1f - CrossErrorSkill * skill) * (1f + distance / 30f) * errorScale
+            float sigma = ai.PassAngleErrorDeg * MathUtil.Deg2Rad * (1f - Config.Tuning.CrossErrorSkill * skill) * (1f + distance / 30f) * errorScale
                           * FatigueError(p) * TalkError(p) * RivalryPressure(p);
             sigma *= TurnedAwayFactor(p, delta.Angle);
             float angle = delta.Angle + _rng.NextGaussian(0f, sigma);
@@ -746,7 +719,7 @@ namespace Football.Core.MatchCore
 
             float loft = ai.CrossLoftDeg * MathUtil.Deg2Rad;
             float speed = Ballistics.LobSpeed(distance, loft, Config.Ball);
-            speed *= 1f + _rng.NextGaussian(0f, CrossSpeedError * (1f - CrossErrorSkill * skill) * errorScale);
+            speed *= 1f + _rng.NextGaussian(0f, Config.Tuning.CrossSpeedError * (1f - Config.Tuning.CrossErrorSkill * skill) * errorScale);
             Ballistics.Launch(Ball, Vec2.FromAngle(angle), speed, loft, spin);
 
             MatchPlayer receiver = null;
@@ -788,7 +761,7 @@ namespace Football.Core.MatchCore
                     p.Action = PlayerAction.ThrowIn;
                 }
             }
-            p.ActionDisplayTimer = KickDisplay;
+            p.ActionDisplayTimer = Config.Tuning.KickDisplay;
             p.SpeedFactor = 0f;
 
             if (p.IsKeeper)

@@ -8,38 +8,8 @@ namespace Football.Core.MatchCore
     {
         private enum PlayState { Attacking, Defending, Loose }
 
-        private const float AnchorMinX = 0.06f;
-        private const float AnchorMaxX = 0.94f;
-        private const float AnchorWidthUse = 0.95f;
-        private const float AttackWidthBase = 0.95f;
-        private const float AttackWidthStyle = 0.25f;
-        private const float DefendWidthBase = 0.85f;
-        private const float DefendWidthStyle = 0.2f;
-        private const float LooseShiftFactor = 0.5f;
-        private const float PresserLeadTime = 0.25f;
-        private const float PressSecondFactor = 0.8f;
-        private const float PressSecondIntensity = 0.6f;
-        private const float TackleReadyFactor = 1.1f;
-        private const float SideMargin = 2f;
-        private const float TargetMargin = -0.5f;
-        private const float KeeperDiveMargin = 0.4f;
-        private const float KeeperDiveWindow = 2f;
-        private const float KeeperLateralBand = 1.5f;
-        private const float KeeperGoalInset = 0.6f;
-        private const float KeeperReactionBase = 0.15f;
-        private const float KeeperRunFraction = 0.8f;
-        private const float KeeperChaseMaxBallSpeed = 8f;
-        private const float InterceptPlayerSpeed = 0.92f;
-        private const float SetPieceWalk = 0.75f;
-        private const float SetPieceMargin = 0.5f;
-        private const float BoxAttackDepth = 7f;
-        private const float BoxDefendDepth = 6f;
-        private const float BoxStep = 2f;
-        private const float PenaltyWait = 2f;
-        private const float SetPieceBoxMaxDistance = 28f;
 
         private readonly bool[] _claimed;
-        private const float CelebrationInset = 1.5f;
 
         private void UpdateTeamPlans()
         {
@@ -86,6 +56,7 @@ namespace Football.Core.MatchCore
             {
                 PlanAttack(Teams[ownerTeam]);
                 PlanDefense(Teams[1 - ownerTeam]);
+                PlanDefensiveLine(Teams[1 - ownerTeam]);
             }
             else
             {
@@ -109,14 +80,14 @@ namespace Football.Core.MatchCore
             x += (ballProgress - x) * style.Compactness * ai.CompactnessEffect;
             PlayerDuty duty = Tactics.Effective(p.Role, team.Duties[p.Spot], style);
             x += DutyAdvance(duty, state);
-            x = MathUtil.Clamp(x, AnchorMinX, AnchorMaxX);
+            x = MathUtil.Clamp(x, Config.Tuning.AnchorMinX, Config.Tuning.AnchorMaxX);
 
             float width = state == PlayState.Attacking
-                ? AttackWidthBase + AttackWidthStyle * style.Width
-                : DefendWidthBase + DefendWidthStyle * style.Width;
-            float y = slot.Y * dir * Pitch.HalfWidth * AnchorWidthUse * width * DutyWidth(duty, state);
-            y = MathUtil.Clamp(y, -Pitch.HalfWidth + SideMargin, Pitch.HalfWidth - SideMargin);
-            y += (Ball.Pos.Y - y) * ai.BallShiftY * (state == PlayState.Loose ? LooseShiftFactor : 1f);
+                ? Config.Tuning.AttackWidthBase + Config.Tuning.AttackWidthStyle * style.Width
+                : Config.Tuning.DefendWidthBase + Config.Tuning.DefendWidthStyle * style.Width;
+            float y = slot.Y * dir * Pitch.HalfWidth * Config.Tuning.AnchorWidthUse * width * DutyWidth(duty, state);
+            y = MathUtil.Clamp(y, -Pitch.HalfWidth + Config.Tuning.SideMargin, Pitch.HalfWidth - Config.Tuning.SideMargin);
+            y += (Ball.Pos.Y - y) * ai.BallShiftY * (state == PlayState.Loose ? Config.Tuning.LooseShiftFactor : 1f);
 
             var anchor = new Vec2(dir * MathUtil.Lerp(-Pitch.HalfLength, Pitch.HalfLength, x), y);
             float pull = DutyBallPull(duty, state);
@@ -212,6 +183,58 @@ namespace Football.Core.MatchCore
             return false;
         }
 
+        private static bool IsLineDefender(MatchPlayer p) =>
+            p.Role == Position.CenterBack || p.Role == Position.LeftBack || p.Role == Position.RightBack;
+
+        /// <summary>
+        /// Fija la profundidad común de la línea defensiva: el promedio de las anclas de los zagueros, más arriba si el poseedor
+        /// está presionado y más abajo si tiene tiempo, sin pasar nunca del balón; el escalonado lo aplica cada defensor.
+        /// </summary>
+        private void PlanDefensiveLine(TeamState team)
+        {
+            AiConfig ai = Config.Ai;
+            team.DefLineActive = false;
+            if (!team.HasKeeper || ai.DefLineWeight <= 0f)
+            {
+                return;
+            }
+
+            float dir = team.AttackDirection;
+            float sum = 0f;
+            int count = 0;
+            for (int i = team.FirstOutfield; i < team.Players.Length; i++)
+            {
+                MatchPlayer p = team.Players[i];
+                if (!p.SentOff && IsLineDefender(p))
+                {
+                    sum += dir * p.Anchor.X;
+                    count++;
+                }
+            }
+
+            if (count < 2)
+            {
+                return;
+            }
+
+            float depth = sum / count;
+            depth += team.Presser != null && Vec2.Distance(team.Presser.Pos, Owner.Pos) <= ai.PressSprintDistance ? ai.DefLineStepUp : -ai.DefLineDrop;
+            depth = MathF.Min(depth, dir * Ball.Pos.X - ai.DefLineBallMargin);
+            team.DefLineDepth = depth;
+            team.DefLineActive = true;
+        }
+
+        /// <summary>Alinea el objetivo de un zaguero con la línea común; el lado contrario al balón queda más atrás.</summary>
+        private Vec2 AlignToDefensiveLine(MatchPlayer p, TeamState team, Vec2 target)
+        {
+            AiConfig ai = Config.Ai;
+            float dir = team.AttackDirection;
+            float side = MathUtil.Clamp01(MathF.Abs(p.Anchor.Y - Ball.Pos.Y) / (Pitch.HalfWidth * 2f * ai.DefLineStaggerSpan));
+            float lineDepth = team.DefLineDepth - ai.DefLineStagger * side;
+            float depth = MathUtil.Lerp(dir * target.X, lineDepth, ai.DefLineWeight);
+            return new Vec2(dir * depth, target.Y);
+        }
+
         private void PlanDefense(TeamState team)
         {
             AiConfig ai = Config.Ai;
@@ -246,7 +269,7 @@ namespace Football.Core.MatchCore
                 team.Presser = first;
             }
 
-            if (second != null && team.Style.PressIntensity >= PressSecondIntensity && secondDistance <= trigger * PressSecondFactor)
+            if (second != null && team.Style.PressIntensity >= Config.Tuning.PressSecondIntensity && secondDistance <= trigger * Config.Tuning.PressSecondFactor)
             {
                 team.Presser2 = second;
             }
@@ -405,7 +428,7 @@ namespace Football.Core.MatchCore
         private void PlanLoose(TeamState team)
         {
             AiConfig ai = Config.Ai;
-            bool ballInOwnArea = Pitch.InPenaltyArea(team.DefendedEnd, Ball.Pos.Horizontal) && Ball.Vel.HorizontalLength < KeeperChaseMaxBallSpeed;
+            bool ballInOwnArea = Pitch.InPenaltyArea(team.DefendedEnd, Ball.Pos.Horizontal) && Ball.Vel.HorizontalLength < Config.Tuning.KeeperChaseMaxBallSpeed;
             MatchPlayer best = null;
             float bestTime = float.MaxValue;
             Vec2 bestPoint = Ball.Pos.Horizontal;
@@ -444,7 +467,7 @@ namespace Football.Core.MatchCore
             Vec2 direction = velocity.Normalized;
             float decel = Config.Ball.RollDeceleration;
             float stopTime = speed / decel;
-            float runSpeed = p.TopSpeed * InterceptPlayerSpeed;
+            float runSpeed = p.TopSpeed * Config.Tuning.InterceptPlayerSpeed;
             point = start;
 
             for (float t = ai.InterceptStep; t <= ai.InterceptHorizon; t += ai.InterceptStep)
@@ -479,6 +502,17 @@ namespace Football.Core.MatchCore
 
                 if (Owner == p)
                 {
+                    if (p.IsKeeper && KeeperHolding(p) && p.ActionTimer <= 0f)
+                    {
+                        p.HoldTime += dt;
+                        if (p.HoldTime > Config.Ai.KeeperMaxHold)
+                        {
+                            p.HoldTime = 0f; // un arquero no se queda con el balón en las manos para siempre: lo despeja
+                            KickCross(p, ClearanceTarget(p, Ball.Pos.Horizontal, team.AttackDirection), false, 0f, KickKind.Clearance);
+                            continue;
+                        }
+                    }
+
                     p.OwnerTimer -= dt;
                     if (p.ActionTimer <= 0f && p.OwnerTimer <= 0f)
                     {
@@ -489,6 +523,7 @@ namespace Football.Core.MatchCore
                     continue;
                 }
 
+                p.HoldTime = 0f;
                 p.DecisionTimer -= dt;
                 bool urgent = p.IsKeeper && _shotLive;
                 if (p.DecisionTimer > 0f && !urgent)
@@ -550,8 +585,8 @@ namespace Football.Core.MatchCore
                     speed = distance > ai.PressSprintDistance ? 1f : run;
                     p.WantsTackle = AiShouldTackle(p, team);
                     target = p.WantsTackle || p == team.Presser2
-                        ? Owner.Pos + Owner.Velocity * PresserLeadTime
-                        : ContainPoint(p, PresserLeadTime);
+                        ? Owner.Pos + Owner.Velocity * Config.Tuning.PresserLeadTime
+                        : ContainPoint(p, Config.Tuning.PresserLeadTime);
                     positional = false;
                 }
                 else if (p == team.Cover)
@@ -567,6 +602,11 @@ namespace Football.Core.MatchCore
                     Vec2 goalSide = mark + (goal - mark).Normalized * ai.MarkDistance;
                     target = Vec2.Lerp(p.Anchor, goalSide, ai.MarkBlend);
                 }
+
+                if (team.DefLineActive && positional && IsLineDefender(p))
+                {
+                    target = AlignToDefensiveLine(p, team, target);
+                }
             }
             else if (p == team.Chaser)
             {
@@ -581,7 +621,7 @@ namespace Football.Core.MatchCore
                 positional = false;
             }
 
-            target = Pitch.Clamp(target, TargetMargin);
+            target = Pitch.Clamp(target, Config.Tuning.TargetMargin);
             if (positional)
             {
                 // Un jugador que solo mantiene su posición no corre sin parar: si ya está cerca se queda quieto y,
@@ -617,7 +657,7 @@ namespace Football.Core.MatchCore
                 Vec2 candidate = k == 0
                     ? p.Anchor
                     : p.Anchor + Vec2.FromAngle(k * 2f * MathF.PI / ai.SupportCandidates) * ai.SupportSearchRadius;
-                candidate = Pitch.Clamp(candidate, TargetMargin);
+                candidate = Pitch.Clamp(candidate, Config.Tuning.TargetMargin);
 
                 float open = MathF.Min(10f, NearestOpponentDistance(candidate, p.Team));
                 float away = Vec2.Distance(candidate, p.Anchor);
@@ -645,7 +685,7 @@ namespace Football.Core.MatchCore
             float bestScore = float.MinValue;
             for (int k = -1; k <= 1; k++)
             {
-                Vec2 candidate = Pitch.Clamp(p.Anchor + new Vec2(dir * ai.RunAhead, k * ai.RunWidth), -SideMargin);
+                Vec2 candidate = Pitch.Clamp(p.Anchor + new Vec2(dir * ai.RunAhead, k * ai.RunWidth), -Config.Tuning.SideMargin);
                 float score = NearestOpponentDistance(candidate, p.Team) + (k == 0 ? ai.RunStraightBias : 0f);
                 if (score > bestScore)
                 {
@@ -711,16 +751,16 @@ namespace Football.Core.MatchCore
             bool opponentBall = Owner == null && LastToucher != null && LastToucher.Team != team.Index;
             if (opponentBall && Ball.Vel.X * end > pc.ShotMinSpeed * 0.3f && Ball.Vel.HorizontalLength >= pc.ShotMinSpeed * 0.7f)
             {
-                float reaction = KeeperReactionBase * team.Difficulty.ReactionScale * (1.3f - keeper.Skill(AttributeId.Reflexes));
+                float reaction = Config.Tuning.KeeperReactionBase * team.Difficulty.ReactionScale * (1.3f - keeper.Skill(AttributeId.Reflexes));
                 if ((TickCount - _shotStartTick) * _dt >= reaction || !_shotLive)
                 {
                     float t = (end * Pitch.HalfLength - Ball.Pos.X) / Ball.Vel.X;
-                    if (t > 0f && t < KeeperDiveWindow)
+                    if (t > 0f && t < Config.Tuning.KeeperDiveWindow)
                     {
                         float yAt = Ball.Pos.Y + Ball.Vel.Y * t;
-                        if (MathF.Abs(yAt) < Pitch.GoalHalfWidth + KeeperLateralBand)
+                        if (MathF.Abs(yAt) < Pitch.GoalHalfWidth + Config.Tuning.KeeperLateralBand)
                         {
-                            float reach = Pitch.GoalHalfWidth + KeeperDiveMargin;
+                            float reach = Pitch.GoalHalfWidth + Config.Tuning.KeeperDiveMargin;
                             float aimY = MathUtil.Clamp(yAt, -reach, reach);
                             bool committed = keeper.Action == PlayerAction.Dive && keeper.ActionDisplayTimer > 0f;
                             if (committed && MathF.Abs(aimY - keeper.Target.Y) < pc.KeeperDiveRetarget)
@@ -728,11 +768,11 @@ namespace Football.Core.MatchCore
                                 aimY = keeper.Target.Y; // ya está en el aire: no se corrige por pequeñas variaciones de la trayectoria
                             }
 
-                            keeper.Target = new Vec2(end * (Pitch.HalfLength - KeeperGoalInset), aimY);
+                            keeper.Target = new Vec2(end * (Pitch.HalfLength - Config.Tuning.KeeperGoalInset), aimY);
                             keeper.Diving = true;
                             keeper.Action = PlayerAction.Dive;
                             keeper.DiveHeight = MathF.Max(0f, Ball.Pos.Z + Ball.Vel.Z * t - 0.5f * Config.Ball.Gravity * t * t);
-                            keeper.ActionDisplayTimer = KickDisplay;
+                            keeper.ActionDisplayTimer = Config.Tuning.KickDisplay;
                             return;
                         }
                     }
@@ -753,14 +793,14 @@ namespace Football.Core.MatchCore
                 Vec2 goal = Pitch.GoalCenter(end);
                 keeper.Target = Owner.Pos + (goal - Owner.Pos).Normalized * ai.KeeperRushStop;
                 keeper.SpeedFactor = 1f;
-                keeper.WantsTackle = Vec2.Distance(keeper.Pos, Owner.Pos) <= Config.Rules.TackleRange * TackleReadyFactor;
+                keeper.WantsTackle = Vec2.Distance(keeper.Pos, Owner.Pos) <= Config.Rules.TackleRange * Config.Tuning.TackleReadyFactor;
                 keeper.Action = PlayerAction.Rush;
                 keeper.ActionDisplayTimer = Config.Ai.DecisionInterval;
                 return;
             }
 
             keeper.Target = KeeperAnchor(keeper, team);
-            keeper.SpeedFactor = KeeperRunFraction;
+            keeper.SpeedFactor = Config.Tuning.KeeperRunFraction;
         }
 
         /// <summary>Posiciones de todos los jugadores durante un saque (o la pausa tras un gol).</summary>
@@ -772,7 +812,7 @@ namespace Football.Core.MatchCore
             {
                 // Festejo: el goleador corre al banderín del córner más cercano.
                 float sx = c.Pos.X >= 0f ? 1f : -1f, sy = c.Pos.Y >= 0f ? 1f : -1f;
-                var corner = new Vec2(sx * (Pitch.HalfLength - CelebrationInset), sy * (Pitch.HalfWidth - CelebrationInset));
+                var corner = new Vec2(sx * (Pitch.HalfLength - Config.Tuning.CelebrationInset), sy * (Pitch.HalfWidth - Config.Tuning.CelebrationInset));
                 float toCorner = (corner - c.Pos).Length;
                 // Corre hacia el córner, pero se detiene a unos metros para bailar (la animación no avanza sola).
                 c.Target = toCorner <= Config.Rules.CelebrationRunMeters ? corner : c.Pos + (corner - c.Pos) * (Config.Rules.CelebrationRunMeters / toCorner);
@@ -833,8 +873,6 @@ namespace Football.Core.MatchCore
         }
 
         private MatchPlayer _throwSupportA, _throwSupportB;
-        private const float ThrowSupportAlong = 9f;
-        private const float ThrowSupportInward = 8f;
 
         /// <summary>Los dos compañeros de campo más cercanos al lateral (sin el que saca ni el arquero).</summary>
         private void PickThrowSupport(Restart r)
@@ -874,7 +912,7 @@ namespace Football.Core.MatchCore
         private void UpdateSetPieceTargetsCore()
         {
             Restart r = _restart;
-            float distance = Config.Rules.SetPieceDistance + SetPieceMargin;
+            float distance = Config.Rules.SetPieceDistance + Config.Tuning.SetPieceMargin;
 
             for (int i = 0; i < Players.Length; i++)
             {
@@ -889,7 +927,7 @@ namespace Football.Core.MatchCore
                 float dir = team.AttackDirection;
                 p.WantsTackle = false;
                 p.Diving = false;
-                p.SpeedFactor = r.Kind == RestartKind.Corner && taking && p == ShortCornerPlayer(team) && team.Corners == CornerRoutine.Short ? 1f : SetPieceWalk;
+                p.SpeedFactor = r.Kind == RestartKind.Corner && taking && p == ShortCornerPlayer(team) && team.Corners == CornerRoutine.Short ? 1f : Config.Tuning.SetPieceWalk;
 
                 if (p == _taker)
                 {
@@ -908,9 +946,9 @@ namespace Football.Core.MatchCore
                     // Lateral: los dos más cercanos se acercan a pedirla, uno hacia adentro y otro a lo largo de la banda.
                     float inward = r.Position.Y > 0f ? -1f : 1f;
                     Vec2 offer = p == _throwSupportA
-                        ? new Vec2(dir * ThrowSupportAlong * 0.3f, inward * ThrowSupportInward)
-                        : new Vec2(dir * ThrowSupportAlong, inward * ThrowSupportInward * 0.4f);
-                    p.Target = Pitch.Clamp(r.Position + offer, TargetMargin);
+                        ? new Vec2(dir * Config.Tuning.ThrowSupportAlong * 0.3f, inward * Config.Tuning.ThrowSupportInward)
+                        : new Vec2(dir * Config.Tuning.ThrowSupportAlong, inward * Config.Tuning.ThrowSupportInward * 0.4f);
+                    p.Target = Pitch.Clamp(r.Position + offer, Config.Tuning.TargetMargin);
                     p.SpeedFactor = 1f;
                     continue;
                 }
@@ -918,7 +956,7 @@ namespace Football.Core.MatchCore
                 if (p.IsKeeper)
                 {
                     p.Target = r.Kind == RestartKind.Penalty && !taking
-                        ? Pitch.GoalCenter(team.DefendedEnd) + new Vec2(-team.DefendedEnd * KeeperGoalInset * 0.5f, 0f)
+                        ? Pitch.GoalCenter(team.DefendedEnd) + new Vec2(-team.DefendedEnd * Config.Tuning.KeeperGoalInset * 0.5f, 0f)
                         : KeeperAnchor(p, team);
                     continue;
                 }
@@ -927,7 +965,7 @@ namespace Football.Core.MatchCore
 
                 bool boxPlay = r.Kind == RestartKind.Corner
                                || (r.Kind == RestartKind.FreeKick
-                                   && Vec2.Distance(r.Position, Pitch.GoalCenter(Teams[r.Team].AttackDirection)) < SetPieceBoxMaxDistance);
+                                   && Vec2.Distance(r.Position, Pitch.GoalCenter(Teams[r.Team].AttackDirection)) < Config.Tuning.SetPieceBoxMaxDistance);
                 if (boxPlay && p.Slot >= 2)
                 {
                     float goalSign = Teams[r.Team].AttackDirection;
@@ -939,19 +977,19 @@ namespace Football.Core.MatchCore
                 if (r.Kind == RestartKind.Penalty)
                 {
                     float goalSign = Teams[r.Team].AttackDirection;
-                    float edge = Pitch.HalfLength - Config.Pitch.PenaltyAreaDepth - PenaltyWait;
+                    float edge = Pitch.HalfLength - Config.Pitch.PenaltyAreaDepth - Config.Tuning.PenaltyWait;
                     target = new Vec2(goalSign * edge, (p.Slot - 5) * 4.5f);
                 }
 
-                if (r.Kind == RestartKind.KickOff && dir * target.X > -KickoffOwnHalfLimit)
+                if (r.Kind == RestartKind.KickOff && dir * target.X > -Config.Tuning.KickoffOwnHalfLimit)
                 {
-                    target.X = -dir * KickoffOwnHalfLimit;
+                    target.X = -dir * Config.Tuning.KickoffOwnHalfLimit;
                 }
 
                 if (r.Kind == RestartKind.KickOff && taking && p != _taker)
                 {
                     // Compañeros del ejecutante: fuera del círculo central, en su campo, listos para recibir el pase atrás.
-                    float clear = Config.Pitch.CenterCircleRadius + KickoffCircleClearance;
+                    float clear = Config.Pitch.CenterCircleRadius + Config.Tuning.KickoffCircleClearance;
                     if (target.Length < clear)
                     {
                         target = new Vec2(-dir * clear, target.Y);
@@ -973,7 +1011,7 @@ namespace Football.Core.MatchCore
                     }
                 }
 
-                p.Target = Pitch.Clamp(target, TargetMargin);
+                p.Target = Pitch.Clamp(target, Config.Tuning.TargetMargin);
             }
         }
     }

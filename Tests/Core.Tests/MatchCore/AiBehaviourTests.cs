@@ -417,5 +417,39 @@ namespace Football.Core.Tests.MatchCore
 
             Assert.That(Landing(1f), Is.GreaterThan(Landing(0.05f) + 10f));
         }
+
+        [Test]
+        public void DefensiveLine_StaysTogether_WhenTheOpponentHasTheBall()
+        {
+            MatchEngine e = MatchEngineTests.NewEngine(3);
+            e.TestBeginOpenPlay();
+            MatchPlayer carrier = e.Teams[1].Players[9];
+            e.TestPlace(carrier, new Vec2(-5f, 8f));
+            carrier.ActionTimer = Frozen;
+            carrier.OwnerTimer = Frozen;
+            e.TestGiveBall(carrier);
+            for (int i = 0; i < 400; i++)
+            {
+                e.Tick();
+                carrier.ActionTimer = Frozen;
+                carrier.OwnerTimer = Frozen;
+            }
+
+            TeamState defenders = e.Teams[0];
+            Assert.That(defenders.DefLineActive, Is.True, "el equipo sin balón arma su línea");
+            float min = float.MaxValue, max = float.MinValue;
+            foreach (MatchPlayer p in defenders.Players)
+            {
+                if (p.Role == Position.CenterBack || p.Role == Position.LeftBack || p.Role == Position.RightBack)
+                {
+                    min = System.Math.Min(min, p.Pos.X);
+                    max = System.Math.Max(max, p.Pos.X);
+                }
+            }
+
+            float limit = e.Config.Ai.DefLineStagger + 6f;
+            Assert.That(max - min, Is.LessThan(limit), "los zagueros no se separan más que el escalonado más la tolerancia");
+            Assert.That(defenders.DefLineDepth, Is.LessThanOrEqualTo(carrier.Pos.X - e.Config.Ai.DefLineBallMargin + 0.01f), "la línea nunca pasa del balón");
+        }
     }
 }

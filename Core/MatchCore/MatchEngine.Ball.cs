@@ -6,23 +6,6 @@ namespace Football.Core.MatchCore
 {
     public sealed partial class MatchEngine
     {
-        private const float ParryLateralSpeed = 5f;
-        private const float ParryRetainFactor = 0.35f;
-        private const float ParryLift = 3f;
-        private const float ParryOverBarChance = 0.4f;
-        private const float ParryLiftStep = 1f;
-        private const float SaveMinBallSpeed = 5f;
-        private const float MinSaveChance = 0.05f;
-        private const float MaxSaveChance = 0.95f;
-        private const float KeeperHandReach = 0.4f;
-        private const float CatchHeight = 2.6f;
-        private const float TackleKnockSpeed = 4f;
-        private const float TackleKeepChance = 0.55f;
-        private const float DispossessedLockout = 0.4f;
-        private const float HeavyTouchLockout = 0.3f;
-        private const float BlockLockout = 0.25f;
-        private const float ActionDisplay = 0.3f;
-        private const float NetDepth = 2f;
 
         private bool _passActive;
         private int _passTeam;
@@ -97,7 +80,7 @@ namespace Football.Core.MatchCore
                 Vec2 push = Vec2.FromAngle(p.Heading) * c.HeavyTouchSpeed;
                 Ball.Vel = new Vec3(velocity.X + push.X, velocity.Y + push.Y, 0f);
                 Owner = null;
-                p.KickTimer = HeavyTouchLockout;
+                p.KickTimer = Config.Tuning.HeavyTouchLockout;
             }
         }
 
@@ -128,7 +111,7 @@ namespace Football.Core.MatchCore
 
                 float distance = MathUtil.DistancePointSegment(p.Pos, from, to, out float along);
                 float firstTouch = p.Skill(AttributeId.FirstTouch);
-                float radius = p.IsKeeper ? c.ControlRadius + KeeperHandReach : c.ControlRadius;
+                float radius = p.IsKeeper ? c.ControlRadius + Config.Tuning.KeeperHandReach : c.ControlRadius;
                 if (distance > radius)
                 {
                     continue;
@@ -204,7 +187,7 @@ namespace Football.Core.MatchCore
             Vec2 velocity = Ball.Vel.Horizontal.Rotated(_rng.NextGaussian(0f, c.MiscontrolNoise)) * c.MiscontrolSpeedFactor;
             Ball.Pos = new Vec3(p.Pos.X, p.Pos.Y, 0f);
             Ball.Vel = new Vec3(velocity.X, velocity.Y, 0f);
-            p.KickTimer = BlockLockout;
+            p.KickTimer = Config.Tuning.BlockLockout;
         }
 
         // Equipo que tenía el balón por última vez, para contar recuperaciones (un saque lo asigna a quien saca).
@@ -272,7 +255,7 @@ namespace Football.Core.MatchCore
             }
 
             // El arquero se queda con el balón en las manos; los demás arrancan hacia delante sin salirse del campo.
-            p.Target = p.IsKeeper ? p.Pos : Pitch.Clamp(p.Pos + Vec2.FromAngle(p.Heading) * Config.Ai.DribbleLookahead, -SafeMarginToLine);
+            p.Target = p.IsKeeper ? p.Pos : Pitch.Clamp(p.Pos + Vec2.FromAngle(p.Heading) * Config.Ai.DribbleLookahead, -Config.Tuning.SafeMarginToLine);
             p.SpeedFactor = Config.Player.JogFraction;
         }
 
@@ -308,7 +291,7 @@ namespace Football.Core.MatchCore
 
             Ball.Pos = new Vec3(contact.X, contact.Y, Ball.Pos.Z);
             Ball.Vel = new Vec3(velocity.X, velocity.Y, c.DeflectionLift * _rng.NextFloat());
-            p.KickTimer = BlockLockout;
+            p.KickTimer = Config.Tuning.BlockLockout;
         }
 
         /// <summary>
@@ -374,7 +357,7 @@ namespace Football.Core.MatchCore
                 }
 
                 float speed = Ball.Vel.Length;
-                if (speed < SaveMinBallSpeed)
+                if (speed < Config.Tuning.SaveMinBallSpeed)
                 {
                     continue;
                 }
@@ -417,8 +400,7 @@ namespace Football.Core.MatchCore
         /// <summary>Distancia desde la que se pateó el remate en curso (si no hay remate, un valor medio).</summary>
         private float ShotDistanceForKeeper()
         {
-            const float NoShotDistance = 15f;
-            return _shotLive && _shotCount > 0 ? _shots[_shotCount - 1].Distance : NoShotDistance;
+            return _shotLive && _shotCount > 0 ? _shots[_shotCount - 1].Distance : Config.Tuning.NoShotDistance;
         }
 
         /// <summary>
@@ -436,7 +418,7 @@ namespace Football.Core.MatchCore
                            - c.KeeperSaveEdgePenalty * edgeFraction * urgency
                            - c.KeeperUrgencyPenalty * urgency * (c.KeeperUrgencyBodyShare + (1f - c.KeeperUrgencyBodyShare) * edgeFraction)
                            + c.KeeperComfortBonus * comfort;
-            chance = MathUtil.Clamp(chance, MinSaveChance, MaxSaveChance);
+            chance = MathUtil.Clamp(chance, Config.Tuning.MinSaveChance, Config.Tuning.MaxSaveChance);
             if (_rng.NextFloat() >= chance)
             {
                 _beatenKeeper = keeper;
@@ -451,32 +433,32 @@ namespace Football.Core.MatchCore
                 AddEvent(MatchEventType.Save, keeper.Team, keeper.Index, Ball.Pos.Horizontal);
             }
             keeper.Action = PlayerAction.Dive;
-            keeper.ActionDisplayTimer = ActionDisplay;
+            keeper.ActionDisplayTimer = Config.Tuning.ActionDisplay;
             keeper.DiveHeight = Ball.Pos.Z;
 
             float handling = keeper.Skill(AttributeId.Handling);
-            if (speed <= c.KeeperCatchMaxSpeed * (0.8f + 0.4f * handling) && Ball.Pos.Z < CatchHeight)
+            if (speed <= c.KeeperCatchMaxSpeed * (0.8f + 0.4f * handling) && Ball.Pos.Z < Config.Tuning.CatchHeight)
             {
                 GainPossession(keeper);
                 return;
             }
 
             float end = Teams[keeper.Team].DefendedEnd;
-            if (_rng.NextFloat() < ParryOverBarChance && TryParryOverTheBar(end, out Vec3 overTheBar))
+            if (_rng.NextFloat() < Config.Tuning.ParryOverBarChance && TryParryOverTheBar(end, out Vec3 overTheBar))
             {
                 // Desvía por encima del larguero: el balón sale por la línea de fondo y es córner.
                 Ball.Vel = overTheBar;
                 Ball.Spin = 0f;
                 OnTouch(keeper, false);
-                keeper.KickTimer = BlockLockout;
+                keeper.KickTimer = Config.Tuning.BlockLockout;
                 return;
             }
 
-            float lateral = _rng.NextGaussian(0f, ParryLateralSpeed);
-            Ball.Vel = new Vec3(-end * speed * ParryRetainFactor, lateral, ParryLift * _rng.NextFloat());
+            float lateral = _rng.NextGaussian(0f, Config.Tuning.ParryLateralSpeed);
+            Ball.Vel = new Vec3(-end * speed * Config.Tuning.ParryRetainFactor, lateral, Config.Tuning.ParryLift * _rng.NextFloat());
             Ball.Spin = 0f;
             OnTouch(keeper, false);
-            keeper.KickTimer = BlockLockout;
+            keeper.KickTimer = Config.Tuning.BlockLockout;
         }
 
         /// <summary>
@@ -492,7 +474,7 @@ namespace Football.Core.MatchCore
             float toLine = Pitch.HalfLength - end * Ball.Pos.X;
             float contact = b.Radius + Config.Pitch.PostRadius;
             float height = Config.Pitch.GoalHeight + contact + c.ParryBarMargin - Ball.Pos.Z; // altura a superar
-            for (float lift = c.ParryOverBarLift; lift <= c.ParryOverBarMaxLift; lift += ParryLiftStep)
+            for (float lift = c.ParryOverBarLift; lift <= c.ParryOverBarMaxLift; lift += Config.Tuning.ParryLiftStep)
             {
                 float disc = lift * lift - 2f * g * height;
                 if (disc < 0f)
@@ -599,7 +581,7 @@ namespace Football.Core.MatchCore
                 p.WantsTackle = false;
                 p.TackleWindow = 0f;
                 p.Action = PlayerAction.Tackle;
-                p.ActionDisplayTimer = ActionDisplay;
+                p.ActionDisplayTimer = Config.Tuning.ActionDisplay;
 
                 Teams[p.Team].Stats.Tackles++;
                 p.Stats.Tackles++;
@@ -686,7 +668,7 @@ namespace Football.Core.MatchCore
                         Teams[p.Team].Stats.TacklesWon++;
                         p.Stats.TacklesWon++;
                         Owner = null;
-                        owner.KickTimer = DispossessedLockout;
+                        owner.KickTimer = Config.Tuning.DispossessedLockout;
                         KnockBall(p);
                         return;
                     }
@@ -694,7 +676,7 @@ namespace Football.Core.MatchCore
                     continue;
                 }
 
-                if (owner == null && Ball.Pos.Z < CatchHeight * 0.2f && Vec2.Distance(p.Pos, Ball.Pos.Horizontal) <= rules.SlideReach * 0.8f)
+                if (owner == null && Ball.Pos.Z < Config.Tuning.CatchHeight * 0.2f && Vec2.Distance(p.Pos, Ball.Pos.Horizontal) <= rules.SlideReach * 0.8f)
                 {
                     p.SlideResolved = true;
                     KnockBall(p);
@@ -718,14 +700,14 @@ namespace Football.Core.MatchCore
             float speed = Config.Rules.SlideKnockSpeed;
             Ball.Vel = new Vec3(direction.X * speed, direction.Y * speed, 0f);
             Ball.Pos = new Vec3(Ball.Pos.X, Ball.Pos.Y, 0f);
-            p.KickTimer = BlockLockout;
+            p.KickTimer = Config.Tuning.BlockLockout;
         }
 
         private void WinBall(MatchPlayer tackler, MatchPlayer victim)
         {
             Owner = null;
-            victim.KickTimer = DispossessedLockout;
-            if (_rng.NextFloat() < TackleKeepChance)
+            victim.KickTimer = Config.Tuning.DispossessedLockout;
+            if (_rng.NextFloat() < Config.Tuning.TackleKeepChance)
             {
                 GainPossession(tackler);
                 return;
@@ -743,7 +725,7 @@ namespace Football.Core.MatchCore
             }
 
             Vec2 direction = away.Rotated(_rng.NextGaussian(0f, Config.Player.DeflectionNoise));
-            Ball.Vel = new Vec3(direction.X * TackleKnockSpeed, direction.Y * TackleKnockSpeed, 0f);
+            Ball.Vel = new Vec3(direction.X * Config.Tuning.TackleKnockSpeed, direction.Y * Config.Tuning.TackleKnockSpeed, 0f);
             Ball.Pos = new Vec3(Ball.Pos.X, Ball.Pos.Y, 0f);
         }
 
@@ -941,7 +923,7 @@ namespace Football.Core.MatchCore
 
             MovePlayers(dt);
             BallPhysics.Step(Ball, dt, Config.Ball, Pitch);
-            float limit = Pitch.HalfLength + NetDepth;
+            float limit = Pitch.HalfLength + Config.Tuning.NetDepth;
             if (MathF.Abs(Ball.Pos.X) > limit)
             {
                 Ball.Pos.X = MathF.Sign(Ball.Pos.X) * limit;

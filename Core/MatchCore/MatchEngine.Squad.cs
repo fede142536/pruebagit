@@ -367,7 +367,7 @@ namespace Football.Core.MatchCore
             }
 
             _injuryStop = false;
-            Vec2 at = Pitch.Clamp(Ball.Pos.Horizontal, InjuryRestartMargin);
+            Vec2 at = Pitch.Clamp(Ball.Pos.Horizontal, Config.Tuning.InjuryRestartMargin);
             int team = _ballTeam >= 0 ? _ballTeam : 0;
             for (int t = 0; t < 2; t++)
             {
@@ -380,7 +380,6 @@ namespace Football.Core.MatchCore
             StartSetPiece(new Restart(RestartKind.FreeKick, team, at, true)); // pelota a tierra: nunca se patea directo al arco
         }
 
-        private const float InjuryRestartMargin = 1f;
 
         /// <summary>
         /// Cambios de la IA: desde cierto minuto, saca al jugador de campo más cansado (o al lesionado) y mete al suplente

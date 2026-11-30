@@ -172,8 +172,6 @@ namespace Football.Core.MatchCore
         private Vec3 _prevBallPos;
         private float _planTimer;
         private float _adaptTimer;
-        private const float DecisionStagger = 0.011f;
-        private const float PenaltyShotSeconds = 2f;
 
         /// <summary>Cambia la mentalidad y la presión de un equipo durante el partido.</summary>
         /// <param name="team">Equipo (0 local, 1 visitante).</param>
@@ -257,7 +255,7 @@ namespace Football.Core.MatchCore
 
             for (int i = 0; i < Players.Length; i++)
             {
-                Players[i].DecisionTimer = (i % PlayersPerTeam) * DecisionStagger;
+                Players[i].DecisionTimer = (i % PlayersPerTeam) * Config.Tuning.DecisionStagger;
             }
 
             PlaceForKickoff(0);
@@ -371,7 +369,7 @@ namespace Football.Core.MatchCore
             }
 
             return Phase == MatchPhase.SetPiece
-                   || (Phase == MatchPhase.Playing && _shotLive && TickCount - _shotStartTick < Config.TickRate * PenaltyShotSeconds);
+                   || (Phase == MatchPhase.Playing && _shotLive && TickCount - _shotStartTick < Config.TickRate * Config.Tuning.PenaltyShotSeconds);
         }
 
         private void AddEvent(MatchEventType type, int team, int playerIndex, Vec2 at)

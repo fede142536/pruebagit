@@ -203,6 +203,8 @@ namespace Football.Core.Career
         public StadiumConfig Stadium = new StadiumConfig();
         /// <summary>Medidor de gestión.</summary>
         public RatingConfig Rating = new RatingConfig();
+        /// <summary>Cupos de Argentina en las copas continentales.</summary>
+        public Football.Core.Competitions.ContinentalConfig Continental = new Football.Core.Competitions.ContinentalConfig();
 
         // ------------------------------------------------------------------ juveniles y reserva
 

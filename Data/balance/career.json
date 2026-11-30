@@ -385,6 +385,12 @@
     "Overspend": 10,
     "Deficit": 20
   },
+  "Continental": {
+    "FirstSeason": 2027,
+    "LibertadoresSlots": 6,
+    "SudamericanaSlots": 6,
+    "LibertadoresTitleSlots": 3
+  },
   "MinFirstTeamAge": 16,
   "MaxReserveAge": 21,
   "MaxReserveSize": 24,

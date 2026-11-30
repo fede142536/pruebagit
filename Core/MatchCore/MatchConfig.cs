@@ -670,6 +670,21 @@ namespace Football.Core.MatchCore
         /// <summary>Distancia a la que un delantero se adelanta a su ancla para desmarcarse (m).</summary>
         public float RunAhead = 10f;
 
+        /// <summary>Segundos de simulación que un arquero puede tener el balón en las manos antes de despejarlo a la fuerza.</summary>
+        public float KeeperMaxHold = 3f;
+        /// <summary>Línea defensiva: peso con el que cada defensor se alinea con la línea común (0 = solo su ancla).</summary>
+        public float DefLineWeight = 0.7f;
+        /// <summary>Línea defensiva: metros que se retrasa el lado contrario al balón (coberturas escalonadas).</summary>
+        public float DefLineStagger = 4f;
+        /// <summary>Línea defensiva: metros que sube la línea cuando el poseedor está presionado.</summary>
+        public float DefLineStepUp = 3f;
+        /// <summary>Línea defensiva: metros que baja la línea cuando el poseedor tiene tiempo y espacio.</summary>
+        public float DefLineDrop = 3f;
+        /// <summary>Línea defensiva: distancia mínima por detrás del balón a la que se queda la línea (m).</summary>
+        public float DefLineBallMargin = 1.5f;
+        /// <summary>Línea defensiva: fracción del ancho de campo (desde el balón) que se escalona por completo.</summary>
+        public float DefLineStaggerSpan = 0.5f;
+
         /// <summary>Radio en el que un defensor marca a un rival (m).</summary>
         public float MarkRadius = 11f;
         /// <summary>Distancia a la que se sitúa el marcador respecto al rival, hacia su portería (m).</summary>
@@ -826,6 +841,8 @@ namespace Football.Core.MatchCore
         public CoachConfig Coach = new CoachConfig();
         /// <summary>Efecto del clima en el juego.</summary>
         public WeatherConfig Weather = new WeatherConfig();
+        /// <summary>Constantes de ajuste del motor.</summary>
+        public TuningConfig Tuning = new TuningConfig();
 
         /// <summary>
         /// Ajusta esta configuración al clima del partido (césped mojado: el balón rueda más y los controles fallan más). Se llama una vez,
@@ -952,5 +969,262 @@ namespace Football.Core.MatchCore
             a.SupportSearchRadius = 5f;
             return c;
         }
+    }
+
+    /// <summary>Constantes de ajuste del motor del partido (antes fijas en el código): parada del arquero, salidas, entradas, controles humanos, decisiones del poseedor y planes del equipo.</summary>
+    public sealed class TuningConfig
+    {
+        /// <summary>Constante de ajuste del motor (Ball).</summary>
+        public float ParryLateralSpeed = 5f;
+        /// <summary>Constante de ajuste del motor (Ball).</summary>
+        public float ParryRetainFactor = 0.35f;
+        /// <summary>Constante de ajuste del motor (Ball).</summary>
+        public float ParryLift = 3f;
+        /// <summary>Constante de ajuste del motor (Ball).</summary>
+        public float ParryOverBarChance = 0.4f;
+        /// <summary>Constante de ajuste del motor (Ball).</summary>
+        public float ParryLiftStep = 1f;
+        /// <summary>Constante de ajuste del motor (Ball).</summary>
+        public float SaveMinBallSpeed = 5f;
+        /// <summary>Constante de ajuste del motor (Ball).</summary>
+        public float MinSaveChance = 0.05f;
+        /// <summary>Constante de ajuste del motor (Ball).</summary>
+        public float MaxSaveChance = 0.95f;
+        /// <summary>Constante de ajuste del motor (Ball).</summary>
+        public float KeeperHandReach = 0.4f;
+        /// <summary>Constante de ajuste del motor (Ball).</summary>
+        public float CatchHeight = 2.6f;
+        /// <summary>Constante de ajuste del motor (Ball).</summary>
+        public float TackleKnockSpeed = 4f;
+        /// <summary>Constante de ajuste del motor (Ball).</summary>
+        public float TackleKeepChance = 0.55f;
+        /// <summary>Constante de ajuste del motor (Ball).</summary>
+        public float DispossessedLockout = 0.4f;
+        /// <summary>Constante de ajuste del motor (Ball).</summary>
+        public float HeavyTouchLockout = 0.3f;
+        /// <summary>Constante de ajuste del motor (Ball).</summary>
+        public float BlockLockout = 0.25f;
+        /// <summary>Constante de ajuste del motor (Ball).</summary>
+        public float ActionDisplay = 0.3f;
+        /// <summary>Constante de ajuste del motor (Ball).</summary>
+        public float NetDepth = 2f;
+        /// <summary>Constante de ajuste del motor (Ball).</summary>
+        public float NoShotDistance = 15f;
+        /// <summary>Constante de ajuste del motor (Coach).</summary>
+        public float NearPostSpread = 1.6f;
+        /// <summary>Constante de ajuste del motor (Coach).</summary>
+        public float SpotSpread = 1.6f;
+        /// <summary>Constante de ajuste del motor (Coach).</summary>
+        public float ShortCornerBack = 4f;
+        /// <summary>Constante de ajuste del motor (Coach).</summary>
+        public float ShortCornerInward = 6f;
+        /// <summary>Constante de ajuste del motor (Coach).</summary>
+        public float ManMarkDistance = 1f;
+        /// <summary>Constante de ajuste del motor (Human).</summary>
+        public float HumanMoveDeadZone = 0.1f;
+        /// <summary>Constante de ajuste del motor (Human).</summary>
+        public float HumanTargetDistance = 5f;
+        /// <summary>Constante de ajuste del motor (Human).</summary>
+        public float HumanMinMove = 0.3f;
+        /// <summary>Constante de ajuste del motor (Human).</summary>
+        public float HumanTackleWindow = 0.35f;
+        /// <summary>Constante de ajuste del motor (Human).</summary>
+        public float HumanDefaultPower = 0.8f;
+        /// <summary>Constante de ajuste del motor (Human).</summary>
+        public float HumanAimDeadZone = 0.3f;
+        /// <summary>Constante de ajuste del motor (Human).</summary>
+        public float HumanAimForward = 0.2f;
+        /// <summary>Constante de ajuste del motor (Human).</summary>
+        public float HumanAimOverflow = 1f;
+        /// <summary>Constante de ajuste del motor (Human).</summary>
+        public float HumanAssistBaseAngle = 40f;
+        /// <summary>Constante de ajuste del motor (Human).</summary>
+        public float HumanAssistAngleRange = 40f;
+        /// <summary>Constante de ajuste del motor (Human).</summary>
+        public float HumanThroughLead = 0.9f;
+        /// <summary>Constante de ajuste del motor (Human).</summary>
+        public float HumanThroughAhead = 5f;
+        /// <summary>Constante de ajuste del motor (Human).</summary>
+        public float HumanThroughMinAdvance = 3f;
+        /// <summary>Constante de ajuste del motor (Human).</summary>
+        public float HumanLobMinDistance = 25f;
+        /// <summary>Constante de ajuste del motor (Human).</summary>
+        public float HumanBlindDistance = 15f;
+        /// <summary>Constante de ajuste del motor (Human).</summary>
+        public float HumanCrossProgressFactor = 0.9f;
+        /// <summary>Constante de ajuste del motor (Human).</summary>
+        public float PressLead = 0.25f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float NoLaneThreat = -10f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float OffsideAwarenessBase = 0.5f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float OffsideAwarenessSkill = 0.25f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float OppositeThreatRange = 1f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float PressureRange = 4f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float PassPressureRange = 6f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float PassLaneMin = 0.3f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float PassRecvPressureMin = 0.55f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float SafeMarginToLine = 1.5f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float DirectnessWeight = 0.10f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float RiskBase = 1.5f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float ShotPowerRange = 0.25f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float ShotMinHeight = 0.3f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float ShotMaxHeight = 1.9f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float ShotPressureWeight = 0.5f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float ShotCurl = 0.25f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float GoalAngleReference = 0.64f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float ClearanceDistance = 35f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float ClearanceSideDistance = 10f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float CrossErrorSkill = 0.6f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float CrossSpeedError = 0.06f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float CrossSpin = 15f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float ThrowDirectionFallback = 15f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float DribbleSprintFree = 0.5f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float DribbleAngleStep = 35f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float KickDisplay = 0.3f;
+        /// <summary>Constante de ajuste del motor (Owner).</summary>
+        public float BoxTeammatesForCross = 2f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float AnchorMinX = 0.06f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float AnchorMaxX = 0.94f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float AnchorWidthUse = 0.95f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float AttackWidthBase = 0.95f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float AttackWidthStyle = 0.25f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float DefendWidthBase = 0.85f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float DefendWidthStyle = 0.2f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float LooseShiftFactor = 0.5f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float PresserLeadTime = 0.25f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float PressSecondFactor = 0.8f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float PressSecondIntensity = 0.6f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float TackleReadyFactor = 1.1f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float SideMargin = 2f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float TargetMargin = -0.5f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float KeeperDiveMargin = 0.4f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float KeeperDiveWindow = 2f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float KeeperLateralBand = 1.5f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float KeeperGoalInset = 0.6f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float KeeperReactionBase = 0.15f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float KeeperRunFraction = 0.8f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float KeeperChaseMaxBallSpeed = 8f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float InterceptPlayerSpeed = 0.92f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float SetPieceWalk = 0.75f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float SetPieceMargin = 0.5f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float BoxAttackDepth = 7f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float BoxDefendDepth = 6f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float BoxStep = 2f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float PenaltyWait = 2f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float SetPieceBoxMaxDistance = 28f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float CelebrationInset = 1.5f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float ThrowSupportAlong = 9f;
+        /// <summary>Constante de ajuste del motor (Plans).</summary>
+        public float ThrowSupportInward = 8f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float PenaltyDelayFactor = 1.8f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float KickoffOwnHalfLimit = 1f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float KickoffCircleClearance = 0.5f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float TakerOffset = 0.8f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float ThrowInMaxSpeed = 14f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float ThrowInMaxDistance = 25f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float KickoffMaxDistance = 20f;
+        /// <summary>los dos receptores del pase atrás, a esta distancia de la línea.</summary>
+        public float KickoffReceiverDepth = 11f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float KickoffReceiverWidth = 7f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float GoalKickShortDistance = 22f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float GoalKickLongDistance = 55f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float CornerTargetDepth = 9f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float CornerSpin = 25f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float DirectFreeKickMinDistance = 16f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float FreeKickCrossDistance = 45f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float PenaltyPower = 0.9f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float FreeKickPower = 0.8f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float OffsideFreeKickClamp = 0f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float ShortCornerArrive = 9f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float ThrowInHandsForward = 0.2f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float NearPostDepth = 2.5f;
+        /// <summary>Constante de ajuste del motor (Referee).</summary>
+        public float AimDeadZone = 0.2f;
+        /// <summary>Constante de ajuste del motor (Report).</summary>
+        public float OnTargetProbeSeconds = 4f;
+        /// <summary>Constante de ajuste del motor (Report).</summary>
+        public float OnTargetMinSpeed = 0.5f;
+        /// <summary>Constante de ajuste del motor (Squad).</summary>
+        public float InjuryRestartMargin = 1f;
+        /// <summary>Constante de ajuste del motor (cs).</summary>
+        public float DecisionStagger = 0.011f;
+        /// <summary>Constante de ajuste del motor (cs).</summary>
+        public float PenaltyShotSeconds = 2f;
     }
 }
