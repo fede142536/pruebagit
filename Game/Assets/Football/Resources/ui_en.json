@@ -1073,6 +1073,6 @@
   "gal.info.crowd": "Choose how many people are in the stands and open the match to see the crowd up close.",
   "gal.viewmatch": "VIEW IN MATCH",
   "gal.note.stadium": "A match opens where the machine plays on its own; leave with Pause or Back to return here.",
-  "gal.note.referees": "Referees do not appear in the match yet: this shows how they would look.",
-  "gal.note.staff": "The coaching staff does not appear on the match bench yet: this shows the manager in a suit or tracksuit."
+  "gal.note.referees": "Referees appear in the match (referee and two assistants): this shows how they look.",
+  "gal.note.staff": "The coaching staff appears in the match (each manager walks his technical area): this shows a suit or tracksuit."
 }

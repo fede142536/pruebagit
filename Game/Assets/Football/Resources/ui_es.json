@@ -1073,6 +1073,6 @@
   "gal.info.crowd": "Elegí cuánta gente hay en las tribunas y abrí el partido para ver el público de cerca.",
   "gal.viewmatch": "VER EN PARTIDO",
   "gal.note.stadium": "Se abre un partido donde juega la máquina sola; salí con Pausa o Atrás para volver acá.",
-  "gal.note.referees": "Los árbitros todavía no salen en el partido: acá se ve cómo quedarían.",
-  "gal.note.staff": "El cuerpo técnico todavía no sale en el banco del partido: acá se ve el DT con traje o buzo."
+  "gal.note.referees": "Los árbitros salen en el partido (árbitro y dos asistentes): acá se ve cómo quedan.",
+  "gal.note.staff": "El cuerpo técnico sale en el partido (cada DT recorre su área técnica): acá se ve con traje o buzo."
 }
