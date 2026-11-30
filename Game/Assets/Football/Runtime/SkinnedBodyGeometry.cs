@@ -723,8 +723,7 @@ namespace Football.Game
 
         // Botín (cuerpo importado): suela clara, cordones, franja lateral y el resto del color del botín, todo cortado por planos como el diseño de la camiseta.
         private const float BootCentreX = 0.1315f, SoleTop = 0.024f, LaceHalf = 0.0085f, LaceFrom = -0.005f, LaceTo = 0.088f, LaceBottomY = 0.048f;
-        private const float StripeLine = 0.045f, StripeSlope = 0.35f, StripeHalf = 0.0105f, StripeOuter = 0.034f;
-        private const float DarkBootLimit = 0.55f, SoleOnDark = 0.82f, SoleOnLight = 0.16f, AccentOnDark = 0.96f, AccentOnLight = 0.08f;
+        private const float DarkBootLimit = 0.55f, SoleOnDark = 0.82f, SoleOnLight = 0.16f, LaceTone = 0.96f;
 
         private static bool IsRegionTriangle(HumanoidBody.Lod lod, int a, int b, int c, BodyRegion region)
         {
@@ -739,23 +738,22 @@ namespace Football.Game
             PlaneBuffer[n++] = new Vector4(0f, 1f, 0f, SoleTop);
             PlaneBuffer[n++] = new Vector4(1f, 0f, 0f, xc - LaceHalf);
             PlaneBuffer[n++] = new Vector4(1f, 0f, 0f, xc + LaceHalf);
-            PlaneBuffer[n++] = new Vector4(0f, 0f, 1f, LaceFrom);
-            PlaneBuffer[n++] = new Vector4(0f, 0f, 1f, LaceTo);
             PlaneBuffer[n++] = new Vector4(0f, 1f, 0f, LaceBottomY);
-            PlaneBuffer[n++] = new Vector4(0f, 1f, -StripeSlope, StripeLine - StripeHalf);
-            PlaneBuffer[n++] = new Vector4(0f, 1f, -StripeSlope, StripeLine + StripeHalf);
-            PlaneBuffer[n++] = new Vector4(1f, 0f, 0f, xc + sx * StripeOuter);
+            for (int g = 0; g < n; g++)
+            {
+                GuardBuffer[g] = default;
+            }
+
             bool dark = _spec.Boots.grayscale < DarkBootLimit;
             Color sole = Tag(dark ? new Color(SoleOnDark, SoleOnDark, SoleOnDark) : new Color(SoleOnLight, SoleOnLight, SoleOnLight), BootId);
-            Color accent = Tag(dark ? new Color(AccentOnDark, AccentOnDark, AccentOnDark) : new Color(AccentOnLight, AccentOnLight, AccentOnLight), BootId);
-            Color lace = Tag(new Color(AccentOnDark, AccentOnDark, AccentOnDark), FabricId);
+            Color lace = Tag(new Color(LaceTone, LaceTone, LaceTone), FabricId);
             var pieces = new List<CutVertex[]> { new[] { Cut(lod, lod.Positions, a), Cut(lod, lod.Positions, b), Cut(lod, lod.Positions, c) } };
-            for (int k = 0; k < n && pieces.Count < 64; k++)
+            for (int k = 0; k < n && pieces.Count < MaxCutPieces; k++)
             {
                 var next = new List<CutVertex[]>(pieces.Count + 2);
                 foreach (CutVertex[] piece in pieces)
                 {
-                    SplitByPlane(piece, PlaneBuffer[k], next);
+                    SplitByPlane(piece, PlaneBuffer[k], GuardBuffer[k], next);
                 }
 
                 pieces = next;
@@ -772,10 +770,6 @@ namespace Football.Game
                 else if (Mathf.Abs(m.x - xc) < LaceHalf && m.z > LaceFrom && m.z < LaceTo && m.y > LaceBottomY)
                 {
                     color = lace;
-                }
-                else if (sx * (m.x - xc) > StripeOuter && Mathf.Abs(m.y - StripeSlope * m.z - StripeLine) < StripeHalf)
-                {
-                    color = accent;
                 }
 
                 int first = Vertices.Count;
@@ -797,7 +791,7 @@ namespace Football.Game
 
         private static bool IsArmBone(int bone) => bone >= ArmBoneFirst && bone <= ArmBoneLast;
 
-        private const int SleevesPattern = 6;
+        private const int SleevesPattern = 6, MaxCutPieces = 24;
         private const float PatternPlaneEpsilon = 1e-5f;
 
         /// <summary>Vértice suelto durante el corte de un triángulo del diseño (posición y huesos; el resto se deriva).</summary>
@@ -816,7 +810,7 @@ namespace Football.Game
         /// Planos (normal, desplazamiento) donde cambia el diseño de la camiseta. Los triángulos se cortan por estos planos, así el borde del diseño
         /// es recto y nítido sin importar lo grande que sea el triángulo del cuerpo (por vértice salía con flecos y degradado).
         /// </summary>
-        private static int PatternPlanes(int pattern, Vector4[] planes)
+        private static int PatternPlanes(int pattern, Vector4[] planes, Vector4[] guards)
         {
             int n = 0;
             planes[n++] = new Vector4(1f, 0f, 0f, -PatternSleeveX); // el diseño termina donde empieza la manga
@@ -839,13 +833,16 @@ namespace Football.Game
                     planes[n++] = new Vector4(1f, -PatternSashRise, 0f, -PatternSashRise * PatternSashCentreY - PatternSashHalf);
                     planes[n++] = new Vector4(1f, -PatternSashRise, 0f, -PatternSashRise * PatternSashCentreY + PatternSashHalf);
                     break;
-                case 4: // V: dos brazos que suben hacia los costados, separados por x = 0 y limitados por y = centro
-                    planes[n++] = new Vector4(1f, 0f, 0f, 0f);
+                case 4: // V: cada brazo solo se corta de su lado (la guarda evita partir triángulos del otro lado), más el tope en y = centro
                     planes[n++] = new Vector4(0f, 1f, 0f, PatternChevronY);
                     planes[n++] = new Vector4(1f, PatternChevronSlope, 0f, PatternChevronSlope * PatternChevronY - PatternChevronHalf);
                     planes[n++] = new Vector4(1f, PatternChevronSlope, 0f, PatternChevronSlope * PatternChevronY + PatternChevronHalf);
                     planes[n++] = new Vector4(-1f, PatternChevronSlope, 0f, PatternChevronSlope * PatternChevronY - PatternChevronHalf);
                     planes[n++] = new Vector4(-1f, PatternChevronSlope, 0f, PatternChevronSlope * PatternChevronY + PatternChevronHalf);
+                    guards[n - 4] = new Vector4(1f, 0f, 0f, -PatternChevronGuard);
+                    guards[n - 3] = new Vector4(1f, 0f, 0f, -PatternChevronGuard);
+                    guards[n - 2] = new Vector4(-1f, 0f, 0f, -PatternChevronGuard);
+                    guards[n - 1] = new Vector4(-1f, 0f, 0f, -PatternChevronGuard);
                     break;
                 case 5: // mitades
                     planes[n++] = new Vector4(1f, 0f, 0f, 0f);
@@ -855,20 +852,25 @@ namespace Football.Game
             return n;
         }
 
-        private const float PatternChevronSlope = 1.1f, PatternSleeveX = 0.185f;
-        private static readonly Vector4[] PlaneBuffer = new Vector4[10];
+        private const float PatternChevronSlope = 1.1f, PatternSleeveX = 0.185f, PatternChevronGuard = 0.02f;
+        private static readonly Vector4[] PlaneBuffer = new Vector4[10], GuardBuffer = new Vector4[10];   // plano de corte y, opcional, semiespacio donde ese corte importa (cero = en todo)
 
         /// <summary>Corta un triángulo de la camiseta por los planos del diseño y agrega cada pedazo con su color plano (principal o secundario).</summary>
         private void EmitPatternTriangles(HumanoidBody.Lod lod, Vector3[] shaped, int offset, int a, int b, int c, Color shirt, Color trim)
         {
-            int planeCount = PatternPlanes(_spec.Pattern, PlaneBuffer);
+            for (int g = 0; g < GuardBuffer.Length; g++)
+            {
+                GuardBuffer[g] = default;
+            }
+
+            int planeCount = PatternPlanes(_spec.Pattern, PlaneBuffer, GuardBuffer);
             var pieces = new List<CutVertex[]> { new[] { Cut(lod, shaped, a), Cut(lod, shaped, b), Cut(lod, shaped, c) } };
-            for (int k = 0; k < planeCount && pieces.Count < 64; k++)
+            for (int k = 0; k < planeCount && pieces.Count < MaxCutPieces; k++)
             {
                 var next = new List<CutVertex[]>(pieces.Count + 2);
                 foreach (CutVertex[] piece in pieces)
                 {
-                    SplitByPlane(piece, PlaneBuffer[k], next);
+                    SplitByPlane(piece, PlaneBuffer[k], GuardBuffer[k], next);
                 }
 
                 pieces = next;
@@ -908,8 +910,15 @@ namespace Football.Game
         private static CutVertex Cut(HumanoidBody.Lod lod, Vector3[] shaped, int i) => new CutVertex { P = shaped[i], Bone0 = lod.Bone0[i], Bone1 = lod.Bone1[i], Weight0 = lod.Weight0[i] };
 
         /// <summary>Parte un triángulo por un plano (dot(n, p) = d) y agrega los pedazos a <paramref name="output"/>; los huesos del vértice nuevo salen del extremo más cercano.</summary>
-        private static void SplitByPlane(CutVertex[] tri, Vector4 plane, List<CutVertex[]> output)
+        private static void SplitByPlane(CutVertex[] tri, Vector4 plane, Vector4 guard, List<CutVertex[]> output)
         {
+            if ((guard.x != 0f || guard.y != 0f || guard.z != 0f) && Vector3.Dot(new Vector3(guard.x, guard.y, guard.z), tri[0].P) - guard.w < 0f
+                && Vector3.Dot(new Vector3(guard.x, guard.y, guard.z), tri[1].P) - guard.w < 0f && Vector3.Dot(new Vector3(guard.x, guard.y, guard.z), tri[2].P) - guard.w < 0f)
+            {
+                output.Add(tri); // todo el triángulo cae donde este corte no importa
+                return;
+            }
+
             var n = new Vector3(plane.x, plane.y, plane.z);
             float d0 = Vector3.Dot(n, tri[0].P) - plane.w, d1 = Vector3.Dot(n, tri[1].P) - plane.w, d2 = Vector3.Dot(n, tri[2].P) - plane.w;
             bool in0 = d0 > PatternPlaneEpsilon, in1 = d1 > PatternPlaneEpsilon, in2 = d2 > PatternPlaneEpsilon;
@@ -1059,7 +1068,11 @@ namespace Football.Game
                 Sculpt(Nose, 6, null, HeadAt(new Vector3(0f, 0f, 0.1f), Vector3.zero, Vector3.one), skin, bind, SweatNose, true, true); // la nariz es parte de la zona T
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    Ellipsoid(HeadAt(new Vector3(side * 0.104f, 0.14f, -0.008f), new Vector3(0f, side * 15f, 0f), new Vector3(0.016f, 0.03f, 0.022f)), skin, bind, 2, 5);
+                    // Oreja: disco ovalado que sale hacia atrás y afuera, con el borde (hélix) más marcado; antes era una piedra de 5 caras.
+                    Ellipsoid(HeadAt(new Vector3(side * 0.104f, 0.14f, -0.008f), new Vector3(0f, side * 18f, side * 6f), new Vector3(0.011f, 0.032f, 0.022f)), skin, bind, 3, 8);
+                    Ellipsoid(HeadAt(new Vector3(side * 0.109f, 0.146f, -0.012f), new Vector3(0f, side * 24f, side * 6f), new Vector3(0.006f, 0.027f, 0.017f)), skin, bind, 2, 6);
+                    // Alas de la nariz: dos bultos a los costados de la base, así deja de ser una pirámide fina.
+                    Ellipsoid(HeadAt(new Vector3(side * 0.0125f, 0.106f, 0.104f), Vector3.zero, new Vector3(0.0085f, 0.0075f, 0.009f)), skin, bind, 2, 6);
                 }
             }
 
