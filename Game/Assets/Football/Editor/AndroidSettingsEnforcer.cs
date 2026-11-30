@@ -14,7 +14,7 @@ namespace Football.Game.Editor
         {
             EditorApplication.delayCall += () =>
             {
-                if (!EditorApplication.isPlayingOrWillEnterPlayMode)
+                if (!EditorApplication.isPlayingOrWillChangePlaymode)
                 {
                     BuildAndroid.ApplyAndroidSettings();
                 }
