@@ -559,7 +559,7 @@ namespace Football.Game
             Color shorts = Tag(_spec.Shorts, FabricId), socks = Tag(_spec.Socks, FabricId), stripe = Tag(SockStripe(), FabricId);
             Color boot = Tag(_spec.Boots, BootId), glove = Tag(_spec.Gloves, FabricId);
             int offset = Vertices.Count;
-            Vector3[] shaped = ShapeShirt(lod);
+            Vector3[] shaped = ShapeShirt(lod, _spec.LongSleeves);
             for (int i = 0; i < lod.Positions.Length; i++)
             {
                 Vector3 p = shaped[i];
@@ -645,8 +645,8 @@ namespace Football.Game
         private const float SockThickness = 0.004f, ShinBulge = 0.007f, ShinFrom = 0.2f, ShinTo = 0.43f, ShinRamp = 0.06f, ShinFrontNormal = 0.3f;
         private const float CuffFrom = 0.395f, CuffTo = 0.421f, CuffRoll = 0.006f, CuffShade = 0.8f;
 
-        /// <summary>Posiciones del cuerpo con la camiseta separada: los vértices de la camiseta se inflan; los demás quedan igual.</summary>
-        private static Vector3[] ShapeShirt(HumanoidBody.Lod lod)
+        /// <summary>Posiciones del cuerpo con la camiseta separada (la manga larga no se abre al final): los vértices de la camiseta se inflan; los demás quedan igual.</summary>
+        private static Vector3[] ShapeShirt(HumanoidBody.Lod lod, bool longSleeves)
         {
             int count = lod.Positions.Length;
             var shaped = new Vector3[count];
@@ -698,7 +698,7 @@ namespace Football.Game
                 {
                     int side = b < (int)BodyBone.ShoulderR ? 0 : 1;
                     float t = Smooth01(sleeveEnd[side] - SleeveFlareLength, sleeveEnd[side], along[i]);
-                    p = axis[i] + (p - axis[i]) * (1f + SleeveFlare * t);
+                    p = axis[i] + (p - axis[i]) * (1f + (longSleeves ? 0f : SleeveFlare) * t); // la manga larga (DT) no se abre en el puño
                 }
                 else
                 {

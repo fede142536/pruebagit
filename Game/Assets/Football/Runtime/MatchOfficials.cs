@@ -1,0 +1,336 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+using Football.Core.Domain;
+using Football.Core.MatchCore;
+
+namespace Football.Game
+{
+    /// <summary>
+    /// Árbitro, dos asistentes y los dos directores técnicos del partido, dibujados con el mismo cuerpo de los jugadores. Son figuras de presentación (no entran en el motor):
+    /// el árbitro acompaña la jugada desde cerca, los asistentes corren por las bandas siguiendo el balón y cada director técnico recorre su área técnica mirando el partido y
+    /// festeja los goles de su equipo. En calidad gráfica BAJA solo se dibuja el árbitro.
+    /// </summary>
+    public sealed class MatchOfficials
+    {
+        /// <summary>Camisetas posibles del árbitro (negra, amarilla, roja, verde y azul); se elige la que más se diferencia de los dos equipos y los arqueros.</summary>
+        public static readonly Color[] RefereeShirts =
+        {
+            new Color(0.07f, 0.07f, 0.08f), new Color(0.96f, 0.84f, 0.14f), new Color(0.84f, 0.12f, 0.14f), new Color(0.38f, 0.86f, 0.24f), new Color(0.14f, 0.4f, 0.86f)
+        };
+
+        private const float RefereeTopSpeed = 5.6f, AssistantTopSpeed = 6.2f, ManagerWalkSpeed = 1.3f, ReferenceTopSpeed = 9f;
+        private const float RefereeBehind = 9f;            // el árbitro se coloca a esta distancia del balón, del lado del centro de la cancha
+        private const float RefereeSetPieceDistance = 6f;
+        private const float RefereeTouchlineMargin = 3f;   // no sale de la cancha
+        private const float AssistantMargin = 1.4f;        // distancia de los asistentes a la línea de banda
+        private const float AssistantHalfOverlap = 8f;     // cada asistente cubre su mitad más este solape
+        private const float ManagerMargin = 2.2f;          // el área técnica está a esta distancia de la línea de banda
+        private const float ManagerRange = 3.4f;           // recorrido del director técnico a cada lado del banco
+        private const float ManagerStillMin = 5f, ManagerStillSpan = 8f;
+        private const float CelebrateSeconds = 4f;
+        private const float Follow = 2.2f;                 // qué tan rápido corrige la posición (1/s)
+        private const float BenchOffset = 9f;              // como MatchView.BenchOffset: los bancos están a ±9 m del medio
+        private const float OffscreenPoseMask = 3;
+        private const float RunningMin = 0.6f;
+
+        private sealed class Figure
+        {
+            public PlayerModel Model;
+            public Vector2 Position;     // plano del motor
+            public float Heading;        // grados del motor
+            public float Speed;
+            public Vector2 Target;
+            public bool Initialised;
+            public float Timer;          // para el director técnico: cuánto falta para volver a caminar
+            public float Celebrate;      // segundos de festejo que quedan
+            public float Phase;
+        }
+
+        private readonly Figure _referee;
+        private readonly Figure[] _assistants = new Figure[2];
+        private readonly Figure[] _managers = new Figure[2];
+        private readonly float _halfL, _halfW;
+        private readonly Action<PlayerModel, Vector3> _detail;
+        private int _frame;
+        private float _clock;
+        private int _lastHome, _lastAway;
+        private bool _hasScore;
+
+        /// <summary>Camiseta del árbitro (índice de <see cref="RefereeShirts"/>) que más se diferencia de las camisetas dadas.</summary>
+        /// <param name="avoid">Colores de camiseta a evitar (equipos y arqueros).</param>
+        public static int PickRefereeKit(params Color[] avoid)
+        {
+            int best = 0;
+            float bestScore = -1f;
+            for (int i = 0; i < RefereeShirts.Length; i++)
+            {
+                float worst = float.MaxValue;
+                foreach (Color c in avoid)
+                {
+                    float dr = RefereeShirts[i].r - c.r, dg = RefereeShirts[i].g - c.g, db = RefereeShirts[i].b - c.b;
+                    worst = Mathf.Min(worst, Mathf.Sqrt(dr * dr + dg * dg + db * db));
+                }
+
+                if (worst > bestScore)
+                {
+                    bestScore = worst;
+                    best = i;
+                }
+            }
+
+            return best;
+        }
+
+        /// <summary>Aspecto del árbitro (o de un asistente, con <paramref name="assistant"/>) con la camiseta elegida.</summary>
+        /// <param name="kitIndex">Índice de <see cref="RefereeShirts"/>.</param>
+        /// <param name="variant">Rostro (0 a <see cref="FaceAtlas.Variants"/> − 1); también cambia piel y peinado.</param>
+        /// <param name="assistant">Asistente: camiseta de otro color que el árbitro.</param>
+        public static PlayerLook Look(int kitIndex, int variant, bool assistant = false)
+        {
+            int index = assistant ? (kitIndex + 1) % RefereeShirts.Length : kitIndex;
+            Color shirt = RefereeShirts[index];
+            bool dark = shirt.grayscale < 0.3f;
+            Color black = new Color(0.07f, 0.07f, 0.08f);
+            return new PlayerLook
+            {
+                Shirt = shirt, Secondary = dark ? new Color(0.96f, 0.84f, 0.14f) : black, Pattern = KitPattern.Solid, Shorts = black, Socks = dark ? black : shirt,
+                Skin = MatchView.SkinTones[(variant * 2 + 1) % MatchView.SkinTones.Length], Hair = black, Boots = black, HairStyle = variant % 3, FaceVariant = variant
+            };
+        }
+
+        /// <summary>Crea las figuras.</summary>
+        /// <param name="root">Raíz de la escena del partido.</param>
+        /// <param name="meshes">Lista de mallas del partido (se liberan al terminarlo).</param>
+        /// <param name="halfLength">Mitad del largo de la cancha (m).</param>
+        /// <param name="halfWidth">Mitad del ancho de la cancha (m).</param>
+        /// <param name="homeKit">Camiseta del local.</param>
+        /// <param name="awayKit">Camiseta del visitante.</param>
+        /// <param name="detail">Cómo se elige el nivel de detalle de una figura según la distancia a la cámara.</param>
+        public MatchOfficials(Transform root, List<Mesh> meshes, float halfLength, float halfWidth, KitColors homeKit, KitColors awayKit, Action<PlayerModel, Vector3> detail)
+        {
+            _halfL = halfLength;
+            _halfW = halfWidth;
+            _detail = detail;
+            int kit = PickRefereeKit(homeKit.Shirt, awayKit.Shirt, new Color(0.55f, 0.85f, 0.15f), new Color(0.95f, 0.55f, 0.1f));
+            _referee = Make(root, meshes, "Arbitro", Look(kit, 1), new Vector2(0f, 0f), 0f);
+            if (GraphicsQuality.Level <= 0)
+            {
+                return;
+            }
+
+            for (int i = 0; i < 2; i++)
+            {
+                float y = (i == 0 ? -1f : 1f) * (_halfW + AssistantMargin);
+                _assistants[i] = Make(root, meshes, "Asistente" + i, Look(kit, i == 0 ? 2 : 3, true), new Vector2(i == 0 ? -_halfL * 0.5f : _halfL * 0.5f, y), i * 1.7f);
+            }
+
+            for (int side = 0; side < 2; side++)
+            {
+                KitColors club = side == 0 ? homeKit : awayKit;
+                int avatar = (side * 3 + 1) % ManagerLooks.Count;
+                ManagerOutfit outfit = side == 0 ? ManagerOutfit.Suit : ManagerOutfit.Tracksuit;
+                PlayerLook look = ManagerLooks.Look(avatar, outfit, club);
+                look.FaceVariant = (avatar + side) % FaceAtlas.Variants;
+                float x = (side == 0 ? -1f : 1f) * BenchOffset;
+                _managers[side] = Make(root, meshes, "DT" + side, look, new Vector2(x, -(_halfW + ManagerMargin)), side * 2.3f);
+                _managers[side].Timer = ManagerStillMin + side * 3f;
+            }
+        }
+
+        private Figure Make(Transform root, List<Mesh> meshes, string name, PlayerLook look, Vector2 position, float phase)
+        {
+            var figure = new Figure { Model = new PlayerModel(root, name, look, phase, 1f, meshes), Position = position, Target = position, Phase = phase, Heading = 90f };
+            figure.Model.SetVisible(false);
+            return figure;
+        }
+
+        /// <summary>Coloca y anima a las figuras para el cuadro actual.</summary>
+        /// <param name="previous">Cuadro anterior del motor.</param>
+        /// <param name="current">Cuadro actual.</param>
+        /// <param name="alpha">Interpolación entre los dos.</param>
+        /// <param name="deltaTime">Tiempo del cuadro (s).</param>
+        /// <param name="visible">Falso durante la presentación y la salida del campo.</param>
+        public void Update(MatchSnapshot previous, MatchSnapshot current, float alpha, float deltaTime, bool visible)
+        {
+            _frame++;
+            _clock += deltaTime;
+            SetVisible(visible);
+            if (!visible)
+            {
+                return;
+            }
+
+            float bx = Mathf.Lerp(previous.BallX, current.BallX, alpha), by = Mathf.Lerp(previous.BallY, current.BallY, alpha);
+            var ball = new Vector2(bx, by);
+            DetectGoals(current);
+            UpdateReferee(ball, current, deltaTime);
+            for (int i = 0; i < _assistants.Length; i++)
+            {
+                if (_assistants[i] != null)
+                {
+                    UpdateAssistant(_assistants[i], i, ball, deltaTime);
+                }
+            }
+
+            for (int side = 0; side < _managers.Length; side++)
+            {
+                if (_managers[side] != null)
+                {
+                    UpdateManager(_managers[side], side, ball, deltaTime);
+                }
+            }
+        }
+
+        private void SetVisible(bool visible)
+        {
+            if (_referee != null)
+            {
+                _referee.Model.SetVisible(visible);
+            }
+
+            foreach (Figure f in _assistants)
+            {
+                f?.Model.SetVisible(visible);
+            }
+
+            foreach (Figure f in _managers)
+            {
+                f?.Model.SetVisible(visible);
+            }
+        }
+
+        private void DetectGoals(MatchSnapshot current)
+        {
+            if (_hasScore)
+            {
+                if (current.HomeGoals > _lastHome && _managers[0] != null)
+                {
+                    _managers[0].Celebrate = CelebrateSeconds;
+                }
+
+                if (current.AwayGoals > _lastAway && _managers[1] != null)
+                {
+                    _managers[1].Celebrate = CelebrateSeconds;
+                }
+            }
+
+            _lastHome = current.HomeGoals;
+            _lastAway = current.AwayGoals;
+            _hasScore = true;
+        }
+
+        private void UpdateReferee(Vector2 ball, MatchSnapshot current, float deltaTime)
+        {
+            // Cerca del balón pero del lado del centro (ve la jugada sin estorbar); en las pelotas paradas se queda más cerca.
+            Vector2 toCentre = new Vector2(-ball.x, -ball.y);
+            float distance = toCentre.magnitude;
+            Vector2 away = distance > 0.5f ? toCentre / distance : new Vector2(0f, 1f);
+            float gap = current.Phase == MatchPhase.SetPiece ? RefereeSetPieceDistance : RefereeBehind;
+            Vector2 target = ball + away * Mathf.Min(gap, Mathf.Max(0f, distance));
+            target.x = Mathf.Clamp(target.x, -_halfL, _halfL);
+            target.y = Mathf.Clamp(target.y, -_halfW + RefereeTouchlineMargin, _halfW - RefereeTouchlineMargin);
+            Run(_referee, target, RefereeTopSpeed, ball, deltaTime);
+            Pose(_referee, PlayerAction.Idle, ball, deltaTime);
+        }
+
+        private void UpdateAssistant(Figure f, int index, Vector2 ball, float deltaTime)
+        {
+            float sign = index == 0 ? -1f : 1f;
+            float lo = sign < 0f ? -_halfL : -AssistantHalfOverlap, hi = sign < 0f ? AssistantHalfOverlap : _halfL;
+            var target = new Vector2(Mathf.Clamp(ball.x, lo, hi), sign * (_halfW + AssistantMargin));
+            Run(f, target, AssistantTopSpeed, ball, deltaTime);
+            Pose(f, PlayerAction.Idle, ball, deltaTime);
+        }
+
+        private void UpdateManager(Figure f, int side, Vector2 ball, float deltaTime)
+        {
+            float benchX = (side == 0 ? -1f : 1f) * BenchOffset;
+            float y = -(_halfW + ManagerMargin);
+            if (f.Celebrate > 0f)
+            {
+                f.Celebrate -= deltaTime;
+                f.Speed = 0f;
+                Face(f, ball, deltaTime);
+                Pose(f, PlayerAction.Celebrate, ball, deltaTime);
+                return;
+            }
+
+            f.Timer -= deltaTime;
+            bool arrived = (f.Target - f.Position).sqrMagnitude < 0.05f;
+            if (arrived && f.Timer <= 0f)
+            {
+                // Nuevo punto del área técnica y nueva pausa antes de volver a caminar.
+                float n = Mathf.Sin(_clock * 1.7f + f.Phase * 5f);
+                f.Target = new Vector2(benchX + n * ManagerRange, y);
+                f.Timer = ManagerStillMin + (0.5f + 0.5f * Mathf.Sin(_clock * 0.9f + f.Phase * 9f)) * ManagerStillSpan;
+            }
+
+            if (!arrived)
+            {
+                Vector2 step = f.Target - f.Position;
+                f.Speed = ManagerWalkSpeed;
+                f.Heading = Mathf.Atan2(step.y, step.x) * Mathf.Rad2Deg;
+                f.Position += step.normalized * Mathf.Min(step.magnitude, ManagerWalkSpeed * deltaTime);
+            }
+            else
+            {
+                f.Speed = 0f;
+                Face(f, ball, deltaTime);
+            }
+
+            Pose(f, PlayerAction.Idle, ball, deltaTime);
+        }
+
+        /// <summary>Mueve la figura hacia el punto con aceleración suave y la hace mirar hacia donde corre (o al balón si casi no se mueve).</summary>
+        private void Run(Figure f, Vector2 target, float topSpeed, Vector2 ball, float deltaTime)
+        {
+            if (!f.Initialised)
+            {
+                f.Position = target;
+                f.Initialised = true;
+            }
+
+            Vector2 delta = target - f.Position;
+            float wanted = Mathf.Min(topSpeed, delta.magnitude * Follow);
+            f.Speed = Mathf.Lerp(f.Speed, wanted, 1f - Mathf.Exp(-6f * deltaTime));
+            if (delta.sqrMagnitude > 1e-6f)
+            {
+                f.Position += delta.normalized * Mathf.Min(delta.magnitude, f.Speed * deltaTime);
+            }
+
+            if (f.Speed > RunningMin)
+            {
+                f.Heading = Mathf.LerpAngle(f.Heading, Mathf.Atan2(delta.y, delta.x) * Mathf.Rad2Deg, 1f - Mathf.Exp(-8f * deltaTime));
+            }
+            else
+            {
+                Face(f, ball, deltaTime);
+            }
+        }
+
+        private static void Face(Figure f, Vector2 ball, float deltaTime)
+        {
+            Vector2 toBall = ball - f.Position;
+            if (toBall.sqrMagnitude > 0.01f)
+            {
+                f.Heading = Mathf.LerpAngle(f.Heading, Mathf.Atan2(toBall.y, toBall.x) * Mathf.Rad2Deg, 1f - Mathf.Exp(-4f * deltaTime));
+            }
+        }
+
+        private void Pose(Figure f, PlayerAction action, Vector2 ball, float deltaTime)
+        {
+            var spot = new Vector3(f.Position.x, 0f, f.Position.y);
+            if (!f.Model.OnCamera && ((_frame + (int)(f.Phase * 10f)) & (int)OffscreenPoseMask) != 0)
+            {
+                f.Model.MoveOnly(spot);
+                return;
+            }
+
+            _detail?.Invoke(f.Model, spot);
+            Vector2 toBall = ball - f.Position;
+            float relative = Mathf.DeltaAngle(f.Heading, Mathf.Atan2(toBall.y, toBall.x) * Mathf.Rad2Deg);
+            f.Model.Pose(spot, f.Heading, f.Speed, ReferenceTopSpeed, action, -relative, false, deltaTime);
+        }
+    }
+}

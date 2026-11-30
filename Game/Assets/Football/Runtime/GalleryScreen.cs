@@ -61,11 +61,6 @@ namespace Football.Game
         private const int SampleNumber = 10;
         private static readonly float[] Attendances = { 0.1f, 0.4f, 0.7f, 1f };
         private static readonly Color Black = new Color(0.07f, 0.07f, 0.08f);
-        private static readonly Color[] RefereeShirts =
-        {
-            new Color(0.07f, 0.07f, 0.08f), new Color(0.96f, 0.84f, 0.14f), new Color(0.84f, 0.12f, 0.14f), new Color(0.38f, 0.86f, 0.24f), new Color(0.14f, 0.4f, 0.86f)
-        };
-
         private readonly GameObject[] _pages = new GameObject[TabCount];
         private readonly List<Row>[] _rows = new List<Row>[TabCount];
         private readonly UiButton[] _tabButtons = new UiButton[TabCount];
@@ -109,7 +104,7 @@ namespace Football.Game
             _views = Locale.Many("gal.view", 3);
             _bodies = Locale.Many("gal.body", 2);
             _outfits = Locale.Many("gal.outfit", 2);
-            _referees = Locale.Many("gal.ref", RefereeShirts.Length);
+            _referees = Locale.Many("gal.ref", MatchOfficials.RefereeShirts.Length);
             _kitNames = Locale.Many("gal.kit", 2);
             _yesNo = Locale.Many("gal.yesno", 2);
             _attendanceNames = Locale.Many("gal.attendance", Attendances.Length);
@@ -208,7 +203,7 @@ namespace Football.Game
 
         private void BuildRefereeRows()
         {
-            AddRow(Tab.Referees, () => Format("gal.row.refkit", _referees[_refKit]), d => { _refKit = Wrap(_refKit + d, RefereeShirts.Length); RebuildReferee(); });
+            AddRow(Tab.Referees, () => Format("gal.row.refkit", _referees[_refKit]), d => { _refKit = Wrap(_refKit + d, MatchOfficials.RefereeShirts.Length); RebuildReferee(); });
             AddRow(Tab.Referees, () => Format("gal.row.face", (_refFace + 1).ToString()), d => { _refFace = Wrap(_refFace + d, FaceAtlas.Variants); RebuildReferee(); });
             AddRow(Tab.Referees, () => Format("gal.row.view", _views[_refView]), d => { _refView = Wrap(_refView + d, 3); ApplyView(_referee, _refView); });
         }
@@ -308,16 +303,9 @@ namespace Football.Game
 
         private void RebuildReferee()
         {
-            Color shirt = RefereeShirts[_refKit];
-            bool dark = shirt.grayscale < 0.3f;
-            Color trim = dark ? new Color(0.96f, 0.84f, 0.14f) : Black;
             PlayerNames.Reset();
             PlayerNames.Publish();
-            _referee.SetLook(new PlayerLook
-            {
-                Shirt = shirt, Secondary = trim, Pattern = KitPattern.Solid, Shorts = Black, Socks = dark ? Black : shirt,
-                Skin = MatchView.SkinTones[(_refFace * 2 + 1) % MatchView.SkinTones.Length], Hair = Black, Boots = Black, HairStyle = _refFace % 3, FaceVariant = _refFace
-            });
+            _referee.SetLook(MatchOfficials.Look(_refKit, _refFace));
             ApplyView(_referee, _refView);
         }
 

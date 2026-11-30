@@ -13,6 +13,7 @@ namespace Football.Game
     public sealed class MatchView
     {
         private readonly List<Mesh> _meshes = new List<Mesh>();
+        private MatchOfficials _officials;     // árbitro, asistentes y directores técnicos
         private const float LineWidth = 0.22f; // más ancha que la real (0,12 m) para que se vea de lejos sin antialiasing
         private const float LineHeight = 0.035f; // capas separadas lo suficiente para que no parpadeen de lejos
         private const float StripeHeight = 0.02f;
@@ -179,6 +180,7 @@ namespace Football.Game
             Safe("estadio", BuildStadium);
             Safe("agrupado", FlushStatic);
             Safe("jugadores", () => BuildPlayers(homeKit, awayKit));
+            Safe("arbitros", () => _officials = new MatchOfficials(_root.transform, _meshes, _pitch.HalfLength, _pitch.HalfWidth, homeKit, awayKit, UpdateDetail));
             Safe("balón", BuildBall);
             Safe("indicadores", BuildIndicators);
             Safe("terrones", () => _grass = new GrassBurst(_root.transform));
@@ -1548,6 +1550,8 @@ namespace Football.Game
                     current.DiveHeight[i], holdingThrow, holdingBall, lookPitch);
                 _heads[i] = ToUnity(x, y, NameHeight);
             }
+
+            _officials?.Update(previous, current, alpha, deltaTime, !_teamIntro && !_walkOff);
 
             if (_walkOff && !WalkOffDone)
             {
