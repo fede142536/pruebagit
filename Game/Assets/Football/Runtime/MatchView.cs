@@ -101,6 +101,7 @@ namespace Football.Game
         private readonly KitColors _homeKit, _awayKit;
         private readonly StadiumLook _look;
         private Rain _rain;
+        private readonly string _hostName;      // nombre corto del club local (banderones y carteles del estadio)
         private readonly KitColors[] _hostKits;   // camiseta titular y suplente del dueño de casa: los colores de todo el público
         private readonly int[] _shirtNumbers;
         private readonly string[] _shirtNames;
@@ -154,8 +155,9 @@ namespace Football.Game
         /// <param name="hostKits">Camisetas titular y suplente del dueño de casa (el público solo lleva esos colores); sin indicar, la que viste en el partido.</param>
         /// <param name="hostIsSecondTeam">El dueño de casa es el segundo equipo (el usuario juega de visitante en el modo carrera): la tribuna y los carteles llevan sus colores.</param>
         public MatchView(Pitch pitch, KitColors homeKit, KitColors awayKit, int playersPerTeam, int tickRate, StadiumLook? look = null, int[] shirtNumbers = null,
-            bool hostIsSecondTeam = false, KitColors[] hostKits = null, string[] shirtNames = null)
+            bool hostIsSecondTeam = false, KitColors[] hostKits = null, string[] shirtNames = null, string hostName = null)
         {
+            _hostName = hostName ?? string.Empty;
             _hostKits = hostKits != null && hostKits.Length > 0 ? hostKits : null;
             _hostIsSecondTeam = hostIsSecondTeam;
             _look = look ?? StadiumLook.Full;
@@ -242,7 +244,7 @@ namespace Football.Game
         {
             if (_look.Weather == MatchWeather.Night && !IsLightSource(name))
             {
-                color = NightColor(color, NightStands);
+                color = NightColor(color, IsBanner(name) ? NightBanners : NightStands);
             }
 
             if (!_static.TryGetValue(color, out MeshMerge batch))
@@ -327,7 +329,7 @@ namespace Football.Game
         // ---- Campo y estadio ---------------------------------------------------------------------------------------
 
         private const float RainDarken = 0.78f, RainStripeFade = 0.5f, CloudDarken = 0.93f;
-        private const float NightGrass = 0.62f, NightStands = 0.5f, NightCrowdLight = 0.6f, NightCrowdAmbient = 0.2f;
+        private const float NightGrass = 0.62f, NightStands = 0.5f, NightBanners = 0.85f, NightCrowdLight = 0.6f, NightCrowdAmbient = 0.2f;
         private static readonly Vector3 NightTone = new Vector3(0.9f, 1f, 1.25f);   // de noche todo vira al azul (rojo y verde un poco más bajos que el azul)
 
         /// <summary>Oscurece un color con el tinte azulado de la noche (no toca el alfa).</summary>
@@ -335,7 +337,10 @@ namespace Football.Game
             new Color(Mathf.Min(1f, color.r * level * NightTone.x), Mathf.Min(1f, color.g * level * NightTone.y), Mathf.Min(1f, color.b * level * NightTone.z), 1f);
 
         /// <summary>Las lámparas y las luces del techo no se oscurecen de noche: son la fuente de luz.</summary>
-        private static bool IsLightSource(string name) => name == "Lampara" || name == "LuzTecho";
+        private static bool IsLightSource(string name) => name == "Lampara" || name == "LuzTecho" || name == "PantallaTexto";
+
+        /// <summary>Los banderones, trapos y cintas se oscurecen menos de noche: los iluminan los focos.</summary>
+        private static bool IsBanner(string name) => name == "Telon" || name == "Trapo" || name == "Cinta" || name == "Bandera";
 
         /// <summary>Césped según el clima: mojado y más oscuro con lluvia (las franjas casi no se distinguen), algo apagado con el cielo nublado.</summary>
         private Color WetTint(Color color)
@@ -442,6 +447,8 @@ namespace Football.Game
         }
 
         private const float ScreenWidth = 13f, ScreenHeight = 5.4f, ScreenThickness = 0.5f, ScreenFrame = 0.5f, ScreenLift = 0.8f, ScreenBehind = 0.5f;
+        private const int ScreenCrestWidth = 13, ScreenCrestHeight = 15;
+        private const float ScreenCrestShare = 0.6f, ScreenFaceGap = 0.05f, ScreenPlateCell = 0.14f, ScreenPlateDrop = 0.15f;
         private const float ScreenPulseSpeed = 0.6f, ScreenFlashSpeed = 9f;
         private static readonly Color ScreenDark = new Color(0.05f, 0.09f, 0.2f), ScreenBright = new Color(0.1f, 0.34f, 0.62f), ScreenFrameColor = new Color(0.07f, 0.07f, 0.09f);
         private Material _screenMaterial;
@@ -457,6 +464,12 @@ namespace Football.Game
             float back = StandFront + steps * StepDepth + WallThickness + ScreenBehind;
             float bottom = StepTop(steps - 1) + (built >= RoofMinTiers ? RoofClearance : WallExtraHeight) + ScreenLift;
             var image = new MeshMerge();
+            KitColors kit = _hostKits != null ? _hostKits[0] : (_hostIsSecondTeam ? _awayKit : _homeKit);
+            string clubName = BannerArt.Normalize(_hostName);
+            var crestArt = new BannerArt(ScreenCrestWidth, ScreenCrestHeight, Color.black);
+            crestArt.Shield(0, 0, ScreenCrestWidth, ScreenCrestHeight, kit);
+            ShapeSink textSink = FixedSink("PantallaTexto");
+            BannerArt crest = crestArt, plate = StandDecor.NamePlate(kit, clubName);
             for (int end = -1; end <= 1; end += 2)
             {
                 float x = end * (halfL + back);
@@ -467,6 +480,11 @@ namespace Football.Game
                 {
                     StaticShape("PataPantalla", MeshKit.Box, ScreenFrameColor, new Vector3(x + end * ScreenThickness * 0.25f, bottom * 0.5f, leg * ScreenWidth * 0.4f), new Vector3(ScreenThickness, bottom, ScreenFrame));
                 }
+
+                // Escudo del club sobre la imagen y, debajo, un cartel con su nombre.
+                float face = x - end * (ScreenThickness * 0.5f + ScreenFaceGap);
+                StandDecor.OnWall(textSink, crest, ScreenHeight * ScreenCrestShare / crest.Height, new Vector3(face, y, 0f), false, -end);
+                StandDecor.OnWall(textSink, plate, ScreenPlateCell, new Vector3(face, bottom - ScreenFrame - ScreenPlateDrop - plate.Height * ScreenPlateCell * 0.5f, 0f), false, -end);
             }
 
             Mesh mesh = image.Build();
@@ -565,6 +583,8 @@ namespace Football.Game
             StaticShape("Muro", MeshKit.Box, WallColor, new Vector3(-halfL - wallOff, wallHeight * 0.5f, 0f), new Vector3(WallThickness, wallHeight, endLen));
             StaticShape("Muro", MeshKit.Box, WallColor, new Vector3(halfL + wallOff, wallHeight * 0.5f, 0f), new Vector3(WallThickness, wallHeight, endLen));
 
+            BuildTierBands(halfL, halfW, built, lateralLen, endLen);
+
             // Salidas de los pasillos en el muro del fondo (huecos oscuros) y vallas delante de la primera fila.
             float wallInner = StandFront + steps * StepDepth - VomitoryGap;
             float vomitoryY = StepTop(steps - 1) + VomitoryHeight * 0.5f;
@@ -587,7 +607,25 @@ namespace Football.Game
             }
         }
 
+        private const float TierBandHeight = 0.5f, TierBandThickness = 0.1f;
+
+        /// <summary>Fajas con los colores del club en el frente de cada piso de la tribuna (como las fajas amarillas y azules de las tribunas de La Bombonera).</summary>
+        private void BuildTierBands(float halfL, float halfW, int built, float lateralLen, float endLen)
+        {
+            KitColors kit = _hostKits != null ? _hostKits[0] : (_hostIsSecondTeam ? _awayKit : _homeKit);
+            for (int t = 0; t < built; t++)
+            {
+                int k = t * StepsPerTier;
+                Color color = t % 2 == 0 ? kit.Shirt : kit.Secondary;
+                float off = StepOffset(k) - StepDepth * 0.5f - TierBandThickness * 0.5f, y = StepTop(k) - TierBandHeight * 0.5f - 0.02f;
+                StaticShape("Faja", MeshKit.Box, color, new Vector3(0f, y, halfW + off), new Vector3(lateralLen, TierBandHeight, TierBandThickness));
+                StaticShape("Faja", MeshKit.Box, color, new Vector3(-halfL - off, y, 0f), new Vector3(TierBandThickness, TierBandHeight, endLen));
+                StaticShape("Faja", MeshKit.Box, color, new Vector3(halfL + off, y, 0f), new Vector3(TierBandThickness, TierBandHeight, endLen));
+            }
+        }
+
         private const float VomitoryWidth = 2.4f, VomitoryHeight = 2.2f, VomitoryGap = 0f;
+        private const float FenceHeight = 3.3f, FenceMiddle = 2.6f;
         private const float RailHeight = 1.9f, RailThickness = 0.06f, RailOffset = 0.35f, PostSpacing = 4f, PostHeight = 0.6f;
         private static readonly Color VomitoryColor = new Color(0.03f, 0.03f, 0.04f), RailColor = new Color(0.62f, 0.64f, 0.68f);
 
@@ -603,10 +641,17 @@ namespace Football.Game
                 StaticShape("Valla", MeshKit.Box, RailColor, new Vector3(a, postY, halfW + RailOffset), new Vector3(RailThickness, PostHeight, RailThickness));
             }
 
+            // Alambrado alto en las cabeceras (como el de las populares): postes hasta FenceHeight y dos barandas más.
+            foreach (float y in new[] { FenceMiddle, FenceHeight })
+            {
+                StaticShape("Valla", MeshKit.Box, RailColor, new Vector3(-halfL - RailOffset, y, 0f), new Vector3(RailThickness, RailThickness, endLen));
+                StaticShape("Valla", MeshKit.Box, RailColor, new Vector3(halfL + RailOffset, y, 0f), new Vector3(RailThickness, RailThickness, endLen));
+            }
+
             for (float a = -endLen * 0.5f; a <= endLen * 0.5f + 0.01f; a += PostSpacing)
             {
-                StaticShape("Valla", MeshKit.Box, RailColor, new Vector3(-halfL - RailOffset, postY, a), new Vector3(RailThickness, PostHeight, RailThickness));
-                StaticShape("Valla", MeshKit.Box, RailColor, new Vector3(halfL + RailOffset, postY, a), new Vector3(RailThickness, PostHeight, RailThickness));
+                StaticShape("Valla", MeshKit.Box, RailColor, new Vector3(-halfL - RailOffset, FenceHeight * 0.5f, a), new Vector3(RailThickness, FenceHeight, RailThickness));
+                StaticShape("Valla", MeshKit.Box, RailColor, new Vector3(halfL + RailOffset, FenceHeight * 0.5f, a), new Vector3(RailThickness, FenceHeight, RailThickness));
             }
         }
 
@@ -883,23 +928,19 @@ namespace Football.Game
             }
         }
 
-        private const float FlagPoleHeight = 2.6f, BannerHeight = 1.4f, BannerMinWidth = 5f, BannerExtraWidth = 4f, BannerBottomOverHeads = 1.0f, BannerWallGap = 0.05f;
-        private const int BannerStripes = 3, HomeEndBanners = 3, SideBanners = 2, AwayEndBanners = 1;
+        private const float FlagPoleHeight = 2.6f;
         private const int FlagSeed = 7000;
 
         /// <summary>
-        /// Banderas con palo en los pasillos de las tribunas y trapos colgados del muro del fondo: los colores del local en la cabecera izquierda y en el lateral,
-        /// los del visitante en la cabecera derecha. Los palos y los trapos son piezas fijas agrupadas por color; el paño de las banderas va aparte (una malla por
-        /// tribuna y sentido) y flamea con el movimiento de <see cref="UpdateCrowd"/>.
+        /// Banderas con palo en los pasillos de las tribunas. Los palos son piezas fijas agrupadas por color; el paño de cada bandera va aparte (una malla por
+        /// tribuna y sentido) y flamea con el movimiento de <see cref="UpdateCrowd"/>. Después arma el arte de la hinchada (<see cref="BuildHinchadaArt"/>).
         /// </summary>
         private void BuildFlagsAndBanners(float halfL, float halfW, int tiers, KitColors home, KitColors away)
         {
             int steps = tiers * StepsPerTier;
             float endLen = 2f * halfW + CrowdEndExtra, lateralLen = 2f * halfL + CrowdLateralExtra;
-            ShapeSink fixedSink = (part, c, size, rotation, color) => StaticShape("Bandera", FanMeshes.Get(part), color, c, size, rotation);
+            ShapeSink fixedSink = FixedSink("Bandera");
             int seed = FlagSeed;
-            float wallInner = StandFront + steps * StepDepth;
-            float bannerY = StepTop(steps - 1) + BannerBottomOverHeads + BannerHeight * 0.5f;
 
             // [tribuna, sentido]: 0 lateral, 1 cabecera izquierda, 2 derecha; sentido − y +.
             var cloth = new MeshMerge[3, 2];
@@ -943,10 +984,10 @@ namespace Football.Game
                 }
             }
 
-            PlaceBanners(fixedSink, HomeEndBanners, endLen, new Vector3(-(halfL + wallInner - BannerWallGap), bannerY, 0f), false, home, ref seed);
-            PlaceBanners(fixedSink, AwayEndBanners, endLen, new Vector3(halfL + wallInner - BannerWallGap, bannerY, 0f), false, away, ref seed);
-            PlaceBanners(fixedSink, SideBanners, lateralLen, new Vector3(0f, bannerY, halfW + wallInner - BannerWallGap), true, home, ref seed);
+            BuildHinchadaArt(halfL, halfW, steps, home, away);
         }
+
+        private ShapeSink FixedSink(string name) => (part, c, size, rotation, color) => StaticShape(name, FanMeshes.Get(part), color, c, size, rotation);
 
         private static void AddFlag(ShapeSink fixedSink, MeshMerge[,] cloth, int stand, bool plus, Vector3 foot, KitColors colors, int seed, bool alongX)
         {
@@ -955,15 +996,97 @@ namespace Football.Game
                 foot, FlagPoleHeight, colors.Shirt, colors.Secondary, seed, alongX, plus ? 1f : -1f);
         }
 
-        private static void PlaceBanners(ShapeSink sink, int count, float length, Vector3 wallCenter, bool alongX, KitColors colors, ref int seed)
+        // ---- Arte de la hinchada: telón, banderones de ídolos, trapos y cintas ----------------------------------------------
+
+        private const float TifoSlopeShare = 0.55f, TifoBottomShare = 0.08f, TifoLift = 1.45f, TifoMinCell = 0.22f, TifoMaxCell = 0.65f, TifoWidthShare = 0.55f;
+        private const float IdolCellShare = 0.55f, IdolTopShare = 0.96f, IdolGap = 2.5f, IdolMaxSlopeShare = 0.55f, IdolLift = 1.5f;
+        private const float TrapoCell = 0.16f, TrapoBottomOverHeads = 0.6f, TrapoWallGap = 0.05f, TrapoWidthShare = 0.4f;
+        private const float StreamerWidth = 0.9f, StreamerLift = 1.8f, StreamerShift = 8f, StreamerTopShare = 0.97f, StreamerBottomShare = 0.1f;
+        private const int HomeStreamers = 7, SideStreamers = 5, AwayStreamers = 3;
+        private const int ArtSeed = 9100;
+
+        /// <summary>
+        /// Lo que la hinchada lleva a la cancha, como en las fotos de las tribunas argentinas: un telón gigante con el diseño de la camiseta y el nombre del
+        /// club sobre la cuesta de la cabecera popular, flanqueado por banderones con el busto de un ídolo (genérico); trapos con el escudo y una frase colgados
+        /// de los muros del fondo; y cintas diagonales en los colores del club. Todo son cajas fijas (el telón y las cintas flotan sobre las cabezas de los hinchas).
+        /// </summary>
+        private void BuildHinchadaArt(float halfL, float halfW, int steps, KitColors home, KitColors away)
         {
+            float slope = steps * Mathf.Sqrt(StepDepth * StepDepth + StepRise * StepRise);
+            float endLen = 2f * halfW + CrowdEndExtra, lateralLen = 2f * halfL + CrowdLateralExtra;
+            string name = BannerArt.Normalize(_hostName);
+            int seed = ArtSeed;
+
+            // Telón con el diseño de la camiseta en la cabecera izquierda (la popular), y un banderón de ídolo a cada lado.
+            StandPlane left = PlaneOf(CrowdEnd.Left, halfL, halfW);
+            BannerArt tifo = StandDecor.Tifo(home, name);
+            float cell = Mathf.Clamp(slope * TifoSlopeShare / tifo.Height, TifoMinCell, TifoMaxCell);
+            cell = Mathf.Min(cell, endLen * TifoWidthShare / tifo.Width);
+            float tifoBottom = slope * TifoBottomShare;
+            StandDecor.OnSlope(FixedSink("Telon"), left, tifo, cell, 0f, tifoBottom + tifo.Height * cell, TifoLift);
+            for (int side = -1; side <= 1; side += 2)
+            {
+                uint h = FanShapes.Mix(seed++);
+                BannerArt idol = StandDecor.Idol(home, SkinTones[(int)(h % (uint)SkinTones.Length)], HairColors[(int)((h >> 8) % (uint)HairColors.Length)], BannerArt.Normalize(Locale.Get("crowd.idol")));
+                float idolCell = Mathf.Min(cell * IdolCellShare * 2f, slope * IdolMaxSlopeShare / idol.Height);
+                float u = side * (tifo.Width * cell * 0.5f + idol.Width * idolCell * 0.5f + IdolGap);
+                if (Mathf.Abs(u) + idol.Width * idolCell * 0.5f < endLen * 0.5f)
+                {
+                    StandDecor.OnSlope(FixedSink("Telon"), left, idol, idolCell, u, slope * IdolTopShare, IdolLift);
+                }
+            }
+
+            // Trapos con el escudo y una frase, colgados de los muros del fondo.
+            float wallInner = StandFront + steps * StepDepth - TrapoWallGap;
+            float trapoY = StepTop(steps - 1) + TrapoBottomOverHeads + StandDecor.TrapoHeightCells * TrapoCell * 0.5f;
+            PlaceTrapos(2, endLen, new Vector3(-(halfL + wallInner), trapoY, 0f), false, 1f, home, ref seed);
+            PlaceTrapos(1, endLen, new Vector3(halfL + wallInner, trapoY, 0f), false, -1f, away, ref seed);
+            PlaceTrapos(2, lateralLen, new Vector3(0f, trapoY, halfW + wallInner), true, 1f, home, ref seed);
+
+            // Cintas diagonales que bajan por la cuesta, alternando los colores del club.
+            PlaceStreamers(PlaneOf(CrowdEnd.Left, halfL, halfW), HomeStreamers, endLen, slope, home);
+            PlaceStreamers(PlaneOf(CrowdEnd.Right, halfL, halfW), AwayStreamers, endLen, slope, away);
+            PlaceStreamers(PlaneOf(CrowdEnd.Lateral, halfL, halfW), SideStreamers, lateralLen, slope, home);
+        }
+
+        private void PlaceTrapos(int count, float length, Vector3 wallCenter, bool alongX, float direction, KitColors kit, ref int seed)
+        {
+            ShapeSink sink = FixedSink("Trapo");
             for (int i = 0; i < count; i++)
             {
                 uint h = FanShapes.Mix(seed++);
-                float width = BannerMinWidth + BannerExtraWidth * ((h & 3u) / 3f);
-                float along = -length * 0.5f + (i + 1) * length / (count + 1) + (((h >> 4) & 7u) - 3.5f) * 0.6f;
-                Vector3 centre = wallCenter + (alongX ? new Vector3(along, 0f, 0f) : new Vector3(0f, 0f, along));
-                FanShapes.Banner(sink, centre, width, BannerHeight, alongX, colors.Shirt, colors.Secondary, BannerStripes);
+                BannerArt trapo = StandDecor.Trapo(kit, BannerArt.Normalize(Locale.Get("crowd.banner." + (int)(h % StandDecor.PhraseCount))));
+                float cell = Mathf.Min(TrapoCell, length * TrapoWidthShare / trapo.Width);
+                float along = (i - (count - 1) * 0.5f) * length * 0.42f * direction;
+                StandDecor.OnWall(sink, trapo, cell, wallCenter + (alongX ? new Vector3(along, 0f, 0f) : new Vector3(0f, 0f, along)), alongX, direction);
+            }
+        }
+
+        private void PlaceStreamers(StandPlane plane, int count, float length, float slope, KitColors kit)
+        {
+            ShapeSink sink = FixedSink("Cinta");
+            float spacing = length * 0.8f / count;
+            for (int i = 0; i < count; i++)
+            {
+                float u0 = (i - (count - 1) * 0.5f) * spacing;
+                float u1 = Mathf.Clamp(u0 + StreamerShift, -length * 0.5f + 2f, length * 0.5f - 2f);
+                StandDecor.Streamer(sink, plane, u0, slope * StreamerTopShare, u1, slope * StreamerBottomShare, StreamerLift, StreamerWidth, i % 2 == 0 ? kit.Shirt : kit.Secondary);
+            }
+        }
+
+        /// <summary>Plano inclinado de una tribuna (su cuesta de escalones), para apoyar el arte de la hinchada con la misma inclinación.</summary>
+        private static StandPlane PlaneOf(CrowdEnd stand, float halfL, float halfW)
+        {
+            float length = Mathf.Sqrt(StepDepth * StepDepth + StepRise * StepRise);
+            float up = StepRise / length, run = StepDepth / length;
+            switch (stand)
+            {
+                case CrowdEnd.Left:
+                    return new StandPlane { Origin = new Vector3(-halfL - StepOffset(0), StepTop(0), 0f), Side = Vector3.forward, Tangent = new Vector3(-run, up, 0f), Normal = new Vector3(up, run, 0f) };
+                case CrowdEnd.Right:
+                    return new StandPlane { Origin = new Vector3(halfL + StepOffset(0), StepTop(0), 0f), Side = new Vector3(0f, 0f, -1f), Tangent = new Vector3(run, up, 0f), Normal = new Vector3(-up, run, 0f) };
+                default:
+                    return new StandPlane { Origin = new Vector3(0f, StepTop(0), halfW + StepOffset(0)), Side = Vector3.right, Tangent = new Vector3(0f, up, run), Normal = new Vector3(0f, run, -up) };
             }
         }
 

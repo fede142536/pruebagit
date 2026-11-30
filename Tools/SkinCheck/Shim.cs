@@ -7,6 +7,7 @@ namespace UnityEngine
     public struct Vector3 { public float x, y, z; public Vector3(float x, float y, float z) { this.x = x; this.y = y; this.z = z; }
         public static Vector3 zero => new Vector3(0, 0, 0); public static Vector3 one => new Vector3(1, 1, 1);
         public static Vector3 right => new Vector3(1, 0, 0); public static Vector3 forward => new Vector3(0, 0, 1);
+        public Vector3 normalized { get { float m = (float)Math.Sqrt(x * x + y * y + z * z); return m > 1e-9f ? new Vector3(x / m, y / m, z / m) : new Vector3(0, 0, 0); } }
         public float sqrMagnitude => x * x + y * y + z * z; public float magnitude => (float)Math.Sqrt(sqrMagnitude);
         public static Vector3 operator +(Vector3 a, Vector3 b) => new Vector3(a.x + b.x, a.y + b.y, a.z + b.z);
         public static Vector3 operator -(Vector3 a, Vector3 b) => new Vector3(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -18,6 +19,15 @@ namespace UnityEngine
         public static Vector3 Scale(Vector3 a, Vector3 b) => new Vector3(a.x * b.x, a.y * b.y, a.z * b.z); }
     public struct Quaternion { public float x, y, z, w; public Quaternion(float x, float y, float z, float w) { this.x = x; this.y = y; this.z = z; this.w = w; }
         public static Quaternion identity => new Quaternion(0, 0, 0, 1);
+        public static Quaternion LookRotation(Vector3 forward, Vector3 upwards) {
+            Vector3 f = forward.normalized; Vector3 r = Vector3.Cross(upwards, f).normalized; Vector3 u = Vector3.Cross(f, r);
+            float m00 = r.x, m01 = u.x, m02 = f.x, m10 = r.y, m11 = u.y, m12 = f.y, m20 = r.z, m21 = u.z, m22 = f.z;
+            float tr = m00 + m11 + m22; float qx, qy, qz, qw;
+            if (tr > 0f) { float t = (float)Math.Sqrt(tr + 1f) * 2f; qw = 0.25f * t; qx = (m21 - m12) / t; qy = (m02 - m20) / t; qz = (m10 - m01) / t; }
+            else if (m00 > m11 && m00 > m22) { float t = (float)Math.Sqrt(1f + m00 - m11 - m22) * 2f; qw = (m21 - m12) / t; qx = 0.25f * t; qy = (m01 + m10) / t; qz = (m02 + m20) / t; }
+            else if (m11 > m22) { float t = (float)Math.Sqrt(1f + m11 - m00 - m22) * 2f; qw = (m02 - m20) / t; qx = (m01 + m10) / t; qy = 0.25f * t; qz = (m12 + m21) / t; }
+            else { float t = (float)Math.Sqrt(1f + m22 - m00 - m11) * 2f; qw = (m10 - m01) / t; qx = (m02 + m20) / t; qy = (m12 + m21) / t; qz = 0.25f * t; }
+            return new Quaternion(qx, qy, qz, qw); }
         public static Quaternion operator *(Quaternion a, Quaternion b) => new Quaternion(a.w * b.x + a.x * b.w + a.y * b.z - a.z * b.y, a.w * b.y - a.x * b.z + a.y * b.w + a.z * b.x,
             a.w * b.z + a.x * b.y - a.y * b.x + a.z * b.w, a.w * b.w - a.x * b.x - a.y * b.y - a.z * b.z);
         public static Vector3 operator *(Quaternion q, Vector3 v) { float x2 = q.x * 2f, y2 = q.y * 2f, z2 = q.z * 2f;
@@ -35,7 +45,7 @@ namespace UnityEngine
         public void LoadRawTextureData(byte[] data) { } public void Apply(bool a, bool b) { } public byte[] GetRawTextureData() => new byte[0]; }
     public static class Shader { public static int PropertyToID(string name) => 0; public static void SetGlobalTexture(int id, Texture2D t) { } }
 #endif
-    public static class Mathf { public const float PI = (float)Math.PI; public const float Deg2Rad = PI / 180f;
+    public static class Mathf { public static int RoundToInt(float v) => (int)Math.Round(v); public const float PI = (float)Math.PI; public const float Deg2Rad = PI / 180f;
         public static float Pow(float a, float b) => (float)Math.Pow(a, b); public static float Exp(float a) => (float)Math.Exp(a); public static float Sin(float a) => (float)Math.Sin(a); public static float Cos(float a) => (float)Math.Cos(a); public static float Sqrt(float a) => (float)Math.Sqrt(a);
         public static float Acos(float a) => (float)Math.Acos(a); public static float Abs(float a) => Math.Abs(a); public static float Sign(float a) => a >= 0 ? 1 : -1;
         public static float Min(float a, float b) => Math.Min(a, b); public static float Max(float a, float b) => Math.Max(a, b); public static int Max(int a, int b) => Math.Max(a, b);

@@ -416,7 +416,7 @@ namespace Football.Game
                 names[home.Players.Length + n] = away.Players[n].Name;
             }
 
-            _view = new MatchView(_engine.Pitch, homeKit, awayKit, _engine.PlayersPerTeam, _engine.Config.TickRate, look, numbers, hostIsSecondTeam, HostKits(hostIsSecondTeam ? awayTeam : homeTeam), names);
+            _view = new MatchView(_engine.Pitch, homeKit, awayKit, _engine.PlayersPerTeam, _engine.Config.TickRate, look, numbers, hostIsSecondTeam, HostKits(hostIsSecondTeam ? awayTeam : homeTeam), names, ShortName(hostIsSecondTeam ? awayTeam : homeTeam));
             _nameTags.Setup(_engine);
             _radar.Setup(_engine, _engine.PlayersPerTeam == RadarTeamSize); // en 3 contra 3 no hace falta
             _playerHud.SetVisible(!benchmark && !_spectator);
