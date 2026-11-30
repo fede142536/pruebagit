@@ -10,7 +10,7 @@ namespace Football.Core.Tests.MatchCore
     /// <summary>Cambios con las reglas oficiales y formaciones en vivo.</summary>
     public class SubstitutionTests
     {
-        private static readonly string[] Positions =
+        internal static readonly string[] Positions =
             { "POR", "LI", "DFC", "DFC", "LD", "MC", "MC", "MCO", "EI", "ED", "DC", "POR", "DFC", "MC", "MC", "DC", "ED", "LD", "MCD", "DC" };
 
         internal static MatchEngine NewMatch(ulong seed = 1)
