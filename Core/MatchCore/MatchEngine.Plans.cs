@@ -933,8 +933,9 @@ namespace Football.Core.MatchCore
                 {
                     p.Target = _takerArrived ? p.Pos : TakerSpot(); // ya llegó: no se mueve (se está dando vuelta)
                     p.SpeedFactor = 1f; // el sacador va trotando al balón: no se pierde juego con una caminata larga hasta el córner
-                    if (_takerArrived)
+                    if (_takerArrived || Vec2.Distance(p.Pos, p.Target) <= Config.Tuning.TakerStopDistance)
                     {
+                        p.Target = p.Pos; // ya está en su lugar: se queda quieto y no trota sobre el punto
                         p.SpeedFactor = 0f;
                     }
 

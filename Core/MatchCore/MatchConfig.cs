@@ -422,6 +422,10 @@ namespace Football.Core.MatchCore
         public float TakerTimeout = 1.2f;
         /// <summary>Tiempo del gesto del arquero al sacar de arco antes de soltar el balón (s): se ve cómo se prepara y patea (como el saque de banda).</summary>
         public float GoalKickReleaseDelay = 0.7f;
+        /// <summary>Segundos de simulación que el balón sigue su camino tras salir por la línea (saque de banda, de arco o córner) antes de ponerse en su sitio; un toque lo salta.</summary>
+        public float BallOutLinger = 1.0f;
+        /// <summary>Velocidad (m/s) por debajo de la cual el balón que salió ya se puso en su sitio sin esperar más.</summary>
+        public float BallOutLingerMinSpeed = 0.6f;
         /// <summary>Máximo que se espera en un córner corto a que el compañero llegue cerca del banderín (s).</summary>
         public float ShortCornerMaxWait = 2.5f;
         /// <summary>Distancia al balón a la que se considera que el ejecutor ya está listo (m).</summary>
@@ -974,6 +978,10 @@ namespace Football.Core.MatchCore
     /// <summary>Constantes de ajuste del motor del partido (antes fijas en el código): parada del arquero, salidas, entradas, controles humanos, decisiones del poseedor y planes del equipo.</summary>
     public sealed class TuningConfig
     {
+        /// <summary>Distancia al punto de saque (m) a la que el que saca ya se queda quieto en vez de trotar sobre el lugar.</summary>
+        public float TakerStopDistance = 0.35f;
+        /// <summary>Hasta dónde llega el balón fuera de la cancha mientras sigue su camino (m más allá de la línea).</summary>
+        public float BallOutMargin = 6f;
         /// <summary>Constante de ajuste del motor (Ball).</summary>
         public float ParryLateralSpeed = 5f;
         /// <summary>Constante de ajuste del motor (Ball).</summary>

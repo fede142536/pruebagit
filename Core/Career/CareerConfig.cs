@@ -79,6 +79,8 @@ namespace Football.Core.Career
         public int MinAiGoalkeepers = 3;
         /// <summary>Clubes que se clasifican a la copa internacional por la tabla anual.</summary>
         public int CupQualifiers = 4;
+        /// <summary>Pesos por dólar: los presupuestos de fichajes del archivo de datos están en dólares y el juego (valores, sueldos, caja) en pesos.</summary>
+        public int PesosPerUsd = 1400;
         /// <summary>Temporadas que cuenta la tabla de promedios.</summary>
         public int AveragesSeasons = 3;
         /// <summary>Días que tarda un ojeador en entregar su informe.</summary>

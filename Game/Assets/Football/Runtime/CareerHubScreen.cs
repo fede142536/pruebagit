@@ -47,7 +47,8 @@ namespace Football.Game
         private readonly GameObject _mode;
         private readonly UiButton _modePlay, _modeQuick, _modeWatch, _modeBack, _modeDone;
         private readonly Text _modeTitle, _modeScore, _matchLine, _lineupText, _kitNote;
-        private readonly KitView _kitHome, _kitAway;
+        private readonly KitView[,] _kits = new KitView[2, 2]; // [lado (0 local, 1 visitante), camiseta (0 titular, 1 alternativa)]
+        private readonly Text _leftTitle, _rightTitle;
         private readonly UiButton _lineupButton;
         private bool _reopenPrematch;
         private readonly GameObject _modeChoices;
@@ -181,30 +182,38 @@ namespace Football.Game
             Transform o = _modeChoices.transform;
             _matchLine = UiKit.Label(o, "PartidoLinea", new Vector2(960f, 865f), new Vector2(1600f, 40f), string.Empty, 26, UiTheme.TextDim);
 
-            // Camiseta.
-            UiKit.Label(o, "CamisetaTitulo", new Vector2(420f, 790f), new Vector2(560f, 40f), Locale.Get("career.prematch.kit"), 28, UiTheme.Accent);
-            _kitHome = new KitView(o, new Vector2(290f, 560f), new Vector2(240f, 300f));
-            _kitAway = new KitView(o, new Vector2(550f, 560f), new Vector2(240f, 300f));
-            UiKit.Label(o, "CamisetaTitular", new Vector2(290f, 385f), new Vector2(240f, 36f), Locale.Get("career.kit_home"), 22, UiTheme.TextDim);
-            UiKit.Label(o, "CamisetaAlternativa", new Vector2(550f, 385f), new Vector2(240f, 36f), Locale.Get("career.kit_away"), 22, UiTheme.TextDim);
-            _kitNote = UiKit.Label(o, "CamisetaNota", new Vector2(420f, 330f), new Vector2(560f, 50f), string.Empty, 20, UiTheme.Amber);
+            // Camisetas de los dos equipos (local a la izquierda, visitante a la derecha); cada uno elige titular o alternativa.
+            _leftTitle = UiKit.Label(o, "LocalTitulo", new Vector2(330f, 800f), new Vector2(560f, 44f), string.Empty, 28, UiTheme.Accent);
+            _rightTitle = UiKit.Label(o, "VisitanteTitulo", new Vector2(1590f, 800f), new Vector2(560f, 44f), string.Empty, 28, UiTheme.Accent);
+            for (int side = 0; side < 2; side++)
+            {
+                float cx = side == 0 ? 330f : 1590f;
+                for (int k = 0; k < 2; k++)
+                {
+                    float x = cx + (k == 0 ? -105f : 105f);
+                    _kits[side, k] = new KitView(o, new Vector2(x, 630f), new Vector2(190f, 240f));
+                    UiKit.Label(o, "CamisetaTexto" + side + k, new Vector2(x, 490f), new Vector2(200f, 32f), Locale.Get(k == 0 ? "career.kit_home" : "career.kit_away"), 20, UiTheme.TextDim);
+                }
+            }
+
+            _kitNote = UiKit.Label(o, "CamisetaNota", new Vector2(960f, 400f), new Vector2(1100f, 50f), string.Empty, 22, UiTheme.Amber);
             _kitNote.horizontalOverflow = HorizontalWrapMode.Wrap;
 
-            // Alineación.
-            UiKit.Label(o, "AlineacionTitulo", new Vector2(960f, 790f), new Vector2(500f, 40f), Locale.Get("career.prematch.lineup"), 28, UiTheme.Accent);
-            _lineupText = UiKit.Label(o, "AlineacionTexto", new Vector2(960f, 640f), new Vector2(460f, 230f), string.Empty, 24, UiTheme.Text, TextAnchor.UpperCenter);
+            // Alineación (centro).
+            UiKit.Label(o, "AlineacionTitulo", new Vector2(960f, 800f), new Vector2(500f, 40f), Locale.Get("career.prematch.lineup"), 28, UiTheme.Accent);
+            _lineupText = UiKit.Label(o, "AlineacionTexto", new Vector2(960f, 650f), new Vector2(460f, 230f), string.Empty, 24, UiTheme.Text, TextAnchor.UpperCenter);
             _lineupText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _lineupButton = UiKit.Button(o, "ElegirAlineacion", new Vector2(960f, 470f), new Vector2(440f, 84f), Locale.Get("career.prematch.pick_lineup"), 28, UiTheme.Button);
+            _lineupButton = UiKit.Button(o, "ElegirAlineacion", new Vector2(960f, 500f), new Vector2(440f, 84f), Locale.Get("career.prematch.pick_lineup"), 28, UiTheme.Button);
 
-            // Modo de juego.
-            UiKit.Label(o, "ModoTituloColumna", new Vector2(1490f, 790f), new Vector2(480f, 40f), Locale.Get("career.prematch.mode"), 28, UiTheme.Accent);
-            _modePlay = UiKit.Button(o, "ModoJugar", new Vector2(1490f, 700f), new Vector2(440f, 84f), Locale.Get("career.mode.play"), 30, UiTheme.AccentDark);
-            UiKit.Label(o, "ModoJugarDesc", new Vector2(1490f, 640f), new Vector2(480f, 36f), Locale.Get("career.mode.play_desc"), 18, UiTheme.TextDim);
-            _modeQuick = UiKit.Button(o, "ModoRapido", new Vector2(1490f, 570f), new Vector2(440f, 84f), Locale.Get("career.mode.quick"), 30, UiTheme.Button);
-            UiKit.Label(o, "ModoRapidoDesc", new Vector2(1490f, 510f), new Vector2(480f, 36f), Locale.Get("career.mode.quick_desc"), 18, UiTheme.TextDim);
-            _modeWatch = UiKit.Button(o, "ModoTactica", new Vector2(1490f, 440f), new Vector2(440f, 84f), Locale.Get("career.mode.watch"), 30, UiTheme.Button);
-            UiKit.Label(o, "ModoTacticaDesc", new Vector2(1490f, 380f), new Vector2(480f, 36f), Locale.Get("career.mode.watch_desc"), 18, UiTheme.TextDim);
-            _modeBack = UiKit.Button(o, "ModoVolver", new Vector2(960f, 190f), new Vector2(320f, 70f), Locale.Get("career.mode.back"), 26, UiTheme.Button);
+            // Modo de juego (fila de abajo).
+            UiKit.Label(o, "ModoTituloColumna", new Vector2(960f, 335f), new Vector2(600f, 40f), Locale.Get("career.prematch.mode"), 26, UiTheme.Accent);
+            _modePlay = UiKit.Button(o, "ModoJugar", new Vector2(480f, 260f), new Vector2(420f, 84f), Locale.Get("career.mode.play"), 30, UiTheme.AccentDark);
+            UiKit.Label(o, "ModoJugarDesc", new Vector2(480f, 200f), new Vector2(480f, 36f), Locale.Get("career.mode.play_desc"), 18, UiTheme.TextDim);
+            _modeQuick = UiKit.Button(o, "ModoRapido", new Vector2(960f, 260f), new Vector2(420f, 84f), Locale.Get("career.mode.quick"), 30, UiTheme.Button);
+            UiKit.Label(o, "ModoRapidoDesc", new Vector2(960f, 200f), new Vector2(480f, 36f), Locale.Get("career.mode.quick_desc"), 18, UiTheme.TextDim);
+            _modeWatch = UiKit.Button(o, "ModoTactica", new Vector2(1440f, 260f), new Vector2(420f, 84f), Locale.Get("career.mode.watch"), 30, UiTheme.Button);
+            UiKit.Label(o, "ModoTacticaDesc", new Vector2(1440f, 200f), new Vector2(480f, 36f), Locale.Get("career.mode.watch_desc"), 18, UiTheme.TextDim);
+            _modeBack = UiKit.Button(o, "ModoVolver", new Vector2(960f, 140f), new Vector2(320f, 64f), Locale.Get("career.mode.back"), 26, UiTheme.Button);
             _modeScore = UiKit.Label(q, "ModoMarcador", new Vector2(960f, 600f), new Vector2(1000f, 120f), string.Empty, 44, UiTheme.Text);
             _modeScore.horizontalOverflow = HorizontalWrapMode.Wrap;
             _modeDone = UiKit.Button(q, "ModoContinuar", new Vector2(960f, 380f), new Vector2(340f, 84f), Locale.Get("career.mode.continue"), 30, UiTheme.AccentDark);
@@ -701,7 +710,7 @@ namespace Football.Game
         {
             if (fresh)
             {
-                Host.KitChoice = DefaultKit(); // la que el reglamento sugiere; se puede cambiar
+                DefaultKits(); // las que el reglamento sugiere; se pueden cambiar las dos
             }
 
             _mode.SetActive(true);
@@ -712,18 +721,31 @@ namespace Football.Game
             RefreshPrematch();
         }
 
-        /// <summary>Camiseta con la que se sale por defecto: la titular, salvo de visitante si se confunde con la del local (entonces la alternativa).</summary>
-        private int DefaultKit()
+        /// <summary>Camisetas por defecto: titular para los dos y, si se confunden, el visitante sale con la alternativa.</summary>
+        private void DefaultKits()
         {
+            Host.KitChoice = 0;
+            Host.RivalKitChoice = 0;
             Fixture f = Session.PendingUserFixture;
-            CareerData d = Data;
-            if (f == null || f.HomeClubId == d.UserClubId)
+            if (f == null)
             {
-                return 0;
+                return;
             }
 
-            KitColors mine = KitColors.From(TeamOf(d.Club(d.UserClubId)).Home), theirs = KitColors.From(TeamOf(d.Club(f.HomeClubId)).Home);
-            return mine.Distance(theirs) < TeamCatalog.KitClashDistance ? 1 : 0;
+            CareerData d = Data;
+            bool home = f.HomeClubId == d.UserClubId;
+            TeamDefinition mine = TeamOf(d.Club(d.UserClubId)), theirs = TeamOf(d.Club(home ? f.AwayClubId : f.HomeClubId));
+            if (KitColors.From(mine.Home).Distance(KitColors.From(theirs.Home)) < TeamCatalog.KitClashDistance)
+            {
+                if (home)
+                {
+                    Host.RivalKitChoice = 1;
+                }
+                else
+                {
+                    Host.KitChoice = 1;
+                }
+            }
         }
 
         /// <summary>Datos de la pantalla previa: rival, camisetas (con la elegida resaltada y el aviso si se confunden con las del rival) y resumen de la alineación.</summary>
@@ -741,19 +763,59 @@ namespace Football.Game
             Club rival = d.Club(home ? f.AwayClubId : f.HomeClubId);
             _matchLine.text = d.Club(f.HomeClubId).Name + "  vs  " + d.Club(f.AwayClubId).Name + "  ·  " + Locale.Get(home ? "career.prematch.home" : "career.prematch.away");
             TeamDefinition mine = TeamOf(me), theirs = TeamOf(rival);
-            _kitHome.Set(mine, false);
-            _kitAway.Set(mine, true);
-            _kitHome.Highlight(Host.KitChoice == 0);
-            _kitAway.Highlight(Host.KitChoice == 1);
-            KitColors chosen = KitColors.From(Host.KitChoice == 1 ? mine.Away : mine.Home);
-            bool clash = chosen.Distance(KitColors.From(theirs.Home)) < TeamCatalog.KitClashDistance;
-            _kitNote.text = clash ? CareerText.Format("career.prematch.clash", rival.Name) : string.Empty;
+            TeamDefinition left = home ? mine : theirs, right = home ? theirs : mine; // el local a la izquierda
+            int leftChoice = home ? Host.KitChoice : Host.RivalKitChoice, rightChoice = home ? Host.RivalKitChoice : Host.KitChoice;
+            _leftTitle.text = Locale.Get("career.prematch.side_home") + " · " + d.Club(f.HomeClubId).Name;
+            _rightTitle.text = Locale.Get("career.prematch.side_away") + " · " + d.Club(f.AwayClubId).Name;
+            for (int k = 0; k < 2; k++)
+            {
+                _kits[0, k].Set(left, k == 1);
+                _kits[1, k].Set(right, k == 1);
+                _kits[0, k].Highlight(leftChoice == k);
+                _kits[1, k].Highlight(rightChoice == k);
+            }
+
+            KitColors leftColors = KitColors.From(leftChoice == 1 ? left.Away : left.Home), rightColors = KitColors.From(rightChoice == 1 ? right.Away : right.Home);
+            _kitNote.text = leftColors.Distance(rightColors) < TeamCatalog.KitClashDistance ? Locale.Get("career.prematch.clash") : string.Empty;
 
             MatchPreparation.Lineup lineup = Session.UserLineup();
             float average = lineup.Starters.Count == 0 ? 0f : (float)lineup.Starters.Average(x => Session.VisibleRating(x));
             int injured = Session.Squad(d.UserClubId).Count(x => d.Conditions[x.Id].InjuryDays > 0 || d.Conditions[x.Id].SuspendedMatches > 0);
             _lineupText.text = CareerText.Format("career.prematch.lineup_summary", d.Tactics.Formation, Locale.Get("style." + d.Tactics.Style), CareerText.Num(Mathf.RoundToInt(average)), injured,
                 Session.HasCustomLineup ? Locale.Get("career.prematch.custom") : Locale.Get("career.prematch.auto"));
+        }
+
+        /// <summary>Si el toque cae sobre una camiseta, la elige para ese equipo (local o visitante); devuelve verdadero si eligió alguna.</summary>
+        private bool TapKit(Vector2 p)
+        {
+            Fixture f = Session.PendingUserFixture;
+            if (f == null)
+            {
+                return false;
+            }
+
+            bool home = f.HomeClubId == Data.UserClubId;
+            for (int side = 0; side < 2; side++)
+            {
+                for (int k = 0; k < 2; k++)
+                {
+                    if (_kits[side, k].Contains(p))
+                    {
+                        if (side == 0 == home)
+                        {
+                            Host.KitChoice = k; // el equipo del usuario
+                        }
+                        else
+                        {
+                            Host.RivalKitChoice = k;
+                        }
+
+                        return true;
+                    }
+                }
+            }
+
+            return false;
         }
 
         /// <summary>Atiende la tarjeta de modo de partido; devuelve verdadero si estaba abierta (se traga el toque).</summary>
@@ -772,9 +834,8 @@ namespace Football.Game
                     AfterDay(Session.Data.Manager.Sacked ? DayOutcome.ManagerSacked : DayOutcome.Continue);
                 }
             }
-            else if (_kitHome.Contains(p) || _kitAway.Contains(p))
+            else if (TapKit(p))
             {
-                Host.KitChoice = _kitAway.Contains(p) ? 1 : 0;
                 RefreshPrematch();
             }
             else if (_lineupButton.Contains(p))

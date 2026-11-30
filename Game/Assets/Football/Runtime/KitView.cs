@@ -10,12 +10,16 @@ namespace Football.Game
     /// </summary>
     public sealed class KitView
     {
+        /// <summary>Mostrar la foto real de la camiseta si existe (apagado por pedido del usuario: se ve la camiseta digital del juego, la misma que usan los jugadores).</summary>
+        public static bool UsePhotos = false;
+
         private readonly GameObject _root, _flat;
         private readonly RectTransform _photoRect;
         private readonly RawImage _photo;
         private readonly Image _frame;
         private readonly KitPreview _preview;
         private readonly Vector2 _size;
+        private const float PreviewWidth = 200f, PreviewHeight = 240f; // lo que ocupa KitPreview sin escalar (mangas incluidas)
 
         /// <summary>Crea la vista.</summary>
         /// <param name="parent">Padre (coordenadas desde su esquina inferior izquierda).</param>
@@ -49,7 +53,9 @@ namespace Football.Game
             var flatRect = (RectTransform)_flat.transform;
             flatRect.anchorMin = flatRect.anchorMax = Vector2.zero;
             flatRect.sizeDelta = Vector2.zero;
-            _preview = new KitPreview(_flat.transform, size * 0.5f);
+            flatRect.anchoredPosition = size * 0.5f;
+            flatRect.localScale = Vector3.one * Mathf.Min(size.x / PreviewWidth, size.y / PreviewHeight); // la camiseta digital se escala al recuadro
+            _preview = new KitPreview(_flat.transform, Vector2.zero);
         }
 
         /// <summary>Objeto raíz (para mostrarlo u ocultarlo).</summary>
@@ -63,7 +69,7 @@ namespace Football.Game
         /// <param name="away">Verdadero para la segunda equipación.</param>
         public void Set(TeamDefinition team, bool away)
         {
-            Texture texture = team != null ? KitPhotoLibrary.Find(team, away) : null;
+            Texture texture = team != null && UsePhotos ? KitPhotoLibrary.Find(team, away) : null;
             _photo.gameObject.SetActive(texture != null);
             _flat.SetActive(texture == null);
             if (texture != null)

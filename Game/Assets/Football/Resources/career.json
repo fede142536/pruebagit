@@ -49,6 +49,7 @@
   "MaxAiSquadSize": 32,
   "MinAiGoalkeepers": 3,
   "CupQualifiers": 4,
+  "PesosPerUsd": 1400,
   "AveragesSeasons": 3,
   "ScoutDays": 14,
   "Formation": "4-4-2",

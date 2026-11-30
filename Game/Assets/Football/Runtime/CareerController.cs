@@ -137,6 +137,9 @@ namespace Football.Game
         /// <summary>Camiseta elegida para el partido de hoy en la pantalla previa: 0 titular, 1 alternativa.</summary>
         public int KitChoice => _screen.KitChoice;
 
+        /// <summary>Camiseta del rival elegida en la pantalla previa: 0 titular, 1 alternativa.</summary>
+        public int RivalKitChoice => _screen.RivalKitChoice;
+
         /// <summary>El partido de hoy es una eliminatoria (copa o fase final): un empate a los 90 minutos va a la prórroga y después a los penales.</summary>
         public bool MatchIsKnockout => Session?.PendingUserFixture != null && CareerSession.IsCup(Session.PendingUserFixture);
 

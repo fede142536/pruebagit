@@ -854,13 +854,12 @@
   "kit.real_none": "No photos for this club in Assets/MisCamisetas.",
   "kit.real_close": "Tap to close",
   "career.stop": "STOP",
-  "career.prematch.kit": "KIT",
   "career.prematch.lineup": "LINEUP",
   "career.prematch.mode": "MATCH MODE",
   "career.prematch.pick_lineup": "PICK LINEUP",
   "career.prematch.home": "you play at home",
   "career.prematch.away": "you play away",
-  "career.prematch.clash": "It looks like the opponent's ({0}): they will wear their alternative kit.",
+  "career.prematch.clash": "The chosen kits look alike: change one of the two so they can be told apart on the pitch.",
   "career.prematch.lineup_summary": "{0} · {1}\nStarting XI rating: {2}\nUnavailable: {3}\n{4}",
   "career.prematch.custom": "Lineup picked by you",
   "career.prematch.auto": "Automatic lineup",
@@ -978,5 +977,7 @@
   "pos.RightMidfielder": "RM",
   "pos.LeftWinger": "LW",
   "pos.RightWinger": "RW",
-  "pos.Striker": "ST"
+  "pos.Striker": "ST",
+  "career.prematch.side_home": "HOME",
+  "career.prematch.side_away": "AWAY"
 }

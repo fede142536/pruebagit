@@ -125,8 +125,16 @@ namespace Football.Core.MatchCore
             _restart = restart;
             _ballTeam = restart.Team; // recibir un saque propio no es una recuperación
             Teams[0].LastPasser = Teams[0].LastReceiver = Teams[1].LastPasser = Teams[1].LastReceiver = null;
-            Ball.PlaceAt(restart.Position);
-            _prevBallPos = Ball.Pos;
+            bool lingers = (restart.Kind == RestartKind.ThrowIn || restart.Kind == RestartKind.GoalKick || restart.Kind == RestartKind.Corner)
+                           && Teams[0].HasKeeper && Config.Rules.BallOutLinger > 0f
+                           && new Vec2(Ball.Vel.X, Ball.Vel.Y).Length > Config.Rules.BallOutLingerMinSpeed;
+            _lingerTimer = lingers ? Config.Rules.BallOutLinger : 0f; // el balón sigue su camino un momento: no se teletransporta al punto de saque
+            if (!lingers)
+            {
+                Ball.PlaceAt(restart.Position);
+                _prevBallPos = Ball.Pos;
+            }
+
             Phase = MatchPhase.SetPiece;
             _phaseTimer = RestartDelayFor(restart.Kind)
                           * (Teams[restart.Team].Shout == TouchlineShout.WasteTime ? Config.Coach.WasteTimeDelayFactor : 1f);
@@ -239,14 +247,20 @@ namespace Football.Core.MatchCore
 
             MovePlayers(dt);
 
-            if (Teams[0].Input.SkipWait || Teams[1].Input.SkipWait)
+            bool skip = Teams[0].Input.SkipWait || Teams[1].Input.SkipWait;
+            if (_lingerTimer > 0f)
+            {
+                LingerBall(dt, skip);
+            }
+
+            if (skip)
             {
                 _phaseTimer = 0f; // la persona no quiere esperar: el sacador va directo al balón
                 _takerTimeout = 0f;
             }
 
             _phaseTimer -= dt;
-            if (_phaseTimer > 0f)
+            if (_phaseTimer > 0f || _lingerTimer > 0f)
             {
                 return;
             }
@@ -348,6 +362,24 @@ namespace Football.Core.MatchCore
                 {
                     ExecuteRestart();
                 }
+            }
+        }
+
+        private float _lingerTimer;
+
+        /// <summary>El balón que salió sigue rodando (y frenándose) hasta que pasa el tiempo, se detiene o la persona salta la espera; entonces se pone en el punto de saque.</summary>
+        private void LingerBall(float dt, bool skip)
+        {
+            BallPhysics.Step(Ball, dt, Config.Ball, Pitch);
+            float limitX = Pitch.HalfLength + Config.Tuning.BallOutMargin, limitY = Pitch.HalfWidth + Config.Tuning.BallOutMargin;
+            Ball.Pos.X = MathUtil.Clamp(Ball.Pos.X, -limitX, limitX);
+            Ball.Pos.Y = MathUtil.Clamp(Ball.Pos.Y, -limitY, limitY);
+            _lingerTimer -= dt;
+            if (skip || _lingerTimer <= 0f || new Vec2(Ball.Vel.X, Ball.Vel.Y).Length < Config.Rules.BallOutLingerMinSpeed)
+            {
+                _lingerTimer = 0f;
+                Ball.PlaceAt(_restart.Position);
+                _prevBallPos = Ball.Pos;
             }
         }
 

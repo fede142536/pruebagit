@@ -10,8 +10,8 @@ namespace Football.Game
     public sealed class SponsorShirt
     {
         private const float ChestY = 70f;                       // altura del pecho respecto del centro de la camiseta de KitPreview (sin escalar)
-        private const float PlateWidth = 116f, PlateHeight = 26f, TextWidth = 112f;
-        private const int FontSize = 13;
+        private const float PlateWidth = 116f, PlateHeight = 34f, TextWidth = 108f; // el nombre largo baja a dos renglones dentro del recuadro
+        private const int FontSize = 13, MinFontSize = 6;
 
         private readonly KitPreview _shirt;
         private readonly GameObject _root;
@@ -37,8 +37,11 @@ namespace Football.Game
             _plate = UiKit.Panel(go.transform, "Recuadro", new Vector2(0f, ChestY), new Vector2(PlateWidth, PlateHeight), Color.white);
             _text = UiKit.Label(go.transform, "TextoPecho", new Vector2(0f, ChestY), new Vector2(TextWidth, PlateHeight), string.Empty, FontSize, Color.white);
             _text.fontStyle = FontStyle.Bold;
-            _text.horizontalOverflow = HorizontalWrapMode.Overflow;
-            _text.verticalOverflow = VerticalWrapMode.Overflow;
+            _text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _text.verticalOverflow = VerticalWrapMode.Truncate;
+            _text.resizeTextForBestFit = true; // el texto se achica hasta entrar en el pecho: nunca sobresale de la camiseta
+            _text.resizeTextMinSize = MinFontSize;
+            _text.resizeTextMaxSize = FontSize;
         }
 
         /// <summary>Objeto raíz (para mostrarlo u ocultarlo).</summary>

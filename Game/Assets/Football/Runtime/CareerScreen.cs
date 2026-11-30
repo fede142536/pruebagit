@@ -309,6 +309,9 @@ namespace Football.Game
         /// <inheritdoc />
         public int KitChoice { get; set; }
 
+        /// <inheritdoc />
+        public int RivalKitChoice { get; set; }
+
         private CareerSection? _back;
 
         /// <inheritdoc />
@@ -968,8 +971,8 @@ namespace Football.Game
             UiTheme.Frame(p, "Resultados", new Vector2(700f, 495f), new Vector2(1280f, 660f));
             _resultMark = UiKit.Panel(p, "Marca", new Vector2(700f, 0f), new Vector2(1260f, 58f), UiTheme.Selected);
             _resultMark.gameObject.SetActive(false);
-            _results = new TextGrid(p, "Lista", new Vector2(80f, 785f), 64f, new[] { 250f, 600f, 820f, 930f, 1090f, 1250f },
-                new[] { 340f, 340f, 90f, 130f, 170f, 170f }, MarketRows + 1, 24);
+            _results = new TextGrid(p, "Lista", new Vector2(80f, 785f), 64f, new[] { 240f, 550f, 740f, 820f, 910f, 1045f, 1215f },
+                new[] { 320f, 300f, 80f, 80f, 100f, 170f, 170f }, MarketRows + 1, 24);
 
             UiTheme.Frame(p, "Acciones", new Vector2(1660f, 620f), new Vector2(480f, 400f));
             _scout = UiKit.Button(p, "Ojear", new Vector2(1660f, 765f), new Vector2(420f, 70f), Locale.Get("career.scout"), 28, UiTheme.Button);
@@ -1010,12 +1013,12 @@ namespace Football.Game
             _freeToggle.Label.text = Locale.Get(_freeOnly ? "career.free_only_on" : "career.free_only_off");
             _freeToggle.Background.color = _freeOnly ? UiTheme.Selected : UiTheme.Button;
             _results.Clear();
-            _results.SetRow(0, Locale.Get("career.col.name"), Locale.Get("career.col.club"), Locale.Get("career.col.age"), Locale.Get("career.col.rating"),
+            _results.SetRow(0, Locale.Get("career.col.name"), Locale.Get("career.col.club"), Locale.Get("career.col.pos"), Locale.Get("career.col.age"), Locale.Get("career.col.rating"),
                 Locale.Get("career.col.value"), Locale.Get("career.col.clause"));
             for (int i = 0; i < MarketRows && i < _found.Count; i++)
             {
                 Player pl = _found[i];
-                _results.SetRow(i + 1, FullName(pl) + (_session.IsForeign(pl) ? "  " + pl.Nationality : string.Empty), pl.ClubId.HasValue ? CareerText.Fit(d.Club(pl.ClubId.Value).Name, 24) : Locale.Get("career.free_agent"), Num(pl.AgeOn(d.Today)),
+                _results.SetRow(i + 1, FullName(pl) + (_session.IsForeign(pl) ? "  " + pl.Nationality : string.Empty), pl.ClubId.HasValue ? CareerText.Fit(d.Club(pl.ClubId.Value).Name, 22) : Locale.Get("career.free_agent"), PositionCode(pl.Position), Num(pl.AgeOn(d.Today)),
                     Num(_session.VisibleRating(pl)), Money(_session.Market.Value(pl, d.Today)), Money(pl.Contract?.ReleaseClause ?? 0));
             }
 

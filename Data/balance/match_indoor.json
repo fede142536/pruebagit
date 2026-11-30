@@ -163,6 +163,8 @@
     "CelebrationMateGap": 2.6,
     "TakerTimeout": 1.2,
     "GoalKickReleaseDelay": 0.7,
+    "BallOutLinger": 1,
+    "BallOutLingerMinSpeed": 0.6,
     "ShortCornerMaxWait": 2.5,
     "TakerReach": 2.2,
     "TakerTurnRate": 7,
@@ -388,6 +390,8 @@
     "RainKickErrorScale": 1.12
   },
   "Tuning": {
+    "TakerStopDistance": 0.35,
+    "BallOutMargin": 6,
     "ParryLateralSpeed": 5,
     "ParryRetainFactor": 0.35,
     "ParryLift": 3,

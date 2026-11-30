@@ -854,13 +854,12 @@
   "kit.real_none": "No hay fotos de este club en Assets/MisCamisetas.",
   "kit.real_close": "Toca para cerrar",
   "career.stop": "PARAR",
-  "career.prematch.kit": "CAMISETA",
   "career.prematch.lineup": "ALINEACIÓN",
   "career.prematch.mode": "MODO DE JUEGO",
   "career.prematch.pick_lineup": "ELEGIR ALINEACIÓN",
   "career.prematch.home": "juegas de local",
   "career.prematch.away": "juegas de visitante",
-  "career.prematch.clash": "Se parece a la del rival ({0}): el rival usará su camiseta alternativa.",
+  "career.prematch.clash": "Las camisetas elegidas se parecen: cambia la de alguno de los dos equipos para distinguirlos en la cancha.",
   "career.prematch.lineup_summary": "{0} · {1}\nMedia del once: {2}\nNo disponibles: {3}\n{4}",
   "career.prematch.custom": "Alineación elegida por vos",
   "career.prematch.auto": "Alineación automática",
@@ -978,5 +977,7 @@
   "pos.RightMidfielder": "MD",
   "pos.LeftWinger": "EI",
   "pos.RightWinger": "ED",
-  "pos.Striker": "DC"
+  "pos.Striker": "DC",
+  "career.prematch.side_home": "LOCAL",
+  "career.prematch.side_away": "VISITANTE"
 }

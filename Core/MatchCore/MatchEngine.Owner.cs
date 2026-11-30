@@ -760,6 +760,10 @@ namespace Football.Core.MatchCore
                 {
                     p.Action = PlayerAction.ThrowIn;
                 }
+                else if (_restart.Kind == RestartKind.GoalKick && _windStarted)
+                {
+                    p.Action = PlayerAction.Kick; // el gesto del saque de arco ya arrancó con el armado: no se repite al soltar el balón
+                }
             }
             p.ActionDisplayTimer = Config.Tuning.KickDisplay;
             p.SpeedFactor = 0f;

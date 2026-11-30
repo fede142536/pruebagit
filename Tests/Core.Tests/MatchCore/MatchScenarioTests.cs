@@ -129,6 +129,50 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void TheBallThatWentOut_KeepsRolling_AndATouchPlacesItAtTheRestartSpot()
+        {
+            MatchEngine e = Isolated();
+            e.TestPlaceBall(new Vec3(48f, 10f, 0.2f), new Vec3(20f, 0f, 0f), e.Players[10]);
+            TickUntil(e, () => e.Phase == MatchPhase.SetPiece, 60);
+            Assert.That(e.Phase, Is.EqualTo(MatchPhase.SetPiece));
+            float x = e.Ball.Pos.X;
+            e.Tick();
+            e.Tick();
+            Assert.That(e.Ball.Pos.X, Is.Not.EqualTo(e.CurrentRestart.Position.X).Within(0.5f), "el balón no se teletransporta al punto de saque");
+            Assert.That(e.Ball.Pos.X, Is.GreaterThan(x - 0.01f), "sigue su camino hacia afuera");
+
+            e.Teams[0].Input.SkipWait = true; // un toque salta la espera
+            e.Tick();
+            Assert.That(e.Ball.Pos.X, Is.EqualTo(e.CurrentRestart.Position.X).Within(0.01f));
+        }
+
+        [Test]
+        public void GoalKick_KeepsTheKickGestureFromTheWindUpToTheRelease()
+        {
+            MatchEngine e = Isolated();
+            e.TestPlaceBall(new Vec3(48f, 10f, 0.2f), new Vec3(20f, 0f, 0f), e.Players[10]);
+            TickUntil(e, () => e.Phase == MatchPhase.SetPiece, 60);
+            e.Teams[0].Input.SkipWait = true;
+            MatchPlayer keeper = e.Teams[1].Players[0];
+            PlayerAction first = PlayerAction.Idle;
+            bool released = false;
+            for (int i = 0; i < 60 * 12 && !released; i++)
+            {
+                e.Tick();
+                if (first == PlayerAction.Idle && keeper.Action == PlayerAction.Kick)
+                {
+                    first = keeper.Action;
+                }
+
+                released = e.Phase == MatchPhase.Playing;
+            }
+
+            Assert.That(released, Is.True, "el saque se ejecuta");
+            Assert.That(first, Is.EqualTo(PlayerAction.Kick), "el armado usa el gesto de patada");
+            Assert.That(keeper.Action, Is.EqualTo(PlayerAction.Kick), "al soltar el balón no se cambia a otro gesto (la animación no se repite)");
+        }
+
+        [Test]
         public void Corner_AwardedToTheAttackerWhenTheDefenderSendsTheBallOut()
         {
             MatchEngine e = Isolated();

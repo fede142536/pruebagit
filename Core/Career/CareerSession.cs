@@ -248,8 +248,8 @@ namespace Football.Core.Career
                 wages = data.Players.Values.Where(p => p.ClubId == club.Id).Sum(p => p.Contract.WeeklyWage);
                 // Presupuestos del archivo (estimaciones propias por club) o, si faltan, fórmulas por reputación.
                 ClubInfo info = def.Club ?? new ClubInfo();
-                long transfer = info.TransferBudget > 0 ? info.TransferBudget : (long)(reputation * cc.CashPerReputation * (double)cc.TransferBudgetShare);
-                long cash = Math.Max(reputation * cc.CashPerReputation, transfer * 2);
+                long transfer = info.TransferBudget > 0 ? info.TransferBudget * cc.PesosPerUsd : (long)(reputation * cc.CashPerReputation * (double)cc.TransferBudgetShare);
+                long cash = Math.Max(reputation * cc.CashPerReputation, transfer); // la caja nunca es menos que lo que se puede gastar en fichajes
                 long weeklyWages = Math.Max(info.AnnualWageBudget / WeeksPerYear, (long)(wages * (double)cc.WageBudgetMargin));
                 data.Finances[club.Id] = new ClubFinances
                 {

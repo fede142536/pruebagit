@@ -69,6 +69,9 @@ namespace Football.Game
         /// <summary>Camiseta elegida para el próximo partido: 0 titular (primera equipación), 1 alternativa (segunda).</summary>
         int KitChoice { get; set; }
 
+        /// <summary>Camiseta del rival para el próximo partido: 0 titular, 1 alternativa.</summary>
+        int RivalKitChoice { get; set; }
+
         /// <summary>Abre una sección y recuerda a cuál volver cuando se salga de ella (por ejemplo, de la alineación a la pantalla previa al partido).</summary>
         void OpenFrom(CareerSection section, CareerSection back);
 
