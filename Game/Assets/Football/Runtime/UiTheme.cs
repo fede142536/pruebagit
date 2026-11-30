@@ -1,3 +1,4 @@
+using Football.Core.Data;
 using UnityEngine;
 using UnityEngine.UI;
 using Football.Core.Domain;
@@ -166,10 +167,16 @@ namespace Football.Game
         }
     }
 
-    /// <summary>Dibujo de una camiseta con su diseño (lisa, rayas, franja o banda) y el pantalón.</summary>
+    /// <summary>
+    /// Dibujo de una camiseta con su diseño (lisa, rayas, franja, banda, V o mitades), cuello, mangas con puño, escudo del club y pantalón con cintura.
+    /// </summary>
     public sealed class KitPreview
     {
-        private readonly Image _body, _sleeveL, _sleeveR, _shorts, _band, _sash, _half;
+        private const float DarkenSleeve = 0.9f;        // las mangas un poco más oscuras separan el brazo del torso
+        private const float MinTrimContrast = 0.25f;    // si el color secundario se confunde con la camiseta, el vivo es blanco u oscuro según la luz
+        private static readonly Color Skin = new Color(0.87f, 0.68f, 0.52f);
+        private readonly Image _body, _sleeveL, _sleeveR, _shorts, _band, _sash, _half, _collar, _cuffL, _cuffR, _waist;
+        private readonly ClubCrest _crest;
         private readonly Image[] _chevron = new Image[2];
         private readonly Image[] _stripes = new Image[3];
 
@@ -196,8 +203,27 @@ namespace Football.Game
                 _chevron[i] = UiKit.Panel(body, "V" + i, new Vector2(65f + side * 24f, 110f), new Vector2(18f, 80f), Color.black);
                 _chevron[i].transform.localRotation = Quaternion.Euler(0f, 0f, side * 35f);
             }
-            UiKit.Panel(body, "Cuello", new Vector2(65f, 146f), new Vector2(44f, 10f), new Color(0f, 0f, 0f, 0.35f));
+            UiKit.Panel(body, "Sombra", new Vector2(65f, 12f), new Vector2(130f, 24f), new Color(0f, 0f, 0f, 0.1f)); // el ruedo cae un poco más oscuro
+            _collar = UiKit.Panel(body, "Cuello", new Vector2(65f, 142f), new Vector2(46f, 16f), Color.white);
+            UiKit.Panel(body, "Escote", new Vector2(65f, 142f), new Vector2(32f, 10f), Skin);
+            _crest = new ClubCrest(body, new Vector2(38f, 116f), 26f);
+            _cuffL = UiKit.Panel(_sleeveL.transform, "Puno", new Vector2(27f, 5f), new Vector2(54f, 10f), Color.white);
+            _cuffR = UiKit.Panel(_sleeveR.transform, "Puno", new Vector2(27f, 5f), new Vector2(54f, 10f), Color.white);
             _shorts = UiKit.Panel(parent, "Pantalon", center + new Vector2(0f, -88f), new Vector2(120f, 56f), Color.white);
+            _waist = UiKit.Panel(_shorts.transform, "Cintura", new Vector2(60f, 52f), new Vector2(120f, 8f), Color.white);
+            UiKit.Panel(_shorts.transform, "Piernas", new Vector2(60f, 18f), new Vector2(3f, 36f), new Color(0f, 0f, 0f, 0.28f));
+        }
+
+        /// <summary>Color del vivo (cuello, puños y cintura): el secundario, o blanco/oscuro si se confundiría con la camiseta.</summary>
+        private static Color Trim(KitColors kit)
+        {
+            float dr = kit.Shirt.r - kit.Secondary.r, dg = kit.Shirt.g - kit.Secondary.g, db = kit.Shirt.b - kit.Secondary.b;
+            if (Mathf.Sqrt(dr * dr + dg * dg + db * db) >= MinTrimContrast)
+            {
+                return kit.Secondary;
+            }
+
+            return kit.Shirt.grayscale > 0.5f ? new Color(0.1f, 0.1f, 0.12f) : Color.white;
         }
 
         private static Image Sleeve(Transform parent, Vector2 center, float angle)
@@ -207,12 +233,26 @@ namespace Football.Game
             return sleeve;
         }
 
-        /// <summary>Muestra una equipación.</summary>
-        public void Set(KitColors kit)
+        /// <summary>Muestra una equipación; con el club, la camiseta lleva su escudo en el pecho.</summary>
+        /// <param name="kit">Colores y diseño.</param>
+        /// <param name="team">Club (null = sin escudo).</param>
+        public void Set(KitColors kit, TeamDefinition team = null)
         {
             _body.color = kit.Shirt;
-            _sleeveL.color = kit.Shirt;
-            _sleeveR.color = kit.Shirt;
+            Color sleeve = new Color(kit.Shirt.r * DarkenSleeve, kit.Shirt.g * DarkenSleeve, kit.Shirt.b * DarkenSleeve, 1f);
+            _sleeveL.color = sleeve;
+            _sleeveR.color = sleeve;
+            Color trim = Trim(kit);
+            _collar.color = trim;
+            _cuffL.color = trim;
+            _cuffR.color = trim;
+            _waist.color = trim;
+            _crest.SetVisible(team != null);
+            if (team != null)
+            {
+                _crest.Set(team);
+            }
+
             _shorts.color = kit.Shorts;
             for (int i = 0; i < _stripes.Length; i++)
             {

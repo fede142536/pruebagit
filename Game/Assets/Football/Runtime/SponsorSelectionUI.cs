@@ -133,7 +133,7 @@ namespace Football.Game
             var kit = KitData.FromDefinition(TeamOf(Data.Club(Data.UserClubId)).Home);
             kit.shirtText = picked ? _offers[_selected].shirtText : string.Empty;
             TeamDefinition mine = TeamOf(Data.Club(Data.UserClubId));
-            _shirt.Set(KitColors.From(mine.Home), kit);
+            _shirt.Set(KitColors.From(mine.Home), kit, mine);
             // Con la foto real de la camiseta (Assets/MisCamisetas) se muestra la foto con el nombre del sponsor encima del pecho; sin foto, la camiseta plana.
             _photo.Set(mine, false);
             bool photo = _photo.HasPhoto;

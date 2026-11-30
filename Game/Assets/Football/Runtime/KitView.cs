@@ -80,7 +80,7 @@ namespace Football.Game
             }
             else if (team != null)
             {
-                _preview.Set(KitColors.From(away ? team.Away : team.Home));
+                _preview.Set(KitColors.From(away ? team.Away : team.Home), team);
             }
         }
 

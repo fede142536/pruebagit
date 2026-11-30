@@ -265,8 +265,8 @@ namespace Football.Game
             _stars.Set(rating);
             _info.text = "Media " + rating.ToString("F0") + "  ·  " + TeamCatalog.StyleLabel(team.Style) + "  ·  " + _setup.Squad(_side).Formation.Name;
             int kit = _setup.Kit(_side);
-            _kits[0].Set(KitColors.From(team.Home));
-            _kits[1].Set(KitColors.From(team.Away));
+            _kits[0].Set(KitColors.From(team.Home), team);
+            _kits[1].Set(KitColors.From(team.Away), team);
             for (int k = 0; k < 2; k++)
             {
                 _kitFrames[k].color = k == kit ? UiTheme.Selected : UiTheme.Button;

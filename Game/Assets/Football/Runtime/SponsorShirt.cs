@@ -1,3 +1,4 @@
+using Football.Core.Data;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,7 +10,7 @@ namespace Football.Game
     /// </summary>
     public sealed class SponsorShirt
     {
-        private const float ChestY = 70f;                       // altura del pecho respecto del centro de la camiseta de KitPreview (sin escalar)
+        private const float ChestY = 28f;                       // el sponsor va en el centro del pecho, debajo del escudo (respecto del centro de la camiseta de KitPreview, sin escalar)
         private const float PlateWidth = 116f, PlateHeight = 34f, TextWidth = 108f; // el nombre largo baja a dos renglones dentro del recuadro
         private const int FontSize = 13, MinFontSize = 6;
 
@@ -50,9 +51,10 @@ namespace Football.Game
         /// <summary>Muestra una camiseta con (o sin) texto en el pecho.</summary>
         /// <param name="colors">Colores y diseño.</param>
         /// <param name="kit">Equipación con el texto del sponsor (<see cref="KitData.shirtText"/>).</param>
-        public void Set(KitColors colors, KitData kit)
+        /// <param name="team">Club, para el escudo del pecho (null = sin escudo).</param>
+        public void Set(KitColors colors, KitData kit, TeamDefinition team = null)
         {
-            _shirt.Set(colors);
+            _shirt.Set(colors, team);
             KitRenderer.ChestPrint print = KitRenderer.ChestPrintOf(kit);
             _plate.gameObject.SetActive(print.HasPlate);
             _plate.color = print.PlateColor;
