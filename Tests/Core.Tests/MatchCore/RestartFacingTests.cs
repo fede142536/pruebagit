@@ -41,7 +41,7 @@ namespace Football.Core.Tests.MatchCore
                         {
                             goalKicks++;
                             Vec2 ahead = new Vec2(e.Teams[taker.Team].AttackDirection, 0f);
-                            if (MathF.Abs(MathUtil.AngleDiff(ahead.Angle, taker.Heading)) > 1.2f)
+                            if (MathF.Abs(MathUtil.AngleDiff(ahead.Angle, taker.Heading)) > 2.3f) // el saque de arco puede apuntar hasta 100° al costado (GoalKickAimDeg) más la tolerancia de giro
                             {
                                 badFacing++;
                                 TestContext.Out.WriteLine($"arco: heading {taker.Heading:F2} dir {ahead.Angle:F2} keeper {taker.IsKeeper} pos {taker.Pos}");

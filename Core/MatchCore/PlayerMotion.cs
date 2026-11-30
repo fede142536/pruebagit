@@ -50,9 +50,15 @@ namespace Football.Core.MatchCore
                 }
                 else
                 {
-                    float turnRate = c.TurnRate * p.TurnScale / (1f + c.TurnSpeedPenalty * p.Speed);
+                    float turnRate = c.TurnRate * p.TurnScale / (1f + c.TurnSpeedPenalty * p.Speed) * (p.Speed < 1f ? c.IdleTurnScale : 1f);
                     float maxTurn = turnRate * dt;
-                    p.Heading += MathUtil.Clamp(diff, -maxTurn, maxTurn);
+                    float turned = MathUtil.Clamp(diff, -maxTurn, maxTurn);
+                    p.Heading += turned;
+                    if (p.Speed < 1f)
+                    {
+                        p.IdleTurnDegrees += MathF.Abs(turned) * (180f / MathF.PI);
+                    }
+
                     float remaining = MathUtil.AngleDiff(targetHeading, p.Heading);
                     desiredSpeed *= MathF.Max(c.MisalignedSpeedFactor, MathF.Cos(remaining));
                 }

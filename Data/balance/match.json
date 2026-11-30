@@ -54,9 +54,13 @@
     "InjuryStartMinute": 70,
     "InjuryBaseRate": 0.0002,
     "InjuryFatigueWeight": 25,
-    "InjurySpeedFactor": 0.7,
+    "InjurySpeedFactor": 0.6,
+    "InjurySkillFactor": 0.8,
     "SeparationDistance": 0.8,
-    "StumbleMinImpact": 3,
+    "AvoidRadius": 2.2,
+    "AvoidStrength": 3,
+    "IdleTurnScale": 0.5,
+    "StumbleMinImpact": 5.5,
     "StumbleDuration": 0.45,
     "StumbleSpeedFactor": 0.45,
     "StumbleLoseBall": 0.3,
@@ -140,8 +144,8 @@
     "MaxAddedMinutes": 7,
     "RestartDelay": 1.4,
     "ThrowInDelay": 1.6,
-    "GoalKickDelay": 2,
-    "CornerDelay": 2.4,
+    "GoalKickDelay": 1.2,
+    "CornerDelay": 2,
     "KickoffAimDeg": 100,
     "ThrowInAimDeg": 80,
     "CornerAimDeg": 45,
@@ -157,7 +161,9 @@
     "CelebrationRunMeters": 12,
     "CelebrationMates": 3,
     "CelebrationMateGap": 2.6,
-    "TakerTimeout": 4,
+    "TakerTimeout": 1.2,
+    "GoalKickReleaseDelay": 0.7,
+    "ShortCornerMaxWait": 2.5,
     "TakerReach": 2.2,
     "TakerTurnRate": 7,
     "TakerFaceTolerance": 0.5,
@@ -250,6 +256,7 @@
     "ShotSpeedMin": 20,
     "ShotSpeedMax": 31,
     "ShotAngleErrorDeg": 9.5,
+    "KickTurnError": 0.6,
     "ShotLoftErrorDeg": 4,
     "ShotCornerMargin": 0.8,
     "ShotMaxSpin": 40,
@@ -274,9 +281,9 @@
     "SupportSearchRadius": 8,
     "OffsideMargin": 1.5,
     "RunAhead": 10,
-    "MarkRadius": 14,
+    "MarkRadius": 11,
     "MarkDistance": 2,
-    "MarkBlend": 0.65,
+    "MarkBlend": 0.45,
     "PressTrigger": 14,
     "PressSprintDistance": 9,
     "ContainDistance": 2,
@@ -322,7 +329,8 @@
     "HoldRadius": 3,
     "WalkDistance": 9,
     "WalkFraction": 0.32,
-    "IdleTurnFactor": 0.5
+    "IdleTurnFactor": 0.25,
+    "IdleTurnDeadZone": 0.6
   },
   "Report": {
     "RatingBase": 6,
@@ -369,7 +377,8 @@
   },
   "Weather": {
     "RainRollScale": 0.8,
-    "RainMiscontrolScale": 1.3
+    "RainMiscontrolScale": 1.3,
+    "RainKickErrorScale": 1.12
   },
   "Difficulties": [
     {

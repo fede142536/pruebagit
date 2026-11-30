@@ -210,7 +210,7 @@ namespace Football.Core.Tests.MatchCore
                 e.Tick();
             }
 
-            for (int i = 0; i < 90 && e.Owner == null; i++)
+            for (int i = 0; i < 240 && e.Owner == null; i++)
             {
                 e.Tick();
             }

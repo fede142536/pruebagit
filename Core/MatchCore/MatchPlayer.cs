@@ -86,6 +86,8 @@ namespace Football.Core.MatchCore
         public bool SlideResolved;
         /// <summary>Tiempo que queda trastabillando tras un choque (s): corre más lento.</summary>
         public float StumbleTimer;
+        /// <summary>Diagnóstico: grados girados en el lugar (con el jugador casi parado) a lo largo del partido.</summary>
+        public float IdleTurnDegrees;
         /// <summary>Tiempo que queda del efecto de su último recorte con el balón (s).</summary>
         public float CutTimer;
         /// <summary>Orientación medida al inicio del intervalo de muestreo de recortes.</summary>
@@ -132,6 +134,9 @@ namespace Football.Core.MatchCore
         public Vec2 Velocity => Vec2.FromAngle(Heading) * Speed;
 
         /// <summary>Habilidad de un atributo en [0, 1].</summary>
-        public float Skill(AttributeId id) => MathUtil.Skill01(Attr[id]);
+        public float Skill(AttributeId id) => MathUtil.Skill01(Attr[id]) * SkillScale;
+
+        /// <summary>Multiplicador de todas las habilidades: baja con una lesión (ver <see cref="PlayerConfig.InjurySkillFactor"/>).</summary>
+        public float SkillScale = 1f;
     }
 }

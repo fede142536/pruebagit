@@ -141,6 +141,8 @@ namespace Football.Game
         /// <param name="on">Verdadero con lluvia.</param>
         public void SetRain(bool on)
         {
+            // La lluvia no suena: se quiere escuchar a la hinchada. Queda el efecto visual y el efecto en el juego (césped mojado).
+            on = false;
             _rainOn = on;
             if (on && _rain == null)
             {

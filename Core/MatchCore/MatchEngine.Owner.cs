@@ -637,7 +637,12 @@ namespace Football.Core.MatchCore
             float errorScale = human ? diff.PlayerErrorScale : diff.PassErrorScale;
             float sigma = ai.PassAngleErrorDeg * MathUtil.Deg2Rad * (1f - 0.8f * skill) * (1f + distance / 40f) * pressure * errorScale
                           * FatigueError(p) * TalkError(p) * RivalryPressure(p);
+            sigma *= TurnedAwayFactor(p, delta.Angle);
             float angle = delta.Angle + _rng.NextGaussian(0f, sigma);
+            if (!_restartKick)
+            {
+                p.Heading = angle; // el cuerpo termina mirando hacia donde sale el balón (antes salía «de espaldas»); los saques ya se preparan mirando al frente
+            }
 
             float loft = 0f;
             float speed;
@@ -669,6 +674,10 @@ namespace Football.Core.MatchCore
             AfterKick(p, KickKind.Pass, target);
         }
 
+        /// <summary>Error extra de un golpeo con el cuerpo de espaldas al destino: 1 si mira hacia donde patea, hasta 1 + <see cref="AiConfig.KickTurnError"/> si mira al lado contrario.</summary>
+        private float TurnedAwayFactor(MatchPlayer p, float kickAngle) =>
+            1f + Config.Ai.KickTurnError * MathF.Abs(MathUtil.AngleDiff(kickAngle, p.Heading)) / MathF.PI;
+
         private void KickShot(MatchPlayer p, float power, bool human, float aimY = float.NaN, bool penalty = false)
         {
             AiConfig ai = Config.Ai;
@@ -699,7 +708,12 @@ namespace Football.Core.MatchCore
 
             float sigma = ai.ShotAngleErrorDeg * MathUtil.Deg2Rad * (1f - 0.7f * finishing) * pressure * errorScale * (1f + distance / 40f)
                           * FatigueError(p) * TalkError(p) * RivalryPressure(p);
+            sigma *= TurnedAwayFactor(p, delta.Angle);
             float angle = delta.Angle + _rng.NextGaussian(0f, sigma);
+            if (!_restartKick)
+            {
+                p.Heading = angle;
+            }
 
             float speed = MathUtil.Lerp(ai.ShotSpeedMin, ai.ShotSpeedMax, MathUtil.Clamp01(power * (0.55f + 0.45f * p.Skill(AttributeId.Shooting))));
             float flight = distance / MathF.Max(speed, 1f);
@@ -723,7 +737,13 @@ namespace Football.Core.MatchCore
             float errorScale = human ? diff.PlayerErrorScale : diff.PassErrorScale;
             float sigma = ai.PassAngleErrorDeg * MathUtil.Deg2Rad * (1f - CrossErrorSkill * skill) * (1f + distance / 30f) * errorScale
                           * FatigueError(p) * TalkError(p) * RivalryPressure(p);
+            sigma *= TurnedAwayFactor(p, delta.Angle);
             float angle = delta.Angle + _rng.NextGaussian(0f, sigma);
+            if (!_restartKick)
+            {
+                p.Heading = angle;
+            }
+
             float loft = ai.CrossLoftDeg * MathUtil.Deg2Rad;
             float speed = Ballistics.LobSpeed(distance, loft, Config.Ball);
             speed *= 1f + _rng.NextGaussian(0f, CrossSpeedError * (1f - CrossErrorSkill * skill) * errorScale);

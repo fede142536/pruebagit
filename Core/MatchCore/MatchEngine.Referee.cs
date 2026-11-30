@@ -151,7 +151,7 @@ namespace Football.Core.MatchCore
             _takerTimeout = Config.Rules.TakerTimeout;
             _humanRestartTimer = 0f;
             _pendingExec = _windStarted = _takerArrived = false;
-            _windTimer = _faceTimer = 0f;
+            _windTimer = _faceTimer = _shortWait = 0f;
 
             for (int i = 0; i < Players.Length; i++)
             {
@@ -322,18 +322,34 @@ namespace Football.Core.MatchCore
                     return;
                 }
 
-                if (throwIn)
+                if (_restart.Kind == RestartKind.Corner && team.Corners == CornerRoutine.Short && !_pendingHuman)
                 {
-                    // Saque de banda: primero el gesto, y el balón sale cuando las manos lo sueltan.
+                    // Córner corto: se espera (poco) a que el compañero llegue cerca del banderín; si no, el pase saldría a cualquier lado.
+                    MatchPlayer mate = ShortCornerPlayer(team);
+                    _shortWait += dt;
+                    if (mate != null && Vec2.Distance(mate.Pos, _restart.Position) > ShortCornerArrive && _shortWait < Config.Rules.ShortCornerMaxWait)
+                    {
+                        return;
+                    }
+                }
+
+                bool goalKick = _restart.Kind == RestartKind.GoalKick;
+                if (throwIn || goalKick)
+                {
+                    // Saque de banda o de arco: primero el gesto, y el balón sale cuando las manos o el pie lo sueltan.
                     if (!_windStarted)
                     {
                         _windStarted = true;
-                        _windTimer = Config.Rules.ThrowInReleaseDelay;
-                        _taker.Action = PlayerAction.ThrowIn;
+                        _windTimer = throwIn ? Config.Rules.ThrowInReleaseDelay : Config.Rules.GoalKickReleaseDelay;
+                        _taker.Action = throwIn ? PlayerAction.ThrowIn : PlayerAction.Kick;
                         _taker.ActionDisplayTimer = _windTimer + KickDisplay;
                     }
 
-                    HoldThrowInBall();
+                    if (throwIn)
+                    {
+                        HoldThrowInBall();
+                    }
+
                     _windTimer -= dt;
                     if (_windTimer > 0f)
                     {
@@ -362,7 +378,8 @@ namespace Football.Core.MatchCore
             ? _restart.Position + new Vec2(0f, (_restart.Position.Y > 0f ? 1f : -1f) * Config.Rules.ThrowInStandOutside)
             : _restart.Position - new Vec2(Teams[_restart.Team].AttackDirection * TakerOffset, 0f);
         private MatchInput _pendingInput;
-        private float _windTimer, _faceTimer;
+        private float _windTimer, _faceTimer, _shortWait;
+        private const float ShortCornerArrive = 9f;
 
         /// <summary>
         /// El ejecutante se da vuelta hacia donde va a sacar antes de hacerlo (el arquero que llega al balón de espaldas al campo se giraba y pateaba
@@ -376,6 +393,10 @@ namespace Football.Core.MatchCore
             if (_restart.Kind == RestartKind.ThrowIn)
             {
                 to = new Vec2(0f, _restart.Position.Y > 0f ? -1f : 1f);
+            }
+            else if (_restart.Kind == RestartKind.GoalKick)
+            {
+                to = new Vec2(Teams[_taker.Team].AttackDirection, 0f); // el arquero mira al campo, no al balón que tiene detrás
             }
             else
             {

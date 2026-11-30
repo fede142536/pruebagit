@@ -889,11 +889,12 @@ namespace Football.Core.MatchCore
                 float dir = team.AttackDirection;
                 p.WantsTackle = false;
                 p.Diving = false;
-                p.SpeedFactor = SetPieceWalk;
+                p.SpeedFactor = r.Kind == RestartKind.Corner && taking && p == ShortCornerPlayer(team) && team.Corners == CornerRoutine.Short ? 1f : SetPieceWalk;
 
                 if (p == _taker)
                 {
                     p.Target = _takerArrived ? p.Pos : TakerSpot(); // ya llegó: no se mueve (se está dando vuelta)
+                    p.SpeedFactor = 1f; // el sacador va trotando al balón: no se pierde juego con una caminata larga hasta el córner
                     if (_takerArrived)
                     {
                         p.SpeedFactor = 0f;

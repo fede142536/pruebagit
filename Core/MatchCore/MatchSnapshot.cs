@@ -25,6 +25,8 @@ namespace Football.Core.MatchCore
         public readonly PlayerAction[] PlayerAction = new PlayerAction[PlayerCount];
         /// <summary>Expulsados.</summary>
         public readonly bool[] SentOff = new bool[PlayerCount];
+        /// <summary>Jugador con una lesión leve: sigue jugando más lento y sin su nivel (se ve cojear).</summary>
+        public readonly bool[] Injured = new bool[PlayerCount];
         /// <summary>Altura de la estirada de cada jugador (m; solo los arqueros que se lanzan).</summary>
         public readonly float[] DiveHeight = new float[PlayerCount];
         /// <summary>Tipo de saque en curso (si la fase es de saque).</summary>
@@ -71,6 +73,7 @@ namespace Football.Core.MatchCore
                 PlayerSpeed[i] = p.Speed;
                 PlayerAction[i] = p.Action;
                 SentOff[i] = p.SentOff;
+                Injured[i] = p.Injured;
                 DiveHeight[i] = p.DiveHeight;
             }
 

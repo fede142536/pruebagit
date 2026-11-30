@@ -478,6 +478,50 @@ namespace Football.Core.MatchCore
             }
         }
 
+        /// <summary>
+        /// Desvío para esquivar a los jugadores que están en el camino: los compañeros siempre y los rivales salvo el que va a entrar al poseedor (esos se buscan).
+        /// Sin esto, todos corren a su objetivo en línea recta y se chocan en cada disputa.
+        /// </summary>
+        private Vec2 Avoidance(MatchPlayer p)
+        {
+            PlayerConfig c = Config.Player;
+            if (p.IsKeeper || p.Diving || p.Speed < 0.8f)
+            {
+                return Vec2.Zero;
+            }
+
+            TeamState team = Teams[p.Team];
+            bool engaged = p.WantsTackle || p == team.Presser || p == team.Presser2 || p == team.SecondPresser || p == team.Chaser || team.IsHuman && team.Controlled == p;
+            float radius = c.AvoidRadius, radiusSq = radius * radius;
+            Vec2 push = Vec2.Zero;
+            for (int j = 0; j < Players.Length; j++)
+            {
+                MatchPlayer q = Players[j];
+                if (q == p || q.SentOff)
+                {
+                    continue;
+                }
+
+                if (q.Team != p.Team && (engaged || q == Owner || p == Owner))
+                {
+                    continue; // al rival que tiene el balón (o por el que se pelea) se lo va a buscar
+                }
+
+                Vec2 away = p.Pos - q.Pos;
+                float distanceSq = away.LengthSquared;
+                if (distanceSq >= radiusSq || distanceSq < MathUtil.Epsilon)
+                {
+                    continue;
+                }
+
+                float distance = MathF.Sqrt(distanceSq);
+
+                push += away / distance * (1f - distance / radius);
+            }
+
+            return push * c.AvoidStrength;
+        }
+
         private void MovePlayers(float dt)
         {
             float margin = Config.Pitch.PlayerMargin;
@@ -499,7 +543,10 @@ namespace Football.Core.MatchCore
                 }
                 else
                 {
+                    Vec2 planned = p.Target;
+                    p.Target = planned + Avoidance(p);
                     PlayerMotion.Step(p, dt, Config.Player, FatigueScale);
+                    p.Target = planned;
                     if (p == Teams[p.Team].SecondPresser)
                     {
                         // Salir a presionar por la segunda marca cansa más que correr sin más.
@@ -552,9 +599,9 @@ namespace Football.Core.MatchCore
         /// <summary>Un jugador parado gira poco a poco hacia el balón, como haría un jugador real atento a la jugada.</summary>
         private void FaceTheBall(MatchPlayer p, float dt)
         {
-            if (p.Speed > 0.3f || Owner == p)
+            if (p.Speed > 0.3f || Owner == p || Phase == MatchPhase.SetPiece && p == _taker)
             {
-                return;
+                return; // el que saca ya se dio vuelta hacia donde va a patear: no vuelve a mirar el balón mientras se prepara
             }
 
             Vec2 toBall = Ball.Pos.Horizontal - p.Pos;
@@ -564,7 +611,15 @@ namespace Football.Core.MatchCore
             }
 
             float maxTurn = Config.Player.TurnRate * p.TurnScale * Config.Ai.IdleTurnFactor * dt;
-            p.Heading += MathUtil.Clamp(MathUtil.AngleDiff(toBall.Angle, p.Heading), -maxTurn, maxTurn);
+            float wanted = MathUtil.AngleDiff(toBall.Angle, p.Heading);
+            if (MathF.Abs(wanted) < Config.Ai.IdleTurnDeadZone)
+            {
+                return; // ya mira más o menos hacia el balón: no se pone a girar por cada movimiento de la pelota
+            }
+
+            float turn = MathUtil.Clamp(wanted, -maxTurn, maxTurn);
+            p.Heading += turn;
+            p.IdleTurnDegrees += MathF.Abs(turn) * (180f / MathF.PI);
         }
 
         private void Separate()
@@ -619,8 +674,12 @@ namespace Football.Core.MatchCore
         }
 
         /// <summary>Hombro con hombro: pierde el equilibrio el más débil (con algo de azar) y puede soltar el balón.</summary>
+        /// <summary>Diagnóstico: choques entre rivales con trastabilleo en el partido.</summary>
+        public int Collisions { get; private set; }
+
         private void Collide(MatchPlayer a, MatchPlayer b, float strengthA, float strengthB)
         {
+            Collisions++;
             PlayerConfig c = Config.Player;
             float advantageA = c.StumbleStrengthWeight * (strengthA - strengthB) + _rng.NextGaussian(0f, 0.5f);
             MatchPlayer loser = advantageA >= 0f ? b : a;

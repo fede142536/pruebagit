@@ -312,6 +312,7 @@ namespace Football.Core.MatchCore
         private void Injure(MatchPlayer p)
         {
             p.Injured = true;
+            p.SkillScale = Config.Player.InjurySkillFactor; // lesionado: rinde menos en todo, no solo corre más lento
             p.Stats.Injured = true;
             Teams[p.Team].Stats.Injuries++;
             AddEvent(MatchEventType.Injury, p.Team, p.Index, p.Pos);

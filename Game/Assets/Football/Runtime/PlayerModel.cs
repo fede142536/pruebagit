@@ -178,6 +178,14 @@ namespace Football.Game
         private PlayerAction _lastAction;
         private PlayerAction _strike;
         private float _lastHeading;
+        private float _limpPhase;
+        private const float LimpLean = 9f, LimpRoll = 7f, LimpDip = 0.04f, LimpSwingShare = 0.6f, LimpBaseRate = 2.2f, LimpSpeedRate = 0.9f;
+
+        /// <summary>El jugador está lesionado (cojea).</summary>
+        public bool Injured { get; set; }
+        private float _shownHeading;
+        private bool _hasShownHeading;
+        private const float MaxBodyTurnDegreesPerSecond = 540f, MaxTurnFrame = 0.25f;
         private float _turnRoll;
         private bool _hasHeading;
 
@@ -404,7 +412,12 @@ namespace Football.Game
             bool diveRight, float deltaTime, float diveHeight = 0f, bool holdingThrow = false, bool holdingBall = false, float lookPitch = 0f)
         {
             Root.localPosition = position;
-            Root.localRotation = Quaternion.Euler(0f, 90f - headingDegrees, 0f);
+            // El cuerpo gira a una velocidad máxima: un cambio brusco del rumbo (un pase o un remate hacia otro lado, un choque) se ve como un giro y no como un salto.
+            _shownHeading = _hasShownHeading && deltaTime > 0f && deltaTime < MaxTurnFrame
+                ? Mathf.MoveTowardsAngle(_shownHeading, headingDegrees, MaxBodyTurnDegreesPerSecond * deltaTime)
+                : headingDegrees;
+            _hasShownHeading = true;
+            Root.localRotation = Quaternion.Euler(0f, 90f - _shownHeading, 0f);
 
             float relative = Mathf.Clamp01(speed / topSpeed);
             float target = speed < IdleSpeed ? 0f : Mathf.Lerp(MinSwing, MaxSwing, relative);
@@ -449,9 +462,9 @@ namespace Football.Game
 
             // Zancada de base (curvas suaves: seno de la fase).
             float swing = Mathf.Sin(_phase) * _amplitude;
-            float legL = -swing, legR = swing;
+            float legL = -swing * (Injured ? 0.8f : 1f), legR = swing * (Injured ? 0.4f : 1f); // lesionado: arrastra una pierna
             float kneeL = _amplitude * KneeFactor * Mathf.Max(0f, Mathf.Sin(_phase + KneeLead));
-            float kneeR = _amplitude * KneeFactor * Mathf.Max(0f, Mathf.Sin(_phase + Mathf.PI + KneeLead));
+            float kneeR = _amplitude * KneeFactor * Mathf.Max(0f, Mathf.Sin(_phase + Mathf.PI + KneeLead)) * (Injured ? 0.4f : 1f);
             float armL = swing * ArmFactor, armR = -swing * ArmFactor;
             float armSpreadL = -ArmSpread, armSpreadR = ArmSpread;
             float legOut = 0f; // apertura de la pierna que golpea (pase con el interior)
@@ -641,6 +654,17 @@ namespace Football.Game
 
             // Tronco: la acción (estirada, barrida, tropiezo) inclina todo el cuerpo desde los pies; la inclinación hacia
             // delante y la de la curva se reparten entre raíz, pelvis y columna, y la pelvis gira con la zancada.
+            if (Injured)
+            {
+                // Lesionado: cojea (se inclina hacia delante, se balancea de lado y se hunde en cada paso) y camina menos suelto.
+                _limpPhase += deltaTime * (LimpBaseRate + speed * LimpSpeedRate);
+                float step = Mathf.Sin(_limpPhase);
+                lean += LimpLean;
+                roll += LimpRoll * step;
+                lift -= LimpDip * Mathf.Abs(step);
+                swing *= LimpSwingShare;
+            }
+
             float bank = TurnLean(headingDegrees, speed, deltaTime);
             float stride = swing * PelvisSwingYaw;
             _body.localPosition = new Vector3(0f, lift, 0f);

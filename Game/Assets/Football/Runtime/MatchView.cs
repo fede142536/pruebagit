@@ -1517,6 +1517,7 @@ namespace Football.Game
                 float ballDistance = Mathf.Max(MinLookDistance, Mathf.Sqrt((bx - x) * (bx - x) + (by - y) * (by - y)));
                 float lookPitch = Mathf.Atan2(bz - EyeHeight, ballDistance) * Mathf.Rad2Deg;
                 UpdateDetail(model, ToUnity(x, y, 0f));
+                model.Injured = current.Injured[i];
                 model.Pose(ToUnity(x, y, 0f), heading, speed, ReferenceTopSpeed, action, -relative, diveRight, deltaTime,
                     current.DiveHeight[i], holdingThrow, holdingBall, lookPitch);
                 _heads[i] = ToUnity(x, y, NameHeight);

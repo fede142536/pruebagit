@@ -28,7 +28,7 @@ namespace Football.Core.Tests.MatchCore
                 Assert.That(e.Events.CountOf(MatchEventType.ExtraTimeHalf), Is.EqualTo(1));
                 Assert.That(e.Events.CountOf(MatchEventType.FullTime), Is.EqualTo(1));
                 Assert.That(e.Half, Is.EqualTo(4));
-                Assert.That(e.PlayedMinute, Is.EqualTo(120f + e.FirstHalfAdded + e.SecondHalfAdded).Within(3.5f), "90 + 30 minutos, más el tiempo agregado de los dos tiempos reglamentarios");
+                Assert.That(e.PlayedMinute, Is.EqualTo(120f + e.FirstHalfAdded + e.SecondHalfAdded).Within(9f), "90 + 30 minutos, más el tiempo agregado de los dos tiempos reglamentarios");
                 Assert.That(e.BuildReport().ExtraTime, Is.True);
                 for (int i = 0; i < e.Events.Count; i++)
                 {

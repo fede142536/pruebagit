@@ -49,6 +49,8 @@ namespace Football.Core.MatchCore
         public float RainRollScale = 0.8f;
         /// <summary>Con lluvia los malos controles y toques son más probables (multiplica <see cref="PlayerConfig.MiscontrolChance"/> y <see cref="PlayerConfig.HeavyTouchRate"/>).</summary>
         public float RainMiscontrolScale = 1.3f;
+        /// <summary>Con lluvia el error de puntería de pases y remates se multiplica por esto (césped mojado: un poco más difícil).</summary>
+        public float RainKickErrorScale = 1.12f;
     }
 
     /// <summary>Física del balón.</summary>
@@ -132,11 +134,19 @@ namespace Football.Core.MatchCore
         /// <summary>Cuánto multiplica el cansancio esa probabilidad (×(1 + este valor × cansancio²)).</summary>
         public float InjuryFatigueWeight = 25f;
         /// <summary>Fracción de la velocidad punta de un jugador lesionado que sigue en el campo.</summary>
-        public float InjurySpeedFactor = 0.7f;
+        public float InjurySpeedFactor = 0.6f;
+        /// <summary>Fracción de sus habilidades que conserva un jugador lesionado que sigue en el campo.</summary>
+        public float InjurySkillFactor = 0.8f;
         /// <summary>Distancia mínima entre jugadores.</summary>
         public float SeparationDistance = 0.8f;
+        /// <summary>Distancia a la que un jugador empieza a esquivar a los demás en lugar de chocarlos (m).</summary>
+        public float AvoidRadius = 2.2f;
+        /// <summary>Cuánto se desvía de su camino para esquivar (m de desplazamiento del objetivo con otro jugador pegado).</summary>
+        public float AvoidStrength = 3f;
+        /// <summary>Fracción de la velocidad de giro que se usa con el jugador casi parado (evita que gire sobre sí mismo cada vez que cambia de idea).</summary>
+        public float IdleTurnScale = 0.5f;
         /// <summary>Velocidad de choque entre rivales a partir de la cual el más débil trastabilla (m/s).</summary>
-        public float StumbleMinImpact = 3f;
+        public float StumbleMinImpact = 5.5f;
         /// <summary>Duración del trastabilleo (s).</summary>
         public float StumbleDuration = 0.45f;
         /// <summary>Fracción de la velocidad que conserva quien trastabilla.</summary>
@@ -375,9 +385,9 @@ namespace Football.Core.MatchCore
         /// <summary>Espera antes de un saque lateral, para que los compañeros se acerquen (s).</summary>
         public float ThrowInDelay = 1.6f;
         /// <summary>Espera antes de un saque de arco, para que el equipo se abra (s).</summary>
-        public float GoalKickDelay = 2.0f;
+        public float GoalKickDelay = 1.2f;
         /// <summary>Espera antes de un córner, para que todos entren al área (s).</summary>
-        public float CornerDelay = 2.4f;
+        public float CornerDelay = 2.0f;
         /// <summary>Ángulo máximo del saque del medio respecto del frente (grados): hacia delante o al costado.</summary>
         public float KickoffAimDeg = 100f;
         /// <summary>Ángulo máximo del lateral respecto de la perpendicular a la banda (grados): siempre hacia adentro.</summary>
@@ -409,7 +419,11 @@ namespace Football.Core.MatchCore
         /// <summary>Separación de los compañeros respecto del goleador durante el festejo (m).</summary>
         public float CelebrationMateGap = 2.6f;
         /// <summary>Tiempo máximo que se espera a que el ejecutor llegue al balón (s).</summary>
-        public float TakerTimeout = 4f;
+        public float TakerTimeout = 1.2f;
+        /// <summary>Tiempo del gesto del arquero al sacar de arco antes de soltar el balón (s): se ve cómo se prepara y patea (como el saque de banda).</summary>
+        public float GoalKickReleaseDelay = 0.7f;
+        /// <summary>Máximo que se espera en un córner corto a que el compañero llegue cerca del banderín (s).</summary>
+        public float ShortCornerMaxWait = 2.5f;
         /// <summary>Distancia al balón a la que se considera que el ejecutor ya está listo (m).</summary>
         public float TakerReach = 2.2f;
         /// <summary>El ejecutante se da vuelta hacia donde va a patear a esta velocidad (rad/s) antes de sacar.</summary>
@@ -601,6 +615,8 @@ namespace Football.Core.MatchCore
         public float ShotSpeedMax = 31f;
         /// <summary>Error angular típico de un tiro con Shooting = 1 (grados).</summary>
         public float ShotAngleErrorDeg = 9.5f;
+        /// <summary>Cuánto empeora la puntería de un pase o remate si el jugador mira para otro lado (fracción extra de error con el cuerpo de espaldas al destino).</summary>
+        public float KickTurnError = 0.6f;
         /// <summary>Error típico de la elevación (grados).</summary>
         public float ShotLoftErrorDeg = 4f;
         /// <summary>Margen respecto al poste al apuntar a una esquina (m).</summary>
@@ -655,11 +671,11 @@ namespace Football.Core.MatchCore
         public float RunAhead = 10f;
 
         /// <summary>Radio en el que un defensor marca a un rival (m).</summary>
-        public float MarkRadius = 14f;
+        public float MarkRadius = 11f;
         /// <summary>Distancia a la que se sitúa el marcador respecto al rival, hacia su portería (m).</summary>
         public float MarkDistance = 2f;
         /// <summary>Peso del marcaje frente a la posición de formación.</summary>
-        public float MarkBlend = 0.65f;
+        public float MarkBlend = 0.45f;
         /// <summary>Distancia a la que se activa la presión con presión media (m).</summary>
         public float PressTrigger = 14f;
         /// <summary>Distancia a la que el que presiona corre a máxima velocidad (m).</summary>
@@ -759,7 +775,9 @@ namespace Football.Core.MatchCore
         /// <summary>Fracción de la velocidad punta al caminar.</summary>
         public float WalkFraction = 0.32f;
         /// <summary>Velocidad de giro de un jugador parado hacia el balón, como fracción de su giro normal.</summary>
-        public float IdleTurnFactor = 0.5f;
+        public float IdleTurnFactor = 0.25f;
+        /// <summary>Diferencia de ángulo (rad) por debajo de la cual un jugador parado no gira hacia el balón.</summary>
+        public float IdleTurnDeadZone = 0.6f;
     }
 
     /// <summary>Parámetros de un nivel de dificultad. La dificultad sube por mejor decisión y ejecución, nunca por ventajas físicas.</summary>
@@ -825,6 +843,8 @@ namespace Football.Core.MatchCore
             Ball.RollDrag *= Weather.RainRollScale;
             Player.MiscontrolChance *= Weather.RainMiscontrolScale;
             Player.HeavyTouchRate *= Weather.RainMiscontrolScale;
+            Ai.PassAngleErrorDeg *= Weather.RainKickErrorScale; // el césped mojado también se nota en la puntería: pases y remates un poco menos precisos
+            Ai.ShotAngleErrorDeg *= Weather.RainKickErrorScale;
         }
 
         /// <summary>Niveles de dificultad: Principiante, Amateur, Profesional, Mundial, Leyenda.</summary>
@@ -913,6 +933,12 @@ namespace Football.Core.MatchCore
             a.OffsideMargin = 0f;
             a.RunAhead = 5f;
             a.MarkRadius = 9f;
+            a.MarkBlend = 0.65f; // el 3 contra 3 conserva su marcaje, su giro y su choque de siempre
+            a.IdleTurnFactor = 0.5f;
+            a.IdleTurnDeadZone = 0f;
+            c.Player.AvoidStrength = 0f;
+            c.Player.IdleTurnScale = 1f;
+            c.Player.StumbleMinImpact = 3f;
             a.MarkDistance = 1.5f;
             a.PressTrigger = 9f;
             a.PressSprintDistance = 5f;
