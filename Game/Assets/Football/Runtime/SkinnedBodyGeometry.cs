@@ -558,7 +558,7 @@ namespace Football.Game
                 switch (region)
                 {
                     case BodyRegion.Shirt:
-                        color = _spec.Pattern != 0 && InShirtPattern(_spec.Pattern, p, arm) ? trim : shirt;
+                        color = _spec.Pattern == SleevesPattern && arm ? trim : shirt; // los demás diseños se cortan por triángulos (EmitPatternTriangles)
                         decal = arm ? DecalMode.None : DecalMode.Torso;
                         break;
                     case BodyRegion.Shorts: color = shorts; break;
@@ -595,9 +595,19 @@ namespace Football.Game
                 AddDecal(decal, p);
             }
 
-            for (int i = 0; i < lod.Triangles.Length; i++)
+            bool cutPattern = _spec.Pattern != 0 && _spec.Pattern != SleevesPattern;
+            for (int i = 0; i < lod.Triangles.Length; i += 3)
             {
-                Triangles.Add(offset + lod.Triangles[i]);
+                int a = lod.Triangles[i], b = lod.Triangles[i + 1], c = lod.Triangles[i + 2];
+                if (cutPattern && IsPatternTriangle(lod, a, b, c))
+                {
+                    EmitPatternTriangles(lod, offset, a, b, c, shirt, trim);
+                    continue;
+                }
+
+                Triangles.Add(offset + a);
+                Triangles.Add(offset + b);
+                Triangles.Add(offset + c);
             }
 
             // Cuello (procedural, une el cuerpo con la cabeza) y cuello de la camiseta.
@@ -607,6 +617,147 @@ namespace Football.Game
             {
                 Sculpt(Collar, 10, null, neckAt, trim, Bind.Single((int)BodyBone.Chest), NoMask, false, true);
             }
+        }
+
+        private const int SleevesPattern = 6;
+        private const float PatternPlaneEpsilon = 1e-5f;
+
+        /// <summary>Vértice suelto durante el corte de un triángulo del diseño (posición y huesos; el resto se deriva).</summary>
+        private struct CutVertex
+        {
+            public Vector3 P;
+            public byte Bone0, Bone1, Weight0;
+        }
+
+        private static bool IsPatternTriangle(HumanoidBody.Lod lod, int a, int b, int c)
+        {
+            return lod.Region[a] == (byte)BodyRegion.Shirt && lod.Region[b] == (byte)BodyRegion.Shirt && lod.Region[c] == (byte)BodyRegion.Shirt;
+        }
+
+        /// <summary>
+        /// Planos (normal, desplazamiento) donde cambia el diseño de la camiseta. Los triángulos se cortan por estos planos, así el borde del diseño
+        /// es recto y nítido sin importar lo grande que sea el triángulo del cuerpo (por vértice salía con flecos y degradado).
+        /// </summary>
+        private static int PatternPlanes(int pattern, Vector4[] planes)
+        {
+            int n = 0;
+            planes[n++] = new Vector4(1f, 0f, 0f, -PatternSleeveX); // el diseño termina donde empieza la manga
+            planes[n++] = new Vector4(1f, 0f, 0f, PatternSleeveX);
+            switch (pattern)
+            {
+                case 1: // rayas verticales
+                    for (int k = -1; k <= 1; k++)
+                    {
+                        planes[n++] = new Vector4(1f, 0f, 0f, k * PatternStripeStep - PatternStripeHalf);
+                        planes[n++] = new Vector4(1f, 0f, 0f, k * PatternStripeStep + PatternStripeHalf);
+                    }
+
+                    break;
+                case 2: // franja horizontal
+                    planes[n++] = new Vector4(0f, 1f, 0f, PatternBandLow);
+                    planes[n++] = new Vector4(0f, 1f, 0f, PatternBandHigh);
+                    break;
+                case 3: // banda cruzada: x − subida·(y − centro) = ±mitad
+                    planes[n++] = new Vector4(1f, -PatternSashRise, 0f, -PatternSashRise * PatternSashCentreY - PatternSashHalf);
+                    planes[n++] = new Vector4(1f, -PatternSashRise, 0f, -PatternSashRise * PatternSashCentreY + PatternSashHalf);
+                    break;
+                case 4: // V: dos brazos que suben hacia los costados, separados por x = 0 y limitados por y = centro
+                    planes[n++] = new Vector4(1f, 0f, 0f, 0f);
+                    planes[n++] = new Vector4(0f, 1f, 0f, PatternChevronY);
+                    planes[n++] = new Vector4(1f, PatternChevronSlope, 0f, PatternChevronSlope * PatternChevronY - PatternChevronHalf);
+                    planes[n++] = new Vector4(1f, PatternChevronSlope, 0f, PatternChevronSlope * PatternChevronY + PatternChevronHalf);
+                    planes[n++] = new Vector4(-1f, PatternChevronSlope, 0f, PatternChevronSlope * PatternChevronY - PatternChevronHalf);
+                    planes[n++] = new Vector4(-1f, PatternChevronSlope, 0f, PatternChevronSlope * PatternChevronY + PatternChevronHalf);
+                    break;
+                case 5: // mitades
+                    planes[n++] = new Vector4(1f, 0f, 0f, 0f);
+                    break;
+            }
+
+            return n;
+        }
+
+        private const float PatternChevronSlope = 1.1f, PatternSleeveX = 0.185f;
+        private static readonly Vector4[] PlaneBuffer = new Vector4[10];
+
+        /// <summary>Corta un triángulo de la camiseta por los planos del diseño y agrega cada pedazo con su color plano (principal o secundario).</summary>
+        private void EmitPatternTriangles(HumanoidBody.Lod lod, int offset, int a, int b, int c, Color shirt, Color trim)
+        {
+            int planeCount = PatternPlanes(_spec.Pattern, PlaneBuffer);
+            var pieces = new List<CutVertex[]> { new[] { Cut(lod, a), Cut(lod, b), Cut(lod, c) } };
+            for (int k = 0; k < planeCount && pieces.Count < 64; k++)
+            {
+                var next = new List<CutVertex[]>(pieces.Count + 2);
+                foreach (CutVertex[] piece in pieces)
+                {
+                    SplitByPlane(piece, PlaneBuffer[k], next);
+                }
+
+                pieces = next;
+            }
+
+            foreach (CutVertex[] piece in pieces)
+            {
+                Vector3 centre = (piece[0].P + piece[1].P + piece[2].P) / 3f;
+                bool inPattern = Mathf.Abs(centre.x) < PatternSleeveX && InShirtPattern(_spec.Pattern, centre, false);
+                if (pieces.Count == 1 && !inPattern)
+                {
+                    // Triángulo entero fuera del diseño: conserva sus vértices (y la normal suave) en lugar de duplicarlos.
+                    Triangles.Add(offset + a);
+                    Triangles.Add(offset + b);
+                    Triangles.Add(offset + c);
+                    continue;
+                }
+
+                Color color = inPattern ? trim : shirt;
+                int first = Vertices.Count;
+                for (int v = 0; v < 3; v++)
+                {
+                    Vertices.Add(piece[v].P);
+                    BaseColors.Add(color);
+                    Colors.Add(color);
+                    Masks.Add(Vector2.zero);
+                    Bone0.Add(piece[v].Bone0);
+                    Bone1.Add(piece[v].Bone1);
+                    Weight0.Add(piece[v].Weight0 / 255f);
+                    Group.Add(_group);
+                    AddDecal(DecalMode.Torso, piece[v].P);
+                    Triangles.Add(first + v);
+                }
+            }
+        }
+
+        private static CutVertex Cut(HumanoidBody.Lod lod, int i) => new CutVertex { P = lod.Positions[i], Bone0 = lod.Bone0[i], Bone1 = lod.Bone1[i], Weight0 = lod.Weight0[i] };
+
+        /// <summary>Parte un triángulo por un plano (dot(n, p) = d) y agrega los pedazos a <paramref name="output"/>; los huesos del vértice nuevo salen del extremo más cercano.</summary>
+        private static void SplitByPlane(CutVertex[] tri, Vector4 plane, List<CutVertex[]> output)
+        {
+            var n = new Vector3(plane.x, plane.y, plane.z);
+            float d0 = Vector3.Dot(n, tri[0].P) - plane.w, d1 = Vector3.Dot(n, tri[1].P) - plane.w, d2 = Vector3.Dot(n, tri[2].P) - plane.w;
+            bool in0 = d0 > PatternPlaneEpsilon, in1 = d1 > PatternPlaneEpsilon, in2 = d2 > PatternPlaneEpsilon;
+            bool out0 = d0 < -PatternPlaneEpsilon, out1 = d1 < -PatternPlaneEpsilon, out2 = d2 < -PatternPlaneEpsilon;
+            if (!((in0 || in1 || in2) && (out0 || out1 || out2)))
+            {
+                output.Add(tri);
+                return;
+            }
+
+            float[] d = { d0, d1, d2 };
+            // El vértice solo (de un lado) y los otros dos (del otro): se elige por el signo.
+            int lone = (d0 > 0f) == (d1 > 0f) ? 2 : ((d0 > 0f) == (d2 > 0f) ? 1 : 0);
+            int u = (lone + 1) % 3, w = (lone + 2) % 3;
+            CutVertex pu = Lerp(tri[lone], tri[u], d[lone] / (d[lone] - d[u]));
+            CutVertex pw = Lerp(tri[lone], tri[w], d[lone] / (d[lone] - d[w]));
+            output.Add(new[] { tri[lone], pu, pw });
+            output.Add(new[] { pu, tri[u], tri[w] });
+            output.Add(new[] { pu, tri[w], pw });
+        }
+
+        private static CutVertex Lerp(CutVertex a, CutVertex b, float t)
+        {
+            CutVertex near = t < 0.5f ? a : b;
+            near.P = a.P + (b.P - a.P) * t;
+            return near;
         }
 
         /// <summary>Si un punto de la camiseta cae sobre el diseño (rayas, franja, banda cruzada, V o mitades) y entonces va en el color secundario.</summary>
@@ -624,7 +775,7 @@ namespace Football.Game
                 case 3: // banda cruzada
                     return !sleeve && Mathf.Abs((p.y - PatternSashCentreY) * PatternSashRise - p.x) < PatternSashHalf;
                 case 4: // V
-                    return !sleeve && p.y < PatternChevronY && Mathf.Abs(Mathf.Abs(p.x) - (PatternChevronY - p.y) * 1.1f) < PatternChevronHalf;
+                    return !sleeve && p.y < PatternChevronY && Mathf.Abs(Mathf.Abs(p.x) - (PatternChevronY - p.y) * PatternChevronSlope) < PatternChevronHalf;
                 case 5: // mitades
                     return !sleeve && p.x > 0f;
                 case 6: // mangas en contraste (el cuello ya va en el color secundario)
