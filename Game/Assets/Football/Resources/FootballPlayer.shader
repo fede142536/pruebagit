@@ -42,6 +42,13 @@ Shader "Football/Player"
         _Subsurface ("Intensidad subdérmica", Range(0, 1)) = 0.18
         _SweatSpecular ("Brillo del sudor", Range(0, 1)) = 0.35
         _SweatGloss ("Dureza del brillo del sudor", Range(4, 128)) = 40
+        _SkinSmoothness ("Suavidad de la piel (seca)", Range(0, 1)) = 0.3
+        _SkinTZoneBoost ("Suavidad extra de la zona T con sudor", Range(0, 1)) = 0.25
+        _SkinSpecular ("Brillo de la piel", Range(0, 1)) = 0.45
+        _SkinGlossDull ("Dureza del brillo con piel mate", Range(2, 64)) = 6
+        _SkinGlossSmooth ("Dureza del brillo con piel suave", Range(8, 128)) = 60
+        _SkinRimColor ("Color del borde de la piel", Color) = (1, 0.58, 0.38, 1)
+        _SkinRimStrength ("Intensidad del borde de la piel", Range(0, 1)) = 0.3
         _WeaveStrength ("Trama de la tela", Range(0, 0.3)) = 0.05
         _WeaveFrequency ("Frecuencia de la trama", Range(50, 600)) = 260
         _ShadowColor ("Color de la sombra proyectada", Color) = (0.02, 0.08, 0.03, 1)
@@ -85,6 +92,13 @@ Shader "Football/Player"
                 half _Subsurface;
                 half _SweatSpecular;
                 half _SweatGloss;
+                half _SkinSmoothness;
+                half _SkinTZoneBoost;
+                half _SkinSpecular;
+                half _SkinGlossDull;
+                half _SkinGlossSmooth;
+                half4 _SkinRimColor;
+                half _SkinRimStrength;
                 half _WeaveStrength;
                 half _WeaveFrequency;
                 half4 _ShadowColor;
@@ -184,11 +198,17 @@ Shader "Football/Player"
 
                 half3 h = normalize(l + v);
                 half nh = saturate(dot(n, h));
-                half specular = (boots * pow(nh, _BootGloss) * _BootSpecular + hair * pow(nh, _HairGloss) * _HairSpecular
-                                 + skin * sweatMask * _FootballSweat * pow(nh, _SweatGloss) * _SweatSpecular)
+                // Piel: suavidad baja y pareja (mate) que sube con el sudor, sobre todo en la zona T (frente y nariz, donde la máscara vale más).
+                half skinSmooth = saturate(_SkinSmoothness + sweatMask * _FootballSweat * _SkinTZoneBoost);
+                half skinGloss = lerp(_SkinGlossDull, _SkinGlossSmooth, skinSmooth);
+                half skinSpec = skin * pow(nh, skinGloss) * skinSmooth * _SkinSpecular
+                                + skin * sweatMask * _FootballSweat * pow(nh, _SweatGloss) * _SweatSpecular;
+                half specular = (boots * pow(nh, _BootGloss) * _BootSpecular + hair * pow(nh, _HairGloss) * _HairSpecular + skinSpec)
                                 * _FootballLightAmount * step(0.0h, ndl);
 
-                half rim = pow(1.0h - saturate(abs(dot(n, v))), _RimPower) * _RimStrength * _FootballRim;
+                half edge = pow(1.0h - saturate(abs(dot(n, v))), _RimPower) * _FootballRim;
+                half rim = edge * _RimStrength * (1.0h - skin);
+                half3 skinRim = _SkinRimColor.rgb * edge * _SkinRimStrength * skin; // borde cálido: la luz atraviesa orejas y bordes de la cara
 
                 // Decales de la camiseta: dorsal en la espalda (z < 0) y escudo en el pecho (z > 0), leídos del atlas por la proyección plana.
                 half3 albedo = input.color.rgb;
@@ -221,7 +241,7 @@ Shader "Football/Player"
 
                 half3 color = lerp(albedo, _DirtColor.rgb, input.dirt) * diffuse * fold;
                 color += input.color.rgb * _SubsurfaceColor.rgb * terminator;
-                color += specular.xxx + _RimColor.rgb * rim;
+                color += specular.xxx + _RimColor.rgb * rim + skinRim;
                 return half4(color, 1.0h);
             }
             ENDHLSL
@@ -270,6 +290,13 @@ Shader "Football/Player"
                 half _Subsurface;
                 half _SweatSpecular;
                 half _SweatGloss;
+                half _SkinSmoothness;
+                half _SkinTZoneBoost;
+                half _SkinSpecular;
+                half _SkinGlossDull;
+                half _SkinGlossSmooth;
+                half4 _SkinRimColor;
+                half _SkinRimStrength;
                 half _WeaveStrength;
                 half _WeaveFrequency;
                 half4 _ShadowColor;

@@ -24,6 +24,13 @@ Shader "Football/Crowd"
         _Subsurface ("Intensidad subdérmica", Range(0, 1)) = 0.18
         _SweatSpecular ("Brillo del sudor", Range(0, 1)) = 0.35
         _SweatGloss ("Dureza del brillo del sudor", Range(4, 128)) = 40
+        _SkinSmoothness ("Suavidad de la piel (seca)", Range(0, 1)) = 0.3
+        _SkinTZoneBoost ("Suavidad extra de la zona T con sudor", Range(0, 1)) = 0.25
+        _SkinSpecular ("Brillo de la piel", Range(0, 1)) = 0.45
+        _SkinGlossDull ("Dureza del brillo con piel mate", Range(2, 64)) = 6
+        _SkinGlossSmooth ("Dureza del brillo con piel suave", Range(8, 128)) = 60
+        _SkinRimColor ("Color del borde de la piel", Color) = (1, 0.58, 0.38, 1)
+        _SkinRimStrength ("Intensidad del borde de la piel", Range(0, 1)) = 0.3
         _WeaveStrength ("Trama de la tela", Range(0, 0.3)) = 0.05
         _WeaveFrequency ("Frecuencia de la trama", Range(50, 600)) = 260
         _ShadowColor ("Color de la sombra proyectada", Color) = (0.02, 0.08, 0.03, 1)

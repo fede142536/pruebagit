@@ -727,7 +727,7 @@ namespace Football.Game
                 DecalMode.None, _low ? null : (Func<Vector3, Vector3>)FaceWarp, _low ? null : (Func<Vector3, Color, Color>)FaceTint);
             if (!_low)
             {
-                Sculpt(Nose, 6, null, HeadAt(new Vector3(0f, 0f, 0.1f), Vector3.zero, Vector3.one), skin, bind, NoMask, true, true);
+                Sculpt(Nose, 6, null, HeadAt(new Vector3(0f, 0f, 0.1f), Vector3.zero, Vector3.one), skin, bind, SweatNose, true, true); // la nariz es parte de la zona T
                 for (int side = -1; side <= 1; side += 2)
                 {
                     Ellipsoid(HeadAt(new Vector3(side * 0.104f, 0.14f, -0.008f), new Vector3(0f, side * 15f, 0f), new Vector3(0.016f, 0.03f, 0.022f)), skin, bind, 2, 5);
@@ -1132,6 +1132,8 @@ namespace Football.Game
         private static readonly MaskFn NoMask = (l, m) => Vector2.zero;
         private static readonly MaskFn SweatLimb = (l, m) => new Vector2(0.35f, 0f);
         private static readonly MaskFn SweatNeck = (l, m) => new Vector2(0.8f, 0f);
+        private const float NoseSweat = 0.85f;
+        private static readonly MaskFn SweatNose = (l, m) => new Vector2(NoseSweat, 0f);
         private static readonly MaskFn SweatForehead = (l, m) => new Vector2(Smooth01(0.12f, 0.22f, l.y) * Smooth01(0f, 0.08f, l.z) * 0.9f + 0.1f, 0f);
         private static readonly MaskFn FoldWaist = (l, m) => new Vector2(0f, 0.25f + 0.75f * Smooth01(1.15f, 0.99f, m.y) + 0.5f * Smooth01(1.34f, 1.42f, m.y) * Smooth01(0.14f, 0.2f, Mathf.Abs(m.x)));
         private static readonly MaskFn FoldGroin = (l, m) => new Vector2(0f, 0.6f + 0.4f * Smooth01(0.9f, 0.78f, m.y));
