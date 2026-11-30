@@ -188,6 +188,7 @@ namespace Football.Game
 
             _playerShader = shader;
             PlayerAtlas.Publish();
+            FaceAtlas.Publish();
             Shader.SetGlobalFloat(ShadowId, _planarShadows ? 1f : 0f);
             return _playerShader;
         }

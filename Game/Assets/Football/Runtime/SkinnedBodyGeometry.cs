@@ -216,6 +216,7 @@ namespace Football.Game
         private const float BackPatchY = 1.285f, BackPatchW = 0.26f, BackPatchH = 0.2f;
         private const float CrestPatchX = 0.095f, CrestPatchY = 1.34f, CrestPatchW = 0.075f, CrestPatchH = 0.09f;
         private const float DecalFlagRamp = 0.04f;
+        private const float FaceFlag = 2f, FaceFrontZ = 0.02f;   // marca de «cara» en el canal de decales y z mínima (cabeza sin escala) del frente
         private const float InkDark = 0.07f, InkLight = 0.96f, InkContrast = 0.35f;
 
         // ---- perfiles (en metros; tronco desde el suelo, el resto en el espacio de su articulación) ----
@@ -956,7 +957,7 @@ namespace Football.Game
 
             rings[rows.Length + 1] = BodyRing.Pole(0f);
             Sculpt(rings, HeadSides, _low ? null : FaceAngles(), HeadAt(Vector3.zero, Vector3.zero, Vector3.one), skin, bind, SweatForehead, true, true,
-                DecalMode.None, _low ? null : (Func<Vector3, Vector3>)FaceWarp, _low ? null : (Func<Vector3, Color, Color>)FaceTint);
+                DecalMode.Face, _low ? null : (Func<Vector3, Vector3>)FaceWarp, _low ? null : (Func<Vector3, Color, Color>)FaceTint);
             if (!_low)
             {
                 Sculpt(Nose, 6, null, HeadAt(new Vector3(0f, 0f, 0.1f), Vector3.zero, Vector3.one), skin, bind, SweatNose, true, true); // la nariz es parte de la zona T
@@ -1029,10 +1030,13 @@ namespace Football.Game
             return v + n * (depth / len);
         }
 
-        // Esclerótica, iris, cejas y labios en el color de los vértices de la cara.
+        /// <summary>La cara lleva textura (<see cref="FaceAtlas"/>): ojos, cejas y labios salen de ella. Falso si el shader de jugadores no está (material plano): entonces se pintan por vértice.</summary>
+        public static bool FaceTextured = true;
+
+        // Esclerótica, iris, cejas y labios en el color de los vértices de la cara (solo sin textura de cara).
         private static Color FaceTint(Vector3 l, Color baseColor)
         {
-            if (l.z <= 0.03f)
+            if (FaceTextured || l.z <= 0.03f)
             {
                 return baseColor;
             }
@@ -1549,7 +1553,7 @@ namespace Football.Game
 
         private enum Orientation { Axis, Centroid }
 
-        private enum DecalMode { None, Torso }
+        private enum DecalMode { None, Torso, Face }
 
         /// <summary>Lugar de una pieza: traslación del hueso más posición, giro (Euler en grados, orden de Unity) y escala locales.</summary>
         private struct Place
@@ -1776,7 +1780,7 @@ namespace Football.Game
                 Bone1.Add(b1);
                 Weight0.Add(w0);
                 Group.Add(_group);
-                AddDecal(decal, model);
+                AddDecal(decal, model, _local[i]);
             }
 
             for (int i = 0; i < _localTris.Count; i++)
@@ -1786,8 +1790,18 @@ namespace Football.Game
         }
 
         /// <summary>Proyección plana de los decales sobre la camiseta: dorsal en la espalda y escudo en el pecho izquierdo.</summary>
-        private void AddDecal(DecalMode decal, Vector3 p)
+        private void AddDecal(DecalMode decal, Vector3 p, Vector3 local = default)
         {
+            if (decal == DecalMode.Face)
+            {
+                // Cara: proyección de frente en coordenadas de la cabeza; z = 2 marca «cara» para el shader (solo el frente de la cabeza), y la tinta lleva el color del pelo (cejas).
+                bool front = local.z > FaceFrontZ;
+                DecalUv.Add(new Vector3(local.x / FaceAtlas.WidthMetres + 0.5f, local.y / FaceAtlas.HeightMetres, front ? FaceFlag : 0f));
+                DecalData.Add(new Vector3(-1f, -1f, -1f));
+                DecalInk.Add(new Vector3(_spec.Hair.r, _spec.Hair.g, _spec.Hair.b));
+                return;
+            }
+
             if (decal == DecalMode.None)
             {
                 DecalUv.Add(Vector3.zero);

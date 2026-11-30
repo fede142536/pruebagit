@@ -116,6 +116,8 @@ Shader "Football/Player"
             half _FootballShadow;      // 1 = sombra proyectada encendida (calidad MEDIA y ALTA)
             TEXTURE2D(_FootballAtlas);
             SAMPLER(sampler_FootballAtlas);
+            TEXTURE2D(_FootballFace);         // cara: R cejas, G ojos y labios, B iris y pupila, A sombras (FaceAtlas.cs)
+            SAMPLER(sampler_FootballFace);
             TEXTURE2D(_FootballNames);        // apellidos de la espalda: una fila por jugador (PlayerNames.cs)
             SAMPLER(sampler_FootballNames);
 
@@ -175,6 +177,8 @@ Shader "Football/Player"
             }
 
             // Franja del apellido en coordenadas del parche del dorsal (0–1 = el número): ancho (parches), borde inferior, alto y filas de la textura.
+            static const float FaceLipEyeSplit = 0.45;
+            static const half3 FaceLipColor = half3(0.56h, 0.27h, 0.25h), FaceEyeWhite = half3(0.93h, 0.92h, 0.88h), FaceIris = half3(0.2h, 0.12h, 0.07h), FacePupil = half3(0.03h, 0.03h, 0.03h);
             static const float NameWidth = 2.25, NameBottom = 1.0, NameHeight = 0.23, NameRows = 32.0;
             static const float NameRingU = 0.9 / 128.0, NameRingV = 0.9 / 320.0, NumberRing = 2.4 / 256.0; // grosor del contorno, en texeles de cada textura
 
@@ -225,7 +229,24 @@ Shader "Football/Player"
                 // Decales de la camiseta: dorsal en la espalda (z < 0) y escudo en el pecho (z > 0), leídos del atlas por la proyección plana.
                 half3 albedo = input.color.rgb;
                 half flag = (half)input.decalUv.z;
-                if (abs(flag) > 0.5h)
+                // Cara: se proyecta de frente en la cabeza (flag 2); las máscaras de la textura se tiñen con la piel, el pelo (tinta del vértice) y colores fijos.
+                if (flag > 1.5h)
+                {
+                    float2 faceUv = input.decalUv.xy;
+                    if (faceUv.x > 0.0 && faceUv.x < 1.0 && faceUv.y > 0.0 && faceUv.y < 1.0)
+                    {
+                        half4 f = SAMPLE_TEXTURE2D_LOD(_FootballFace, sampler_FootballFace, faceUv, 0);
+                        half isEye = step(FaceLipEyeSplit, faceUv.y);
+                        half3 face = lerp(albedo, FaceLipColor, f.g * (1.0h - isEye) * 0.8h);               // labios
+                        face = lerp(face, FaceEyeWhite, f.g * isEye * 0.95h);                              // esclerótica
+                        face = lerp(face, FaceIris, saturate(f.b * 1.7h));                                 // iris
+                        face = lerp(face, FacePupil, smoothstep(0.8h, 1.0h, f.b));                         // pupila
+                        face = lerp(face, input.ink * 0.85h, f.r * 0.9h);                                  // cejas
+                        face *= 1.0h - (f.a - 0.05h) * 0.6h;                                               // sombras (párpados, boca, fosas) y poros: A vale 0,05 sin sombra
+                        albedo = face;
+                    }
+                }
+                else if (abs(flag) > 0.5h)
                 {
                     float2 patch = input.decalUv.xy;
                     half cell = -1.0h;

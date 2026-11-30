@@ -248,6 +248,7 @@ namespace Football.Game
 
             // Dos niveles de detalle sobre el mismo esqueleto: se alterna encendiendo y apagando el renderer (el apagado no se anima ni se dibuja).
             BodySpec spec = SpecOf(look);
+            SkinnedBodyGeometry.FaceTextured = Materials.PlayerShaderAvailable; // sin el shader de jugadores no hay textura de cara: los rasgos van por vértice
             _near = CreateRenderer(SkinnedBodyGeometry.Build(spec, 0), "MallaLOD0", ownedMeshes);
             _far = CreateRenderer(SkinnedBodyGeometry.Build(spec, 1), "MallaLOD1", ownedMeshes);
             _far.enabled = false;
