@@ -863,3 +863,10 @@ La cara deja de pintarse por vértice (ojos borrosos de 1,2 cm por vértice) y p
 4. **Barba**: más puntos pero más tenues (`StubbleDensity`, `StubbleInk`), para que se lea como sombra de barba y no como suciedad.
 5. **`Tools/SkinCheck`** no compilaba (le faltaban `PlayerNames`, `FaceAtlas` y los tipos de textura en el shim); corregido.
 6. **Sin ver en Unity**: el resultado se comprobó con el mismo código del atlas dibujado sobre la malla real con mi emulador, no con el shader de Unity. Las fotos de referencia de PES de la sesión anterior ya no están a mano; para acercarse más a una cara concreta hacen falta fotos de frente y de perfil.
+
+## D-103 · Caras según las referencias de FC/FIFA: labios con arco, vello facial sólido, tonos de piel oscuros (30/11/2026) — Aceptada (pedido del usuario)
+1. **Labios** (`FaceAtlas.Lips`): arco de cupido (dos picos y muesca al centro), labio inferior más lleno y surco bajo la nariz; el color sale del tono de piel de cada jugador (el shader ya lo hacía), así que sirve para pieles oscuras.
+2. **Vello facial por variante** (`Face.Beard`): 0 sin barba, 1 sombra de barba (puntos tenues), 2 candado con bigote (sólido, se afina hacia el mentón), 3 barba corta completa con patillas. Reemplaza los puntos sueltos que se veían como suciedad.
+3. `Tools/SkinCheck/Shim.cs`: los tipos de textura quedan bajo `#if !SHIM_HAS_TEXTURES` para poder compartirlo con el proyecto de vistas previas.
+4. **Pendiente de las referencias** (no hecho): peinados rizado corto, fade con cima y decolorado (el color ya se puede elegir; falta la forma rizada), trenzas pegadas más finas.
+5. **Sin ver en Unity**: vistas previas con el mismo código del atlas sobre la malla real y cuatro tonos de piel, sin el shader de Unity.

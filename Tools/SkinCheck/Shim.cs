@@ -18,10 +18,12 @@ namespace UnityEngine
     public struct Color { public float r, g, b, a; public Color(float r, float g, float b, float a = 1) { this.r = r; this.g = g; this.b = b; this.a = a; }
         public float grayscale => 0.299f * r + 0.587f * g + 0.114f * b; public static Color white => new Color(1, 1, 1);
         public static Color Lerp(Color x, Color y, float t) => new Color(x.r + (y.r - x.r) * t, x.g + (y.g - x.g) * t, x.b + (y.b - x.b) * t, x.a + (y.a - x.a) * t); }
+#if !SHIM_HAS_TEXTURES
     public enum TextureFormat { R8, RGBA32 } public enum FilterMode { Bilinear } public enum TextureWrapMode { Clamp }
     public class Texture2D { public string name; public FilterMode filterMode; public TextureWrapMode wrapMode; public Texture2D(int w, int h, TextureFormat f, bool mips) { }
         public void LoadRawTextureData(byte[] data) { } public void Apply(bool a, bool b) { } public byte[] GetRawTextureData() => new byte[0]; }
     public static class Shader { public static int PropertyToID(string name) => 0; public static void SetGlobalTexture(int id, Texture2D t) { } }
+#endif
     public static class Mathf { public const float PI = (float)Math.PI; public const float Deg2Rad = PI / 180f;
         public static float Pow(float a, float b) => (float)Math.Pow(a, b); public static float Exp(float a) => (float)Math.Exp(a); public static float Sin(float a) => (float)Math.Sin(a); public static float Cos(float a) => (float)Math.Cos(a); public static float Sqrt(float a) => (float)Math.Sqrt(a);
         public static float Acos(float a) => (float)Math.Acos(a); public static float Abs(float a) => Math.Abs(a); public static float Sign(float a) => a >= 0 ? 1 : -1;
