@@ -55,5 +55,18 @@
   "news.libertadores": "{0} se clasificó a la Copa Libertadores {1}.",
   "news.user_libertadores": "¡{0} se clasificó a la Copa Libertadores {1}! Es el torneo más importante de América.",
   "news.sudamericana": "Clasificados a la Copa Sudamericana {1}: {0}.",
-  "news.user_sudamericana": "¡Tu club jugará la Copa Sudamericana {1}! Clasificados: {0}."
+  "news.user_sudamericana": "¡Tu club jugará la Copa Sudamericana {1}! Clasificados: {0}.",
+  "news.cont_draw": "{0} quedó en el grupo {2} de la {1}: {3}.",
+  "news.cont.group": "{0}: {1} {2} - {3} {4} (fase de grupos).",
+  "news.cont.roundof16": "{0}: {1} {2} - {3} {4} (octavos de final).",
+  "news.cont.quarter": "{0}: {1} {2} - {3} {4} (cuartos de final).",
+  "news.cont.semi": "{0}: {1} {2} - {3} {4} (semifinal).",
+  "news.cont.final": "{0}: {1} {2} - {3} {4} (la final).",
+  "news.cont_advance.roundof16": "{0} pasa a los octavos de final de la {1}.",
+  "news.cont_advance.quarter": "{0} pasa a los cuartos de final de la {1}.",
+  "news.cont_advance.semi": "{0} pasa a las semifinales de la {1}.",
+  "news.cont_advance.final": "¡{0} está en la final de la {1}!",
+  "news.cont_out": "{0} quedó eliminado de la {1}.",
+  "news.cont_champion": "{0} es el campeón de la {1}.",
+  "news.user_cont_champion": "¡Tu club es campeón de la {0}!"
 }

@@ -18,6 +18,7 @@ namespace Football.Core.Career
         /// <summary>Copia a <see cref="CareerData"/> lo que la sesión guarda en campos propios.</summary>
         private void SyncPending()
         {
+            SyncContinental();
             Data.Ops.Blobs[OffersKey] = string.Join(";", _offers.Select(o => string.Join("|",
                 o.Offer.PlayerId.ToString(Inv), o.Offer.BuyerClubId.ToString(Inv), o.Offer.SellerClubId.ToString(Inv), o.Offer.Fee.ToString(Inv),
                 o.Offer.SellOnShare.ToString("R", Inv), o.Offer.AppearanceBonus.ToString(Inv), o.Offer.ReleaseClause.ToString(Inv), o.Received.Ticks.ToString(Inv),
@@ -33,6 +34,7 @@ namespace Football.Core.Career
         /// <summary>Recompone ofertas, ojeadores y ceremonias al cargar una partida guardada.</summary>
         private void RestorePending()
         {
+            RestoreContinental();
             _offers.Clear();
             _scoutAssignments.Clear();
             _ceremonies.Clear();

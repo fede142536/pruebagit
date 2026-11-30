@@ -1,0 +1,220 @@
+using System;
+using System.Linq;
+using Football.Core.Career;
+using Football.Core.Common;
+using Football.Core.Competitions;
+using NUnit.Framework;
+
+namespace Football.Core.Tests.Career
+{
+    /// <summary>Copas continentales: sorteo, fixture, fases, guardado y su lugar en la temporada.</summary>
+    public class ContinentalCupTests
+    {
+        private static ContinentalCup NewCup(ulong seed = 1, ContinentalKind kind = ContinentalKind.Libertadores)
+        {
+            ContinentalConfig cfg = new ContinentalConfig();
+            var teams = cfg.Clubs.Where(c => c.Cup == (int)kind).Take(26)
+                .Select(c => new ContinentalTeam { Name = c.Name, Country = c.Country, Strength = c.Strength }).ToList();
+            for (int i = 0; i < 6; i++)
+            {
+                teams.Add(new ContinentalTeam { Name = "Argentino " + i, Country = "Argentina", Strength = 62f + i, ClubId = i + 1 });
+            }
+
+            return new ContinentalCup(kind, 2027, teams, new DateTime(2027, 1, 25), cfg.Rules, new SeededRandom(seed));
+        }
+
+        private static void PlayAll(ContinentalCup cup, ulong seed)
+        {
+            var rng = new SeededRandom(seed);
+            int guard = 0;
+            while (!cup.Finished && guard++ < 50)
+            {
+                foreach (ContinentalMatch m in cup.Matches.Where(m => !m.Played).ToList())
+                {
+                    cup.Simulate(m, rng);
+                }
+
+                cup.Advance();
+            }
+        }
+
+        [Test]
+        public void TheDefaultData_HasTwentySixForeignClubsPerCup()
+        {
+            ContinentalConfig cfg = new ContinentalConfig();
+            Assert.That(cfg.Clubs.Count(c => c.Cup == 0), Is.EqualTo(26));
+            Assert.That(cfg.Clubs.Count(c => c.Cup == 1), Is.EqualTo(26));
+            Assert.That(cfg.Clubs.Select(c => c.Name).Distinct().Count(), Is.EqualTo(52), "ningún club repetido");
+        }
+
+        [Test]
+        public void TheDraw_MakesEightGroupsOfFour_WithOneTeamPerPotAndNoSharedCountry()
+        {
+            for (ulong seed = 1; seed <= 40; seed++)
+            {
+                ContinentalCup cup = NewCup(seed);
+                Assert.That(cup.Groups, Has.Count.EqualTo(8));
+                Assert.That(cup.Groups.SelectMany(g => g).Distinct().Count(), Is.EqualTo(32), "todos sorteados, ninguno repetido");
+                int[] pot = Enumerable.Range(0, 32).OrderByDescending(i => cup.Teams[i].Strength).ThenBy(i => i).ToArray();
+                foreach (var group in cup.Groups)
+                {
+                    Assert.That(group, Has.Count.EqualTo(4));
+                    Assert.That(group.Select(t => cup.Teams[t].Country).Distinct().Count(), Is.EqualTo(4), "sin dos clubes del mismo país en un grupo");
+                    Assert.That(group.Select(t => Array.IndexOf(pot, t) / 8).Distinct().Count(), Is.EqualTo(4), "uno de cada bombo");
+                }
+            }
+        }
+
+        [Test]
+        public void TheGroupStage_HasSixMatchdays_EveryPairPlaysHomeAndAway()
+        {
+            ContinentalCup cup = NewCup(3);
+            var groupMatches = cup.Matches.Where(m => m.Stage == ContinentalStage.Group).ToList();
+            Assert.That(groupMatches, Has.Count.EqualTo(96));
+            for (int team = 0; team < 32; team++)
+            {
+                var mine = groupMatches.Where(m => m.Home == team || m.Away == team).ToList();
+                Assert.That(mine, Has.Count.EqualTo(6));
+                Assert.That(mine.Count(m => m.Home == team), Is.EqualTo(3));
+                Assert.That(mine.Select(m => m.Leg).Distinct().Count(), Is.EqualTo(6), "una por fecha");
+            }
+
+            Assert.That(groupMatches.GroupBy(m => m.Date).Count(), Is.EqualTo(6), "seis fechas");
+            Assert.That(groupMatches.All(m => m.Date.DayOfWeek == DayOfWeek.Wednesday), Is.True);
+        }
+
+        [Test]
+        public void ACupPlayedToTheEnd_HasAChampion_AndTheRightNumberOfMatches()
+        {
+            for (ulong seed = 1; seed <= 30; seed++)
+            {
+                ContinentalCup cup = NewCup(seed, seed % 2 == 0 ? ContinentalKind.Libertadores : ContinentalKind.Sudamericana);
+                PlayAll(cup, seed + 100);
+                Assert.That(cup.Finished, Is.True);
+                Assert.That(cup.Champion, Is.InRange(0, 31));
+                Assert.That(cup.Matches, Has.Count.EqualTo(96 + 16 + 8 + 4 + 1));
+                Assert.That(cup.Matches.Count(m => m.Stage == ContinentalStage.Final), Is.EqualTo(1));
+                ContinentalMatch final = cup.Matches.Last();
+                Assert.That(cup.Winner(final), Is.EqualTo(cup.Champion));
+                Assert.That(final.Date, Is.EqualTo(new DateTime(2027, 1, 25).AddDays(cup.Matches.Count > 0 ? new ContinentalRules().FinalDay : 0)));
+                // Cada eliminatoria tiene un ganador y los de la ronda siguiente salen de ellos.
+                foreach (ContinentalStage stage in new[] { ContinentalStage.RoundOf16, ContinentalStage.Quarter, ContinentalStage.Semi })
+                {
+                    var returns = cup.Matches.Where(m => m.Stage == stage && m.Leg == 2).ToList();
+                    Assert.That(returns, Has.Count.EqualTo(stage == ContinentalStage.RoundOf16 ? 8 : stage == ContinentalStage.Quarter ? 4 : 2));
+                    foreach (ContinentalMatch m in returns)
+                    {
+                        int winner = cup.Winner(m);
+                        Assert.That(winner == m.Home || winner == m.Away, Is.True);
+                    }
+                }
+
+                // Un empate global se define por penales: nunca queda igualado.
+                foreach (ContinentalMatch m in cup.Matches.Where(m => m.Stage != ContinentalStage.Group && m.Played && (m.Stage == ContinentalStage.Final || m.Leg == 2)))
+                {
+                    ContinentalMatch first = m.Stage == ContinentalStage.Final ? null : cup.Matches.Find(x => x.Stage == m.Stage && x.Tie == m.Tie && x.Leg == 1);
+                    int home = m.HomeGoals + (first != null ? first.AwayGoals : 0), away = m.AwayGoals + (first != null ? first.HomeGoals : 0);
+                    if (home == away)
+                    {
+                        Assert.That(m.HomePenalties, Is.Not.EqualTo(m.AwayPenalties));
+                    }
+                }
+            }
+        }
+
+        [Test]
+        public void TheStrongerTeams_WinMoreOften()
+        {
+            int strongWins = 0, total = 0;
+            for (ulong seed = 1; seed <= 60; seed++)
+            {
+                ContinentalCup cup = NewCup(seed);
+                PlayAll(cup, seed + 7);
+                int[] byStrength = Enumerable.Range(0, 32).OrderByDescending(i => cup.Teams[i].Strength).ToArray();
+                strongWins += Array.IndexOf(byStrength, cup.Champion) < 8 ? 1 : 0;
+                total++;
+            }
+
+            Assert.That(strongWins / (double)total, Is.GreaterThan(0.4), "el campeón sale de los 8 más fuertes con más frecuencia que el azar (25 %)");
+        }
+
+        [Test]
+        public void ACupMidwayCanBeSavedAndRestored()
+        {
+            ContinentalCup cup = NewCup(5);
+            var rng = new SeededRandom(9);
+            foreach (ContinentalMatch m in cup.Matches.Take(30))
+            {
+                cup.Simulate(m, rng);
+            }
+
+            ContinentalCup back = ContinentalCup.Decode(cup.Encode(), new ContinentalRules());
+            Assert.That(back, Is.Not.Null);
+            Assert.That(back.Encode(), Is.EqualTo(cup.Encode()));
+            Assert.That(ContinentalCup.Decode("basura", new ContinentalRules()), Is.Null);
+        }
+
+        private static CareerSession NewCareer() =>
+            CareerSession.NewGame(CareerSessionTests.Argentina(), "Rosario Central", 2027, 9, new CareerConfigs(), false, null, 30);
+
+        [Test]
+        public void ANewCareer_HasBothCups_WithThirtyTwoTeams_AndTheArgentineQualifiersInside()
+        {
+            CareerSession s = NewCareer();
+            Assert.That(s.ContinentalCups, Has.Count.EqualTo(2));
+            foreach (ContinentalCup cup in s.ContinentalCups)
+            {
+                Assert.That(cup.Teams, Has.Count.EqualTo(32));
+                ContinentalSlots slots = s.Continental(2027);
+                var inCup = cup.Teams.Where(t => t.ClubId >= 0).Select(t => t.ClubId).OrderBy(i => i).ToList();
+                Assert.That(inCup, Is.EqualTo((cup.Kind == ContinentalKind.Libertadores ? slots.Libertadores : slots.Sudamericana).OrderBy(i => i).ToList()));
+            }
+        }
+
+        [Test]
+        public void ASeason_PlaysBothCupsToTheEnd_AnnouncesTheChampions_AndStartsNewOnesNextYear()
+        {
+            CareerSession s = NewCareer();
+            int guard = 0;
+            DayOutcome outcome;
+            do
+            {
+                s.Data.Manager.Popularity = 100f;
+                outcome = s.AdvanceToNextMatch();
+                if (outcome == DayOutcome.UserMatchToday)
+                {
+                    s.SimulateUserMatch();
+                }
+            }
+            while (outcome != DayOutcome.SeasonFinished && guard++ < 900);
+
+            Assert.That(outcome, Is.EqualTo(DayOutcome.SeasonFinished));
+            string[] keys = s.Inbox.Items.Select(n => n.Key).ToArray();
+            Assert.That(keys.Count(k => k == "news.cont_champion" || k == "news.user_cont_champion"), Is.EqualTo(2), "un campeón por copa");
+            Assert.That(s.Data.Season, Is.EqualTo(2028));
+            Assert.That(s.ContinentalCups, Has.Count.EqualTo(2));
+            Assert.That(s.ContinentalCups.All(c => c.Season == 2028 && !c.Finished), Is.True, "copas nuevas con los clasificados del año");
+        }
+
+        [Test]
+        public void TheCups_SurviveASaveAndALoad()
+        {
+            CareerSession s = NewCareer();
+            for (int i = 0; i < 90; i++)
+            {
+                if (s.AdvanceDay() == DayOutcome.UserMatchToday)
+                {
+                    s.SimulateUserMatch();
+                }
+            }
+
+            Assert.That(s.ContinentalCups.SelectMany(c => c.Matches).Any(m => m.Played), Is.True, "ya se jugaron fechas de grupos");
+            s.SyncData();
+            var buffer = new System.IO.MemoryStream();
+            CareerFile.Write(buffer, s.Data);
+            buffer.Position = 0;
+            var resumed = new CareerSession(CareerFile.Read(buffer), new CareerConfigs());
+            Assert.That(resumed.ContinentalCups.Select(c => c.Encode()).ToList(), Is.EqualTo(s.ContinentalCups.Select(c => c.Encode()).ToList()));
+        }
+    }
+}

@@ -474,6 +474,8 @@ namespace Football.Core.Career
                     Date = clausuraStart.AddDays((f.Round - 1) * cc.DaysBetweenRounds)
                 });
             }
+
+            StartContinentalCups();
         }
 
         /// <summary>Nacional B: los clubes de segunda juegan todos contra todos, ida y vuelta, desde la primera fecha del año.</summary>
@@ -560,6 +562,7 @@ namespace Football.Core.Career
             AdvancePlayoffs();
             AdvancePromotion();
             CheckCompetitionEnds();
+            TickContinental();
             ReviewSupporters();
             if (Data.Manager.Sacked)
             {
@@ -572,7 +575,7 @@ namespace Football.Core.Career
                 return DayOutcome.UserMatchToday;
             }
 
-            if (SeasonFixtures().All(f => f.IsPlayed))
+            if (SeasonFixtures().All(f => f.IsPlayed) && ContinentalFinished())
             {
                 if (Data.TournamentOnly)
                 {

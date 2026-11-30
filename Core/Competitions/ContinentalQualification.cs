@@ -15,6 +15,66 @@ namespace Football.Core.Competitions
         public int SudamericanaSlots = 6;
         /// <summary>Cupos de la Libertadores que se ganan con un título (campeón del Apertura, del Clausura y de la Copa Argentina); el resto sale de la tabla anual.</summary>
         public int LibertadoresTitleSlots = 3;
+        /// <summary>Fechas y modelo de resultados de las copas.</summary>
+        public ContinentalRules Rules = new ContinentalRules();
+        /// <summary>Clubes extranjeros de las dos copas (26 por copa; la fuerza es una estimación nuestra).</summary>
+        public ForeignClub[] Clubs = DefaultClubs();
+
+        private static ForeignClub[] DefaultClubs() => new[]
+        {
+                new ForeignClub { Name = "Flamengo", Country = "Brasil", Strength = 77f, Cup = 0 },
+                new ForeignClub { Name = "Palmeiras", Country = "Brasil", Strength = 77f, Cup = 0 },
+                new ForeignClub { Name = "Botafogo", Country = "Brasil", Strength = 75f, Cup = 0 },
+                new ForeignClub { Name = "Atlético Mineiro", Country = "Brasil", Strength = 73f, Cup = 0 },
+                new ForeignClub { Name = "Fluminense", Country = "Brasil", Strength = 72f, Cup = 0 },
+                new ForeignClub { Name = "Internacional", Country = "Brasil", Strength = 72f, Cup = 0 },
+                new ForeignClub { Name = "São Paulo", Country = "Brasil", Strength = 71f, Cup = 0 },
+                new ForeignClub { Name = "Atlético Nacional", Country = "Colombia", Strength = 66f, Cup = 0 },
+                new ForeignClub { Name = "Millonarios", Country = "Colombia", Strength = 64f, Cup = 0 },
+                new ForeignClub { Name = "Junior", Country = "Colombia", Strength = 63f, Cup = 0 },
+                new ForeignClub { Name = "Colo-Colo", Country = "Chile", Strength = 65f, Cup = 0 },
+                new ForeignClub { Name = "Universidad de Chile", Country = "Chile", Strength = 63f, Cup = 0 },
+                new ForeignClub { Name = "Palestino", Country = "Chile", Strength = 57f, Cup = 0 },
+                new ForeignClub { Name = "LDU Quito", Country = "Ecuador", Strength = 67f, Cup = 0 },
+                new ForeignClub { Name = "Independiente del Valle", Country = "Ecuador", Strength = 66f, Cup = 0 },
+                new ForeignClub { Name = "Barcelona SC", Country = "Ecuador", Strength = 62f, Cup = 0 },
+                new ForeignClub { Name = "Peñarol", Country = "Uruguay", Strength = 65f, Cup = 0 },
+                new ForeignClub { Name = "Nacional", Country = "Uruguay", Strength = 65f, Cup = 0 },
+                new ForeignClub { Name = "Liverpool de Montevideo", Country = "Uruguay", Strength = 57f, Cup = 0 },
+                new ForeignClub { Name = "Cerro Porteño", Country = "Paraguay", Strength = 63f, Cup = 0 },
+                new ForeignClub { Name = "Olimpia", Country = "Paraguay", Strength = 63f, Cup = 0 },
+                new ForeignClub { Name = "Universitario", Country = "Perú", Strength = 61f, Cup = 0 },
+                new ForeignClub { Name = "Alianza Lima", Country = "Perú", Strength = 60f, Cup = 0 },
+                new ForeignClub { Name = "The Strongest", Country = "Bolivia", Strength = 56f, Cup = 0 },
+                new ForeignClub { Name = "Bolívar", Country = "Bolivia", Strength = 56f, Cup = 0 },
+                new ForeignClub { Name = "Carabobo", Country = "Venezuela", Strength = 50f, Cup = 0 },
+                new ForeignClub { Name = "Cruzeiro", Country = "Brasil", Strength = 70f, Cup = 1 },
+                new ForeignClub { Name = "Grêmio", Country = "Brasil", Strength = 70f, Cup = 1 },
+                new ForeignClub { Name = "Corinthians", Country = "Brasil", Strength = 69f, Cup = 1 },
+                new ForeignClub { Name = "Vasco da Gama", Country = "Brasil", Strength = 67f, Cup = 1 },
+                new ForeignClub { Name = "Bahia", Country = "Brasil", Strength = 67f, Cup = 1 },
+                new ForeignClub { Name = "Fortaleza", Country = "Brasil", Strength = 65f, Cup = 1 },
+                new ForeignClub { Name = "Santa Fe", Country = "Colombia", Strength = 61f, Cup = 1 },
+                new ForeignClub { Name = "Tolima", Country = "Colombia", Strength = 61f, Cup = 1 },
+                new ForeignClub { Name = "Deportivo Cali", Country = "Colombia", Strength = 57f, Cup = 1 },
+                new ForeignClub { Name = "Universidad Católica", Country = "Chile", Strength = 61f, Cup = 1 },
+                new ForeignClub { Name = "Cobresal", Country = "Chile", Strength = 55f, Cup = 1 },
+                new ForeignClub { Name = "O'Higgins", Country = "Chile", Strength = 55f, Cup = 1 },
+                new ForeignClub { Name = "Emelec", Country = "Ecuador", Strength = 59f, Cup = 1 },
+                new ForeignClub { Name = "Aucas", Country = "Ecuador", Strength = 54f, Cup = 1 },
+                new ForeignClub { Name = "Universidad Católica del Ecuador", Country = "Ecuador", Strength = 53f, Cup = 1 },
+                new ForeignClub { Name = "Defensor Sporting", Country = "Uruguay", Strength = 55f, Cup = 1 },
+                new ForeignClub { Name = "Montevideo City Torque", Country = "Uruguay", Strength = 53f, Cup = 1 },
+                new ForeignClub { Name = "Danubio", Country = "Uruguay", Strength = 51f, Cup = 1 },
+                new ForeignClub { Name = "Guaraní", Country = "Paraguay", Strength = 55f, Cup = 1 },
+                new ForeignClub { Name = "Nacional de Asunción", Country = "Paraguay", Strength = 53f, Cup = 1 },
+                new ForeignClub { Name = "Sol de América", Country = "Paraguay", Strength = 50f, Cup = 1 },
+                new ForeignClub { Name = "Melgar", Country = "Perú", Strength = 57f, Cup = 1 },
+                new ForeignClub { Name = "Cienciano", Country = "Perú", Strength = 51f, Cup = 1 },
+                new ForeignClub { Name = "Wilstermann", Country = "Bolivia", Strength = 51f, Cup = 1 },
+                new ForeignClub { Name = "Blooming", Country = "Bolivia", Strength = 50f, Cup = 1 },
+                new ForeignClub { Name = "Deportivo Táchira", Country = "Venezuela", Strength = 50f, Cup = 1 }
+        };
     }
 
     /// <summary>Clubes argentinos clasificados a las copas de una temporada.</summary>

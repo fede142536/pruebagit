@@ -390,7 +390,347 @@
     "FirstSeason": 2027,
     "LibertadoresSlots": 6,
     "SudamericanaSlots": 6,
-    "LibertadoresTitleSlots": 3
+    "LibertadoresTitleSlots": 3,
+    "Rules": {
+      "GroupDays": [
+        72,
+        86,
+        100,
+        114,
+        128,
+        142
+      ],
+      "KnockoutDays": [
+        198,
+        205,
+        219,
+        226,
+        247,
+        254
+      ],
+      "FinalDay": 296,
+      "HomeGoals": 1.45,
+      "AwayGoals": 1,
+      "StrengthSensitivity": 0.06,
+      "PenaltyChance": 0.75,
+      "PenaltyStrengthBonus": 0.004,
+      "ReputationPerRound": 1,
+      "ReputationChampion": 5
+    },
+    "Clubs": [
+      {
+        "Name": "Flamengo",
+        "Country": "Brasil",
+        "Strength": 77,
+        "Cup": 0
+      },
+      {
+        "Name": "Palmeiras",
+        "Country": "Brasil",
+        "Strength": 77,
+        "Cup": 0
+      },
+      {
+        "Name": "Botafogo",
+        "Country": "Brasil",
+        "Strength": 75,
+        "Cup": 0
+      },
+      {
+        "Name": "Atl\u00E9tico Mineiro",
+        "Country": "Brasil",
+        "Strength": 73,
+        "Cup": 0
+      },
+      {
+        "Name": "Fluminense",
+        "Country": "Brasil",
+        "Strength": 72,
+        "Cup": 0
+      },
+      {
+        "Name": "Internacional",
+        "Country": "Brasil",
+        "Strength": 72,
+        "Cup": 0
+      },
+      {
+        "Name": "S\u00E3o Paulo",
+        "Country": "Brasil",
+        "Strength": 71,
+        "Cup": 0
+      },
+      {
+        "Name": "Atl\u00E9tico Nacional",
+        "Country": "Colombia",
+        "Strength": 66,
+        "Cup": 0
+      },
+      {
+        "Name": "Millonarios",
+        "Country": "Colombia",
+        "Strength": 64,
+        "Cup": 0
+      },
+      {
+        "Name": "Junior",
+        "Country": "Colombia",
+        "Strength": 63,
+        "Cup": 0
+      },
+      {
+        "Name": "Colo-Colo",
+        "Country": "Chile",
+        "Strength": 65,
+        "Cup": 0
+      },
+      {
+        "Name": "Universidad de Chile",
+        "Country": "Chile",
+        "Strength": 63,
+        "Cup": 0
+      },
+      {
+        "Name": "Palestino",
+        "Country": "Chile",
+        "Strength": 57,
+        "Cup": 0
+      },
+      {
+        "Name": "LDU Quito",
+        "Country": "Ecuador",
+        "Strength": 67,
+        "Cup": 0
+      },
+      {
+        "Name": "Independiente del Valle",
+        "Country": "Ecuador",
+        "Strength": 66,
+        "Cup": 0
+      },
+      {
+        "Name": "Barcelona SC",
+        "Country": "Ecuador",
+        "Strength": 62,
+        "Cup": 0
+      },
+      {
+        "Name": "Pe\u00F1arol",
+        "Country": "Uruguay",
+        "Strength": 65,
+        "Cup": 0
+      },
+      {
+        "Name": "Nacional",
+        "Country": "Uruguay",
+        "Strength": 65,
+        "Cup": 0
+      },
+      {
+        "Name": "Liverpool de Montevideo",
+        "Country": "Uruguay",
+        "Strength": 57,
+        "Cup": 0
+      },
+      {
+        "Name": "Cerro Porte\u00F1o",
+        "Country": "Paraguay",
+        "Strength": 63,
+        "Cup": 0
+      },
+      {
+        "Name": "Olimpia",
+        "Country": "Paraguay",
+        "Strength": 63,
+        "Cup": 0
+      },
+      {
+        "Name": "Universitario",
+        "Country": "Per\u00FA",
+        "Strength": 61,
+        "Cup": 0
+      },
+      {
+        "Name": "Alianza Lima",
+        "Country": "Per\u00FA",
+        "Strength": 60,
+        "Cup": 0
+      },
+      {
+        "Name": "The Strongest",
+        "Country": "Bolivia",
+        "Strength": 56,
+        "Cup": 0
+      },
+      {
+        "Name": "Bol\u00EDvar",
+        "Country": "Bolivia",
+        "Strength": 56,
+        "Cup": 0
+      },
+      {
+        "Name": "Carabobo",
+        "Country": "Venezuela",
+        "Strength": 50,
+        "Cup": 0
+      },
+      {
+        "Name": "Cruzeiro",
+        "Country": "Brasil",
+        "Strength": 70,
+        "Cup": 1
+      },
+      {
+        "Name": "Gr\u00EAmio",
+        "Country": "Brasil",
+        "Strength": 70,
+        "Cup": 1
+      },
+      {
+        "Name": "Corinthians",
+        "Country": "Brasil",
+        "Strength": 69,
+        "Cup": 1
+      },
+      {
+        "Name": "Vasco da Gama",
+        "Country": "Brasil",
+        "Strength": 67,
+        "Cup": 1
+      },
+      {
+        "Name": "Bahia",
+        "Country": "Brasil",
+        "Strength": 67,
+        "Cup": 1
+      },
+      {
+        "Name": "Fortaleza",
+        "Country": "Brasil",
+        "Strength": 65,
+        "Cup": 1
+      },
+      {
+        "Name": "Santa Fe",
+        "Country": "Colombia",
+        "Strength": 61,
+        "Cup": 1
+      },
+      {
+        "Name": "Tolima",
+        "Country": "Colombia",
+        "Strength": 61,
+        "Cup": 1
+      },
+      {
+        "Name": "Deportivo Cali",
+        "Country": "Colombia",
+        "Strength": 57,
+        "Cup": 1
+      },
+      {
+        "Name": "Universidad Cat\u00F3lica",
+        "Country": "Chile",
+        "Strength": 61,
+        "Cup": 1
+      },
+      {
+        "Name": "Cobresal",
+        "Country": "Chile",
+        "Strength": 55,
+        "Cup": 1
+      },
+      {
+        "Name": "O\u0027Higgins",
+        "Country": "Chile",
+        "Strength": 55,
+        "Cup": 1
+      },
+      {
+        "Name": "Emelec",
+        "Country": "Ecuador",
+        "Strength": 59,
+        "Cup": 1
+      },
+      {
+        "Name": "Aucas",
+        "Country": "Ecuador",
+        "Strength": 54,
+        "Cup": 1
+      },
+      {
+        "Name": "Universidad Cat\u00F3lica del Ecuador",
+        "Country": "Ecuador",
+        "Strength": 53,
+        "Cup": 1
+      },
+      {
+        "Name": "Defensor Sporting",
+        "Country": "Uruguay",
+        "Strength": 55,
+        "Cup": 1
+      },
+      {
+        "Name": "Montevideo City Torque",
+        "Country": "Uruguay",
+        "Strength": 53,
+        "Cup": 1
+      },
+      {
+        "Name": "Danubio",
+        "Country": "Uruguay",
+        "Strength": 51,
+        "Cup": 1
+      },
+      {
+        "Name": "Guaran\u00ED",
+        "Country": "Paraguay",
+        "Strength": 55,
+        "Cup": 1
+      },
+      {
+        "Name": "Nacional de Asunci\u00F3n",
+        "Country": "Paraguay",
+        "Strength": 53,
+        "Cup": 1
+      },
+      {
+        "Name": "Sol de Am\u00E9rica",
+        "Country": "Paraguay",
+        "Strength": 50,
+        "Cup": 1
+      },
+      {
+        "Name": "Melgar",
+        "Country": "Per\u00FA",
+        "Strength": 57,
+        "Cup": 1
+      },
+      {
+        "Name": "Cienciano",
+        "Country": "Per\u00FA",
+        "Strength": 51,
+        "Cup": 1
+      },
+      {
+        "Name": "Wilstermann",
+        "Country": "Bolivia",
+        "Strength": 51,
+        "Cup": 1
+      },
+      {
+        "Name": "Blooming",
+        "Country": "Bolivia",
+        "Strength": 50,
+        "Cup": 1
+      },
+      {
+        "Name": "Deportivo T\u00E1chira",
+        "Country": "Venezuela",
+        "Strength": 50,
+        "Cup": 1
+      }
+    ]
   },
   "MinFirstTeamAge": 16,
   "MaxReserveAge": 21,

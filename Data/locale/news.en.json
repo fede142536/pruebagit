@@ -55,5 +55,18 @@
   "news.libertadores": "{0} qualified for the {1} Copa Libertadores.",
   "news.user_libertadores": "{0} qualified for the {1} Copa Libertadores! It is the biggest tournament in South America.",
   "news.sudamericana": "Qualified for the {1} Copa Sudamericana: {0}.",
-  "news.user_sudamericana": "Your club will play the {1} Copa Sudamericana! Qualified: {0}."
+  "news.user_sudamericana": "Your club will play the {1} Copa Sudamericana! Qualified: {0}.",
+  "news.cont_draw": "{0} drew group {2} of the {1}: {3}.",
+  "news.cont.group": "{0}: {1} {2} - {3} {4} (group stage).",
+  "news.cont.roundof16": "{0}: {1} {2} - {3} {4} (round of 16).",
+  "news.cont.quarter": "{0}: {1} {2} - {3} {4} (quarter-final).",
+  "news.cont.semi": "{0}: {1} {2} - {3} {4} (semi-final).",
+  "news.cont.final": "{0}: {1} {2} - {3} {4} (the final).",
+  "news.cont_advance.roundof16": "{0} reach the round of 16 of the {1}.",
+  "news.cont_advance.quarter": "{0} reach the quarter-finals of the {1}.",
+  "news.cont_advance.semi": "{0} reach the semi-finals of the {1}.",
+  "news.cont_advance.final": "{0} are in the final of the {1}!",
+  "news.cont_out": "{0} are out of the {1}.",
+  "news.cont_champion": "{0} are the {1} champions.",
+  "news.user_cont_champion": "Your club are {0} champions!"
 }
