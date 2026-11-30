@@ -16,6 +16,12 @@ namespace Football.Core.Career
         /// <summary>Partido de la <see cref="LastShootout"/> (0 si no hubo).</summary>
         public int LastShootoutFixtureId { get; private set; }
 
+        /// <summary>Club local de la <see cref="LastShootout"/> (identificador negativo si es un rival extranjero de las copas).</summary>
+        public int LastShootoutHomeClubId { get; private set; }
+
+        /// <summary>Club visitante de la <see cref="LastShootout"/>.</summary>
+        public int LastShootoutAwayClubId { get; private set; }
+
         /// <summary>El partido se definió con prórroga (sus goles incluyen los de los 30 minutos extra).</summary>
         /// <param name="fixtureId">Partido.</param>
         public bool WentToExtraTime(int fixtureId) => Data.Ops.ExtraTimeFixtures.Contains(fixtureId);
@@ -108,6 +114,8 @@ namespace Football.Core.Career
                 {
                     LastShootout = report.Shootout;
                     LastShootoutFixtureId = f.Id;
+                    LastShootoutHomeClubId = f.HomeClubId;
+                    LastShootoutAwayClubId = f.AwayClubId;
                 }
 
                 return;
@@ -143,6 +151,8 @@ namespace Football.Core.Career
             {
                 LastShootout = result;
                 LastShootoutFixtureId = f.Id;
+                LastShootoutHomeClubId = f.HomeClubId;
+                LastShootoutAwayClubId = f.AwayClubId;
             }
         }
 

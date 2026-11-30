@@ -68,5 +68,6 @@
   "news.cont_advance.final": "{0} are in the final of the {1}!",
   "news.cont_out": "{0} are out of the {1}.",
   "news.cont_champion": "{0} are the {1} champions.",
-  "news.user_cont_champion": "Your club are {0} champions!"
+  "news.user_cont_champion": "Your club are {0} champions!",
+  "news.cont_runner_up": "{0} finished runners-up in the {1}."
 }

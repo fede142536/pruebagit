@@ -63,6 +63,9 @@ namespace Football.Game
 
         /// <summary>Pateadores de la persona en la tanda de penales, en orden (null = por calidad).</summary>
         public int[] ShootoutOrder;
+
+        /// <summary>Ventaja de la persona de la ida en una serie a doble partido (el global decide si hay prórroga y penales).</summary>
+        public int AggregateLead;
         private bool _spectator; // vista táctica: la IA juega por los dos equipos, sin controles ni medición
         private bool _paused;
         private float _accumulator;
@@ -297,6 +300,7 @@ namespace Football.Game
                 _knockout = knockout;
                 _careerUserIsHome = userIsHome;
                 BeginUnsafe(userTeam, rivalTeam, null, null, userKit, rivalKit, difficulty, halfMinutes, false, false, user, rival, stadium, !userIsHome);
+                _engine.AggregateLead = AggregateLead;
                 LastError = null;
                 return true;
             }

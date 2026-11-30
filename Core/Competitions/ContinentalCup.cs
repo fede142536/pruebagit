@@ -113,6 +113,18 @@ namespace Football.Core.Competitions
         public int ReputationPerRound = 1;
         /// <summary>Reputación que gana un club del juego al salir campeón.</summary>
         public int ReputationChampion = 5;
+        /// <summary>Premio por empezar la fase de grupos (dólares; el juego lo pasa a pesos).</summary>
+        public long StartFeeUsd = 1_500_000;
+        /// <summary>Premio por ganar un partido de grupos (dólares).</summary>
+        public long GroupWinUsd = 300_000;
+        /// <summary>Premio por empatar un partido de grupos (dólares).</summary>
+        public long GroupDrawUsd = 100_000;
+        /// <summary>Premio por llegar a octavos, cuartos, semifinales y final (dólares).</summary>
+        public long[] RoundUsd = { 700_000, 1_000_000, 1_500_000, 2_500_000 };
+        /// <summary>Premio por salir campeón (dólares).</summary>
+        public long ChampionUsd = 8_000_000;
+        /// <summary>Los premios de la Sudamericana son esta fracción de los de la Libertadores.</summary>
+        public float SudamericanaPrizeFactor = 0.4f;
     }
 
     /// <summary>
@@ -275,25 +287,62 @@ namespace Football.Core.Competitions
             float diff = Teams[match.Home].Strength - Teams[match.Away].Strength;
             int hg = Poisson(rng, _rules.HomeGoals * (float)Math.Exp(_rules.StrengthSensitivity * diff * 0.5f));
             int ag = Poisson(rng, _rules.AwayGoals * (float)Math.Exp(-_rules.StrengthSensitivity * diff * 0.5f));
-            int hp = 0, ap = 0;
-            if (match.Stage != ContinentalStage.Group && DecidesTie(match, hg, ag))
+            Record(match, hg, ag);
+            ResolvePenalties(match, rng);
+        }
+
+        /// <summary>Si el partido (ya anotado) deja una eliminatoria igualada, la define una tanda simple: cinco por equipo y, si siguen igualados, de a uno.</summary>
+        /// <param name="match">Partido con resultado.</param>
+        /// <param name="rng">Azar.</param>
+        public void ResolvePenalties(ContinentalMatch match, IRandom rng)
+        {
+            match.HomePenalties = match.AwayPenalties = 0;
+            if (!TieStillOpen(match, match.HomeGoals, match.AwayGoals))
             {
-                float edge = MathUtil.Clamp(_rules.PenaltyStrengthBonus * diff, -0.15f, 0.15f);
-                // Tanda simple: cinco por equipo y, si siguen igualados, de a uno hasta desempatar.
-                do
-                {
-                    hp = ap = 0;
-                    for (int i = 0; i < 5; i++)
-                    {
-                        hp += rng.Chance(_rules.PenaltyChance + edge) ? 1 : 0;
-                        ap += rng.Chance(_rules.PenaltyChance - edge) ? 1 : 0;
-                    }
-                }
-                while (hp == ap);
+                return;
             }
 
-            Record(match, hg, ag, hp, ap);
+            float diff = Teams[match.Home].Strength - Teams[match.Away].Strength;
+            float edge = MathUtil.Clamp(_rules.PenaltyStrengthBonus * diff, -0.15f, 0.15f);
+            int hp, ap;
+            do
+            {
+                hp = ap = 0;
+                for (int i = 0; i < 5; i++)
+                {
+                    hp += rng.Chance(_rules.PenaltyChance + edge) ? 1 : 0;
+                    ap += rng.Chance(_rules.PenaltyChance - edge) ? 1 : 0;
+                }
+            }
+            while (hp == ap);
+            match.HomePenalties = hp;
+            match.AwayPenalties = ap;
         }
+
+        /// <summary>El partido es el que define la eliminatoria: la vuelta de octavos, cuartos o semifinales, o la final.</summary>
+        /// <param name="match">Partido.</param>
+        public static bool IsDecider(ContinentalMatch match) => match.Stage == ContinentalStage.Final || (match.Stage != ContinentalStage.Group && match.Leg == 2);
+
+        /// <summary>
+        /// Goles de ventaja que trae el local de este partido de los anteriores de la serie (en la vuelta, lo que hizo menos lo que recibió en la ida; 0 en el resto).
+        /// </summary>
+        /// <param name="match">Partido.</param>
+        public int HomeLead(ContinentalMatch match)
+        {
+            if (match.Stage == ContinentalStage.Group || match.Stage == ContinentalStage.Final || match.Leg != 2)
+            {
+                return 0;
+            }
+
+            ContinentalMatch first = Matches.Find(m => m.Stage == match.Stage && m.Tie == match.Tie && m.Leg == 1);
+            return first == null ? 0 : first.AwayGoals - first.HomeGoals;
+        }
+
+        /// <summary>Con este resultado, la eliminatoria sigue igualada al terminar el partido que la define (hay que jugar prórroga y penales).</summary>
+        /// <param name="match">Partido.</param>
+        /// <param name="homeGoals">Goles del local.</param>
+        /// <param name="awayGoals">Goles del visitante.</param>
+        public bool TieStillOpen(ContinentalMatch match, int homeGoals, int awayGoals) => IsDecider(match) && homeGoals + HomeLead(match) == awayGoals;
 
         private static int Poisson(IRandom rng, float mean)
         {
@@ -306,24 +355,6 @@ namespace Football.Core.Competitions
             }
             while (product > limit && k < 12);
             return k - 1;
-        }
-
-        /// <summary>El global (con este partido ya sumado) queda igualado y hay que definirlo por penales.</summary>
-        private bool DecidesTie(ContinentalMatch match, int hg, int ag)
-        {
-            if (match.Stage == ContinentalStage.Final)
-            {
-                return hg == ag;
-            }
-
-            if (match.Leg != 2)
-            {
-                return false;
-            }
-
-            ContinentalMatch first = Matches.Find(m => m.Stage == match.Stage && m.Tie == match.Tie && m.Leg == 1);
-            int home = hg + first.AwayGoals, away = ag + first.HomeGoals; // el local de la vuelta fue el visitante de la ida
-            return home == away;
         }
 
         /// <summary>Equipo que pierde la eliminatoria que cierra este partido (vuelta, o final).</summary>

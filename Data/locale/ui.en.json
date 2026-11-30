@@ -984,5 +984,17 @@
   "mx.shootout_help": "Aim with the joystick (which post) and tap SHOOT: hold for more power",
   "mx.rival_attack": "{0} coach: \"Push forward!\"",
   "mx.rival_defend": "{0} coach: \"Sit back!\"",
-  "mx.rival_balance": "{0} coach: \"Stay balanced!\""
+  "mx.rival_balance": "{0} coach: \"Stay balanced!\"",
+  "cont.stage.group": "Group stage · matchday {0}",
+  "cont.stage.roundof16": "Round of 16 · {0}",
+  "cont.stage.quarter": "Quarter-final · {0}",
+  "cont.stage.semi": "Semi-final · {0}",
+  "cont.stage.final": "Final",
+  "cont.leg.1": "first leg",
+  "cont.leg.2": "second leg",
+  "shootout.unknown_taker": "Player",
+  "career.table.continental": "Continental",
+  "cont.none": "Your club is not in a continental cup this season.",
+  "cont.group": "Group {0}",
+  "cont.my_matches": "my matches"
 }

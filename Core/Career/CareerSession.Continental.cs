@@ -5,6 +5,8 @@ using System.Linq;
 using Football.Core.Common;
 using Football.Core.Competitions;
 using Football.Core.Domain;
+using Football.Core.MatchCore;
+using Football.Core.MatchSim;
 
 namespace Football.Core.Career
 {
@@ -98,7 +100,7 @@ namespace Football.Core.Career
         /// <summary>Fuerza de un club del juego en la escala de las copas: media de sus 14 mejores jugadores.</summary>
         private float ContinentalStrength(int clubId)
         {
-            List<float> ratings = Squad(clubId).Select(p => (float)PlayerRatings.Overall(p.Attributes, p.Position)).OrderByDescending(r => r).Take(14).ToList();
+            List<float> ratings = Squad(clubId).Select(p => RosterFactory.DisplayRating(p.Attributes, p.Position)).OrderByDescending(r => r).Take(14).ToList(); // la misma escala que la fuerza de los extranjeros
             return ratings.Count == 0 ? 55f : ratings.Average();
         }
 
@@ -132,6 +134,7 @@ namespace Football.Core.Career
 
                 var cup = new ContinentalCup((ContinentalKind)k, Data.Season, teams, start, cfg.Rules, new SeededRandom(Mix(Data.Season * 31L + k)));
                 _cups.Add(cup);
+                RegisterForeignClubs();
                 int mine = cup.TeamOfClub(Data.UserClubId);
                 if (mine >= 0)
                 {
@@ -142,7 +145,10 @@ namespace Football.Core.Career
             }
         }
 
-        /// <summary>Juega los partidos de hoy de las copas (todos simulados por la fuerza de los equipos), anuncia lo del usuario y arma las fases que siguen.</summary>
+        /// <summary>
+        /// Juega los partidos de hoy de las copas por la fuerza de los equipos, menos el del usuario (lo juega la persona: queda pendiente, ver
+        /// <see cref="ContinentalFixtureToday"/>) salvo que ese día tenga liga o copa nacional, que tienen prioridad y entonces se simula.
+        /// </summary>
         private void TickContinental()
         {
             foreach (ContinentalCup cup in _cups.Where(c => !c.Finished).ToList())
@@ -157,41 +163,67 @@ namespace Football.Core.Career
                 int mine = cup.TeamOfClub(Data.UserClubId);
                 ContinentalStage before = cup.Stage;
                 bool wasIn = mine >= 0 && cup.Alive().Contains(mine);
+                bool userBusy = TodaysUserFixture() != null;
                 foreach (ContinentalMatch m in today)
                 {
-                    cup.Simulate(m, rng);
-                    if (m.Home == mine || m.Away == mine)
+                    bool userMatch = mine >= 0 && (m.Home == mine || m.Away == mine);
+                    if (userMatch && !userBusy)
                     {
-                        _inbox.Post("news.cont." + m.Stage.ToString().ToLowerInvariant(), ContinentalName(cup.Kind), cup.Teams[m.Home].Name,
-                            m.HomeGoals.ToString(Inv) + (m.HomePenalties + m.AwayPenalties > 0 ? " (" + m.HomePenalties.ToString(Inv) + ")" : string.Empty),
-                            m.AwayGoals.ToString(Inv) + (m.HomePenalties + m.AwayPenalties > 0 ? " (" + m.AwayPenalties.ToString(Inv) + ")" : string.Empty), cup.Teams[m.Away].Name);
+                        continue; // lo juega la persona
+                    }
+
+                    cup.Simulate(m, rng);
+                    if (userMatch)
+                    {
+                        AnnounceContinentalResult(cup, m);
+                        PayMatchPrize(cup, m, mine);
                     }
                 }
 
                 cup.Advance();
-                if (cup.Stage != before)
-                {
-                    AnnounceContinentalProgress(cup, mine, wasIn);
-                }
+                AfterContinentalAdvance(cup, mine, wasIn, before);
+            }
+        }
 
-                if (cup.Finished)
-                {
-                    ContinentalTeam champion = cup.Teams[cup.Champion];
-                    if (champion.ClubId == Data.UserClubId)
-                    {
-                        _inbox.Post("news.user_cont_champion", ContinentalName(cup.Kind));
-                    }
-                    else
-                    {
-                        _inbox.Post("news.cont_champion", champion.Name, ContinentalName(cup.Kind));
-                    }
+        private void AfterContinentalAdvance(ContinentalCup cup, int mine, bool wasIn, ContinentalStage before)
+        {
+            if (cup.Stage != before)
+            {
+                AnnounceContinentalProgress(cup, mine, wasIn);
+            }
 
-                    if (champion.ClubId >= 0)
-                    {
-                        RaiseReputation(champion.ClubId, _cfg.Career.Continental.Rules.ReputationChampion);
-                    }
+            if (!cup.Finished)
+            {
+                return;
+            }
+
+            ContinentalTeam champion = cup.Teams[cup.Champion];
+            if (champion.ClubId == Data.UserClubId)
+            {
+                _inbox.Post("news.user_cont_champion", ContinentalName(cup.Kind));
+                PayContinentalPrize(cup, _cfg.Career.Continental.Rules.ChampionUsd);
+            }
+            else
+            {
+                _inbox.Post("news.cont_champion", champion.Name, ContinentalName(cup.Kind));
+                if (mine >= 0 && wasIn)
+                {
+                    _inbox.Post("news.cont_runner_up", Data.Club(Data.UserClubId).Name, ContinentalName(cup.Kind));
                 }
             }
+
+            if (champion.ClubId >= 0)
+            {
+                RaiseReputation(champion.ClubId, _cfg.Career.Continental.Rules.ReputationChampion);
+            }
+        }
+
+        private void AnnounceContinentalResult(ContinentalCup cup, ContinentalMatch m)
+        {
+            bool shootout = m.HomePenalties + m.AwayPenalties > 0;
+            _inbox.Post("news.cont." + m.Stage.ToString().ToLowerInvariant(), ContinentalName(cup.Kind), cup.Teams[m.Home].Name,
+                m.HomeGoals.ToString(Inv) + (shootout ? " (" + m.HomePenalties.ToString(Inv) + ")" : string.Empty),
+                m.AwayGoals.ToString(Inv) + (shootout ? " (" + m.AwayPenalties.ToString(Inv) + ")" : string.Empty), cup.Teams[m.Away].Name);
         }
 
         private void AnnounceContinentalProgress(ContinentalCup cup, int mine, bool wasIn)
@@ -202,7 +234,7 @@ namespace Football.Core.Career
                 RaiseReputation(cup.Teams[team].ClubId, rules.ReputationPerRound);
             }
 
-            if (mine < 0 || !wasIn || cup.Finished && cup.Stage == ContinentalStage.Final && !cup.Alive().Contains(mine))
+            if (mine < 0 || !wasIn)
             {
                 return;
             }
@@ -210,11 +242,241 @@ namespace Football.Core.Career
             if (cup.Alive().Contains(mine))
             {
                 _inbox.Post("news.cont_advance." + cup.Stage.ToString().ToLowerInvariant(), Data.Club(Data.UserClubId).Name, ContinentalName(cup.Kind));
+                int index = (int)cup.Stage - 1;
+                if (index >= 0 && index < rules.RoundUsd.Length)
+                {
+                    PayContinentalPrize(cup, rules.RoundUsd[index]);
+                }
             }
             else
             {
                 _inbox.Post("news.cont_out", Data.Club(Data.UserClubId).Name, ContinentalName(cup.Kind));
             }
+        }
+
+        // ------------------------------------------------------------------ consultas para la pantalla
+
+        /// <summary>Copa continental en la que juega el club del usuario esta temporada (null si no juega ninguna).</summary>
+        public ContinentalCup UserCup() => _cups.FirstOrDefault(c => c.TeamOfClub(Data.UserClubId) >= 0);
+
+        /// <summary>Partidos de la copa del club del usuario, por fecha.</summary>
+        /// <param name="cup">Copa.</param>
+        public List<ContinentalMatch> UserCupMatches(ContinentalCup cup) => cup.MatchesOf(cup.TeamOfClub(Data.UserClubId)).OrderBy(m => m.Date).ToList();
+
+        // ------------------------------------------------------------------ partido del usuario
+
+        private ContinentalCup _pendingCup;
+        private ContinentalMatch _pendingMatch;
+
+        /// <summary>Identificador (negativo) con que un equipo extranjero de una copa aparece como club en los partidos del usuario.</summary>
+        private static int ForeignClubId(ContinentalKind kind, int team) => -(1 + (int)kind * 100 + team);
+
+        private int ClubIdOf(ContinentalCup cup, int team) => cup.Teams[team].ClubId >= 0 ? cup.Teams[team].ClubId : ForeignClubId(cup.Kind, team);
+
+        /// <summary>Da de alta como clubes (solo para mostrar su nombre) los rivales extranjeros de las copas en juego.</summary>
+        private void RegisterForeignClubs()
+        {
+            Data.ForeignClubs.Clear();
+            foreach (ContinentalCup cup in _cups)
+            {
+                for (int i = 0; i < cup.Teams.Count; i++)
+                {
+                    if (cup.Teams[i].ClubId < 0)
+                    {
+                        string name = cup.Teams[i].Name;
+                        Data.ForeignClubs[ForeignClubId(cup.Kind, i)] = new Club
+                        {
+                            Id = ForeignClubId(cup.Kind, i), Name = name, ShortName = name.Replace(" ", string.Empty).ToUpperInvariant().Substring(0, Math.Min(3, name.Replace(" ", string.Empty).Length)),
+                            Country = cup.Teams[i].Country
+                        };
+                    }
+                }
+            }
+        }
+
+        /// <summary>El partido es de una copa continental (partido «virtual» del usuario, que no está en el calendario de las ligas).</summary>
+        /// <param name="f">Partido.</param>
+        public bool IsContinental(Fixture f) => f != null && f.Id < 0;
+
+        /// <summary>El partido de hoy es de una copa continental.</summary>
+        public bool PendingIsContinental => _pendingMatch != null;
+
+        /// <summary>El partido de hoy define una eliminatoria (copa nacional, fase final, vuelta o final continental): si queda igualado va a la prórroga y a los penales.</summary>
+        public bool PendingKnockout =>
+            PendingUserFixture != null && (_pendingMatch != null ? ContinentalCup.IsDecider(_pendingMatch) : IsCup(PendingUserFixture));
+
+        /// <summary>Goles de ventaja del usuario de los partidos anteriores de la serie (la ida), para el global de la vuelta.</summary>
+        public int PendingAggregateLead
+        {
+            get
+            {
+                if (_pendingMatch == null)
+                {
+                    return 0;
+                }
+
+                int lead = _pendingCup.HomeLead(_pendingMatch);
+                return _pendingMatch.Home == _pendingCup.TeamOfClub(Data.UserClubId) ? lead : -lead;
+            }
+        }
+
+        /// <summary>Título del partido de hoy de una copa continental («Copa Libertadores · fase de grupos · fecha 3»).</summary>
+        /// <param name="f">Partido virtual.</param>
+        public string ContinentalTitle(Fixture f)
+        {
+            if (_pendingMatch == null || f != PendingUserFixture)
+            {
+                return string.Empty;
+            }
+
+            string stage = _pendingMatch.Stage == ContinentalStage.Group ? "group" : _pendingMatch.Stage.ToString().ToLowerInvariant();
+            return ContinentalName(_pendingCup.Kind) + "|" + stage + "|" + _pendingMatch.Leg.ToString(Inv);
+        }
+
+        private Fixture ContinentalFixtureToday()
+        {
+            _pendingCup = null;
+            _pendingMatch = null;
+            foreach (ContinentalCup cup in _cups.Where(c => !c.Finished))
+            {
+                int mine = cup.TeamOfClub(Data.UserClubId);
+                ContinentalMatch m = mine < 0 ? null : cup.MatchesOn(Data.Today).FirstOrDefault(x => x.Home == mine || x.Away == mine);
+                if (m != null)
+                {
+                    _pendingCup = cup;
+                    _pendingMatch = m;
+                    return new Fixture
+                    {
+                        Id = -(m.Id + (int)cup.Kind * 1000), CompetitionId = 0, Round = m.Leg, Date = m.Date,
+                        HomeClubId = ClubIdOf(cup, m.Home), AwayClubId = ClubIdOf(cup, m.Away)
+                    };
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>Equipo extranjero con plantel de relleno: jugadores genéricos de la fuerza del club (identificadores negativos, para no chocar con los reales).</summary>
+        private MatchTeamSetup ForeignSetup(ContinentalCup cup, int team)
+        {
+            ContinentalTeam t = cup.Teams[team];
+            var rng = new SeededRandom(Mix(Data.Season * 997L + (int)cup.Kind * 101 + team));
+            Formation formation = TeamBuilder.ParseFormation(_cfg.Career.Formation);
+            MatchTeamSetup setup = RosterFactory.CreateTeam(rng, t.Name, t.Strength, formation, new TeamStyle());
+            int baseId = -(10000 + ((int)cup.Kind * 100 + team) * 100);
+            for (int i = 0; i < setup.Players.Length; i++)
+            {
+                setup.Players[i].Id = baseId - i;
+            }
+
+            Position[] benchRoles = { Position.Goalkeeper, Position.CenterBack, Position.CenterBack, Position.CentralMidfielder, Position.CentralMidfielder, Position.Striker, Position.Striker };
+            setup.Bench = new PlayerMatchView[benchRoles.Length];
+            for (int i = 0; i < benchRoles.Length; i++)
+            {
+                var view = new PlayerMatchView { Id = baseId - setup.Players.Length - i, Name = t.Name + " S" + (i + 1), Number = setup.Players.Length + 1 + i, Role = benchRoles[i] };
+                RosterFactory.FillAttributes(rng, t.Strength - 3f, benchRoles[i], view.Attributes);
+                setup.Bench[i] = view;
+            }
+
+            return setup;
+        }
+
+        private void PrepareContinentalMatch(out MatchTeamSetup home, out MatchTeamSetup away)
+        {
+            int mine = _pendingCup.TeamOfClub(Data.UserClubId);
+            bool userHome = _pendingMatch.Home == mine;
+            MatchTeamSetup user = Setup(Data.UserClubId, userHome);
+            user.Rivalry = RivalryLevel.None;
+            MatchTeamSetup foreign = ForeignSetup(_pendingCup, userHome ? _pendingMatch.Away : _pendingMatch.Home);
+            home = userHome ? user : foreign;
+            away = userHome ? foreign : user;
+        }
+
+        /// <summary>
+        /// Cierra el partido continental del usuario (jugado en 3D con <paramref name="report"/> o simulado si es null): resultado, prórroga y penales si hace falta,
+        /// efecto en el plantel del usuario, premios, avisos y la fase que sigue.
+        /// </summary>
+        private MatchReport FinishContinental(MatchReport report)
+        {
+            ContinentalCup cup = _pendingCup;
+            ContinentalMatch m = _pendingMatch;
+            Fixture f = PendingUserFixture;
+            int mine = cup.TeamOfClub(Data.UserClubId);
+            bool userHome = m.Home == mine;
+            Common.IRandom rng = _dayRng.Fork("cont" + f.Id);
+            if (report == null)
+            {
+                EnsurePlayableSquad();
+                PrepareContinentalMatch(out MatchTeamSetup home, out MatchTeamSetup away);
+                report = QuickMatchSimulator.Play(home, away, rng, _cfg.Sim, _cfg.Report);
+                if (cup.TieStillOpen(m, report.HomeGoals, report.AwayGoals))
+                {
+                    SimulateExtraTime(f, report); // global igualado: prórroga de dos tiempos de 15 minutos
+                }
+            }
+
+            bool wasIn = cup.Alive().Contains(mine);
+            ContinentalStage before = cup.Stage;
+            cup.Record(m, report.HomeGoals, report.AwayGoals);
+            if (report.Shootout != null)
+            {
+                m.HomePenalties = report.Shootout.HomeGoals;
+                m.AwayPenalties = report.Shootout.AwayGoals;
+                LastShootout = report.Shootout;
+                LastShootoutFixtureId = f.Id;
+                LastShootoutHomeClubId = f.HomeClubId;
+                LastShootoutAwayClubId = f.AwayClubId;
+            }
+            else
+            {
+                cup.ResolvePenalties(m, rng);
+            }
+
+            int side = userHome ? 0 : 1;
+            Dictionary<int, PlayerCondition> squadConditions = SquadConditions(Data.UserClubId);
+            _applier.Apply(report, side, squadConditions, Data.Facilities[Data.UserClubId][FacilityKind.Medical].Level, _dayRng.Fork("a" + f.Id));
+            _dressing.RecordMatch(report.Teams[side]);
+            Data.Ops.SeasonRedCards += report.Teams[side].Players.Sum(pl => pl.Stats.Reds);
+            AddSeasonStats(report);
+            if (report.ExtraTime)
+            {
+                Data.Ops.ExtraTimeFixtures.Add(f.Id);
+            }
+
+            AnnounceContinentalResult(cup, m);
+            PayMatchPrize(cup, m, mine);
+            PendingUserFixture = null;
+            _pendingCup = null;
+            _pendingMatch = null;
+            cup.Advance();
+            AfterContinentalAdvance(cup, mine, wasIn, before);
+            return report;
+        }
+
+        private void PayMatchPrize(ContinentalCup cup, ContinentalMatch m, int mine)
+        {
+            ContinentalRules rules = _cfg.Career.Continental.Rules;
+            if (m.Stage != ContinentalStage.Group)
+            {
+                return;
+            }
+
+            long usd = m.Leg == 1 ? rules.StartFeeUsd : 0L;
+            int mineGoals = m.Home == mine ? m.HomeGoals : m.AwayGoals, theirs = m.Home == mine ? m.AwayGoals : m.HomeGoals;
+            usd += mineGoals > theirs ? rules.GroupWinUsd : mineGoals == theirs ? rules.GroupDrawUsd : 0L;
+            PayContinentalPrize(cup, usd);
+        }
+
+        private void PayContinentalPrize(ContinentalCup cup, long usd)
+        {
+            if (usd <= 0)
+            {
+                return;
+            }
+
+            double factor = cup.Kind == ContinentalKind.Sudamericana ? _cfg.Career.Continental.Rules.SudamericanaPrizeFactor : 1.0;
+            long amount = (long)(usd * factor * _cfg.Career.PesosPerUsd);
+            Data.Finances[Data.UserClubId].Record(Data.Today, FinanceCategory.Prizes, amount);
         }
 
         private void RaiseReputation(int clubId, int amount)
@@ -255,6 +517,8 @@ namespace Football.Core.Career
                     }
                 }
             }
+
+            RegisterForeignClubs();
         }
     }
 }

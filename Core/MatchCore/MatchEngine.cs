@@ -68,7 +68,13 @@ namespace Football.Core.MatchCore
         public int SecondHalfAdded { get; private set; }
 
         /// <summary>Terminó empatado (en una eliminatoria, después de la prórroga): se define por penales.</summary>
-        public bool EndedTied => IsFinished && Teams[0].Stats.Goals == Teams[1].Stats.Goals;
+        public bool EndedTied => IsFinished && Teams[0].Stats.Goals + AggregateLead == Teams[1].Stats.Goals;
+
+        /// <summary>
+        /// Ventaja del equipo 0 de los partidos anteriores de la serie (goles a favor menos en contra de la ida): en la vuelta de una eliminatoria a doble partido,
+        /// la prórroga y los penales se juegan si el global queda igualado, no el partido.
+        /// </summary>
+        public int AggregateLead { get; set; }
 
         /// <summary>
         /// Minuto jugado de verdad, sin que la segunda parte retroceda: la segunda parte arranca en 45 + el tiempo agregado de la primera.
@@ -701,7 +707,7 @@ namespace Football.Core.MatchCore
             {
                 AiTeamTalks(); // la persona da la suya desde la pausa mientras dura el descanso
             }
-            bool goToExtraTime = Half == 2 && ExtraTimeAllowed && Teams[0].Stats.Goals == Teams[1].Stats.Goals;
+            bool goToExtraTime = Half == 2 && ExtraTimeAllowed && Teams[0].Stats.Goals + AggregateLead == Teams[1].Stats.Goals;
             AddEvent(goToExtraTime ? MatchEventType.ExtraTimeStart : Half == 3 ? MatchEventType.ExtraTimeHalf : Half == 1 ? MatchEventType.HalfTime : MatchEventType.FullTime,
                 -1, -1, Vec2.Zero);
             if (Half == 4 || (Half == 2 && !goToExtraTime))

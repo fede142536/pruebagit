@@ -3,6 +3,7 @@ using System.Linq;
 using Football.Core.Career;
 using Football.Core.Common;
 using Football.Core.Competitions;
+using Football.Core.Domain;
 using NUnit.Framework;
 
 namespace Football.Core.Tests.Career
@@ -215,6 +216,120 @@ namespace Football.Core.Tests.Career
             buffer.Position = 0;
             var resumed = new CareerSession(CareerFile.Read(buffer), new CareerConfigs());
             Assert.That(resumed.ContinentalCups.Select(c => c.Encode()).ToList(), Is.EqualTo(s.ContinentalCups.Select(c => c.Encode()).ToList()));
+        }
+
+        private static CareerSession CareerInTheLibertadores()
+        {
+            CareerSession probe = NewCareer();
+            int club = probe.Continental(2027).Libertadores.First(id => id != probe.Data.UserClubId);
+            string name = probe.Data.Club(club).Name;
+            return CareerSession.NewGame(CareerSessionTests.Argentina(), name, 2027, 9, new CareerConfigs(), false, null, 30);
+        }
+
+        [Test]
+        public void TheUsersContinentalMatch_IsPendingOnItsDay_AndCanBePlayedWithAForeignOpponent()
+        {
+            CareerSession s = CareerInTheLibertadores();
+            ContinentalCup cup = s.ContinentalCups.First(c => c.Kind == ContinentalKind.Libertadores);
+            Assert.That(cup.TeamOfClub(s.Data.UserClubId), Is.GreaterThanOrEqualTo(0));
+            int guard = 0;
+            DayOutcome outcome;
+            do
+            {
+                outcome = s.AdvanceToNextMatch();
+                if (outcome == DayOutcome.UserMatchToday && !s.PendingIsContinental)
+                {
+                    s.SimulateUserMatch();
+                    outcome = DayOutcome.Continue;
+                }
+            }
+            while (outcome != DayOutcome.UserMatchToday && guard++ < 200);
+
+            Assert.That(s.PendingIsContinental, Is.True, "llegó la primera fecha de la Libertadores");
+            Fixture f = s.PendingUserFixture;
+            Assert.That(f.Id, Is.LessThan(0));
+            Assert.That(s.IsContinental(f), Is.True);
+            Assert.That(f.HomeClubId < 0 || f.AwayClubId < 0, Is.True, "el rival es extranjero y tiene un club virtual con nombre");
+            int foreignId = f.HomeClubId < 0 ? f.HomeClubId : f.AwayClubId;
+            Assert.That(s.Data.Club(foreignId).Name, Is.Not.Empty);
+            s.PrepareUserMatch(out var home, out var away);
+            Assert.That(home.Players.Length, Is.EqualTo(11));
+            Assert.That(away.Players.Length, Is.EqualTo(11));
+            var foreignSide = f.HomeClubId < 0 ? home : away;
+            Assert.That(foreignSide.Players.All(p => p.Id < 0), Is.True, "identificadores negativos: no chocan con jugadores reales");
+            Assert.That(foreignSide.Bench, Is.Not.Null.And.Not.Empty);
+
+            long cash = s.Data.Finances[s.Data.UserClubId].Cash;
+            Football.Core.Domain.MatchReport report = s.SimulateUserMatch();
+            Assert.That(report, Is.Not.Null);
+            Assert.That(s.PendingUserFixture, Is.Null);
+            ContinentalMatch played = cup.Matches.First(m => m.Played && (m.Home == cup.TeamOfClub(s.Data.UserClubId) || m.Away == cup.TeamOfClub(s.Data.UserClubId)));
+            Assert.That(played.HomeGoals, Is.EqualTo(report.HomeGoals));
+            Assert.That(played.AwayGoals, Is.EqualTo(report.AwayGoals));
+            Assert.That(s.Data.Finances[s.Data.UserClubId].Cash, Is.GreaterThan(cash), "premio por empezar la fase de grupos");
+            Assert.That(s.Inbox.Items.Any(n => n.Key == "news.cont.group"), Is.True);
+        }
+
+        [Test]
+        public void ASeasonWithTheUserInTheCup_ClosesBothCups_WithNoPendingMatchLeft()
+        {
+            CareerSession s = CareerInTheLibertadores();
+            int guard = 0, continentalMatches = 0;
+            DayOutcome outcome;
+            do
+            {
+                s.Data.Manager.Popularity = 100f;
+                outcome = s.AdvanceToNextMatch();
+                if (outcome == DayOutcome.UserMatchToday)
+                {
+                    continentalMatches += s.PendingIsContinental ? 1 : 0;
+                    s.SimulateUserMatch();
+                }
+            }
+            while (outcome != DayOutcome.SeasonFinished && guard++ < 1500);
+
+            Assert.That(outcome, Is.EqualTo(DayOutcome.SeasonFinished));
+            Assert.That(continentalMatches, Is.GreaterThanOrEqualTo(6), "al menos los seis partidos de grupos son del usuario");
+            Assert.That(s.Inbox.Items.Count(n => n.Key == "news.cont_champion" || n.Key == "news.user_cont_champion"), Is.EqualTo(2));
+        }
+
+        [Test]
+        public void ASeriesDecidedOnAggregate_NeedsExtraTimeOnlyWhenTheAggregateIsLevel()
+        {
+            ContinentalCup cup = NewCup(2);
+            PlayGroupsOnly(cup);
+            cup.Advance();
+            ContinentalMatch first = cup.Matches.First(m => m.Stage == ContinentalStage.RoundOf16 && m.Leg == 1 && m.Tie == 0);
+            ContinentalMatch second = cup.Matches.First(m => m.Stage == ContinentalStage.RoundOf16 && m.Leg == 2 && m.Tie == 0);
+            cup.Record(first, 2, 0); // la ida la gana el local 2 a 0: el local de la vuelta (visitante de la ida) arranca abajo por 2
+            Assert.That(cup.HomeLead(second), Is.EqualTo(-2));
+            Assert.That(ContinentalCup.IsDecider(first), Is.False);
+            Assert.That(ContinentalCup.IsDecider(second), Is.True);
+            Assert.That(cup.TieStillOpen(second, 2, 0), Is.True, "gana 2 a 0 de local y el global queda 2 a 2");
+            Assert.That(cup.TieStillOpen(second, 1, 0), Is.False);
+            Assert.That(cup.TieStillOpen(second, 0, 0), Is.False);
+        }
+
+        private static void PlayGroupsOnly(ContinentalCup cup)
+        {
+            var rng = new SeededRandom(3);
+            foreach (ContinentalMatch m in cup.Matches.Where(m => !m.Played).ToList())
+            {
+                cup.Simulate(m, rng);
+            }
+        }
+
+        [Test]
+        public void TheEngine_UsesTheAggregateLead_ToDecideWhetherTheTieIsLevel()
+        {
+            Football.Core.MatchCore.MatchEngine e = Football.Core.Tests.MatchCore.MatchEngineTests.NewEngine(1);
+            e.TestBeginOpenPlay();
+            e.TestForceFinished(); // 0 a 0
+            Assert.That(e.EndedTied, Is.True);
+            e.AggregateLead = 1;
+            Assert.That(e.EndedTied, Is.False, "0 a 0 con una ventaja de 1 de la ida: no queda igualado");
+            e.AggregateLead = 0;
+            Assert.That(e.EndedTied, Is.True);
         }
     }
 }

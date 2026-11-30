@@ -149,7 +149,34 @@ namespace Football.Game
         public static TeamDefinition TeamOf(Club club)
         {
             TeamDefinition found = Array.Find(TeamCatalog.AllTeams, t => t.Name == club.Name);
-            return found ?? new TeamDefinition { Name = club.Name, ShortName = club.ShortName };
+            return found ?? ForeignKits.TeamFor(club.Name, club.ShortName);
+        }
+
+        /// <summary>Camisetas de relleno para los clubes extranjeros de las copas (el archivo de equipos solo tiene los argentinos): colores estables sacados del nombre.</summary>
+        public static class ForeignKits
+        {
+            /// <summary>Equipo con camiseta titular de color propio y alternativa blanca (o celeste si el titular ya es claro).</summary>
+            /// <param name="name">Nombre del club.</param>
+            /// <param name="shortName">Sigla.</param>
+            public static TeamDefinition TeamFor(string name, string shortName)
+            {
+                int hash = 17;
+                foreach (char c in name ?? string.Empty)
+                {
+                    hash = hash * 31 + c;
+                }
+
+                float hue = (hash & 0x7fffffff) % 360 / 360f;
+                Color main = Color.HSVToRGB(hue, 0.75f, 0.7f);
+                string shirt = "#" + ColorUtility.ToHtmlStringRGB(main);
+                bool stripes = ((hash >> 8) & 1) == 0;
+                return new TeamDefinition
+                {
+                    Name = name, ShortName = shortName,
+                    Home = new KitDefinition { Shirt = shirt, Secondary = "#FFFFFF", Pattern = stripes ? "Stripes" : "Solid", Shorts = "#FFFFFF", Socks = shirt },
+                    Away = new KitDefinition { Shirt = "#F2F2F2", Secondary = shirt, Pattern = stripes ? "Band" : "Solid", Shorts = shirt, Socks = "#F2F2F2" }
+                };
+            }
         }
 
         /// <summary>Media del club en el catálogo (para las estrellas), o 0 si no está.</summary>

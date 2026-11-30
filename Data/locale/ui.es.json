@@ -984,5 +984,17 @@
   "mx.shootout_help": "Apunta con el joystick (a qué palo) y toca TIRO: mantén para más fuerza",
   "mx.rival_attack": "DT {0}: «¡A atacar!»",
   "mx.rival_defend": "DT {0}: «¡Cerremos atrás!»",
-  "mx.rival_balance": "DT {0}: «¡Tranquilos, con equilibrio!»"
+  "mx.rival_balance": "DT {0}: «¡Tranquilos, con equilibrio!»",
+  "cont.stage.group": "Fase de grupos · fecha {0}",
+  "cont.stage.roundof16": "Octavos de final · {0}",
+  "cont.stage.quarter": "Cuartos de final · {0}",
+  "cont.stage.semi": "Semifinal · {0}",
+  "cont.stage.final": "Final",
+  "cont.leg.1": "ida",
+  "cont.leg.2": "vuelta",
+  "shootout.unknown_taker": "Jugador",
+  "career.table.continental": "Continental",
+  "cont.none": "Tu club no juega copas continentales esta temporada.",
+  "cont.group": "Grupo {0}",
+  "cont.my_matches": "mis partidos"
 }

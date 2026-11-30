@@ -27,8 +27,10 @@ namespace Football.Game
         private const float TableRowHeight = 44f;
         private const float PagerY = 150f;
         private const int NewsRows = 5;
-        private const int TabCount = 4;
+        private const int TabCount = 5;
         private const int CupMode = 3;
+        private const int ContinentalMode = 4;
+        private int _continentalView; // 0 = tabla del grupo, 1 = mis partidos (se alterna tocando otra vez la solapa)
         private const int CupRows = 15;
         private const float CupRowHeight = 40f;
         private const float CrestSize = 120f;
@@ -137,10 +139,10 @@ namespace Football.Game
 
             // Tabla compacta.
             UiTheme.Frame(p, "Tabla", new Vector2(1510f, 560f), new Vector2(760f, 860f));
-            string[] keys = { "career.table.tournament", "career.table.annual", "career.table.averages", "career.table.cup" };
+            string[] keys = { "career.table.tournament", "career.table.annual", "career.table.averages", "career.table.cup", "career.table.continental" };
             for (int i = 0; i < _tableTabs.Length; i++)
             {
-                _tableTabs[i] = UiKit.Button(p, "TablaModo" + i, new Vector2(1215f + i * 180f, 950f), new Vector2(172f, 52f), Locale.Get(keys[i]), 15, UiTheme.Button);
+                _tableTabs[i] = UiKit.Button(p, "TablaModo" + i, new Vector2(1205f + i * 148f, 950f), new Vector2(142f, 52f), Locale.Get(keys[i]), 14, UiTheme.Button);
             }
 
             _tablePrev = UiKit.Button(p, "TablaAnterior", new Vector2(1330f, PagerY), new Vector2(90f, 46f), "<", 28, UiTheme.Button);
@@ -266,10 +268,15 @@ namespace Football.Game
                 _news[i].text = i < items.Count ? items[i].Date.ToString("dd/MM", CultureInfo.InvariantCulture) + "  " + Host.NewsText(items[i]) : string.Empty;
             }
 
+            if (_tableMode == ContinentalMode && Session.UserCup() == null)
+            {
+                _tableMode = 0; // ya no hay copa (se terminó la temporada o el club no la juega)
+            }
+
             for (int i = 0; i < _tableTabs.Length; i++)
             {
                 _tableTabs[i].Background.color = i == _tableMode ? UiTheme.Selected : UiTheme.Button;
-                _tableTabs[i].SetVisible(i == 0 || !d.TournamentOnly);
+                _tableTabs[i].SetVisible(i == 0 || (!d.TournamentOnly && (i != ContinentalMode || Session.UserCup() != null)));
             }
 
             _openCalendar.SetVisible(!d.TournamentOnly);
@@ -368,6 +375,19 @@ namespace Football.Game
             return true; // mientras está el cartel, la central no recibe toques
         }
 
+        /// <summary>«Copa Libertadores · Fase de grupos · fecha 3» o «… · Octavos de final · ida».</summary>
+        private string ContinentalRound(Fixture f)
+        {
+            string[] parts = Session.ContinentalTitle(f).Split('|');
+            if (parts.Length < 3)
+            {
+                return string.Empty;
+            }
+
+            string leg = parts[1] == "group" ? parts[2] : Locale.Get(parts[2] == "1" ? "cont.leg.1" : "cont.leg.2");
+            return parts[0] + "  ·  " + (parts[1] == "final" ? Locale.Get("cont.stage.final") : CareerText.Format("cont.stage." + parts[1], leg));
+        }
+
         private void RefreshMatch(CareerData d)
         {
             Fixture next = Session.PendingUserFixture ?? Session.NextUserFixture();
@@ -386,12 +406,13 @@ namespace Football.Game
             {
                 Club home = d.Club(next.HomeClubId), away = d.Club(next.AwayClubId);
                 _date.text = (today ? Locale.Get("career.today") + "  ·  " : string.Empty) + next.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-                _round.text = CareerSession.IsCup(next)
+                _round.text = Session.IsContinental(next) ? ContinentalRound(next)
+                    : CareerSession.IsCup(next)
                     ? Session.CompetitionName(next) + "  ·  " + CareerText.CupStage(Session.TiesInRound(next), next.Round)
                     : CareerText.Format("career.matchday", next.Round) + "  ·  " + Session.CurrentTournament().Name;
                 MatchForecast forecast = Session.ForecastOf(next);
                 _weather.text = Locale.Get("weather." + (int)forecast.Weather) + "  ·  " + CareerText.Num(forecast.Temperature) + " °C"
-                                + "  ·  " + d.Stadiums[next.HomeClubId].Name;
+                                + "  ·  " + (d.Stadiums.TryGetValue(next.HomeClubId, out StadiumState stadium) ? stadium.Name : home.Name);
                 SetSide(home, _homeCrest, _homeName, _homeStars);
                 SetSide(away, _awayCrest, _awayName, _awayStars);
             }
@@ -484,6 +505,53 @@ namespace Football.Game
             _cupBye.text = byes.Count == 0 ? string.Empty : CareerText.Format("cup.bye", string.Join(", ", byes.ConvertAll(id => d.Club(id).Name)));
         }
 
+        /// <summary>Copa continental del usuario: la tabla de su grupo o sus partidos (se alterna tocando la solapa).</summary>
+        private void FillContinental(CareerData d)
+        {
+            _tablePrev.SetVisible(false);
+            _tableNext.SetVisible(false);
+            _tableRange.text = string.Empty;
+            ContinentalCup cup = Session.UserCup();
+            if (cup == null)
+            {
+                _cupTitle.text = Locale.Get("cont.none");
+                return;
+            }
+
+            int mine = cup.TeamOfClub(d.UserClubId);
+            int group = cup.Groups.FindIndex(g => g.Contains(mine));
+            string cupName = CareerSession.ContinentalName(cup.Kind);
+            if (_continentalView == 0)
+            {
+                _cupTitle.text = cupName + "  ·  " + CareerText.Format("cont.group", ((char)('A' + group)).ToString());
+                _table.SetRow(0, "#", Locale.Get("career.col.club"), Locale.Get("career.col.points"), Locale.Get("career.col.played"), Locale.Get("career.col.won"),
+                    Locale.Get("career.col.drawn"), Locale.Get("career.col.lost"), Locale.Get("career.col.gf"), Locale.Get("career.col.ga"), Locale.Get("career.col.gd"));
+                List<Standing> table = cup.GroupTable(group);
+                for (int i = 0; i < table.Count; i++)
+                {
+                    Standing s = table[i];
+                    int row = i + 1;
+                    _table.SetRow(row, CareerText.Num(i + 1), Fit(cup.Teams[s.ClubId].Name), CareerText.Num(s.Points), CareerText.Num(s.Played), CareerText.Num(s.Won),
+                        CareerText.Num(s.Drawn), CareerText.Num(s.Lost), CareerText.Num(s.GoalsFor), CareerText.Num(s.GoalsAgainst), CareerText.Num(s.GoalDifference));
+                    _table.Highlight(row, s.ClubId == mine);
+                }
+
+                return;
+            }
+
+            _cupTitle.text = cupName + "  ·  " + Locale.Get("cont.my_matches");
+            _cup.SetRow(0, Locale.Get("calendar.col.home"), string.Empty, Locale.Get("calendar.col.away"));
+            List<ContinentalMatch> matches = Session.UserCupMatches(cup);
+            for (int k = 0; k < CupRows && k < matches.Count; k++)
+            {
+                ContinentalMatch m = matches[k];
+                int row = k + 1;
+                string score = !m.Played ? "vs" : m.HomeGoals + " - " + m.AwayGoals + (m.HomePenalties + m.AwayPenalties > 0 ? " (" + m.HomePenalties + "-" + m.AwayPenalties + ")" : string.Empty);
+                _cup.SetRow(row, Fit(cup.Teams[m.Home].Name, 28), score, Fit(cup.Teams[m.Away].Name, 28));
+                _cup.Highlight(row, !m.Played && m.Date.Date >= d.Today.Date && matches.FindIndex(x => !x.Played) == k);
+            }
+        }
+
         /// <summary>Recorta un nombre largo con «…» para que entre en su columna (el nombre completo siempre que entre).</summary>
         private static string Fit(string name, int max = 26) => name.Length <= max ? name : name.Substring(0, max - 1) + "…";
 
@@ -496,6 +564,12 @@ namespace Football.Game
             if (_tableMode == CupMode)
             {
                 FillCup(d);
+                return;
+            }
+
+            if (_tableMode == ContinentalMode)
+            {
+                FillContinental(d);
                 return;
             }
 
@@ -580,6 +654,11 @@ namespace Football.Game
             {
                 if (_tableTabs[i].Root.activeSelf && _tableTabs[i].Contains(p))
                 {
+                    if (i == ContinentalMode && _tableMode == ContinentalMode)
+                    {
+                        _continentalView = 1 - _continentalView; // tocar otra vez la solapa alterna entre la tabla del grupo y los partidos
+                    }
+
                     _tableMode = i;
                     _tablePage = -1;
                     Refresh();

@@ -206,6 +206,9 @@ namespace Football.Core.Career
         public readonly List<int> HallOfFame = new List<int>();
 
         /// <summary>Club por identificador (null si no existe).</summary>
-        public Club Club(int id) => Clubs.Find(c => c.Id == id);
+        public Club Club(int id) => id < 0 ? (ForeignClubs.TryGetValue(id, out Club foreign) ? foreign : null) : Clubs.Find(c => c.Id == id);
+
+        /// <summary>Rivales extranjeros de las copas (identificadores negativos); no se guardan: salen de las copas guardadas.</summary>
+        public readonly Dictionary<int, Club> ForeignClubs = new Dictionary<int, Club>();
     }
 }

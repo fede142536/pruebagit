@@ -415,7 +415,18 @@
       "PenaltyChance": 0.75,
       "PenaltyStrengthBonus": 0.004,
       "ReputationPerRound": 1,
-      "ReputationChampion": 5
+      "ReputationChampion": 5,
+      "StartFeeUsd": 1500000,
+      "GroupWinUsd": 300000,
+      "GroupDrawUsd": 100000,
+      "RoundUsd": [
+        700000,
+        1000000,
+        1500000,
+        2500000
+      ],
+      "ChampionUsd": 8000000,
+      "SudamericanaPrizeFactor": 0.4
     },
     "Clubs": [
       {

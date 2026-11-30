@@ -175,7 +175,7 @@ namespace Football.Core.Career
                 SeedInitialReserve(); // una partida nueva (o guardada antes de existir la reserva) empieza con juveniles de 16 a 19 años en la reserva de cada club
             }
 
-            PendingUserFixture = TodaysUserFixture();
+            PendingUserFixture = TodaysUserFixture() ?? ContinentalFixtureToday();
         }
 
         // ------------------------------------------------------------------ partida nueva
@@ -569,7 +569,7 @@ namespace Football.Core.Career
                 return DayOutcome.ManagerSacked;
             }
 
-            PendingUserFixture = TodaysUserFixture();
+            PendingUserFixture = TodaysUserFixture() ?? ContinentalFixtureToday();
             if (PendingUserFixture != null)
             {
                 return DayOutcome.UserMatchToday;
@@ -619,6 +619,12 @@ namespace Football.Core.Career
         {
             Fixture f = PendingUserFixture ?? throw new InvalidOperationException("Hoy no juega el usuario.");
             EnsurePlayableSquad();
+            if (_pendingMatch != null)
+            {
+                PrepareContinentalMatch(out home, out away);
+                return;
+            }
+
             home = Setup(f.HomeClubId, true);
             away = Setup(f.AwayClubId, false);
         }
@@ -628,6 +634,12 @@ namespace Football.Core.Career
         public void CompleteUserMatch(MatchReport report)
         {
             Fixture f = PendingUserFixture ?? throw new InvalidOperationException("Hoy no juega el usuario.");
+            if (_pendingMatch != null)
+            {
+                FinishContinental(report ?? throw new ArgumentNullException(nameof(report)));
+                return;
+            }
+
             Play(f, report ?? throw new ArgumentNullException(nameof(report)));
             PendingUserFixture = null;
             AdvanceCup();
@@ -640,6 +652,11 @@ namespace Football.Core.Career
         public MatchReport SimulateUserMatch()
         {
             Fixture f = PendingUserFixture ?? throw new InvalidOperationException("Hoy no juega el usuario.");
+            if (_pendingMatch != null)
+            {
+                return FinishContinental(null);
+            }
+
             EnsurePlayableSquad();
             MatchReport report = Play(f, null);
             PendingUserFixture = null;
