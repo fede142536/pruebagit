@@ -1053,10 +1053,11 @@ namespace Football.Game
         // Ajuste de la cabeza importada al marco de la procedural (para que el pelo, la barba y las orejas sigan calzando): el alto de la cabeza llega a la
         // coronilla del cráneo procedural y el ancho y el fondo se agrandan un poco menos que el alto (la cabeza real es más angosta que la del muñeco).
         private const float ImportedHeadWidthBias = 1.08f, IrisRadius = 0.0105f, LipReach = 0.022f, LipThickness = 0.006f, LipDepth = 0.015f, LipMix = 0.3f;
+        private const float BrowRise = 0.019f, BrowForward = 0.017f, BrowHalfLength = 0.022f, BrowHalfHeight = 0.0048f, BrowHalfDepth = 0.008f, BrowTilt = 9f, ProceduralMouthY = 0.075f;
         private static readonly Color HeadSclera = new Color(0.93f, 0.92f, 0.9f), HeadIris = new Color(0.16f, 0.1f, 0.06f), LipTone = new Color(0.62f, 0.27f, 0.25f);
 
         /// <summary>Cabeza de MakeHuman: piel y ojos atados al hueso de la cabeza, ajustadas al tamaño de la procedural.</summary>
-        private void BuildImportedHead(ImportedHead head, Color skin, Bind bind)
+        private void BuildImportedHead(ImportedHead head, Color skin, Color hair, Bind bind)
         {
             float minX = float.MaxValue, minY = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue, maxZ = float.MinValue;
             foreach (ushort i in head.SkinTriangles)
@@ -1074,6 +1075,7 @@ namespace Football.Game
             var centre = new Vector3((minX + maxX) * 0.5f, 0f, (minZ + maxZ) * 0.5f);
             Func<Vector3, Vector3> fit = v => new Vector3((v.x - centre.x) * sxz, v.y * sy, (v.z - centre.z) * sxz);
             Vector3 mouth = fit(head.Landmarks[4]), left = fit(head.Landmarks[ImportedHead.EyeLeft]), right = fit(head.Landmarks[ImportedHead.EyeRight]);
+            _faceShift = mouth.y - ProceduralMouthY;
             Place place = HeadAt(Vector3.zero, Vector3.zero, Vector3.one);
 
             BeginShell();
@@ -1091,6 +1093,14 @@ namespace Football.Game
                 return p.z > centreOfEye.z && dx * dx + dy * dy < IrisRadius * IrisRadius ? HeadIris : HeadSclera;
             };
             EndShell(place, HeadSclera, bind, NoMask, Orientation.Centroid, DecalMode.None, eyes);
+
+            // Cejas: un bulto aplastado sobre cada ojo, con el color del pelo y una leve inclinación hacia afuera.
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vector3 eye = side < 0 ? left : right;
+                Ellipsoid(HeadAt(new Vector3(eye.x, eye.y + BrowRise, eye.z + BrowForward), new Vector3(0f, 0f, side * BrowTilt),
+                    new Vector3(BrowHalfLength, BrowHalfHeight, BrowHalfDepth)), hair, bind, 2, 6);
+            }
         }
 
         // Copia a la forma actual solo los vértices que usan los triángulos dados (reindexados) y ajustados.
@@ -1118,7 +1128,7 @@ namespace Football.Game
             ImportedHead imported = !_low && UseImportedHeads ? ImportedHead.For(_spec.FaceVariant) : null;
             if (imported != null)
             {
-                BuildImportedHead(imported, skin, bind);
+                BuildImportedHead(imported, skin, hair, bind);
                 BuildHair(hair);
                 BuildFacialHair(hair);
                 return;
@@ -1406,6 +1416,11 @@ namespace Football.Game
             Ellipsoid(HeadAt(at, Vector3.zero, new Vector3(radius, radius * 0.9f, radius)), hair, bind, 2, _low ? 5 : 8);
         }
 
+        private float _faceShift; // cuánto más abajo que en la cabeza procedural están los rasgos de la cara (cabeza importada)
+
+        // Punto del vello facial, bajado si la cara importada tiene la boca más abajo que la procedural.
+        private Vector3 Face(float x, float y, float z) => new Vector3(x, y + _faceShift, z);
+
         private void BuildFacialHair(Color hair)
         {
             if (_spec.FacialHair == 0 || _low)
@@ -1417,20 +1432,20 @@ namespace Football.Game
             {
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    Lock(new Vector3(side * 0.088f, 0.1f, 0f), new Vector3(side * 0.078f, 0.025f, 0.045f), 0.036f, 0.026f, 0.014f, hair);
-                    Lock(new Vector3(side * 0.066f, 0.07f, 0.07f), new Vector3(side * 0.056f, 0.008f, 0.1f), 0.034f, 0.024f, 0.014f, hair);
-                    Lock(new Vector3(side * 0.03f, 0.05f, 0.09f), new Vector3(side * 0.026f, -0.012f, 0.108f), 0.032f, 0.022f, 0.014f, hair);
+                    Lock(Face(side * 0.088f, 0.1f, 0f), Face(side * 0.078f, 0.025f, 0.045f), 0.036f, 0.026f, 0.014f, hair);
+                    Lock(Face(side * 0.066f, 0.07f, 0.07f), Face(side * 0.056f, 0.008f, 0.1f), 0.034f, 0.024f, 0.014f, hair);
+                    Lock(Face(side * 0.03f, 0.05f, 0.09f), Face(side * 0.026f, -0.012f, 0.108f), 0.032f, 0.022f, 0.014f, hair);
                 }
 
-                Lock(new Vector3(0f, 0.04f, 0.095f), new Vector3(0f, -0.02f, 0.108f), 0.04f, 0.026f, 0.014f, hair);
+                Lock(Face(0f, 0.04f, 0.095f), Face(0f, -0.02f, 0.108f), 0.04f, 0.026f, 0.014f, hair);
             }
             else // candado: mentón
             {
-                Lock(new Vector3(0f, 0.045f, 0.094f), new Vector3(0f, -0.005f, 0.108f), 0.03f, 0.02f, 0.012f, hair);
+                Lock(Face(0f, 0.045f, 0.094f), Face(0f, -0.005f, 0.108f), 0.03f, 0.02f, 0.012f, hair);
             }
 
             // Bigote: un mechón horizontal bajo la nariz.
-            LockWide(new Vector3(-0.026f, 0.089f, 0.108f), new Vector3(0.026f, 0.089f, 0.108f), 0.012f, 0.012f, 0.009f, hair);
+            LockWide(Face(-0.026f, 0.089f, 0.108f), Face(0.026f, 0.089f, 0.108f), 0.012f, 0.012f, 0.009f, hair);
         }
 
         private static BodyRing[] Band(float rx, float depth) => new[]

@@ -173,7 +173,7 @@ static class P
                 Check(inLow, "el LOD 1 sigue con la cabeza procedural liviana");
             }
 
-            SkinnedBodyGeometry.UseImportedHeads = false; // el resto de las comprobaciones mide el cuerpo con la cabeza procedural
+            SkinnedBodyGeometry.UseImportedHeads = Array.IndexOf(args, "--ply") >= 0; // el resto de las comprobaciones mide el cuerpo con la cabeza procedural
         }
 
         int dump = Array.IndexOf(args, "--ply");
