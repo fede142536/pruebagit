@@ -114,4 +114,34 @@ frame(1510,560,760,860)
 for i,(n,p) in enumerate([('Boca Juniors',16),('River Plate',15),('Racing',13),('Estudiantes',12),('Independiente',11),('San Lorenzo',10),('Vélez',9),('Talleres',8)]):
     d.text((1160,Y(890)-10+i*44),'%d'%(i+1),font=F(18),fill=DIM); d.text((1200,Y(890)-10+i*44),n,font=F(18),fill=INK); d.text((1820,Y(890)-10+i*44),str(p),font=F(18),fill=INK)
 im.save('4_carrera_central.png')
+
+# ---------------- 5. entrada de los equipos: cartel del partido con iconos
+im=Image.new('RGB',(W,H),(22,70,40)); d=ImageDraw.Draw(im)
+for i in range(0,W,160): d.rectangle([i,0,i+80,H],fill=(26,78,46))
+d.rectangle([0,0,W,330],fill=(70,76,84))                       # tribuna
+d.rectangle([0,330,W,370],fill=(20,60,150))                    # cartel perimetral
+d.rectangle([860,300,1060,372],fill=(8,10,16))                 # boca del túnel
+CX,CY,CW,CH=960,800,1180,290
+card=Image.new('RGBA',(W,H),(0,0,0,0)); cd=ImageDraw.Draw(card)
+cd.rectangle([CX-CW/2,Y(CY)-CH/2,CX+CW/2,Y(CY)+CH/2],fill=(10,15,23,210)); cd.rectangle([CX-CW/2,Y(CY)+CH/2-10,CX+CW/2,Y(CY)+CH/2],fill=(77,191,255,255))
+im.paste(card,(0,0),card); d=ImageDraw.Draw(im)
+ACC2=(77,191,255); CUT=(15,22,31); DIMT=(204,230,217)
+d.ellipse([CX-470-75,Y(CY)-75,CX-470+75,Y(CY)+75],fill=(20,60,150)); d.ellipse([CX+470-75,Y(CY)-75,CX+470+75,Y(CY)+75],fill=(190,30,40))
+for x,t in ((CX-215,'BOCA JUNIORS'),(CX+215,'INDEPENDIENTE')):
+    fs=40
+    while d.textlength(t,font=F(fs,True))>330: fs-=2
+    d.text((x-d.textlength(t,font=F(fs,True))/2,Y(CY)-fs*0.6),t,font=F(fs,True),fill=INK)
+d.text((CX-d.textlength('V',font=F(72,True))/2,Y(CY+20)-42),'V',font=F(72,True),fill=ACC2)
+icon(d,'Home',CX-470-45,Y(CY-100),44,ACC2,CUT); d.text((CX-470+55,Y(CY-100)-14),ES['intro.home'],font=F(22),fill=DIMT)
+icon(d,'Away',CX+470-45,Y(CY-100),44,ACC2,CUT); d.text((CX+470+55,Y(CY-100)-14),ES['intro.away'],font=F(22),fill=DIMT)
+vy=Y(CY-CH/2+34); icon(d,'Stadium',CX-190,vy,44,ACC2,CUT); d.text((CX-150,vy-18),'ALBERTO J. ARMANDO',font=F(30),fill=DIMT)
+icon(d,'Tunnel',CX-CW/2+50,Y(CY+CH/2-46),54,(150,155,160),CUT); icon(d,'Whistle',CX+CW/2-50,Y(CY+CH/2-46),54,(150,155,160),CUT)
+d.text((60,H-70),'Salen del túnel de a pares, el árbitro al frente',font=F(26),fill=(255,255,255))
+im.save('5_entrada_cartel.png')
+# ---------------- 6. iconos nuevos de la entrada
+names=['Home','Away','Whistle','Tunnel','Tap','Stadium','Pitch']
+im=Image.new('RGB',(len(names)*170,200),BG); d=ImageDraw.Draw(im)
+for i,n in enumerate(names):
+    cx=i*170+85; d.rectangle([cx-70,10,cx+70,150],fill=IDLE); icon(d,n,cx,80,100,DIM,IDLE); d.text((cx-d.textlength(n,font=F(20))/2,160),n,font=F(20),fill=INK)
+im.save('6_iconos_entrada.png')
 print('ok')

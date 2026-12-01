@@ -18,7 +18,7 @@ namespace Football.Game
         private const float PanelX = 290f, PitchW = 420f, PitchH = 300f, PitchY = 700f;
         private const float DotW = 44f, DotH = 34f;
         private const float BarW = 270f, BarMinW = 190f, BarH = 112f, BarY = 230f, BarMargin = 150f, BarGap = 14f, BarMinY = 165f, BarMaxY = 640f;
-        private const float SubsY = 66f;
+        private const float SubsY = 66f, FormationIconSize = 50f;
         private static readonly Color Dim = new Color(0.07f, 0.1f, 0.12f, 0.82f);
         private static readonly Color Pitch = new Color(0.1f, 0.34f, 0.18f, 0.9f);
         private static readonly Color Line = new Color(1f, 1f, 1f, 0.45f);
@@ -28,6 +28,7 @@ namespace Football.Game
         private readonly GameObject _root;
         private readonly ClubCrest _crest;
         private readonly Image _header;
+        private readonly IconView _formationIcon;
         private readonly Text _name, _formation, _subs;
         private readonly Image[] _dot = new Image[Dots];
         private readonly Text[] _dotNumber = new Text[Dots];
@@ -55,6 +56,7 @@ namespace Football.Game
             _crest = new ClubCrest(r, new Vector2(PanelX - PitchW * 0.5f + 40f, 990f), 64f);
             _name = UiKit.Label(r, "Equipo", new Vector2(PanelX + 40f, 996f), new Vector2(PitchW - 120f, 56f), string.Empty, 40, Color.white, TextAnchor.MiddleLeft);
             _formation = UiKit.Label(r, "Formacion", new Vector2(PanelX + 40f, 958f), new Vector2(PitchW - 120f, 36f), string.Empty, 28, new Color(0.8f, 0.9f, 0.85f), TextAnchor.MiddleLeft);
+            _formationIcon = new IconView(r, "IconoFormacion", new Vector2(PanelX + PitchW * 0.5f - 30f, 990f), FormationIconSize);
             UiKit.Panel(r, "Campo", new Vector2(PanelX, PitchY), new Vector2(PitchW + 20f, PitchH + 20f), Dim);
             UiKit.Panel(r, "Cesped", new Vector2(PanelX, PitchY), new Vector2(PitchW, PitchH), Pitch);
             DrawPitchLines(r);
@@ -175,6 +177,7 @@ namespace Football.Game
             _name.text = definition.Name.ToUpperInvariant();
             _formation.text = formation;
             _header.color = new Color(kit.Shirt.r * 0.45f + 0.03f, kit.Shirt.g * 0.45f + 0.03f, kit.Shirt.b * 0.45f + 0.03f, 0.92f);
+            _formationIcon.Set(TileIconKind.Pitch, new Color(1f, 1f, 1f, 0.8f), new Color(_header.color.r, _header.color.g, _header.color.b, 1f));
             for (int k = 0; k < Dots; k++)
             {
                 bool has = k < setup.Players.Length && view.IntroSlot(team, k, out float lateral, out float depth);

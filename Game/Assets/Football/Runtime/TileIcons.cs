@@ -44,7 +44,17 @@ namespace Football.Game
         /// <summary>Reloj.</summary>
         Clock,
         /// <summary>Tabla de posiciones.</summary>
-        Table
+        Table,
+        /// <summary>Casa (el equipo local).</summary>
+        Home,
+        /// <summary>Bandera (el equipo visitante).</summary>
+        Away,
+        /// <summary>Silbato (el árbitro).</summary>
+        Whistle,
+        /// <summary>Túnel de los vestuarios.</summary>
+        Tunnel,
+        /// <summary>Toque en la pantalla (saltar).</summary>
+        Tap
     }
 
     /// <summary>Una pieza de un icono: rectángulo o círculo (elipse) en un cuadro de 100 × 100 centrado en cero, con el eje y hacia arriba.</summary>
@@ -128,6 +138,16 @@ namespace Football.Game
                     return new[] { C(0, 0, 90, 90), C(0, 0, 76, 76, true), R(0, 12, 6, 28), R(12, 0, 28, 6) };
                 case TileIconKind.Table:
                     return new[] { R(0, 32, 84, 12), R(0, 12, 84, 12), R(0, -8, 84, 12), R(0, -28, 84, 12), R(-12, 32, 4, 12, 0f, true), R(-12, 12, 4, 12, 0f, true), R(-12, -8, 4, 12, 0f, true), R(-12, -28, 4, 12, 0f, true) };
+                case TileIconKind.Home:
+                    return new[] { R(0, -12, 58, 42), R(0, 22, 46, 46, 45f), R(0, -18, 16, 26, 0f, true) };
+                case TileIconKind.Away:
+                    return new[] { R(-18, 0, 7, 92), R(10, 20, 44, 32), R(10, 20, 44, 7, 0f, true), R(10, 6, 44, 7, 0f, true) };
+                case TileIconKind.Whistle:
+                    return new[] { C(-8, -8, 56, 56), C(-8, -8, 24, 24, true), R(26, 6, 42, 24), R(22, 6, 24, 8, 0f, true), C(-32, 26, 16, 16), C(-32, 26, 7, 7, true) };
+                case TileIconKind.Tunnel:
+                    return new[] { C(0, 8, 84, 84), R(0, -22, 84, 44), C(0, 6, 56, 56, true), R(0, -22, 56, 44, 0f, true), R(0, -44, 100, 6) };
+                case TileIconKind.Tap:
+                    return new[] { C(0, 0, 22, 22), C(0, 0, 62, 62), C(0, 0, 52, 52, true), C(0, 0, 22, 22), C(0, 0, 96, 96), C(0, 0, 86, 86, true), C(0, 0, 22, 22) };
                 default:
                     return new IconShape[0];
             }
