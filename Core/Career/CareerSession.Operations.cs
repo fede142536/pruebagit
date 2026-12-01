@@ -97,5 +97,25 @@ namespace Football.Core.Career
             Data.Ops.EventCountThisSeason.Clear();
             Data.Ops.SeasonRedCards = 0;
         }
+
+        private const string CurrencyBlob = "currency";
+
+        /// <summary>Moneda con la que se muestra el dinero de esta carrera («USD» o «ARS»); se guarda con la partida.</summary>
+        public string Currency
+        {
+            get => CareerMoney.Normalize(Data.Ops.Blobs.TryGetValue(CurrencyBlob, out string code) ? code : null, CareerMoney.Normalize(_cfg.Career.DefaultCurrency, CareerMoney.Dollars));
+            set => Data.Ops.Blobs[CurrencyBlob] = CareerMoney.Normalize(value, CareerMoney.Dollars);
+        }
+
+        /// <summary>Pesos por dólar de la carrera.</summary>
+        public long PesosPerDollar => Math.Max(1L, _cfg.Career.PesosPerDollar);
+
+        /// <summary>Monto corto en la moneda de la carrera (ver <see cref="CareerMoney.Compact"/>).</summary>
+        /// <param name="pesos">Monto en pesos.</param>
+        public string FormatMoney(long pesos) => CareerMoney.Compact(pesos, Currency, PesosPerDollar);
+
+        /// <summary>Precio exacto en la moneda de la carrera (ver <see cref="CareerMoney.Price"/>).</summary>
+        /// <param name="pesos">Monto en pesos.</param>
+        public string FormatPrice(long pesos) => CareerMoney.Price(pesos, Currency, PesosPerDollar);
     }
 }

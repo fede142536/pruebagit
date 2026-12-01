@@ -89,6 +89,7 @@ namespace Football.Game
         private readonly CareerLineupScreen _lineup;
         private readonly CareerCalendarScreen _calendar;
         private readonly CareerHistoryScreen _history;
+        private readonly CareerTileMenu _menu;
         private readonly CareerContractsScreen _contracts;
         private readonly CareerTransfersScreen _transfers;
         private readonly CareerReserveScreen _reserve;
@@ -193,6 +194,7 @@ namespace Football.Game
             _lineup = new CareerLineupScreen(Root, this);
             _calendar = new CareerCalendarScreen(Root, this);
             _history = new CareerHistoryScreen(Root, this);
+            _menu = new CareerTileMenu(Root, this);
             _contracts = new CareerContractsScreen(Root, this);
             _transfers = new CareerTransfersScreen(Root, this);
             _reserve = new CareerReserveScreen(Root, this);
@@ -283,6 +285,7 @@ namespace Football.Game
             }
 
             _session = session;
+            CareerText.UseCurrency(session.Currency, session.PesosPerDollar);
             _startPanel.SetActive(false);
             _managerPage.SetVisible(false);
             _clubPage.SetVisible(false);
@@ -415,6 +418,33 @@ namespace Football.Game
             }
         }
 
+        // Pestaña de la barra a la que pertenece una pantalla: 0 central, 1 plantilla, 2 traspasos, 3 oficina, 4 temporada.
+        private int TabOf(CareerSection section)
+        {
+            switch (section)
+            {
+                case CareerSection.Squad: case CareerSection.Lineup: case CareerSection.Contracts: case CareerSection.Reserve: case CareerSection.Penalties: return 1;
+                case CareerSection.Market: case CareerSection.Transfers: return 2;
+                case CareerSection.Office: case CareerSection.Finance: case CareerSection.Stadium: return 3;
+                case CareerSection.Calendar: case CareerSection.History: return 4;
+                case CareerSection.Menu: return _menu.Tab;
+                default: return 0; // central y sponsor
+            }
+        }
+
+        // Toque en una pestaña: la central abre la central; las demás abren su menú de baldosas.
+        private void OpenTab(int tab)
+        {
+            if (tab <= 0)
+            {
+                Open(CareerSection.Hub);
+                return;
+            }
+
+            _menu.SetTab(tab);
+            Open(CareerSection.Menu);
+        }
+
         /// <inheritdoc />
         public void Open(CareerSection section)
         {
@@ -423,6 +453,7 @@ namespace Football.Game
             _lineup.SetVisible(section == CareerSection.Lineup);
             _calendar.SetVisible(section == CareerSection.Calendar);
             _history.SetVisible(section == CareerSection.History);
+            _menu.SetVisible(section == CareerSection.Menu);
             _contracts.SetVisible(section == CareerSection.Contracts);
             _transfers.SetVisible(section == CareerSection.Transfers);
             _reserve.SetVisible(section == CareerSection.Reserve);
@@ -433,10 +464,7 @@ namespace Football.Game
             _office.SetVisible(section == CareerSection.Office);
             _finance.SetVisible(section == CareerSection.Finance);
             _stadium.SetVisible(section == CareerSection.Stadium);
-            int highlighted = section == CareerSection.Stadium ? (int)CareerSection.Finance : section == CareerSection.Lineup || section == CareerSection.Contracts || section == CareerSection.Reserve ? (int)CareerSection.Squad
-                : section == CareerSection.Sponsor ? (int)CareerSection.Hub
-                : section == CareerSection.Transfers ? (int)CareerSection.Market
-                : section == CareerSection.Calendar || section == CareerSection.History ? (int)CareerSection.Hub : (int)section;
+            int highlighted = TabOf(section);
             for (int i = 0; i < Sections; i++)
             {
                 _bar[i].Background.color = i == highlighted ? UiTheme.Selected : UiTheme.Button;
@@ -546,7 +574,7 @@ namespace Football.Game
                 {
                     if (_bar[i].Root.activeSelf && _bar[i].Contains(p))
                     {
-                        Open((CareerSection)i);
+                        OpenTab(i);
                         barTapped = true;
                     }
                 }
@@ -571,6 +599,7 @@ namespace Football.Game
                     case CareerSection.Transfers: _transfers.Tap(p); break;
                     case CareerSection.Reserve: _reserve.Tap(p); break;
                     case CareerSection.Penalties: _penalties.Tap(p); break;
+                    case CareerSection.Menu: _menu.Tap(p); break;
                     case CareerSection.Sponsor: _sponsor.Tap(p); break;
                 }
 
@@ -602,6 +631,7 @@ namespace Football.Game
                 case CareerSection.Transfers: _transfers.Refresh(); break;
                 case CareerSection.Reserve: _reserve.Refresh(); break;
                 case CareerSection.Penalties: _penalties.Refresh(); break;
+                case CareerSection.Menu: _menu.Refresh(); break;
                 case CareerSection.Sponsor: _sponsor.Refresh(); break;
             }
 
@@ -628,6 +658,7 @@ namespace Football.Game
             _lineup.SetVisible(false);
             _calendar.SetVisible(false);
             _history.SetVisible(false);
+            _menu.SetVisible(false);
             _contracts.SetVisible(false);
             _transfers.SetVisible(false);
             _reserve.SetVisible(false);

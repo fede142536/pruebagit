@@ -302,7 +302,7 @@ namespace Football.Core.Career
             TicketPreview preview = PreviewNextHome();
             if (SupporterRequestSystem.Review(Data.Supporters, f.Id, preview.Price, (preview.MinIdeal, preview.MaxIdeal)))
             {
-                _inbox.Post("news.supporters_request", Data.Club(f.AwayClubId).Name, Num(preview.Price), Num(preview.MaxIdeal));
+                _inbox.Post("news.supporters_request", Data.Club(f.AwayClubId).Name, FormatPrice(preview.Price), FormatPrice(preview.MaxIdeal));
             }
         }
 
@@ -361,7 +361,7 @@ namespace Football.Core.Career
                     _cfg.Career.Supporters);
                 if (outcome == SupporterOutcome.Repudiation)
                 {
-                    _inbox.Post("news.supporters_repudiation", Num(price));
+                    _inbox.Post("news.supporters_repudiation", FormatPrice(price));
                 }
                 else if (outcome == SupporterOutcome.DemandSacking)
                 {
@@ -571,7 +571,7 @@ namespace Football.Core.Career
             _inbox.Post("news.board_review", Num((long)Math.Round(Data.Manager.Popularity)));
             if (reward > 0)
             {
-                _inbox.Post("news.board_reward", Num(met), reward.ToString("N0", CultureInfo.InvariantCulture));
+                _inbox.Post("news.board_reward", Num(met), FormatMoney(reward));
             }
 
             CheckSack();

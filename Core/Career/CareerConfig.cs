@@ -345,6 +345,10 @@ namespace Football.Core.Career
         public int EventMinDaysBetween = 6;
         /// <summary>Probabilidad por día de que se dispare un evento si cumple las condiciones y pasó el tiempo mínimo.</summary>
         public float EventChancePerDay = 0.4f;
+        /// <summary>Moneda con la que se muestra el dinero en una carrera nueva: «USD» (dólares) o «ARS» (pesos). Los montos del juego están guardados en pesos y se convierten al mostrarlos.</summary>
+        public string DefaultCurrency = "USD";
+        /// <summary>Pesos que vale un dólar al mostrar el dinero en dólares.</summary>
+        public long PesosPerDollar = 1000L;
         /// <summary>Dinero que vale una unidad de los archivos de eventos y sponsors («$4.000» = 4000 unidades).</summary>
         public long OpsMoneyScale = 100000L;
         /// <summary>Días de baja de un jugador lesionado por un evento.</summary>

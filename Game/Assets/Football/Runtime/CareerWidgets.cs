@@ -15,14 +15,26 @@ namespace Football.Game
         private const long Million = 1_000_000;
         private const long Thousand = 1_000;
 
-        /// <summary>Monto en millones de pesos («$25 M»).</summary>
-        public static string Money(long amount) => "$" + (amount / Million).ToString("N0", CultureInfo.InvariantCulture) + " M";
+        private static string _currency = Football.Core.Career.CareerMoney.Dollars;
+        private static long _pesosPerDollar = 1000L;
 
-        /// <summary>Monto con signo, en millones («+$3 M» o «-$1 M»).</summary>
+        /// <summary>Moneda con la que se muestra el dinero (la de la carrera abierta).</summary>
+        /// <param name="currency">«USD» o «ARS».</param>
+        /// <param name="pesosPerDollar">Pesos que vale un dólar.</param>
+        public static void UseCurrency(string currency, long pesosPerDollar)
+        {
+            _currency = currency;
+            _pesosPerDollar = pesosPerDollar < 1L ? 1L : pesosPerDollar;
+        }
+
+        /// <summary>Monto corto en la moneda de la carrera («US$1,2 M», «US$250 K» o «$25 M»).</summary>
+        public static string Money(long amount) => Football.Core.Career.CareerMoney.Compact(amount, _currency, _pesosPerDollar);
+
+        /// <summary>Monto con signo en la moneda de la carrera («+US$3 M» o «-US$1 M»).</summary>
         public static string SignedMoney(long amount) => (amount >= 0 ? "+" : "-") + Money(System.Math.Abs(amount));
 
-        /// <summary>Precio de una entrada, en pesos con separador de miles.</summary>
-        public static string Price(long amount) => "$" + amount.ToString("N0", CultureInfo.InvariantCulture);
+        /// <summary>Precio exacto (entradas) en la moneda de la carrera.</summary>
+        public static string Price(long amount) => Football.Core.Career.CareerMoney.Price(amount, _currency, _pesosPerDollar);
 
         /// <summary>Cantidad entera con separador de miles.</summary>
         public static string Count(int value) => value.ToString("N0", CultureInfo.InvariantCulture);

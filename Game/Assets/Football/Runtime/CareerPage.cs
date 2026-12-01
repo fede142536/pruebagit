@@ -36,7 +36,9 @@ namespace Football.Game
         /// <summary>Elección del sponsor de la temporada.</summary>
         Sponsor,
         /// <summary>Orden de los pateadores de penales (se abre desde la alineación).</summary>
-        Penalties
+        Penalties,
+        /// <summary>Menú de baldosas de una pestaña de la barra (plantilla, traspasos, oficina o temporada).</summary>
+        Menu
     }
 
     /// <summary>Lo que una pantalla de carrera necesita del contenedor: la partida, la línea de estado y la navegación.</summary>

@@ -1,0 +1,140 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace Football.Game
+{
+    /// <summary>
+    /// Menú de baldosas de cada pestaña de la carrera (PLANTILLA, TRASPASOS, OFICINA, TEMPORADA), al estilo de los menús de los juegos de fútbol de consola:
+    /// cada baldosa abre una de las pantallas de siempre. La pestaña CENTRAL abre la central directamente. Una baldosa especial cambia la moneda de la carrera.
+    /// </summary>
+    public sealed class CareerTileMenu : CareerPage
+    {
+        /// <summary>Pestañas de la barra de arriba (la central es la 0 y no tiene menú).</summary>
+        public const int TabCount = 5;
+
+        private const float GridLeft = 136f, GridTop = 880f, TileWidth = 400f, TileHeight = 290f, TileGap = 16f;
+        private const int Columns = 4, MaxTiles = 8;
+
+        private struct Tile
+        {
+            public CareerSection Section;
+            public bool IsCurrency;
+            public string Key;
+        }
+
+        // Qué baldosas tiene cada pestaña (con la carrera completa y en el torneo, que no tiene mercado ni oficina).
+        private static readonly Tile[][] Tabs =
+        {
+            new Tile[0],
+            new[]
+            {
+                new Tile { Section = CareerSection.Squad, Key = "squad" }, new Tile { Section = CareerSection.Lineup, Key = "lineup" },
+                new Tile { Section = CareerSection.Contracts, Key = "contracts" }, new Tile { Section = CareerSection.Reserve, Key = "reserve" },
+                new Tile { Section = CareerSection.Penalties, Key = "penalties" }
+            },
+            new[]
+            {
+                new Tile { Section = CareerSection.Market, Key = "market" }, new Tile { Section = CareerSection.Transfers, Key = "transfers" }
+            },
+            new[]
+            {
+                new Tile { Section = CareerSection.Office, Key = "office" }, new Tile { Section = CareerSection.Finance, Key = "finance" },
+                new Tile { Section = CareerSection.Stadium, Key = "stadium" }, new Tile { IsCurrency = true, Key = "currency" }
+            },
+            new[]
+            {
+                new Tile { Section = CareerSection.Calendar, Key = "calendar" }, new Tile { Section = CareerSection.History, Key = "history" },
+                new Tile { Section = CareerSection.Hub, Key = "tables" }
+            }
+        };
+
+        private readonly TileGrid _grid;
+        private readonly Text _title, _crumb;
+        private int _tab = 1;
+        private Tile[] _tiles = new Tile[0];
+
+        /// <summary>Crea el menú (oculto).</summary>
+        public CareerTileMenu(Transform root, ICareerHost host) : base(root, "MenuBaldosas", host)
+        {
+            _title = UiKit.Label(Panel, "Titulo", new Vector2(GridLeft + 400f, 945f), new Vector2(800f, 70f), string.Empty, 52, UiTheme.Text, TextAnchor.MiddleLeft);
+            _crumb = UiKit.Label(Panel, "Migas", new Vector2(1920f - GridLeft - 400f, 945f), new Vector2(800f, 40f), string.Empty, 24, UiTheme.TextDim, TextAnchor.MiddleRight);
+            _grid = new TileGrid(Panel, "Baldosa", MaxTiles, Columns, new Vector2(GridLeft, GridTop), new Vector2(TileWidth, TileHeight), TileGap);
+        }
+
+        /// <summary>Pestaña cuyo menú se muestra (1 a 4).</summary>
+        public int Tab => _tab;
+
+        /// <summary>Elige la pestaña a mostrar.</summary>
+        /// <param name="tab">Número de pestaña (1 plantilla, 2 traspasos, 3 oficina, 4 temporada).</param>
+        public void SetTab(int tab)
+        {
+            _tab = Mathf.Clamp(tab, 1, TabCount - 1);
+        }
+
+        /// <inheritdoc />
+        public override void Refresh()
+        {
+            if (Session == null)
+            {
+                return;
+            }
+
+            bool tournament = Data.TournamentOnly;
+            var tiles = new List<Tile>();
+            foreach (Tile t in Tabs[_tab])
+            {
+                // El torneo no tiene mercado, finanzas, contratos ni cantera: solo plantel, alineación, calendario, historial y tablas.
+                bool careerOnly = t.Section == CareerSection.Contracts || t.Section == CareerSection.Reserve || t.Section == CareerSection.Market
+                                  || t.Section == CareerSection.Transfers || t.Section == CareerSection.Office || t.Section == CareerSection.Finance
+                                  || t.Section == CareerSection.Stadium || t.IsCurrency || t.Section == CareerSection.Penalties;
+                if (!tournament || !careerOnly)
+                {
+                    tiles.Add(t);
+                }
+            }
+
+            _tiles = tiles.ToArray();
+            var specs = new List<TileSpec>(_tiles.Length);
+            foreach (Tile t in _tiles)
+            {
+                specs.Add(new TileSpec
+                {
+                    Title = Locale.Get("career.menu." + t.Key),
+                    Subtitle = Locale.Get("career.menu." + t.Key + ".desc"),
+                    Badge = t.IsCurrency ? CurrencyLabel() : string.Empty,
+                    Enabled = true
+                });
+            }
+
+            _grid.SetTiles(specs);
+            _title.text = Locale.Get("career.section." + _tab);
+            _crumb.text = Locale.Get("career.menu.crumb");
+        }
+
+        private string CurrencyLabel() => Session.Currency == Football.Core.Career.CareerMoney.Dollars ? Locale.Get("career.currency.usd") : Locale.Get("career.currency.ars");
+
+        /// <inheritdoc />
+        public override void Tap(Vector2 p)
+        {
+            int hit = _grid.Hit(p);
+            if (hit < 0 || hit >= _tiles.Length)
+            {
+                return;
+            }
+
+            _grid.Select(hit);
+            Tile t = _tiles[hit];
+            if (t.IsCurrency)
+            {
+                Session.Currency = Session.Currency == Football.Core.Career.CareerMoney.Dollars ? Football.Core.Career.CareerMoney.Pesos : Football.Core.Career.CareerMoney.Dollars;
+                CareerText.UseCurrency(Session.Currency, Session.PesosPerDollar);
+                _grid.SetBadge(hit, CurrencyLabel());
+                Host.SetStatus(Locale.Get("career.currency.changed"));
+                return;
+            }
+
+            Host.Open(t.Section);
+        }
+    }
+}
