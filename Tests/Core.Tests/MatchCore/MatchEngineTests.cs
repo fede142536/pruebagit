@@ -187,7 +187,7 @@ namespace Football.Core.Tests.MatchCore
             // error típico de la media de goles es ≈0,15: se admite ±3 errores típicos, así un cambio que mueva el
             // equilibrio de verdad hace fallar la prueba, y el ruido de la semilla no.
             Assert.That(goals / n, Is.InRange(TargetGoals - 3 * GoalsStandardError, TargetGoals + 3 * GoalsStandardError), "goles por partido (A4)");
-            Assert.That(shots / n, Is.InRange(8.0, 14.0), "tiros por partido (ambos equipos)");
+            Assert.That(shots / n, Is.InRange(5.5, 14.0), "tiros por partido (ambos equipos; menos y más cerca del arco desde D-121)");
             Assert.That(completed / passes, Is.InRange(0.82, 0.89), "acierto de pase (BALANCE.md §1.1: 82–87 % real)");
         }
 

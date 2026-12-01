@@ -680,7 +680,22 @@ namespace Football.Core.MatchCore
                 case RestartKind.FreeKick:
                 {
                     float dg = Vec2.Distance(at, Pitch.GoalCenter(team.AttackDirection));
-                    if (!_restart.Indirect && dg <= Config.Rules.FreeKickDirectMaxDistance && dg >= Config.Tuning.DirectFreeKickMinDistance)
+                    TuningConfig tune = Config.Tuning;
+                    FreeKickRoutine routine = team.FreeKicks;
+                    if (routine == FreeKickRoutine.Short)
+                    {
+                        RestartPass(t, tune.GoalKickShortDistance, float.MaxValue); // jugada corta: toca para un compañero cercano
+                    }
+                    else if (routine == FreeKickRoutine.Cross && dg >= tune.FreeKickRoutineCrossMinDistance && dg <= tune.FreeKickRoutineCrossMaxDistance)
+                    {
+                        var box = new Vec2(team.AttackDirection * (Pitch.HalfLength - Config.Pitch.PenaltySpotDistance), _rng.NextGaussian(0f, Config.Ai.CrossTargetSpread));
+                        KickCross(t, box, false, at.Y > 0f ? -tune.CornerSpin : tune.CornerSpin);
+                    }
+                    else if (routine == FreeKickRoutine.Shoot && !_restart.Indirect && dg <= tune.FreeKickShootMaxDistance && dg >= tune.DirectFreeKickMinDistance)
+                    {
+                        KickShot(t, tune.FreeKickPower, false);
+                    }
+                    else if (!_restart.Indirect && dg <= Config.Rules.FreeKickDirectMaxDistance && dg >= Config.Tuning.DirectFreeKickMinDistance)
                     {
                         KickShot(t, Config.Tuning.FreeKickPower, false);
                     }

@@ -255,7 +255,7 @@ namespace Football.Core.MatchCore
         /// <summary>Altura del centro de la esfera de alcance del portero (m).</summary>
         public float KeeperReachHeight = 1.0f;
         /// <summary>Probabilidad base de parada cuando el balón entra en el alcance.</summary>
-        public float KeeperSaveBase = 0.47f;
+        public float KeeperSaveBase = 0.42f;
         /// <summary>Variación de la parada según la habilidad del portero (±).</summary>
         public float KeeperSaveSkillSpread = 0.30f;
         /// <summary>Velocidad de tiro a partir de la cual la parada se vuelve más difícil (m/s).</summary>
@@ -575,7 +575,7 @@ namespace Football.Core.MatchCore
         /// <summary>Escala de la probabilidad de gol esperada.</summary>
         public float XgScale = 1.0f;
         /// <summary>Distancia a la que la probabilidad cae a 1/e (m).</summary>
-        public float XgDecay = 7.5f;
+        public float XgDecay = 6f;
         /// <summary>Valor de la posesión tras un tiro fallado.</summary>
         public float ShotMissValue = 0.08f;
         /// <summary>Multiplicador de las ganas de tirar (juego de fútbol: más tiros que en la realidad por menos tiempo de partido).</summary>
@@ -663,6 +663,10 @@ namespace Football.Core.MatchCore
 
         /// <summary>Probabilidad base de regate con Dribbling = 1.</summary>
         public float DribbleBase = 0.20f;
+        /// <summary>Avance del balón (0 = su arco, 1 = el rival) desde el que el poseedor busca entrar al área conduciendo (último tercio).</summary>
+        public float FinalThirdProgress = 0.66f;
+        /// <summary>Multiplica <see cref="DribbleBase"/> en el último tercio: sin esto, un equipo que pasa mucho no se anima a meterse en el área y tira de lejos.</summary>
+        public float FinalThirdDribbleScale = 3f;
         /// <summary>Aumento de esa probabilidad hasta Dribbling = 100.</summary>
         public float DribbleSkillSpread = 0.50f;
         /// <summary>Distancia a la que se evalúa la conducción (m).</summary>
@@ -978,6 +982,7 @@ namespace Football.Core.MatchCore
             c.Player.MinTopSpeed = 5.2f; // el 3 contra 3 conserva las velocidades y el juego de antes (D-118)
             c.Player.MaxTopSpeed = 9.8f;
             c.Ai.DribbleBase = 0.35f;
+            c.Ai.FinalThirdDribbleScale = 1f; // el 3 contra 3 no tiene último tercio que atacar conduciendo (D-121)
             c.Rules.HumanTackleBonus = 0.10f;
             c.Rules.HumanTackleRange = 1.3f;
             RulesConfig r = c.Rules;
@@ -1276,6 +1281,12 @@ namespace Football.Core.MatchCore
         public float PenaltyPower = 0.9f;
         /// <summary>Constante de ajuste del motor (Referee).</summary>
         public float FreeKickPower = 0.8f;
+        /// <summary>Distancia máxima al arco (m) desde la que un equipo con la jugada «al arco» patea un tiro libre directo.</summary>
+        public float FreeKickShootMaxDistance = 32f;
+        /// <summary>Distancia máxima al arco (m) desde la que un equipo con la jugada «al área» centra en vez de rematar.</summary>
+        public float FreeKickRoutineCrossMaxDistance = 40f;
+        /// <summary>Distancia mínima al arco (m) para centrar un tiro libre (más cerca se patea directo).</summary>
+        public float FreeKickRoutineCrossMinDistance = 18f;
         /// <summary>Constante de ajuste del motor (Referee).</summary>
         public float OffsideFreeKickClamp = 0f;
         /// <summary>Constante de ajuste del motor (Referee).</summary>

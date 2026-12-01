@@ -46,7 +46,8 @@ namespace Football.Game
         private readonly Image[] _dotRings = new Image[MaxRows];            // anillo de cada punto: selección, cambio pedido o expulsado
         private readonly UiButton[] _dots = new UiButton[MaxRows];     // los mismos jugadores sobre la cancha, en su puesto de la formación
         private readonly Text[] _dotNames = new Text[MaxRows];
-        private readonly UiButton _formationPrevious, _formationNext, _back, _defensive, _corners, _marking;
+        private readonly UiButton _formationPrevious, _formationNext, _back, _defensive, _corners, _marking, _freeKicks;
+        private static readonly string[] FreeKickLabels = { "MIXTO", "AL ARCO", "AL ÁREA", "CORTO" };
         private static readonly string[] CornerLabels = { "MIXTO", "PRIMER PALO", "PUNTO PENAL", "CORTO", "SEGUNDO PALO" };
         private readonly Text _formation, _status, _message;
         private MatchEngine _engine;
@@ -72,6 +73,7 @@ namespace Football.Game
             // Doble dibujo y pelota parada.
             _defensive = UiKit.Button(t, "SinBalon", new Vector2(300f, 920f), new Vector2(440f, 60f), string.Empty, 24, UiTheme.Button);
             _corners = UiKit.Button(t, "Corners", new Vector2(1620f, 955f), new Vector2(440f, 52f), string.Empty, 22, UiTheme.Button);
+            _freeKicks = UiKit.Button(t, "TirosLibres", new Vector2(300f, 850f), new Vector2(440f, 52f), string.Empty, 22, UiTheme.Button);
             _marking = UiKit.Button(t, "Marca", new Vector2(1620f, 895f), new Vector2(440f, 52f), string.Empty, 22, UiTheme.Button);
             _status = UiKit.Label(t, "Cupos", new Vector2(960f, 850f), new Vector2(1400f, 44f), string.Empty, 28, UiTheme.Text);
             UiKit.Label(t, "EnCampo", new Vector2(FieldX, 805f), new Vector2(RowWidth, 36f), "EN EL CAMPO · toca uno y luego otro para cambiar puestos", 17, UiTheme.AccentText);
@@ -232,6 +234,10 @@ namespace Football.Game
             {
                 _engine.SetSetPieces(0, (CornerRoutine)(((int)team.Corners + 1) % CornerLabels.Length), team.Marking);
             }
+            else if (_freeKicks.Contains(point))
+            {
+                _engine.SetSetPieces(0, team.Corners, team.Marking, (FreeKickRoutine)(((int)team.FreeKicks + 1) % FreeKickLabels.Length));
+            }
             else if (_marking.Contains(point))
             {
                 _engine.SetSetPieces(0, team.Corners,
@@ -341,6 +347,7 @@ namespace Football.Game
             _formation.text = team.Formation.Name;
             _defensive.Label.text = "SIN BALÓN: " + (team.DefensiveFormation != null ? team.DefensiveFormation.Name : "IGUAL");
             _corners.Label.text = "CÓRNERS: " + CornerLabels[(int)team.Corners];
+            _freeKicks.Label.text = "TIROS LIBRES: " + FreeKickLabels[(int)team.FreeKicks];
             _marking.Label.text = "MARCA EN PELOTA PARADA: " + (team.Marking == SetPieceMarking.Zonal ? "ZONAL" : "INDIVIDUAL");
             string window = _engine.InHalfTimeBreak ? "entretiempo: no gasta ventana" : "ventanas disponibles: " + _engine.WindowsLeft(0) + "/" + rules.MaxSubstitutionWindows;
             _status.text = "Cambios restantes: " + _engine.SubstitutionsLeft(0) + "/" + rules.MaxSubstitutions + "   ·   " + window;

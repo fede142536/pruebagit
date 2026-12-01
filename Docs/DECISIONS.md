@@ -1026,3 +1026,6 @@ Pedido del usuario (con capturas de FIFA/FC): moneda en dólares configurable, m
 4. **Alerta de notificación nueva**: tarjeta emergente arriba con campana, tema y texto (5 s) en cualquier pantalla de la carrera; **insignia con la cantidad** sobre la pestaña CENTRAL mientras no se haya visto; y en el buzón de la central, título «BUZÓN · N nuevas», las nuevas marcadas con un punto y en color de alerta.
 5. **Filtro del buzón**: botón junto al título que recorre TODAS y cada tema.
 6. Maquetas: `Docs/entrada/maquetas/7_notificaciones.png` y `8_aviso_noticia.png`. No se vio en Unity. Las noticias que ya había al abrir una partida no disparan aviso.
+
+## D-121 — Remates dentro del área y tiros libres con jugada elegida (1/12)
+Detalle y mediciones en `Docs/BALANCE.md` §1.7 y §1.8. Resumen: el ataque entra más al área (conducción ×3 en el último tercio) y casi todos los remates salen desde dentro del área, con menos remates en total (3,5 por equipo) y los mismos goles (2,5). Los de menos de 11 m siguen en ~0,25: no se pudo moverlos con parámetros. Los tiros libres tienen cuatro jugadas elegibles desde la táctica (`FreeKickRoutine`); el equipo de la persona y la IA empiezan en MIXTO. `match.json` y `match_indoor.json` regenerados; el 3 contra 3 no cambia.

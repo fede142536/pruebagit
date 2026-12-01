@@ -61,6 +61,8 @@ namespace Football.Core.MatchCore
         public Formation DefensiveFormation;
         /// <summary>Jugada de córner a favor.</summary>
         public CornerRoutine Corners;
+        /// <summary>Jugada de tiro libre a favor.</summary>
+        public FreeKickRoutine FreeKicks;
         /// <summary>El equipo juega con arquero (en el 3 contra 3 de potrero no hay).</summary>
         public bool HasKeeper => Players.Length > 0 && Formation.Slots[0].Role == Position.Goalkeeper;
 
@@ -135,6 +137,7 @@ namespace Football.Core.MatchCore
                 ? setup.DefensiveFormation
                 : null;
             Corners = setup.Corners;
+            FreeKicks = setup.FreeKicks;
             Rivalry = setup.Rivalry;
             Marking = setup.Marking;
             if (setup.Duties != null)

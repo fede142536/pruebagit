@@ -551,7 +551,10 @@ namespace Football.Core.MatchCore
                 }
 
                 float free = MathF.Min(ai.DribbleSafeDistance, LaneClearance(pos, end, p.Team));
-                float success = (ai.DribbleBase + ai.DribbleSkillSpread * skill) * (0.35f + 0.65f * MathUtil.Clamp01(free / ai.DribbleSafeDistance));
+                // La conducción vale más en el último tercio para llegar al área, pero no dentro de ella (ahí se toca o se remata, no se sigue conduciendo).
+                bool approaching = Pitch.Progress(dir, pos.X) >= ai.FinalThirdProgress && !Pitch.InPenaltyArea(Teams[1 - p.Team].DefendedEnd, pos);
+                float dribbleBase = ai.DribbleBase * (approaching ? ai.FinalThirdDribbleScale : 1f);
+                float success = (dribbleBase + ai.DribbleSkillSpread * skill) * (0.35f + 0.65f * MathUtil.Clamp01(free / ai.DribbleSafeDistance));
                 float utility = success * Threat(dir, end) - (1f - success) * ai.LossWeight * lostHere
                                 + ai.DribbleBias + _rng.NextGaussian(0f, noiseSigma);
                 // Con rivales cerca se conduce al trote para no perder el control.

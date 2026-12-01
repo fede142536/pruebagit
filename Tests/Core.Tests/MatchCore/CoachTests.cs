@@ -187,6 +187,54 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(Mean(CornerRoutine.FarPost), Is.LessThan(0.0), "al palo lejano");
         }
 
+        private static (int shots, float closest, float firstTouchReach) FreeKickFrom25m(FreeKickRoutine routine, ulong seed)
+        {
+            MatchEngine e = MatchEngineTests.NewEngine(seed);
+            e.TestBeginOpenPlay();
+            e.SetSetPieces(0, CornerRoutine.Mixed, SetPieceMarking.Zonal, routine);
+            float dir = e.Teams[0].AttackDirection;
+            Vec2 spot = new Vec2(dir * (e.Pitch.HalfLength - 25f), 4f);
+            e.TestStartSetPiece(RestartKind.FreeKick, 0, spot);
+            Vec2 goal = e.Pitch.GoalCenter(dir);
+            float closest = float.MaxValue, reach = 0f;
+            for (int i = 0; i < 900 && !(e.Phase == MatchPhase.Playing && i > 600); i++)
+            {
+                e.Tick();
+                if (e.Phase == MatchPhase.Playing)
+                {
+                    closest = System.Math.Min(closest, Vec2.Distance(e.Ball.Pos.Horizontal, goal));
+                    if (i < 400)
+                    {
+                        reach = System.Math.Max(reach, Vec2.Distance(e.Ball.Pos.Horizontal, spot));
+                    }
+                }
+            }
+
+            return (e.Teams[0].Stats.Shots, closest, reach);
+        }
+
+        [Test]
+        public void FreeKickRoutines_ChangeWhatTheTeamDoesWithTheBall()
+        {
+            int shootShots = 0, crossShots = 0;
+            float shortReach = 0f, crossClosest = 0f;
+            const int seeds = 6;
+            for (ulong seed = 1; seed <= seeds; seed++)
+            {
+                shootShots += FreeKickFrom25m(FreeKickRoutine.Shoot, seed).shots;
+                (int shots, float closest, float _) cross = FreeKickFrom25m(FreeKickRoutine.Cross, seed);
+                crossShots += cross.shots;
+                crossClosest += cross.closest;
+                shortReach += FreeKickFrom25m(FreeKickRoutine.Short, seed).firstTouchReach;
+            }
+
+            TestContext.Out.WriteLine($"tiros libres desde 25 m ({seeds} partidos): al arco {shootShots} remates; al área {crossShots} remates y el balón llega a {crossClosest / seeds:0.0} m del arco; corta, primer toque a {shortReach / seeds:0.0} m");
+            Assert.That(shootShots, Is.GreaterThanOrEqualTo(seeds - 1), "al arco: casi todos los tiros libres terminan en remate");
+            Assert.That(crossShots, Is.LessThan(shootShots), "al área: se centra en vez de rematar");
+            Assert.That(crossClosest / seeds, Is.LessThan(20f), "el centro llega al área");
+            Assert.That(shortReach / seeds, Is.LessThan(22f), "jugada corta: el balón no viaja a lo lejos con el primer toque");
+        }
+
         [Test]
         public void ManMarking_PutsDefendersNextToTheirRivals()
         {

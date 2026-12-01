@@ -473,3 +473,28 @@ Reporte del usuario: «los jugadores son muy rápidos, no hay juego asociado, ha
 - **Entradas de la persona**: `HumanTackleBonus` 0,10 → 0,25 y nuevo `HumanTackleRange` 1,7 m (el de la IA sigue en 1,3 m); sale en la entrada y en la presión mantenida. Es lo que hace más fácil sacarle la pelota a la IA; no se mide en `HeadlessSim` (no hay persona).
 - El 3 contra 3 conserva los valores de antes (se fijan en su preajuste).
 - `OwnerTurningTests`: el mínimo de posesiones medidas baja de 100 a 50 porque las posesiones ahora duran más.
+
+### 1.7 Remates dentro del área (1/12/2026, D-121)
+
+Con el juego asociado de D-118 (menos conducción), el 81 % de los remates volvió a salir de más de 18 m y el área casi no se pisaba. Medido con 1.000 partidos (semilla 1, Profesional vs Profesional); «dentro del área» = de 11 a 18 m del arco (el área grande tiene 16,5 m):
+
+| Por equipo y partido | Antes (D-118) | Ahora |
+|---|---|---|
+| Remates en total | 5,3 | **3,5** |
+| de menos de 11 m (área chica y punto penal) | 0,23 | 0,21 |
+| de 11 a 18 m (resto del área) | 0,75 | **2,34** |
+| de más de 18 m | 4,30 (81 %) | **0,90 (26 %)** |
+| Conversión de los de más de 18 m | 17 % | 19 % |
+| Goles por partido | 2,49 | **2,51** |
+| Pases por posesión | 4,4 | 3,9 |
+
+- Qué se cambió: en el último tercio y fuera del área la conducción vale 3 veces más (`FinalThirdDribbleScale`, `FinalThirdProgress` 0,66: el poseedor se anima a entrar al área en vez de tirar desde afuera; dentro del área no, para no seguir conduciendo ahí, que lo vigila `AiNeverKeepsDribblingInsideTheBox`), `XgDecay` 7,5 → 6 (tirar de lejos vale menos) y `KeeperSaveBase` 0,47 → 0,42 (para sostener los goles).
+- **Qué no se logró**: los remates de menos de 11 m se quedan en ~0,2–0,25 en todas las pruebas; ninguna combinación de parámetros los movió. Lo que sí cambió es que casi todos los remates salen ahora desde dentro del área.
+- **Costo**: hay menos remates (de 5,3 a 3,5 por equipo): se tira menos de lejos. `ShotEagerness` no mueve la cantidad (se comprobó); si se prefiere más remates, `ShotMissValue` 0,16 sube a 4,6 por equipo pero vuelve a llenarse de tiros lejanos (2,3 por equipo) y baja los goles a 2,3.
+- El 3 contra 3 conserva sus valores.
+- `HundredMatches_FinishWithPlausibleGoalsAndStats`: el mínimo de tiros totales baja de 8 a 5,5.
+- El xG del informe (`Report.XgCalibration`) sube de 11,1 a 14 porque tirar desde más cerca sube la conversión y el cálculo viejo quedaba corto (goles/xG 1,37; ahora dentro del rango de `XgOverManyMatches_MatchesTheGoals`).
+
+### 1.8 Tiros libres con jugada elegida (1/12/2026, D-121)
+
+Nueva opción de la táctica **TIROS LIBRES**: MIXTO (como antes), AL ARCO (remata hasta 32 m), AL ÁREA (centra al área desde 18 a 40 m) y CORTO (toca para un compañero cercano). Prueba con 6 partidos y un tiro libre a 25 m: al arco 6 remates de 6; al área 0 remates y el balón llega a 7,1 m del arco; corto: primer toque a 16,9 m.

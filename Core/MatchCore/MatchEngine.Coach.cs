@@ -31,9 +31,15 @@ namespace Football.Core.MatchCore
         /// <param name="team">Equipo.</param>
         /// <param name="corners">Jugada de córner a favor.</param>
         /// <param name="marking">Marcaje en contra.</param>
-        public void SetSetPieces(int team, CornerRoutine corners, SetPieceMarking marking)
+        /// <param name="freeKicks">Jugada de tiro libre a favor (null deja la que había).</param>
+        public void SetSetPieces(int team, CornerRoutine corners, SetPieceMarking marking, FreeKickRoutine? freeKicks = null)
         {
             Teams[team].Corners = corners;
+            if (freeKicks.HasValue)
+            {
+                Teams[team].FreeKicks = freeKicks.Value;
+            }
+
             Teams[team].Marking = marking;
         }
 

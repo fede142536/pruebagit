@@ -104,6 +104,19 @@ namespace Football.Core.Domain
         FarPost = 4
     }
 
+    /// <summary>Qué hace el equipo con un tiro libre a favor.</summary>
+    public enum FreeKickRoutine
+    {
+        /// <summary>Lo de siempre: remata si está cerca y en posición directa; si no, centra o toca según la distancia.</summary>
+        Mixed = 0,
+        /// <summary>Al arco: remata desde más lejos.</summary>
+        Shoot = 1,
+        /// <summary>Al área: centro para los cabeceadores en vez de rematar, desde cualquier distancia útil.</summary>
+        Cross = 2,
+        /// <summary>Jugada corta: toca para un compañero cercano y arma desde ahí.</summary>
+        Short = 3
+    }
+
     /// <summary>Cómo defiende el equipo las pelotas paradas en su área.</summary>
     public enum SetPieceMarking
     {

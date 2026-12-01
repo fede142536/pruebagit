@@ -146,6 +146,8 @@ namespace Football.Core.Domain
         public Formation DefensiveFormation;
         /// <summary>Jugada de córner a favor.</summary>
         public CornerRoutine Corners;
+        /// <summary>Jugada de tiro libre a favor.</summary>
+        public FreeKickRoutine FreeKicks;
         /// <summary>Marcaje en las pelotas paradas en contra.</summary>
         public SetPieceMarking Marking;
         /// <summary>Rivalidad con el rival de este partido (más faltas, más tarjetas y más presión en los clásicos).</summary>
