@@ -663,6 +663,11 @@ namespace Football.Core.MatchCore
                         float postSide = at.Y >= 0f ? 1f : -1f;
                         target = new Vec2(team.AttackDirection * (Pitch.HalfLength - Config.Tuning.NearPostDepth), postSide * Pitch.GoalHalfWidth);
                     }
+                    else if (team.Corners == CornerRoutine.FarPost)
+                    {
+                        float farSide = at.Y >= 0f ? -1f : 1f;
+                        target = new Vec2(team.AttackDirection * (Pitch.HalfLength - Config.Tuning.NearPostDepth), farSide * Pitch.GoalHalfWidth);
+                    }
                     else if (team.Corners == CornerRoutine.PenaltySpot)
                     {
                         target = new Vec2(team.AttackDirection * (Pitch.HalfLength - Config.Pitch.PenaltySpotDistance), 0f);

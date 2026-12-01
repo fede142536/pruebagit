@@ -47,7 +47,7 @@ namespace Football.Game
         private readonly UiButton[] _dots = new UiButton[MaxRows];     // los mismos jugadores sobre la cancha, en su puesto de la formación
         private readonly Text[] _dotNames = new Text[MaxRows];
         private readonly UiButton _formationPrevious, _formationNext, _back, _defensive, _corners, _marking;
-        private static readonly string[] CornerLabels = { "MIXTO", "PRIMER PALO", "PUNTO PENAL", "CORTO" };
+        private static readonly string[] CornerLabels = { "MIXTO", "PRIMER PALO", "PUNTO PENAL", "CORTO", "SEGUNDO PALO" };
         private readonly Text _formation, _status, _message;
         private MatchEngine _engine;
         private int _selected = -1;

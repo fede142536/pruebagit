@@ -1187,7 +1187,7 @@ namespace Football.Game
         private const int CrowdSections = 6;                        // cada tribuna se parte en tramos (a lo largo) y pisos que se mueven con desfase (la «ola»)
         private const float CrowdSectionLag = 0.55f, CrowdBandLag = 0.35f;
         private const float CrowdIdleHeight = 0.02f, CrowdAgitatedHeight = 0.1f, CrowdIdleFrequency = 1.7f, CrowdAgitatedFrequency = 3.4f, CrowdSway = 0.05f, CrowdCheerWave = 0.4f;
-        private const float CrowdAgitationDistance = 32f, CrowdAgitationRate = 0.7f, CrowdSideShare = 0.7f;
+        private const float CrowdMomentumShare = 0.85f, CrowdAgitationDistance = 32f, CrowdAgitationRate = 0.7f, CrowdSideShare = 0.7f;
         private const float FlagFlutter = 0.16f, FlagFlutterFrequency = 2.6f;
 
         /// <summary>Tribunas con comportamiento propio: el lateral y las dos cabeceras (la hinchada se agita más cuando la pelota está cerca de su arco).</summary>
@@ -1334,7 +1334,7 @@ namespace Football.Game
         /// </summary>
         /// <param name="deltaTime">Tiempo del cuadro (s).</param>
         /// <param name="ballX">Posición de la pelota a lo largo de la cancha (m).</param>
-        private void UpdateCrowd(float deltaTime, float ballX)
+        private void UpdateCrowd(float deltaTime, float ballX, float hostBalance)
         {
             if (_crowd == null)
             {
@@ -1348,6 +1348,9 @@ namespace Football.Game
             float nearRight = Mathf.Clamp01(1f - (halfL - ballX) / CrowdAgitationDistance);
             nearLeft = nearLeft * nearLeft * (3f - 2f * nearLeft);
             nearRight = nearRight * nearRight * (3f - 2f * nearRight);
+            // Momento del partido: la hinchada del equipo que viene empujando se agita aunque la pelota no esté cerca de su arco (el local es la cabecera izquierda).
+            nearLeft = Mathf.Max(nearLeft, Mathf.Clamp01(hostBalance) * CrowdMomentumShare);
+            nearRight = Mathf.Max(nearRight, Mathf.Clamp01(-hostBalance) * CrowdMomentumShare);
             float step = CrowdAgitationRate * deltaTime;
             _agitation[(int)CrowdEnd.Left] = Mathf.MoveTowards(_agitation[(int)CrowdEnd.Left], nearLeft, step);
             _agitation[(int)CrowdEnd.Right] = Mathf.MoveTowards(_agitation[(int)CrowdEnd.Right], nearRight, step);
@@ -1635,6 +1638,8 @@ namespace Football.Game
         private const float IntroTeamCenterX = 9f;        // el local, a un lado del centro; el visitante, al otro
         private const float IntroAerialSeconds = 2f;      // plano aéreo antes de que salga el primero
         private const float IntroHostDelay = 0f;          // los dos equipos salen juntos, de a pares (como en las transmisiones); con un valor mayor el local sale después
+        private const float IntroTunnelSeconds = 3.4f;     // la toma de la boca del túnel dura esto, a partir de que sale el trío arbitral
+        private const float IntroTunnelSide = 1.5f, IntroTunnelHeight = 1.3f, IntroTunnelDistance = 7f, IntroTunnelLook = 1.2f;
         private const float IntroOfficialsLead = 1.2f;   // el trío arbitral sale este tiempo antes que el primer jugador
         private const float IntroGap = 0.28f;             // entre un jugador y el siguiente al salir del túnel
         private const float IntroWalkSpeed = 3.1f;        // m/s al salir del túnel (trote suave)
@@ -1886,6 +1891,13 @@ namespace Football.Game
                 targetPos = new Vector3(0f, IntroHeight * 0.55f * s, -IntroHeight * 0.45f * s);
                 targetLook = new Vector3(0f, 0f, -_pitch.HalfWidth * 0.5f);
             }
+            else if (t < IntroAerialSeconds + IntroTunnelSeconds)
+            {
+                // Toma de la boca del túnel: a ras del suelo, cerca, mientras salen el trío arbitral y los primeros pares.
+                Vector2 mouth = TunnelMouth;
+                targetPos = new Vector3(mouth.x + IntroTunnelSide, IntroTunnelHeight, mouth.y + IntroTunnelDistance * s);
+                targetLook = new Vector3(mouth.x, IntroTunnelLook, mouth.y);
+            }
             else if (t < _tiPhotoFirst)
             {
                 targetPos = new Vector3(0f, IntroWideHeight * s, rowY + IntroWideDistance * s);
@@ -2071,7 +2083,7 @@ namespace Football.Game
             _grass?.Update(deltaTime);
             _rain?.Update(deltaTime, new Vector2(Mathf.Lerp(previous.BallX, current.BallX, alpha), Mathf.Lerp(previous.BallY, current.BallY, alpha)));
             UpdateLedBoards(deltaTime);
-            UpdateCrowd(deltaTime, Mathf.Lerp(previous.BallX, current.BallX, alpha));
+            UpdateCrowd(deltaTime, Mathf.Lerp(previous.BallX, current.BallX, alpha), (_hostIsSecondTeam ? -1f : 1f) * Mathf.Lerp(previous.MomentumBalance, current.MomentumBalance, alpha));
             UpdateBigScreens(deltaTime);
             AnimateNets(deltaTime);
             float bx = Mathf.Lerp(previous.BallX, current.BallX, alpha);

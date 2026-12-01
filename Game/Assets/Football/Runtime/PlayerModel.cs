@@ -257,7 +257,7 @@ namespace Football.Game
             _pelvisHeight = SkinnedBodyGeometry.BindPositions[(int)BodyBone.Pelvis].y;
             Vector3 shoulder = SkinnedBodyGeometry.BindPositions[(int)BodyBone.ShoulderL], wrist = SkinnedBodyGeometry.BindPositions[(int)BodyBone.WristL];
             _armOutDegrees = Mathf.Atan2(Mathf.Abs(wrist.x - shoulder.x), Mathf.Max(0.01f, shoulder.y - wrist.y)) * Mathf.Rad2Deg;
-            _clips = new ClipPlayer(_bones, look.Keeper);
+            _clips = new ClipPlayer(_bones, look.Keeper, look.Number * 10 + look.FaceVariant);
             _ankleHeight = SkinnedBodyGeometry.BindPositions[(int)BodyBone.AnkleL].y;
 
             // Dos niveles de detalle sobre el mismo esqueleto: se alterna encendiendo y apagando el renderer (el apagado no se anima ni se dibuja).

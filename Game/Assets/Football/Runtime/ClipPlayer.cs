@@ -37,18 +37,21 @@ namespace Football.Game
         private AnimClip _idle, _keeperIdle, _walk, _jog, _run, _sprint, _kick, _shoot, _shootRun, _pass, _control, _header, _slide, _keeperKick;
         private AnimClip _diveRight, _diveLeft, _rush, _holdBall, _stumble, _throw, _throwHold;
         private AnimClip[] _dances;
-        private static int _danceCounter;           // reparte los bailes de a uno por festejo (solo visual)
+        private int _favourite, _celebrations;      // cada jugador tiene su festejo preferido (según su número y su cara): lo repite y de vez en cuando cambia (solo visual)
         /// <summary>Verdadero para no reproducir clips y dejar la pose procedural (los jugadores formados y firmes en la presentación).</summary>
         public bool Suppress { get; set; }
 
+        private const int FavouriteMix = 7, FavouriteRepeats = 2;   // el favorito se repite dos festejos y después pasa al siguiente baile
         private const float CelebrateStandSpeed = 1.2f; // por debajo, ya llegó y baila; por encima, todavía corre
         private int _band = -1; // 0 reposo, 1 caminata, 2 trote, 3 carrera, 4 esprint (con histéresis)
 
         /// <summary>Crea el reproductor para un jugador.</summary>
         /// <param name="bones">Los 20 huesos del jugador (<see cref="BodyBone"/>).</param>
         /// <param name="keeper">Es arquero.</param>
-        public ClipPlayer(Transform[] bones, bool keeper)
+        /// <param name="personality">Número que identifica al jugador (su dorsal y su cara): decide cuál es su festejo preferido.</param>
+        public ClipPlayer(Transform[] bones, bool keeper, int personality = 0)
         {
+            _favourite = System.Math.Abs(personality * FavouriteMix);
             _bones = bones;
             _pelvis = bones[(int)BodyBone.Pelvis];
             _pelvisBind = _pelvis.localPosition;
@@ -215,7 +218,7 @@ namespace Football.Game
             {
                 if (_hold != Hold.Dance)
                 {
-                    AnimClip dance = _dances[_danceCounter++ % _dances.Length]; // llegó: baila (todavía corriendo, sigue la carrera)
+                    AnimClip dance = _dances[(_favourite + _celebrations++ / FavouriteRepeats) % _dances.Length]; // llegó: baila (todavía corriendo, sigue la carrera)
                     StartClip(dance, dance.Rate, 0, Hold.Dance);
                 }
 

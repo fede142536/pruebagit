@@ -34,6 +34,9 @@ namespace Football.Core.MatchCore
         /// <summary>Quién saca, o -1.</summary>
         public int TakerIndex;
 
+        /// <summary>Quién lleva la delantera del partido: de −1 (empuja el equipo 1) a +1 (empuja el equipo 0). Solo informativo.</summary>
+        public float MomentumBalance;
+
         /// <summary>Posición X del balón.</summary>
         public float BallX;
         /// <summary>Posición Y del balón.</summary>
@@ -86,6 +89,7 @@ namespace Football.Core.MatchCore
             OwnerIndex = engine.Owner != null ? engine.Owner.Index : -1;
             ControlledHome = engine.Teams[0].Controlled != null ? engine.Teams[0].Controlled.Index : -1;
             ControlledAway = engine.Teams[1].Controlled != null ? engine.Teams[1].Controlled.Index : -1;
+            MomentumBalance = engine.Momentum.Balance;
             HomeGoals = engine.Teams[0].Stats.Goals;
             AwayGoals = engine.Teams[1].Stats.Goals;
             Minute = engine.Minute;

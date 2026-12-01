@@ -174,6 +174,20 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void FarPostRoutine_LoadsTheFarPost()
+        {
+            double Mean(CornerRoutine routine)
+            {
+                MatchEngine e = CornerSetUp(routine, SetPieceMarking.Zonal, out float side);
+                var attackers = e.Teams[0].Players.Skip(2).Where(p => p != e.Taker).ToArray();
+                return attackers.Average(p => p.Target.Y * side);
+            }
+
+            Assert.That(Mean(CornerRoutine.FarPost), Is.LessThan(Mean(CornerRoutine.NearPost) - 2.0), "los atacantes se juntan en el lado opuesto al del córner");
+            Assert.That(Mean(CornerRoutine.FarPost), Is.LessThan(0.0), "al palo lejano");
+        }
+
+        [Test]
         public void ManMarking_PutsDefendersNextToTheirRivals()
         {
             double Gap(SetPieceMarking marking)

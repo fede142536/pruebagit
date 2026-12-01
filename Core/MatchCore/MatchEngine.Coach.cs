@@ -201,6 +201,9 @@ namespace Football.Core.MatchCore
                 case CornerRoutine.NearPost:
                     return new Vec2(goalX - goalSign * (Config.Tuning.BoxAttackDepth + Config.Tuning.BoxStep * (p.Slot % 3)),
                         postSide * (Pitch.GoalHalfWidth + ((p.Slot % 3) - 1) * Config.Tuning.NearPostSpread));
+                case CornerRoutine.FarPost:
+                    return new Vec2(goalX - goalSign * (Config.Tuning.BoxAttackDepth + Config.Tuning.BoxStep * (p.Slot % 3)),
+                        -postSide * (Pitch.GoalHalfWidth + ((p.Slot % 3) - 1) * Config.Tuning.NearPostSpread));
                 case CornerRoutine.PenaltySpot:
                     return new Vec2(goalX - goalSign * (Config.Pitch.PenaltySpotDistance + ((p.Slot % 3) - 1) * Config.Tuning.SpotSpread),
                         ((p.Slot * 7) % 5 - 2) * Config.Tuning.SpotSpread);

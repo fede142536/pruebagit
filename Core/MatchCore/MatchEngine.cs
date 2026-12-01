@@ -233,6 +233,7 @@ namespace Football.Core.MatchCore
         {
             Config = config ?? throw new ArgumentNullException(nameof(config));
             _rng = rng ?? throw new ArgumentNullException(nameof(rng));
+            Momentum = new MatchMomentum(config.Momentum);
             if (config.TickRate <= 0 || config.Rules.HalfDuration <= 0f)
             {
                 throw new ArgumentException("TickRate y HalfDuration deben ser positivos.", nameof(config));
@@ -379,8 +380,12 @@ namespace Football.Core.MatchCore
                    || (Phase == MatchPhase.Playing && _shotLive && TickCount - _shotStartTick < Config.TickRate * Config.Tuning.PenaltyShotSeconds);
         }
 
+        /// <summary>Momento del partido: cuánto empuja cada equipo (solo informativo).</summary>
+        public MatchMomentum Momentum { get; private set; }
+
         private void AddEvent(MatchEventType type, int team, int playerIndex, Vec2 at)
         {
+            Momentum?.OnEvent(type, team);
             Events.Add(new MatchEvent { Type = type, Team = team, PlayerIndex = playerIndex, Minute = Minute, Half = Half, X = at.X, Y = at.Y });
             if (!_addedDecided)
             {
@@ -409,6 +414,7 @@ namespace Football.Core.MatchCore
                 return;
             }
 
+            Momentum.Update(dt, Owner != null ? Owner.Team : -1, Owner != null ? Pitch.Progress(Teams[Owner.Team].AttackDirection, Ball.Pos.X) : 0f);
             UpdateHumanControl(dt);
             _planTimer -= dt;
             if (_planTimer <= 0f)

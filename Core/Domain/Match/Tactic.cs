@@ -99,7 +99,9 @@ namespace Football.Core.Domain
         /// <summary>Al punto penal.</summary>
         PenaltySpot = 2,
         /// <summary>Jugada corta con un compañero que se acerca.</summary>
-        Short = 3
+        Short = 3,
+        /// <summary>Todos al segundo palo: el centro va al palo lejano y los atacantes se juntan ahí.</summary>
+        FarPost = 4
     }
 
     /// <summary>Cómo defiende el equipo las pelotas paradas en su área.</summary>

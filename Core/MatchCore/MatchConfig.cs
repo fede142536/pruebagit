@@ -839,10 +839,35 @@ namespace Football.Core.MatchCore
         public float PassAssist = 0.6f;
     }
 
+    /// <summary>Parámetros del «momento» del partido (<see cref="MatchMomentum"/>): cuánto suma cada jugada y qué tan rápido se enfría.</summary>
+    public sealed class MomentumConfig
+    {
+        /// <summary>Suma por un remate propio.</summary>
+        public float Shot = 0.14f;
+        /// <summary>Suma al equipo que atacaba cuando el arquero ataja.</summary>
+        public float Save = 0.08f;
+        /// <summary>Suma por un tiro en el palo o el travesaño.</summary>
+        public float Woodwork = 0.12f;
+        /// <summary>Suma por un córner a favor.</summary>
+        public float Corner = 0.07f;
+        /// <summary>Suma al equipo que mete un gol (y le quita lo mismo al rival).</summary>
+        public float Goal = 0.45f;
+        /// <summary>Resta al equipo que sufre una tarjeta roja y suma al rival.</summary>
+        public float RedCard = 0.3f;
+        /// <summary>Suma por segundo con el balón en campo rival (último tercio).</summary>
+        public float FinalThirdPerSecond = 0.02f;
+        /// <summary>Avance del balón (0 = su arco, 1 = el rival) desde el que cuenta como último tercio.</summary>
+        public float FinalThirdProgress = 0.66f;
+        /// <summary>Segundos que tarda en caer a la mitad el momento de un equipo sin nuevas jugadas.</summary>
+        public float HalfLifeSeconds = 45f;
+    }
+
     /// <summary>Configuración completa del motor de partido.</summary>
     [Serializable]
     public sealed class MatchConfig
     {
+        /// <summary>Momento del partido (solo informativo: lo usan el público y la pantalla; no cambia el juego).</summary>
+        public MomentumConfig Momentum = new MomentumConfig();
         /// <summary>Pasos de simulación por segundo.</summary>
         public int TickRate = 60;
         /// <summary>Campo.</summary>

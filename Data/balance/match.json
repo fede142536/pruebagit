@@ -1,4 +1,15 @@
 {
+  "Momentum": {
+    "Shot": 0.14,
+    "Save": 0.08,
+    "Woodwork": 0.12,
+    "Corner": 0.07,
+    "Goal": 0.45,
+    "RedCard": 0.3,
+    "FinalThirdPerSecond": 0.02,
+    "FinalThirdProgress": 0.66,
+    "HalfLifeSeconds": 45
+  },
   "TickRate": 60,
   "Pitch": {
     "Length": 105,
