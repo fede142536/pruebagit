@@ -993,3 +993,6 @@ Pedido del usuario: ideas 2, 3, 5, 6, 7, 8, 9, 10 y 12 de la lista de entretenim
 - **8 · Vestuario con personalidad**: ya existían jerarquía, química y rasgos (líder, temperamental, ambicioso). Se sumaron eventos que los usan (el referente, la hinchada en el entrenamiento). No hay conflictos nuevos entre jugadores.
 - **10 · Toma de la boca del túnel**: la presentación suma 3,4 s de cámara a ras del suelo frente a la boca del túnel mientras salen el trío arbitral y los primeros pares. **No** es una toma desde adentro del túnel (eso exige armar el interior).
 - **12 · Festejos personalizados**: cada jugador tiene un festejo preferido (según su dorsal y su cara) que repite dos veces antes de pasar al siguiente baile (antes el reparto era global y rotaba). No hay festejos nuevos.
+
+## D-118 — Jugadores más lentos, más pases y entradas más fáciles (1/12)
+Mediciones y razones en `Docs/BALANCE.md` §1.6. Velocidades 4,1–7,6 m/s, `DribbleBase` 0,20, `KeeperSaveBase` 0,47, entradas de la persona con +0,25 de probabilidad y 1,7 m de alcance. `match.json` y `match_indoor.json` regenerados con `--dump-config`; el 3 contra 3 no cambia. Hay que **jugarlo** para confirmar la sensación: si sigue rápido, bajar `MaxTopSpeed` de a 0,3 m/s; si falta o sobra pase, mover `DribbleBase` entre 0,15 y 0,25.

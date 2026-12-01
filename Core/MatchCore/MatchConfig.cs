@@ -94,9 +94,9 @@ namespace Football.Core.MatchCore
         /// <summary>Cuánto dura en pantalla la animación de primer toque o cabezazo (s).</summary>
         public float TouchDisplaySeconds = 0.4f;
         /// <summary>Velocidad punta con Pace = 1 (m/s).</summary>
-        public float MinTopSpeed = 5.2f;
+        public float MinTopSpeed = 4.1f;
         /// <summary>Velocidad punta con Pace = 100 (m/s).</summary>
-        public float MaxTopSpeed = 9.8f;
+        public float MaxTopSpeed = 7.6f;
         /// <summary>Aceleración con Acceleration = 1 (m/s²).</summary>
         public float MinAcceleration = 3.8f;
         /// <summary>Aceleración con Acceleration = 100 (m/s²).</summary>
@@ -255,7 +255,7 @@ namespace Football.Core.MatchCore
         /// <summary>Altura del centro de la esfera de alcance del portero (m).</summary>
         public float KeeperReachHeight = 1.0f;
         /// <summary>Probabilidad base de parada cuando el balón entra en el alcance.</summary>
-        public float KeeperSaveBase = 0.62f;
+        public float KeeperSaveBase = 0.47f;
         /// <summary>Variación de la parada según la habilidad del portero (±).</summary>
         public float KeeperSaveSkillSpread = 0.30f;
         /// <summary>Velocidad de tiro a partir de la cual la parada se vuelve más difícil (m/s).</summary>
@@ -481,7 +481,9 @@ namespace Football.Core.MatchCore
         /// <summary>Tiempo entre entradas del jugador que controla la persona (s): más corto para que presionar responda.</summary>
         public float HumanTackleCooldown = 0.6f;
         /// <summary>Probabilidad extra de ganar el balón en las entradas de la persona (ayuda de control táctil).</summary>
-        public float HumanTackleBonus = 0.10f;
+        public float HumanTackleBonus = 0.25f;
+        /// <summary>Alcance de la entrada de la persona (m): algo mayor que el de la IA, porque con el joystick y la cámara cuesta más acertar la distancia.</summary>
+        public float HumanTackleRange = 1.7f;
         /// <summary>Probabilidad base de ganar el balón en una entrada.</summary>
         public float TackleWinBase = 0.28f;
         /// <summary>Peso de la diferencia Tackling − Dribbling en la entrada.</summary>
@@ -660,7 +662,7 @@ namespace Football.Core.MatchCore
         public float CrossMinProgress = 0.72f;
 
         /// <summary>Probabilidad base de regate con Dribbling = 1.</summary>
-        public float DribbleBase = 0.35f;
+        public float DribbleBase = 0.20f;
         /// <summary>Aumento de esa probabilidad hasta Dribbling = 100.</summary>
         public float DribbleSkillSpread = 0.50f;
         /// <summary>Distancia a la que se evalúa la conducción (m).</summary>
@@ -973,6 +975,11 @@ namespace Football.Core.MatchCore
             // Arco de 2,4 × 1,4 sin arquero: el modelo de xG de cancha grande sobrestima; se recalibra con 200 partidos.
             c.Report.XgCalibration = IndoorXgCalibration;
 
+            c.Player.MinTopSpeed = 5.2f; // el 3 contra 3 conserva las velocidades y el juego de antes (D-118)
+            c.Player.MaxTopSpeed = 9.8f;
+            c.Ai.DribbleBase = 0.35f;
+            c.Rules.HumanTackleBonus = 0.10f;
+            c.Rules.HumanTackleRange = 1.3f;
             RulesConfig r = c.Rules;
             r.Offside = false;
             r.SetPieceDistance = 5f;

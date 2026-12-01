@@ -204,6 +204,7 @@
     "TackleCooldown": 1,
     "HumanTackleCooldown": 0.6,
     "HumanTackleBonus": 0.1,
+    "HumanTackleRange": 1.3,
     "TackleWinBase": 0.28,
     "TackleSkillWeight": 0.5,
     "TackleFacingWeight": 0.12,

@@ -604,12 +604,12 @@ namespace Football.Core.MatchCore
                     continue;
                 }
 
-                if (Vec2.Distance(p.Pos, owner.Pos) > rules.TackleRange)
+                bool human = Teams[p.Team].IsHuman && Teams[p.Team].Controlled == p;
+                if (Vec2.Distance(p.Pos, owner.Pos) > (human ? rules.HumanTackleRange : rules.TackleRange))
                 {
                     continue;
                 }
 
-                bool human = Teams[p.Team].IsHuman && Teams[p.Team].Controlled == p;
                 p.TackleTimer = human ? rules.HumanTackleCooldown : rules.TackleCooldown;
                 p.WantsTackle = false;
                 p.TackleWindow = 0f;

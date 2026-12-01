@@ -451,3 +451,25 @@ Cambio (11 contra 11; el 3 contra 3 conserva los valores de antes): `ThreatBase`
 | Pases completados | 83,1 % | 82,4 % |
 
 Lectura: el mapa de remates se parece más al de un partido real (menos tiros de lejos, más del borde del área), con goles dentro de [2,4 ; 2,9]. **Siguen sin aparecer remates dentro del área chica** (0,35): hacen falta más centros y desmarques de ruptura, que es trabajo del ataque y no de estos números. Los córners bajaron (0,92 → ~0,65) porque hay menos remates de lejos que se desvíen. Prueba que lo sostiene: `HundredMatches_FinishWithPlausibleGoalsAndStats` y la suite completa (626 pruebas).
+
+### 1.6 Jugadores más lentos y juego asociado (1/12/2026, D-118)
+
+Reporte del usuario: «los jugadores son muy rápidos, no hay juego asociado, hay pocos pases y es difícil sacarle el balón a la IA». Medición de partida (300 partidos, semilla 1, Profesional vs Profesional):
+
+| | Antes | Después |
+|---|---|---|
+| Velocidad máxima (Ritmo 0 / 100) | 5,2 / 9,8 m/s | **4,1 / 7,6 m/s** |
+| `DribbleBase` (ganas de conducir) | 0,35 | **0,20** |
+| `KeeperSaveBase` | 0,62 | 0,47 (los goles bajaban con los jugadores más lentos) |
+| Pases por equipo y partido | 60,7 | **94,0** |
+| Pases por posesión | 2,2 | **4,4** |
+| Duración media de una posesión | 7,4 s | 9,5 s |
+| Pases completados | 82,8 % | 87,1 % |
+| Goles por partido | 2,68 | 2,49 |
+| Tiros por equipo | 5,4 | 5,3 |
+| Distancia recorrida por jugador (km, a 90') | 11,4 | ~9 |
+
+- Probadas por separado: solo bajar la velocidad (4,3/8,0 y 4,0/7,4) sube los pases por posesión a 2,6–2,7 pero baja los goles a 2,1–2,4; lo que sube de verdad el juego asociado es bajar `DribbleBase` (a 0,15 llega a ~4,9 pases por posesión, pero los goles bajan a 2,29).
+- **Entradas de la persona**: `HumanTackleBonus` 0,10 → 0,25 y nuevo `HumanTackleRange` 1,7 m (el de la IA sigue en 1,3 m); sale en la entrada y en la presión mantenida. Es lo que hace más fácil sacarle la pelota a la IA; no se mide en `HeadlessSim` (no hay persona).
+- El 3 contra 3 conserva los valores de antes (se fijan en su preajuste).
+- `OwnerTurningTests`: el mínimo de posesiones medidas baja de 100 a 50 porque las posesiones ahora duran más.

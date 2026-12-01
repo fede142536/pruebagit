@@ -295,7 +295,7 @@ namespace Football.Core.MatchCore
                     // Con la presión mantenida, entra de pie en cuanto alcanza al poseedor rival.
                     // Solo si está bien colocado (no por detrás): la presión premia la posición, no el botón.
                     bool pressTackle = input.Press && Owner != null && Owner.Team != p.Team
-                                       && Vec2.Distance(p.Pos, Owner.Pos) <= Config.Rules.TackleRange
+                                       && Vec2.Distance(p.Pos, Owner.Pos) <= Config.Rules.HumanTackleRange
                                        && !IsBehind(p, Owner);
                     p.WantsTackle = p.TackleWindow > 0f || pressTackle;
                 }
