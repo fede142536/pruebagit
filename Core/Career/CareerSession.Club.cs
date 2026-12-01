@@ -556,8 +556,24 @@ namespace Football.Core.Career
 
         private void ReviewSeasonWithTheBoard()
         {
-            Data.Manager.Popularity = BoardExpectations.AfterSeason(Data.Manager.Popularity, Objectives(), BoardSnapshot(), _cfg.Career.Board);
+            List<BoardObjective> objectives = Objectives();
+            BoardSnapshot snapshot = BoardSnapshot();
+            // Premio por los objetivos cumplidos: la directiva suma presupuesto de fichajes (antes solo cambiaba la popularidad).
+            ClubFinances finances = Data.Finances[Data.UserClubId];
+            long reward = BoardExpectations.Reward(objectives, snapshot, _cfg.Career.Board, finances.TransferBudget, out int met);
+            if (reward > 0)
+            {
+                finances.TransferBudget += reward;
+                Data.Club(Data.UserClubId).TransferBudget = finances.TransferBudget;
+            }
+
+            Data.Manager.Popularity = BoardExpectations.AfterSeason(Data.Manager.Popularity, objectives, snapshot, _cfg.Career.Board);
             _inbox.Post("news.board_review", Num((long)Math.Round(Data.Manager.Popularity)));
+            if (reward > 0)
+            {
+                _inbox.Post("news.board_reward", Num(met), reward.ToString("N0", CultureInfo.InvariantCulture));
+            }
+
             CheckSack();
         }
 

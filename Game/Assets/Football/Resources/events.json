@@ -591,6 +591,366 @@
           }
         }
       ]
+    },
+    {
+      "id": "classic_press",
+      "priority": "HIGH",
+      "weight": 4,
+      "cooldownDays": 30,
+      "maxPerSeason": 3,
+      "conditions": [
+        {
+          "kind": "RivalMatch",
+          "value": "Classic",
+          "min": 1,
+          "max": 6
+        }
+      ],
+      "player": "",
+      "secondPlayer": false,
+      "options": [
+        {
+          "id": "provoke",
+          "effect": {
+            "respect": 3,
+            "trust": -2,
+            "management": -3,
+            "target": "TEAM",
+            "morale": 6,
+            "energyPercent": 0,
+            "suspendMatches": 0,
+            "injuryRisk": 0,
+            "budget": 0
+          }
+        },
+        {
+          "id": "calm",
+          "effect": {
+            "respect": 2,
+            "trust": 3,
+            "management": 4,
+            "target": "TEAM",
+            "morale": 1,
+            "energyPercent": 0,
+            "suspendMatches": 0,
+            "injuryRisk": 0,
+            "budget": 0
+          }
+        },
+        {
+          "id": "ignore",
+          "effect": {
+            "respect": 0,
+            "trust": 0,
+            "management": -2,
+            "target": "PLAYER",
+            "morale": 0,
+            "energyPercent": 0,
+            "suspendMatches": 0,
+            "injuryRisk": 0,
+            "budget": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "classic_fans",
+      "priority": "LOW",
+      "weight": 4,
+      "cooldownDays": 30,
+      "maxPerSeason": 3,
+      "conditions": [
+        {
+          "kind": "RivalMatch",
+          "value": "Derby",
+          "min": 2,
+          "max": 6
+        }
+      ],
+      "player": "LEADER",
+      "secondPlayer": false,
+      "options": [
+        {
+          "id": "open_training",
+          "effect": {
+            "respect": 2,
+            "trust": 3,
+            "management": 0,
+            "target": "TEAM",
+            "morale": 6,
+            "energyPercent": -4,
+            "suspendMatches": 0,
+            "injuryRisk": 0,
+            "budget": 0
+          }
+        },
+        {
+          "id": "closed_door",
+          "effect": {
+            "respect": 3,
+            "trust": -3,
+            "management": 0,
+            "target": "TEAM",
+            "morale": -1,
+            "energyPercent": 0,
+            "suspendMatches": 0,
+            "injuryRisk": 0,
+            "budget": 0
+          }
+        },
+        {
+          "id": "speech",
+          "effect": {
+            "respect": 4,
+            "trust": 1,
+            "management": 0,
+            "target": "PLAYER",
+            "morale": 5,
+            "energyPercent": 0,
+            "suspendMatches": 0,
+            "injuryRisk": 0,
+            "budget": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "youth_wonder",
+      "priority": "LOW",
+      "weight": 3,
+      "cooldownDays": 120,
+      "maxPerSeason": 1,
+      "conditions": [
+        {
+          "kind": "Always"
+        }
+      ],
+      "player": "YOUTH",
+      "secondPlayer": false,
+      "options": [
+        {
+          "id": "promote",
+          "effect": {
+            "respect": -1,
+            "trust": 3,
+            "management": 2,
+            "target": "PLAYER",
+            "morale": 8,
+            "energyPercent": 0,
+            "suspendMatches": 0,
+            "injuryRisk": 0,
+            "budget": 0
+          }
+        },
+        {
+          "id": "patience",
+          "effect": {
+            "respect": 2,
+            "trust": -1,
+            "management": 1,
+            "target": "PLAYER",
+            "morale": -2,
+            "energyPercent": 0,
+            "suspendMatches": 0,
+            "injuryRisk": 0,
+            "budget": 0
+          }
+        },
+        {
+          "id": "showcase",
+          "effect": {
+            "respect": 0,
+            "trust": 1,
+            "management": 3,
+            "target": "PLAYER",
+            "morale": 4,
+            "energyPercent": 0,
+            "suspendMatches": 0,
+            "injuryRisk": 0,
+            "budget": -300
+          }
+        }
+      ]
+    },
+    {
+      "id": "youth_wonder_offer",
+      "priority": "HIGH",
+      "weight": 6,
+      "cooldownDays": 120,
+      "maxPerSeason": 1,
+      "conditions": [
+        {
+          "kind": "AfterEvent",
+          "value": "youth_wonder",
+          "min": 20,
+          "max": 90
+        }
+      ],
+      "player": "YOUTH",
+      "secondPlayer": false,
+      "options": [
+        {
+          "id": "sell",
+          "effect": {
+            "respect": -2,
+            "trust": -3,
+            "management": 4,
+            "target": "PLAYER",
+            "morale": -6,
+            "energyPercent": 0,
+            "suspendMatches": 0,
+            "injuryRisk": 0,
+            "budget": 3000
+          }
+        },
+        {
+          "id": "refuse",
+          "effect": {
+            "respect": 3,
+            "trust": 4,
+            "management": -1,
+            "target": "PLAYER",
+            "morale": 7,
+            "energyPercent": 0,
+            "suspendMatches": 0,
+            "injuryRisk": 0,
+            "budget": 0
+          }
+        },
+        {
+          "id": "clause",
+          "effect": {
+            "respect": 1,
+            "trust": 1,
+            "management": 3,
+            "target": "PLAYER",
+            "morale": 2,
+            "energyPercent": 0,
+            "suspendMatches": 0,
+            "injuryRisk": 0,
+            "budget": 800
+          }
+        }
+      ]
+    },
+    {
+      "id": "veteran_farewell",
+      "priority": "LOW",
+      "weight": 3,
+      "cooldownDays": 180,
+      "maxPerSeason": 1,
+      "conditions": [
+        {
+          "kind": "Always"
+        }
+      ],
+      "player": "LEADER",
+      "secondPlayer": false,
+      "options": [
+        {
+          "id": "support",
+          "effect": {
+            "respect": 3,
+            "trust": 4,
+            "management": 0,
+            "target": "PLAYER",
+            "morale": 6,
+            "energyPercent": 0,
+            "suspendMatches": 0,
+            "injuryRisk": 0,
+            "budget": 0
+          }
+        },
+        {
+          "id": "play_on",
+          "effect": {
+            "respect": -1,
+            "trust": -2,
+            "management": 0,
+            "target": "PLAYER",
+            "morale": -4,
+            "energyPercent": 0,
+            "suspendMatches": 0,
+            "injuryRisk": 0,
+            "budget": 0
+          }
+        },
+        {
+          "id": "plan",
+          "effect": {
+            "respect": 2,
+            "trust": 2,
+            "management": 2,
+            "target": "PLAYER",
+            "morale": 2,
+            "energyPercent": 0,
+            "suspendMatches": 0,
+            "injuryRisk": 0,
+            "budget": 0
+          }
+        }
+      ]
+    },
+    {
+      "id": "veteran_tribute",
+      "priority": "HIGH",
+      "weight": 6,
+      "cooldownDays": 180,
+      "maxPerSeason": 1,
+      "conditions": [
+        {
+          "kind": "AfterEvent",
+          "value": "veteran_farewell",
+          "min": 30,
+          "max": 140
+        }
+      ],
+      "player": "LEADER",
+      "secondPlayer": false,
+      "options": [
+        {
+          "id": "big_tribute",
+          "effect": {
+            "respect": 4,
+            "trust": 5,
+            "management": -2,
+            "target": "TEAM",
+            "morale": 8,
+            "energyPercent": 0,
+            "suspendMatches": 0,
+            "injuryRisk": 0,
+            "budget": -1500
+          }
+        },
+        {
+          "id": "simple_tribute",
+          "effect": {
+            "respect": 2,
+            "trust": 3,
+            "management": 2,
+            "target": "TEAM",
+            "morale": 4,
+            "energyPercent": 0,
+            "suspendMatches": 0,
+            "injuryRisk": 0,
+            "budget": -300
+          }
+        },
+        {
+          "id": "none",
+          "effect": {
+            "respect": -3,
+            "trust": -5,
+            "management": 2,
+            "target": "TEAM",
+            "morale": -5,
+            "energyPercent": 0,
+            "suspendMatches": 0,
+            "injuryRisk": 0,
+            "budget": 0
+          }
+        }
+      ]
     }
   ]
 }

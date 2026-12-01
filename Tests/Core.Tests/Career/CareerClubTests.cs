@@ -244,5 +244,26 @@ namespace Football.Core.Tests.Career
             Assert.That(sum.Expenses, Is.GreaterThan(0));
             Assert.That(Math.Sign(sum.ProjectedCash - fin.Cash), Is.EqualTo(Math.Sign(sum.Net)).Or.EqualTo(0), "la proyección sigue el ritmo actual");
         }
+
+        [Test]
+        public void BoardReward_PaysAShareOfTheTransferBudgetPerMetObjective()
+        {
+            var config = new BoardConfig();
+            var objectives = new System.Collections.Generic.List<BoardObjective>
+            {
+                new BoardObjective { Category = ObjectiveCategory.NationalSuccess, Priority = ObjectivePriority.Critical, Target = 3f },
+                new BoardObjective { Category = ObjectiveCategory.BrandExposure, Priority = ObjectivePriority.Low, Target = 0.8f }
+            };
+            var good = new BoardSnapshot { Position = 2, Clubs = 30, AverageAttendance = 0.9f, QualifyingPlaces = 6 };
+            var bad = new BoardSnapshot { Position = 20, Clubs = 30, AverageAttendance = 0.3f, QualifyingPlaces = 6 };
+
+            long both = BoardExpectations.Reward(objectives, good, config, 1_000_000L, out int metBoth);
+            long none = BoardExpectations.Reward(objectives, bad, config, 1_000_000L, out int metNone);
+
+            Assert.That(metBoth, Is.EqualTo(2));
+            Assert.That(both, Is.EqualTo((long)(1_000_000 * (config.ObjectiveRewardShare[0] + config.ObjectiveRewardShare[3]))));
+            Assert.That(metNone, Is.EqualTo(0));
+            Assert.That(none, Is.EqualTo(0L));
+        }
     }
 }

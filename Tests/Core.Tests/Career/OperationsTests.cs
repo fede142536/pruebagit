@@ -339,5 +339,45 @@ namespace Football.Core.Tests.Career
             Assert.That(s.Data.Ops.Contract.Status, Is.Not.EqualTo(ContractStatus.Active), "al cerrar la temporada el contrato queda resuelto");
             Assert.That(s.Sponsors.NeedsChoice, Is.True, "en la temporada nueva hay que elegir otro sponsor");
         }
+
+        [Test]
+        public void StoryEvents_FollowOnlyAfterTheirOpeningEvent_WithinTheWindow()
+        {
+            CareerSession s = New();
+            EventDefinition offer = s.Config.Content.Events.First(e => e.id == "youth_wonder_offer");
+
+            Assert.That(s.Events.IsEligible(offer), Is.False, "sin el primer capítulo no hay oferta");
+
+            s.Data.Ops.EventLastDate["youth_wonder"] = s.Data.Today.AddDays(-5);
+            Assert.That(s.Events.IsEligible(offer), Is.False, "demasiado pronto");
+
+            s.Data.Ops.EventLastDate["youth_wonder"] = s.Data.Today.AddDays(-40);
+            Assert.That(s.Events.IsEligible(offer), Is.True, "dentro de la ventana de la historia");
+
+            s.Data.Ops.EventLastDate["youth_wonder"] = s.Data.Today.AddDays(-400);
+            Assert.That(s.Events.IsEligible(offer), Is.False, "la historia ya se enfrió");
+        }
+
+        [Test]
+        public void RivalMatchCondition_OnlyHoldsInTheDaysBeforeARivalryMatch()
+        {
+            CareerSession s = New("Boca Juniors", 12);
+            Fixture rivalMatch = s.Data.Fixtures.Where(f => !f.IsPlayed && (f.HomeClubId == s.Data.UserClubId || f.AwayClubId == s.Data.UserClubId))
+                .OrderBy(f => f.Date).FirstOrDefault(f => s.RivalryBetween(f.HomeClubId, f.AwayClubId) > RivalryLevel.None);
+            Assert.That(rivalMatch, Is.Not.Null, "el calendario de Boca tiene algún partido con rivalidad");
+            RivalryLevel level = s.RivalryBetween(rivalMatch.HomeClubId, rivalMatch.AwayClubId);
+            var probe = new EventDefinition
+            {
+                id = "probe", options = { new EventOption { id = "a" } },
+                conditions = { new EventCondition { kind = "RivalMatch", value = level.ToString(), min = 1, max = 6 } }
+            };
+
+            s.Data.Today = rivalMatch.Date.AddDays(-3);
+            bool nearIsRival = s.NextUserFixture().Id == rivalMatch.Id;
+            Assert.That(s.Events.IsEligible(probe), Is.EqualTo(nearIsRival), "a tres días del partido de rivalidad se cumple (si es el próximo)");
+
+            s.Data.Today = rivalMatch.Date.AddDays(-40);
+            Assert.That(s.Events.IsEligible(probe), Is.False, "faltando 40 días no es semana de clásico");
+        }
     }
 }

@@ -86,6 +86,8 @@ namespace Football.Core.Management
         public float[] AttendanceTarget = { 0.85f, 0.72f, 0.6f };
         /// <summary>Edad máxima de un juvenil.</summary>
         public int YouthAge = 21;
+        /// <summary>Premio de la directiva por cada objetivo cumplido, como fracción del presupuesto de fichajes, según su prioridad (crítica, alta, media, baja).</summary>
+        public float[] ObjectiveRewardShare = { 0.20f, 0.12f, 0.08f, 0.04f };
         /// <summary>Puntos de popularidad que mueve cada prioridad al cerrar la temporada (crítica, alta, media, baja).</summary>
         public float[] PriorityWeight = { 15f, 10f, 5f, 2f };
         /// <summary>Popularidad por victoria, empate y derrota.</summary>
@@ -192,6 +194,28 @@ namespace Football.Core.Management
             }
 
             return MathUtil.Clamp(popularity, 0f, 100f);
+        }
+
+        /// <summary>Premio en presupuesto de fichajes por los objetivos cumplidos al cerrar la temporada.</summary>
+        /// <param name="objectives">Objetivos de la temporada.</param>
+        /// <param name="s">Datos con los que se mide el avance.</param>
+        /// <param name="c">Parámetros de la directiva.</param>
+        /// <param name="transferBudget">Presupuesto de fichajes actual (el premio es una fracción de él).</param>
+        /// <param name="met">Cuántos objetivos se cumplieron.</param>
+        public static long Reward(IReadOnlyList<BoardObjective> objectives, BoardSnapshot s, BoardConfig c, long transferBudget, out int met)
+        {
+            met = 0;
+            double share = 0.0;
+            foreach (BoardObjective o in objectives)
+            {
+                if (Progress(o, s) >= 1f)
+                {
+                    met++;
+                    share += c.ObjectiveRewardShare[(int)o.Priority - 1];
+                }
+            }
+
+            return (long)(Math.Max(0L, transferBudget) * share);
         }
 
         /// <summary>La directiva despide al DT si la popularidad cae bajo el umbral.</summary>

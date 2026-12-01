@@ -169,6 +169,19 @@ namespace Football.Core.Career
                     return morale >= c.min && morale <= c.max;
                 case EventConditionKind.Injuries:
                     return _s.Squad(d.UserClubId).Count(p => d.Conditions[p.Id].InjuryDays > 0) >= c.min;
+                case EventConditionKind.AfterEvent:
+                    if (!Ops.EventLastDate.TryGetValue(c.value ?? string.Empty, out DateTime happened))
+                    {
+                        return false;
+                    }
+
+                    double since = (d.Today - happened).TotalDays;
+                    return since >= c.min && since <= c.max;
+                case EventConditionKind.RivalMatch:
+                    if (next == null) { return false; }
+                    double toMatch = (next.Date - d.Today).TotalDays;
+                    RivalryLevel needed = Enum.TryParse(c.value, true, out RivalryLevel level) ? level : RivalryLevel.Classic;
+                    return toMatch >= c.min && toMatch <= c.max && _s.RivalryBetween(next.HomeClubId, next.AwayClubId) >= needed;
                 default: return true;
             }
         }

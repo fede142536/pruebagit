@@ -74,7 +74,11 @@ namespace Football.Core.Career
         /// <summary>Moral media del plantel, entre <c>min</c> y <c>max</c>.</summary>
         TeamMorale,
         /// <summary>Lesionados: al menos <c>min</c>.</summary>
-        Injuries
+        Injuries,
+        /// <summary>Historias encadenadas: el evento <c>value</c> ya ocurrió hace entre <c>min</c> y <c>max</c> días (el que sigue de una historia).</summary>
+        AfterEvent,
+        /// <summary>El próximo partido es un clásico (o derbi, según <c>value</c>: Rivalry, Derby o Classic como mínimo) y falta entre <c>min</c> y <c>max</c> días.</summary>
+        RivalMatch
     }
 
     /// <summary>Condición para que un evento pueda dispararse.</summary>
