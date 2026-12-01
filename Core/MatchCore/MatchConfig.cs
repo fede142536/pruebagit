@@ -255,7 +255,7 @@ namespace Football.Core.MatchCore
         /// <summary>Altura del centro de la esfera de alcance del portero (m).</summary>
         public float KeeperReachHeight = 1.0f;
         /// <summary>Probabilidad base de parada cuando el balón entra en el alcance.</summary>
-        public float KeeperSaveBase = 0.40f;
+        public float KeeperSaveBase = 0.62f;
         /// <summary>Variación de la parada según la habilidad del portero (±).</summary>
         public float KeeperSaveSkillSpread = 0.30f;
         /// <summary>Velocidad de tiro a partir de la cual la parada se vuelve más difícil (m/s).</summary>
@@ -577,14 +577,14 @@ namespace Football.Core.MatchCore
         /// <summary>Valor de la posesión tras un tiro fallado.</summary>
         public float ShotMissValue = 0.08f;
         /// <summary>Multiplicador de las ganas de tirar (juego de fútbol: más tiros que en la realidad por menos tiempo de partido).</summary>
-        public float ShotEagerness = 6f;
+        public float ShotEagerness = 8f;
 
         /// <summary>Valor mínimo de tener el balón en cualquier punto.</summary>
-        public float ThreatBase = 0.06f;
+        public float ThreatBase = 0.04f;
         /// <summary>Valor adicional de tener el balón junto a la portería rival.</summary>
-        public float ThreatScale = 0.30f;
+        public float ThreatScale = 0.60f;
         /// <summary>Exponente del avance hacia la portería rival.</summary>
-        public float ThreatExponent = 4f;
+        public float ThreatExponent = 3f;
         /// <summary>Pérdida de valor por estar en las bandas.</summary>
         public float ThreatCentralityLoss = 0.5f;
         /// <summary>Peso de perder el balón (valor de la posesión rival en ese punto).</summary>
@@ -954,6 +954,10 @@ namespace Football.Core.MatchCore
             r.FreeKickDirectMaxDistance = 14f;
 
             AiConfig a = c.Ai;
+            a.ThreatBase = 0.06f; // el 3 contra 3 conserva el valor de la zona de peligro de antes del ajuste de remates del 11 contra 11 (D-115)
+            a.ThreatScale = 0.30f;
+            a.ThreatExponent = 4f;
+            c.Player.KeeperSaveBase = 0.40f; // y la atajada de antes
             a.ShotAngleErrorDeg = 12f; // el 3 contra 3 no cambia con el ajuste de goles del 11 contra 11
             a.ShootMaxRange = 12f;
             a.ShootZoneDistance = 10f;

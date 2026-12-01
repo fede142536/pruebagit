@@ -961,3 +961,6 @@ La cara deja de pintarse por vértice (ojos borrosos de 1,2 cm por vértice) y p
 
 ### D-114 (adenda, 1/12): párpados intactos
 `Tools/import_heads.py` rompía los párpados al simplificar (un ojo quedaba rasgado). Ahora los triángulos a menos de 14 mm de cada ojo no se simplifican y el resto se simplifica sin mover su borde (`preserve_border`) y se suelda después. Las tres cabezas se regeneraron (≈1.400 triángulos de piel + 120 de ojos, igual que antes). Contrapartida: el resto de la cara queda algo más anguloso; si hace falta, subir `--tris`.
+
+## D-115 — Balance de remates: más peso a la zona de peligro (1/12)
+Detalle y mediciones en `Docs/BALANCE.md` §1.5. Se cambiaron `ThreatBase/Scale/Exponent`, `ShotEagerness` y `KeeperSaveBase` del 11 contra 11 (el 3 contra 3 los conserva en su preajuste) y se regeneraron `match.json` y `match_indoor.json` con `--dump-config`. Sin Unity de por medio: se midió con `Tools/HeadlessSim` y la suite completa.

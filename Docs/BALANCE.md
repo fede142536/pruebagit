@@ -433,3 +433,21 @@ banda y centros, más desmarques de ruptura), no estos números. Queda como trab
 
 `CareerMonkeyTests` simula tres temporadas con un DT que toca todo al azar (ojeadores, ofertas, renovaciones, fichajes libres, alineaciones, fichas):
 3 semillas sin excepciones y sin jugadores en clubes inexistentes.
+
+### 1.5 Remates más cerca del arco (1/12/2026, D-115)
+
+El §1.3 concluyó que más «ganas de tirar» no movía los remates. Lo que sí los mueve es **el valor que la IA le da a estar cerca del arco** (`ThreatBase`, `ThreatScale`, `ThreatExponent`: «valor de la posesión» según la zona): con más peso a la zona de peligro, el equipo se anima a entrar y tira desde más cerca.
+
+Cambio (11 contra 11; el 3 contra 3 conserva los valores de antes): `ThreatBase` 0,06 → 0,04, `ThreatScale` 0,30 → 0,60, `ThreatExponent` 4 → 3, `ShotEagerness` 6 → 8 y `KeeperSaveBase` 0,40 → 0,62 (para devolver los goles al rango, porque tirar más cerca mete más).
+
+| Medida (1.000 partidos, semilla 1, Profesional vs Profesional) | Antes | Después |
+|---|---|---|
+| Goles por partido | 2,53 | **2,68** (500 partidos; semilla 2 con el valor intermedio: 2,83) |
+| Remates por equipo y partido | 6,6 | 5,4 |
+| de más de 18 m | 5,34 (81 %) | **3,40 (63 %)** |
+| de 11 a 18 m | 0,86 (13 %) | **1,62 (30 %)** |
+| de menos de 11 m | 0,35 | 0,35 |
+| Conversión de los de más de 18 m | 11 % | 16 % |
+| Pases completados | 83,1 % | 82,4 % |
+
+Lectura: el mapa de remates se parece más al de un partido real (menos tiros de lejos, más del borde del área), con goles dentro de [2,4 ; 2,9]. **Siguen sin aparecer remates dentro del área chica** (0,35): hacen falta más centros y desmarques de ruptura, que es trabajo del ataque y no de estos números. Los córners bajaron (0,92 → ~0,65) porque hay menos remates de lejos que se desvíen. Prueba que lo sostiene: `HundredMatches_FinishWithPlausibleGoalsAndStats` y la suite completa (626 pruebas).
