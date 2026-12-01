@@ -28,7 +28,7 @@ namespace Football.Game
         /// <summary>Desde este escalón de carga se apaga la sombra proyectada de los jugadores.</summary>
         public const int ShadowOffStep = 3;
         /// <summary>Desde este escalón de carga se adelgaza el público (se oculta parte de las tribunas).</summary>
-        public const int ThinCrowdStep = 3;
+        public const int ThinCrowdStep = 4;
 
         private static float _baseScale = 1f;
         private static int _baseSamples = 1;

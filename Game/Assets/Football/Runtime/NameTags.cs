@@ -82,6 +82,15 @@ namespace Football.Game
             _canvas.gameObject.SetActive(false);
         }
 
+        /// <summary>Vuelve a mostrar las etiquetas (después de la presentación o de una repetición); no hace nada si ya se ven.</summary>
+        public void Show()
+        {
+            if (!_canvas.gameObject.activeSelf)
+            {
+                _canvas.gameObject.SetActive(true);
+            }
+        }
+
         /// <summary>Coloca las etiquetas sobre los jugadores para este fotograma.</summary>
         /// <param name="view">Vista del partido (da la posición en pantalla).</param>
         /// <param name="mode">Qué nombres mostrar.</param>

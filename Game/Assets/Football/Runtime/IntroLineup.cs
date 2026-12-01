@@ -14,10 +14,10 @@ namespace Football.Game
     /// </summary>
     public sealed class IntroLineup
     {
-        private const int Dots = 11, Bars = 3, BenchMax = 9;
+        private const int Dots = 11, Bars = 5, BenchMax = 9;   // hasta cinco por línea (el 3-5-2 tiene cinco mediocampistas)
         private const float PanelX = 290f, PitchW = 420f, PitchH = 300f, PitchY = 700f;
         private const float DotW = 44f, DotH = 34f;
-        private const float BarW = 270f, BarH = 112f, BarY = 230f, BarMargin = 150f, BarGap = 14f, BarMinY = 165f, BarMaxY = 640f;
+        private const float BarW = 270f, BarMinW = 190f, BarH = 112f, BarY = 230f, BarMargin = 150f, BarGap = 14f, BarMinY = 165f, BarMaxY = 640f;
         private const float SubsY = 66f;
         private static readonly Color Dim = new Color(0.07f, 0.1f, 0.12f, 0.82f);
         private static readonly Color Pitch = new Color(0.1f, 0.34f, 0.18f, 0.9f);
@@ -143,6 +143,11 @@ namespace Football.Game
                 }
 
                 Vector2 at = new Vector2(x, y);
+                float width = Mathf.Max(BarMinW, BarW * 3f / Mathf.Max(3, length)); // con cuatro o cinco por línea las bandas se angostan para no pisarse
+                ((RectTransform)_bar[b].transform).sizeDelta = new Vector2(width, BarH);
+                ((RectTransform)_accent[b].transform).sizeDelta = new Vector2(width, 10f);
+                ((RectTransform)_barNumber[b].transform).sizeDelta = new Vector2(width - 20f, 64f);
+                ((RectTransform)_barName[b].transform).sizeDelta = new Vector2(width - 20f, 36f);
                 ((RectTransform)_bar[b].transform).anchoredPosition = at;
                 ((RectTransform)_accent[b].transform).anchoredPosition = at + new Vector2(0f, -BarH * 0.5f + 5f);
                 ((RectTransform)_barNumber[b].transform).anchoredPosition = at + new Vector2(0f, 22f);

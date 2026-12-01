@@ -23,6 +23,10 @@ for /f "delims=" %%D in ('dir /b /ad /o:n "%ProgramFiles%\Unity\Hub\Editor" 2^>n
 )
 if not defined UNITY goto nounity
 
+rem Unity no puede abrir en segundo plano un proyecto que ya esta abierto en el editor: sale con codigo 1 sin decir nada.
+tasklist /FI "IMAGENAME eq Unity.exe" 2>nul | find /I "Unity.exe" >nul
+if not errorlevel 1 goto unityopen
+
 echo.
 echo   Unity: "%UNITY%"
 echo   Construyendo (la primera vez tarda varios minutos: cambia la plataforma a Windows)...
@@ -42,8 +46,17 @@ goto end
 
 :failed
 echo.
-echo   FALLO la construccion (codigo %CODE%). Abre este archivo y mandame las ultimas lineas:
-echo   "%PROJ%\Builds\build_windows.log"
+echo   FALLO la construccion (codigo %CODE%). Archivo completo: "%PROJ%\Builds\build_windows.log"
+echo   Si el editor de Unity esta abierto con este proyecto, cierralo y vuelve a probar.
+echo.
+echo   ---- ultimas lineas del registro (mandamelas) ----
+powershell -NoProfile -Command "if (Test-Path -LiteralPath '%PROJ%\Builds\build_windows.log') { Get-Content -LiteralPath '%PROJ%\Builds\build_windows.log' -Tail 40 }"
+echo   --------------------------------------------------
+goto end
+:unityopen
+echo.
+echo   Unity esta abierto (Unity.exe en ejecucion). Cierra el editor de Unity, espera unos segundos y vuelve a correr este archivo:
+echo   no se puede construir en segundo plano un proyecto que esta abierto.
 goto end
 :nounity
 echo.

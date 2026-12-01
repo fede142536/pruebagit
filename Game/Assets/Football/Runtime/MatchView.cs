@@ -1304,12 +1304,12 @@ namespace Football.Game
 
         /// <summary>
         /// Adelgaza el público según el escalón de carga que decide el regulador: sin cambios en los primeros escalones y, desde <see cref="GraphicsQuality.ThinCrowdStep"/>,
-        /// solo se dibuja la mitad de los tramos de tribuna (la cuarta parte en el último escalón, y sin los paños de las banderas). Es reversible y no arma nada de nuevo.
+        /// solo se dibuja la mitad de los tramos de tribuna (y sin los paños de las banderas). Es el último recurso: el público lleno es parte del aspecto del partido y la ocupación de la carrera se ve en él. Es reversible y no arma nada de nuevo.
         /// </summary>
         /// <param name="step">Escalón de carga (0 = todo).</param>
         public void ApplyLoad(int step)
         {
-            int keepEvery = step > GraphicsQuality.ThinCrowdStep ? 4 : step == GraphicsQuality.ThinCrowdStep ? 2 : 1;
+            int keepEvery = step >= GraphicsQuality.ThinCrowdStep ? 2 : 1;
             _crowdVisible = 0;
             for (int i = 0; i < _crowdParts.Count; i++)
             {
@@ -1321,7 +1321,7 @@ namespace Football.Game
                 }
             }
 
-            bool flags = step <= GraphicsQuality.ThinCrowdStep;
+            bool flags = step < GraphicsQuality.ThinCrowdStep;
             for (int i = 0; i < _flagParts.Count; i++)
             {
                 _flagParts[i].gameObject.SetActive(flags);
@@ -1634,10 +1634,10 @@ namespace Football.Game
         private const float IntroRowGap = 1.35f;          // separación entre jugadores de la fila
         private const float IntroTeamCenterX = 9f;        // el local, a un lado del centro; el visitante, al otro
         private const float IntroAerialSeconds = 2f;      // plano aéreo antes de que salga el primero
-        private const float IntroHostDelay = 3f;          // el local sale este tiempo después del visitante
+        private const float IntroHostDelay = 0f;          // los dos equipos salen juntos, de a pares (como en las transmisiones); con un valor mayor el local sale después
         private const float IntroGap = 0.28f;             // entre un jugador y el siguiente al salir del túnel
         private const float IntroWalkSpeed = 3.1f;        // m/s al salir del túnel (trote suave)
-        private const int IntroGroupSize = 3;              // la presentación muestra de a tres jugadores
+        private const int IntroGroupSize = 3;              // grupo de presentación cuando la formación no sirve (cancha cerrada); si no, línea por línea
         private const float IntroGroupSeconds = 2.4f;      // cada grupo se queda este tiempo frente a la cámara
         private const float IntroGroupTail = 0.7f;         // y al final la cámara se abre un momento para ver al equipo completo
         private const float IntroGroupDistance = 6.6f, IntroGroupHeight = 1.5f, IntroGroupLook = 1.2f;
@@ -1663,8 +1663,52 @@ namespace Football.Game
         /// <summary>Hay una introducción en curso.</summary>
         public bool TeamIntroRunning => _teamIntro;
 
-        /// <summary>Grupos de tres jugadores que se presentan por equipo (los once en grupos de a tres).</summary>
-        public int IntroGroupCount => (_perTeam + IntroGroupSize - 1) / IntroGroupSize;
+        /// <summary>La introducción está en la salida del túnel (plano aéreo y toma general): ahí va el cartel del partido; después, las alineaciones.</summary>
+        public bool IntroWalkOut { get; private set; }
+
+        private int[][] _tiLines;   // por equipo: cuántos jugadores tiene cada línea que se presenta (arquero, defensores, mediocampistas, delanteros)
+
+        /// <summary>
+        /// Líneas de la formación a presentar, en el orden de los puestos: «4-4-2» da 1, 4, 4, 2 (el arquero va solo). Si el nombre no sirve (cancha cerrada, o la
+        /// suma no da los jugadores del equipo) se presenta de a tres.
+        /// </summary>
+        /// <param name="formation">Nombre de la formación.</param>
+        /// <param name="players">Jugadores del equipo.</param>
+        public static int[] IntroLinesFor(string formation, int players)
+        {
+            var lines = new System.Collections.Generic.List<int>();
+            int total = 0;
+            if (!string.IsNullOrEmpty(formation))
+            {
+                foreach (string part in formation.Split('-'))
+                {
+                    if (!int.TryParse(part, out int count) || count <= 0)
+                    {
+                        total = -1;
+                        break;
+                    }
+
+                    lines.Add(count);
+                    total += count;
+                }
+            }
+
+            if (total == players - 1)
+            {
+                lines.Insert(0, 1);
+                return lines.ToArray();
+            }
+
+            var fallback = new System.Collections.Generic.List<int>();
+            for (int left = players; left > 0; left -= IntroGroupSize)
+            {
+                fallback.Add(Mathf.Min(IntroGroupSize, left));
+            }
+
+            return fallback.ToArray();
+        }
+
+        private float PresentSeconds(int team) => _tiLines[team].Length * IntroGroupSeconds + IntroGroupTail;
 
         /// <summary>Se está presentando un grupo de jugadores de a tres frente a la cámara.</summary>
         public bool IntroPresenting { get; private set; }
@@ -1719,8 +1763,11 @@ namespace Football.Game
         /// </summary>
         /// <param name="kickoff">Posiciones de saque (donde terminan los jugadores).</param>
         /// <param name="hostIsSecondTeam">El dueño de casa es el segundo equipo del motor.</param>
-        public void BeginTeamIntro(MatchSnapshot kickoff, bool hostIsSecondTeam)
+        /// <param name="homeFormation">Formación del primer equipo del motor (para presentarlo por líneas).</param>
+        /// <param name="awayFormation">Formación del segundo equipo del motor.</param>
+        public void BeginTeamIntro(MatchSnapshot kickoff, bool hostIsSecondTeam, string homeFormation = null, string awayFormation = null)
         {
+            _tiLines = new[] { IntroLinesFor(homeFormation, _perTeam), IntroLinesFor(awayFormation, _perTeam) };
             int n = _players.Length;
             _tiSlotX = new float[n]; _tiSlotY = new float[n]; _tiStart = new float[n]; _tiArrive = new float[n];
             _tiKickX = new float[n]; _tiKickY = new float[n]; _tiRunStart = new float[n]; _tiRunSeconds = new float[n];
@@ -1747,10 +1794,9 @@ namespace Football.Game
                 _tiKickY[i] = kickoff.PlayerY[i];
             }
 
-            float presentSeconds = IntroGroupCount * IntroGroupSeconds + IntroGroupTail;
             _tiPhotoFirst = lastArrive + 0.4f;
-            _tiPhotoSecond = _tiPhotoFirst + presentSeconds;
-            _tiRunBegin = _tiPhotoSecond + presentSeconds;
+            _tiPhotoSecond = _tiPhotoFirst + PresentSeconds(_tiFirstTeam);
+            _tiRunBegin = _tiPhotoSecond + PresentSeconds(_tiSecondTeam);
             float end = _tiRunBegin;
             for (int i = 0; i < n; i++)
             {
@@ -1776,6 +1822,7 @@ namespace Football.Game
             TeamIntroDone = false;
             IntroTeamShown = -1;
             IntroPresenting = false;
+            IntroWalkOut = false;
             _camReady = false; // la transmisión retoma desde su toma
         }
 
@@ -1832,6 +1879,7 @@ namespace Football.Game
             Vector3 targetPos, targetLook;
             IntroTeamShown = -1;
             IntroPresenting = false;
+            IntroWalkOut = t < _tiPhotoFirst;
             if (t < IntroAerialSeconds)
             {
                 targetPos = new Vector3(0f, IntroHeight * 0.55f * s, -IntroHeight * 0.45f * s);
@@ -1841,19 +1889,23 @@ namespace Football.Game
             {
                 targetPos = new Vector3(0f, IntroWideHeight * s, rowY + IntroWideDistance * s);
                 targetLook = new Vector3(0f, 1.1f, rowY - 1f);
-                IntroTeamShown = t < IntroAerialSeconds + IntroHostDelay ? _tiFirstTeam : _tiSecondTeam;
             }
             else if (t < _tiRunBegin)
             {
-                // Presentación: la cámara va de a tres jugadores (cada grupo un rato), y al final se abre un momento para ver al equipo completo.
+                // Presentación: la cámara va línea por línea (arquero, defensores, mediocampistas, delanteros; cada una un rato), y al final se abre un momento para ver al equipo completo.
                 bool first = t < _tiPhotoSecond;
                 int team = first ? _tiFirstTeam : _tiSecondTeam;
                 float u = t - (first ? _tiPhotoFirst : _tiPhotoSecond);
-                int groups = IntroGroupCount;
-                int g = Mathf.Min(groups - 1, (int)(u / IntroGroupSeconds));
-                bool tail = u >= groups * IntroGroupSeconds;
-                int firstK = g * IntroGroupSize;
-                int length = Mathf.Min(IntroGroupSize, _perTeam - firstK);
+                int[] lines = _tiLines[team];
+                int g = Mathf.Min(lines.Length - 1, (int)(u / IntroGroupSeconds));
+                bool tail = u >= lines.Length * IntroGroupSeconds;
+                int firstK = 0;
+                for (int j = 0; j < g; j++)
+                {
+                    firstK += lines[j];
+                }
+
+                int length = lines[g];
                 float centre = TeamCenterX(team) + (firstK + (length - 1) * 0.5f - (_perTeam - 1) * 0.5f) * IntroRowGap;
                 if (tail)
                 {
@@ -1863,7 +1915,7 @@ namespace Football.Game
                 }
                 else
                 {
-                    targetPos = new Vector3(centre, IntroGroupHeight, rowY + IntroGroupDistance * s);
+                    targetPos = new Vector3(centre, IntroGroupHeight, rowY + IntroGroupDistance * s * Mathf.Max(1f, length / (float)IntroGroupSize)); // una línea de cuatro o cinco necesita más distancia que un trío
                     targetLook = new Vector3(centre, IntroGroupLook, rowY);
                 }
 

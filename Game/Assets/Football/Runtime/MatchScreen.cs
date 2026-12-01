@@ -154,6 +154,7 @@ namespace Football.Game
             BuildLineupCard(c);
             _presentation = new TacticalPresentation(c);
             _introLineup = new IntroLineup(c);
+            _matchupCard = new MatchupCard(c);
             _controls = new TouchControls(_canvas);
             _debug = new DebugPanel(c);
             _debug.Extra = AppendLoadStatus;
@@ -419,6 +420,7 @@ namespace Football.Game
 
             _view = new MatchView(_engine.Pitch, homeKit, awayKit, _engine.PlayersPerTeam, _engine.Config.TickRate, look, numbers, hostIsSecondTeam, HostKits(hostIsSecondTeam ? awayTeam : homeTeam), names, ShortName(hostIsSecondTeam ? awayTeam : homeTeam));
             _nameTags.Setup(_engine);
+            _nameTags.Hide(); // durante la presentación y las repeticiones no hay nombres flotando; reaparecen al jugar
             _radar.Setup(_engine, _engine.PlayersPerTeam == RadarTeamSize); // en 3 contra 3 no hace falta
             _playerHud.SetVisible(!benchmark && !_spectator);
             _previous.CopyFrom(_engine);
@@ -434,6 +436,7 @@ namespace Football.Game
             _homeKit = homeKit;
             _awayKit = awayKit;
             _plate.Hide();
+            _matchupCard.Hide();
             _weatherTint.color = look.Weather == MatchWeather.Rain ? RainTint : look.Weather == MatchWeather.Cloudy ? CloudyTint : look.Weather == MatchWeather.Night ? NightTint : Color.clear;
             _audio.SetRain(look.Weather == MatchWeather.Rain);
             _homeSetup = home;
@@ -490,6 +493,7 @@ namespace Football.Game
             _frameCounter = 0;
             Application.targetFrameRate = _settings.TargetFps;
             RefreshPauseLabels();
+            UpdateHud(); // el marcador y el reloj parten de 0 - 0 y 00:00: durante la presentación no se actualizan y se veía el resultado del partido anterior
         }
 
         /// <summary>Resumen de lo ocurrido, para la pantalla final.</summary>
@@ -673,7 +677,7 @@ namespace Football.Game
                     if (_settings.TeamIntro && !_benchmark)
                     {
                         // Introducción de TV: salen del túnel, posan y corren a sus puestos (un toque la salta).
-                        _view.BeginTeamIntro(_current, _hostIsSecondTeam);
+                        _view.BeginTeamIntro(_current, _hostIsSecondTeam, _engine.Teams[0].Formation.Name, _engine.Teams[1].Formation.Name);
                         _introShownTeam = -2;
                         _hint.text = Locale.Get("intro.skip");
                         _hintTimer = 0f;
@@ -700,21 +704,31 @@ namespace Football.Game
                     _introTimer = 0f;
                     _lineupCard.SetActive(false);
                     _introLineup.Hide();
+                    _matchupCard.Hide();
                 }
                 else
                 {
                     if (_view.IntroPresenting)
                     {
-                        // Presentación de a tres: las alineaciones reemplazan a la placa mientras los jugadores están en cámara.
+                        // Presentación por líneas (arquero, defensores, mediocampistas, delanteros): las alineaciones reemplazan a la placa mientras los jugadores están en cámara.
                         _plate.Hide();
+                        _matchupCard.Hide();
                         _introShownTeam = -2;
                         int t = _view.IntroGroupTeam;
                         _introLineup.Show(_view, t, _view.IntroGroupFirst, _view.IntroGroupLength, t == 0 ? _homeSetup : _awaySetup, t == 0 ? _homeTeam : _awayTeam,
                             t == 0 ? _homeKit : _awayKit, _engine.Teams[t].Formation.Name);
                     }
+                    else if (_view.IntroWalkOut)
+                    {
+                        _introLineup.Hide();
+                        _plate.Hide();
+                        _introShownTeam = -2;
+                        _matchupCard.Show(_hostIsSecondTeam ? _awayTeam : _homeTeam, _hostIsSecondTeam ? _homeTeam : _awayTeam);
+                    }
                     else
                     {
                         _introLineup.Hide();
+                        _matchupCard.Hide();
                         ShowIntroPlate(_view.IntroTeamShown);
                     }
 
@@ -798,6 +812,7 @@ namespace Football.Game
             }
 
             AllocProbe.Mark(AllocProbe.Part.PlayerHud);
+            _nameTags.Show();
             _nameTags.Update(_view, _settings.Names, controlled, _engine.Owner != null ? _engine.Owner.Index : -1, _engine.Teams[0].Players.Length);
             AllocProbe.Mark(AllocProbe.Part.NameTags);
             UpdateHint(deltaTime, input);
@@ -1156,6 +1171,7 @@ namespace Football.Game
         private const int LineupRows = 11;
         private LowerThird _plate;
         private GameObject _lineupCard;
+        private MatchupCard _matchupCard;      // cartel con los dos escudos mientras salen del túnel
         private IntroLineup _introLineup;       // alineaciones de a tres sobre la cámara de la presentación de TV
         private readonly Text[] _lineupHome = new Text[LineupRows];
         private readonly Text[] _lineupAway = new Text[LineupRows];
@@ -1288,6 +1304,7 @@ namespace Football.Game
             _replaying = true;
             _view.SetReplayAngle(0, _history[(end - 1 + _history.Length) % _history.Length].BallX);
             _hint.text = Locale.Get("mx.replay_hint");
+            _nameTags.Hide();
             _controls.SetActive(false); // repetición limpia, como en la televisión: sin botones táctiles
             _playerHud.SetVisible(false);
         }
