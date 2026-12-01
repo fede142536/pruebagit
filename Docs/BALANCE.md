@@ -415,3 +415,21 @@ mientras la facturación iba de ≈ 4.000 M (Riestra) a ≈ 21.000 M por año (R
 `RevenuePerReputation × (reputación − 30) × 0,8` (límites 0,4–1,5) y los clubes de la computadora sueltan el excedente sobre 32 jugadores. Resultado a 5 temporadas: plantel 25–34, caja mínima −1.900 M, 4 clubes en deuda.
 Pendiente: los fichajes y juveniles de la computadora siguen cobrando sueldos de mercado, así que los clubes chicos se deterioran despacio (por eso el test tolera hasta 10 clubes en deuda).
 **Rendimiento del núcleo** (`AllocationTests`): 0 bytes por tick en el motor y 0 al copiar el estado para la vista (regla 7).
+
+### 1.3 Distribución de los remates y pruebas de sensibilidad (1/12/2026)
+
+Medición (1.000 partidos, semilla 1, Profesional vs Profesional): goles **2,53**, tiros 6,6, pases completados 83,1 %, goles/xG 1,08. Los remates salen
+**81 % de más de 18 m** (5,3 por equipo, 11 % de gol), 13 % de 11 a 18 m y 5 % de menos de 11 m: la IA casi no llega al área.
+
+Se probó subir `ShotEagerness` (6 → 8–9) con `KeeperSaveBase` 0,46–0,50 y bajar `ShootMaxRange` (34 → 24–27) con `XgDecay` 6–7,5 (400 partidos cada una):
+- Más ganas de tirar **no** da más tiros (6,6 → 6,9): el techo lo pone cuánto balón llega a zona de remate, no la decisión de tirar.
+- Acortar el alcance baja los tiros (6,6 → 4,0–4,7) y deja a los remates lejanos con 20–25 % de gol, que es irreal.
+- Los remates de menos de 11 m siguen en 0,3 por equipo en todas las pruebas.
+
+Conclusión: **no se cambió el balance** (los goles ya están en rango). Para tener más remates dentro del área hay que cambiar el ataque (más llegadas por
+banda y centros, más desmarques de ruptura), no estos números. Queda como trabajo del motor, no de balance.
+
+### 1.4 Prueba del «mono» en la carrera
+
+`CareerMonkeyTests` simula tres temporadas con un DT que toca todo al azar (ojeadores, ofertas, renovaciones, fichajes libres, alineaciones, fichas):
+3 semillas sin excepciones y sin jugadores en clubes inexistentes.
