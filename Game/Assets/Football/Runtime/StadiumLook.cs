@@ -20,6 +20,8 @@ namespace Football.Game
 
         /// <summary>Ocupación (0–1).</summary>
         public float Attendance;
+        /// <summary>Nombre del estadio (vacío si no se conoce, como en los amistosos).</summary>
+        public string Name;
         /// <summary>Anillos de tribuna (1–4).</summary>
         public int Tiers;
         /// <summary>Hay una ampliación de tribunas en obra.</summary>
@@ -37,6 +39,7 @@ namespace Football.Game
         public static StadiumLook From(StadiumState stadium, float attendance, MatchWeather weather = MatchWeather.Sunny) => new StadiumLook
         {
             Weather = weather,
+            Name = stadium.Name,
             Attendance = Mathf.Clamp01(attendance),
             Tiers = TiersFor(stadium.Capacity),
             StandsWork = stadium.ActiveWork(RemodelCategory.Stands) != null

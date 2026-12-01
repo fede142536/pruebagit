@@ -206,6 +206,62 @@ namespace Football.Game
             }
         }
 
+        private static readonly Vector2[] IntroOffsets = { new Vector2(0f, 0f), new Vector2(-1.7f, -0.8f), new Vector2(1.7f, -0.8f) };   // el árbitro al frente y los asistentes a los lados, un paso atrás
+        private const float IntroPoseSpeed = 3.1f;
+
+        /// <summary>
+        /// Presentación de los equipos: el árbitro y los dos asistentes salen del túnel antes que los jugadores, caminan hasta el punto de parada, esperan firmes
+        /// mirando a la cámara y, en cuanto empieza la carrera hacia las posiciones, siguen hasta el centro del campo.
+        /// </summary>
+        /// <param name="time">Segundos de la introducción.</param>
+        /// <param name="start">Segundo en que salen del túnel.</param>
+        /// <param name="mouth">Boca del túnel (plano del motor).</param>
+        /// <param name="stop">Donde esperan, frente a la cámara.</param>
+        /// <param name="release">Segundo en que siguen hacia <paramref name="center"/>.</param>
+        /// <param name="center">Centro del campo.</param>
+        /// <param name="deltaTime">Tiempo del cuadro (s).</param>
+        public void IntroUpdate(float time, float start, Vector2 mouth, Vector2 stop, float release, Vector2 center, float deltaTime)
+        {
+            _frame++;
+            Figure[] trio = { _referee, _assistants[0], _assistants[1] };
+            float walkSeconds = Mathf.Max(0.1f, (stop - mouth).magnitude / IntroPoseSpeed);
+            for (int i = 0; i < trio.Length; i++)
+            {
+                Figure f = trio[i];
+                if (f == null)
+                {
+                    continue;
+                }
+
+                bool emerged = time >= start;
+                f.Model.SetVisible(emerged);
+                if (!emerged)
+                {
+                    continue;
+                }
+
+                Vector2 spot = stop + IntroOffsets[i], goal = center + IntroOffsets[i] * 0.5f;
+                Vector2 from = mouth + new Vector2(IntroOffsets[i].x * 0.5f, 0f);
+                float walk = Mathf.Clamp01((time - start) / walkSeconds);
+                Vector2 position = Vector2.Lerp(from, spot, walk);
+                float moving = walk < 1f ? IntroPoseSpeed : 0f;
+                Vector2 heading = spot - from;
+                if (time >= release)
+                {
+                    float run = Mathf.Clamp01((time - release) / Mathf.Max(0.1f, (goal - spot).magnitude / IntroPoseSpeed));
+                    position = Vector2.Lerp(spot, goal, run);
+                    moving = run < 1f ? IntroPoseSpeed : 0f;
+                    heading = goal - spot;
+                }
+
+                f.Position = position;
+                f.Initialised = true;
+                f.Speed = moving;
+                f.Heading = moving > 0f ? Mathf.Atan2(heading.y, heading.x) * Mathf.Rad2Deg : 90f;
+                Pose(f, PlayerAction.Idle, position + new Vector2(Mathf.Cos(f.Heading * Mathf.Deg2Rad), Mathf.Sin(f.Heading * Mathf.Deg2Rad)) * 10f, deltaTime);
+            }
+        }
+
         private void SetVisible(bool visible)
         {
             if (_referee != null)

@@ -16,7 +16,7 @@ namespace Football.Game
 
         private readonly GameObject _root;
         private readonly ClubCrest _left, _right;
-        private readonly Text _leftName, _rightName, _versus;
+        private readonly Text _leftName, _rightName, _versus, _venue;
 
         /// <summary>Hay un cartel visible.</summary>
         public bool Visible => _root.activeSelf;
@@ -38,14 +38,16 @@ namespace Football.Game
             _right = new ClubCrest(r, new Vector2(CenterX + CrestOffset, CenterY), CrestSize);
             _leftName = UiKit.Label(r, "Local", new Vector2(CenterX - NameOffset, CenterY), new Vector2(NameWidth, 120f), string.Empty, 44, Color.white, TextAnchor.MiddleCenter);
             _rightName = UiKit.Label(r, "Visitante", new Vector2(CenterX + NameOffset, CenterY), new Vector2(NameWidth, 120f), string.Empty, 44, Color.white, TextAnchor.MiddleCenter);
-            _versus = UiKit.Label(r, "Versus", new Vector2(CenterX, CenterY), new Vector2(120f, 120f), "V", 72, Accent, TextAnchor.MiddleCenter);
+            _versus = UiKit.Label(r, "Versus", new Vector2(CenterX, CenterY + 20f), new Vector2(120f, 120f), "V", 72, Accent, TextAnchor.MiddleCenter);
+            _venue = UiKit.Label(r, "Estadio", new Vector2(CenterX, CenterY - Height * 0.5f + 34f), new Vector2(Width - 200f, 44f), string.Empty, 30, new Color(0.8f, 0.9f, 0.85f), TextAnchor.MiddleCenter);
             _root.SetActive(false);
         }
 
         /// <summary>Muestra el cartel con los dos clubes (el dueño de casa a la izquierda).</summary>
         /// <param name="home">Club local.</param>
         /// <param name="away">Club visitante.</param>
-        public void Show(TeamDefinition home, TeamDefinition away)
+        /// <param name="venue">Nombre del estadio (nulo o vacío si no se conoce).</param>
+        public void Show(TeamDefinition home, TeamDefinition away, string venue = null)
         {
             if (!_root.activeSelf)
             {
@@ -53,6 +55,7 @@ namespace Football.Game
                 _right.Set(away);
                 _leftName.text = home.Name.ToUpperInvariant();
                 _rightName.text = away.Name.ToUpperInvariant();
+                _venue.text = string.IsNullOrEmpty(venue) ? string.Empty : venue.ToUpperInvariant();
                 _root.SetActive(true);
             }
         }

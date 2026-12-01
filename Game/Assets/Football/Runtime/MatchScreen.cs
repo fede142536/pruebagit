@@ -396,6 +396,7 @@ namespace Football.Game
             MatchTeamSetup home = prebuiltHome ?? TeamBuilder.Build(homeTeam, config, teams.Fork("home"), homeSquad);
             MatchTeamSetup away = prebuiltAway ?? TeamBuilder.Build(awayTeam, config, teams.Fork("away"), awaySquad);
             StadiumLook look = stadium ?? StadiumLook.Full;
+            _stadiumName = look.Name;
             if (!stadium.HasValue && !benchmark)
             {
                 look.Weather = PickWeather(rng.Fork("weather")); // los amistosos usan el clima elegido (o al azar); la carrera, el del pronóstico
@@ -723,7 +724,7 @@ namespace Football.Game
                         _introLineup.Hide();
                         _plate.Hide();
                         _introShownTeam = -2;
-                        _matchupCard.Show(_hostIsSecondTeam ? _awayTeam : _homeTeam, _hostIsSecondTeam ? _homeTeam : _awayTeam);
+                        _matchupCard.Show(_hostIsSecondTeam ? _awayTeam : _homeTeam, _hostIsSecondTeam ? _homeTeam : _awayTeam, _stadiumName);
                     }
                     else
                     {
@@ -1171,6 +1172,7 @@ namespace Football.Game
         private const int LineupRows = 11;
         private LowerThird _plate;
         private GameObject _lineupCard;
+        private string _stadiumName;              // nombre del estadio para el cartel de la salida (vacío en los amistosos)
         private MatchupCard _matchupCard;      // cartel con los dos escudos mientras salen del túnel
         private IntroLineup _introLineup;       // alineaciones de a tres sobre la cámara de la presentación de TV
         private readonly Text[] _lineupHome = new Text[LineupRows];

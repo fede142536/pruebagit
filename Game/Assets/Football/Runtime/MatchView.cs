@@ -1635,6 +1635,7 @@ namespace Football.Game
         private const float IntroTeamCenterX = 9f;        // el local, a un lado del centro; el visitante, al otro
         private const float IntroAerialSeconds = 2f;      // plano aéreo antes de que salga el primero
         private const float IntroHostDelay = 0f;          // los dos equipos salen juntos, de a pares (como en las transmisiones); con un valor mayor el local sale después
+        private const float IntroOfficialsLead = 1.2f;   // el trío arbitral sale este tiempo antes que el primer jugador
         private const float IntroGap = 0.28f;             // entre un jugador y el siguiente al salir del túnel
         private const float IntroWalkSpeed = 3.1f;        // m/s al salir del túnel (trote suave)
         private const int IntroGroupSize = 3;              // grupo de presentación cuando la formación no sirve (cancha cerrada); si no, línea por línea
@@ -2191,7 +2192,16 @@ namespace Football.Game
                 _heads[i] = ToUnity(x, y, NameHeight);
             }
 
-            _officials?.Update(previous, current, alpha, deltaTime, !_teamIntro && !_walkOff);
+            if (_teamIntro)
+            {
+                // Los árbitros encabezan la salida: salen un instante antes que los jugadores y esperan frente a la cámara.
+                float rowY = -(_pitch.HalfWidth - IntroRowInset);
+                _officials?.IntroUpdate(_teamIntroTime, IntroAerialSeconds - IntroOfficialsLead, TunnelMouth, new Vector2(0f, rowY), _tiRunBegin, Vector2.zero, deltaTime);
+            }
+            else
+            {
+                _officials?.Update(previous, current, alpha, deltaTime, !_walkOff);
+            }
 
             if (_walkOff && !WalkOffDone)
             {
