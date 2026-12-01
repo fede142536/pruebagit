@@ -62,12 +62,35 @@ def cluster(V, T, cell):
     return out[used], remap[T2]
 
 
-def simplify(V, T, target):
+def simplify(V, T, target, preserve_border=False):
     """Simplificación cuádrica (conserva mejor labios, párpados y orejas que la agrupación en rejilla)."""
     import fast_simplification
     ratio = max(0.0, 1.0 - target / len(T))
-    P, F = fast_simplification.simplify(V.astype(np.float32), T.astype(np.int32), target_reduction=ratio, agg=7)
+    P, F = fast_simplification.simplify(V.astype(np.float32), T.astype(np.int32), target_reduction=ratio, agg=7, preserve_border=preserve_border)
     return P.astype(np.float64), F.astype(np.int64)
+
+
+def simplify_keeping_eyes(V, T, target, centres, radius):
+    """Simplifica la cabeza pero deja intactos los triángulos cercanos a los ojos (los párpados se rompen si se simplifican).
+    El resto se simplifica sin mover su borde y después se sueldan los vértices coincidentes."""
+    near = np.zeros(len(V), bool)
+    for c in centres:
+        near |= np.linalg.norm(V - c, axis=1) < radius
+    zone = near[T].any(axis=1)
+    keep, rest = T[zone], T[~zone]
+    ids = np.unique(rest); remap = -np.ones(len(V), dtype=np.int64); remap[ids] = np.arange(len(ids))
+    budget = max(200, target - len(keep))
+    P, F = simplify(V[ids], remap[rest], budget, preserve_border=True)
+    # Unir: vértices de la zona intacta primero, luego los simplificados (los del borde coinciden en posición y se sueldan).
+    allv = np.vstack([V, P]); allf = np.vstack([keep, F + len(V)])
+    key = np.round(allv * 1e6).astype(np.int64)
+    _, first, inverse = np.unique(key, axis=0, return_index=True, return_inverse=True)
+    inverse = inverse.ravel()
+    tris = inverse[allf]
+    ok = (tris[:, 0] != tris[:, 1]) & (tris[:, 1] != tris[:, 2]) & (tris[:, 0] != tris[:, 2])
+    tris = tris[ok]
+    used = np.unique(tris); rm = -np.ones(len(first), dtype=np.int64); rm[used] = np.arange(len(used))
+    return allv[first][used], rm[tris]
 
 
 def eye_mesh(V, T, origin, target):
@@ -97,6 +120,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("obj"); ap.add_argument("out")
     ap.add_argument("--tris", type=int, default=1400, help="triángulos de la piel de la cabeza")
+    ap.add_argument("--eye-zone", type=float, default=0.014, help="radio (m) alrededor de cada ojo que no se simplifica")
     ap.add_argument("--eye-tris", type=int, default=120, help="triángulos de los dos ojos juntos")
     ap.add_argument("--preview")
     a = ap.parse_args()
@@ -116,7 +140,7 @@ def main():
     eyes = V[BODY_VERTS:] - origin
     H = H - origin
     marks = landmarks(H, eyes, 0.0, top - cut)
-    H2, T2 = simplify(H, Th, a.tris)
+    H2, T2 = simplify_keeping_eyes(H, Th, a.tris, [marks[0], marks[1]], a.eye_zone)
     E, ET = eye_mesh(V, T, origin, a.eye_tris)
     print(f"{a.obj}: cabeza {len(H)} vértices {len(Th)} triángulos -> {len(H2)} vértices {len(T2)} triángulos; ojos {len(E)} vértices {len(ET)} triángulos; alto {top-cut:.3f} m")
     # Un solo arreglo de vértices: primero la piel, después los ojos (los triángulos de los ojos van aparte, con sus índices ya desplazados).
