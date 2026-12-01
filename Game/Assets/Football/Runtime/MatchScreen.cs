@@ -23,7 +23,7 @@ namespace Football.Game
         private const float WalkOffDelaySeconds = 1.5f;   // tiempo desde el pitazo final hasta que empiezan a irse
         private bool _walkOffStarted;
         private const ulong BenchmarkSeed = 12345UL;
-        private const int SpectatorCameraMode = 1; // táctica (índice de GameSettings.CameraLabelKeys)
+        private const float CameraButtonX = 1690f, CameraButtonY = 1025f, CameraButtonWidth = 250f, CameraButtonHeight = 56f;
         private const string BenchmarkReportFile = "benchmark_report.txt";
         private const float BenchmarkHalfSeconds = 150f;
 
@@ -82,6 +82,7 @@ namespace Football.Game
         private int _frameCounter;
         private float _speed = 1f;
         private float _hintTimer;
+        private UiButton _cameraButton;   // cambia de cámara en pleno partido (también en la vista táctica)
         private static readonly string[] ClockTexts = BuildClockTexts();
         private const float StallSeconds = 3f;
         private const int StackLinesShown = 4;
@@ -137,6 +138,8 @@ namespace Football.Game
             _addedLabel = UiKit.Label(board, "Agregado", new Vector2(ScoreboardWidth + 34f, ScoreboardHeight * 0.5f), new Vector2(68f, 50f), string.Empty, 28, new Color(1f, 0.85f, 0.2f));
             _addedPanel.gameObject.SetActive(false);
             _banner = UiKit.Label(c, "Aviso", new Vector2(960f, 800f), new Vector2(1200f, 120f), string.Empty, 72, Color.white);
+            _cameraButton = UiKit.Button(c, "Camara", new Vector2(CameraButtonX, CameraButtonY), new Vector2(CameraButtonWidth, CameraButtonHeight), string.Empty, 20, new Color(0f, 0f, 0f, 0.45f));
+            _cameraButton.SetVisible(false);
             _hint = UiKit.Label(c, "Ayuda", new Vector2(960f, 905f), new Vector2(1500f, 90f), string.Empty, 30, new Color(1f, 1f, 1f, 0.95f));
             _warning = UiKit.Label(c, "Error", new Vector2(960f, 640f), new Vector2(1700f, 300f), string.Empty, 28, new Color(1f, 0.35f, 0.3f));
             _coachBox = UiKit.Panel(c, "DTCuadro", new Vector2(360f, 850f), new Vector2(620f, 64f), new Color(0.05f, 0.1f, 0.08f, 0.82f));
@@ -653,6 +656,7 @@ namespace Football.Game
         {
             AllocProbe.Begin(deltaTime);
             PlaceScoreboard();
+            UpdateCameraButton();
 
             MatchInput input = _controls.Read(_pointers, Time.realtimeSinceStartup);
             AllocProbe.Mark(AllocProbe.Part.Controls);
@@ -1347,6 +1351,34 @@ namespace Football.Game
         }
 
         /// <summary>Primer toque de este fotograma en el área de diseño, o null.</summary>
+        private void RefreshCameraButton()
+        {
+            if (_cameraButton != null)
+            {
+                _cameraButton.Label.text = CareerText.Format("mx.camera_button", GameSettings.CameraLabel(_settings.CameraMode));
+            }
+        }
+
+        // Botón de cámara arriba a la derecha: aparece en juego (no en la presentación, la repetición ni la pausa) y pasa a la siguiente cámara al tocarlo.
+        private void UpdateCameraButton()
+        {
+            bool visible = !_paused && !_replaying && _introTimer <= 0f && !_presentation.Running && !_view.TeamIntroRunning && !_benchmark;
+            _cameraButton.SetVisible(visible);
+            if (!visible)
+            {
+                return;
+            }
+
+            Vector2? tap = FirstTap();
+            if (tap.HasValue && _cameraButton.Contains(tap.Value))
+            {
+                _settings.CameraMode = (_settings.CameraMode + 1) % GameSettings.CameraLabelKeys.Length;
+                _settings.Save();
+                _view.SetCameraMode(_settings.CameraMode);
+                RefreshCameraButton();
+            }
+        }
+
         private Vector2? FirstTap()
         {
             for (int i = 0; i < _pointers.Count; i++)
@@ -1764,7 +1796,9 @@ namespace Football.Game
         {
             bool control = _settings.AutoQuality && !benchmark && !_spectator;
             _governor.TargetFps = _settings.TargetFps;
-            _governor.Reset(control ? _settings.LoadStep : 0, control ? _settings.LoadFloor : 0);
+            // El escalón aprendido nunca arranca en el que adelgaza el público (versiones anteriores lo guardaban y dejaban las tribunas a medias).
+            int startStep = Mathf.Min(_settings.LoadStep, GraphicsQuality.ThinCrowdStep - 1);
+            _governor.Reset(control ? startStep : 0, control ? Mathf.Min(_settings.LoadFloor, GraphicsQuality.ThinCrowdStep - 1) : 0);
             ApplyLoadStep(_governor.Step);
         }
 
@@ -1779,8 +1813,8 @@ namespace Football.Game
         private void OnLoadStepChanged()
         {
             ApplyLoadStep(_governor.Step);
-            _settings.LoadStep = _governor.Step;
-            _settings.LoadFloor = _governor.Floor;
+            _settings.LoadStep = Mathf.Min(_governor.Step, GraphicsQuality.ThinCrowdStep - 1);   // el público no se adelgaza de un partido al siguiente
+            _settings.LoadFloor = Mathf.Min(_governor.Floor, GraphicsQuality.ThinCrowdStep - 1);
             _settings.Save();
         }
 
@@ -1820,7 +1854,8 @@ namespace Football.Game
                 _engine.Teams[0].HumanPassAssist = GameSettings.AssistValues[_settings.PassAssist];
             }
 
-            _view?.SetCameraMode(_spectator ? SpectatorCameraMode : _settings.CameraMode);
+            _view?.SetCameraMode(_settings.CameraMode); // la vista táctica usa la cámara elegida (antes quedaba fija desde arriba)
+            RefreshCameraButton();
         }
 
         /// <summary>Sin persona al mando (benchmark o vista táctica): no hay controles, apuntado ni indicadores de jugador.</summary>

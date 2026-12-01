@@ -889,6 +889,7 @@
   "career.mode.back": "BACK",
   "career.mode.result": "FINAL RESULT",
   "career.mode.continue": "CONTINUE",
+  "mx.camera_button": "CAMERA: {0}",
   "mx.pause": "PAUSE",
   "mx.resume": "RESUME",
   "mx.quick_open": "QUICK SETTINGS ›",

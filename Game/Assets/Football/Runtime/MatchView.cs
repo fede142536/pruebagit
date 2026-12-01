@@ -878,7 +878,9 @@ namespace Football.Game
         private const float CrowdLateralExtra = 26f, CrowdEndExtra = 16f;
         private Transform _crowd;
         private float _cheerTimer;
-        private static readonly float[] CrowdSpacing = { 2.4f, 1.6f, 1.1f }; // por perfil gráfico: bajo, medio, alto
+        // Separación entre hinchas por perfil gráfico (bajo, medio, alto). Antes el perfil bajo dejaba 2,4 m entre hinchas y las tribunas parecían vacías; ahora todos los perfiles
+        // llenan la tribuna (el perfil cambia el detalle de cada figura, no cuánta gente hay) y, si el dispositivo no da más, el regulador de carga es quien adelgaza.
+        private static readonly float[] CrowdSpacing = { 1.3f, 1.1f, 1.1f };
 
         /// <summary>
         /// Público en las gradas: una fila de figuras simples (torso y cabeza) sobre cada escalón, agrupadas en una malla por tribuna.
