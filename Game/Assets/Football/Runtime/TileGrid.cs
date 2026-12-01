@@ -13,6 +13,8 @@ namespace Football.Game
         public string Subtitle;
         /// <summary>Dato destacado abajo a la derecha (por ejemplo «US$», una cantidad o una marca); vacío si no hay.</summary>
         public string Badge;
+        /// <summary>Icono dibujado arriba a la derecha.</summary>
+        public TileIconKind Icon;
         /// <summary>Se puede abrir (si no, se ve apagada).</summary>
         public bool Enabled;
     }
@@ -32,11 +34,14 @@ namespace Football.Game
         private static readonly Color Ink = new Color(0.91f, 0.937f, 0.914f);
         private static readonly Color InkDim = new Color(0.616f, 0.702f, 0.659f);
         private static readonly Color InkOnSelected = new Color(0.047f, 0.102f, 0.078f);
-        private const float Border = 3f, Pad = 22f, TitleHeight = 96f, SubtitleHeight = 84f, BadgeHeight = 40f, NumberWidth = 90f, TitleNumberRoom = 70f; // el título deja lugar al número de fondo de la esquina
-        private const int TitleSize = 34, TitleSizeSelected = 38, SubtitleSize = 22, BadgeSize = 26, NumberSize = 64;
+        private const float Border = 3f, Pad = 22f, TitleHeight = 96f, SubtitleHeight = 84f, BadgeHeight = 40f, TitleNumberRoom = 100f, IconSize = 80f; // el título deja lugar al número de fondo de la esquina
+        private const int TitleSize = 34, TitleSizeSelected = 38, SubtitleSize = 22, BadgeSize = 26;
 
         private readonly Image[] _edge, _fill;
-        private readonly Text[] _title, _subtitle, _badge, _number;
+        private readonly Text[] _title, _subtitle, _badge;
+        private readonly Image[][] _icon;       // por baldosa, las piezas del icono (se reutilizan)
+        private readonly IconShape[][] _shapes;  // las piezas que dibuja cada baldosa ahora
+        private readonly Color[] _fillNow;
         private readonly Vector2[] _center;
         private readonly Vector2 _tileSize;
         private readonly Vector2 _topLeft;
@@ -70,7 +75,9 @@ namespace Football.Game
             _title = new Text[maxTiles];
             _subtitle = new Text[maxTiles];
             _badge = new Text[maxTiles];
-            _number = new Text[maxTiles];
+            _icon = new Image[maxTiles][];
+            _shapes = new IconShape[maxTiles][];
+            _fillNow = new Color[maxTiles];
             _center = new Vector2[maxTiles];
             for (int i = 0; i < maxTiles; i++)
             {
@@ -79,8 +86,14 @@ namespace Football.Game
                 Vector2 c = _center[i];
                 _edge[i] = UiKit.Panel(parent, name + "Borde" + i, c, tileSize, IdleEdge);
                 _fill[i] = UiKit.Panel(parent, name + "Fondo" + i, c, tileSize - new Vector2(2f * Border, 2f * Border), Idle);
-                _number[i] = UiKit.Label(parent, name + "Numero" + i, c + new Vector2(tileSize.x * 0.5f - NumberWidth * 0.5f - Pad, tileSize.y * 0.5f - 52f), new Vector2(NumberWidth, 70f),
-                    (i + 1).ToString("00"), NumberSize, new Color(1f, 1f, 1f, 0.07f), TextAnchor.MiddleRight);
+                _icon[i] = new Image[TileIcons.MaxShapes];
+                _shapes[i] = new IconShape[0];
+                for (int k = 0; k < TileIcons.MaxShapes; k++)
+                {
+                    _icon[i][k] = UiKit.Panel(parent, name + "Icono" + i + "_" + k, c, Vector2.one, InkDim);
+                    _icon[i][k].gameObject.SetActive(false);
+                }
+
                 float left = c.x - tileSize.x * 0.5f + Pad, width = tileSize.x - 2f * Pad;
                 _title[i] = UiKit.Label(parent, name + "Titulo" + i, new Vector2(left + (width - TitleNumberRoom) * 0.5f, c.y + tileSize.y * 0.5f - Pad - TitleHeight * 0.5f), new Vector2(width - TitleNumberRoom, TitleHeight),
                     string.Empty, TitleSize, Ink, TextAnchor.UpperLeft);
@@ -114,6 +127,7 @@ namespace Football.Game
                 _title[i].text = (t.Title ?? string.Empty).ToUpperInvariant();
                 _subtitle[i].text = t.Subtitle ?? string.Empty;
                 _badge[i].text = t.Badge ?? string.Empty;
+                SetIcon(i, t.Icon);
             }
 
             Select(_count > 0 ? 0 : -1);
@@ -128,7 +142,9 @@ namespace Football.Game
             {
                 bool on = i == Selected, enabled = _enabled[i];
                 _edge[i].color = on ? SelectedEdge : IdleEdge;
-                _fill[i].color = on ? SelectedFill : enabled ? Idle : Disabled;
+                _fillNow[i] = on ? SelectedFill : enabled ? Idle : Disabled;
+                _fill[i].color = _fillNow[i];
+                PaintIcon(i, on);
                 _title[i].color = on ? InkOnSelected : enabled ? Ink : InkDim;
                 UiKit.SetFontSize(_title[i], on ? TitleSizeSelected : TitleSize);
                 _subtitle[i].color = on ? InkOnSelected : InkDim;
@@ -167,6 +183,40 @@ namespace Football.Game
             }
         }
 
+        // Coloca las piezas del icono arriba a la derecha de la baldosa.
+        private void SetIcon(int i, TileIconKind kind)
+        {
+            IconShape[] shapes = TileIcons.Shapes(kind);
+            _shapes[i] = shapes;
+            Vector2 centre = _center[i] + new Vector2(_tileSize.x * 0.5f - Pad - IconSize * 0.5f, _tileSize.y * 0.5f - Pad - IconSize * 0.5f);
+            float scale = IconSize / 100f;
+            for (int k = 0; k < TileIcons.MaxShapes; k++)
+            {
+                bool used = k < shapes.Length;
+                _icon[i][k].gameObject.SetActive(used);
+                if (!used)
+                {
+                    continue;
+                }
+
+                IconShape sh = shapes[k];
+                RectTransform rect = _icon[i][k].rectTransform;
+                rect.anchoredPosition = centre + new Vector2(sh.X, sh.Y) * scale;
+                rect.sizeDelta = new Vector2(sh.W, sh.H) * scale;
+                rect.localRotation = Quaternion.Euler(0f, 0f, sh.Rotation);
+                _icon[i][k].sprite = sh.Circle ? UiKit.CircleSprite : null;
+            }
+        }
+
+        private void PaintIcon(int i, bool on)
+        {
+            Color ink = on ? InkOnSelected : InkDim;
+            for (int k = 0; k < _shapes[i].Length; k++)
+            {
+                _icon[i][k].color = _shapes[i][k].Cut ? _fillNow[i] : ink;
+            }
+        }
+
         private void SetActive(int i, bool active)
         {
             _edge[i].gameObject.SetActive(active);
@@ -174,7 +224,13 @@ namespace Football.Game
             _title[i].gameObject.SetActive(active);
             _subtitle[i].gameObject.SetActive(active);
             _badge[i].gameObject.SetActive(active);
-            _number[i].gameObject.SetActive(active);
+            if (!active)
+            {
+                foreach (Image piece in _icon[i])
+                {
+                    piece.gameObject.SetActive(false);
+                }
+            }
         }
     }
 }

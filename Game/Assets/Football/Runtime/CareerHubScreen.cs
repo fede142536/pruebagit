@@ -40,7 +40,9 @@ namespace Football.Game
         private readonly Text _bannerClub, _bannerCompetition, _date, _round, _weather, _homeName, _awayName, _versus, _noMatch;
         private readonly StarRating _homeStars, _awayStars;
         private readonly UiButton _play, _advance, _accept, _keep;
-        private readonly GameObject _requestGroup, _matchGroup;
+        private readonly GameObject _requestGroup, _matchGroup, _spotlightGroup;
+        private readonly Text _spotName, _spotLine, _spotNumber, _progressMatches, _progressGoals;
+        private readonly Image _progressMatchesFill, _progressGoalsFill;
         private const float AutoDaySeconds = 1.5f; // un día cada 1,5 s para ver las novedades de cada jornada
         private bool _auto;
         private float _autoTimer;
@@ -97,6 +99,26 @@ namespace Football.Game
             _request.horizontalOverflow = HorizontalWrapMode.Wrap;
             _accept = UiKit.Button(r, "Aceptar", new Vector2(160f, 700f), new Vector2(230f, 64f), Locale.Get("supporters.accept"), 20, UiTheme.AccentDark);
             _keep = UiKit.Button(r, "Mantener", new Vector2(400f, 700f), new Vector2(230f, 64f), Locale.Get("supporters.keep"), 20, UiTheme.Button);
+
+            // Jugador destacado (ocupa el lugar del pedido de los socios cuando no hay ninguno).
+            _spotlightGroup = CreateGroup(p, "Destacado").gameObject;
+            Transform sp = _spotlightGroup.transform;
+            UiTheme.Frame(sp, "DestacadoFondo", new Vector2(280f, 745f), new Vector2(500f, 180f));
+            UiKit.Label(sp, "DestacadoTitulo", new Vector2(280f, 815f), new Vector2(460f, 30f), Locale.Get("career.spot.title"), 20, UiTheme.Accent, TextAnchor.MiddleLeft);
+            UiKit.Panel(sp, "DestacadoAvatar", new Vector2(115f, 735f), new Vector2(110f, 110f), UiTheme.AccentDark, true);
+            _spotNumber = UiKit.Label(sp, "DestacadoNumero", new Vector2(115f, 735f), new Vector2(100f, 70f), string.Empty, 54, UiTheme.Text);
+            _spotName = UiKit.Label(sp, "DestacadoNombre", new Vector2(345f, 765f), new Vector2(300f, 50f), string.Empty, 28, UiTheme.Text, TextAnchor.MiddleLeft);
+            _spotLine = UiKit.Label(sp, "DestacadoDatos", new Vector2(345f, 710f), new Vector2(300f, 60f), string.Empty, 20, UiTheme.TextDim, TextAnchor.UpperLeft);
+            _spotLine.horizontalOverflow = HorizontalWrapMode.Wrap;
+
+            // Progreso de la temporada (abajo, bajo el calendario de cinco días).
+            Transform pg = CreateGroup(p, "Progreso");
+            UiKit.Panel(pg, "ProgresoPartidosFondo", new Vector2(700f, 122f), new Vector2(290f, 14f), UiTheme.Line);
+            _progressMatchesFill = UiKit.Panel(pg, "ProgresoPartidos", new Vector2(700f, 122f), new Vector2(0f, 14f), UiTheme.Accent);
+            _progressMatches = UiKit.Label(pg, "ProgresoPartidosTexto", new Vector2(700f, 96f), new Vector2(290f, 30f), string.Empty, 18, UiTheme.TextDim);
+            UiKit.Panel(pg, "ProgresoObjetivosFondo", new Vector2(980f, 122f), new Vector2(240f, 14f), UiTheme.Line);
+            _progressGoalsFill = UiKit.Panel(pg, "ProgresoObjetivos", new Vector2(980f, 122f), new Vector2(0f, 14f), UiTheme.Gold);
+            _progressGoals = UiKit.Label(pg, "ProgresoObjetivosTexto", new Vector2(980f, 96f), new Vector2(240f, 30f), string.Empty, 18, UiTheme.TextDim);
 
             // Buzón.
             UiTheme.Frame(p, "Buzon", new Vector2(280f, 400f), new Vector2(500f, 440f));
@@ -454,10 +476,80 @@ namespace Football.Game
             }
         }
 
+        private const float BarFullMatches = 290f, BarFullGoals = 240f, MatchesBarX = 700f, GoalsBarX = 980f;
+
+        // Jugador destacado del plantel y progreso de la temporada (partidos jugados y objetivos de la directiva cumplidos).
+        private void RefreshSpotlightAndProgress(CareerData d, bool requestPending)
+        {
+            _spotlightGroup.SetActive(!requestPending && !d.TournamentOnly);
+            if (!d.TournamentOnly)
+            {
+                Player best = null;
+                float bestRating = float.MinValue;
+                foreach (Player p in Session.Squad(d.UserClubId))
+                {
+                    float rating = PlayerRatings.Overall(p.Attributes, p.Position);
+                    if (rating > bestRating)
+                    {
+                        bestRating = rating;
+                        best = p;
+                    }
+                }
+
+                if (best != null)
+                {
+                    PlayerCondition c = d.Conditions[best.Id];
+                    _spotNumber.text = best.ShirtNumber > 0 ? CareerText.Num(best.ShirtNumber) : string.Empty;
+                    _spotName.text = CareerText.Fit((best.FirstName + " " + best.LastName).Trim(), 20);
+                    _spotLine.text = CareerText.Format("career.spot.line", PlayerLabels.Code(best.Position), Mathf.RoundToInt(bestRating), Mathf.RoundToInt(c.Form));
+                }
+            }
+
+            int played = 0, total = 0;
+            foreach (Fixture f in d.Fixtures)
+            {
+                if (f.CompetitionId / 10 == d.Season && (f.HomeClubId == d.UserClubId || f.AwayClubId == d.UserClubId))
+                {
+                    total++;
+                    played += f.IsPlayed ? 1 : 0;
+                }
+            }
+
+            SetBar(_progressMatchesFill, MatchesBarX, BarFullMatches, total > 0 ? played / (float)total : 0f);
+            _progressMatches.text = CareerText.Format("career.progress.matches", played, total);
+            if (d.TournamentOnly)
+            {
+                SetBar(_progressGoalsFill, GoalsBarX, BarFullGoals, 0f);
+                _progressGoals.text = string.Empty;
+                return;
+            }
+
+            var objectives = Session.Objectives();
+            BoardSnapshot snapshot = Session.BoardSnapshot();
+            int met = 0;
+            foreach (BoardObjective o in objectives)
+            {
+                met += BoardExpectations.Progress(o, snapshot) >= 1f ? 1 : 0;
+            }
+
+            SetBar(_progressGoalsFill, GoalsBarX, BarFullGoals, objectives.Count > 0 ? met / (float)objectives.Count : 0f);
+            _progressGoals.text = CareerText.Format("career.progress.goals", met, objectives.Count);
+        }
+
+        // Barra que crece hacia la derecha desde su borde izquierdo: el relleno se ancla por la izquierda del fondo.
+        private static void SetBar(Image fill, float centre, float fullWidth, float share)
+        {
+            RectTransform rect = fill.rectTransform;
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.sizeDelta = new Vector2(fullWidth * Mathf.Clamp01(share), rect.sizeDelta.y);
+            rect.anchoredPosition = new Vector2(centre - fullWidth * 0.5f, rect.anchoredPosition.y);
+        }
+
         private void RefreshRequest(CareerData d)
         {
             bool pending = !d.TournamentOnly && Session.SupporterRequestPending;
             _requestGroup.SetActive(pending);
+            RefreshSpotlightAndProgress(d, pending);
             if (!pending)
             {
                 return;

@@ -21,6 +21,7 @@ namespace Football.Game
             public CareerSection Section;
             public bool IsCurrency;
             public string Key;
+            public TileIconKind Icon;
         }
 
         // Qué baldosas tiene cada pestaña (con la carrera completa y en el torneo, que no tiene mercado ni oficina).
@@ -29,23 +30,23 @@ namespace Football.Game
             new Tile[0],
             new[]
             {
-                new Tile { Section = CareerSection.Squad, Key = "squad" }, new Tile { Section = CareerSection.Lineup, Key = "lineup" },
-                new Tile { Section = CareerSection.Contracts, Key = "contracts" }, new Tile { Section = CareerSection.Reserve, Key = "reserve" },
-                new Tile { Section = CareerSection.Penalties, Key = "penalties" }
+                new Tile { Section = CareerSection.Squad, Key = "squad", Icon = TileIconKind.Shirt }, new Tile { Section = CareerSection.Lineup, Key = "lineup", Icon = TileIconKind.Pitch },
+                new Tile { Section = CareerSection.Contracts, Key = "contracts", Icon = TileIconKind.Document }, new Tile { Section = CareerSection.Reserve, Key = "reserve", Icon = TileIconKind.Person },
+                new Tile { Section = CareerSection.Penalties, Key = "penalties", Icon = TileIconKind.Goal }
             },
             new[]
             {
-                new Tile { Section = CareerSection.Market, Key = "market" }, new Tile { Section = CareerSection.Transfers, Key = "transfers" }
+                new Tile { Section = CareerSection.Market, Key = "market", Icon = TileIconKind.Magnifier }, new Tile { Section = CareerSection.Transfers, Key = "transfers", Icon = TileIconKind.Arrows }
             },
             new[]
             {
-                new Tile { Section = CareerSection.Office, Key = "office" }, new Tile { Section = CareerSection.Finance, Key = "finance" },
-                new Tile { Section = CareerSection.Stadium, Key = "stadium" }, new Tile { IsCurrency = true, Key = "currency" }
+                new Tile { Section = CareerSection.Office, Key = "office", Icon = TileIconKind.Briefcase }, new Tile { Section = CareerSection.Finance, Key = "finance", Icon = TileIconKind.Coin },
+                new Tile { Section = CareerSection.Stadium, Key = "stadium", Icon = TileIconKind.Stadium }, new Tile { IsCurrency = true, Key = "currency", Icon = TileIconKind.Coin }
             },
             new[]
             {
-                new Tile { Section = CareerSection.Calendar, Key = "calendar" }, new Tile { Section = CareerSection.History, Key = "history" },
-                new Tile { Section = CareerSection.Hub, Key = "tables" }
+                new Tile { Section = CareerSection.Calendar, Key = "calendar", Icon = TileIconKind.Calendar }, new Tile { Section = CareerSection.History, Key = "history", Icon = TileIconKind.Clock },
+                new Tile { Section = CareerSection.Hub, Key = "tables", Icon = TileIconKind.Table }
             }
         };
 
@@ -103,6 +104,7 @@ namespace Football.Game
                     Title = Locale.Get("career.menu." + t.Key),
                     Subtitle = Locale.Get("career.menu." + t.Key + ".desc"),
                     Badge = t.IsCurrency ? CurrencyLabel() : string.Empty,
+                    Icon = t.Icon,
                     Enabled = true
                 });
             }

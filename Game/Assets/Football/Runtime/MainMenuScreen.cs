@@ -37,17 +37,18 @@ namespace Football.Game
             public string Key; // prefijo de los textos en Data/locale/ui.*.json
             public MainMenuChoice Choice;
             public bool Available;
+            public TileIconKind Icon;
         }
 
         private static readonly Entry[] Entries =
         {
-            new Entry { Key = "menu.friendly", Choice = MainMenuChoice.Friendly, Available = true },
-            new Entry { Key = "menu.potrero", Choice = MainMenuChoice.Indoor, Available = true },
-            new Entry { Key = "menu.career", Choice = MainMenuChoice.Career, Available = true },
-            new Entry { Key = "menu.tournament", Choice = MainMenuChoice.Tournament, Available = true },
-            new Entry { Key = "menu.settings", Choice = MainMenuChoice.Settings, Available = true },
-            new Entry { Key = "menu.benchmark", Choice = MainMenuChoice.Benchmark, Available = true },
-            new Entry { Key = "menu.gallery", Choice = MainMenuChoice.Gallery, Available = true }
+            new Entry { Key = "menu.friendly", Icon = TileIconKind.Ball, Choice = MainMenuChoice.Friendly, Available = true },
+            new Entry { Key = "menu.potrero", Icon = TileIconKind.Goal, Choice = MainMenuChoice.Indoor, Available = true },
+            new Entry { Key = "menu.career", Icon = TileIconKind.Trophy, Choice = MainMenuChoice.Career, Available = true },
+            new Entry { Key = "menu.tournament", Icon = TileIconKind.Bracket, Choice = MainMenuChoice.Tournament, Available = true },
+            new Entry { Key = "menu.settings", Icon = TileIconKind.Gear, Choice = MainMenuChoice.Settings, Available = true },
+            new Entry { Key = "menu.benchmark", Icon = TileIconKind.Gauge, Choice = MainMenuChoice.Benchmark, Available = true },
+            new Entry { Key = "menu.gallery", Icon = TileIconKind.Frame, Choice = MainMenuChoice.Gallery, Available = true }
         };
 
         // Paleta «Noche + verde cancha» del diseño del menú.
@@ -85,6 +86,7 @@ namespace Football.Game
                     Title = Locale.Get(e.Key),
                     Subtitle = Locale.Get(e.Key + ".desc"),
                     Badge = Locale.Get(e.Available ? (play ? "menu.play" : "menu.enter") : "menu.soon"),
+                    Icon = e.Icon,
                     Enabled = e.Available
                 });
             }
