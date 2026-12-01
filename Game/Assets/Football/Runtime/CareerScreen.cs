@@ -58,6 +58,7 @@ namespace Football.Game
         private const int Sections = 5;
         private const int MaxContractYears = 5; // igual que CareerConfig.MaxContractYears
         // Menú de secciones arriba (junto a Guardar y Salir); abajo quedan solo la cabecera del club y la línea de estado.
+        private const float BadgeSize = 34f;
         private const float BarY = 1030f, BarHeight = 84f, BarStep = 262f, BarLeft = 40f;
         private const float HeaderY = 24f, StatusY = 62f, StartStatusY = 175f;
         // Plantilla y Mercado se diseñaron para toda la pantalla: se achican para dejar lugar a la cabecera y la barra.
@@ -90,6 +91,11 @@ namespace Football.Game
         private readonly CareerCalendarScreen _calendar;
         private readonly CareerHistoryScreen _history;
         private readonly CareerTileMenu _menu;
+        private readonly CareerNotificationsScreen _notifications;
+        private readonly NewsToast _toast;
+        private readonly Image _badge;
+        private readonly Text _badgeText;
+        private int _newsSeen, _unreadNews;
         private readonly CareerContractsScreen _contracts;
         private readonly CareerTransfersScreen _transfers;
         private readonly CareerReserveScreen _reserve;
@@ -195,6 +201,7 @@ namespace Football.Game
             _calendar = new CareerCalendarScreen(Root, this);
             _history = new CareerHistoryScreen(Root, this);
             _menu = new CareerTileMenu(Root, this);
+            _notifications = new CareerNotificationsScreen(Root, this);
             _contracts = new CareerContractsScreen(Root, this);
             _transfers = new CareerTransfersScreen(Root, this);
             _reserve = new CareerReserveScreen(Root, this);
@@ -207,6 +214,11 @@ namespace Football.Game
                     Locale.Get("career.section." + i), 20, UiTheme.Button);
             }
 
+            _badge = UiKit.Panel(Root, "InsigniaNoticias", new Vector2(BarLeft + BarStep - 30f, BarY + BarHeight * 0.5f - 6f), new Vector2(BadgeSize, BadgeSize), UiTheme.Warning, true);
+            _badgeText = UiKit.Label(Root, "InsigniaNoticiasTexto", new Vector2(BarLeft + BarStep - 30f, BarY + BarHeight * 0.5f - 6f), new Vector2(BadgeSize, BadgeSize), string.Empty, 20, Color.black);
+            _badge.gameObject.SetActive(false);
+            _badgeText.gameObject.SetActive(false);
+            _toast = new NewsToast(Root);
             _managerPage = new ManagerCreationScreen(Root, this);
             _clubPage = new CareerClubSelectScreen(Root, this);
             _startPanel = CareerPage.CreateGroup(Root, "InicioTorneo").gameObject;
@@ -286,6 +298,9 @@ namespace Football.Game
 
             _session = session;
             CareerText.UseCurrency(session.Currency, session.PesosPerDollar);
+            _newsSeen = session.Inbox.Chronological.Count;   // lo que ya hay no es «nuevo»: solo avisan las noticias que lleguen de ahora en más
+            _unreadNews = 0;
+            _toast.Hide();
             _startPanel.SetActive(false);
             _managerPage.SetVisible(false);
             _clubPage.SetVisible(false);
@@ -418,6 +433,36 @@ namespace Football.Game
             }
         }
 
+        /// <inheritdoc />
+        public int UnreadNews => _unreadNews;
+
+        // Noticias nuevas: avisa con una tarjeta arriba y cuenta las que faltan ver en la central (insignia sobre la pestaña CENTRAL).
+        private void TickNews()
+        {
+            if (_session == null)
+            {
+                return;
+            }
+
+            IReadOnlyList<NewsItem> all = _session.Inbox.Chronological;
+            if (all.Count > _newsSeen)
+            {
+                NewsItem latest = all[all.Count - 1];
+                _unreadNews += all.Count - _newsSeen;
+                _toast.Show(Locale.Get("news.cat." + (int)NewsCategories.Of(latest.Key)), NewsText(latest));
+            }
+
+            _newsSeen = all.Count;
+            _toast.Tick(Time.unscaledDeltaTime);
+            bool show = _unreadNews > 0 && _section != CareerSection.Hub;
+            _badge.gameObject.SetActive(show);
+            _badgeText.gameObject.SetActive(show);
+            if (show)
+            {
+                _badgeText.text = _unreadNews > 9 ? "9+" : CareerText.Num(_unreadNews);
+            }
+        }
+
         // Pestaña de la barra a la que pertenece una pantalla: 0 central, 1 plantilla, 2 traspasos, 3 oficina, 4 temporada.
         private int TabOf(CareerSection section)
         {
@@ -425,7 +470,7 @@ namespace Football.Game
             {
                 case CareerSection.Squad: case CareerSection.Lineup: case CareerSection.Contracts: case CareerSection.Reserve: case CareerSection.Penalties: return 1;
                 case CareerSection.Market: case CareerSection.Transfers: return 2;
-                case CareerSection.Office: case CareerSection.Finance: case CareerSection.Stadium: return 3;
+                case CareerSection.Office: case CareerSection.Finance: case CareerSection.Stadium: case CareerSection.Notifications: return 3;
                 case CareerSection.Calendar: case CareerSection.History: return 4;
                 case CareerSection.Menu: return _menu.Tab;
                 default: return 0; // central y sponsor
@@ -454,6 +499,7 @@ namespace Football.Game
             _calendar.SetVisible(section == CareerSection.Calendar);
             _history.SetVisible(section == CareerSection.History);
             _menu.SetVisible(section == CareerSection.Menu);
+            _notifications.SetVisible(section == CareerSection.Notifications);
             _contracts.SetVisible(section == CareerSection.Contracts);
             _transfers.SetVisible(section == CareerSection.Transfers);
             _reserve.SetVisible(section == CareerSection.Reserve);
@@ -472,6 +518,10 @@ namespace Football.Game
             }
 
             Refresh();
+            if (section == CareerSection.Hub)
+            {
+                _unreadNews = 0; // la central ya mostró (y marcó) las nuevas
+            }
         }
 
         /// <inheritdoc />
@@ -485,6 +535,7 @@ namespace Football.Game
         public override void Hide()
         {
             base.Hide();
+            _toast?.Hide();
             _card?.Hide();
             _managerPage.SetVisible(false);
         }
@@ -494,6 +545,7 @@ namespace Football.Game
         {
             Action = CareerAction.None;
             _startPage?.Tick(Time.deltaTime);
+            TickNews();
             if (_session != null && _section == CareerSection.Hub && !_card.Visible)
             {
                 _hub.Tick(Time.unscaledDeltaTime); // avance automático de días
@@ -600,6 +652,7 @@ namespace Football.Game
                     case CareerSection.Reserve: _reserve.Tap(p); break;
                     case CareerSection.Penalties: _penalties.Tap(p); break;
                     case CareerSection.Menu: _menu.Tap(p); break;
+                    case CareerSection.Notifications: _notifications.Tap(p); break;
                     case CareerSection.Sponsor: _sponsor.Tap(p); break;
                 }
 
@@ -632,6 +685,7 @@ namespace Football.Game
                 case CareerSection.Reserve: _reserve.Refresh(); break;
                 case CareerSection.Penalties: _penalties.Refresh(); break;
                 case CareerSection.Menu: _menu.Refresh(); break;
+                case CareerSection.Notifications: _notifications.Refresh(); break;
                 case CareerSection.Sponsor: _sponsor.Refresh(); break;
             }
 
@@ -659,6 +713,7 @@ namespace Football.Game
             _calendar.SetVisible(false);
             _history.SetVisible(false);
             _menu.SetVisible(false);
+            _notifications.SetVisible(false);
             _contracts.SetVisible(false);
             _transfers.SetVisible(false);
             _reserve.SetVisible(false);

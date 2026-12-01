@@ -1,4 +1,5 @@
 using System;
+using Football.Core.Management;
 using System.Collections.Generic;
 using System.Linq;
 using Football.Core.Common;
@@ -117,5 +118,39 @@ namespace Football.Core.Career
         /// <summary>Precio exacto en la moneda de la carrera (ver <see cref="CareerMoney.Price"/>).</summary>
         /// <param name="pesos">Monto en pesos.</param>
         public string FormatPrice(long pesos) => CareerMoney.Price(pesos, Currency, PesosPerDollar);
+
+        private const string NewsOffBlob = "newsoff";
+
+        /// <summary>El tema de noticias está activado (los avisos de un tema apagado no se guardan en el buzón). Se guarda con la partida.</summary>
+        /// <param name="category">Tema.</param>
+        public bool IsNewsEnabled(NewsCategory category)
+        {
+            if (!Data.Ops.Blobs.TryGetValue(NewsOffBlob, out string off) || string.IsNullOrEmpty(off))
+            {
+                return true;
+            }
+
+            return Array.IndexOf(off.Split(','), ((int)category).ToString(System.Globalization.CultureInfo.InvariantCulture)) < 0;
+        }
+
+        /// <summary>Enciende o apaga un tema de noticias.</summary>
+        /// <param name="category">Tema.</param>
+        /// <param name="enabled">Verdadero para recibirlo.</param>
+        public void SetNewsEnabled(NewsCategory category, bool enabled)
+        {
+            var off = new System.Collections.Generic.List<string>();
+            for (int i = 0; i < NewsCategories.Count; i++)
+            {
+                bool on = i == (int)category ? enabled : IsNewsEnabled((NewsCategory)i);
+                if (!on)
+                {
+                    off.Add(i.ToString(System.Globalization.CultureInfo.InvariantCulture));
+                }
+            }
+
+            Data.Ops.Blobs[NewsOffBlob] = string.Join(",", off);
+        }
+
+        private bool NewsAccepted(string key) => NewsCategories.IsMandatory(key) || IsNewsEnabled(NewsCategories.Of(key));
     }
 }

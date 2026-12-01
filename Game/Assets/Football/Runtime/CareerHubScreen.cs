@@ -41,6 +41,9 @@ namespace Football.Game
         private readonly StarRating _homeStars, _awayStars;
         private readonly UiButton _play, _advance, _accept, _keep;
         private readonly GameObject _requestGroup, _matchGroup, _spotlightGroup;
+        private readonly Text _newsTitle;
+        private readonly UiButton _newsFilter;
+        private int _newsMode = -1; // tema que se ve en el buzón: -1 todas
         private readonly Text _spotName, _spotLine, _spotNumber, _progressMatches, _progressGoals;
         private readonly Image _progressMatchesFill, _progressGoalsFill;
         private const float AutoDaySeconds = 1.5f; // un día cada 1,5 s para ver las novedades de cada jornada
@@ -122,7 +125,8 @@ namespace Football.Game
 
             // Buzón.
             UiTheme.Frame(p, "Buzon", new Vector2(280f, 400f), new Vector2(500f, 440f));
-            UiKit.Label(p, "BuzonTitulo", new Vector2(280f, 595f), new Vector2(460f, 40f), Locale.Get("career.news"), 26, UiTheme.Accent);
+            _newsTitle = UiKit.Label(p, "BuzonTitulo", new Vector2(215f, 595f), new Vector2(330f, 40f), Locale.Get("career.news"), 26, UiTheme.Accent, TextAnchor.MiddleLeft);
+            _newsFilter = UiKit.Button(p, "BuzonFiltro", new Vector2(445f, 595f), new Vector2(180f, 44f), string.Empty, 16, UiTheme.Button);
             _openCalendar = UiKit.Button(p, "AbrirCalendario", new Vector2(160f, 125f), new Vector2(235f, 64f), Locale.Get("career.cal.open"), 24, UiTheme.Button);
             _openHistory = UiKit.Button(p, "AbrirHistorial", new Vector2(400f, 125f), new Vector2(235f, 64f), Locale.Get("career.history.open"), 24, UiTheme.Button);
             for (int i = 0; i < NewsRows; i++)
@@ -284,11 +288,7 @@ namespace Football.Game
                 }
             }
 
-            IReadOnlyList<NewsItem> items = Session.Inbox.Items;
-            for (int i = 0; i < NewsRows; i++)
-            {
-                _news[i].text = i < items.Count ? items[i].Date.ToString("dd/MM", CultureInfo.InvariantCulture) + "  " + Host.NewsText(items[i]) : string.Empty;
-            }
+            RefreshNews();
 
             if (_tableMode == ContinentalMode && Session.UserCup() == null)
             {
@@ -473,6 +473,34 @@ namespace Football.Game
                 _dayMatch[i].color = cup ? UiTheme.Gold : UiTheme.Accent;
                 _dayCell[i].color = i == 0 ? UiTheme.Selected : UiTheme.Panel;
                 UiTheme.FrameEdge(_dayCell[i]).color = i == 0 ? UiTheme.AccentStrong : f != null ? UiTheme.AccentText : UiTheme.Line; // hoy resaltado; con partido, borde verde
+            }
+        }
+
+        // Buzón: las noticias del tema elegido (todas por defecto); las nuevas, que todavía no se vieron, van marcadas con un punto.
+        private void RefreshNews()
+        {
+            IReadOnlyList<NewsItem> all = Session.Inbox.Items;
+            int unread = Host.UnreadNews;
+            _newsTitle.text = unread > 0 ? CareerText.Format("career.news.new", unread) : Locale.Get("career.news");
+            _newsTitle.color = unread > 0 ? UiTheme.Warning : UiTheme.Accent;
+            _newsFilter.Label.text = _newsMode < 0 ? Locale.Get("news.cat.all") : Locale.Get("news.cat." + _newsMode);
+            _newsFilter.Background.color = _newsMode < 0 ? UiTheme.Button : UiTheme.Selected;
+            int shown = 0;
+            for (int k = 0; k < all.Count && shown < NewsRows; k++)
+            {
+                if (_newsMode >= 0 && (int)NewsCategories.Of(all[k].Key) != _newsMode)
+                {
+                    continue;
+                }
+
+                _news[shown].text = (k < unread ? "● " : string.Empty) + all[k].Date.ToString("dd/MM", CultureInfo.InvariantCulture) + "  " + Host.NewsText(all[k]);
+                _news[shown].color = k < unread ? UiTheme.Warning : UiTheme.Text;
+                shown++;
+            }
+
+            for (; shown < NewsRows; shown++)
+            {
+                _news[shown].text = string.Empty;
             }
         }
 
@@ -727,6 +755,13 @@ namespace Football.Game
             if (TapCeremony(p))
             {
                 Refresh();
+                return;
+            }
+
+            if (_newsFilter.Contains(p))
+            {
+                _newsMode = _newsMode + 1 >= NewsCategories.Count ? -1 : _newsMode + 1;
+                RefreshNews();
                 return;
             }
 

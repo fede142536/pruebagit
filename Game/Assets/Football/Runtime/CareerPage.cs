@@ -38,7 +38,9 @@ namespace Football.Game
         /// <summary>Orden de los pateadores de penales (se abre desde la alineación).</summary>
         Penalties,
         /// <summary>Menú de baldosas de una pestaña de la barra (plantilla, traspasos, oficina o temporada).</summary>
-        Menu
+        Menu,
+        /// <summary>Qué avisos del buzón se quieren recibir (se abre desde la oficina).</summary>
+        Notifications
     }
 
     /// <summary>Lo que una pantalla de carrera necesita del contenedor: la partida, la línea de estado y la navegación.</summary>
@@ -67,6 +69,9 @@ namespace Football.Game
 
         /// <summary>Hay un popup abierto (evento o rescisión): el avance automático de días espera.</summary>
         bool PopupVisible { get; }
+
+        /// <summary>Noticias nuevas del buzón que todavía no se vieron en la central (para marcarlas).</summary>
+        int UnreadNews { get; }
 
         /// <summary>Camiseta elegida para el próximo partido: 0 titular (primera equipación), 1 alternativa (segunda).</summary>
         int KitChoice { get; set; }

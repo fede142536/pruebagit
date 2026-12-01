@@ -144,4 +144,32 @@ im=Image.new('RGB',(len(names)*170,200),BG); d=ImageDraw.Draw(im)
 for i,n in enumerate(names):
     cx=i*170+85; d.rectangle([cx-70,10,cx+70,150],fill=IDLE); icon(d,n,cx,80,100,DIM,IDLE); d.text((cx-d.textlength(n,font=F(20))/2,160),n,font=F(20),fill=INK)
 im.save('6_iconos_entrada.png')
+
+# ---------------- 7. configuración de notificaciones
+im=Image.new('RGB',(W,H),BG); d=ImageDraw.Draw(im); career_bar(d,3)
+d.rectangle([210,Y(540)-430,1710,Y(540)+430],fill=PANEL,outline=LINE,width=2)
+d.text((210+30,Y(945)-30),ES['career.menu.notifications'],font=F(44,True),fill=ACC)
+d.text((210+30,Y(885)-14),ES['career.notif.note'],font=F(22),fill=DIM)
+ons=[True,True,False,True,False,True]
+for i in range(6):
+    y=790-i*100; d.rectangle([260,Y(y)-42,1660,Y(y)+42],fill=(30,44,39),outline=LINE)
+    icon(d,'Bell',270,Y(y),52,SEL_EDGE if ons[i] else DIM,(30,44,39))
+    d.text((310,Y(y+16)-18),ES['news.cat.%d'%i],font=F(28),fill=INK)
+    d.text((310,Y(y-20)-16),ES['news.cat.%d.desc'%i],font=F(20),fill=DIM)
+    d.rectangle([1380,Y(y)-30,1640,Y(y)+30],fill=(30,100,70) if ons[i] else (40,52,47))
+    t=ES['career.notif.on' if ons[i] else 'career.notif.off']; d.text((1510-d.textlength(t,font=F(24))/2,Y(y)-14),t,font=F(24),fill=INK)
+d.rectangle([130,Y(120)-32,370,Y(120)+32],fill=(30,100,70)); d.text((250-d.textlength(ES['career.back'],font=F(28))/2,Y(120)-16),ES['career.back'],font=F(28),fill=INK)
+im.save('7_notificaciones.png')
+# ---------------- 8. aviso de noticia nueva + filtro + insignia (sobre la central)
+im=Image.open('4_carrera_central.png').convert('RGB'); d=ImageDraw.Draw(im)
+d.ellipse([40+262-30-17,Y(1030+42-6)-17,40+262-30+17,Y(1030+42-6)+17],fill=(255,158,77)); d.text((40+262-30-6,Y(1030+36)-12),'2',font=F(20,True),fill=(0,0,0))
+d.rectangle([960-553,Y(905)-63,960+553,Y(905)+63],fill=(13,23,20),outline=SEL_EDGE,width=3)
+icon(d,'Bell',960-550+60,Y(905),54,SEL_EDGE,(13,23,20))
+d.text((1000-550+130-100+260-260,Y(905+32)-12),ES['news.toast.new']+' · '+ES['news.cat.1'],font=F(20,True),fill=ACC)
+for j,l in enumerate(wrap(d,'Un club grande ofrece dinero por una de las promesas de la cantera.',F(22),900)[:2]): d.text((1000-550+130-100+260-260,Y(905-14)-8+j*26),l,font=F(22),fill=INK)
+# buzón con filtro y puntos de nuevas
+d.rectangle([50,Y(595)-22,1000//2+10,Y(595)+22],fill=PANEL)
+d.rectangle([535-90,Y(595)-22,535+90,Y(595)+22],fill=(40,70,58),outline=LINE); t=ES['news.cat.1']; d.text((445+90-d.textlength(t,font=F(16))/2+0,Y(595)-10),t,font=F(16),fill=INK)
+d.text((50,Y(595)-14),ES['career.news.new'].format(2),font=F(26,True),fill=(255,158,77))
+im.save('8_aviso_noticia.png')
 print('ok')

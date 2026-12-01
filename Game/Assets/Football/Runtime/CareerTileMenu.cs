@@ -41,7 +41,7 @@ namespace Football.Game
             new[]
             {
                 new Tile { Section = CareerSection.Office, Key = "office", Icon = TileIconKind.Briefcase }, new Tile { Section = CareerSection.Finance, Key = "finance", Icon = TileIconKind.Coin },
-                new Tile { Section = CareerSection.Stadium, Key = "stadium", Icon = TileIconKind.Stadium }, new Tile { IsCurrency = true, Key = "currency", Icon = TileIconKind.Coin }
+                new Tile { Section = CareerSection.Stadium, Key = "stadium", Icon = TileIconKind.Stadium }, new Tile { Section = CareerSection.Notifications, Key = "notifications", Icon = TileIconKind.Bell }, new Tile { IsCurrency = true, Key = "currency", Icon = TileIconKind.Coin }
             },
             new[]
             {
@@ -88,7 +88,7 @@ namespace Football.Game
                 // El torneo no tiene mercado, finanzas, contratos ni cantera: solo plantel, alineación, calendario, historial y tablas.
                 bool careerOnly = t.Section == CareerSection.Contracts || t.Section == CareerSection.Reserve || t.Section == CareerSection.Market
                                   || t.Section == CareerSection.Transfers || t.Section == CareerSection.Office || t.Section == CareerSection.Finance
-                                  || t.Section == CareerSection.Stadium || t.IsCurrency || t.Section == CareerSection.Penalties;
+                                  || t.Section == CareerSection.Stadium || t.Section == CareerSection.Notifications || t.IsCurrency || t.Section == CareerSection.Penalties;
                 if (!tournament || !careerOnly)
                 {
                     tiles.Add(t);

@@ -54,7 +54,9 @@ namespace Football.Game
         /// <summary>Túnel de los vestuarios.</summary>
         Tunnel,
         /// <summary>Toque en la pantalla (saltar).</summary>
-        Tap
+        Tap,
+        /// <summary>Campana (avisos).</summary>
+        Bell
     }
 
     /// <summary>Una pieza de un icono: rectángulo o círculo (elipse) en un cuadro de 100 × 100 centrado en cero, con el eje y hacia arriba.</summary>
@@ -148,6 +150,8 @@ namespace Football.Game
                     return new[] { C(0, 8, 84, 84), R(0, -22, 84, 44), C(0, 6, 56, 56, true), R(0, -22, 56, 44, 0f, true), R(0, -44, 100, 6) };
                 case TileIconKind.Tap:
                     return new[] { C(0, 0, 22, 22), C(0, 0, 62, 62), C(0, 0, 52, 52, true), C(0, 0, 22, 22), C(0, 0, 96, 96), C(0, 0, 86, 86, true), C(0, 0, 22, 22) };
+                case TileIconKind.Bell:
+                    return new[] { C(0, 12, 60, 60), R(0, -10, 60, 40), R(0, -30, 78, 10), C(0, -38, 18, 18), C(0, 44, 12, 12) };
                 default:
                     return new IconShape[0];
             }

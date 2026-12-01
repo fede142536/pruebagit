@@ -147,7 +147,7 @@ namespace Football.Core.Career
             int nextStaff = data.Staff.Count == 0 ? 1 : data.Staff.Max(s => s.Id) + 1;
             _youth = new YouthIntake(_cfg.Management, _bus, nextPlayer);
             _dressing = new DressingRoom(_cfg.Management, _bus);
-            _inbox = new Inbox(data.UserClubId, _bus, () => Data.Today, ClubOfPlayer);
+            _inbox = new Inbox(data.UserClubId, _bus, () => Data.Today, ClubOfPlayer, NewsAccepted);
             _inbox.Restore(data.News);
             RestorePending();
             _history = new LivingHistory(_cfg.Management, _bus, nextStaff);

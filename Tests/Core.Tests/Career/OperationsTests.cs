@@ -13,7 +13,7 @@ namespace Football.Core.Tests.Career
     /// <summary>Eventos inesperados, indicadores de gestión y sponsors por categoría.</summary>
     public class OperationsTests
     {
-        private static string Find(params string[] parts)
+        internal static string Find(params string[] parts)
         {
             string dir = AppContext.BaseDirectory;
             while (dir != null && !File.Exists(Path.Combine(new[] { dir }.Concat(parts).ToArray())))

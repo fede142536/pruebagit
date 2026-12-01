@@ -1017,3 +1017,12 @@ Pedido del usuario (con capturas de FIFA/FC): moneda en dólares configurable, m
 - **Cartel del partido** (`MatchupCard`): icono de casa y «LOCAL» bajo el escudo local, bandera y «VISITANTE» bajo el visitante, el estadio con su icono, y en las esquinas el túnel y el silbato. La tarjeta crece de 250 a 290 de alto para que los iconos no pisen la franja de abajo.
 - **Alineación de TV** (`IntroLineup`): el dibujo de la cancha con la formación a la derecha del encabezado, con el color del club.
 - Maquetas: `Docs/entrada/maquetas/5_entrada_cartel.png` y `6_iconos_entrada.png` (las genera `Tools/maquetas_ui.py`). No se vio en Unity.
+
+## D-120 — Niños en la entrada: descartados; notificaciones de la carrera con temas y avisos (1/12)
+
+1. **Niños de la mano en la entrada de los equipos: no se hacen** (decisión del usuario: «solo los jugadores»). Salen de la lista de pendientes.
+2. **Temas de las noticias** (`NewsCategories`, Core): plantel, fichajes, contratos, directiva y socios, club y estadio, competiciones; cada clave `news.*` tiene el suyo (una prueba falla si se agrega una clave sin tema). El despido y el cierre de temporada (`news.manager_sacked`, `news.season_end`) **no se pueden apagar**.
+3. **Activar o apagar temas**: `CareerSession.IsNewsEnabled / SetNewsEnabled`; un tema apagado **no guarda** sus noticias en el buzón (no se pierden de vista: directamente no llegan). La elección se guarda con la partida (`Ops.Blobs["newsoff"]`). Se cambia en **OFICINA → baldosa «Notificaciones»** (un renglón por tema con su interruptor).
+4. **Alerta de notificación nueva**: tarjeta emergente arriba con campana, tema y texto (5 s) en cualquier pantalla de la carrera; **insignia con la cantidad** sobre la pestaña CENTRAL mientras no se haya visto; y en el buzón de la central, título «BUZÓN · N nuevas», las nuevas marcadas con un punto y en color de alerta.
+5. **Filtro del buzón**: botón junto al título que recorre TODAS y cada tema.
+6. Maquetas: `Docs/entrada/maquetas/7_notificaciones.png` y `8_aviso_noticia.png`. No se vio en Unity. Las noticias que ya había al abrir una partida no disparan aviso.

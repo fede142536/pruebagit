@@ -1,0 +1,69 @@
+using System;
+using System.Collections.Generic;
+
+namespace Football.Core.Management
+{
+    /// <summary>Tema de una noticia del buzón: sirve para filtrar la lista y para elegir qué avisos se quieren recibir.</summary>
+    public enum NewsCategory
+    {
+        /// <summary>Plantel: lesiones, sanciones, ánimos, retiros, cantera y reserva.</summary>
+        Squad,
+        /// <summary>Fichajes: traspasos, cesiones, ofertas, libres e informes de ojeadores.</summary>
+        Transfers,
+        /// <summary>Contratos: renovaciones y vencimientos.</summary>
+        Contracts,
+        /// <summary>Directiva y socios: balances, pedidos de la hinchada y sponsors.</summary>
+        Board,
+        /// <summary>Club: obras, estadio e instalaciones.</summary>
+        Club,
+        /// <summary>Competiciones: resultados, campeones, ascensos, descensos, copas y récords.</summary>
+        Competition
+    }
+
+    /// <summary>Qué tema tiene cada clave de noticia (<c>news.*</c>) y cuáles avisos no se pueden apagar.</summary>
+    public static class NewsCategories
+    {
+        /// <summary>Cantidad de temas.</summary>
+        public static readonly int Count = Enum.GetValues(typeof(NewsCategory)).Length;
+
+        private static readonly Dictionary<string, NewsCategory> ByKey = Build();
+
+        // Avisos que siempre llegan, aunque se apague su tema: sin ellos la carrera pierde partes importantes.
+        private static readonly HashSet<string> Mandatory = new HashSet<string> { "news.manager_sacked", "news.season_end" };
+
+        private static Dictionary<string, NewsCategory> Build()
+        {
+            var map = new Dictionary<string, NewsCategory>();
+            void Put(NewsCategory c, params string[] keys)
+            {
+                foreach (string k in keys)
+                {
+                    map["news." + k] = c;
+                }
+            }
+
+            Put(NewsCategory.Squad, "injury", "suspension", "promise_broken", "player_upset_stays", "retired", "retired_to_staff", "youth_intake", "reserve_ageout", "reserve_released", "emergency_signing");
+            Put(NewsCategory.Transfers, "transfer_in", "transfer_out", "scout_report", "offer_received", "loan_offer", "loan_offer_obligation", "loan_out", "loan_in", "loan_bought", "loan_returned", "free_agent_signed");
+            Put(NewsCategory.Contracts, "renewal_counter", "renewal_refused", "contract_renewed", "contract_expired", "contracts_expiring");
+            Put(NewsCategory.Board, "board_review", "board_reward", "manager_sacked", "supporters_request", "supporters_thanks", "supporters_ignored", "supporters_repudiation", "supporters_demand_exit",
+                "sponsor_completed", "sponsor_expired", "sponsor_rescinded");
+            Put(NewsCategory.Club, "facility_upgraded", "stadium_work_done");
+            Put(NewsCategory.Competition, "result", "record", "relegated", "user_relegated", "qualified", "season_end", "champion", "cup_champion", "user_champion", "competition_champion", "promoted", "user_promoted",
+                "last_season", "playoff_qualified", "playoff_missed", "libertadores", "user_libertadores", "sudamericana", "user_sudamericana", "cont_draw", "cont_out", "cont.group", "cont.roundof16", "cont.quarter", "cont.semi", "cont.final", "cont_advance.roundof16", "cont_advance.quarter", "cont_advance.semi", "cont_advance.final", "cont_champion", "user_cont_champion", "cont_runner_up");
+            return map;
+        }
+
+        /// <summary>Tema de una clave de noticia.</summary>
+        /// <param name="key">Clave (<c>news.injury</c>…).</param>
+        /// <param name="category">Tema, si la clave se conoce.</param>
+        public static bool TryOf(string key, out NewsCategory category) => ByKey.TryGetValue(key ?? string.Empty, out category);
+
+        /// <summary>Tema de una clave de noticia (las que no se conocen cuentan como competición).</summary>
+        /// <param name="key">Clave.</param>
+        public static NewsCategory Of(string key) => TryOf(key, out NewsCategory c) ? c : NewsCategory.Competition;
+
+        /// <summary>La noticia llega siempre, aunque se haya apagado su tema.</summary>
+        /// <param name="key">Clave.</param>
+        public static bool IsMandatory(string key) => Mandatory.Contains(key ?? string.Empty);
+    }
+}

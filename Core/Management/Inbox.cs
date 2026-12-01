@@ -17,14 +17,17 @@ namespace Football.Core.Management
         private readonly Func<DateTime> _today;
         private readonly int _clubId;
         private readonly Func<int, int?> _clubOfPlayer;
+        private readonly Func<string, bool> _accepts;
 
         /// <summary>Crea el buzón de un club y lo suscribe al bus.</summary>
         /// <param name="clubId">Club del usuario.</param>
         /// <param name="bus">Bus.</param>
         /// <param name="today">Fecha actual.</param>
         /// <param name="clubOfPlayer">Club de un jugador (para filtrar lo que le interesa).</param>
-        public Inbox(int clubId, EventBus bus, Func<DateTime> today, Func<int, int?> clubOfPlayer)
+        /// <param name="accepts">Decide, por la clave, si una noticia se guarda (para apagar temas); nulo = todas.</param>
+        public Inbox(int clubId, EventBus bus, Func<DateTime> today, Func<int, int?> clubOfPlayer, Func<string, bool> accepts = null)
         {
+            _accepts = accepts;
             _clubId = clubId;
             _today = today;
             _clubOfPlayer = clubOfPlayer;
@@ -99,7 +102,12 @@ namespace Football.Core.Management
             }
         }
 
-        private void Add(string key, params string[] args) =>
-            _items.Add(new NewsItem { Date = _today(), ClubId = _clubId, Key = key, Args = args });
+        private void Add(string key, params string[] args)
+        {
+            if (_accepts == null || _accepts(key))
+            {
+                _items.Add(new NewsItem { Date = _today(), ClubId = _clubId, Key = key, Args = args });
+            }
+        }
     }
 }
