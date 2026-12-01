@@ -6,5 +6,6 @@
     <Compile Include="../../Game/Assets/Football/Runtime/PlayerAtlasData.cs" />
     <Compile Include="../../Game/Assets/Football/Runtime/HumanoidBody.cs" />
     <Compile Include="../../Game/Assets/Football/Runtime/PlayerNames.cs" />
-    <Compile Include="../../Game/Assets/Football/Runtime/FaceAtlas.cs" /></ItemGroup>
+    <Compile Include="../../Game/Assets/Football/Runtime/FaceAtlas.cs" />
+    <Compile Include="../../Game/Assets/Football/Runtime/ImportedHead.cs" /></ItemGroup>
 </Project>

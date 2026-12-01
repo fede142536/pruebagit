@@ -10,6 +10,7 @@ namespace Football.Game
         private const string DebugKey = "football.debug";
         private const string FpsKey = "football.fps";
         private const string AutoQualityKey = "football.autoquality";
+        private const string RealHeadsKey = "football.realheads";
         private const string FullscreenKey = "football.fullscreen";
         private const string ScreenButtonsKey = "football.screenbuttons";
         private const string LoadStepKey = "football.loadstep";
@@ -62,6 +63,9 @@ namespace Football.Game
         public bool ScreenButtons = true;
         /// <summary>Calidad automática: el juego baja la carga gráfica si el dispositivo no sostiene los FPS objetivo (y la sube de a poco si sobra).</summary>
         public bool AutoQuality = true;
+
+        /// <summary>Cabezas importadas de MakeHuman en los jugadores cercanos (más detalle, más triángulos). Apagado de fábrica: el celular de gama baja no las necesita.</summary>
+        public bool RealHeads;
         /// <summary>Escalón de carga aprendido en el partido anterior (con qué carga empezar).</summary>
         public int LoadStep;
         /// <summary>Piso aprendido: escalón por debajo del cual la prueba de subir ya fracasó.</summary>
@@ -164,6 +168,7 @@ namespace Football.Game
                 ShowDebug = PlayerPrefs.GetInt(DebugKey, 0) == 1,
                 TargetFps = PlayerPrefs.GetInt(FpsKey, 30),
                 AutoQuality = PlayerPrefs.GetInt(AutoQualityKey, 1) == 1,
+                RealHeads = PlayerPrefs.GetInt(RealHeadsKey, 0) == 1,
                 Fullscreen = PlayerPrefs.GetInt(FullscreenKey, 0) == 1,
                 ScreenButtons = PlayerPrefs.GetInt(ScreenButtonsKey, Application.isMobilePlatform ? 1 : 0) == 1,
                 LoadStep = Mathf.Max(0, PlayerPrefs.GetInt(LoadStepKey, 0)),
@@ -227,6 +232,7 @@ namespace Football.Game
             PlayerPrefs.SetInt(DebugKey, ShowDebug ? 1 : 0);
             PlayerPrefs.SetInt(FpsKey, TargetFps);
             PlayerPrefs.SetInt(AutoQualityKey, AutoQuality ? 1 : 0);
+            PlayerPrefs.SetInt(RealHeadsKey, RealHeads ? 1 : 0);
             PlayerPrefs.SetInt(FullscreenKey, Fullscreen ? 1 : 0);
             PlayerPrefs.SetInt(ScreenButtonsKey, ScreenButtons ? 1 : 0);
             PlayerPrefs.SetInt(LoadStepKey, LoadStep);

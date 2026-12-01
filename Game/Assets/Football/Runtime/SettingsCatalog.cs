@@ -51,6 +51,7 @@ namespace Football.Game
                 s => s.Resolution = (s.Resolution + 1) % GameSettings.ResolutionLabels.Length),
             Item(SettingCategory.Graphics, true, s => Locale.Get("set.fps") + ": " + s.TargetFps, s => s.TargetFps = s.TargetFps == 30 ? 60 : 30),
             Item(SettingCategory.Graphics, false, s => Locale.Get("set.autoquality") + ": " + YesNo(s.AutoQuality), s => s.AutoQuality = !s.AutoQuality),
+            Item(SettingCategory.Graphics, false, s => Locale.Get("set.realheads") + ": " + YesNo(s.RealHeads), s => s.RealHeads = !s.RealHeads),
             Item(SettingCategory.Graphics, false, s => Locale.Get("set.fullscreen") + ": " + YesNo(s.Fullscreen), s => s.Fullscreen = !s.Fullscreen, true),
             Item(SettingCategory.Graphics, false, s => Locale.Get("settings.intro") + ": " + YesNo(s.TeamIntro), s => s.TeamIntro = !s.TeamIntro),
             Item(SettingCategory.Graphics, false, s => Locale.Get("set.debug") + ": " + YesNo(s.ShowDebug), s => s.ShowDebug = !s.ShowDebug),
@@ -119,6 +120,7 @@ namespace Football.Game
             Materials.SetLighting(s.Quality > 0); // ni volumen de luz direccional
             Materials.SetPlanarShadows(s.Quality > 0 && GraphicsQuality.LoadStep < GraphicsQuality.ShadowOffStep); // la sombra proyectada es de calidad MEDIA y ALTA (y se apaga si el regulador baja mucho la carga); en BAJA queda el disco de contacto
             AudioListener.volume = GameSettings.Volume(s.MasterVolume);
+            UseImportedHeads(s.RealHeads && s.Quality > 0);
             UseImportedBody(s.Quality > 0); // el cuerpo humano importado es de calidad MEDIA y ALTA; en BAJA se arma el procedural, más liviano
         }
 
@@ -127,6 +129,32 @@ namespace Football.Game
         public static void SetImportedBody(bool on)
         {
             UseImportedBody(on);
+        }
+
+        private static readonly string[] HeadResources = { "Heads/head_a", "Heads/head_b", "Heads/head_c" };
+        private static bool _headsLoaded;
+
+        /// <summary>Enciende o apaga las cabezas importadas (se usan en los partidos que empiecen después). Si faltan los archivos, queda la procedural.</summary>
+        private static void UseImportedHeads(bool on)
+        {
+            if (on && !_headsLoaded)
+            {
+                _headsLoaded = true;
+                var files = new byte[HeadResources.Length][];
+                for (int i = 0; i < files.Length; i++)
+                {
+                    TextAsset asset = Resources.Load<TextAsset>(HeadResources[i]);
+                    files[i] = asset != null ? asset.bytes : null;
+                }
+
+                ImportedHead.Install(files);
+                if (ImportedHead.Installed.Length == 0)
+                {
+                    Debug.LogWarning("Football: no se pudo leer ninguna cabeza de Resources/Heads; los jugadores usan la cabeza procedural.");
+                }
+            }
+
+            SkinnedBodyGeometry.UseImportedHeads = on && ImportedHead.Installed.Length > 0;
         }
 
         private const string HumanoidResource = "Humanoid/body";

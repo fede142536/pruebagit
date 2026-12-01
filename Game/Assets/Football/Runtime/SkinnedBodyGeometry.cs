@@ -188,6 +188,9 @@ namespace Football.Game
         /// <summary>Hay un cuerpo importado en uso.</summary>
         public static bool UsesHumanoid => _humanoid != null;
 
+        /// <summary>Usa las cabezas importadas de MakeHuman (<see cref="ImportedHead"/>) en el detalle completo, si hay alguna instalada. Los LOD lejanos siguen con la cabeza procedural.</summary>
+        public static bool UseImportedHeads { get; set; }
+
         /// <summary>Nombres de los huesos (los del pedido: Pelvis, Spine, Chest… Toe_R).</summary>
         public static readonly string[] BoneNames =
         {
@@ -1047,11 +1050,80 @@ namespace Football.Game
             }
         }
 
+        // Ajuste de la cabeza importada al marco de la procedural (para que el pelo, la barba y las orejas sigan calzando): el alto de la cabeza llega a la
+        // coronilla del cráneo procedural y el ancho y el fondo se agrandan un poco menos que el alto (la cabeza real es más angosta que la del muñeco).
+        private const float ImportedHeadWidthBias = 1.08f, IrisRadius = 0.0105f, LipReach = 0.022f, LipThickness = 0.006f, LipDepth = 0.015f, LipMix = 0.3f;
+        private static readonly Color HeadSclera = new Color(0.93f, 0.92f, 0.9f), HeadIris = new Color(0.16f, 0.1f, 0.06f), LipTone = new Color(0.62f, 0.27f, 0.25f);
+
+        /// <summary>Cabeza de MakeHuman: piel y ojos atados al hueso de la cabeza, ajustadas al tamaño de la procedural.</summary>
+        private void BuildImportedHead(ImportedHead head, Color skin, Bind bind)
+        {
+            float minX = float.MaxValue, minY = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue, maxZ = float.MinValue;
+            foreach (ushort i in head.SkinTriangles)
+            {
+                Vector3 v = head.Positions[i];
+                minX = Mathf.Min(minX, v.x);
+                maxX = Mathf.Max(maxX, v.x);
+                minY = Mathf.Min(minY, v.y);
+                maxY = Mathf.Max(maxY, v.y);
+                minZ = Mathf.Min(minZ, v.z);
+                maxZ = Mathf.Max(maxZ, v.z);
+            }
+
+            float sy = Skull[0].Y / Mathf.Max(0.01f, maxY), sxz = sy * ImportedHeadWidthBias;
+            var centre = new Vector3((minX + maxX) * 0.5f, 0f, (minZ + maxZ) * 0.5f);
+            Func<Vector3, Vector3> fit = v => new Vector3((v.x - centre.x) * sxz, v.y * sy, (v.z - centre.z) * sxz);
+            Vector3 mouth = fit(head.Landmarks[4]), left = fit(head.Landmarks[ImportedHead.EyeLeft]), right = fit(head.Landmarks[ImportedHead.EyeRight]);
+            Place place = HeadAt(Vector3.zero, Vector3.zero, Vector3.one);
+
+            BeginShell();
+            AddImportedVertices(head, head.SkinTriangles, fit);
+            Func<Vector3, Color, Color> lips = (p, c) =>
+                p.z > mouth.z - LipDepth && Mathf.Abs(p.x - mouth.x) < LipReach && Mathf.Abs(p.y - mouth.y) < LipThickness ? Color.Lerp(c, LipTone, LipMix) : c;
+            EndShell(place, skin, bind, NoMask, Orientation.Centroid, DecalMode.None, lips);
+
+            BeginShell();
+            AddImportedVertices(head, head.EyeTriangles, fit);
+            Func<Vector3, Color, Color> eyes = (p, c) =>
+            {
+                Vector3 centreOfEye = p.x < 0f ? left : right;
+                float dx = p.x - centreOfEye.x, dy = p.y - centreOfEye.y;
+                return p.z > centreOfEye.z && dx * dx + dy * dy < IrisRadius * IrisRadius ? HeadIris : HeadSclera;
+            };
+            EndShell(place, HeadSclera, bind, NoMask, Orientation.Centroid, DecalMode.None, eyes);
+        }
+
+        // Copia a la forma actual solo los vértices que usan los triángulos dados (reindexados) y ajustados.
+        private void AddImportedVertices(ImportedHead head, ushort[] triangles, Func<Vector3, Vector3> fit)
+        {
+            var map = new Dictionary<int, int>();
+            foreach (ushort i in triangles)
+            {
+                if (!map.TryGetValue(i, out int local))
+                {
+                    local = _local.Count;
+                    map[i] = local;
+                    _local.Add(fit(head.Positions[i]));
+                }
+
+                _localTris.Add(local);
+            }
+        }
+
         private void BuildHead()
         {
             const int head = (int)BodyBone.Head;
             Bind bind = Bind.Single(head);
             Color skin = Tag(_spec.Skin, SkinId), hair = Tag(_spec.Hair, HairId);
+            ImportedHead imported = !_low && UseImportedHeads ? ImportedHead.For(_spec.FaceVariant) : null;
+            if (imported != null)
+            {
+                BuildImportedHead(imported, skin, bind);
+                BuildHair(hair);
+                BuildFacialHair(hair);
+                return;
+            }
+
             float[] rows = _low ? FaceRowsLow : FaceRows;
             var rings = new BodyRing[rows.Length + 2];
             rings[0] = BodyRing.Pole(Skull[0].Y);

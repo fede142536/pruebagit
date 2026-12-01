@@ -146,12 +146,44 @@ static class P
             return;
         }
 
+        // --heads carpeta: instala las cabezas importadas (head_a|b|c.bytes) y las usa; --hair N, --facial N y --face N eligen el peinado, el vello y la variante.
+        int heads = Array.IndexOf(args, "--heads");
+        if (heads >= 0)
+        {
+            var files = new byte[3][];
+            for (int i = 0; i < 3; i++) files[i] = System.IO.File.ReadAllBytes(System.IO.Path.Combine(args[heads + 1], "head_" + (char)('a' + i) + ".bytes"));
+            ImportedHead.Install(files);
+            Check(ImportedHead.Installed.Length == 3, "las tres cabezas se leen");
+            SkinnedBodyGeometry.UseImportedHeads = false;
+            var without = SkinnedBodyGeometry.Build(Spec(0, 0, 0), 0);
+            SkinnedBodyGeometry.UseImportedHeads = true;
+            for (int variant = 0; variant < 3; variant++)
+            {
+                var spec = Spec(0, 0, 0); spec.FaceVariant = variant;
+                var withHead = SkinnedBodyGeometry.Build(spec, 0);
+                Check(withHead.TriangleCount > without.TriangleCount, "la cabeza importada " + variant + " agrega triángulos a la procedural");
+                Check(withHead.TriangleCount - without.TriangleCount < 1200, "la cabeza importada " + variant + " no pasa de ~1.200 triángulos más que la procedural (hoy " + (withHead.TriangleCount - without.TriangleCount) + ")");
+                int onHead = 0;
+                for (int k = 0; k < withHead.Vertices.Count; k++)
+                    if (withHead.Bone0[k] == (int)BodyBone.Head && withHead.Weight0[k] > 0.99f && withHead.Vertices[k].y > 1.55f) onHead++;
+                Check(onHead > 600, "los vértices de la cabeza importada " + variant + " van atados al hueso de la cabeza (" + onHead + ")");
+                float top = withHead.Vertices.Max(v => v.y);
+                Check(top > 1.7f && top < 2.0f, "la cabeza importada " + variant + " llega a una altura razonable (" + top.ToString("0.00") + " m)");
+                bool inLow = SkinnedBodyGeometry.Build(spec, 1).TriangleCount < 1200;
+                Check(inLow, "el LOD 1 sigue con la cabeza procedural liviana");
+            }
+
+            SkinnedBodyGeometry.UseImportedHeads = false; // el resto de las comprobaciones mide el cuerpo con la cabeza procedural
+        }
+
         int dump = Array.IndexOf(args, "--ply");
         if (dump >= 0)
         {
             int lod = dump + 2 < args.Length ? int.Parse(args[dump + 2]) : 0;
             int pat = Array.IndexOf(args, "--pattern"), keeper = Array.IndexOf(args, "--keeper");
-            var spec = Spec(0, 1, pat >= 0 ? int.Parse(args[pat + 1]) : 1, false, 10, 2);
+            int hairArg = Array.IndexOf(args, "--hair"), facialArg = Array.IndexOf(args, "--facial"), faceArg = Array.IndexOf(args, "--face");
+            var spec = Spec(hairArg >= 0 ? int.Parse(args[hairArg + 1]) : 0, facialArg >= 0 ? int.Parse(args[facialArg + 1]) : 1, pat >= 0 ? int.Parse(args[pat + 1]) : 1, false, 10, 2);
+            if (faceArg >= 0) spec.FaceVariant = int.Parse(args[faceArg + 1]);
             if (keeper >= 0) { spec.Keeper = true; spec.Gloves = new Color(0.9f, 0.9f, 0.2f); spec.Shirt = new Color(0.1f, 0.6f, 0.2f); }
             var m = SkinnedBodyGeometry.Build(spec, lod);
             using (var w = new System.IO.StreamWriter(args[dump + 1]))
