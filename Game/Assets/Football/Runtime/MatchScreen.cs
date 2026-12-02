@@ -1018,6 +1018,7 @@ namespace Football.Game
                         text = ownGoal ? Locale.Get("mx.own_goal") : Locale.Get("mx.goal");
                         break;
                     case MatchEventType.Offside: text = Locale.Get("mx.offside"); _audio.Whistle(); _audio.React(ReactMild, true); break;
+                    case MatchEventType.Advantage: text = Locale.Get("mx.advantage"); break; // el árbitro deja seguir: sin silbato
                     case MatchEventType.Foul: text = Locale.Get("mx.foul"); _audio.Whistle(); _audio.React(ReactMedium, true); break;
                     case MatchEventType.Shot: _audio.React(ReactMild, false); break;
                     case MatchEventType.KickOff: _audio.Whistle(); break;
@@ -1079,6 +1080,11 @@ namespace Football.Game
                         break;
                     case MatchEventType.TacticsChanged:
                         // Solo se anuncia el cambio del rival (el propio lo elige la persona en la pausa) y sin tapar otro aviso.
+                        if (e.Team == 0 && _engine.Teams[0].TacticPreset >= 0)
+                        {
+                            ShowCoach(Locale.Get("tac.preset." + _engine.Teams[0].TacticPreset)); // táctica rápida elegida con el botón
+                        }
+
                         if (e.Team == 1)
                         {
                             Mentality m = _engine.Teams[1].Mentality;

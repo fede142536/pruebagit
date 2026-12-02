@@ -231,6 +231,7 @@ namespace Football.Core.Tests.MatchCore
         private static MatchEngine FoulScenario(ulong seed, Vec2 ownerAt, MatchPlayer fouler = null, int yellowsBefore = 0)
         {
             MatchEngine e = Isolated(seed);
+            e.Config.Moves.AdvantageMinProgress = 2f; // estos escenarios miden el saque de la falta; la ventaja tiene sus propias pruebas (MovesTests)
             MatchPlayer owner = e.Players[9];
             MatchPlayer defender = fouler ?? e.Players[13];
             e.TestPlace(owner, ownerAt);

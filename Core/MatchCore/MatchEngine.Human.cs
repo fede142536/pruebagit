@@ -59,6 +59,7 @@ namespace Football.Core.MatchCore
             current.Skill |= input.Skill;
             current.Charge |= input.Charge;
             current.Call |= input.Call;
+            current.TacticStep += input.TacticStep;
             if (input.Tackle || input.Slide)
             {
                 Teams[team].DefendBufferTimer = Config.Player.HumanDefendBuffer;
@@ -110,6 +111,7 @@ namespace Football.Core.MatchCore
                 TeamState team = Teams[t];
                 MatchInput i = team.Input;
                 i.Switch = i.Keeper = i.Skill = i.Charge = i.Call = false;
+                i.TacticStep = 0;
                 team.DefendBufferTimer -= _dt;
                 if (team.DefendBufferTimer <= 0f)
                 {
@@ -232,6 +234,35 @@ namespace Football.Core.MatchCore
             }
         }
 
+        /// <summary>Cambia la táctica rápida (más ofensiva o más defensiva) cuando la persona lo pide.</summary>
+        private void ApplyTacticStep(int teamIndex)
+        {
+            TeamState team = Teams[teamIndex];
+            int step = team.Input.TacticStep;
+            if (step == 0)
+            {
+                return;
+            }
+
+            MovesConfig m = Config.Moves;
+            int count = Math.Min(m.TacticPresetMentality.Length, m.TacticPresetPressing.Length);
+            MatchInput input = team.Input;
+            input.TacticStep = 0;
+            team.Input = input;
+            if (count == 0)
+            {
+                return;
+            }
+
+            if (team.TacticPreset < 0)
+            {
+                team.TacticPreset = Math.Clamp(m.TacticPresetStart, 0, count - 1);
+            }
+
+            team.TacticPreset = Math.Clamp(team.TacticPreset - Math.Sign(step), 0, count - 1); // la tabla va de más ofensiva a más defensiva: subir es ir hacia el principio
+            SetTactics(teamIndex, (Mentality)m.TacticPresetMentality[team.TacticPreset], (PressLevel)m.TacticPresetPressing[team.TacticPreset]);
+        }
+
         private void ApplyHumanInput(float dt)
         {
             if (_shootout != null)
@@ -248,6 +279,7 @@ namespace Football.Core.MatchCore
                     continue;
                 }
 
+                ApplyTacticStep(t);
                 MatchInput input = team.Input;
                 if (p.SlideTimer > 0f || p.RecoverTimer > 0f)
                 {

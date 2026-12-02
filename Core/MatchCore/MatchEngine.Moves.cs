@@ -68,13 +68,52 @@ namespace Football.Core.MatchCore
         /// <summary>Regate de la persona: amague, bicicleta o ruleta según el joystick; sale bien según regate, agilidad y la presión del rival.</summary>
         private void HumanSkill(MatchPlayer p, MatchInput input)
         {
+            Vec2 stick = input.Move.Length > Config.Tuning.HumanMoveDeadZone ? input.Move.Normalized : Vec2.FromAngle(p.Heading);
+            PerformSkill(p, stick);
+        }
+
+        /// <summary>
+        /// Regate de la IA: al conducir con un rival de frente a poca distancia, los buenos regateadores lo intentan (con la misma regla que la persona). Devuelve si lo intentó.
+        /// </summary>
+        /// <param name="p">Poseedor.</param>
+        /// <param name="toward">Punto hacia el que conduce.</param>
+        private bool TryAiSkill(MatchPlayer p, Vec2 toward)
+        {
+            MovesConfig m = Config.Moves;
+            if (p.SkillCooldown > 0f || p.IsKeeper || p.SkillTimer > 0f)
+            {
+                return false;
+            }
+
+            Vec2 opponent = NearestOpponentPos(p.Pos, p.Team);
+            float distance = Vec2.Distance(opponent, p.Pos);
+            Vec2 ahead = (toward - p.Pos).Normalized;
+            if (distance > m.AiSkillDistance || Vec2.Dot(ahead, (opponent - p.Pos).Normalized) < m.AiSkillFrontCos)
+            {
+                return false;
+            }
+
+            float eagerness = m.AiSkillBaseRate + m.AiSkillDribblingRate * p.Skill(AttributeId.Dribbling);
+            if (_rng.NextFloat() >= eagerness * Teams[p.Team].Difficulty.PlayerErrorScale)
+            {
+                return false;
+            }
+
+            // Se escapa hacia el lado libre: gira hacia el costado opuesto al rival.
+            Vec2 side = new Vec2(-ahead.Y, ahead.X);
+            float sign = Vec2.Dot(side, opponent - p.Pos) > 0f ? -1f : 1f;
+            PerformSkill(p, (ahead + side * sign).Normalized);
+            return true;
+        }
+
+        private void PerformSkill(MatchPlayer p, Vec2 stick)
+        {
             MovesConfig m = Config.Moves;
             if (p.SkillCooldown > 0f || Owner != p || KeeperHolding(p))
             {
                 return;
             }
 
-            Vec2 stick = input.Move.Length > Config.Tuning.HumanMoveDeadZone ? input.Move.Normalized : Vec2.FromAngle(p.Heading);
             float relative = MathF.Abs(MathUtil.AngleDiff(stick.Angle, p.Heading));
             PlayerAction kind = relative < 0.25f * MathF.PI ? PlayerAction.StepOver : relative > 0.75f * MathF.PI ? PlayerAction.Roulette : PlayerAction.Feint;
             p.SkillCooldown = m.SkillCooldown;
@@ -221,6 +260,88 @@ namespace Football.Core.MatchCore
             best.RunOrderTarget = Pitch.Clamp(new Vec2(x, best.Pos.Y + stick.Y * m.CallAhead * 0.5f), Config.Tuning.TargetMargin);
             best.RunOrderTimer = m.CallSeconds;
             best.DecisionTimer = 0f;
+        }
+
+        /// <summary>Dónde y cuándo vuelve a tocar el piso el balón que está en el aire (sin arrastre): punto y segundos; falso si no está en el aire.</summary>
+        private bool PredictLanding(out Vec2 point, out float seconds)
+        {
+            point = Ball.Pos.Horizontal;
+            seconds = 0f;
+            if (Ball.Pos.Z < Config.Moves.KeeperClaimHeight * 0.2f && MathF.Abs(Ball.Vel.Z) < 0.5f)
+            {
+                return false;
+            }
+
+            float g = Config.Ball.Gravity;
+            float discriminant = Ball.Vel.Z * Ball.Vel.Z + 2f * g * Ball.Pos.Z;
+            if (discriminant < 0f)
+            {
+                return false;
+            }
+
+            seconds = (Ball.Vel.Z + MathF.Sqrt(discriminant)) / g;
+            point = Ball.Pos.Horizontal + Ball.Vel.Horizontal * seconds;
+            return seconds > 0f;
+        }
+
+        /// <summary>Arquero: si un balón aéreo del rival cae en su área y a su alcance, sale a atraparlo en el punto de caída. Devuelve si salió.</summary>
+        private bool KeeperClaimsHighBall(MatchPlayer keeper, TeamState team)
+        {
+            MovesConfig m = Config.Moves;
+            if (Owner != null || LastToucher == null || LastToucher.Team == team.Index || !PredictLanding(out Vec2 landing, out float time))
+            {
+                return false;
+            }
+
+            if (!Pitch.InPenaltyArea(team.DefendedEnd, landing) || Vec2.Distance(keeper.Pos, landing) > m.KeeperClaimRadius || Ball.Vel.HorizontalLength < Config.Player.ShotMinSpeed * 0.2f)
+            {
+                return false;
+            }
+
+            // Solo sale si llega antes que cualquier rival al punto de caída.
+            float arrive = Vec2.Distance(keeper.Pos, landing) / MathF.Max(keeper.TopSpeed, 1f);
+            if (arrive > time + 0.3f)
+            {
+                return false;
+            }
+
+            keeper.Target = landing;
+            keeper.SpeedFactor = 1f;
+            return true;
+        }
+
+        /// <summary>Compañero libre y adelantado al que el arquero puede mandar un pase largo o un saque; null si no hay.</summary>
+        private MatchPlayer KeeperDistributionTarget(MatchPlayer keeper)
+        {
+            MovesConfig m = Config.Moves;
+            TeamState team = Teams[keeper.Team];
+            MatchPlayer best = null;
+            float bestScore = float.MinValue;
+            for (int i = team.FirstOutfield; i < team.Players.Length; i++)
+            {
+                MatchPlayer t = team.Players[i];
+                float distance = Vec2.Distance(t.Pos, keeper.Pos);
+                if (t.SentOff || distance > m.KeeperDistributionRange || distance < Config.Ai.PassMinDistance)
+                {
+                    continue;
+                }
+
+                float free = NearestOpponentDistance(t.Pos, keeper.Team);
+                float progress = Pitch.Progress(team.AttackDirection, t.Pos.X);
+                if (free < m.KeeperDistributionFreeDistance || progress < m.KeeperDistributionMinProgress)
+                {
+                    continue;
+                }
+
+                float score = progress + free / 20f - distance / 120f;
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = t;
+                }
+            }
+
+            return best;
         }
     }
 }

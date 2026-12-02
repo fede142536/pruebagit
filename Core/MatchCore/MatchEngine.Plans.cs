@@ -514,7 +514,14 @@ namespace Football.Core.MatchCore
                         p.HoldTime += dt;
                         if (p.HoldTime > Config.Ai.KeeperMaxHold)
                         {
-                            p.HoldTime = 0f; // un arquero no se queda con el balón en las manos para siempre: lo despeja
+                            p.HoldTime = 0f; // un arquero no se queda con el balón en las manos para siempre: lo juega largo a un compañero libre o lo despeja
+                            MatchPlayer outlet = KeeperDistributionTarget(p);
+                            if (outlet != null)
+                            {
+                                KickPass(p, outlet.Pos + outlet.Velocity * Config.Ai.PassLeadTime, outlet, true, false, float.MaxValue, 1f, true);
+                                continue;
+                            }
+
                             KickCross(p, ClearanceTarget(p, Ball.Pos.Horizontal, team.AttackDirection), false, 0f, KickKind.Clearance);
                             continue;
                         }
@@ -791,6 +798,11 @@ namespace Football.Core.MatchCore
                         }
                     }
                 }
+            }
+
+            if (KeeperClaimsHighBall(keeper, team))
+            {
+                return; // balón aéreo en su área: sale a atraparlo
             }
 
             if (Owner == null && team.Chaser == keeper)

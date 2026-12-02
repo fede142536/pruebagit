@@ -11,16 +11,16 @@ namespace Football.Game
     {
         private const float ColumnLeft = 520f;
         private const float ColumnRight = 1400f;
-        private const float RowTop = 830f;
-        private const float RowStep = 56f;
-        private const int RowsPerColumn = 12;
-        private const float RowHeight = 50f;
+        private const float RowTop = 840f;
+        private const float RowStep = 50f;
+        private const int RowsPerColumn = 13;
+        private const float RowHeight = 44f;
 
         private readonly UiButton[] _rows = new UiButton[KeyBindings.Count];
         private readonly UiButton _reset, _back, _mode;
         private int _kind;   // 0 teclado, 1 mando en ataque, 2 mando en defensa
         private readonly Text _help;
-        private const float PadHelpY = 245f;
+        private const float PadHelpY = 132f;
         private int _waiting = -1;
 
         /// <summary>Se pidió volver a Ajustes.</summary>
@@ -37,8 +37,8 @@ namespace Football.Game
                 _rows[i] = UiKit.Button(Root, "Accion" + i, new Vector2(x, y), new Vector2(820f, RowHeight), string.Empty, 26, UiTheme.Button);
             }
 
-            _help = UiKit.Label(Root, "Ayuda", new Vector2(960f, 150f), new Vector2(1700f, 50f), string.Empty, 28, UiTheme.Warning);
-            UiKit.Label(Root, "AyudaMando", new Vector2(960f, PadHelpY), new Vector2(1760f, 90f), Locale.Get("keys.pad"), 24, UiTheme.TextDim);
+            _help = UiKit.Label(Root, "Ayuda", new Vector2(960f, 190f), new Vector2(1700f, 50f), string.Empty, 28, UiTheme.Warning);
+            UiKit.Label(Root, "AyudaMando", new Vector2(960f, PadHelpY), new Vector2(1760f, 56f), Locale.Get("keys.pad"), 22, UiTheme.TextDim);
             _reset = UiKit.Button(Root, "Restablecer", new Vector2(1500f, 60f), new Vector2(420f, 84f), Locale.Get("keys.reset"), 32, UiTheme.Button);
             _mode = UiKit.Button(Root, "Modo", new Vector2(860f, 60f), new Vector2(700f, 84f), string.Empty, 32, UiTheme.Button);
             _back = UiKit.Button(Root, "Atras", new Vector2(220f, 60f), new Vector2(300f, 84f), Locale.Get("common.back"), 36, UiTheme.Button);
@@ -68,8 +68,9 @@ namespace Football.Game
                     continue;
                 }
 
-                float x = pad ? 960f : i < RowsPerColumn ? ColumnLeft : ColumnRight;
-                _rows[i].Place(new Vector2(x, RowTop - (i % RowsPerColumn) * RowStep), new Vector2(820f, RowHeight));
+                int perColumn = pad ? (rows + 1) / 2 : RowsPerColumn;   // el mando reparte sus filas en dos columnas parejas
+                float x = i < perColumn ? ColumnLeft : ColumnRight;
+                _rows[i].Place(new Vector2(x, RowTop - (i % perColumn) * RowStep), new Vector2(820f, RowHeight));
                 string label, value;
                 if (pad)
                 {

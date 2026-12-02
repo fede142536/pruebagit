@@ -266,7 +266,7 @@ namespace Football.Core.Tests.MatchCore
                 e.Teams[1].Controlled = defender;
                 e.SetInput(1, new MatchInput { Charge = true });
                 e.Tick();
-                if (e.Phase != MatchPhase.Playing)
+                if (e.TestHasEvent(MatchEventType.Foul))
                 {
                     foul++;
                 }
@@ -316,6 +316,119 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(Math.Min(left, right), Is.EqualTo(1f).Within(1e-5f), "hacia el lado hábil no hay castigo");
             Assert.That(Math.Max(left, right), Is.GreaterThan(1f));
             Assert.That(Math.Max(left, right), Is.LessThanOrEqualTo(1f + e.Config.Moves.WeakFootError + 1e-4f));
+        }
+
+        [Test]
+        public void Ai_UsesSkillMovesAgainstDefenders_ButNotConstantly()
+        {
+            int skills = 0, ticks = 0;
+            for (ulong seed = 0; seed < 4; seed++)
+            {
+                MatchEngine e = MatchEngineTests.NewEngine(500 + seed);
+                while (!e.IsFinished)
+                {
+                    e.Tick();
+                    ticks++;
+                    foreach (MatchPlayer p in e.Players)
+                    {
+                        if (p.SkillCooldown > e.Config.Moves.SkillCooldown - 0.02f)
+                        {
+                            skills++;
+                        }
+                    }
+                }
+            }
+
+            Assert.That(skills, Is.GreaterThan(0), "la IA regatea de vez en cuando");
+            Assert.That(skills, Is.LessThan(ticks / 20), "pero no constantemente");
+        }
+
+        [Test]
+        public void Advantage_LetsPlayContinueAndIsCalledBackIfTheBallIsLost()
+        {
+            MatchEngine e = Isolated(30);
+            e.SetHuman(0, false);
+            MatchPlayer victim = Carrier(e, new Vec2(Dir(e) * 20f, 0f));
+            MatchPlayer fouler = e.Players[15];
+            e.TestPlace(fouler, new Vec2(Dir(e) * 22f, 0f));
+            e.TestCommitFoul(fouler, victim);
+            Assert.That(e.TestHasEvent(MatchEventType.Advantage), Is.True);
+            Assert.That(e.Phase, Is.EqualTo(MatchPhase.Playing), "con ventaja el juego sigue");
+            e.TestGiveBall(fouler);
+            e.Tick();
+            Assert.That(e.Phase, Is.Not.EqualTo(MatchPhase.Playing), "si el beneficiado pierde la pelota se cobra la falta");
+
+            MatchEngine f = Isolated(31);
+            f.SetHuman(0, false);
+            MatchPlayer v = Carrier(f, new Vec2(Dir(f) * 20f, 0f));
+            MatchPlayer g = f.Players[15];
+            f.TestPlace(g, new Vec2(Dir(f) * 22f, 0f));
+            f.TestPlace(f.Players[16], new Vec2(Dir(f) * 21f, 1.5f)); // un rival encima: no hay ventaja real
+            f.TestCommitFoul(g, v);
+            Assert.That(f.TestHasEvent(MatchEventType.Advantage), Is.False);
+            Assert.That(f.Phase, Is.Not.EqualTo(MatchPhase.Playing));
+        }
+
+        [Test]
+        public void TacticStep_ChangesToMoreAttackingAndMoreDefensivePresets()
+        {
+            MatchEngine e = Isolated(20);
+            Carrier(e, Vec2.Zero);
+            e.SetInput(0, new MatchInput { TacticStep = 1 });
+            e.Tick();
+            Assert.That(e.Teams[0].Mentality, Is.EqualTo(Mentality.Attacking));
+            e.SetInput(0, new MatchInput { TacticStep = -1 });
+            e.Tick();
+            e.SetInput(0, new MatchInput { TacticStep = -1 });
+            e.Tick();
+            Assert.That(e.Teams[0].Mentality, Is.EqualTo(Mentality.Defensive));
+        }
+
+        [Test]
+        public void Keeper_GoesToCatchAHighBallFallingInHisBox_AndPlaysLongToAFreeTeammate()
+        {
+            MatchEngine e = Isolated(21);
+            e.SetHuman(0, false);
+            MatchPlayer keeper = e.Players[0];
+            float end = e.Teams[0].DefendedEnd;
+            e.TestPlace(keeper, new Vec2(end * 50f, 0f));
+            e.TestPlaceBall(new Vec3(end * 30f, 10f, 5f), new Vec3(end * 8f, -2f, 6f), e.Players[15]);
+            keeper.DecisionTimer = 0f;
+            e.Tick();
+            Assert.That(keeper.SpeedFactor, Is.EqualTo(1f));
+            Assert.That(Vec2.Distance(keeper.Target, new Vec2(end * 50f, 0f)), Is.GreaterThan(1f), "sale de su posición hacia el punto de caída");
+
+            MatchEngine f = Isolated(22);
+            f.SetHuman(0, false);
+            MatchPlayer gk = f.Players[0];
+            float dir = f.Teams[0].AttackDirection;
+            f.TestPlace(gk, new Vec2(-dir * 50f, 0f));
+            f.TestGiveBall(gk);
+            MatchPlayer mate = f.Players[9];
+            f.TestPlace(mate, new Vec2(dir * -5f, 5f)); // a unos 45 m del arquero y bien adelantado
+            for (int i = 11; i < 22; i++)
+            {
+                f.TestPlace(f.Players[i], new Vec2(-dir * 30f, 25f + (i - 11)));
+            }
+
+            for (int i = 1; i < 11; i++)
+            {
+                if (f.Players[i] != mate)
+                {
+                    f.TestPlace(f.Players[i], new Vec2(-dir * 40f, -30f + i)); // los demás, atrás: el único adelantado y libre es el de la prueba
+                }
+            }
+
+            gk.HoldTime = f.Config.Ai.KeeperMaxHold + 1f;
+            gk.ActionTimer = 0f;
+            gk.OwnerTimer = 0f;
+            for (int i = 0; i < 4 && f.Owner == gk; i++)
+            {
+                f.Tick();
+            }
+
+            Assert.That(f.Owner, Is.Null);
+            Assert.That(f.TestPassTarget, Is.SameAs(mate), "el saque va al compañero libre y adelantado");
         }
     }
 }

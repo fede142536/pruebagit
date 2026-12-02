@@ -77,6 +77,10 @@ namespace Football.Game
         public bool ChargeDown;
         /// <summary>Pedir desmarque pulsado en este fotograma.</summary>
         public bool CallDown;
+        /// <summary>Táctica más defensiva pulsada en este fotograma.</summary>
+        public bool TacticDownPressed;
+        /// <summary>Táctica más ofensiva pulsada en este fotograma.</summary>
+        public bool TacticUpPressed;
         /// <summary>Pausa pulsada en este fotograma.</summary>
         public bool PauseDown;
         /// <summary>F11 pulsada en este fotograma (alterna pantalla completa y ventana en el ordenador).</summary>
@@ -380,6 +384,8 @@ namespace Football.Game
             Keyboard.ShieldHeld = Held(kb, GameAction.Shield);
             Keyboard.ChargeDown = Pressed(kb, GameAction.Charge);
             Keyboard.CallDown = Pressed(kb, GameAction.Call);
+            Keyboard.TacticDownPressed = Pressed(kb, GameAction.TacticDown);
+            Keyboard.TacticUpPressed = Pressed(kb, GameAction.TacticUp);
             Keyboard.ClearDown = Pressed(kb, GameAction.Clear);
             Keyboard.KeeperDown = Pressed(kb, GameAction.Keeper);
             Keyboard.SwitchDown = Pressed(kb, GameAction.Switch);
@@ -454,6 +460,8 @@ namespace Football.Game
                     case GameAction.Shield: Keyboard.ShieldHeld |= held; break;
                     case GameAction.Charge: Keyboard.ChargeDown |= down; break;
                     case GameAction.Call: Keyboard.CallDown |= down; break;
+                    case GameAction.TacticDown: Keyboard.TacticDownPressed |= down; break;
+                    case GameAction.TacticUp: Keyboard.TacticUpPressed |= down; break;
                 }
             }
 
@@ -647,6 +655,8 @@ namespace Football.Game
             Keyboard.ShieldHeld = Held(GameAction.Shield);
             Keyboard.ChargeDown = Pressed(GameAction.Charge);
             Keyboard.CallDown = Pressed(GameAction.Call);
+            Keyboard.TacticDownPressed = Pressed(GameAction.TacticDown);
+            Keyboard.TacticUpPressed = Pressed(GameAction.TacticUp);
             Keyboard.ClearDown = Pressed(GameAction.Clear);
             Keyboard.KeeperDown = Pressed(GameAction.Keeper);
             Keyboard.SwitchDown = Pressed(GameAction.Switch);

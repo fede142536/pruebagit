@@ -54,26 +54,26 @@ namespace Football.Game
         public static readonly GameAction[] AttackActions =
         {
             GameAction.Pass, GameAction.Shoot, GameAction.Through, GameAction.Cross, GameAction.Sprint, GameAction.Switch, GameAction.Keeper,
-            GameAction.Lob, GameAction.Finesse, GameAction.Skill, GameAction.Shield, GameAction.Call
+            GameAction.Lob, GameAction.Finesse, GameAction.Skill, GameAction.Shield, GameAction.Call, GameAction.TacticDown, GameAction.TacticUp
         };
 
         /// <summary>Acciones del perfil de defensa, en el orden en que se muestran.</summary>
         public static readonly GameAction[] DefenseActions =
         {
             GameAction.Press, GameAction.SecondPress, GameAction.Slide, GameAction.Clear, GameAction.Sprint, GameAction.Switch, GameAction.Keeper,
-            GameAction.Contain, GameAction.Charge
+            GameAction.Contain, GameAction.Charge, GameAction.TacticDown, GameAction.TacticUp
         };
 
         // Valores por defecto, en el orden de las listas de acciones.
         private static readonly PadButton[] AttackDefaults =
         {
             PadButton.Cross, PadButton.Circle, PadButton.Square, PadButton.Triangle, PadButton.R1, PadButton.L1, PadButton.Share,
-            PadButton.L2, PadButton.R2, PadButton.R3, PadButton.L3, PadButton.DpadUp
+            PadButton.L2, PadButton.R2, PadButton.R3, PadButton.L3, PadButton.DpadUp, PadButton.DpadLeft, PadButton.DpadRight
         };
         private static readonly PadButton[] DefenseDefaults =
         {
             PadButton.R2, PadButton.R3, PadButton.Circle, PadButton.L2, PadButton.R1, PadButton.L1, PadButton.Share,
-            PadButton.Cross, PadButton.Triangle
+            PadButton.Cross, PadButton.Triangle, PadButton.DpadLeft, PadButton.DpadRight
         };
         private static readonly int[][] Current = { new int[AttackDefaults.Length], new int[DefenseDefaults.Length] };
         private static bool _loaded;

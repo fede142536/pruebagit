@@ -648,7 +648,8 @@ namespace Football.Game
                 Contain = kb.ContainHeld,
                 Shield = kb.ShieldHeld,
                 Charge = kb.ChargeDown,
-                Call = kb.CallDown
+                Call = kb.CallDown,
+                TacticStep = (kb.TacticUpPressed ? 1 : 0) - (kb.TacticDownPressed ? 1 : 0)
             };
 
             // Tiro: se carga mientras se mantiene pulsado y se dispara al soltar.

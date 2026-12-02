@@ -52,7 +52,11 @@ namespace Football.Game
         /// <summary>Choque de hombro.</summary>
         Charge,
         /// <summary>Pedir desmarque a un compañero.</summary>
-        Call
+        Call,
+        /// <summary>Táctica rápida anterior (más defensiva).</summary>
+        TacticDown,
+        /// <summary>Táctica rápida siguiente (más ofensiva).</summary>
+        TacticUp
     }
 
     /// <summary>
@@ -70,14 +74,14 @@ namespace Football.Game
         public static readonly string[] Labels =
         {
             "ARRIBA", "ABAJO", "IZQUIERDA", "DERECHA", "ESPRINT", "PASE", "TIRO", "PASE FILTRADO", "CENTRO", "DESPEJAR",
-            "BARRER", "PRESIONAR", "CAMBIAR JUGADOR", "ARQUERO", "PAUSA", "SEGUNDA MARCA", "PASE/TIRO ALTO", "PASE/TIRO FINO", "REGATE", "CONTENER", "PROTEGER BALÓN", "CHOQUE DE HOMBRO", "PEDIR DESMARQUE"
+            "BARRER", "PRESIONAR", "CAMBIAR JUGADOR", "ARQUERO", "PAUSA", "SEGUNDA MARCA", "PASE/TIRO ALTO", "PASE/TIRO FINO", "REGATE", "CONTENER", "PROTEGER BALÓN", "CHOQUE DE HOMBRO", "PEDIR DESMARQUE", "TÁCTICA MÁS DEFENSIVA", "TÁCTICA MÁS OFENSIVA"
         };
 
         private static readonly KeyCode[] Defaults =
         {
             KeyCode.W, KeyCode.S, KeyCode.A, KeyCode.D, KeyCode.LeftShift, KeyCode.J, KeyCode.K, KeyCode.L, KeyCode.I, KeyCode.R,
             KeyCode.Q, KeyCode.E, KeyCode.Tab, KeyCode.G, KeyCode.Escape, KeyCode.F,
-            KeyCode.U, KeyCode.O, KeyCode.Space, KeyCode.Z, KeyCode.X, KeyCode.C, KeyCode.V
+            KeyCode.U, KeyCode.O, KeyCode.Space, KeyCode.Z, KeyCode.X, KeyCode.C, KeyCode.V, KeyCode.Alpha1, KeyCode.Alpha2
         };
 
         private static readonly KeyCode[] Current = new KeyCode[Defaults.Length];

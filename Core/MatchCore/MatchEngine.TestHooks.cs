@@ -103,6 +103,12 @@ namespace Football.Core.MatchCore
 
         internal float TestWeakFootFactor(MatchPlayer p, float kickAngle) => WeakFootFactor(p, kickAngle);
 
+        internal bool TestHasEvent(MatchEventType type) => Events.CountOf(type) > 0;
+
+        internal void TestCommitFoul(MatchPlayer fouler, MatchPlayer victim) => CommitFoul(fouler, victim);
+
+        internal void TestStealBall(MatchPlayer p) => TestGiveBall(p);
+
         internal void TestForceFinished() => Phase = MatchPhase.Finished;
     }
 }

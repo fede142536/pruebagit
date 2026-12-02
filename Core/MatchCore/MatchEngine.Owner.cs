@@ -423,6 +423,11 @@ namespace Football.Core.MatchCore
                     p.SpeedFactor = ai.WalkFraction;
                     break;
                 default:
+                    if (o.Kind == OptionKind.Dribble && TryAiSkill(p, o.Point))
+                    {
+                        break;
+                    }
+
                     p.Target = o.Point;
                     p.SpeedFactor = o.Cautious ? Config.Player.JogFraction : 1f;
                     break;

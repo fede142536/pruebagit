@@ -107,6 +107,40 @@ namespace Football.Core.MatchCore
         /// <summary>Regate: resistencia que cuesta cada jugada (0 a 1).</summary>
         public float SkillStaminaCost = 0.015f;
 
+        /// <summary>Regate de la IA: distancia máxima (m) del rival de frente para intentarlo.</summary>
+        public float AiSkillDistance = 4.5f;
+        /// <summary>Regate de la IA: coseno mínimo entre su rumbo y el rival (1 = justo enfrente).</summary>
+        public float AiSkillFrontCos = 0.6f;
+        /// <summary>Regate de la IA: probabilidad base de intentarlo en cada decisión elegible.</summary>
+        public float AiSkillBaseRate = 0.04f;
+        /// <summary>Regate de la IA: probabilidad extra según su regate.</summary>
+        public float AiSkillDribblingRate = 0.4f;
+
+        /// <summary>Ley de la ventaja: avance mínimo (0 a 1 hacia el arco rival) del lugar de la falta para dejar seguir.</summary>
+        public float AdvantageMinProgress = 0.4f;
+        /// <summary>Ley de la ventaja: distancia mínima (m) del rival más cercano al que sufrió la falta para que conserve una ventaja real.</summary>
+        public float AdvantageFreeDistance = 3f;
+        /// <summary>Ley de la ventaja: segundos que el árbitro espera antes de dar la ventaja por buena.</summary>
+        public float AdvantageSeconds = 3f;
+
+        /// <summary>Arquero: radio (m) alrededor de su posición dentro del cual sale a buscar un balón aéreo que cae en su área.</summary>
+        public float KeeperClaimRadius = 11f;
+        /// <summary>Arquero: altura máxima (m) a la que alcanza a atrapar el balón al llegar (más alto lo deja pasar o lo desvía).</summary>
+        public float KeeperClaimHeight = 2.6f;
+        /// <summary>Arquero: alcance máximo (m) de su pase largo o saque con la mano a un compañero.</summary>
+        public float KeeperDistributionRange = 55f;
+        /// <summary>Arquero: distancia mínima (m) al rival más cercano de un compañero para elegirlo como destino del saque.</summary>
+        public float KeeperDistributionFreeDistance = 6f;
+        /// <summary>Arquero: avance mínimo (0 a 1) del compañero para que valga la pena un saque largo.</summary>
+        public float KeeperDistributionMinProgress = 0.35f;
+
+        /// <summary>Tácticas rápidas del partido, de más ofensiva a más defensiva: mentalidad de cada una (valores de <see cref="Mentality"/>).</summary>
+        public int[] TacticPresetMentality = { 2, 1, 0, -1, -2 };
+        /// <summary>Tácticas rápidas: presión de cada una (valores de <see cref="PressLevel"/>).</summary>
+        public int[] TacticPresetPressing = { 1, 1, 0, -1, -1 };
+        /// <summary>Tácticas rápidas: posición de la táctica «equilibrada» con la que se empieza.</summary>
+        public int TacticPresetStart = 2;
+
         /// <summary>Contener: distancia (m) a la que se mantiene del poseedor.</summary>
         public float ContainDistance = 2.4f;
         /// <summary>Contener: fracción de la velocidad máxima con que retrocede.</summary>

@@ -117,6 +117,7 @@ namespace Football.Core.MatchCore
                 return;
             }
 
+            _advantageTeam = -1; // cualquier parada del juego anula una ventaja pendiente
             Owner = null;
             if (_passActive)
             {

@@ -790,7 +790,71 @@ namespace Football.Core.MatchCore
             }
 
             Restart restart = Rules.Foul(Pitch, at, victim.Team, team.DefendedEnd);
+            if (restart.Kind != RestartKind.Penalty && ShouldPlayAdvantage(victim, fouler, at))
+            {
+                // Ley de la ventaja: el árbitro deja seguir; si el beneficiado pierde el balón enseguida, se cobra la falta.
+                _advantageRestart = restart;
+                _advantageTeam = victim.Team;
+                _advantageTimer = Config.Moves.AdvantageSeconds;
+                AddEvent(MatchEventType.Advantage, victim.Team, victim.Index, at);
+                return;
+            }
+
             StartSetPiece(restart);
+        }
+
+        private Restart _advantageRestart;
+        private int _advantageTeam = -1;
+        private float _advantageTimer;
+
+        private bool ShouldPlayAdvantage(MatchPlayer victim, MatchPlayer fouler, Vec2 at)
+        {
+            MovesConfig m = Config.Moves;
+            if (Owner != victim || victim.SentOff)
+            {
+                return false;
+            }
+
+            float progress = Pitch.Progress(Teams[victim.Team].AttackDirection, at.X);
+            if (progress < m.AdvantageMinProgress)
+            {
+                return false;
+            }
+
+            // La ventaja es real si, sin contar a quien cometió la falta, ningún rival le está encima.
+            float nearest = float.MaxValue;
+            for (int i = 0; i < Players.Length; i++)
+            {
+                MatchPlayer o = Players[i];
+                if (o.Team != victim.Team && o != fouler && !o.SentOff)
+                {
+                    nearest = MathF.Min(nearest, Vec2.Distance(o.Pos, victim.Pos));
+                }
+            }
+
+            return nearest >= m.AdvantageFreeDistance;
+        }
+
+        /// <summary>Si hay una ventaja en curso: la falta se cobra en cuanto el beneficiado pierde el balón; si pasa el tiempo, sigue el juego.</summary>
+        private void UpdateAdvantage(float dt)
+        {
+            if (_advantageTeam < 0)
+            {
+                return;
+            }
+
+            _advantageTimer -= dt;
+            bool lost = Owner != null && Owner.Team != _advantageTeam;
+            if (lost)
+            {
+                Restart restart = _advantageRestart;
+                _advantageTeam = -1;
+                StartSetPiece(restart);
+            }
+            else if (_advantageTimer <= 0f)
+            {
+                _advantageTeam = -1;
+            }
         }
 
         private void SendOff(MatchPlayer p, Vec2 at)

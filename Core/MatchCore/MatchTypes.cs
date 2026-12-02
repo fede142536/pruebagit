@@ -106,7 +106,9 @@ namespace Football.Core.MatchCore
         /// <summary>Penal convertido en la tanda (no cuenta como gol del partido).</summary>
         ShootoutGoal,
         /// <summary>Penal atajado o errado en la tanda.</summary>
-        ShootoutMiss
+        ShootoutMiss,
+        /// <summary>El árbitro deja seguir por la ley de la ventaja tras una falta (Team = equipo beneficiado).</summary>
+        Advantage
     }
 
     /// <summary>Por qué terminó una parte (para el informe y las pruebas).</summary>
@@ -235,6 +237,8 @@ namespace Football.Core.MatchCore
         public bool Shield;
         /// <summary>Choque de hombro (impulso, sin balón): disputa el balón con el cuerpo, según la fuerza de cada uno; riesgo de falta.</summary>
         public bool Charge;
+        /// <summary>Cambiar de táctica rápida durante el partido (impulso): −1 anterior, +1 siguiente, 0 nada (ver <see cref="MovesConfig.TacticPresetMentality"/>).</summary>
+        public int TacticStep;
         /// <summary>Pedir desmarque (impulso, con balón): el compañero más alineado con el joystick sale corriendo a la espalda de la defensa.</summary>
         public bool Call;
     }
