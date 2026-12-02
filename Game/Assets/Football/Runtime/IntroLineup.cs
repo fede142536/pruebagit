@@ -178,21 +178,33 @@ namespace Football.Game
             _formation.text = formation;
             _header.color = new Color(kit.Shirt.r * 0.45f + 0.03f, kit.Shirt.g * 0.45f + 0.03f, kit.Shirt.b * 0.45f + 0.03f, 0.92f);
             _formationIcon.Set(TileIconKind.Pitch, new Color(1f, 1f, 1f, 0.8f), new Color(_header.color.r, _header.color.g, _header.color.b, 1f));
-            for (int k = 0; k < Dots; k++)
+            // Dibujo táctico por líneas de la formación (arquero, defensores, mediocampistas, delanteros), parejo y centrado, sin depender de las posiciones de saque.
+            int[] lines = MatchView.IntroLinesFor(formation, Mathf.Min(Dots, setup.Players.Length));
+            int slot = 0;
+            for (int line = 0; line < lines.Length; line++)
             {
-                bool has = k < setup.Players.Length && view.IntroSlot(team, k, out float lateral, out float depth);
-                _dot[k].gameObject.SetActive(has);
-                _dotNumber[k].gameObject.SetActive(has);
-                if (!has)
+                float depth = lines.Length > 1 ? (float)line / (lines.Length - 1) : 0.5f;
+                for (int j = 0; j < lines[line]; j++, slot++)
                 {
-                    continue;
-                }
+                    if (slot >= Dots)
+                    {
+                        break;
+                    }
 
-                view.IntroSlot(team, k, out float lat, out float dep);
-                Vector2 at = new Vector2(PanelX + (lat - 0.5f) * PitchW * 0.86f, PitchY - PitchH * 0.5f + 28f + dep * (PitchH - 60f));
-                ((RectTransform)_dot[k].transform).anchoredPosition = at;
-                ((RectTransform)_dotNumber[k].transform).anchoredPosition = at;
-                _dotNumber[k].text = setup.Players[k].Number.ToString();
+                    float lateral = lines[line] == 1 ? 0.5f : (j + 0.5f) / lines[line];
+                    Vector2 at = new Vector2(PanelX + (lateral - 0.5f) * PitchW * 0.86f, PitchY - PitchH * 0.5f + 28f + depth * (PitchH - 60f));
+                    _dot[slot].gameObject.SetActive(true);
+                    _dotNumber[slot].gameObject.SetActive(true);
+                    ((RectTransform)_dot[slot].transform).anchoredPosition = at;
+                    ((RectTransform)_dotNumber[slot].transform).anchoredPosition = at;
+                    _dotNumber[slot].text = setup.Players[slot].Number.ToString();
+                }
+            }
+
+            for (int k = slot; k < Dots; k++)
+            {
+                _dot[k].gameObject.SetActive(false);
+                _dotNumber[k].gameObject.SetActive(false);
             }
 
             var sb = new StringBuilder(Locale.Get("intro.subs"));

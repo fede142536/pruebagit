@@ -441,6 +441,7 @@ namespace Football.Game
             _awayKit = awayKit;
             _plate.Hide();
             _matchupCard.Hide();
+            _introLineup.Hide();
             _weatherTint.color = look.Weather == MatchWeather.Rain ? RainTint : look.Weather == MatchWeather.Cloudy ? CloudyTint : look.Weather == MatchWeather.Night ? NightTint : Color.clear;
             _audio.SetRain(look.Weather == MatchWeather.Rain);
             _homeSetup = home;
@@ -568,6 +569,8 @@ namespace Football.Game
             _presentation.Stop();
             _card.Hide();
             _plate.Hide();
+            _introLineup.Hide();
+            _matchupCard.Hide();
             _lineupCard.SetActive(false);
             _playerHud.SetVisible(false);
             _view?.Destroy();
@@ -697,6 +700,25 @@ namespace Football.Game
                 IntroAmbience(deltaTime);
                 _view.Render(_previous, _current, 1f, -1, -1, deltaTime);
                 return;
+            }
+
+            if (!_view.TeamIntroRunning)
+            {
+                // Pase lo que pase con la presentación (saltada, cortada, un gol enseguida), sus carteles nunca quedan de fondo.
+                if (_introLineup.Visible)
+                {
+                    _introLineup.Hide();
+                }
+
+                if (_matchupCard.Visible)
+                {
+                    _matchupCard.Hide();
+                }
+
+                if (_introTimer <= 0f && _lineupCard.activeSelf)
+                {
+                    _lineupCard.SetActive(false);
+                }
             }
 
             if (_view.TeamIntroRunning)

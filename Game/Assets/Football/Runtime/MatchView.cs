@@ -880,7 +880,7 @@ namespace Football.Game
         private float _cheerTimer;
         // Separación entre hinchas por perfil gráfico (bajo, medio, alto). Antes el perfil bajo dejaba 2,4 m entre hinchas y las tribunas parecían vacías; ahora todos los perfiles
         // llenan la tribuna (el perfil cambia el detalle de cada figura, no cuánta gente hay) y, si el dispositivo no da más, el regulador de carga es quien adelgaza.
-        private static readonly float[] CrowdSpacing = { 1.3f, 1.1f, 1.1f };
+        private static readonly float[] CrowdSpacing = { 1.0f, 0.85f, 0.8f };
 
         /// <summary>
         /// Público en las gradas: una fila de figuras simples (torso y cabeza) sobre cada escalón, agrupadas en una malla por tribuna.

@@ -1043,3 +1043,9 @@ Detalle y mediciones en `Docs/BALANCE.md` §1.7 y §1.8. Resumen: el ataque entr
 - **Vibración:** `Haptics.Pulse` también hace vibrar el mando 0,2 s (`PointerInput.Rumble`, con apagado temporizado).
 - **Ayuda:** línea `keys.pad` en la pantalla de Controles (es/en).
 - **Sin verificar en Unity:** compila contra stubs con `ENABLE_INPUT_SYSTEM`; falta probar con un DualShock 4 real (Windows lo expone como Gamepad por cable o Bluetooth; la vibración por Bluetooth puede no funcionar según el controlador).
+
+## D-124 — Presentación: formación fiel, árbitros en su puesto y público con cuerpo
+- El dibujo de la formación en la presentación (`IntroLineup`) se arma por líneas de la formación (1-4-4-2…), centrado y parejo; antes copiaba las posiciones de saque, que achatan la formación y dejaban líneas incompletas.
+- Al soltar a los equipos, los asistentes trotan (8 m/s) hasta su línea de banda y el árbitro al centro, así que están listos al terminar la presentación (antes iban todos al centro y corrían después).
+- Los carteles de la presentación (alineación y cartel de los dos escudos) se ocultan siempre que la presentación no corre, para que no queden de fondo al meter un gol.
+- Público: separación 1,0/0,85/0,8 m (antes 1,3/1,1/1,1) y brazos caídos (manga y antebrazo) en las figuras de detalle medio y alto. Sin verificar en Unity: costo de triángulos en el A13; si baja el rendimiento, subir `CrowdSpacing` en el nivel bajo.

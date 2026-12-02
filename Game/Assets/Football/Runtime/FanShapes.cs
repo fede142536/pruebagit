@@ -40,6 +40,7 @@ namespace Football.Game
         public const float NeckGap = 0.02f;
 
         private const int KidOneIn = 12, StandingOneIn = 5, RaisedOneIn = 7, BaldOneIn = 6;
+        private const float SleeveShare = 0.5f, ForearmShare = 0.4f, HangTiltDegrees = 4f;
         private const float KidScale = 0.78f, StandingExtra = 0.3f;
         private const float CapHeightShare = 0.6f, CapBaseShare = -0.04f, CapWidthShare = 1.04f;
         private const float ArmWidth = 0.12f, SleeveLength = 0.3f, HandLength = 0.24f, ArmTiltDegrees = 14f;
@@ -102,6 +103,19 @@ namespace Football.Game
                 Color tone = HairTones[(h >> 16) % (uint)HairTones.Length];
                 sink(FanPart.Cap, feet + new Vector3(0f, headY + head.y * CapBaseShare + capHeight * 0.5f, 0f),
                     new Vector3(head.x * CapWidthShare, capHeight, head.z * CapWidthShare), turn, tone);
+            }
+
+            if (!raised && detail >= 1)
+            {
+                // Brazos caídos a los costados: manga y antebrazo, para que se lea un cuerpo y no un bloque con cabeza.
+                float sleeve = bodyHeight * SleeveShare, forearm = bodyHeight * ForearmShare;
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    Quaternion hang = turn * Quaternion.Euler(0f, 0f, side * HangTiltDegrees);
+                    Vector3 shoulder = turn * new Vector3(side * (BodySize.x * 0.5f * scale + ArmWidth * 0.5f * scale), 0f, 0f);
+                    sink(FanPart.Limb, feet + new Vector3(shoulder.x, bodyTop - sleeve * 0.5f - 0.02f, shoulder.z), new Vector3(ArmWidth * scale, sleeve, ArmWidth * scale), hang, shirt);
+                    sink(FanPart.Limb, feet + new Vector3(shoulder.x, bodyTop - sleeve - forearm * 0.5f - 0.02f, shoulder.z), new Vector3(ArmWidth * 0.85f * scale, forearm, ArmWidth * 0.85f * scale), hang, skin);
+                }
             }
 
             if (raised)

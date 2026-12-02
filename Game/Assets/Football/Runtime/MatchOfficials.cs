@@ -207,7 +207,7 @@ namespace Football.Game
         }
 
         private static readonly Vector2[] IntroOffsets = { new Vector2(0f, 0f), new Vector2(-1.7f, -0.8f), new Vector2(1.7f, -0.8f) };   // el árbitro al frente y los asistentes a los lados, un paso atrás
-        private const float IntroPoseSpeed = 3.1f;
+        private const float IntroPoseSpeed = 3.1f, IntroRunSpeed = 8f;   // caminando hasta el punto de parada; trotando hasta su puesto
 
         /// <summary>
         /// Presentación de los equipos: el árbitro y los dos asistentes salen del túnel antes que los jugadores, caminan hasta el punto de parada, esperan firmes
@@ -240,7 +240,9 @@ namespace Football.Game
                     continue;
                 }
 
-                Vector2 spot = stop + IntroOffsets[i], goal = center + IntroOffsets[i] * 0.5f;
+                Vector2 spot = stop + IntroOffsets[i];
+                // El árbitro termina en el centro; cada asistente, en su línea de banda (como en el juego), listo antes del saque.
+                Vector2 goal = i == 0 ? center : new Vector2(center.x, (i == 1 ? -1f : 1f) * (_halfW + AssistantMargin));
                 Vector2 from = mouth + new Vector2(IntroOffsets[i].x * 0.5f, 0f);
                 float walk = Mathf.Clamp01((time - start) / walkSeconds);
                 Vector2 position = Vector2.Lerp(from, spot, walk);
@@ -248,9 +250,9 @@ namespace Football.Game
                 Vector2 heading = spot - from;
                 if (time >= release)
                 {
-                    float run = Mathf.Clamp01((time - release) / Mathf.Max(0.1f, (goal - spot).magnitude / IntroPoseSpeed));
+                    float run = Mathf.Clamp01((time - release) / Mathf.Max(0.1f, (goal - spot).magnitude / IntroRunSpeed));
                     position = Vector2.Lerp(spot, goal, run);
-                    moving = run < 1f ? IntroPoseSpeed : 0f;
+                    moving = run < 1f ? IntroRunSpeed : 0f;
                     heading = goal - spot;
                 }
 
