@@ -18,6 +18,7 @@ namespace Football.Game
         private readonly UiButton[] _rows = new UiButton[KeyBindings.Count];
         private readonly UiButton _reset, _back;
         private readonly Text _help;
+        private const float PadHelpY = 245f;
         private int _waiting = -1;
 
         /// <summary>Se pidió volver a Ajustes.</summary>
@@ -35,6 +36,7 @@ namespace Football.Game
             }
 
             _help = UiKit.Label(Root, "Ayuda", new Vector2(960f, 150f), new Vector2(1700f, 50f), string.Empty, 28, UiTheme.Warning);
+            UiKit.Label(Root, "AyudaMando", new Vector2(960f, PadHelpY), new Vector2(1760f, 90f), Locale.Get("keys.pad"), 24, UiTheme.TextDim);
             _reset = UiKit.Button(Root, "Restablecer", new Vector2(1500f, 60f), new Vector2(420f, 84f), Locale.Get("keys.reset"), 32, UiTheme.Button);
             _back = UiKit.Button(Root, "Atras", new Vector2(220f, 60f), new Vector2(300f, 84f), Locale.Get("common.back"), 36, UiTheme.Button);
         }

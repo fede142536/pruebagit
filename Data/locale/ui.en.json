@@ -1055,6 +1055,7 @@
   "result.rematch": "REMATCH",
   "result.menu": "MAIN MENU",
   "keys.title": "KEYBOARD CONTROLS",
+  "keys.pad": "GAMEPAD (PS4/Xbox): stick or d-pad move · ✕ pass · ○ shoot · □ through ball · △ cross · R1 sprint · L1 switch · R2 press · L2 clear · Options pause. In menus: stick moves the cursor, ✕ taps, ○ goes back.",
   "keys.subtitle": "Tap an action and press the key you want to use",
   "keys.reset": "RESET",
   "mx.mentshort.0": "V.DEF.",

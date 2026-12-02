@@ -247,8 +247,55 @@ namespace Football.Game
             _career.Resume();
         }
 
+        private Texture2D _cursorTexture;
+
+        // Cursor del mando: una flecha blanca con borde oscuro, dibujada encima de todo solo mientras el mando maneja los menús.
+        private void OnGUI()
+        {
+            if (!_pointers.CursorVisible)
+            {
+                return;
+            }
+
+            if (_cursorTexture == null)
+            {
+                _cursorTexture = BuildCursorTexture();
+            }
+
+            Vector2 p = _pointers.CursorPosition;
+            GUI.depth = -1000;
+            GUI.DrawTexture(new Rect(p.x - CursorTip, Screen.height - p.y - CursorTip, CursorSize, CursorSize), _cursorTexture);
+        }
+
+        private const int CursorSize = 40, CursorTip = 4;
+
+        private static Texture2D BuildCursorTexture()
+        {
+            var texture = new Texture2D(CursorSize, CursorSize, TextureFormat.RGBA32, false);
+            var pixels = new Color32[CursorSize * CursorSize];
+            for (int y = 0; y < CursorSize; y++)
+            {
+                for (int x = 0; x < CursorSize; x++)
+                {
+                    // Flecha: triángulo con la punta arriba a la izquierda (y de la textura crece hacia arriba, así que se invierte).
+                    int row = CursorSize - 1 - y - CursorTip; // fila desde la punta
+                    int column = x - CursorTip;
+                    int half = CursorSize - CursorTip - 2;
+                    bool inside = row >= 0 && row < half && column >= 0 && column <= row * 2 / 3;
+                    bool edge = inside && (column == 0 || column >= row * 2 / 3 - 1 || row >= half - 2);
+                    pixels[y * CursorSize + x] = !inside ? new Color32(0, 0, 0, 0) : edge ? new Color32(20, 20, 20, 255) : new Color32(255, 255, 255, 255);
+                }
+            }
+
+            texture.SetPixels32(pixels);
+            texture.Apply();
+            texture.filterMode = FilterMode.Point;
+            return texture;
+        }
+
         private void Update()
         {
+            _pointers.GamepadCursorEnabled = _state != State.Match || _match.WantsCursor;
             _pointers.Update();
             if (_pointers.Keyboard.FullscreenDown)
             {

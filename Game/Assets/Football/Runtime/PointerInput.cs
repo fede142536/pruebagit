@@ -89,6 +89,18 @@ namespace Football.Game
         /// <summary>Estado del teclado.</summary>
         public KeyboardState Keyboard;
 
+        /// <summary>
+        /// El mando maneja un cursor en pantalla (menús y pausa): el stick izquierdo, el derecho y la cruceta lo mueven y ✕ toca. Fuera de los partidos va siempre prendido;
+        /// durante el juego lo apaga quien llama (el stick mueve al jugador).
+        /// </summary>
+        public bool GamepadCursorEnabled;
+
+        /// <summary>Se ve el cursor del mando (hay un mando que se usó y todavía no se volvió al ratón o al dedo).</summary>
+        public bool CursorVisible { get; private set; }
+
+        /// <summary>Posición del cursor del mando en píxeles de pantalla.</summary>
+        public Vector2 CursorPosition { get; private set; }
+
         /// <summary>Máximo de caracteres escritos que se leen por fotograma.</summary>
         public const int MaxTyped = 16;
 
@@ -166,6 +178,7 @@ namespace Football.Game
             ReadTyped();
 #if ENABLE_INPUT_SYSTEM
             ReadGamepad();
+            TickRumble();
 #endif
         }
 
@@ -348,24 +361,45 @@ namespace Football.Game
         }
 
         private const float StickDeadZone = 0.2f;
+        private const int PadPointerId = 2000;
+        private const float CursorSpeedShare = 0.9f, DpadCursorShare = 0.6f; // pantallas por segundo (del alto) a tope de stick y con la cruceta
+        private bool _cursorDown;
+        private static float _rumbleUntil;
 
         /// <summary>
-        /// Mando físico (Xbox, PlayStation o genérico por Bluetooth): stick izquierdo mover; A/✕ pase (mantener = potencia);
-        /// B/○ tiro (mantener) o barrida sin balón; X/□ filtrado; Y/△ centro; RB esprint; LB cambiar; RT presionar;
-        /// LT despejar; R3 segunda marca; Select arquero; Start pausa. Se suma al teclado.
+        /// Mando físico (PlayStation 4/5, Xbox o genérico, por cable o Bluetooth): en el partido, stick izquierdo (o cruceta) mover; ✕/A pase (mantener = potencia);
+        /// ○/B tiro (mantener) o barrida sin balón; □/X filtrado; △/Y centro; R1 esprint; L1 cambiar; R2 presionar; L2 despejar; R3 segunda marca;
+        /// Share/Select arquero; Options/Start pausa. En los menús y la pausa maneja un cursor (sticks o cruceta, ✕ toca, ○ vuelve). Se suma al teclado.
         /// </summary>
         private void ReadGamepad()
         {
             UnityEngine.InputSystem.Gamepad pad = UnityEngine.InputSystem.Gamepad.current;
             if (pad == null)
             {
+                CursorVisible = false;
                 return;
             }
 
+            if (GamepadCursorEnabled)
+            {
+                ReadPadCursor(pad);
+                return;
+            }
+
+            CursorVisible = false;
+            _cursorDown = false;
             Vector2 stick = pad.leftStick.ReadValue();
             if (stick.sqrMagnitude > StickDeadZone * StickDeadZone)
             {
                 Keyboard.Move = stick;
+            }
+            else
+            {
+                Vector2 dpad = pad.dpad.ReadValue();
+                if (dpad.sqrMagnitude > 0.01f)
+                {
+                    Keyboard.Move = dpad.normalized; // la cruceta también mueve (sin gradación)
+                }
             }
 
             Keyboard.Sprint |= pad.rightShoulder.isPressed;
@@ -383,7 +417,104 @@ namespace Football.Game
             Keyboard.KeeperDown |= pad.selectButton.wasPressedThisFrame;
             Keyboard.PauseDown |= pad.startButton.wasPressedThisFrame;
         }
+
+        // Cursor del mando para los menús: se mueve con los sticks y la cruceta, ✕ toca (apoyar, mantener y soltar como un dedo) y ○ o Options vuelven.
+        private void ReadPadCursor(UnityEngine.InputSystem.Gamepad pad)
+        {
+            Vector2 move = pad.leftStick.ReadValue() + pad.rightStick.ReadValue();
+            Vector2 dpad = pad.dpad.ReadValue();
+            bool moved = move.sqrMagnitude > StickDeadZone * StickDeadZone || dpad.sqrMagnitude > 0.01f;
+            bool pressed = pad.buttonSouth.wasPressedThisFrame;
+            UnityEngine.InputSystem.Mouse mouse = UnityEngine.InputSystem.Mouse.current;
+            bool mouseUsed = (mouse != null && (mouse.delta.ReadValue().sqrMagnitude > 0.5f || mouse.leftButton.isPressed)) || EnhancedTouch.Touch.activeTouches.Count > 0;
+            if (mouseUsed)
+            {
+                CursorVisible = false; // el ratón o el dedo tienen la palabra
+            }
+            else if (moved || pressed)
+            {
+                if (!CursorVisible)
+                {
+                    CursorVisible = true;
+                    if (CursorPosition == Vector2.zero)
+                    {
+                        CursorPosition = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);
+                    }
+                }
+            }
+
+            if (!CursorVisible)
+            {
+                Keyboard.PauseDown |= pad.startButton.wasPressedThisFrame;
+                return;
+            }
+
+            float dt = Time.unscaledDeltaTime;
+            Vector2 delta = Vector2.zero;
+            if (move.sqrMagnitude > StickDeadZone * StickDeadZone)
+            {
+                delta += Vector2.ClampMagnitude(move, 1f) * (Screen.height * CursorSpeedShare * dt);
+            }
+
+            if (dpad.sqrMagnitude > 0.01f)
+            {
+                delta += dpad.normalized * (Screen.height * DpadCursorShare * dt);
+            }
+
+            CursorPosition = new Vector2(Mathf.Clamp(CursorPosition.x + delta.x, 0f, Screen.width), Mathf.Clamp(CursorPosition.y + delta.y, 0f, Screen.height));
+            if (pressed)
+            {
+                Add(PadPointerId, CursorPosition, PointerPhase.Began);
+                _cursorDown = true;
+            }
+            else if (_cursorDown && pad.buttonSouth.isPressed)
+            {
+                Add(PadPointerId, CursorPosition, PointerPhase.Held);
+            }
+            else if (_cursorDown)
+            {
+                Add(PadPointerId, CursorPosition, PointerPhase.Ended);
+                _cursorDown = false;
+            }
+
+            Keyboard.PauseDown |= pad.startButton.wasPressedThisFrame || pad.buttonEast.wasPressedThisFrame;
+        }
+
+        /// <summary>Hace vibrar el mando (si hay uno) un momento; no hace nada sin mando.</summary>
+        /// <param name="low">Motor grave (0 a 1).</param>
+        /// <param name="high">Motor agudo (0 a 1).</param>
+        /// <param name="seconds">Duración.</param>
+        public static void Rumble(float low, float high, float seconds)
+        {
+            UnityEngine.InputSystem.Gamepad pad = UnityEngine.InputSystem.Gamepad.current;
+            if (pad != null)
+            {
+                pad.SetMotorSpeeds(Mathf.Clamp01(low), Mathf.Clamp01(high));
+                _rumbleUntil = Time.unscaledTime + seconds;
+            }
+        }
+
+        private static void TickRumble()
+        {
+            if (_rumbleUntil > 0f && Time.unscaledTime >= _rumbleUntil)
+            {
+                _rumbleUntil = 0f;
+                UnityEngine.InputSystem.Gamepad pad = UnityEngine.InputSystem.Gamepad.current;
+                if (pad != null)
+                {
+                    pad.SetMotorSpeeds(0f, 0f);
+                }
+            }
+        }
 #else
+        /// <summary>Sin el sistema de entrada nuevo no hay mando: no hace nada.</summary>
+        /// <param name="low">Motor grave.</param>
+        /// <param name="high">Motor agudo.</param>
+        /// <param name="seconds">Duración.</param>
+        public static void Rumble(float low, float high, float seconds)
+        {
+        }
+
         private void ReadTouches()
         {
             for (int i = 0; i < Input.touchCount; i++)

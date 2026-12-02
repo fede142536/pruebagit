@@ -1860,5 +1860,8 @@ namespace Football.Game
 
         /// <summary>Sin persona al mando (benchmark o vista táctica): no hay controles, apuntado ni indicadores de jugador.</summary>
         private bool Automatic => _benchmark || _spectator;
+
+        /// <summary>El partido necesita un puntero (pausa, vista táctica o final), así que el mando maneja el cursor en vez del jugador.</summary>
+        public bool WantsCursor => _paused || Automatic || (_engine != null && _engine.IsFinished);
     }
 }
