@@ -1007,7 +1007,7 @@ namespace Football.Game
                         {
                             // Festejo con la cámara sobre el goleador y después la repetición (que termina en el gol).
                             _goalHead = _historyHead;
-                            MatchPlayer celebrator = _engine.Celebrator;
+                            MatchPlayer celebrator = _engine.Celebrator ?? _engine.Dejected; // en un gol en contra la cámara va con el que se lo hizo
                             _view.Focus(celebrator != null ? celebrator.Index : -1);
                             _celebrationTimer = Mathf.Max(0.5f, _engine.Config.Rules.GoalPauseDuration - CelebrationLead);
                             ShowPlate(Locale.Get("mx.goal_plate"), new Color(1f, 0.85f, 0.2f), e);

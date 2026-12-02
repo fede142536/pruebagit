@@ -343,5 +343,48 @@ namespace Football.Core.MatchCore
 
             return best;
         }
+
+        /// <summary>
+        /// Arquero: un balón suelto que va hacia su arco y entraría (aunque lo haya tocado un compañero: pase atrás corto o despeje flojo) se corta antes de la línea. Busca el
+        /// primer punto de su trayectoria al que llega a tiempo; si no llega, se coloca sobre la línea. Devuelve si salió.
+        /// </summary>
+        private bool KeeperStopsBallHeadedForGoal(MatchPlayer keeper, TeamState team)
+        {
+            float end = team.DefendedEnd;
+            Vec2 velocity = Ball.Vel.Horizontal;
+            if (Owner != null || velocity.X * end <= 0.5f || velocity.Length < 1f || Ball.Pos.Z > Config.Player.ControlMaxHeight * 2f)
+            {
+                return false;
+            }
+
+            float lineX = end * (Pitch.HalfLength - Config.Tuning.KeeperGoalInset);
+            float toLine = (lineX - Ball.Pos.X) / velocity.X;
+            if (toLine <= 0f || toLine > Config.Moves.KeeperStopHorizon)
+            {
+                return false;
+            }
+
+            float yAtLine = Ball.Pos.Y + velocity.Y * toLine;
+            if (MathF.Abs(yAtLine) > Pitch.GoalHalfWidth + Config.Moves.KeeperStopMargin)
+            {
+                return false;
+            }
+
+            float runSpeed = keeper.TopSpeed;
+            Vec2 target = new Vec2(lineX, yAtLine);
+            for (float t = Config.Ai.InterceptStep; t <= toLine; t += Config.Ai.InterceptStep)
+            {
+                Vec2 point = Ball.Pos.Horizontal + velocity * t;
+                if (Vec2.Distance(keeper.Pos, point) / runSpeed <= t)
+                {
+                    target = point;
+                    break;
+                }
+            }
+
+            keeper.Target = target;
+            keeper.SpeedFactor = 1f;
+            return true;
+        }
     }
 }

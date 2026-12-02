@@ -1076,3 +1076,10 @@ Pedido: aplicar todo lo que FIFA/PES tienen en la cancha y POTRERO no (menos las
 - **Tácticas rápidas** en pleno partido (`TacticStep`): cinco niveles, de ultraofensiva a cerrar el partido (`TacticPreset*`); teclado 1/2 y cruceta ←/→ en el mando.
 - **Efecto en el balance**: goles ~2,4 por partido en 200 partidos headless (antes ~2,7): el arquero ataja más balones aéreos; dentro de la banda aceptada.
 - **Pendiente**: botones táctiles de todas las jugadas nuevas (el usuario aún no puede generar el APK), pared (1-2), marca individual elegida, barrera ajustable, simular faltas, tarjetas por reincidencia, balón mojado y césped pesado.
+
+## D-128 — Correcciones tras probar en Unity: público, goles en contra, saques cortos y pelotazos
+- **Tribunas vacías en pleno partido**: el regulador de carga adelgazaba el público a la mitad desde el escalón 4 (en el editor, con pocos FPS, ocurría enseguida). Ahora el público **nunca se adelgaza** (`MatchView.ApplyLoad`); si la carga no alcanza, se acepta la caída de cuadros.
+- **Goles en contra**: 18 cada 100 partidos (6 % de los goles), casi todos de centrales con pases atrás flojos hacia su propio arco. El arquero ahora (1) va a buscar el pase que es para él, y (2) sale a parar cualquier balón suelto que vaya hacia su arco aunque lo haya tocado un compañero (`KeeperStopsBallHeadedForGoal`). Quedaron 3 cada 100 partidos.
+- **Pelotazo que pica y el defensor pasa de largo**: `InterceptTime` trataba el balón aéreo como si rodara. Ahora cuenta desde que baja a la altura de control, con el pique (conserva el 82 % de la velocidad) y la deceleración posterior; el defensor corre hacia donde el balón será jugable.
+- **Saques con el botón de pase** (arco, tiro libre, córner): jugada corta y rasa a un compañero a menos de 28 m (`RestartShortPassDistance`); el pelotazo es el centro, o el modificador «alto». El pase corto del arquero usa el gesto de pase, no su patada.
+- **Gol en contra**: la cámara acompaña al autor, que se queda quieto con las manos en la cabeza (`PlayerAction.Dejected`, pose provisoria). El festejo del goleador ya existía (baile y compañeros que se suman).

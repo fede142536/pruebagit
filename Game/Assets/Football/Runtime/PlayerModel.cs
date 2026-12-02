@@ -63,6 +63,7 @@ namespace Football.Game
     public sealed class PlayerModel
     {
         private const float MoveBeat = 11f, FeintRoll = 14f, MoveLean = 12f, MoveLeg = 45f, MoveKnee = 35f, MoveArms = 25f;
+        private const float DejectedLean = 22f, DejectedArm = 150f, DejectedSpread = 30f;
         private const float ChargeLean = 18f, ChargeRoll = -10f, ChargeArm = 55f, ShieldArms = 40f;
         private const float StumbleLean = 28f;
         private const float StumbleRoll = 12f;
@@ -634,6 +635,14 @@ namespace Football.Game
                     kneeR = MoveKnee;
                     armSpreadL = -MoveArms * 1.5f;
                     armSpreadR = MoveArms * 1.5f;
+                    break;
+                case PlayerAction.Dejected:
+                    // Abatido: la cabeza gacha y las manos sobre la cabeza.
+                    lean = DejectedLean;
+                    armL = -DejectedArm;
+                    armR = -DejectedArm;
+                    armSpreadL = -DejectedSpread;
+                    armSpreadR = DejectedSpread;
                     break;
                 case PlayerAction.Charge:
                     // Choque de hombro: el cuerpo entra de costado con el brazo flexionado.

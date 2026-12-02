@@ -430,5 +430,31 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(f.Owner, Is.Null);
             Assert.That(f.TestPassTarget, Is.SameAs(mate), "el saque va al compañero libre y adelantado");
         }
+
+        [Test]
+        public void Keeper_GoesToStopASlowBallRollingTowardHisOwnGoal()
+        {
+            MatchEngine e = Isolated(40);
+            e.SetHuman(0, false);
+            MatchPlayer keeper = e.Players[0];
+            float end = e.Teams[0].DefendedEnd;
+            e.TestPlace(keeper, new Vec2(end * 51f, 0f));
+            e.TestPlaceBall(new Vec3(end * 32f, 3f, 0f), new Vec3(end * 7f, 0f, 0f), e.Players[3]); // lo tocó un compañero: pase atrás flojo hacia el arco
+            keeper.DecisionTimer = 0f;
+            e.Tick();
+            Assert.That(keeper.SpeedFactor, Is.EqualTo(1f));
+            Assert.That(MathF.Abs(keeper.Target.Y - 3f), Is.LessThan(1.5f), "va a la trayectoria del balón, no se queda en su lugar");
+        }
+
+        [Test]
+        public void Intercept_OfALobbedBall_IsComputedFromWhereItWillBePlayable()
+        {
+            MatchEngine e = Isolated(41);
+            MatchPlayer defender = e.Players[13];
+            e.TestPlace(defender, new Vec2(24f, 6f));
+            e.TestPlaceBall(new Vec3(0f, 0f, 0.3f), new Vec3(15f, 0f, 9f), e.Players[9]); // pelotazo: cae a unos 28 m
+            e.TestInterceptTime(defender, out Vec2 point);
+            Assert.That(point.X, Is.GreaterThan(20f), "va hacia donde cae y pica, no hacia donde está ahora");
+        }
     }
 }

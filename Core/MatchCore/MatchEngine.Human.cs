@@ -512,7 +512,7 @@ namespace Football.Core.MatchCore
         }
 
         private bool ChooseHumanTarget(MatchPlayer p, TeamState team, MatchInput input, bool through, float minDistance,
-            out Vec2 point, out MatchPlayer target)
+            out Vec2 point, out MatchPlayer target, float maxDistance = float.MaxValue)
         {
             AiConfig ai = Config.Ai;
             Vec2 origin = Ball.Pos.Horizontal;
@@ -534,7 +534,7 @@ namespace Football.Core.MatchCore
 
                 Vec2 v = t.Pos - origin;
                 float d = v.Length;
-                if (d < MathF.Max(ai.PassMinDistance, minDistance) || d > ai.PassMaxDistance)
+                if (d < MathF.Max(ai.PassMinDistance, minDistance) || d > MathF.Min(ai.PassMaxDistance, maxDistance))
                 {
                     continue;
                 }

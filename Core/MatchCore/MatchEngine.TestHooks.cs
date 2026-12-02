@@ -107,6 +107,8 @@ namespace Football.Core.MatchCore
 
         internal void TestCommitFoul(MatchPlayer fouler, MatchPlayer victim) => CommitFoul(fouler, victim);
 
+        internal float TestInterceptTime(MatchPlayer p, out Vec2 point) => InterceptTime(p, out point);
+
         internal void TestStealBall(MatchPlayer p) => TestGiveBall(p);
 
         internal void TestForceFinished() => Phase = MatchPhase.Finished;

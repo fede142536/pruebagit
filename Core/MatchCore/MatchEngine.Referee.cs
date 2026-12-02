@@ -609,7 +609,9 @@ namespace Football.Core.MatchCore
             }
             else
             {
-                ChooseHumanTarget(t, team, input, input.Through, 0f, out Vec2 point, out MatchPlayer target);
+                // PASE en un saque (de arco, tiro libre, córner): jugada corta y rasa a un compañero cercano; el pelotazo es el centro (o el modificador alto).
+                ChooseHumanTarget(t, team, input, input.Through, 0f, out Vec2 point, out MatchPlayer target,
+                    kind == RestartKind.ThrowIn || input.Lob ? float.MaxValue : Config.Moves.RestartShortPassDistance);
                 if (kind == RestartKind.ThrowIn)
                 {
                     Vec2 toPoint = point - at;
@@ -623,7 +625,7 @@ namespace Football.Core.MatchCore
                 }
                 else
                 {
-                    KickPass(t, point, target, kind != RestartKind.KickOff, true, float.MaxValue, passScale);
+                    KickPass(t, point, target, input.Lob, true, float.MaxValue, passScale, input.Lob, input.Finesse && !input.Lob);
                 }
             }
 

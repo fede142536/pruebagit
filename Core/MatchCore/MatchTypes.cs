@@ -285,7 +285,9 @@ namespace Football.Core.MatchCore
         /// <summary>Choque de hombro.</summary>
         Charge,
         /// <summary>Cubre el balón con el cuerpo.</summary>
-        Shield
+        Shield,
+        /// <summary>Abatido: se llevó las manos a la cabeza tras un gol en contra.</summary>
+        Dejected
     }
 
 }

@@ -458,6 +458,11 @@ namespace Football.Core.MatchCore
             team.InterceptPoint = bestPoint;
         }
 
+        /// <summary>
+        /// Cuándo y dónde puede llegar el jugador a un balón al que ya no se le puede quitar el control a distancia. Si el balón vuela, cuenta desde que baja a la altura de
+        /// control (no se puede jugar por encima de su cabeza), y después del pique conserva parte de la velocidad: así el defensor corre hacia donde el balón estará y no hacia
+        /// donde está ahora (que lo hacía pasar de largo y dejaba solo al delantero).
+        /// </summary>
         private float InterceptTime(MatchPlayer p, out Vec2 point)
         {
             AiConfig ai = Config.Ai;
@@ -466,15 +471,42 @@ namespace Football.Core.MatchCore
             float speed = velocity.Length;
             Vec2 direction = velocity.Normalized;
             float decel = Config.Ball.RollDeceleration;
-            float stopTime = speed / decel;
             float runSpeed = p.TopSpeed * Config.Tuning.InterceptPlayerSpeed;
             point = start;
 
+            bool airborne = PredictLanding(out _, out float landTime);
+            float playableFrom = 0f;
+            Vec2 landing = start;
+            float groundSpeed = speed;
+            if (airborne)
+            {
+                float g = Config.Ball.Gravity;
+                float over = Ball.Pos.Z - Config.Player.ControlMaxHeight;
+                if (over > 0f || Ball.Vel.Z > 0f)
+                {
+                    float discriminant = Ball.Vel.Z * Ball.Vel.Z + 2f * g * over;
+                    playableFrom = discriminant > 0f ? MathF.Max(0f, (Ball.Vel.Z + MathF.Sqrt(discriminant)) / g) : landTime;
+                    playableFrom = MathF.Min(playableFrom, landTime);
+                }
+
+                landing = start + velocity * landTime;
+                groundSpeed = speed * Config.Ball.BounceFriction;
+            }
+
+            float stopTime = groundSpeed / decel;
             for (float t = ai.InterceptStep; t <= ai.InterceptHorizon; t += ai.InterceptStep)
             {
-                float tt = MathF.Min(t, stopTime);
-                point = start + direction * (speed * tt - 0.5f * decel * tt * tt);
-                if (Vec2.Distance(p.Pos, point) / runSpeed <= t)
+                if (airborne && t <= landTime)
+                {
+                    point = start + velocity * t;
+                }
+                else
+                {
+                    float tt = MathF.Min(t - (airborne ? landTime : 0f), stopTime);
+                    point = (airborne ? landing : start) + direction * (groundSpeed * tt - 0.5f * decel * tt * tt);
+                }
+
+                if (t >= playableFrom && Vec2.Distance(p.Pos, point) / runSpeed <= t)
                 {
                     return t;
                 }
@@ -800,9 +832,16 @@ namespace Football.Core.MatchCore
                 }
             }
 
-            if (KeeperClaimsHighBall(keeper, team))
+            if (KeeperClaimsHighBall(keeper, team) || KeeperStopsBallHeadedForGoal(keeper, team))
             {
-                return; // balón aéreo en su área: sale a atraparlo
+                return; // balón aéreo en su área, o un balón (también un pase atrás desviado) que va hacia su arco: sale a pararlo
+            }
+
+            if (_passActive && _passTeam == team.Index && _passTarget == keeper && Owner == null)
+            {
+                keeper.Target = Pitch.Clamp(team.InterceptPoint, Config.Tuning.TargetMargin); // el pase es para él: va a buscarlo
+                keeper.SpeedFactor = 1f;
+                return;
             }
 
             if (Owner == null && team.Chaser == keeper)
@@ -833,6 +872,15 @@ namespace Football.Core.MatchCore
         private void UpdateSetPieceTargets()
         {
             UpdateSetPieceTargetsCore();
+            MatchPlayer sad = Dejected;
+            if (sad != null && !sad.SentOff)
+            {
+                sad.Target = sad.Pos; // el autor del gol en contra se queda donde está, con las manos en la cabeza
+                sad.SpeedFactor = 0f;
+                sad.Action = PlayerAction.Dejected;
+                sad.ActionDisplayTimer = Config.Ai.DecisionInterval * 2f;
+            }
+
             MatchPlayer c = Celebrator;
             if (c != null && !c.SentOff)
             {

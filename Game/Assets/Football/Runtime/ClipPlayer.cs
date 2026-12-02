@@ -170,7 +170,7 @@ namespace Football.Game
                     case PlayerAction.Stumble: gesture = _stumble; priority = 2; break;
                     // El arquero saca con su patada de arquero (saque de arco, despeje); los demás, la suya.
                     case PlayerAction.Kick: gesture = _keeper && _keeperKick != null ? _keeperKick : _kick; priority = 1; break;
-                    case PlayerAction.Pass: gesture = _keeper && _keeperKick != null ? _keeperKick : _pass; priority = 1; break;
+                    case PlayerAction.Pass: gesture = _pass; priority = 1; break; // un pase corto del arquero es un toque con el pie, no su patada de arquero
                     case PlayerAction.Shoot: gesture = _keeper && _keeperKick != null ? _keeperKick : speed > RunningShotSpeed ? _shootRun : _shoot; priority = 1; break;
                     case PlayerAction.Control: gesture = _control; priority = 1; break;
                     case PlayerAction.Header: gesture = _header; priority = 1; break;

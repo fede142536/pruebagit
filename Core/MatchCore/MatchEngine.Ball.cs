@@ -997,6 +997,7 @@ namespace Football.Core.MatchCore
             int scorer = ScorerIndex(scoring);
             CreditGoal(scoring, scorer);
             _celebrator = scorer >= 0 && Players[scorer].Team == scoring ? Players[scorer] : null;
+            _dejected = scorer >= 0 && Players[scorer].Team != scoring ? Players[scorer] : null;
             AddEvent(MatchEventType.Goal, scoring, scorer, at);
             Owner = null;
             _passActive = false;
@@ -1009,7 +1010,10 @@ namespace Football.Core.MatchCore
             _planTimer = 0f;
         }
 
-        private MatchPlayer _celebrator;
+        private MatchPlayer _celebrator, _dejected;
+
+        /// <summary>Jugador que hizo un gol en contra (se queda quieto, abatido, durante la pausa), o null.</summary>
+        public MatchPlayer Dejected => Phase == MatchPhase.GoalPause ? _dejected : null;
 
         /// <summary>Jugador que festeja el último gol (corre hacia el banderín más cercano durante la pausa), o null.</summary>
         public MatchPlayer Celebrator => Phase == MatchPhase.GoalPause ? _celebrator : null;

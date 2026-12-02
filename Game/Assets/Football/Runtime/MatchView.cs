@@ -1311,7 +1311,8 @@ namespace Football.Game
         /// <param name="step">Escalón de carga (0 = todo).</param>
         public void ApplyLoad(int step)
         {
-            int keepEvery = step >= GraphicsQuality.ThinCrowdStep ? 2 : 1;
+            // Decisión del usuario (las tribunas vacías en pleno partido se veían mal): el público nunca se adelgaza. El regulador de carga baja otras cosas antes; si aun así no alcanza, se acepta la caída de cuadros.
+            const int keepEvery = 1;
             _crowdVisible = 0;
             for (int i = 0; i < _crowdParts.Count; i++)
             {
@@ -1323,7 +1324,7 @@ namespace Football.Game
                 }
             }
 
-            bool flags = step < GraphicsQuality.ThinCrowdStep;
+            const bool flags = true;
             for (int i = 0; i < _flagParts.Count; i++)
             {
                 _flagParts[i].gameObject.SetActive(flags);

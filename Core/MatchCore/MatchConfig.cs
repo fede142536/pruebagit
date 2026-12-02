@@ -123,6 +123,12 @@ namespace Football.Core.MatchCore
         /// <summary>Ley de la ventaja: segundos que el árbitro espera antes de dar la ventaja por buena.</summary>
         public float AdvantageSeconds = 3f;
 
+        /// <summary>Saque con el botón de pase (de arco, tiro libre, córner): distancia máxima (m) del compañero elegido; el pelotazo se hace con el centro.</summary>
+        public float RestartShortPassDistance = 28f;
+        /// <summary>Arquero: segundos de anticipación con los que reacciona a un balón que va hacia su arco.</summary>
+        public float KeeperStopHorizon = 4f;
+        /// <summary>Arquero: margen (m) fuera de los palos con el que considera que un balón va al arco.</summary>
+        public float KeeperStopMargin = 1.5f;
         /// <summary>Arquero: radio (m) alrededor de su posición dentro del cual sale a buscar un balón aéreo que cae en su área.</summary>
         public float KeeperClaimRadius = 11f;
         /// <summary>Arquero: altura máxima (m) a la que alcanza a atrapar el balón al llegar (más alto lo deja pasar o lo desvía).</summary>
