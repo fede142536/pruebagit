@@ -101,6 +101,8 @@ namespace Football.Core.MatchCore
 
         internal float TestFatigueReaction(MatchPlayer p) => FatigueReaction(p);
 
+        internal float TestWeakFootFactor(MatchPlayer p, float kickAngle) => WeakFootFactor(p, kickAngle);
+
         internal void TestForceFinished() => Phase = MatchPhase.Finished;
     }
 }

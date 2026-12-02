@@ -641,7 +641,14 @@ namespace Football.Game
                 Press = _press.Down || kb.PressHeld,
                 SecondPress = _secondPress.Down || kb.SecondPressHeld,
                 Switch = _switch.JustDown || kb.SwitchDown,
-                Keeper = _keeper.JustDown || kb.KeeperDown
+                Keeper = _keeper.JustDown || kb.KeeperDown,
+                Lob = kb.LobHeld,
+                Finesse = kb.FinesseHeld,
+                Skill = kb.SkillDown,
+                Contain = kb.ContainHeld,
+                Shield = kb.ShieldHeld,
+                Charge = kb.ChargeDown,
+                Call = kb.CallDown
             };
 
             // Tiro: se carga mientras se mantiene pulsado y se dispara al soltar.

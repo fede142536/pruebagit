@@ -63,6 +63,20 @@ namespace Football.Game
         public bool KeeperDown;
         /// <summary>Cambio de jugador pulsado en este fotograma.</summary>
         public bool SwitchDown;
+        /// <summary>Modificador alto mantenido.</summary>
+        public bool LobHeld;
+        /// <summary>Modificador fino mantenido.</summary>
+        public bool FinesseHeld;
+        /// <summary>Regate pulsado en este fotograma.</summary>
+        public bool SkillDown;
+        /// <summary>Contener mantenido.</summary>
+        public bool ContainHeld;
+        /// <summary>Proteger el balón mantenido.</summary>
+        public bool ShieldHeld;
+        /// <summary>Choque de hombro pulsado en este fotograma.</summary>
+        public bool ChargeDown;
+        /// <summary>Pedir desmarque pulsado en este fotograma.</summary>
+        public bool CallDown;
         /// <summary>Pausa pulsada en este fotograma.</summary>
         public bool PauseDown;
         /// <summary>F11 pulsada en este fotograma (alterna pantalla completa y ventana en el ordenador).</summary>
@@ -359,6 +373,13 @@ namespace Football.Game
             Keyboard.SlideDown = Pressed(kb, GameAction.Slide);
             Keyboard.PressHeld = Held(kb, GameAction.Press);
             Keyboard.SecondPressHeld = Held(kb, GameAction.SecondPress);
+            Keyboard.LobHeld = Held(kb, GameAction.Lob);
+            Keyboard.FinesseHeld = Held(kb, GameAction.Finesse);
+            Keyboard.SkillDown = Pressed(kb, GameAction.Skill);
+            Keyboard.ContainHeld = Held(kb, GameAction.Contain);
+            Keyboard.ShieldHeld = Held(kb, GameAction.Shield);
+            Keyboard.ChargeDown = Pressed(kb, GameAction.Charge);
+            Keyboard.CallDown = Pressed(kb, GameAction.Call);
             Keyboard.ClearDown = Pressed(kb, GameAction.Clear);
             Keyboard.KeeperDown = Pressed(kb, GameAction.Keeper);
             Keyboard.SwitchDown = Pressed(kb, GameAction.Switch);
@@ -400,10 +421,10 @@ namespace Football.Game
             }
             else
             {
-                Vector2 dpad = pad.dpad.ReadValue();
+                Vector2 dpad = PadBindings.UsesDpad(PadAttacking) ? Vector2.zero : pad.dpad.ReadValue();
                 if (dpad.sqrMagnitude > 0.01f)
                 {
-                    Keyboard.Move = dpad.normalized; // la cruceta también mueve (sin gradación)
+                    Keyboard.Move = dpad.normalized; // la cruceta también mueve (sin gradación), salvo que se le haya asignado una acción
                 }
             }
 
@@ -426,6 +447,13 @@ namespace Football.Game
                     case GameAction.SecondPress: Keyboard.SecondPressHeld |= held; break;
                     case GameAction.Switch: Keyboard.SwitchDown |= down; break;
                     case GameAction.Keeper: Keyboard.KeeperDown |= down; break;
+                    case GameAction.Lob: Keyboard.LobHeld |= held; break;
+                    case GameAction.Finesse: Keyboard.FinesseHeld |= held; break;
+                    case GameAction.Skill: Keyboard.SkillDown |= down; break;
+                    case GameAction.Contain: Keyboard.ContainHeld |= held; break;
+                    case GameAction.Shield: Keyboard.ShieldHeld |= held; break;
+                    case GameAction.Charge: Keyboard.ChargeDown |= down; break;
+                    case GameAction.Call: Keyboard.CallDown |= down; break;
                 }
             }
 
@@ -612,6 +640,13 @@ namespace Football.Game
             Keyboard.SlideDown = Pressed(GameAction.Slide);
             Keyboard.PressHeld = Held(GameAction.Press);
             Keyboard.SecondPressHeld = Held(GameAction.SecondPress);
+            Keyboard.LobHeld = Held(GameAction.Lob);
+            Keyboard.FinesseHeld = Held(GameAction.Finesse);
+            Keyboard.SkillDown = Pressed(GameAction.Skill);
+            Keyboard.ContainHeld = Held(GameAction.Contain);
+            Keyboard.ShieldHeld = Held(GameAction.Shield);
+            Keyboard.ChargeDown = Pressed(GameAction.Charge);
+            Keyboard.CallDown = Pressed(GameAction.Call);
             Keyboard.ClearDown = Pressed(GameAction.Clear);
             Keyboard.KeeperDown = Pressed(GameAction.Keeper);
             Keyboard.SwitchDown = Pressed(GameAction.Switch);

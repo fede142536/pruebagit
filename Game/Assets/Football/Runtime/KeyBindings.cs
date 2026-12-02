@@ -38,7 +38,21 @@ namespace Football.Game
         /// <summary>Pausa.</summary>
         Pause,
         /// <summary>Segunda marca (mantener): un compañero sale a presionar al poseedor. Va al final para no mover las teclas guardadas.</summary>
-        SecondPress
+        SecondPress,
+        /// <summary>Modificador alto (mantener): pase aéreo, pase filtrado aéreo o tiro en globo.</summary>
+        Lob,
+        /// <summary>Modificador fino (mantener): pase rasante o tiro colocado con efecto.</summary>
+        Finesse,
+        /// <summary>Regate: amague, bicicleta o ruleta según el joystick.</summary>
+        Skill,
+        /// <summary>Contener (mantener): retroceder de cara al rival sin entrar.</summary>
+        Contain,
+        /// <summary>Proteger el balón (mantener).</summary>
+        Shield,
+        /// <summary>Choque de hombro.</summary>
+        Charge,
+        /// <summary>Pedir desmarque a un compañero.</summary>
+        Call
     }
 
     /// <summary>
@@ -56,13 +70,14 @@ namespace Football.Game
         public static readonly string[] Labels =
         {
             "ARRIBA", "ABAJO", "IZQUIERDA", "DERECHA", "ESPRINT", "PASE", "TIRO", "PASE FILTRADO", "CENTRO", "DESPEJAR",
-            "BARRER", "PRESIONAR", "CAMBIAR JUGADOR", "ARQUERO", "PAUSA", "SEGUNDA MARCA"
+            "BARRER", "PRESIONAR", "CAMBIAR JUGADOR", "ARQUERO", "PAUSA", "SEGUNDA MARCA", "PASE/TIRO ALTO", "PASE/TIRO FINO", "REGATE", "CONTENER", "PROTEGER BALÓN", "CHOQUE DE HOMBRO", "PEDIR DESMARQUE"
         };
 
         private static readonly KeyCode[] Defaults =
         {
             KeyCode.W, KeyCode.S, KeyCode.A, KeyCode.D, KeyCode.LeftShift, KeyCode.J, KeyCode.K, KeyCode.L, KeyCode.I, KeyCode.R,
-            KeyCode.Q, KeyCode.E, KeyCode.Tab, KeyCode.G, KeyCode.Escape, KeyCode.F
+            KeyCode.Q, KeyCode.E, KeyCode.Tab, KeyCode.G, KeyCode.Escape, KeyCode.F,
+            KeyCode.U, KeyCode.O, KeyCode.Space, KeyCode.Z, KeyCode.X, KeyCode.C, KeyCode.V
         };
 
         private static readonly KeyCode[] Current = new KeyCode[Defaults.Length];

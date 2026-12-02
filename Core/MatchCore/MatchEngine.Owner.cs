@@ -378,8 +378,12 @@ namespace Football.Core.MatchCore
 
             AddPassOptions(p, pos, ai.PassMaxDistance, noise);
             AddCrossOption(p, pos, noise);
-            AddDribbleOptions(p, pos, noise);
-            AddHoldOption(p, pos, opponentDistance, noise);
+            if (_boxOwner != p || _boxTime < ai.MaxBoxSeconds)
+            {
+                AddDribbleOptions(p, pos, noise);
+                AddHoldOption(p, pos, opponentDistance, noise);
+            }
+            // Con demasiado tiempo en el área sin un tiro posible, ya no gambetea ni espera: solo queda pasar o centrar.
 
             PenalizeTurns(p, pos);
             int chosen = BestOption();
@@ -601,8 +605,9 @@ namespace Football.Core.MatchCore
         /// <summary>Multiplicador del tiempo de reacción por cansancio.</summary>
         private float FatigueReaction(MatchPlayer p) => 1f + Config.Player.FatigueReactionWeight * p.Fatigue;
 
-        private void KickPass(MatchPlayer p, Vec2 point, MatchPlayer target, bool allowLob, bool human, float maxSpeed, float powerScale = 1f)
+        private void KickPass(MatchPlayer p, Vec2 point, MatchPlayer target, bool allowLob, bool human, float maxSpeed, float powerScale = 1f, bool forceLob = false, bool driven = false)
         {
+            MovesConfig moves = Config.Moves;
             AiConfig ai = Config.Ai;
             Vec2 origin = Ball.Pos.Horizontal;
             Vec2 delta = point - origin;
@@ -613,7 +618,14 @@ namespace Football.Core.MatchCore
             float errorScale = human ? diff.PlayerErrorScale : diff.PassErrorScale;
             float sigma = ai.PassAngleErrorDeg * MathUtil.Deg2Rad * (1f - 0.8f * skill) * (1f + distance / 40f) * pressure * errorScale
                           * FatigueError(p) * TalkError(p) * RivalryPressure(p);
-            sigma *= TurnedAwayFactor(p, delta.Angle);
+            sigma *= TurnedAwayFactor(p, delta.Angle) * WeakFootFactor(p, delta.Angle);
+            if (driven)
+            {
+                sigma *= moves.DrivenPassError;
+                powerScale *= moves.DrivenPassPower;
+                allowLob = false;
+            }
+
             float angle = delta.Angle + _rng.NextGaussian(0f, sigma);
             if (!_restartKick)
             {
@@ -627,6 +639,11 @@ namespace Football.Core.MatchCore
             {
                 // Saque de banda: con las manos, el balón sale desde arriba de la cabeza y describe un arco (no rueda desde los pies).
                 loft = Config.Rules.ThrowInLoftDeg * MathUtil.Deg2Rad;
+                speed = Ballistics.LobSpeed(distance, loft, Config.Ball);
+            }
+            else if (forceLob && distance >= moves.LobPassMinDistance)
+            {
+                loft = moves.LobPassLoftDeg * MathUtil.Deg2Rad;
                 speed = Ballistics.LobSpeed(distance, loft, Config.Ball);
             }
             else if (allowLob && distance >= ai.LobPassDistance)
@@ -654,8 +671,9 @@ namespace Football.Core.MatchCore
         private float TurnedAwayFactor(MatchPlayer p, float kickAngle) =>
             1f + Config.Ai.KickTurnError * MathF.Abs(MathUtil.AngleDiff(kickAngle, p.Heading)) / MathF.PI;
 
-        private void KickShot(MatchPlayer p, float power, bool human, float aimY = float.NaN, bool penalty = false)
+        private void KickShot(MatchPlayer p, float power, bool human, float aimY = float.NaN, bool penalty = false, ShotStyle style = ShotStyle.Normal)
         {
+            MovesConfig moves = Config.Moves;
             AiConfig ai = Config.Ai;
             TeamState team = Teams[p.Team];
             Vec2 origin = Ball.Pos.Horizontal;
@@ -666,7 +684,7 @@ namespace Football.Core.MatchCore
             if (float.IsNaN(aimY))
             {
                 float side = MathF.Abs(guardY) < 0.5f ? (_rng.NextFloat() < 0.5f ? -1f : 1f) : (guardY > 0f ? -1f : 1f);
-                aimY = side * (Pitch.GoalHalfWidth - ai.ShotCornerMargin);
+                aimY = side * (Pitch.GoalHalfWidth - (style == ShotStyle.Finesse ? moves.FinesseCornerMargin : ai.ShotCornerMargin));
             }
 
             float aimHeight = MathUtil.Lerp(Config.Tuning.ShotMinHeight, Config.Tuning.ShotMaxHeight, _rng.NextFloat());
@@ -684,11 +702,46 @@ namespace Football.Core.MatchCore
 
             float sigma = ai.ShotAngleErrorDeg * MathUtil.Deg2Rad * (1f - 0.7f * finishing) * pressure * errorScale * (1f + distance / 40f)
                           * FatigueError(p) * TalkError(p) * RivalryPressure(p);
-            sigma *= TurnedAwayFactor(p, delta.Angle);
+            sigma *= TurnedAwayFactor(p, delta.Angle) * WeakFootFactor(p, delta.Angle);
+            if (style == ShotStyle.Finesse)
+            {
+                sigma *= moves.FinesseShotError;
+            }
+            else if (style == ShotStyle.Chip)
+            {
+                sigma *= moves.ChipError;
+            }
+
+            float curl = 0f;
+            if (style == ShotStyle.Finesse)
+            {
+                // Efecto hacia el centro del arco: se apunta más afuera del palo y el balón se cierra (Magnus: gira a la izquierda con efecto positivo).
+                Vec2 leftOfShot = new Vec2(-delta.Y, delta.X).Normalized;
+                float inward = -MathF.Sign(aimY);
+                float side = leftOfShot.Y * inward >= 0f ? 1f : -1f;
+                curl = side * moves.FinesseSpin;
+                float travel = MathF.Max(distance, 1f);
+                float estimatedSpeed = MathUtil.Lerp(ai.ShotSpeedMin, ai.ShotSpeedMax, MathUtil.Clamp01(power)) * moves.FinesseShotSpeed;
+                float drift = 0.5f * Config.Ball.MagnusCoefficient * MathF.Abs(curl) * travel * travel / MathF.Max(estimatedSpeed, 1f) * moves.FinesseCompensation;
+                aim = new Vec2(aim.X, aim.Y - inward * drift);
+                delta = aim - origin;
+            }
+
             float angle = delta.Angle + _rng.NextGaussian(0f, sigma);
             if (!_restartKick)
             {
                 p.Heading = angle;
+            }
+
+            if (style == ShotStyle.Chip)
+            {
+                // Globo: parábola que cae un poco más allá de la línea; si el arquero salió, entra; si no, lo ataja.
+                float chipDistance = distance + moves.ChipOverGoalLine;
+                float chipLoft = moves.ChipLoftDeg * MathUtil.Deg2Rad;
+                float chipSpeed = Ballistics.LobSpeed(chipDistance, chipLoft, Config.Ball);
+                Ballistics.Launch(Ball, Vec2.FromAngle(angle), chipSpeed, chipLoft, 0f);
+                AfterKick(p, KickKind.Shot, null);
+                return;
             }
 
             float speed = MathUtil.Lerp(ai.ShotSpeedMin, ai.ShotSpeedMax, MathUtil.Clamp01(power * (0.55f + 0.45f * p.Skill(AttributeId.Shooting))));
@@ -697,7 +750,12 @@ namespace Football.Core.MatchCore
             loft += _rng.NextGaussian(0f, ai.ShotLoftErrorDeg * MathUtil.Deg2Rad * (1f - 0.5f * finishing) * errorScale);
             loft = MathUtil.Clamp(loft, 0f, 60f * MathUtil.Deg2Rad);
 
-            float spin = _rng.NextGaussian(0f, ai.ShotMaxSpin * Config.Tuning.ShotCurl);
+            if (style == ShotStyle.Finesse)
+            {
+                speed *= moves.FinesseShotSpeed;
+            }
+
+            float spin = style == ShotStyle.Finesse ? curl : _rng.NextGaussian(0f, ai.ShotMaxSpin * Config.Tuning.ShotCurl);
             Ballistics.Launch(Ball, Vec2.FromAngle(angle), speed, loft, spin);
             AfterKick(p, KickKind.Shot, null);
             if (penalty && _shootout != null)
@@ -718,7 +776,7 @@ namespace Football.Core.MatchCore
             float errorScale = human ? diff.PlayerErrorScale : diff.PassErrorScale;
             float sigma = ai.PassAngleErrorDeg * MathUtil.Deg2Rad * (1f - Config.Tuning.CrossErrorSkill * skill) * (1f + distance / 30f) * errorScale
                           * FatigueError(p) * TalkError(p) * RivalryPressure(p);
-            sigma *= TurnedAwayFactor(p, delta.Angle);
+            sigma *= TurnedAwayFactor(p, delta.Angle) * WeakFootFactor(p, delta.Angle);
             float angle = delta.Angle + _rng.NextGaussian(0f, sigma);
             if (!_restartKick)
             {

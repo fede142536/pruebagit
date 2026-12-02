@@ -30,7 +30,15 @@ namespace Football.Game
         /// <summary>Apretar el stick derecho.</summary>
         R3,
         /// <summary>Share / Select.</summary>
-        Share
+        Share,
+        /// <summary>Cruceta arriba (si se le asigna una acción, deja de mover al jugador).</summary>
+        DpadUp,
+        /// <summary>Cruceta abajo.</summary>
+        DpadDown,
+        /// <summary>Cruceta izquierda.</summary>
+        DpadLeft,
+        /// <summary>Cruceta derecha.</summary>
+        DpadRight
     }
 
     /// <summary>
@@ -43,14 +51,30 @@ namespace Football.Game
         private const string Prefix = "football.pad.";
 
         /// <summary>Acciones del perfil de ataque, en el orden en que se muestran.</summary>
-        public static readonly GameAction[] AttackActions = { GameAction.Pass, GameAction.Shoot, GameAction.Through, GameAction.Cross, GameAction.Sprint, GameAction.Switch, GameAction.Keeper };
+        public static readonly GameAction[] AttackActions =
+        {
+            GameAction.Pass, GameAction.Shoot, GameAction.Through, GameAction.Cross, GameAction.Sprint, GameAction.Switch, GameAction.Keeper,
+            GameAction.Lob, GameAction.Finesse, GameAction.Skill, GameAction.Shield, GameAction.Call
+        };
 
         /// <summary>Acciones del perfil de defensa, en el orden en que se muestran.</summary>
-        public static readonly GameAction[] DefenseActions = { GameAction.Press, GameAction.SecondPress, GameAction.Slide, GameAction.Clear, GameAction.Sprint, GameAction.Switch, GameAction.Keeper };
+        public static readonly GameAction[] DefenseActions =
+        {
+            GameAction.Press, GameAction.SecondPress, GameAction.Slide, GameAction.Clear, GameAction.Sprint, GameAction.Switch, GameAction.Keeper,
+            GameAction.Contain, GameAction.Charge
+        };
 
         // Valores por defecto, en el orden de las listas de acciones.
-        private static readonly PadButton[] AttackDefaults = { PadButton.Cross, PadButton.Circle, PadButton.Square, PadButton.Triangle, PadButton.R1, PadButton.L1, PadButton.Share };
-        private static readonly PadButton[] DefenseDefaults = { PadButton.R2, PadButton.R3, PadButton.Circle, PadButton.L2, PadButton.R1, PadButton.L1, PadButton.Share };
+        private static readonly PadButton[] AttackDefaults =
+        {
+            PadButton.Cross, PadButton.Circle, PadButton.Square, PadButton.Triangle, PadButton.R1, PadButton.L1, PadButton.Share,
+            PadButton.L2, PadButton.R2, PadButton.R3, PadButton.L3, PadButton.DpadUp
+        };
+        private static readonly PadButton[] DefenseDefaults =
+        {
+            PadButton.R2, PadButton.R3, PadButton.Circle, PadButton.L2, PadButton.R1, PadButton.L1, PadButton.Share,
+            PadButton.Cross, PadButton.Triangle
+        };
         private static readonly int[][] Current = { new int[AttackDefaults.Length], new int[DefenseDefaults.Length] };
         private static bool _loaded;
 
@@ -123,6 +147,23 @@ namespace Football.Game
             Version++;
         }
 
+        /// <summary>Alguna acción del perfil usa un botón de la cruceta (entonces la cruceta no mueve al jugador).</summary>
+        /// <param name="attack">Perfil.</param>
+        public static bool UsesDpad(bool attack)
+        {
+            EnsureLoaded();
+            int[] map = Current[attack ? 0 : 1];
+            for (int i = 0; i < map.Length; i++)
+            {
+                if (map[i] >= (int)PadButton.DpadUp)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
         /// <summary>Texto del botón (de los archivos de idioma).</summary>
         /// <param name="button">Botón.</param>
         public static string Name(PadButton button) => Locale.Get("pad.btn." + button.ToString().ToLowerInvariant());
@@ -142,6 +183,10 @@ namespace Football.Game
                 case PadButton.R2: return pad.rightTrigger;
                 case PadButton.L3: return pad.leftStickButton;
                 case PadButton.R3: return pad.rightStickButton;
+                case PadButton.DpadUp: return pad.dpad.up;
+                case PadButton.DpadDown: return pad.dpad.down;
+                case PadButton.DpadLeft: return pad.dpad.left;
+                case PadButton.DpadRight: return pad.dpad.right;
                 default: return pad.selectButton;
             }
         }

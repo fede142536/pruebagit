@@ -12,8 +12,9 @@ namespace Football.Game
         private const float ColumnLeft = 520f;
         private const float ColumnRight = 1400f;
         private const float RowTop = 830f;
-        private const float RowStep = 88f;
-        private const int RowsPerColumn = 8;
+        private const float RowStep = 56f;
+        private const int RowsPerColumn = 12;
+        private const float RowHeight = 50f;
 
         private readonly UiButton[] _rows = new UiButton[KeyBindings.Count];
         private readonly UiButton _reset, _back, _mode;
@@ -33,7 +34,7 @@ namespace Football.Game
             {
                 float x = i < RowsPerColumn ? ColumnLeft : ColumnRight;
                 float y = RowTop - (i % RowsPerColumn) * RowStep;
-                _rows[i] = UiKit.Button(Root, "Accion" + i, new Vector2(x, y), new Vector2(820f, 76f), string.Empty, 30, UiTheme.Button);
+                _rows[i] = UiKit.Button(Root, "Accion" + i, new Vector2(x, y), new Vector2(820f, RowHeight), string.Empty, 26, UiTheme.Button);
             }
 
             _help = UiKit.Label(Root, "Ayuda", new Vector2(960f, 150f), new Vector2(1700f, 50f), string.Empty, 28, UiTheme.Warning);
@@ -68,7 +69,7 @@ namespace Football.Game
                 }
 
                 float x = pad ? 960f : i < RowsPerColumn ? ColumnLeft : ColumnRight;
-                _rows[i].Place(new Vector2(x, RowTop - (i % RowsPerColumn) * RowStep), new Vector2(820f, 76f));
+                _rows[i].Place(new Vector2(x, RowTop - (i % RowsPerColumn) * RowStep), new Vector2(820f, RowHeight));
                 string label, value;
                 if (pad)
                 {

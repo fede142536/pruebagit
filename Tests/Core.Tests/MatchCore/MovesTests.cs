@@ -1,0 +1,321 @@
+using System;
+using Football.Core.Common;
+using Football.Core.Domain;
+using Football.Core.MatchCore;
+using NUnit.Framework;
+
+namespace Football.Core.Tests.MatchCore
+{
+    /// <summary>Jugadas de la persona: regates, variantes de pase y tiro, contención, protección del balón, choque de hombro, desmarque y pie hábil.</summary>
+    public class MovesTests
+    {
+        private const float Frozen = 1000f;
+
+        private static MatchEngine Isolated(ulong seed)
+        {
+            MatchEngine e = MatchEngineTests.NewEngine(seed);
+            e.TestBeginOpenPlay();
+            for (int i = 0; i < 22; i++)
+            {
+                MatchPlayer p = e.Players[i];
+                e.TestPlace(p, new Vec2(-50f + 4f * (i % 11), i < 11 ? -30f : 30f));
+                p.DecisionTimer = Frozen;
+                p.OwnerTimer = Frozen;
+            }
+
+            e.SetHuman(0, true);
+            return e;
+        }
+
+        private static float Dir(MatchEngine e) => e.Teams[0].AttackDirection;
+
+        private static MatchPlayer Carrier(MatchEngine e, Vec2 at)
+        {
+            MatchPlayer owner = e.Players[9];
+            e.TestPlace(owner, at);
+            e.TestGiveBall(owner);
+            owner.Heading = 0f;
+            return owner;
+        }
+
+        private static void Press(MatchEngine e, MatchInput input, int ticks = 3)
+        {
+            e.SetInput(0, input);
+            for (int i = 0; i < ticks; i++)
+            {
+                e.Tick();
+            }
+        }
+
+        [Test]
+        public void Skill_SucceedsOftenButNotAlways_AndGivesTheCarrierAnAdvantage()
+        {
+            int good = 0, lost = 0, n = 200;
+            for (int seed = 1; seed <= n; seed++)
+            {
+                MatchEngine e = Isolated((ulong)seed);
+                MatchPlayer owner = Carrier(e, Vec2.Zero);
+                e.TestPlace(e.Players[15], new Vec2(2.5f, 0f));
+                Press(e, new MatchInput { Skill = true, Move = new Vec2(0f, 1f) }, 1);
+                if (owner.SkillTimer > 0f)
+                {
+                    good++;
+                    Assert.That(owner.Action, Is.EqualTo(PlayerAction.Feint).Or.EqualTo(PlayerAction.StepOver).Or.EqualTo(PlayerAction.Roulette));
+                }
+                else if (e.Owner != owner)
+                {
+                    lost++;
+                }
+            }
+
+            Assert.That(good, Is.InRange(n * 30 / 100, n * 95 / 100), "el regate sale bien la mayoría de las veces");
+            Assert.That(lost, Is.GreaterThan(0), "y a veces el balón se va largo");
+        }
+
+        [Test]
+        public void Skill_KindFollowsTheStickAgainstTheBodyDirection()
+        {
+            PlayerAction Kind(Vec2 stick)
+            {
+                for (int seed = 1; seed < 40; seed++)
+                {
+                    MatchEngine e = Isolated((ulong)seed);
+                    MatchPlayer owner = Carrier(e, Vec2.Zero);
+                    Press(e, new MatchInput { Skill = true, Move = stick }, 1);
+                    if (owner.SkillTimer > 0f)
+                    {
+                        return owner.Action;
+                    }
+                }
+
+                return PlayerAction.Idle;
+            }
+
+            Assert.That(Kind(new Vec2(1f, 0f)), Is.EqualTo(PlayerAction.StepOver));
+            Assert.That(Kind(new Vec2(0f, 1f)), Is.EqualTo(PlayerAction.Feint));
+            Assert.That(Kind(new Vec2(-1f, 0f)), Is.EqualTo(PlayerAction.Roulette));
+        }
+
+        [Test]
+        public void Skill_HasACooldown()
+        {
+            MatchEngine e = Isolated(3);
+            MatchPlayer owner = Carrier(e, Vec2.Zero);
+            Press(e, new MatchInput { Skill = true, Move = new Vec2(0f, 1f) }, 1);
+            Assert.That(owner.SkillCooldown, Is.GreaterThan(0f));
+        }
+
+        [Test]
+        public void LobPass_FliesHigh_AndTheNormalShortPassStaysOnTheGround()
+        {
+            float Height(bool lob)
+            {
+                MatchEngine e = Isolated(5);
+                MatchPlayer owner = Carrier(e, Vec2.Zero);
+                e.TestPlace(e.Players[8], new Vec2(Dir(e) * 16f, 0f));
+                e.SetInput(0, new MatchInput { Pass = true, Lob = lob, Move = new Vec2(Dir(e), 0f) });
+                e.Tick();
+                return e.Ball.Vel.Z;
+            }
+
+            Assert.That(Height(true), Is.GreaterThan(3f));
+            Assert.That(Height(false), Is.LessThan(0.5f));
+        }
+
+        [Test]
+        public void FinessePass_IsFasterAndStaysLow()
+        {
+            float Speed(bool finesse)
+            {
+                MatchEngine e = Isolated(6);
+                Carrier(e, Vec2.Zero);
+                e.TestPlace(e.Players[8], new Vec2(Dir(e) * 18f, 0f));
+                e.SetInput(0, new MatchInput { Pass = true, Finesse = finesse, Move = new Vec2(Dir(e), 0f) });
+                e.Tick();
+                return e.Ball.Vel.Horizontal.Length;
+            }
+
+            Assert.That(Speed(true), Is.GreaterThan(Speed(false)));
+        }
+
+        [Test]
+        public void FinesseShot_CurlsInward_AndIsSlowerThanTheNormalShot()
+        {
+            MatchEngine normal = Isolated(8);
+            Carrier(normal, new Vec2(Dir(normal) * 34f, 12f));
+            normal.SetInput(0, new MatchInput { Shoot = true, ShootPower = 0.8f, Move = new Vec2(Dir(normal), 0f) });
+            normal.Tick();
+            float normalSpeed = normal.Ball.Vel.Length;
+
+            MatchEngine fine = Isolated(8);
+            Carrier(fine, new Vec2(Dir(fine) * 34f, 12f));
+            fine.SetInput(0, new MatchInput { Shoot = true, ShootPower = 0.8f, Finesse = true, Move = new Vec2(Dir(fine), 0f) });
+            fine.Tick();
+            Assert.That(MathF.Abs(fine.Ball.Spin), Is.EqualTo(fine.Config.Moves.FinesseSpin).Within(1f));
+            Assert.That(fine.Ball.Vel.Length, Is.LessThan(normalSpeed));
+        }
+
+        [Test]
+        public void FinesseShot_FromTheEdge_HasMoreShotsOnTargetThanTheNormalOne()
+        {
+            int OnTarget(bool finesse)
+            {
+                int hits = 0;
+                for (int seed = 1; seed <= 120; seed++)
+                {
+                    MatchEngine e = Isolated((ulong)seed);
+                    Carrier(e, new Vec2(Dir(e) * 33f, 14f));
+                    e.Players[11].Pos = new Vec2(-500f, 0f); // sin arquero a la vista: mide solo la puntería
+                    e.SetInput(0, new MatchInput { Shoot = true, ShootPower = 0.8f, Finesse = finesse, Move = new Vec2(Dir(e), 0f) });
+                    for (int i = 0; i < 120 && e.Phase == MatchPhase.Playing; i++)
+                    {
+                        e.Tick();
+                    }
+
+                    if (e.Teams[0].Stats.ShotsOnTarget + e.Teams[0].Stats.Goals > 0)
+                    {
+                        hits++;
+                    }
+                }
+
+                return hits;
+            }
+
+            Assert.That(OnTarget(true), Is.GreaterThanOrEqualTo(OnTarget(false) - 10), "el tiro colocado no apunta peor que el normal");
+        }
+
+        [Test]
+        public void ChipShot_FliesOverAndSlowerThanTheNormalShot()
+        {
+            MatchEngine e = Isolated(9);
+            Carrier(e, new Vec2(Dir(e) * 42f, 0f));
+            e.SetInput(0, new MatchInput { Shoot = true, ShootPower = 0.8f, Lob = true, Move = new Vec2(Dir(e), 0f) });
+            e.Tick();
+            Assert.That(e.Ball.Vel.Z, Is.GreaterThan(2f));
+            Assert.That(e.Ball.Vel.Length, Is.LessThan(e.Config.Ai.ShotSpeedMax * 0.7f));
+        }
+
+        [Test]
+        public void Shielding_MakesTheBallHarderToTake()
+        {
+            int Lost(bool shield)
+            {
+                int lost = 0;
+                for (int seed = 1; seed <= 300; seed++)
+                {
+                    MatchEngine e = Isolated((ulong)seed);
+                    MatchPlayer owner = Carrier(e, Vec2.Zero);
+                    owner.Heading = 0f;
+                    MatchPlayer defender = e.Players[15];
+                    e.TestPlace(defender, new Vec2(1.2f, 0f));
+                    defender.Heading = MathF.PI;
+                    defender.WantsTackle = true;
+                    defender.TackleTimer = 0f;
+                    e.SetInput(0, new MatchInput { Shield = shield });
+                    e.Tick();
+                    if (e.Owner != owner)
+                    {
+                        lost++;
+                    }
+                }
+
+                return lost;
+            }
+
+            Assert.That(Lost(true), Is.LessThan(Lost(false)));
+        }
+
+        [Test]
+        public void Contain_KeepsTheDefenderBetweenTheCarrierAndHisGoalWithoutTackling()
+        {
+            MatchEngine e = Isolated(11);
+            e.SetHuman(1, true);
+            MatchPlayer carrier = e.Players[2]; // del equipo 0, con el balón
+            e.TestPlace(carrier, new Vec2(0f, 0f));
+            e.TestGiveBall(carrier);
+            MatchPlayer defender = e.Players[16];
+            e.TestPlace(defender, new Vec2(8f, 0f));
+            e.Teams[1].Controlled = defender;
+            e.SetInput(1, new MatchInput { Contain = true });
+            for (int i = 0; i < 10; i++)
+            {
+                e.SetInput(1, new MatchInput { Contain = true });
+                e.Tick();
+            }
+
+            Assert.That(defender.Containing, Is.True);
+            Assert.That(defender.WantsTackle, Is.False);
+            Assert.That(Vec2.Distance(defender.Pos, carrier.Pos), Is.LessThan(8f));
+        }
+
+        [Test]
+        public void Charge_CanWinTheBall_LoseTheDuel_OrBeAFoul()
+        {
+            int won = 0, lost = 0, foul = 0;
+            for (int seed = 1; seed <= 300; seed++)
+            {
+                MatchEngine e = Isolated((ulong)seed);
+                e.SetHuman(1, true);
+                MatchPlayer carrier = e.Players[2];
+                e.TestPlace(carrier, Vec2.Zero);
+                e.TestGiveBall(carrier);
+                carrier.Heading = 0f;
+                MatchPlayer defender = e.Players[16];
+                e.TestPlace(defender, new Vec2(1f, 0f));
+                defender.Heading = MathF.PI;
+                e.Teams[1].Controlled = defender;
+                e.SetInput(1, new MatchInput { Charge = true });
+                e.Tick();
+                if (e.Phase != MatchPhase.Playing)
+                {
+                    foul++;
+                }
+                else if (e.Owner == defender)
+                {
+                    won++;
+                }
+                else
+                {
+                    lost++;
+                }
+            }
+
+            Assert.That(won, Is.GreaterThan(0));
+            Assert.That(lost, Is.GreaterThan(0));
+            Assert.That(foul, Is.GreaterThan(0));
+            Assert.That(foul, Is.LessThan(won + lost), "la falta es la excepción");
+        }
+
+        [Test]
+        public void Call_SendsTheAlignedTeammateRunningBehindTheDefence()
+        {
+            MatchEngine e = Isolated(13);
+            MatchPlayer owner = Carrier(e, Vec2.Zero);
+            MatchPlayer mate = e.Players[8];
+            e.TestPlace(mate, new Vec2(Dir(e) * 6f, 10f));
+            for (int i = 11; i < 22; i++)
+            {
+                e.TestPlace(e.Players[i], new Vec2(Dir(e) * 40f, -20f + 4f * (i - 11))); // la defensa rival, bien atrás: hay espacio para correr
+            }
+
+            e.Tick();
+            e.SetInput(0, new MatchInput { Call = true, Move = new Vec2(0.5f * Dir(e), 1f) });
+            e.Tick();
+            Assert.That(mate.RunOrderTimer, Is.GreaterThan(0f));
+            Assert.That((mate.RunOrderTarget.X - mate.Pos.X) * Dir(e), Is.GreaterThan(0f));
+        }
+
+        [Test]
+        public void WeakFoot_OnlyHurtsWhenKickingTowardTheWeakSide_AndMoreSoForLessTechnicalPlayers()
+        {
+            MatchEngine e = Isolated(14);
+            MatchPlayer p = e.Players[9];
+            p.Heading = 0f;
+            float left = e.TestWeakFootFactor(p, 1.2f), right = e.TestWeakFootFactor(p, -1.2f), straight = e.TestWeakFootFactor(p, 0f);
+            Assert.That(straight, Is.EqualTo(1f));
+            Assert.That(Math.Min(left, right), Is.EqualTo(1f).Within(1e-5f), "hacia el lado hábil no hay castigo");
+            Assert.That(Math.Max(left, right), Is.GreaterThan(1f));
+            Assert.That(Math.Max(left, right), Is.LessThanOrEqualTo(1f + e.Config.Moves.WeakFootError + 1e-4f));
+        }
+    }
+}

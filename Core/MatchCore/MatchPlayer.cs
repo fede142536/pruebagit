@@ -97,6 +97,23 @@ namespace Football.Core.MatchCore
         /// <summary>Tiempo hasta la próxima medición del giro (s).</summary>
         public float CutSampleTimer;
 
+        /// <summary>Tiempo que queda de ventaja del regate (s).</summary>
+        public float SkillTimer;
+        /// <summary>Tiempo hasta poder hacer otro regate (s).</summary>
+        public float SkillCooldown;
+        /// <summary>Tiempo hasta poder hacer otro choque de hombro (s).</summary>
+        public float ChargeCooldown;
+        /// <summary>El jugador contiene (retrocede de cara al poseedor).</summary>
+        public bool Containing;
+        /// <summary>El poseedor protege el balón con el cuerpo.</summary>
+        public bool Shielding;
+        /// <summary>Tiempo que queda de una carrera pedida por la persona (s).</summary>
+        public float RunOrderTimer;
+        /// <summary>Destino de la carrera pedida.</summary>
+        public Vec2 RunOrderTarget;
+        /// <summary>Valor fijo de 0 a 1 sacado del identificador del jugador: por debajo de <see cref="MovesConfig.LeftFootedShare"/> es zurdo.</summary>
+        public readonly float FootHash;
+
         /// <summary>Se lesionó en este partido (sigue en el campo, más lento, hasta que lo cambien).</summary>
         public bool Injured;
 
@@ -126,6 +143,7 @@ namespace Football.Core.MatchCore
             TopSpeed = MathUtil.Lerp(c.MinTopSpeed, c.MaxTopSpeed, MathUtil.Skill01(Attr[AttributeId.Pace]));
             Acceleration = MathUtil.Lerp(c.MinAcceleration, c.MaxAcceleration, MathUtil.Skill01(Attr[AttributeId.Acceleration]));
             TurnScale = 0.7f + 0.6f * MathUtil.Skill01(Attr[AttributeId.Agility]);
+            FootHash = (unchecked((uint)view.Id * 2654435761u) >> 8) / 16777216f;
             StaminaDrainScale = 1f + c.StaminaAttributeSpread - 2f * c.StaminaAttributeSpread * MathUtil.Skill01(Attr[AttributeId.Stamina]);
         }
 

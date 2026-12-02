@@ -555,6 +555,13 @@ namespace Football.Core.MatchCore
                 return;
             }
 
+            if (p.RunOrderTimer > 0f && Owner != null && Owner.Team == p.Team)
+            {
+                p.Target = p.RunOrderTarget; // carrera pedida por la persona (desmarque): va a la espalda de la defensa a toda velocidad
+                p.SpeedFactor = 1f;
+                return;
+            }
+
             float dir = team.AttackDirection;
             float run = 0.5f * (1f + pc.JogFraction);
             Vec2 target = p.Anchor;

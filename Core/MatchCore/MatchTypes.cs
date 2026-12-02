@@ -223,6 +223,20 @@ namespace Football.Core.MatchCore
         public bool SecondPress;
         /// <summary>Saltar la espera de una pelota parada: el sacador aparece en el balón sin esperar a llegar (impulso).</summary>
         public bool SkipWait;
+        /// <summary>Modificador «alto» (mantenido): el pase o el pase filtrado sale por el aire; el tiro sale en globo (sombrerito sobre el arquero).</summary>
+        public bool Lob;
+        /// <summary>Modificador «fino» (mantenido): el pase sale rasante y fuerte; el tiro sale colocado y con efecto, más preciso y menos potente.</summary>
+        public bool Finesse;
+        /// <summary>Regate (impulso, con el balón): amague, bicicleta o ruleta según hacia dónde apunte el joystick; gana espacio y complica la entrada del rival.</summary>
+        public bool Skill;
+        /// <summary>Contener (mantenido, sin balón): el defensor retrocede de cara al poseedor, sin entrar, para cerrarle el camino sin que lo desborde.</summary>
+        public bool Contain;
+        /// <summary>Proteger el balón (mantenido, con balón): el poseedor lo cubre con el cuerpo; va más lento pero es muy difícil quitárselo.</summary>
+        public bool Shield;
+        /// <summary>Choque de hombro (impulso, sin balón): disputa el balón con el cuerpo, según la fuerza de cada uno; riesgo de falta.</summary>
+        public bool Charge;
+        /// <summary>Pedir desmarque (impulso, con balón): el compañero más alineado con el joystick sale corriendo a la espalda de la defensa.</summary>
+        public bool Call;
     }
 
     /// <summary>Acción visible de un jugador, para elegir animación.</summary>
@@ -257,7 +271,17 @@ namespace Football.Core.MatchCore
         /// <summary>Primer toque: amortigua y controla el balón que le llega al piso o a la altura de la cintura.</summary>
         Control,
         /// <summary>Cabezazo: controla de cabeza un balón que le llega por arriba del pecho.</summary>
-        Header
+        Header,
+        /// <summary>Amague: finta de cuerpo hacia un lado para llevarse al defensor.</summary>
+        Feint,
+        /// <summary>Bicicleta: pasa el pie por encima del balón de un lado a otro.</summary>
+        StepOver,
+        /// <summary>Ruleta: giro completo sobre el balón para zafar de espaldas al rival.</summary>
+        Roulette,
+        /// <summary>Choque de hombro.</summary>
+        Charge,
+        /// <summary>Cubre el balón con el cuerpo.</summary>
+        Shield
     }
 
 }

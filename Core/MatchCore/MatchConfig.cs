@@ -53,6 +53,100 @@ namespace Football.Core.MatchCore
         public float RainKickErrorScale = 1.12f;
     }
 
+    /// <summary>Jugadas que elige la persona: regates, variantes de pase y tiro, contención, protección del balón, choque de hombro y desmarque.</summary>
+    [Serializable]
+    public sealed class MovesConfig
+    {
+        /// <summary>Pase aéreo: ángulo de salida (grados) cuando la persona lo pide.</summary>
+        public float LobPassLoftDeg = 34f;
+        /// <summary>Pase filtrado: si es verdadero sale siempre por el aire (como el pase por arriba de la defensa); si no, rasante salvo que se pida alto.</summary>
+        public bool ThroughAlwaysLobs;
+        /// <summary>Pase aéreo: distancia mínima (m); más cerca se hace un pase al pie.</summary>
+        public float LobPassMinDistance = 8f;
+        /// <summary>Pase rasante («fino»): multiplicador de la fuerza del pase.</summary>
+        public float DrivenPassPower = 1.25f;
+        /// <summary>Pase rasante: error de puntería respecto al pase normal.</summary>
+        public float DrivenPassError = 1.15f;
+        /// <summary>Tiro colocado: multiplicador de la velocidad del tiro.</summary>
+        public float FinesseShotSpeed = 0.82f;
+        /// <summary>Tiro colocado: multiplicador del error de puntería.</summary>
+        public float FinesseShotError = 0.55f;
+        /// <summary>Tiro colocado: efecto (rad/s) con el que el balón se cierra hacia el arco.</summary>
+        public float FinesseSpin = 38f;
+        /// <summary>Tiro colocado: distancia (m) a los palos del punto de mira (más adentro que el tiro normal).</summary>
+        public float FinesseCornerMargin = 0.5f;
+        /// <summary>Tiro colocado: fracción del desvío por efecto que se compensa al apuntar.</summary>
+        public float FinesseCompensation = 0.85f;
+        /// <summary>Tiro en globo: ángulo de salida (grados).</summary>
+        public float ChipLoftDeg = 36f;
+        /// <summary>Tiro en globo: cuánto pasa de la línea de gol el punto de caída (m).</summary>
+        public float ChipOverGoalLine = 0.4f;
+        /// <summary>Tiro en globo: error de puntería respecto al tiro normal.</summary>
+        public float ChipError = 0.8f;
+
+        /// <summary>Regate: segundos que dura la ventaja de la jugada.</summary>
+        public float SkillSeconds = 0.55f;
+        /// <summary>Regate: segundos hasta poder repetirlo.</summary>
+        public float SkillCooldown = 0.9f;
+        /// <summary>Regate: desplazamiento lateral o hacia adelante que gana el jugador (m).</summary>
+        public float SkillShift = 1.1f;
+        /// <summary>Regate: probabilidad base de que salga bien.</summary>
+        public float SkillBaseSuccess = 0.55f;
+        /// <summary>Regate: peso de la habilidad de regate del jugador.</summary>
+        public float SkillDribblingWeight = 0.4f;
+        /// <summary>Regate: peso de la agilidad del jugador.</summary>
+        public float SkillAgilityWeight = 0.15f;
+        /// <summary>Regate: pérdida de probabilidad con el rival encima (a 0 m).</summary>
+        public float SkillPressurePenalty = 0.25f;
+        /// <summary>Regate bien hecho: multiplicador de la probabilidad de entrada de un rival de frente (menor que 1: más difícil quitarle el balón).</summary>
+        public float SkillTackleScale = 0.35f;
+        /// <summary>Regate fallido: el balón se aleja tanto de los pies (m/s hacia adelante).</summary>
+        public float SkillFailTouch = 3.5f;
+        /// <summary>Regate: fracción de la velocidad máxima que gana el jugador de golpe (escalada por su aceleración).</summary>
+        public float SkillBurst = 0.9f;
+        /// <summary>Regate: resistencia que cuesta cada jugada (0 a 1).</summary>
+        public float SkillStaminaCost = 0.015f;
+
+        /// <summary>Contener: distancia (m) a la que se mantiene del poseedor.</summary>
+        public float ContainDistance = 2.4f;
+        /// <summary>Contener: fracción de la velocidad máxima con que retrocede.</summary>
+        public float ContainSpeed = 0.9f;
+        /// <summary>Contener: reducción de la ventaja del regate rival (multiplica la probabilidad de que el regate salga bien).</summary>
+        public float ContainSkillScale = 0.6f;
+        /// <summary>Contener: bonus a la probabilidad de entrada si después se entra.</summary>
+        public float ContainTackleBonus = 0.1f;
+
+        /// <summary>Proteger el balón: fracción de la velocidad con que avanza el poseedor.</summary>
+        public float ShieldSpeed = 0.68f;
+        /// <summary>Proteger el balón: multiplicador de la probabilidad de entrada del rival.</summary>
+        public float ShieldTackleScale = 0.5f;
+
+        /// <summary>Choque de hombro: alcance (m).</summary>
+        public float ChargeRange = 1.7f;
+        /// <summary>Choque de hombro: segundos hasta poder repetirlo.</summary>
+        public float ChargeCooldown = 1.4f;
+        /// <summary>Choque de hombro: probabilidad base de ganar el choque.</summary>
+        public float ChargeBaseWin = 0.5f;
+        /// <summary>Choque de hombro: peso de la diferencia de fuerza.</summary>
+        public float ChargeStrengthWeight = 0.5f;
+        /// <summary>Choque de hombro: probabilidad base de falta.</summary>
+        public float ChargeFoulChance = 0.16f;
+        /// <summary>Choque de hombro: segundos que trastabilla el que pierde.</summary>
+        public float ChargeStumbleSeconds = 0.8f;
+
+        /// <summary>Desmarque pedido: segundos que dura la carrera.</summary>
+        public float CallSeconds = 3.2f;
+        /// <summary>Desmarque pedido: cuánto corre hacia adelante (m).</summary>
+        public float CallAhead = 14f;
+        /// <summary>Desmarque pedido: ángulo máximo (grados) entre el joystick y el compañero.</summary>
+        public float CallMaxAngleDeg = 70f;
+
+        /// <summary>Pie hábil: cuánto peor patea hacia su lado débil un jugador sin técnica (1 = el error se duplica).</summary>
+        public float WeakFootError = 0.3f;
+        /// <summary>Pie hábil: fracción de jugadores zurdos.</summary>
+        public float LeftFootedShare = 0.22f;
+    }
+
     /// <summary>Física del balón.</summary>
     [Serializable]
     public sealed class BallConfig
@@ -896,6 +990,8 @@ namespace Football.Core.MatchCore
         public WeatherConfig Weather = new WeatherConfig();
         /// <summary>Constantes de ajuste del motor.</summary>
         public TuningConfig Tuning = new TuningConfig();
+        /// <summary>Regates, variantes de pase y tiro, contención, contacto y órdenes sin balón.</summary>
+        public MovesConfig Moves = new MovesConfig();
 
         /// <summary>
         /// Ajusta esta configuración al clima del partido (césped mojado: el balón rueda más y los controles fallan más). Se llama una vez,

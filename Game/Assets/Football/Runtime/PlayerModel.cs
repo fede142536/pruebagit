@@ -62,6 +62,8 @@ namespace Football.Game
     /// </summary>
     public sealed class PlayerModel
     {
+        private const float MoveBeat = 11f, FeintRoll = 14f, MoveLean = 12f, MoveLeg = 45f, MoveKnee = 35f, MoveArms = 25f;
+        private const float ChargeLean = 18f, ChargeRoll = -10f, ChargeArm = 55f, ShieldArms = 40f;
         private const float StumbleLean = 28f;
         private const float StumbleRoll = 12f;
         private const float StumbleArms = 60f;
@@ -606,6 +608,47 @@ namespace Football.Game
                     armR = -20f;
                     kneeL += 25f;
                     kneeR += 25f;
+                    break;
+                case PlayerAction.Feint:
+                    // Amague: el cuerpo se carga de un lado al otro, con el pie sobre el balón.
+                    roll = Mathf.Sin(_phase * MoveBeat) * FeintRoll;
+                    lean = MoveLean;
+                    legR = -MoveLeg * Mathf.Abs(Mathf.Sin(_phase * MoveBeat * 0.5f));
+                    armSpreadL = -MoveArms;
+                    armSpreadR = MoveArms;
+                    break;
+                case PlayerAction.StepOver:
+                    // Bicicleta: las piernas pasan alternadas por encima del balón.
+                    lean = MoveLean;
+                    legR = -MoveLeg * Mathf.Sin(_phase * MoveBeat * 1.5f);
+                    legL = MoveLeg * Mathf.Sin(_phase * MoveBeat * 1.5f);
+                    kneeR = MoveKnee;
+                    armSpreadL = -MoveArms;
+                    armSpreadR = MoveArms;
+                    break;
+                case PlayerAction.Roulette:
+                    // Ruleta: agachado y girando sobre el balón, con los brazos abiertos para el equilibrio.
+                    lean = MoveLean * 1.5f;
+                    roll = Mathf.Sin(_phase * MoveBeat) * FeintRoll * 0.5f;
+                    kneeL = MoveKnee;
+                    kneeR = MoveKnee;
+                    armSpreadL = -MoveArms * 1.5f;
+                    armSpreadR = MoveArms * 1.5f;
+                    break;
+                case PlayerAction.Charge:
+                    // Choque de hombro: el cuerpo entra de costado con el brazo flexionado.
+                    lean = ChargeLean;
+                    roll = ChargeRoll;
+                    armSpreadR = ChargeArm;
+                    armR = -40f;
+                    break;
+                case PlayerAction.Shield:
+                    // Protege el balón: cuerpo bajo y de costado, brazos abiertos para contener al rival.
+                    lean = MoveLean;
+                    kneeL = MoveKnee;
+                    kneeR = MoveKnee;
+                    armSpreadL = -ShieldArms;
+                    armSpreadR = ShieldArms;
                     break;
                 case PlayerAction.Stumble:
                     lean = StumbleLean;

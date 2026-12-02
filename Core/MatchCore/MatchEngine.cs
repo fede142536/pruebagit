@@ -415,6 +415,7 @@ namespace Football.Core.MatchCore
             }
 
             Momentum.Update(dt, Owner != null ? Owner.Team : -1, Owner != null ? Pitch.Progress(Teams[Owner.Team].AttackDirection, Ball.Pos.X) : 0f);
+            UpdateMoveTimers(dt);
             UpdateHumanControl(dt);
             _planTimer -= dt;
             if (_planTimer <= 0f)

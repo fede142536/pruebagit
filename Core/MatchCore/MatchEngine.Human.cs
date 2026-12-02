@@ -52,6 +52,13 @@ namespace Football.Core.MatchCore
             current.Keeper |= input.Keeper;
             current.Press = input.Press;
             current.SecondPress = input.SecondPress;
+            current.Lob = input.Lob;
+            current.Finesse = input.Finesse;
+            current.Contain = input.Contain;
+            current.Shield = input.Shield;
+            current.Skill |= input.Skill;
+            current.Charge |= input.Charge;
+            current.Call |= input.Call;
             if (input.Tackle || input.Slide)
             {
                 Teams[team].DefendBufferTimer = Config.Player.HumanDefendBuffer;
@@ -102,7 +109,7 @@ namespace Football.Core.MatchCore
             {
                 TeamState team = Teams[t];
                 MatchInput i = team.Input;
-                i.Switch = i.Keeper = false;
+                i.Switch = i.Keeper = i.Skill = i.Charge = i.Call = false;
                 team.DefendBufferTimer -= _dt;
                 if (team.DefendBufferTimer <= 0f)
                 {
@@ -248,7 +255,12 @@ namespace Football.Core.MatchCore
                 }
 
                 float length = input.Move.Length;
-                if (input.Press && Owner != p)
+                bool rivalHasBall = Owner != null && Owner.Team != p.Team;
+                if (input.Contain && rivalHasBall)
+                {
+                    HumanContain(p, input);
+                }
+                else if (input.Press && Owner != p)
                 {
                     ApplyPress(p, input);
                 }
@@ -256,6 +268,13 @@ namespace Football.Core.MatchCore
                 {
                     p.Target = p.Pos + input.Move / length * Config.Tuning.HumanTargetDistance;
                     p.SpeedFactor = input.Sprint ? 1f : Config.Player.JogFraction * MathUtil.Clamp(length, Config.Tuning.HumanMinMove, 1f);
+                    if (Owner == p && input.Shield)
+                    {
+                        p.Shielding = true;
+                        p.SpeedFactor = MathF.Min(p.SpeedFactor, Config.Moves.ShieldSpeed); // cubre el balón: avanza más despacio
+                        p.Action = PlayerAction.Shield;
+                        p.ActionDisplayTimer = Config.Tuning.ActionDisplay;
+                    }
                 }
                 else
                 {
@@ -265,7 +284,26 @@ namespace Football.Core.MatchCore
 
                 if (Owner == p)
                 {
-                    if (p.ActionTimer <= 0f && (input.Pass || input.Through || input.Cross || input.Shoot || input.Clear))
+                    if (input.Shield && length <= Config.Tuning.HumanMoveDeadZone)
+                    {
+                        p.Shielding = true; // también protege quieto
+                        p.Action = PlayerAction.Shield;
+                        p.ActionDisplayTimer = Config.Tuning.ActionDisplay;
+                    }
+
+                    if (input.Skill)
+                    {
+                        HumanSkill(p, input);
+                        ConsumeMove(team);
+                    }
+
+                    if (input.Call)
+                    {
+                        HumanCall(p, team, input);
+                        ConsumeMove(team);
+                    }
+
+                    if (Owner == p && p.ActionTimer <= 0f && (input.Pass || input.Through || input.Cross || input.Shoot || input.Clear))
                     {
                         HumanKick(p, team, input);
                         ConsumeKick(team);
@@ -273,6 +311,12 @@ namespace Football.Core.MatchCore
                 }
                 else
                 {
+                    if (input.Charge)
+                    {
+                        HumanCharge(p, team);
+                        ConsumeMove(team);
+                    }
+
                     if (input.Slide)
                     {
                         if (length > Config.Tuning.HumanMoveDeadZone)
@@ -306,6 +350,14 @@ namespace Football.Core.MatchCore
         {
             Vec2 toOwner = (owner.Pos - defender.Pos).Normalized;
             return Rules.IsFromBehind(Config.Rules, -Vec2.Dot(Vec2.FromAngle(owner.Heading), toOwner));
+        }
+
+        /// <summary>Descarta el regate, el choque o el pedido de desmarque ya usados.</summary>
+        private static void ConsumeMove(TeamState team)
+        {
+            MatchInput i = team.Input;
+            i.Skill = i.Charge = i.Call = false;
+            team.Input = i;
         }
 
         /// <summary>Descarta la entrada o barrida ya usada (para que no se repita mientras dura el buffer).</summary>
@@ -391,7 +443,8 @@ namespace Football.Core.MatchCore
             if (input.Shoot)
             {
                 float power = input.ShootPower > 0f ? input.ShootPower : Config.Tuning.HumanDefaultPower;
-                KickShot(p, power, true, HumanAimY(p, team, input));
+                ShotStyle style = input.Lob ? ShotStyle.Chip : input.Finesse ? ShotStyle.Finesse : ShotStyle.Normal;
+                KickShot(p, power, true, HumanAimY(p, team, input), false, style);
             }
             else if (input.Pass)
             {
@@ -504,7 +557,7 @@ namespace Football.Core.MatchCore
             float scale = input.PassPower > 0f
                 ? MathUtil.Lerp(Config.Player.HumanPassPowerMin, Config.Player.HumanPassPowerMax, MathUtil.Clamp01(input.PassPower))
                 : 1f;
-            KickPass(p, point, target, true, true, float.MaxValue, scale);
+            KickPass(p, point, target, !input.Finesse, true, float.MaxValue, scale, input.Lob || (through && Config.Moves.ThroughAlwaysLobs), input.Finesse && !input.Lob);
         }
 
         private void HumanCross(MatchPlayer p, TeamState team, MatchInput input)
