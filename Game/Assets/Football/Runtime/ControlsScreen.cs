@@ -4,7 +4,7 @@ using UnityEngine.UI;
 namespace Football.Game
 {
     /// <summary>
-    /// Ajustes → Controles de teclado: cada acción muestra su tecla; al tocarla, la siguiente tecla que se pulse queda asignada
+    /// Ajustes → Controles (teclado y mando, este con perfiles de ataque y defensa): cada acción muestra su tecla; al tocarla, la siguiente tecla que se pulse queda asignada
     /// (si ya la usaba otra acción, se intercambian). Esc cancela la espera.
     /// </summary>
     public sealed class ControlsScreen : MenuScreenBase
@@ -16,7 +16,8 @@ namespace Football.Game
         private const int RowsPerColumn = 8;
 
         private readonly UiButton[] _rows = new UiButton[KeyBindings.Count];
-        private readonly UiButton _reset, _back;
+        private readonly UiButton _reset, _back, _mode;
+        private int _kind;   // 0 teclado, 1 mando en ataque, 2 mando en defensa
         private readonly Text _help;
         private const float PadHelpY = 245f;
         private int _waiting = -1;
@@ -38,6 +39,7 @@ namespace Football.Game
             _help = UiKit.Label(Root, "Ayuda", new Vector2(960f, 150f), new Vector2(1700f, 50f), string.Empty, 28, UiTheme.Warning);
             UiKit.Label(Root, "AyudaMando", new Vector2(960f, PadHelpY), new Vector2(1760f, 90f), Locale.Get("keys.pad"), 24, UiTheme.TextDim);
             _reset = UiKit.Button(Root, "Restablecer", new Vector2(1500f, 60f), new Vector2(420f, 84f), Locale.Get("keys.reset"), 32, UiTheme.Button);
+            _mode = UiKit.Button(Root, "Modo", new Vector2(860f, 60f), new Vector2(700f, 84f), string.Empty, 32, UiTheme.Button);
             _back = UiKit.Button(Root, "Atras", new Vector2(220f, 60f), new Vector2(300f, 84f), Locale.Get("common.back"), 36, UiTheme.Button);
         }
 
@@ -50,21 +52,64 @@ namespace Football.Game
             Refresh();
         }
 
+        private int RowCount => _kind == 0 ? KeyBindings.Count : PadBindings.Actions(_kind == 1).Length;
+
         private void Refresh()
         {
+            bool pad = _kind != 0;
+            _mode.Label.text = Locale.Get(_kind == 0 ? "pad.mode.keyboard" : _kind == 1 ? "pad.mode.attack" : "pad.mode.defense");
+            int rows = RowCount;
             for (int i = 0; i < _rows.Length; i++)
             {
-                string key = i == _waiting ? "PULSA UNA TECLA…" : KeyBindings.KeyName(KeyBindings.Get((GameAction)i));
-                _rows[i].Label.text = KeyBindings.Labels[i] + ":  " + key;
+                _rows[i].SetVisible(i < rows);
+                if (i >= rows)
+                {
+                    continue;
+                }
+
+                float x = pad ? 960f : i < RowsPerColumn ? ColumnLeft : ColumnRight;
+                _rows[i].Place(new Vector2(x, RowTop - (i % RowsPerColumn) * RowStep), new Vector2(820f, 76f));
+                string label, value;
+                if (pad)
+                {
+                    GameAction action = PadBindings.Actions(_kind == 1)[i];
+                    label = KeyBindings.Labels[(int)action];
+                    value = i == _waiting ? Locale.Get("pad.press") : PadBindings.Name(PadBindings.Get(_kind == 1, i));
+                }
+                else
+                {
+                    label = KeyBindings.Labels[i];
+                    value = i == _waiting ? "PULSA UNA TECLA…" : KeyBindings.KeyName(KeyBindings.Get((GameAction)i));
+                }
+
+                _rows[i].Label.text = label + ":  " + value;
                 _rows[i].Background.color = i == _waiting ? UiTheme.Selected : UiTheme.Button;
             }
 
-            _help.text = _waiting >= 0 ? "Pulsa la tecla para " + KeyBindings.Labels[_waiting] + " (Esc cancela)" : string.Empty;
+            _help.text = _waiting < 0 ? (pad ? Locale.Get(_kind == 1 ? "pad.help.attack" : "pad.help.defense") : string.Empty)
+                : pad ? Locale.Get("pad.wait") : "Pulsa la tecla para " + KeyBindings.Labels[_waiting] + " (Esc cancela)";
         }
 
         /// <summary>Procesa toques y teclas del fotograma.</summary>
         public void Update()
         {
+            if (_waiting >= 0 && _kind != 0)
+            {
+                if (PadBindings.TryGetPressed(out PadButton pressed))
+                {
+                    PadBindings.Set(_kind == 1, _waiting, pressed);
+                    _waiting = -1;
+                    Refresh();
+                }
+                else if (Pointers.Keyboard.PauseDown)
+                {
+                    _waiting = -1; // Options (o Esc) cancela
+                    Refresh();
+                }
+
+                return;
+            }
+
             if (_waiting >= 0)
             {
                 if (Pointers.TryGetPressedKey(out KeyCode key))
@@ -90,13 +135,25 @@ namespace Football.Game
                 {
                     BackRequested = true;
                 }
+                else if (_mode.Contains(p))
+                {
+                    _kind = (_kind + 1) % 3;
+                    _waiting = -1;
+                }
                 else if (_reset.Contains(p))
                 {
-                    KeyBindings.ResetAll();
+                    if (_kind == 0)
+                    {
+                        KeyBindings.ResetAll();
+                    }
+                    else
+                    {
+                        PadBindings.Reset(_kind == 1);
+                    }
                 }
                 else
                 {
-                    for (int i = 0; i < _rows.Length; i++)
+                    for (int i = 0; i < RowCount; i++)
                     {
                         if (_rows[i].Contains(p))
                         {

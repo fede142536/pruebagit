@@ -1049,3 +1049,9 @@ Detalle y mediciones en `Docs/BALANCE.md` §1.7 y §1.8. Resumen: el ataque entr
 - Al soltar a los equipos, los asistentes trotan (8 m/s) hasta su línea de banda y el árbitro al centro, así que están listos al terminar la presentación (antes iban todos al centro y corrían después).
 - Los carteles de la presentación (alineación y cartel de los dos escudos) se ocultan siempre que la presentación no corre, para que no queden de fondo al meter un gol.
 - Público: separación 1,0/0,85/0,8 m (antes 1,3/1,1/1,1) y brazos caídos (manga y antebrazo) en las figuras de detalle medio y alto. Sin verificar en Unity: costo de triángulos en el A13; si baja el rendimiento, subir `CrowdSpacing` en el nivel bajo.
+
+## D-125 — Botones del mando configurables, con perfiles de ataque y defensa
+- `PadBindings` guarda (PlayerPrefs) un botón por acción en dos perfiles: **ataque** (pase, tiro, filtrado, centro, esprint, cambiar, arquero) y **defensa** (presionar, segunda marca, barrer, despejar, esprint, cambiar, arquero). Un mismo botón puede hacer cosas distintas en cada perfil; dentro de un perfil no se repite (intercambian).
+- Rige el perfil de ataque si el poseedor es del equipo del jugador (`MatchScreen` fija `PointerInput.PadAttacking` cada fotograma); con la pelota suelta se mantiene el último. Por defecto: ataque ✕ pase, ○ tiro, □ filtrado, △ centro; defensa R2 presionar, R3 segunda marca, ○ barrer, L2 despejar; R1 esprint, L1 cambiar y Share arquero en ambos (los ○ y □/△ coinciden con lo que había).
+- Pantalla Ajustes → Controles: botón central rota TECLADO / MANDO·ATAQUE / MANDO·DEFENSA; tocar una fila y pulsar un botón del mando; Options cancela; «Restablecer» afecta al perfil visible. Nombres de botones en es/en sin glifos especiales (la tipografía puede no tenerlos). Options sigue siendo pausa y no es asignable.
+- Sin verificar en Unity (compila con stubs).

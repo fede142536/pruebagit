@@ -661,6 +661,11 @@ namespace Football.Game
             PlaceScoreboard();
             UpdateCameraButton();
 
+            if (_engine.Owner != null)
+            {
+                _pointers.PadAttacking = _engine.Owner.Team == 0; // con la pelota rige el perfil de ataque del mando; si la tiene el rival, el de defensa (suelta: se mantiene)
+            }
+
             MatchInput input = _controls.Read(_pointers, Time.realtimeSinceStartup);
             AllocProbe.Mark(AllocProbe.Part.Controls);
             if (_controls.PauseDown || _pointers.Keyboard.PauseDown)

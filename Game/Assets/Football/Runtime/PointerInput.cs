@@ -95,6 +95,12 @@ namespace Football.Game
         /// </summary>
         public bool GamepadCursorEnabled;
 
+        /// <summary>
+        /// Perfil de botones del mando que rige ahora: verdadero = ataque (tu equipo tiene la pelota), falso = defensa. Lo fija el partido en cada fotograma; ver
+        /// <see cref="PadBindings"/>.
+        /// </summary>
+        public bool PadAttacking = true;
+
         /// <summary>Se ve el cursor del mando (hay un mando que se usó y todavía no se volvió al ratón o al dedo).</summary>
         public bool CursorVisible { get; private set; }
 
@@ -367,9 +373,8 @@ namespace Football.Game
         private static float _rumbleUntil;
 
         /// <summary>
-        /// Mando físico (PlayStation 4/5, Xbox o genérico, por cable o Bluetooth): en el partido, stick izquierdo (o cruceta) mover; ✕/A pase (mantener = potencia);
-        /// ○/B tiro (mantener) o barrida sin balón; □/X filtrado; △/Y centro; R1 esprint; L1 cambiar; R2 presionar; L2 despejar; R3 segunda marca;
-        /// Share/Select arquero; Options/Start pausa. En los menús y la pausa maneja un cursor (sticks o cruceta, ✕ toca, ○ vuelve). Se suma al teclado.
+        /// Mando físico (PlayStation 4/5, Xbox o genérico, por cable o Bluetooth): en el partido, stick izquierdo (o cruceta) mover; el resto de los botones
+        /// según el perfil de ataque o de defensa (<see cref="PadBindings"/>, configurables); Options/Start pausa. En los menús y la pausa maneja un cursor (sticks o cruceta, ✕ toca, ○ vuelve). Se suma al teclado.
         /// </summary>
         private void ReadGamepad()
         {
@@ -402,19 +407,28 @@ namespace Football.Game
                 }
             }
 
-            Keyboard.Sprint |= pad.rightShoulder.isPressed;
-            Keyboard.PassDown |= pad.buttonSouth.wasPressedThisFrame;
-            Keyboard.PassHeld |= pad.buttonSouth.isPressed;
-            Keyboard.ShootHeld |= pad.buttonEast.isPressed;
-            Keyboard.SlideDown |= pad.buttonEast.wasPressedThisFrame;
-            Keyboard.ThroughDown |= pad.buttonWest.wasPressedThisFrame;
-            Keyboard.CrossDown |= pad.buttonNorth.wasPressedThisFrame;
-            Keyboard.CrossHeld |= pad.buttonNorth.isPressed;
-            Keyboard.SwitchDown |= pad.leftShoulder.wasPressedThisFrame;
-            Keyboard.PressHeld |= pad.rightTrigger.isPressed;
-            Keyboard.SecondPressHeld |= pad.rightStickButton.isPressed; // R3: segunda marca (mantener)
-            Keyboard.ClearDown |= pad.leftTrigger.wasPressedThisFrame;
-            Keyboard.KeeperDown |= pad.selectButton.wasPressedThisFrame;
+            bool attack = PadAttacking;
+            GameAction[] actions = PadBindings.Actions(attack);
+            for (int i = 0; i < actions.Length; i++)
+            {
+                PadButton button = PadBindings.Get(attack, i);
+                bool down = PadBindings.Down(pad, button), held = PadBindings.Held(pad, button);
+                switch (actions[i])
+                {
+                    case GameAction.Sprint: Keyboard.Sprint |= held; break;
+                    case GameAction.Pass: Keyboard.PassDown |= down; Keyboard.PassHeld |= held; break;
+                    case GameAction.Shoot: Keyboard.ShootHeld |= held; break;
+                    case GameAction.Through: Keyboard.ThroughDown |= down; break;
+                    case GameAction.Cross: Keyboard.CrossDown |= down; Keyboard.CrossHeld |= held; break;
+                    case GameAction.Clear: Keyboard.ClearDown |= down; break;
+                    case GameAction.Slide: Keyboard.SlideDown |= down; break;
+                    case GameAction.Press: Keyboard.PressHeld |= held; break;
+                    case GameAction.SecondPress: Keyboard.SecondPressHeld |= held; break;
+                    case GameAction.Switch: Keyboard.SwitchDown |= down; break;
+                    case GameAction.Keeper: Keyboard.KeeperDown |= down; break;
+                }
+            }
+
             Keyboard.PauseDown |= pad.startButton.wasPressedThisFrame;
         }
 
