@@ -70,7 +70,7 @@ namespace Football.Game
         private readonly UiButton _tablePrev, _tableNext;
         private readonly Text _tableRange, _cupTitle, _cupBye;
         private readonly TextGrid _cup;
-        private readonly UiButton _openCalendar, _openHistory;
+        private readonly UiButton _openCalendar, _openHistory, _openStandings;
         private int _cupRound = -1; // -1: la ronda del usuario
         private int _autoKind = -1;  // 0 sin partido, 1 liga, 2 copa: al cambiar se elige la tabla que corresponde
 
@@ -128,6 +128,7 @@ namespace Football.Game
             _newsTitle = UiKit.Label(p, "BuzonTitulo", new Vector2(215f, 595f), new Vector2(330f, 40f), Locale.Get("career.news"), 26, UiTheme.Accent, TextAnchor.MiddleLeft);
             _newsFilter = UiKit.Button(p, "BuzonFiltro", new Vector2(445f, 595f), new Vector2(180f, 44f), string.Empty, 16, UiTheme.Button);
             _openCalendar = UiKit.Button(p, "AbrirCalendario", new Vector2(160f, 125f), new Vector2(235f, 64f), Locale.Get("career.cal.open"), 24, UiTheme.Button);
+            _openStandings = UiKit.Button(p, "AbrirTabla", new Vector2(1510f, 92f), new Vector2(330f, 56f), Locale.Get("career.standings.open"), 22, UiTheme.AccentDark);
             _openHistory = UiKit.Button(p, "AbrirHistorial", new Vector2(400f, 125f), new Vector2(235f, 64f), Locale.Get("career.history.open"), 24, UiTheme.Button);
             for (int i = 0; i < NewsRows; i++)
             {
@@ -303,6 +304,7 @@ namespace Football.Game
 
             _openCalendar.SetVisible(!d.TournamentOnly);
             _openHistory.SetVisible(!d.TournamentOnly);
+            _openStandings.SetVisible(true);
             FillTable(d);
         }
 
@@ -768,6 +770,12 @@ namespace Football.Game
             if (_openCalendar.Root.activeSelf && _openCalendar.Contains(p))
             {
                 Host.Open(CareerSection.Calendar);
+                return;
+            }
+
+            if (_openStandings.Root.activeSelf && _openStandings.Contains(p))
+            {
+                Host.Open(CareerSection.Standings);
                 return;
             }
 
