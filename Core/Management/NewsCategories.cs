@@ -48,7 +48,7 @@ namespace Football.Core.Management
             Put(NewsCategory.Board, "board_review", "board_reward", "board_warning", "job_offers", "job_accepted", "manager_sacked", "supporters_request", "supporters_thanks", "supporters_ignored", "supporters_repudiation", "supporters_demand_exit",
                 "sponsor_completed", "sponsor_expired", "sponsor_rescinded");
             Put(NewsCategory.Club, "facility_upgraded", "stadium_work_done");
-            Put(NewsCategory.Competition, "ai_sacked", "result", "record", "relegated", "user_relegated", "qualified", "season_end", "champion", "cup_champion", "user_champion", "competition_champion", "promoted", "user_promoted",
+            Put(NewsCategory.Competition, "ai_sacked", "derby_won", "derby_lost", "derby_drawn", "derby_week", "result", "record", "relegated", "user_relegated", "qualified", "season_end", "champion", "cup_champion", "user_champion", "competition_champion", "promoted", "user_promoted",
                 "last_season", "playoff_qualified", "playoff_missed", "libertadores", "user_libertadores", "sudamericana", "user_sudamericana", "cont_draw", "cont_out", "cont.group", "cont.roundof16", "cont.quarter", "cont.semi", "cont.final", "cont_advance.roundof16", "cont_advance.quarter", "cont_advance.semi", "cont_advance.final", "cont_champion", "user_cont_champion", "cont_runner_up");
             return map;
         }

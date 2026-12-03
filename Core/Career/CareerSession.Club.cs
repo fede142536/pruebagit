@@ -376,6 +376,7 @@ namespace Football.Core.Career
             Data.Manager.Popularity = BoardExpectations.AfterMatch(Data.Manager.Popularity, report.Teams[side].Goals, report.Teams[1 - side].Goals, classic,
                 _cfg.Career.Board);
             CheckBoardWarning();
+            AfterRivalMatch(f, report, side);
             UpdateSignings(report.Teams[side]);
             AnalyzeUserMatch(f, report);
             CheckRelapses(f, report);

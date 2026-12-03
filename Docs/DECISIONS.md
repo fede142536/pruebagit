@@ -1170,3 +1170,11 @@ Pedido del usuario: incorporar lo que falta de Football Manager (todo menos las 
 ## D-142 — Centro de datos (FM 10)
 - `SeasonSummary()` y `SquadSeasonStats(sort)` (`CareerSession.DataCenter.cs`) calculan, sin guardar estado nuevo, el resumen de la temporada del usuario (partidos, goles, puntos y puntos por partido, local y visitante, vallas invictas, partidos sin marcar, rachas, mayor victoria, peor derrota y últimos 10 resultados; todas las competiciones de la temporada) y la tabla de jugadores con partidos, goles, asistencias y nota media, ordenable por nota, goles, asistencias o partidos.
 - **UI**: pantalla «Centro de datos» (`CareerDataCenterScreen`, baldosa del plantel). Como el menú del plantel pasó a 11 baldosas (instrucciones, asistente y datos), `CareerTileMenu` admite 12 y las baldosas bajan de 290 a 236 de alto para que entren 3 filas. **No se vio en Unity**: si algún texto de baldosa no entra, hay que ajustar `TileHeight`.
+
+## D-143 — Rivalidades y clásicos en la carrera (N3)
+- Las rivalidades ya existían en los datos (nivel rivalidad / derbi / clásico) y movían la asistencia, las faltas del motor y la popularidad en los clásicos. Se agrega lo que faltaba (`CareerSession.Derbies.cs`, `DerbyConfig` en `career.json`):
+  - **Ánimo**: los jugadores que participaron ganan (+2 / +3 / +5) o pierden (−2 / −4 / −6) moral según el nivel; la popularidad del DT suma o resta un extra (0,5 a 1,5).
+  - **Buzón**: aviso 7 días antes del partido (una sola vez) y una noticia con el resultado (ganado, empatado o perdido).
+  - **Historial** contra cada rival (G-E-P, goles), guardado en `Ops.Blobs["h2h"]` (formato de partida sin cambios): `HeadToHeadWith` y `UserRivalries`.
+  - **Asistente**: consejo «se viene el clásico» con el historial.
+- No hay pantalla nueva: el historial se puede leer por la API, pero todavía no se muestra en Unity.

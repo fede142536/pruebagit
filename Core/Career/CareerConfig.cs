@@ -205,6 +205,8 @@ namespace Football.Core.Career
         public StadiumConfig Stadium = new StadiumConfig();
         /// <summary>Selección nacional: fechas FIFA y convocatorias.</summary>
         public InternationalConfig International = new InternationalConfig();
+        /// <summary>Rivalidades y clásicos: efectos del resultado y aviso previo.</summary>
+        public DerbyConfig Derbies = new DerbyConfig();
         /// <summary>Asistente técnico: umbrales de sus consejos.</summary>
         public AssistantConfig Assistant = new AssistantConfig();
         /// <summary>Clubes de la computadora con vida propia: traspasos entre ellos y cambios de técnico.</summary>
@@ -439,6 +441,22 @@ namespace Football.Core.Career
         public int[] RelapseDays = { 14, 28 };
         /// <summary>Cuánto baja la probabilidad de recaída por punto de capacidad del fisioterapeuta.</summary>
         public float PhysioRelapseSaving = 0.02f;
+    }
+
+    /// <summary>Rivalidades (vive en <c>career.json</c>): cuánto pesa un resultado contra un rival histórico, por nivel (rivalidad, derbi, clásico).</summary>
+    [System.Serializable]
+    public sealed class DerbyConfig
+    {
+        /// <summary>Moral que gana cada jugador que participó de una victoria.</summary>
+        public float[] MoraleWin = { 2f, 3f, 5f };
+        /// <summary>Moral que pierde cada jugador que participó de una derrota.</summary>
+        public float[] MoraleLoss = { 2f, 4f, 6f };
+        /// <summary>Popularidad extra del DT por ganar (además del peso normal del partido).</summary>
+        public float[] PopularityWin = { 0.5f, 1f, 1f };
+        /// <summary>Popularidad extra que pierde el DT por perder.</summary>
+        public float[] PopularityLoss = { 0.5f, 1.5f, 1.5f };
+        /// <summary>Días antes del partido en que el buzón avisa que se viene.</summary>
+        public int NoticeDays = 7;
     }
 
     /// <summary>Asistente técnico (vive en <c>career.json</c>): cuántos consejos da y cuándo se activa cada uno.</summary>

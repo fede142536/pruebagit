@@ -538,6 +538,7 @@ namespace Football.Core.Career
             RestAllSquads();
             InternationalDay();
             DeadlineDay();
+            DerbyWeekNotice();
             ResolveTalks();
             if (Data.Today.DayOfWeek == DayOfWeek.Monday)
             {

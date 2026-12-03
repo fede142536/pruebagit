@@ -31,7 +31,7 @@ namespace Football.Game
             _back = UiKit.Button(p, "Volver", new Vector2(250f, 120f), new Vector2(240f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
         }
 
-        private static string Arg(string a) => a.StartsWith("line.") ? Locale.Get(a) : a;
+        private static string Arg(string a) => a.StartsWith("line.") || a.StartsWith("rivalry.level.") ? Locale.Get(a) : a;
 
         /// <inheritdoc />
         public override void Refresh()

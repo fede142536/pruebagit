@@ -387,6 +387,29 @@
     "CallupMorale": 3,
     "NationalGoalRate": 1.4
   },
+  "Derbies": {
+    "MoraleWin": [
+      2,
+      3,
+      5
+    ],
+    "MoraleLoss": [
+      2,
+      4,
+      6
+    ],
+    "PopularityWin": [
+      0.5,
+      1,
+      1
+    ],
+    "PopularityLoss": [
+      0.5,
+      1.5,
+      1.5
+    ],
+    "NoticeDays": 7
+  },
   "Assistant": {
     "MaxTips": 6,
     "KeyPlayers": 14,

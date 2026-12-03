@@ -92,6 +92,13 @@ namespace Football.Core.Career
             int next = NextOpponentId();
             if (next != 0)
             {
+                RivalryLevel rivalry = RivalryBetween(Data.UserClubId, next);
+                if (rivalry != RivalryLevel.None)
+                {
+                    HeadToHead h2h = HeadToHeadWith(next);
+                    Add(75, "derby", Data.Club(next).Name, "rivalry.level." + (int)rivalry, h2h.Won + "-" + h2h.Drawn + "-" + h2h.Lost);
+                }
+
                 RivalReport rr = RivalReportFor(next);
                 if (rr.WeakestLine.Length > 0 && rr.StrongestLineValue - rr.WeakestLineValue >= ac.RivalGap)
                 {
