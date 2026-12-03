@@ -543,6 +543,12 @@ namespace Football.Core.Career
             {
                 WeeklyScouting();
                 ShortlistWeek();
+                AiTransfersWeek();
+                if (Data.Today.Day <= 7)
+                {
+                    AiManagersMonth();
+                }
+
                 YouthWeek();
                 TrainingWeek();
                 RivalOffers();

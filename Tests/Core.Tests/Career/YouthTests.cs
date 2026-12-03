@@ -220,7 +220,10 @@ namespace Football.Core.Tests.Career
             Assert.That(outcome, Is.EqualTo(DayOutcome.SeasonFinished));
             var reserve = s.ReserveSquad(s.Data.UserClubId);
             Assert.That(reserve, Is.Not.Empty, "la camada nueva queda en la reserva");
-            Assert.That(reserve.All(p => !s.HasDebuted(p.Id)), Is.True);
+            // Solo la camada nueva (llegó con el cierre de la temporada): alguien fichado en una ventana y mandado a la reserva puede haber debutado.
+            var intake = reserve.Where(p => (s.Data.Today - p.JoinedOn).TotalDays <= 90).ToList();
+            Assert.That(intake, Is.Not.Empty);
+            Assert.That(intake.All(p => !s.HasDebuted(p.Id)), Is.True);
             Assert.That(reserve.All(p => p.AgeOn(s.Data.Today) <= s.Config().MaxReserveAge), Is.True);
             Assert.That(reserve.Count, Is.LessThanOrEqualTo(s.Config().MaxReserveSize));
             Assert.That(s.Squad(s.Data.UserClubId).Any(p => reserve.Contains(p)), Is.False);

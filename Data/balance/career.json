@@ -387,6 +387,24 @@
     "CallupMorale": 3,
     "NationalGoalRate": 1.4
   },
+  "AiWorld": {
+    "DealsPerWeek": 2,
+    "AttemptsPerWeek": 6,
+    "LevelSample": 14,
+    "BelowLevel": 2,
+    "AboveLevel": 8,
+    "MaxAge": 33,
+    "Shortlist": 12,
+    "FeeMin": 0.95,
+    "FeeMax": 1.25,
+    "ContractYears": 3,
+    "NewsMinOverall": 72,
+    "FormMatches": 6,
+    "SackMaxPointsPerGame": 0.7,
+    "SackChance": 0.35,
+    "MaxSacksPerMonth": 2,
+    "NewAbilitySpread": 2
+  },
   "Shortlist": {
     "MaxEntries": 25,
     "ExpiringDays": 180

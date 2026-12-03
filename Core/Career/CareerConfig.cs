@@ -205,6 +205,8 @@ namespace Football.Core.Career
         public StadiumConfig Stadium = new StadiumConfig();
         /// <summary>Selección nacional: fechas FIFA y convocatorias.</summary>
         public InternationalConfig International = new InternationalConfig();
+        /// <summary>Clubes de la computadora con vida propia: traspasos entre ellos y cambios de técnico.</summary>
+        public AiWorldConfig AiWorld = new AiWorldConfig();
         /// <summary>Lista de ojeo y objetivos de fichaje.</summary>
         public ShortlistConfig Shortlist = new ShortlistConfig();
         /// <summary>Representantes, precontratos y cierre de la ventana de pases.</summary>
@@ -435,6 +437,44 @@ namespace Football.Core.Career
         public int[] RelapseDays = { 14, 28 };
         /// <summary>Cuánto baja la probabilidad de recaída por punto de capacidad del fisioterapeuta.</summary>
         public float PhysioRelapseSaving = 0.02f;
+    }
+
+    /// <summary>Clubes de la computadora con vida propia (vive en <c>career.json</c>): traspasos entre ellos y despidos de técnicos.</summary>
+    [System.Serializable]
+    public sealed class AiWorldConfig
+    {
+        /// <summary>Traspasos máximos entre clubes de la computadora por semana de ventana.</summary>
+        public int DealsPerWeek = 2;
+        /// <summary>Intentos por semana (no todo comprador encuentra un jugador).</summary>
+        public int AttemptsPerWeek = 6;
+        /// <summary>Cuántos de los mejores jugadores del plantel cuentan para el nivel del club.</summary>
+        public int LevelSample = 14;
+        /// <summary>Cuánto por debajo del nivel del club puede estar el jugador que se busca.</summary>
+        public float BelowLevel = 2f;
+        /// <summary>Cuánto por encima del nivel del club puede estar.</summary>
+        public float AboveLevel = 8f;
+        /// <summary>Edad máxima de un jugador que se compra.</summary>
+        public int MaxAge = 33;
+        /// <summary>Cuántos candidatos (los de mayor media) se sortean.</summary>
+        public int Shortlist = 12;
+        /// <summary>Piso de lo que se paga, como múltiplo del valor de mercado.</summary>
+        public float FeeMin = 0.95f;
+        /// <summary>Techo de lo que se paga, como múltiplo del valor de mercado.</summary>
+        public float FeeMax = 1.25f;
+        /// <summary>Años del contrato que firma el jugador en su club nuevo.</summary>
+        public int ContractYears = 3;
+        /// <summary>Media mínima de un traspaso para que el buzón avise.</summary>
+        public float NewsMinOverall = 72f;
+        /// <summary>Partidos que se miran para juzgar la racha de un técnico.</summary>
+        public int FormMatches = 6;
+        /// <summary>Puntos por partido (o menos) que ponen en riesgo a un técnico.</summary>
+        public float SackMaxPointsPerGame = 0.7f;
+        /// <summary>Probabilidad mensual de que un técnico en riesgo sea despedido.</summary>
+        public float SackChance = 0.35f;
+        /// <summary>Despidos máximos por mes en toda la liga.</summary>
+        public int MaxSacksPerMonth = 2;
+        /// <summary>Variación de capacidad del técnico nuevo (si hay que crear uno) respecto del anterior.</summary>
+        public int NewAbilitySpread = 2;
     }
 
     /// <summary>Lista de ojeo (vive en <c>career.json</c>): tamaño y cuándo avisa de un contrato por vencer.</summary>
