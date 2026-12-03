@@ -76,7 +76,7 @@ namespace Football.Game
                 int row = k + 1;
                 _grid.SetRow(row, CareerText.Fit((p.FirstName.Length > 0 ? p.FirstName.Substring(0, 1) + ". " : string.Empty) + p.LastName, 22), Locale.Get("pos." + p.Position),
                     Mathf.RoundToInt(m.Fitness * 100f) + " %", Mathf.RoundToInt(m.Load) + " min", Locale.Get("medical.level." + (int)m.Level) + (m.Rushed ? " !" : string.Empty),
-                    m.InjuryDays > 0 ? CareerText.Format("medical.days", m.InjuryDays) : m.Suspended ? Locale.Get("medical.suspended") : "—");
+                    m.InjuryDays > 0 ? CareerText.Format("medical.days", m.InjuryDays) : m.AwayDays > 0 ? CareerText.Format("medical.away", m.AwayDays) : m.Suspended ? Locale.Get("medical.suspended") : "—");
                 _grid.SetColor(row, 4, LevelColor(m.Level));
                 _grid.SetColor(row, 5, m.InjuryDays > 0 ? High : UiTheme.TextDim);
                 _grid.Highlight(row, _offset + k == _selected);

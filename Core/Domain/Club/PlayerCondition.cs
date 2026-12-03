@@ -33,6 +33,8 @@ namespace Football.Core.Domain
         public float Fitness = 1f;
         /// <summary>Días de baja que le quedan por lesión.</summary>
         public int InjuryDays;
+        /// <summary>Días que le quedan convocado a la selección (no juega con su club; no se guarda en el archivo: se recompone desde el estado de la partida).</summary>
+        public int AwayDays;
         /// <summary>Partidos de sanción que le quedan.</summary>
         public int SuspendedMatches;
         /// <summary>Amarillas acumuladas desde la última sanción.</summary>
@@ -61,7 +63,7 @@ namespace Football.Core.Domain
         public float DevMinutesMark;
 
         /// <summary>Puede jugar el próximo partido.</summary>
-        public bool Available => InjuryDays <= 0 && SuspendedMatches <= 0;
+        public bool Available => InjuryDays <= 0 && SuspendedMatches <= 0 && AwayDays <= 0;
     }
 
     /// <summary>Un jugador se lesionó (lo publica la gestión al aplicar un informe).</summary>

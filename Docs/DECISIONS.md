@@ -1138,3 +1138,9 @@ Pedido del usuario: incorporar lo que falta de Football Manager (todo menos las 
 - **Precontratos** (`SignPreContract`, guardados en `Ops.Blobs["precontracts"]`): hasta 3 jugadores de otros clubes con el contrato por vencer (menos de 180 días) se firman desde ya; llegan libres al cerrar la temporada (su club no los renueva) con el sueldo de hoy; la comisión se paga al firmar.
 - **Día de cierre** (`IsDeadlineDay`): en los últimos 3 días de cada ventana (enero, febrero, julio) el buzón avisa y se buscan 2 veces más ofertas por los jugadores del usuario.
 - **UI**: pantalla «Precontratos y agentes» (`CareerAgentsScreen`, baldosa del mercado) con el representante, la comisión y el aviso de cierre. Sin verificar en Unity.
+
+## D-137 — Selección nacional (FM 7)
+- **Fechas FIFA** (`InternationalConfig`, `CareerSession.International.cs`): cinco ventanas por temporada (marzo, junio, septiembre, octubre, noviembre) de 9 días. El primer día cada club cede a sus mejores jugadores de nacionalidad local (hasta 3, mínimo 66 de media, no los de reserva ni los lesionados): `PlayerCondition.AwayDays` > 0 los saca de `Available`, así que no entran en la alineación ni en el parte médico como disponibles.
+- **Regreso**: al terminar la ventana vuelven con la forma limitada a 70 % y, los del usuario, con 6 % de lesionarse en el viaje. El buzón avisa de convocatorias, lesiones y regresos; los convocados suben 3 de moral.
+- Estado guardado en `Ops.Blobs["callups"]` (más la marca de ventana `intlwindow`); formato de partida sin cambios.
+- **UI**: la pantalla «Cuerpo médico» muestra «Selección N d» para los convocados. Sin verificar en Unity.

@@ -360,6 +360,33 @@
       0.82
     ]
   },
+  "International": {
+    "WindowMonths": [
+      3,
+      6,
+      9,
+      10,
+      11
+    ],
+    "WindowStartDays": [
+      20,
+      3,
+      4,
+      9,
+      11
+    ],
+    "WindowDays": 9,
+    "MaxPerClub": 3,
+    "MinOverall": 66,
+    "ReturnFitness": 0.7,
+    "ReturnInjuryChance": 0.06,
+    "InjuryDays": [
+      5,
+      21
+    ],
+    "CallupMorale": 3,
+    "NationalGoalRate": 1.4
+  },
   "Agents": {
     "GreedyPercent": 30,
     "LoyalPercent": 25,

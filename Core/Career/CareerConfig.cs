@@ -203,6 +203,8 @@ namespace Football.Core.Career
         public SupporterConfig Supporters = new SupporterConfig();
         /// <summary>Remodelación del estadio.</summary>
         public StadiumConfig Stadium = new StadiumConfig();
+        /// <summary>Selección nacional: fechas FIFA y convocatorias.</summary>
+        public InternationalConfig International = new InternationalConfig();
         /// <summary>Representantes, precontratos y cierre de la ventana de pases.</summary>
         public AgentConfig Agents = new AgentConfig();
         /// <summary>Relaciones entre jugadores, grupitos y mentoría.</summary>
@@ -431,5 +433,31 @@ namespace Football.Core.Career
         public int[] RelapseDays = { 14, 28 };
         /// <summary>Cuánto baja la probabilidad de recaída por punto de capacidad del fisioterapeuta.</summary>
         public float PhysioRelapseSaving = 0.02f;
+    }
+
+    /// <summary>Selección nacional (vive en <c>career.json</c>): las fechas FIFA en que se llevan a los mejores jugadores y cómo vuelven.</summary>
+    [System.Serializable]
+    public sealed class InternationalConfig
+    {
+        /// <summary>Mes de comienzo de cada fecha FIFA del año.</summary>
+        public int[] WindowMonths = { 3, 6, 9, 10, 11 };
+        /// <summary>Día del mes en que empieza cada fecha.</summary>
+        public int[] WindowStartDays = { 20, 3, 4, 9, 11 };
+        /// <summary>Días que dura la convocatoria.</summary>
+        public int WindowDays = 9;
+        /// <summary>Jugadores que como máximo convoca la selección de cada club.</summary>
+        public int MaxPerClub = 3;
+        /// <summary>Media mínima para ser convocado.</summary>
+        public int MinOverall = 66;
+        /// <summary>Estado físico máximo con el que vuelven (viajan y juegan).</summary>
+        public float ReturnFitness = 0.7f;
+        /// <summary>Probabilidad de volver lesionado.</summary>
+        public float ReturnInjuryChance = 0.06f;
+        /// <summary>Días de baja de esa lesión (mínimo y máximo).</summary>
+        public int[] InjuryDays = { 5, 21 };
+        /// <summary>Moral que suma ser convocado.</summary>
+        public float CallupMorale = 3f;
+        /// <summary>Goles esperados de la selección por partido de la fecha.</summary>
+        public float NationalGoalRate = 1.4f;
     }
 }

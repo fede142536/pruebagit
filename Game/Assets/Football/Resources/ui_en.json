@@ -1254,6 +1254,7 @@
   "agents.result.4": "You already have the maximum number of pre-contracts.",
   "agents.result.5": "Not enough cash or wage budget.",
   "agents.result.6": "It would break the foreigner quota.",
+  "medical.away": "Nat. team {0} d",
   "keys.subtitle": "Tap an action and press the key you want to use",
   "keys.reset": "RESET",
   "mx.mentshort.0": "V.DEF.",

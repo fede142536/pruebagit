@@ -1254,6 +1254,7 @@
   "agents.result.4": "Ya tienes el máximo de precontratos.",
   "agents.result.5": "No alcanzan la caja o el presupuesto de sueldos.",
   "agents.result.6": "Rompería el cupo de extranjeros.",
+  "medical.away": "Selección {0} d",
   "keys.subtitle": "Toca una acción y pulsa la tecla que quieres usar",
   "keys.reset": "RESTABLECER",
   "mx.mentshort.0": "MUY DEF.",

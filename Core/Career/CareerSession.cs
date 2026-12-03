@@ -536,6 +536,7 @@ namespace Football.Core.Career
             Data.Today = _simClock.Today;
             _dayRng = DayRandom();
             RestAllSquads();
+            InternationalDay();
             DeadlineDay();
             ResolveTalks();
             if (Data.Today.DayOfWeek == DayOfWeek.Monday)

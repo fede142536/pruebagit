@@ -50,6 +50,8 @@ namespace Football.Core.Career
         public int InjuryDays;
         /// <summary>Está sancionado.</summary>
         public bool Suspended;
+        /// <summary>Días que le quedan convocado a la selección.</summary>
+        public int AwayDays;
         /// <summary>Volvió antes de tiempo y todavía puede recaer.</summary>
         public bool Rushed;
     }
@@ -128,7 +130,7 @@ namespace Football.Core.Career
                 _loads.TryGetValue(p.Id, out (float Load, float PrevMinutes) l);
                 rows.Add(new MedicalRow
                 {
-                    PlayerId = p.Id, Fitness = cond.Fitness, Load = l.Load, Risk = risk, InjuryDays = Math.Max(0, cond.InjuryDays), Suspended = cond.SuspendedMatches > 0,
+                    PlayerId = p.Id, Fitness = cond.Fitness, Load = l.Load, Risk = risk, InjuryDays = Math.Max(0, cond.InjuryDays), Suspended = cond.SuspendedMatches > 0, AwayDays = Math.Max(0, cond.AwayDays),
                     Rushed = _rushed.ContainsKey(p.Id), Level = risk >= mc.HighRisk ? RiskLevel.High : risk >= mc.MediumRisk ? RiskLevel.Medium : RiskLevel.Low
                 });
             }
