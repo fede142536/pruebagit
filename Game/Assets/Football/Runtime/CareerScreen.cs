@@ -99,6 +99,7 @@ namespace Football.Game
         private readonly CareerMedicalScreen _medical;
         private readonly CareerDressingScreen _dressing;
         private readonly CareerAgentsScreen _agents;
+        private readonly CareerShortlistScreen _shortlist;
         private readonly CareerTileMenu _menu;
         private readonly CareerNotificationsScreen _notifications;
         private readonly NewsToast _toast;
@@ -166,7 +167,7 @@ namespace Football.Game
         private int _selected = -1;
         private int _posFilter, _minAge = 18, _maxAge = 34, _minRating = 55, _maxRating = 90;
         private long _fee;
-        private UiButton _scout, _feeMinus, _feePlus, _offer, _clause;
+        private UiButton _scout, _watch, _feeMinus, _feePlus, _offer, _clause;
         private UiButton _nameField, _nameClear, _freeToggle, _signFree, _signYears, _signRole;
         private Text _negWage;
         private int _negPlayer;           // jugador libre al que se le está ofreciendo (al cambiar, se parte de lo que pide)
@@ -216,6 +217,7 @@ namespace Football.Game
             _medical = new CareerMedicalScreen(Root, this);
             _dressing = new CareerDressingScreen(Root, this);
             _agents = new CareerAgentsScreen(Root, this);
+            _shortlist = new CareerShortlistScreen(Root, this);
             _menu = new CareerTileMenu(Root, this);
             _notifications = new CareerNotificationsScreen(Root, this);
             _contracts = new CareerContractsScreen(Root, this);
@@ -485,7 +487,7 @@ namespace Football.Game
             switch (section)
             {
                 case CareerSection.Squad: case CareerSection.Lineup: case CareerSection.Contracts: case CareerSection.Reserve: case CareerSection.Penalties: case CareerSection.Training: case CareerSection.Medical: case CareerSection.Dressing: return 1;
-                case CareerSection.Market: case CareerSection.Transfers: case CareerSection.Agents: return 2;
+                case CareerSection.Market: case CareerSection.Transfers: case CareerSection.Agents: case CareerSection.Shortlist: return 2;
                 case CareerSection.Office: case CareerSection.Finance: case CareerSection.Stadium: case CareerSection.Notifications: case CareerSection.JobOffers: return 3;
                 case CareerSection.Calendar: case CareerSection.History: return 4;
                 case CareerSection.Menu: return _menu.Tab;
@@ -529,6 +531,7 @@ namespace Football.Game
             _medical.SetVisible(section == CareerSection.Medical);
             _dressing.SetVisible(section == CareerSection.Dressing);
             _agents.SetVisible(section == CareerSection.Agents);
+            _shortlist.SetVisible(section == CareerSection.Shortlist);
             _menu.SetVisible(section == CareerSection.Menu);
             _notifications.SetVisible(section == CareerSection.Notifications);
             _contracts.SetVisible(section == CareerSection.Contracts);
@@ -685,6 +688,7 @@ namespace Football.Game
                     case CareerSection.Medical: _medical.Tap(p); break;
                     case CareerSection.Dressing: _dressing.Tap(p); break;
                     case CareerSection.Agents: _agents.Tap(p); break;
+                    case CareerSection.Shortlist: _shortlist.Tap(p); break;
                     case CareerSection.Contracts: _contracts.Tap(p); break;
                     case CareerSection.Transfers: _transfers.Tap(p); break;
                     case CareerSection.Reserve: _reserve.Tap(p); break;
@@ -725,6 +729,7 @@ namespace Football.Game
                 case CareerSection.Medical: _medical.Refresh(); break;
                 case CareerSection.Dressing: _dressing.Refresh(); break;
                 case CareerSection.Agents: _agents.Refresh(); break;
+                case CareerSection.Shortlist: _shortlist.Refresh(); break;
                 case CareerSection.Contracts: _contracts.Refresh(); break;
                 case CareerSection.Transfers: _transfers.Refresh(); break;
                 case CareerSection.Reserve: _reserve.Refresh(); break;
@@ -764,6 +769,7 @@ namespace Football.Game
             _medical.SetVisible(false);
             _dressing.SetVisible(false);
             _agents.SetVisible(false);
+            _shortlist.SetVisible(false);
             _menu.SetVisible(false);
             _notifications.SetVisible(false);
             _contracts.SetVisible(false);
@@ -1113,7 +1119,8 @@ namespace Football.Game
                 new[] { 320f, 300f, 80f, 80f, 100f, 170f, 170f }, MarketRows + 1, 24);
 
             UiTheme.Frame(p, "Acciones", new Vector2(1660f, 620f), new Vector2(480f, 400f));
-            _scout = UiKit.Button(p, "Ojear", new Vector2(1660f, 765f), new Vector2(420f, 70f), Locale.Get("career.scout"), 28, UiTheme.Button);
+            _scout = UiKit.Button(p, "Ojear", new Vector2(1555f, 765f), new Vector2(205f, 70f), Locale.Get("career.scout"), 26, UiTheme.Button);
+            _watch = UiKit.Button(p, "Seguir", new Vector2(1765f, 765f), new Vector2(205f, 70f), Locale.Get("shortlist.add"), 22, UiTheme.Button);
             _feeText = UiKit.Label(p, "Oferta", new Vector2(1660f, 685f), new Vector2(420f, 60f), string.Empty, 24, UiTheme.Text);
             _feeMinus = UiKit.Button(p, "Oferta-", new Vector2(1520f, 605f), new Vector2(120f, 64f), "-10%", 24, UiTheme.Button);
             _feePlus = UiKit.Button(p, "Oferta+", new Vector2(1800f, 605f), new Vector2(120f, 64f), "+10%", 24, UiTheme.Button);
@@ -1168,6 +1175,12 @@ namespace Football.Game
             }
 
             bool free = selected && !_found[_selected].ClubId.HasValue;
+            _watch.SetVisible(selected && _found[_selected].ClubId != d.UserClubId);
+            if (selected)
+            {
+                _watch.Label.text = Locale.Get(_session.IsOnShortlist(_found[_selected].Id) ? "shortlist.remove" : "shortlist.add");
+            }
+
             _feeMinus.SetVisible(selected);
             _feePlus.SetVisible(selected);
             _feeMinus.Label.text = free ? "-5%" : "-10%";
@@ -1360,6 +1373,18 @@ namespace Football.Game
             }
 
             Player pl = _found[_selected];
+            if (_watch.Root.activeSelf && _watch.Contains(p))
+            {
+                bool added = !_session.IsOnShortlist(pl.Id) && _session.AddToShortlist(pl.Id);
+                if (!added && _session.IsOnShortlist(pl.Id))
+                {
+                    _session.RemoveFromShortlist(pl.Id);
+                }
+
+                SetStatus(Locale.Get(added ? "shortlist.added" : _session.IsOnShortlist(pl.Id) ? "shortlist.full" : "shortlist.removed"));
+                return;
+            }
+
             if (!pl.ClubId.HasValue)
             {
                 if (_feeMinus.Contains(p)) { _negWageValue = Math.Max(1L, (long)(_negWageValue * 0.95)); }

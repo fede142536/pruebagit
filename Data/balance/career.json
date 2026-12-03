@@ -387,6 +387,10 @@
     "CallupMorale": 3,
     "NationalGoalRate": 1.4
   },
+  "Shortlist": {
+    "MaxEntries": 25,
+    "ExpiringDays": 180
+  },
   "Agents": {
     "GreedyPercent": 30,
     "LoyalPercent": 25,

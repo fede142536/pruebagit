@@ -205,6 +205,8 @@ namespace Football.Core.Career
         public StadiumConfig Stadium = new StadiumConfig();
         /// <summary>Selección nacional: fechas FIFA y convocatorias.</summary>
         public InternationalConfig International = new InternationalConfig();
+        /// <summary>Lista de ojeo y objetivos de fichaje.</summary>
+        public ShortlistConfig Shortlist = new ShortlistConfig();
         /// <summary>Representantes, precontratos y cierre de la ventana de pases.</summary>
         public AgentConfig Agents = new AgentConfig();
         /// <summary>Relaciones entre jugadores, grupitos y mentoría.</summary>
@@ -433,6 +435,16 @@ namespace Football.Core.Career
         public int[] RelapseDays = { 14, 28 };
         /// <summary>Cuánto baja la probabilidad de recaída por punto de capacidad del fisioterapeuta.</summary>
         public float PhysioRelapseSaving = 0.02f;
+    }
+
+    /// <summary>Lista de ojeo (vive en <c>career.json</c>): tamaño y cuándo avisa de un contrato por vencer.</summary>
+    [System.Serializable]
+    public sealed class ShortlistConfig
+    {
+        /// <summary>Máximo de jugadores en la lista.</summary>
+        public int MaxEntries = 25;
+        /// <summary>Días antes del vencimiento del contrato en que se avisa.</summary>
+        public int ExpiringDays = 180;
     }
 
     /// <summary>Selección nacional (vive en <c>career.json</c>): las fechas FIFA en que se llevan a los mejores jugadores y cómo vuelven.</summary>

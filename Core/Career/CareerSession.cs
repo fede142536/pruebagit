@@ -542,6 +542,7 @@ namespace Football.Core.Career
             if (Data.Today.DayOfWeek == DayOfWeek.Monday)
             {
                 WeeklyScouting();
+                ShortlistWeek();
                 YouthWeek();
                 TrainingWeek();
                 RivalOffers();

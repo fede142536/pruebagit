@@ -51,6 +51,8 @@ namespace Football.Game
         Dressing,
         /// <summary>Precontratos y representantes (se abre desde el menú de mercado).</summary>
         Agents,
+        /// <summary>Lista de ojeo y objetivos de fichaje (se abre desde el menú de mercado).</summary>
+        Shortlist,
         /// <summary>Menú de baldosas de una pestaña de la barra (plantilla, traspasos, oficina o temporada).</summary>
         Menu,
         /// <summary>Qué avisos del buzón se quieren recibir (se abre desde la oficina).</summary>

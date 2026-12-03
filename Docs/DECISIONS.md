@@ -1144,3 +1144,8 @@ Pedido del usuario: incorporar lo que falta de Football Manager (todo menos las 
 - **Regreso**: al terminar la ventana vuelven con la forma limitada a 70 % y, los del usuario, con 6 % de lesionarse en el viaje. El buzón avisa de convocatorias, lesiones y regresos; los convocados suben 3 de moral.
 - Estado guardado en `Ops.Blobs["callups"]` (más la marca de ventana `intlwindow`); formato de partida sin cambios.
 - **UI**: la pantalla «Cuerpo médico» muestra «Selección N d» para los convocados. Sin verificar en Unity.
+
+## D-138 — Lista de ojeo y objetivos de fichaje (FM 8)
+- **Lista de ojeo** (`CareerSession.Shortlist.cs`, `ShortlistConfig`): hasta 25 jugadores de otros clubes o libres, cada uno con prioridad (alta, media, baja) y un precio tope opcional. Guardada en `Ops.Blobs["shortlist"]` ("jugador|prioridad|tope|situación|avisó;…"); el formato de partida no cambia.
+- **Avisos** (cada lunes, `ShortlistWeek`): el buzón avisa una sola vez por cambio cuando un objetivo queda **libre**, su contrato está **por vencer** (menos de 180 días, entonces sirve el precontrato) o su **valor de mercado baja del tope**. Si el jugador llega al club del usuario o se retira, sale solo de la lista.
+- **UI**: botón SEGUIR/QUITAR en el mercado (junto a OJEAR) y pantalla «Lista de ojeo» (`CareerShortlistScreen`, baldosa del mercado) para ver situación, valor y tope y cambiar prioridad y tope. Sin verificar en Unity.
