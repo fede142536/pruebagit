@@ -63,6 +63,7 @@ namespace Football.Game
                 s => s.MenuSongs = MenuMusic.ToggleAll(s.MenuSongs)),
             Song(0), Song(1), Song(2), Song(3), Song(4), Song(5), Song(6),
             Item(SettingCategory.Audio, true, s => Locale.Get("set.effects") + ": " + GameSettings.VolumeLabels[s.EffectsVolume], s => s.EffectsVolume = (s.EffectsVolume + 1) % 5),
+            ShoutItem(0, "set.shout.up"), ShoutItem(1, "set.shout.down"), ShoutItem(2, "set.shout.left"), ShoutItem(3, "set.shout.right"),
             Item(SettingCategory.Audio, true, s => Locale.Get("set.vibration") + ": " + YesNo(s.Vibration), s => s.Vibration = !s.Vibration),
 
             Item(SettingCategory.Controls, false, s => Locale.Get("set.screenbuttons") + ": " + YesNo(s.ScreenButtons), s => s.ScreenButtons = !s.ScreenButtons, true),
@@ -86,6 +87,11 @@ namespace Football.Game
 
         private static SettingItem Item(SettingCategory c, bool live, Func<GameSettings, string> text, Action<GameSettings> next, bool desktopOnly = false) =>
             new SettingItem { Category = c, Live = live, Text = text, Next = next, DesktopOnly = desktopOnly };
+
+        /// <summary>Una de las cuatro órdenes del DT que se dan en vivo con la cruceta: cada toque pasa a la siguiente orden (o a ninguna).</summary>
+        private static SettingItem ShoutItem(int slot, string labelKey) =>
+            Item(SettingCategory.Controls, true, s => Locale.Get(labelKey) + ": " + Locale.Get("mx.shout." + s.ShoutSlots[slot]),
+                s => s.ShoutSlots[slot] = (s.ShoutSlots[slot] + 1) % GameSettings.ShoutKinds);
 
         /// <summary>Encender o apagar una canción de los menús (no se puede cambiar en el partido: ahí la música no suena).</summary>
         private static SettingItem Song(int index) =>

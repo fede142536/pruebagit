@@ -769,6 +769,8 @@ namespace Football.Core.MatchCore
             fouler.Stats.Fouls++;
             Vec2 at = victim.Pos;
             AddEvent(MatchEventType.Foul, fouler.Team, fouler.Index, at);
+            Restart restart = Rules.Foul(Pitch, at, victim.Team, team.DefendedEnd);
+            bool hold = restart.Kind != RestartKind.Penalty; // en un penal todos se van del área: reaccionan un instante, pero no se quedan quietos
 
             CardResult card = Rules.DecideCard(_rng.NextFloat(), fouler.Skill(AttributeId.Aggression), fouler.Yellows, Config.Rules);
             if (fouler.IsKeeper && (card == CardResult.Red || card == CardResult.SecondYellow))
@@ -776,8 +778,10 @@ namespace Football.Core.MatchCore
                 card = CardResult.Yellow; // Sin sustitutos en esta fase: el portero nunca se expulsa.
             }
 
+            React(fouler, PlayerAction.Protest, Config.Moves.FoulReactionSeconds, hold); // el que la comete reclama
             if (card == CardResult.Yellow || card == CardResult.SecondYellow)
             {
+                React(fouler, PlayerAction.Protest, Config.Moves.CardProtestSeconds, hold); // y el amonestado protesta más
                 fouler.Yellows++;
                 fouler.Stats.Yellows++;
                 team.Stats.Yellows++;
@@ -789,8 +793,13 @@ namespace Football.Core.MatchCore
                 SendOff(fouler, at);
             }
 
-            Restart restart = Rules.Foul(Pitch, at, victim.Team, team.DefendedEnd);
-            if (restart.Kind != RestartKind.Penalty && ShouldPlayAdvantage(victim, fouler, at))
+            bool advantage = restart.Kind != RestartKind.Penalty && ShouldPlayAdvantage(victim, fouler, at);
+            if (!advantage)
+            {
+                React(victim, PlayerAction.Hurt, Config.Moves.FoulReactionSeconds, hold); // el que la recibe sufre (si sigue la jugada, no)
+            }
+
+            if (advantage)
             {
                 // Ley de la ventaja: el árbitro deja seguir; si el beneficiado pierde el balón enseguida, se cobra la falta.
                 _advantageRestart = restart;
@@ -801,6 +810,22 @@ namespace Football.Core.MatchCore
             }
 
             StartSetPiece(restart);
+        }
+
+        /// <summary>Un jugador reacciona a una falta o tarjeta: muestra la acción y se queda quieto durante la pelota parada.</summary>
+        private void React(MatchPlayer p, PlayerAction action, float seconds, bool hold)
+        {
+            if (p.SentOff)
+            {
+                return;
+            }
+
+            p.Action = action;
+            p.ActionDisplayTimer = MathF.Max(p.ActionDisplayTimer, seconds);
+            if (hold)
+            {
+                p.ReactTimer = MathF.Max(p.ReactTimer, seconds);
+            }
         }
 
         private Restart _advantageRestart;

@@ -97,6 +97,8 @@ namespace Football.Core.MatchCore
         /// <summary>Tiempo hasta la próxima medición del giro (s).</summary>
         public float CutSampleTimer;
 
+        /// <summary>Tiempo que queda quieto reaccionando a una falta o a una tarjeta (protestando o sufriendo) en una pelota parada (s).</summary>
+        public float ReactTimer;
         /// <summary>Tiempo que queda de ventaja del regate (s).</summary>
         public float SkillTimer;
         /// <summary>Tiempo hasta poder hacer otro regate (s).</summary>

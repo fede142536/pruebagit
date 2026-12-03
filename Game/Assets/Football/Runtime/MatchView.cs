@@ -2734,6 +2734,17 @@ namespace Football.Game
             renderer.receiveShadows = false;
         }
 
+        /// <summary>El árbitro le muestra una tarjeta a un jugador (se acerca y levanta el brazo).</summary>
+        /// <param name="player">Índice del jugador en el motor.</param>
+        /// <param name="red">Roja (si no, amarilla).</param>
+        public void ShowCard(int player, bool red)
+        {
+            if (_officials != null && player >= 0 && player < _heads.Length)
+            {
+                _officials.ShowCard(new Vector2(ToEngineX(_heads[player]), ToEngineY(_heads[player])), red);
+            }
+        }
+
         /// <summary>Quita la pizarra táctica.</summary>
         public void HideFormationBoard()
         {

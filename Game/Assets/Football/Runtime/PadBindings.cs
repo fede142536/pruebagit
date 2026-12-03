@@ -38,7 +38,9 @@ namespace Football.Game
         /// <summary>Cruceta izquierda.</summary>
         DpadLeft,
         /// <summary>Cruceta derecha.</summary>
-        DpadRight
+        DpadRight,
+        /// <summary>Sin botón: la acción no se puede hacer con el mando hasta que se le asigne uno.</summary>
+        None
     }
 
     /// <summary>
@@ -54,26 +56,30 @@ namespace Football.Game
         public static readonly GameAction[] AttackActions =
         {
             GameAction.Pass, GameAction.Shoot, GameAction.Through, GameAction.Cross, GameAction.Sprint, GameAction.Switch, GameAction.Keeper,
-            GameAction.Lob, GameAction.Finesse, GameAction.Skill, GameAction.Shield, GameAction.Call, GameAction.TacticDown, GameAction.TacticUp
+            GameAction.Lob, GameAction.Finesse, GameAction.Skill, GameAction.Shield, GameAction.Call, GameAction.TacticDown, GameAction.TacticUp,
+            GameAction.Shout1, GameAction.Shout2, GameAction.Shout3, GameAction.Shout4
         };
 
         /// <summary>Acciones del perfil de defensa, en el orden en que se muestran.</summary>
         public static readonly GameAction[] DefenseActions =
         {
             GameAction.Press, GameAction.SecondPress, GameAction.Slide, GameAction.Clear, GameAction.Sprint, GameAction.Switch, GameAction.Keeper,
-            GameAction.Contain, GameAction.Charge, GameAction.TacticDown, GameAction.TacticUp
+            GameAction.Contain, GameAction.Charge, GameAction.TacticDown, GameAction.TacticUp,
+            GameAction.Shout1, GameAction.Shout2, GameAction.Shout3, GameAction.Shout4
         };
 
         // Valores por defecto, en el orden de las listas de acciones.
         private static readonly PadButton[] AttackDefaults =
         {
             PadButton.Cross, PadButton.Circle, PadButton.Square, PadButton.Triangle, PadButton.R1, PadButton.L1, PadButton.Share,
-            PadButton.L2, PadButton.R2, PadButton.R3, PadButton.L3, PadButton.DpadUp, PadButton.DpadLeft, PadButton.DpadRight
+            PadButton.L2, PadButton.R2, PadButton.R3, PadButton.L3, PadButton.None, PadButton.None, PadButton.None,
+            PadButton.DpadUp, PadButton.DpadDown, PadButton.DpadLeft, PadButton.DpadRight
         };
         private static readonly PadButton[] DefenseDefaults =
         {
             PadButton.R2, PadButton.R3, PadButton.Circle, PadButton.L2, PadButton.R1, PadButton.L1, PadButton.Share,
-            PadButton.Cross, PadButton.Triangle, PadButton.DpadLeft, PadButton.DpadRight
+            PadButton.Cross, PadButton.Triangle, PadButton.None, PadButton.None,
+            PadButton.DpadUp, PadButton.DpadDown, PadButton.DpadLeft, PadButton.DpadRight
         };
         private static readonly int[][] Current = { new int[AttackDefaults.Length], new int[DefenseDefaults.Length] };
         private static bool _loaded;
@@ -118,7 +124,7 @@ namespace Football.Game
             int[] map = Current[attack ? 0 : 1];
             for (int i = 0; i < map.Length; i++)
             {
-                if (i != index && map[i] == (int)button)
+                if (i != index && map[i] == (int)button && button != PadButton.None)
                 {
                     map[i] = map[index];
                     Save(attack, i);
@@ -187,6 +193,7 @@ namespace Football.Game
                 case PadButton.DpadDown: return pad.dpad.down;
                 case PadButton.DpadLeft: return pad.dpad.left;
                 case PadButton.DpadRight: return pad.dpad.right;
+                case PadButton.None: return null;
                 default: return pad.selectButton;
             }
         }
@@ -194,12 +201,12 @@ namespace Football.Game
         /// <summary>El botón se apretó en este fotograma.</summary>
         /// <param name="pad">Mando.</param>
         /// <param name="b">Botón.</param>
-        public static bool Down(Gamepad pad, PadButton b) => Control(pad, b).wasPressedThisFrame;
+        public static bool Down(Gamepad pad, PadButton b) => Control(pad, b)?.wasPressedThisFrame ?? false;
 
         /// <summary>El botón está apretado.</summary>
         /// <param name="pad">Mando.</param>
         /// <param name="b">Botón.</param>
-        public static bool Held(Gamepad pad, PadButton b) => Control(pad, b).isPressed;
+        public static bool Held(Gamepad pad, PadButton b) => Control(pad, b)?.isPressed ?? false;
 
         /// <summary>Si en este fotograma se apretó algún botón asignable, cuál.</summary>
         /// <param name="button">Botón apretado.</param>
@@ -210,7 +217,7 @@ namespace Football.Game
             {
                 foreach (PadButton b in Enum.GetValues(typeof(PadButton)))
                 {
-                    if (Down(pad, b))
+                    if (b != PadButton.None && Down(pad, b))
                     {
                         button = b;
                         return true;

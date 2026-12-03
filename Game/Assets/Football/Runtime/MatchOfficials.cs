@@ -113,6 +113,7 @@ namespace Football.Game
             _detail = detail;
             int kit = PickRefereeKit(homeKit.Shirt, awayKit.Shirt, new Color(0.55f, 0.85f, 0.15f), new Color(0.95f, 0.55f, 0.1f));
             _referee = Make(root, meshes, "Arbitro", Look(kit, 1), new Vector2(0f, 0f), 0f);
+            AttachCards(_referee.Model);
             if (GraphicsQuality.Level <= 0)
             {
                 return;
@@ -140,6 +141,43 @@ namespace Football.Game
 
         // Banderín: mástil fino y paño mitad amarillo y mitad rojo, en la mano derecha, apuntando hacia arriba y un poco al frente.
         private const float FlagPole = 0.5f, FlagCloth = 0.32f, FlagLean = 25f;
+
+        private const float CardShowSeconds = 2.4f, CardDistance = 2.2f, CardArrive = 0.9f;
+        private const float CardLength = 0.12f, CardWidth = 0.085f, CardThickness = 0.006f;
+        private GameObject _yellowCard, _redCard;
+        private float _cardTimer;
+        private Vector2 _cardAt;
+        private bool _cardRed;
+
+        /// <summary>
+        /// El árbitro se acerca al jugador amonestado, se para frente a él y le muestra la tarjeta con el brazo en alto.
+        /// </summary>
+        /// <param name="playerAt">Posición del jugador (plano del motor).</param>
+        /// <param name="red">Tarjeta roja (si no, amarilla).</param>
+        public void ShowCard(Vector2 playerAt, bool red)
+        {
+            _cardAt = playerAt;
+            _cardRed = red;
+            _cardTimer = CardShowSeconds;
+        }
+
+        private void AttachCards(PlayerModel model)
+        {
+            _yellowCard = AttachCard(model, new Color(0.98f, 0.84f, 0.1f));
+            _redCard = AttachCard(model, new Color(0.86f, 0.1f, 0.1f));
+            _yellowCard.SetActive(false);
+            _redCard.SetActive(false);
+        }
+
+        private static GameObject AttachCard(PlayerModel model, Color color)
+        {
+            var holder = new GameObject("Tarjeta").transform;
+            model.Attach(BodyBone.WristR, holder);
+            holder.localPosition = new Vector3(0f, -0.1f, 0.02f);
+            holder.localRotation = Quaternion.Euler(180f, 0f, 0f);
+            AddPart(holder, "Carton", color, new Vector3(0f, CardLength * 0.5f, 0f), new Vector3(CardWidth, CardLength, CardThickness));
+            return holder.gameObject;
+        }
 
         private static void AttachFlag(PlayerModel model)
         {
@@ -309,6 +347,23 @@ namespace Football.Game
             float distance = toCentre.magnitude;
             Vector2 away = distance > 0.5f ? toCentre / distance : new Vector2(0f, 1f);
             float gap = current.Phase == MatchPhase.SetPiece ? RefereeSetPieceDistance : RefereeBehind;
+            if (_cardTimer > 0f)
+            {
+                // Tarjeta: va hasta el jugador (por el lado donde ya está), se para frente a él y muestra la tarjeta.
+                _cardTimer -= deltaTime;
+                Vector2 fromPlayer = _referee.Position - _cardAt;
+                Vector2 side = fromPlayer.sqrMagnitude > 0.01f ? fromPlayer.normalized : Vector2.up;
+                Vector2 spot = _cardAt + side * CardDistance;
+                Run(_referee, spot, RefereeTopSpeed, _cardAt, deltaTime);
+                bool arrived = (spot - _referee.Position).sqrMagnitude <= CardArrive * CardArrive;
+                Pose(_referee, arrived ? PlayerAction.ShowCard : PlayerAction.Idle, _cardAt, deltaTime);
+                _yellowCard?.SetActive(arrived && !_cardRed);
+                _redCard?.SetActive(arrived && _cardRed);
+                return;
+            }
+
+            _yellowCard?.SetActive(false);
+            _redCard?.SetActive(false);
             Vector2 target = ball + away * Mathf.Min(gap, Mathf.Max(0f, distance));
             target.x = Mathf.Clamp(target.x, -_halfL, _halfL);
             target.y = Mathf.Clamp(target.y, -_halfW + RefereeTouchlineMargin, _halfW - RefereeTouchlineMargin);

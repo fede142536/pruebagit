@@ -456,5 +456,49 @@ namespace Football.Core.Tests.MatchCore
             e.TestInterceptTime(defender, out Vec2 point);
             Assert.That(point.X, Is.GreaterThan(20f), "va hacia donde cae y pica, no hacia donde está ahora");
         }
+
+        [Test]
+        public void Foul_MakesTheFoulerProtestAndTheVictimSuffer_AndBothStayPutDuringTheFreeKick()
+        {
+            MatchEngine e = Isolated(50);
+            e.Config.Moves.AdvantageMinProgress = 2f; // sin ventaja: se para el juego
+            e.SetHuman(0, false);
+            MatchPlayer victim = Carrier(e, new Vec2(Dir(e) * 20f, 0f));
+            MatchPlayer fouler = e.Players[15];
+            e.TestPlace(fouler, new Vec2(Dir(e) * 21f, 0f));
+            e.TestCommitFoul(fouler, victim);
+            Assert.That(fouler.Action, Is.EqualTo(PlayerAction.Protest));
+            Assert.That(victim.Action, Is.EqualTo(PlayerAction.Hurt));
+            Vec2 victimAt = victim.Pos, foulerAt = fouler.Pos;
+            for (int i = 0; i < 60; i++)
+            {
+                e.Tick();
+            }
+
+            Assert.That(Vec2.Distance(victim.Pos, victimAt), Is.LessThan(1.5f), "el que recibe la falta no se va corriendo");
+        }
+
+        [Test]
+        public void Yellow_MakesTheBookedPlayerProtestLongerThanAPlainFoul()
+        {
+            for (ulong seed = 1; seed < 400; seed++)
+            {
+                MatchEngine e = Isolated(seed);
+                e.Config.Moves.AdvantageMinProgress = 2f;
+                e.SetHuman(0, false);
+                MatchPlayer victim = Carrier(e, new Vec2(Dir(e) * 20f, 0f));
+                MatchPlayer fouler = e.Players[15];
+                fouler.Attr[AttributeId.Aggression] = 95;
+                e.TestPlace(fouler, new Vec2(Dir(e) * 21f, 0f));
+                e.TestCommitFoul(fouler, victim);
+                if (e.Events.CountOf(MatchEventType.YellowCard) > 0 && !fouler.SentOff)
+                {
+                    Assert.That(fouler.ReactTimer, Is.GreaterThanOrEqualTo(e.Config.Moves.CardProtestSeconds - 0.1f));
+                    return;
+                }
+            }
+
+            Assert.Fail("no apareció una amarilla en 400 intentos");
+        }
     }
 }

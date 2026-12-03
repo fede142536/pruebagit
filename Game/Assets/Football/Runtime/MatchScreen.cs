@@ -140,6 +140,7 @@ namespace Football.Game
             _banner = UiKit.Label(c, "Aviso", new Vector2(960f, 800f), new Vector2(1200f, 120f), string.Empty, 72, Color.white);
             _cameraButton = UiKit.Button(c, "Camara", new Vector2(CameraButtonX, CameraButtonY), new Vector2(CameraButtonWidth, CameraButtonHeight), string.Empty, 20, new Color(0f, 0f, 0f, 0.45f));
             _cameraButton.SetVisible(false);
+            BuildShoutCross(c);
             _hint = UiKit.Label(c, "Ayuda", new Vector2(960f, 905f), new Vector2(1500f, 90f), string.Empty, 30, new Color(1f, 1f, 1f, 0.95f));
             _warning = UiKit.Label(c, "Error", new Vector2(960f, 640f), new Vector2(1700f, 300f), string.Empty, 28, new Color(1f, 0.35f, 0.3f));
             _coachBox = UiKit.Panel(c, "DTCuadro", new Vector2(360f, 850f), new Vector2(620f, 64f), new Color(0.05f, 0.1f, 0.08f, 0.82f));
@@ -660,6 +661,7 @@ namespace Football.Game
             AllocProbe.Begin(deltaTime);
             PlaceScoreboard();
             UpdateCameraButton();
+            UpdateShoutCross();
 
             if (_engine.Owner != null)
             {
@@ -667,6 +669,11 @@ namespace Football.Game
             }
 
             MatchInput input = _controls.Read(_pointers, Time.realtimeSinceStartup);
+            if (_pointers.Keyboard.ShoutSlot > 0 && !_paused && !_engine.IsFinished)
+            {
+                GiveLiveShout(_pointers.Keyboard.ShoutSlot - 1); // orden del DT sin pausar: cruceta del mando o teclas 3 a 6
+            }
+
             AllocProbe.Mark(AllocProbe.Part.Controls);
             if (_controls.PauseDown || _pointers.Keyboard.PauseDown)
             {
@@ -892,6 +899,87 @@ namespace Football.Game
         }
 
         /// <summary>Indicación del técnico: un cuadro de diálogo chico y discreto (gritos, charla y cambios de actitud del rival) que se va solo.</summary>
+        // Órdenes del DT en vivo: cuatro órdenes preelegidas (Ajustes → Controles) que se dan con la cruceta del mando sin pausar el partido.
+        private const float ShoutCrossX = 340f, ShoutCrossY = 150f, ShoutLabelWidth = 250f, ShoutLabelHeight = 34f, ShoutStepX = 135f, ShoutStepY = 52f;
+        private GameObject _shoutCross;
+        private readonly Text[] _shoutCrossLabels = new Text[4];
+        private int _shoutCrossKey = -1;
+
+        private void BuildShoutCross(Transform c)
+        {
+            _shoutCross = new GameObject("CruceDT", typeof(RectTransform));
+            _shoutCross.transform.SetParent(c, false);
+            var rect = (RectTransform)_shoutCross.transform;
+            rect.anchorMin = rect.anchorMax = Vector2.zero;
+            rect.pivot = Vector2.zero;
+            rect.sizeDelta = UiKit.Reference;
+            Transform t = _shoutCross.transform;
+            UiKit.Panel(t, "FondoCruce", new Vector2(ShoutCrossX, ShoutCrossY), new Vector2(2f * ShoutStepX + ShoutLabelWidth + 20f, 2f * ShoutStepY + ShoutLabelHeight + 36f), new Color(0f, 0f, 0f, 0.4f)).raycastTarget = false;
+            UiKit.Label(t, "TituloCruce", new Vector2(ShoutCrossX, ShoutCrossY + ShoutStepY + 36f), new Vector2(ShoutLabelWidth, 26f), Locale.Get("mx.shout_cross"), 16, new Color(1f, 1f, 1f, 0.7f));
+            Vector2[] at = { new Vector2(0f, ShoutStepY), new Vector2(0f, -ShoutStepY), new Vector2(-ShoutStepX, 0f), new Vector2(ShoutStepX, 0f) };
+            for (int i = 0; i < _shoutCrossLabels.Length; i++)
+            {
+                _shoutCrossLabels[i] = UiKit.Label(t, "OrdenDT" + i, new Vector2(ShoutCrossX, ShoutCrossY) + at[i], new Vector2(ShoutLabelWidth, ShoutLabelHeight), string.Empty, 18, Color.white);
+                _shoutCrossLabels[i].raycastTarget = false;
+            }
+
+            _shoutCross.SetActive(false);
+        }
+
+        // La cruceta con las cuatro órdenes se ve solo con mando conectado y en juego; la orden que está dando el DT va resaltada.
+        private void UpdateShoutCross()
+        {
+            bool visible = _pointers.PadConnected && !_paused && !_replaying && _introTimer <= 0f && !_presentation.Running && !_view.TeamIntroRunning && !_benchmark && _engine != null;
+            if (_shoutCross.activeSelf != visible)
+            {
+                _shoutCross.SetActive(visible);
+            }
+
+            if (!visible)
+            {
+                return;
+            }
+
+            int active = (int)_engine.Teams[0].Shout;
+            int key = active;
+            for (int i = 0; i < _shoutCrossLabels.Length; i++)
+            {
+                key = key * GameSettings.ShoutKinds + _settings.ShoutSlots[i];
+            }
+
+            if (key == _shoutCrossKey)
+            {
+                return;
+            }
+
+            _shoutCrossKey = key;
+            for (int i = 0; i < _shoutCrossLabels.Length; i++)
+            {
+                int shout = _settings.ShoutSlots[i];
+                _shoutCrossLabels[i].text = shout == 0 ? "—" : ShoutLabels[shout];
+                _shoutCrossLabels[i].color = shout != 0 && shout == active ? UiTheme.Gold : Color.white;
+            }
+        }
+
+        private void GiveLiveShout(int slot)
+        {
+            var shout = (TouchlineShout)_settings.ShoutSlots[slot];
+            if (shout == TouchlineShout.None)
+            {
+                return;
+            }
+
+            if (_engine.Teams[0].Shout == shout)
+            {
+                _engine.Shout(0, TouchlineShout.None); // repetir la orden la cancela
+                ShowCoach(Locale.Get("mx.shout_off"));
+                return;
+            }
+
+            _engine.Shout(0, shout);
+            ShowCoach(string.Format(Locale.Get("mx.shoutbanner"), ShoutLabels[(int)shout]));
+        }
+
         private void ShowCoach(string text)
         {
             _coachText.text = text;
@@ -1022,8 +1110,8 @@ namespace Football.Game
                     case MatchEventType.Foul: text = Locale.Get("mx.foul"); _audio.Whistle(); _audio.React(ReactMedium, true); break;
                     case MatchEventType.Shot: _audio.React(ReactMild, false); break;
                     case MatchEventType.KickOff: _audio.Whistle(); break;
-                    case MatchEventType.YellowCard: ShowPlate(Locale.Get("mx.yellow"), new Color(1f, 0.85f, 0.1f), e); _audio.React(ReactMedium, true); break;
-                    case MatchEventType.RedCard: ShowPlate(Locale.Get("mx.red"), new Color(0.9f, 0.15f, 0.15f), e); _audio.React(ReactStrong, true); break;
+                    case MatchEventType.YellowCard: ShowPlate(Locale.Get("mx.yellow"), new Color(1f, 0.85f, 0.1f), e); _audio.React(ReactMedium, true); _view.ShowCard(e.PlayerIndex, false); break;
+                    case MatchEventType.RedCard: ShowPlate(Locale.Get("mx.red"), new Color(0.9f, 0.15f, 0.15f), e); _audio.React(ReactStrong, true); _view.ShowCard(e.PlayerIndex, true); break;
                     case MatchEventType.Penalty: text = Locale.Get("mx.penalty"); _audio.Whistle(); break;
                     case MatchEventType.Corner: text = Locale.Get("mx.corner"); break;
                     case MatchEventType.ThrowIn: text = Locale.Get("mx.throw_in"); break;

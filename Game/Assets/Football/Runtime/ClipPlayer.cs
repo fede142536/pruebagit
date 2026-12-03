@@ -90,6 +90,19 @@ namespace Football.Game
             _dances = dances.ToArray();
         }
 
+        /// <summary>Acciones que solo existen como pose procedural (no hay clip): se suelta cualquier clip para que se vean.</summary>
+        private static bool ProceduralOnly(PlayerAction action)
+        {
+            switch (action)
+            {
+                case PlayerAction.Feint: case PlayerAction.StepOver: case PlayerAction.Roulette: case PlayerAction.Charge: case PlayerAction.Shield:
+                case PlayerAction.Dejected: case PlayerAction.Protest: case PlayerAction.Hurt: case PlayerAction.ShowCard:
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
         /// <summary>
         /// Avanza un fotograma y deja puestos los huesos: con un clip, lo que dice la animación; sin clip, lo que dejó la animación procedural,
         /// pero mezclado con la pose anterior si hubo un cambio. Se llama al final de <see cref="PlayerModel.Pose"/>.
@@ -101,7 +114,7 @@ namespace Football.Game
                 return; // sin animaciones: queda la procedural
             }
 
-            if (Suppress)
+            if (Suppress || ProceduralOnly(action))
             {
                 // Pose hecha a mano (firmes de la presentación): se suelta el clip y queda la procedural, mezclada desde la última pose.
                 if (_clip != null)

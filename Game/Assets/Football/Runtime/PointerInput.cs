@@ -77,6 +77,8 @@ namespace Football.Game
         public bool ChargeDown;
         /// <summary>Pedir desmarque pulsado en este fotograma.</summary>
         public bool CallDown;
+        /// <summary>Orden del DT pedida en este fotograma: 0 ninguna, 1 a 4 el número de la orden.</summary>
+        public int ShoutSlot;
         /// <summary>Táctica más defensiva pulsada en este fotograma.</summary>
         public bool TacticDownPressed;
         /// <summary>Táctica más ofensiva pulsada en este fotograma.</summary>
@@ -118,6 +120,9 @@ namespace Football.Game
         /// <see cref="PadBindings"/>.
         /// </summary>
         public bool PadAttacking = true;
+
+        /// <summary>Hay un mando conectado (para mostrar en pantalla la cruceta de órdenes del DT).</summary>
+        public bool PadConnected { get; private set; }
 
         /// <summary>Se ve el cursor del mando (hay un mando que se usó y todavía no se volvió al ratón o al dedo).</summary>
         public bool CursorVisible { get; private set; }
@@ -386,6 +391,7 @@ namespace Football.Game
             Keyboard.CallDown = Pressed(kb, GameAction.Call);
             Keyboard.TacticDownPressed = Pressed(kb, GameAction.TacticDown);
             Keyboard.TacticUpPressed = Pressed(kb, GameAction.TacticUp);
+            Keyboard.ShoutSlot = Pressed(kb, GameAction.Shout1) ? 1 : Pressed(kb, GameAction.Shout2) ? 2 : Pressed(kb, GameAction.Shout3) ? 3 : Pressed(kb, GameAction.Shout4) ? 4 : 0;
             Keyboard.ClearDown = Pressed(kb, GameAction.Clear);
             Keyboard.KeeperDown = Pressed(kb, GameAction.Keeper);
             Keyboard.SwitchDown = Pressed(kb, GameAction.Switch);
@@ -406,6 +412,7 @@ namespace Football.Game
         private void ReadGamepad()
         {
             UnityEngine.InputSystem.Gamepad pad = UnityEngine.InputSystem.Gamepad.current;
+            PadConnected = pad != null;
             if (pad == null)
             {
                 CursorVisible = false;
@@ -462,6 +469,10 @@ namespace Football.Game
                     case GameAction.Call: Keyboard.CallDown |= down; break;
                     case GameAction.TacticDown: Keyboard.TacticDownPressed |= down; break;
                     case GameAction.TacticUp: Keyboard.TacticUpPressed |= down; break;
+                    case GameAction.Shout1: if (down) { Keyboard.ShoutSlot = 1; } break;
+                    case GameAction.Shout2: if (down) { Keyboard.ShoutSlot = 2; } break;
+                    case GameAction.Shout3: if (down) { Keyboard.ShoutSlot = 3; } break;
+                    case GameAction.Shout4: if (down) { Keyboard.ShoutSlot = 4; } break;
                 }
             }
 
@@ -657,6 +668,7 @@ namespace Football.Game
             Keyboard.CallDown = Pressed(GameAction.Call);
             Keyboard.TacticDownPressed = Pressed(GameAction.TacticDown);
             Keyboard.TacticUpPressed = Pressed(GameAction.TacticUp);
+            Keyboard.ShoutSlot = Pressed(GameAction.Shout1) ? 1 : Pressed(GameAction.Shout2) ? 2 : Pressed(GameAction.Shout3) ? 3 : Pressed(GameAction.Shout4) ? 4 : 0;
             Keyboard.ClearDown = Pressed(GameAction.Clear);
             Keyboard.KeeperDown = Pressed(GameAction.Keeper);
             Keyboard.SwitchDown = Pressed(GameAction.Switch);

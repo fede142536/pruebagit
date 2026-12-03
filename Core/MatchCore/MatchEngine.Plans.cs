@@ -872,6 +872,17 @@ namespace Football.Core.MatchCore
         private void UpdateSetPieceTargets()
         {
             UpdateSetPieceTargetsCore();
+            for (int i = 0; i < Players.Length; i++)
+            {
+                MatchPlayer reacting = Players[i];
+                bool tooClose = reacting.Team != _restart.Team && Vec2.Distance(reacting.Pos, _restart.Position) < Config.Rules.SetPieceDistance;
+                if (reacting.ReactTimer > 0f && !reacting.SentOff && reacting != _taker && !tooClose) // el rival del saque protesta caminando si está dentro de la distancia reglamentaria
+                {
+                    reacting.Target = reacting.Pos; // protesta o sufre una falta en el lugar, sin irse a su puesto
+                    reacting.SpeedFactor = 0f;
+                }
+            }
+
             MatchPlayer sad = Dejected;
             if (sad != null && !sad.SentOff)
             {

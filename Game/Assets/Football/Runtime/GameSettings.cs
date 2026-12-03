@@ -6,6 +6,9 @@ namespace Football.Game
     /// <summary>Ajustes y últimas elecciones del jugador, guardados en el dispositivo.</summary>
     public sealed class GameSettings
     {
+        /// <summary>Cuántas órdenes distintas hay (la «ninguna» incluida).</summary>
+        public const int ShoutKinds = 6;
+
         private const string LeftKey = "football.left";
         private const string DebugKey = "football.debug";
         private const string FpsKey = "football.fps";
@@ -43,6 +46,8 @@ namespace Football.Game
         private const string CameraKey = "football.camera";
         private const string DeadZoneKey = "football.deadzone";
         private const string VibrationKey = "football.vibration";
+        private const string ShoutKeyPrefix = "football.shout.";
+        private static readonly int[] DefaultShouts = { 1, 3, 4, 5 };
 
         /// <summary>Velocidades del juego: fracción del tiempo real que avanza la simulación.</summary>
         public static readonly float[] Speeds = { 0.6f, 0.75f, 1f };
@@ -155,6 +160,12 @@ namespace Football.Game
         /// <summary>Vibración en goles y palos (solo teléfono).</summary>
         public bool Vibration = true;
 
+        /// <summary>
+        /// Las cuatro órdenes del director técnico que se dan en pleno partido con la cruceta del mando (arriba, abajo, izquierda, derecha) o las teclas 3 a 6:
+        /// cada una es un valor de <c>TouchlineShout</c> (0 = ninguna).
+        /// </summary>
+        public readonly int[] ShoutSlots = { DefaultShouts[0], DefaultShouts[1], DefaultShouts[2], DefaultShouts[3] };
+
         /// <summary>Fracción del tiempo real que avanza la simulación.</summary>
         public float SpeedFactor => Speeds[Mathf.Clamp(Speed, 0, Speeds.Length - 1)];
 
@@ -200,6 +211,11 @@ namespace Football.Game
                 DeadZone = Mathf.Clamp(PlayerPrefs.GetInt(DeadZoneKey, 1), 0, DeadZoneLabels.Length - 1),
                 Vibration = PlayerPrefs.GetInt(VibrationKey, 1) == 1
             };
+
+            for (int i = 0; i < s.ShoutSlots.Length; i++)
+            {
+                s.ShoutSlots[i] = Mathf.Clamp(PlayerPrefs.GetInt(ShoutKeyPrefix + i, DefaultShouts[i]), 0, ShoutKinds - 1);
+            }
 
             if (s.Opponent == s.HomeTeam)
             {
@@ -263,6 +279,11 @@ namespace Football.Game
             PlayerPrefs.SetInt(CameraKey, CameraMode);
             PlayerPrefs.SetInt(DeadZoneKey, DeadZone);
             PlayerPrefs.SetInt(VibrationKey, Vibration ? 1 : 0);
+            for (int i = 0; i < ShoutSlots.Length; i++)
+            {
+                PlayerPrefs.SetInt(ShoutKeyPrefix + i, ShoutSlots[i]);
+            }
+
             PlayerPrefs.Save();
         }
     }

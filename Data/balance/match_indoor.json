@@ -577,6 +577,8 @@
     "AiSkillFrontCos": 0.6,
     "AiSkillBaseRate": 0.04,
     "AiSkillDribblingRate": 0.4,
+    "FoulReactionSeconds": 2.6,
+    "CardProtestSeconds": 3.4,
     "AdvantageMinProgress": 0.4,
     "AdvantageFreeDistance": 3,
     "AdvantageSeconds": 3,

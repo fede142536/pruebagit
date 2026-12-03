@@ -287,7 +287,13 @@ namespace Football.Core.MatchCore
         /// <summary>Cubre el balón con el cuerpo.</summary>
         Shield,
         /// <summary>Abatido: se llevó las manos a la cabeza tras un gol en contra.</summary>
-        Dejected
+        Dejected,
+        /// <summary>Protesta: brazos abiertos reclamando al árbitro tras una falta o una tarjeta.</summary>
+        Protest,
+        /// <summary>Sufre una falta: agachado agarrándose la pierna o el cuerpo.</summary>
+        Hurt,
+        /// <summary>El árbitro muestra una tarjeta con el brazo en alto.</summary>
+        ShowCard
     }
 
 }

@@ -116,6 +116,10 @@ namespace Football.Core.MatchCore
         /// <summary>Regate de la IA: probabilidad extra según su regate.</summary>
         public float AiSkillDribblingRate = 0.4f;
 
+        /// <summary>Falta: segundos que el que la comete protesta y el que la recibe sufre (se quedan en el lugar).</summary>
+        public float FoulReactionSeconds = 2.6f;
+        /// <summary>Tarjeta: segundos que protesta el amonestado.</summary>
+        public float CardProtestSeconds = 3.4f;
         /// <summary>Ley de la ventaja: avance mínimo (0 a 1 hacia el arco rival) del lugar de la falta para dejar seguir.</summary>
         public float AdvantageMinProgress = 0.4f;
         /// <summary>Ley de la ventaja: distancia mínima (m) del rival más cercano al que sufrió la falta para que conserve una ventaja real.</summary>

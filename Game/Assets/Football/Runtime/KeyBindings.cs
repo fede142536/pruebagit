@@ -56,7 +56,15 @@ namespace Football.Game
         /// <summary>Táctica rápida anterior (más defensiva).</summary>
         TacticDown,
         /// <summary>Táctica rápida siguiente (más ofensiva).</summary>
-        TacticUp
+        TacticUp,
+        /// <summary>Orden del DT número 1 (en el mando, cruceta arriba).</summary>
+        Shout1,
+        /// <summary>Orden del DT número 2 (cruceta abajo).</summary>
+        Shout2,
+        /// <summary>Orden del DT número 3 (cruceta izquierda).</summary>
+        Shout3,
+        /// <summary>Orden del DT número 4 (cruceta derecha).</summary>
+        Shout4
     }
 
     /// <summary>
@@ -74,14 +82,14 @@ namespace Football.Game
         public static readonly string[] Labels =
         {
             "ARRIBA", "ABAJO", "IZQUIERDA", "DERECHA", "ESPRINT", "PASE", "TIRO", "PASE FILTRADO", "CENTRO", "DESPEJAR",
-            "BARRER", "PRESIONAR", "CAMBIAR JUGADOR", "ARQUERO", "PAUSA", "SEGUNDA MARCA", "PASE/TIRO ALTO", "PASE/TIRO FINO", "REGATE", "CONTENER", "PROTEGER BALÓN", "CHOQUE DE HOMBRO", "PEDIR DESMARQUE", "TÁCTICA MÁS DEFENSIVA", "TÁCTICA MÁS OFENSIVA"
+            "BARRER", "PRESIONAR", "CAMBIAR JUGADOR", "ARQUERO", "PAUSA", "SEGUNDA MARCA", "PASE/TIRO ALTO", "PASE/TIRO FINO", "REGATE", "CONTENER", "PROTEGER BALÓN", "CHOQUE DE HOMBRO", "PEDIR DESMARQUE", "TÁCTICA MÁS DEFENSIVA", "TÁCTICA MÁS OFENSIVA", "ORDEN DT 1", "ORDEN DT 2", "ORDEN DT 3", "ORDEN DT 4"
         };
 
         private static readonly KeyCode[] Defaults =
         {
             KeyCode.W, KeyCode.S, KeyCode.A, KeyCode.D, KeyCode.LeftShift, KeyCode.J, KeyCode.K, KeyCode.L, KeyCode.I, KeyCode.R,
             KeyCode.Q, KeyCode.E, KeyCode.Tab, KeyCode.G, KeyCode.Escape, KeyCode.F,
-            KeyCode.U, KeyCode.O, KeyCode.Space, KeyCode.Z, KeyCode.X, KeyCode.C, KeyCode.V, KeyCode.Alpha1, KeyCode.Alpha2
+            KeyCode.U, KeyCode.O, KeyCode.Space, KeyCode.Z, KeyCode.X, KeyCode.C, KeyCode.V, KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.Alpha5, KeyCode.Alpha6
         };
 
         private static readonly KeyCode[] Current = new KeyCode[Defaults.Length];

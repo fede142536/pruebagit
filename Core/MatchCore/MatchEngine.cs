@@ -462,6 +462,7 @@ namespace Football.Core.MatchCore
                 p.KickTimer -= dt;
                 p.TackleTimer -= dt;
                 p.ActionDisplayTimer -= dt;
+                p.ReactTimer -= dt;
                 if (p.SlideTimer > 0f)
                 {
                     p.SlideTimer -= dt;

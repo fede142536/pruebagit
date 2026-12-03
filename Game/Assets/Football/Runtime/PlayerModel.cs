@@ -63,6 +63,8 @@ namespace Football.Game
     public sealed class PlayerModel
     {
         private const float MoveBeat = 11f, FeintRoll = 14f, MoveLean = 12f, MoveLeg = 45f, MoveKnee = 35f, MoveArms = 25f;
+        private const float ProtestLean = 6f, ProtestRoll = 7f, ProtestBeat = 5f, ProtestArm = 40f, ProtestSpread = 55f, ProtestShake = 12f;
+        private const float HurtLean = 42f, HurtRoll = 9f, HurtKnee = 70f, HurtArm = 70f, HurtSpread = 25f, ShowCardArm = 172f, ShowCardSpread = 12f;
         private const float DejectedLean = 22f, DejectedArm = 150f, DejectedSpread = 30f;
         private const float ChargeLean = 18f, ChargeRoll = -10f, ChargeArm = 55f, ShieldArms = 40f;
         private const float StumbleLean = 28f;
@@ -635,6 +637,31 @@ namespace Football.Game
                     kneeR = MoveKnee;
                     armSpreadL = -MoveArms * 1.5f;
                     armSpreadR = MoveArms * 1.5f;
+                    break;
+                case PlayerAction.Protest:
+                    // Protesta: brazos abiertos con las palmas arriba y el cuerpo que se balancea reclamando.
+                    lean = -ProtestLean;
+                    roll = Mathf.Sin(_phase * ProtestBeat) * ProtestRoll;
+                    armL = -ProtestArm;
+                    armR = -ProtestArm;
+                    armSpreadL = -ProtestSpread + Mathf.Sin(_phase * ProtestBeat * 2f) * ProtestShake;
+                    armSpreadR = ProtestSpread - Mathf.Sin(_phase * ProtestBeat * 2f) * ProtestShake;
+                    break;
+                case PlayerAction.Hurt:
+                    // Sufre la falta: agachado, con una mano en la pierna y el cuerpo torcido por el dolor.
+                    lean = HurtLean;
+                    roll = HurtRoll;
+                    kneeL = HurtKnee;
+                    kneeR = HurtKnee * 0.7f;
+                    armL = -HurtArm;
+                    armSpreadL = -HurtSpread;
+                    armSpreadR = HurtSpread;
+                    break;
+                case PlayerAction.ShowCard:
+                    // El árbitro levanta el brazo derecho con la tarjeta.
+                    armR = -ShowCardArm;
+                    armSpreadR = ShowCardSpread;
+                    lean = 0f;
                     break;
                 case PlayerAction.Dejected:
                     // Abatido: la cabeza gacha y las manos sobre la cabeza.
