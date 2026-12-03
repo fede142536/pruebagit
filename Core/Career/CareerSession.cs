@@ -536,6 +536,7 @@ namespace Football.Core.Career
             Data.Today = _simClock.Today;
             _dayRng = DayRandom();
             RestAllSquads();
+            DeadlineDay();
             ResolveTalks();
             if (Data.Today.DayOfWeek == DayOfWeek.Monday)
             {
@@ -1014,6 +1015,7 @@ namespace Football.Core.Career
             }
 
             ProcessExpiredContracts();
+            CompletePreContracts();
 
             foreach (Club club in Data.Clubs)
             {
@@ -1160,7 +1162,7 @@ namespace Football.Core.Career
                 return OfferBlock.ForeignQuota;
             }
 
-            return fee > Data.Finances[Data.UserClubId].TransferBudget ? OfferBlock.OverBudget : OfferBlock.None;
+            return fee + AgentCommissionOnFee(p, fee) > Data.Finances[Data.UserClubId].TransferBudget ? OfferBlock.OverBudget : OfferBlock.None; // con la comisión del representante
         }
 
         /// <summary>El jugador es extranjero: su nacionalidad no es la del campeonato (<see cref="CareerConfig.HomeNationality"/>).</summary>
@@ -1208,6 +1210,11 @@ namespace Football.Core.Career
             ClubFinances buyer = Data.Finances[offer.BuyerClubId], seller = Data.Finances[offer.SellerClubId];
             buyer.TransferBudget = Math.Max(0, buyer.TransferBudget - offer.Fee);
             buyer.Record(Data.Today, FinanceCategory.Transfers, -offer.Fee);
+            if (offer.BuyerClubId == Data.UserClubId)
+            {
+                PayAgent(p, AgentCommissionOnFee(p, offer.Fee)); // el representante cobra aparte, de la caja
+            }
+
             seller.TransferBudget += offer.Fee;
             seller.Record(Data.Today, FinanceCategory.Transfers, offer.Fee);
             p.ClubId = offer.BuyerClubId;

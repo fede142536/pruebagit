@@ -38,9 +38,10 @@ namespace Football.Core.Tests.Career
             s.Data.Finances[s.Data.UserClubId].WeeklyWageBudget = long.MaxValue / 8;
             Player p = s.Data.Players.Values.First(x => s.IsFreeAgent(x) && x.Position == Position.Striker);
             long cashBefore = s.Data.Finances[s.Data.UserClubId].Cash;
+            long agent = s.AgentCostOnContract(p, s.FreeAgentWage(p));
             Assert.That(s.SignFreeAgent(p.Id, 2), Is.EqualTo(ContractOutcome.Accepted));
             Assert.That(p.ClubId, Is.EqualTo(s.Data.UserClubId));
-            Assert.That(s.Data.Finances[s.Data.UserClubId].Cash, Is.EqualTo(cashBefore), "sin transferencia");
+            Assert.That(s.Data.Finances[s.Data.UserClubId].Cash, Is.EqualTo(cashBefore - agent), "sin transferencia: solo cobra su representante");
         }
 
         [Test]

@@ -109,7 +109,7 @@ namespace Football.Core.Career
 
         /// <summary>Sueldo semanal que pide un jugador libre para firmar con el club del usuario.</summary>
         /// <param name="p">Jugador libre.</param>
-        public long FreeAgentWage(Player p) => (long)(_market.WageDemand(p, PlayingTimePromise.Regular) * (double)_cfg.Career.FreeAgentWageFactor);
+        public long FreeAgentWage(Player p) => (long)(_market.WageDemand(p, PlayingTimePromise.Regular) * (double)_cfg.Career.FreeAgentWageFactor * _cfg.Career.Agents.WageScale[(int)AgentOf(p)]);
 
         /// <summary>Firma a un jugador libre (sin pagar transferencia) por <paramref name="years"/> años.</summary>
         /// <param name="playerId">Jugador libre.</param>
@@ -137,7 +137,14 @@ namespace Football.Core.Career
                 return ContractOutcome.NoBudget;
             }
 
+            long agent = AgentCostOnContract(p, wage);
+            if (Data.Finances[Data.UserClubId].Cash < agent)
+            {
+                return ContractOutcome.NoBudget; // no alcanza para la comisión y la prima del representante
+            }
+
             SignPlayer(p, Data.UserClubId, wage, years);
+            PayAgent(p, agent);
             Data.Signings.Add(new SigningRecord { PlayerId = p.Id, Name = FullName(p), Fee = 0, Date = Data.Today });
             _inbox.Post("news.free_agent_signed", FullName(p));
             return ContractOutcome.Accepted;
@@ -230,7 +237,15 @@ namespace Football.Core.Career
                 return reply;
             }
 
+            long agentCost = AgentCostOnContract(p, wage);
+            if (Data.Finances[Data.UserClubId].Cash < agentCost)
+            {
+                reply.Outcome = ContractOutcome.NoBudget;
+                return reply;
+            }
+
             SignPlayer(p, Data.UserClubId, wage, years);
+            PayAgent(p, agentCost);
             p.Contract.Promise = role;
             Data.Signings.Add(new SigningRecord { PlayerId = p.Id, Name = FullName(p), Fee = 0, Date = Data.Today });
             _inbox.Post("news.free_agent_signed", FullName(p));
@@ -277,6 +292,12 @@ namespace Football.Core.Career
                     {
                         Release(p);
                         _inbox.Post("news.contract_expired", FullName(p));
+                        continue;
+                    }
+
+                    if (_preContracts.ContainsKey(p.Id))
+                    {
+                        Release(p); // firmó un precontrato con el usuario: no renueva con su club
                         continue;
                     }
 

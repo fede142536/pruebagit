@@ -360,6 +360,35 @@
       0.82
     ]
   },
+  "Agents": {
+    "GreedyPercent": 30,
+    "LoyalPercent": 25,
+    "CommissionOfFee": [
+      0.05,
+      0.1,
+      0.03
+    ],
+    "CommissionWeeks": [
+      10,
+      20,
+      6
+    ],
+    "SigningBonusWeeks": [
+      0,
+      8,
+      0
+    ],
+    "WageScale": [
+      1,
+      1.1,
+      0.95
+    ],
+    "PreContractDays": 180,
+    "MaxPreContracts": 3,
+    "PreContractYears": 3,
+    "DeadlineDays": 3,
+    "DeadlineExtraRolls": 2
+  },
   "Relations": {
     "SameNationality": 0.35,
     "CloseAge": 0.2,

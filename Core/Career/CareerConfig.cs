@@ -203,6 +203,8 @@ namespace Football.Core.Career
         public SupporterConfig Supporters = new SupporterConfig();
         /// <summary>Remodelación del estadio.</summary>
         public StadiumConfig Stadium = new StadiumConfig();
+        /// <summary>Representantes, precontratos y cierre de la ventana de pases.</summary>
+        public AgentConfig Agents = new AgentConfig();
         /// <summary>Relaciones entre jugadores, grupitos y mentoría.</summary>
         public RelationshipConfig Relations = new RelationshipConfig();
         /// <summary>Cuerpo médico: carga de partidos, riesgo de lesión y recuperación apurada.</summary>

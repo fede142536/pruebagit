@@ -163,6 +163,8 @@ namespace Football.Core.Career
             _loads.Clear();
             _rushed.Clear();
             _mentors.Clear();
+            _preContracts.Clear();
+            SyncAgents();
             SyncMedical();
             SyncMentors();
             _jobOffers.Clear();
