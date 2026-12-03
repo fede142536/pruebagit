@@ -387,6 +387,22 @@
     "CallupMorale": 3,
     "NationalGoalRate": 1.4
   },
+  "Press": {
+    "MaxPerWeek": 2,
+    "CooldownWeeks": 6,
+    "WinStreak": 4,
+    "UnbeatenStreak": 6,
+    "LossStreak": 3,
+    "MinMatches": 6,
+    "RelegationPlaces": 3,
+    "Praise": 0.7,
+    "Criticism": 0.8,
+    "StarCount": 5,
+    "LeakMorale": 30,
+    "RumorChance": 0.35,
+    "RumorMaxAge": 31,
+    "RumorMorale": 1
+  },
   "Checkpoint": {
     "Month": 7,
     "Day": 1,

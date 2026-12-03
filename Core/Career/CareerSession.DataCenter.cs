@@ -18,7 +18,7 @@ namespace Football.Core.Career
         /// <summary>Puntos de local y de visitante, y partidos de cada tipo.</summary>
         public int HomePoints, AwayPoints, HomePlayed, AwayPlayed;
         /// <summary>Racha actual de partidos ganados y sin perder.</summary>
-        public int WinStreak, UnbeatenStreak;
+        public int WinStreak, UnbeatenStreak, LossStreak;
         /// <summary>Mayor victoria y peor derrota (diferencia de goles y marcador «a-b»), vacío si no hubo.</summary>
         public string BestWin = string.Empty, WorstLoss = string.Empty;
         /// <summary>Últimos 10 resultados (G, E, P), el más reciente al final.</summary>
@@ -117,6 +117,11 @@ namespace Football.Core.Career
             for (int i = results.Count - 1; i >= 0 && results[i] != 'P'; i--)
             {
                 s.UnbeatenStreak++;
+            }
+
+            for (int i = results.Count - 1; i >= 0 && results[i] == 'P'; i--)
+            {
+                s.LossStreak++;
             }
 
             s.Form = new string(results.Skip(Math.Max(0, results.Count - 10)).ToArray());

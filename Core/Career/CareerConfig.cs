@@ -205,6 +205,8 @@ namespace Football.Core.Career
         public StadiumConfig Stadium = new StadiumConfig();
         /// <summary>Selección nacional: fechas FIFA y convocatorias.</summary>
         public InternationalConfig International = new InternationalConfig();
+        /// <summary>Prensa y rumores: titulares semanales.</summary>
+        public PressConfig Press = new PressConfig();
         /// <summary>Revisión de mitad de temporada con la directiva.</summary>
         public CheckpointConfig Checkpoint = new CheckpointConfig();
         /// <summary>Rivalidades y clásicos: efectos del resultado y aviso previo.</summary>
@@ -443,6 +445,40 @@ namespace Football.Core.Career
         public int[] RelapseDays = { 14, 28 };
         /// <summary>Cuánto baja la probabilidad de recaída por punto de capacidad del fisioterapeuta.</summary>
         public float PhysioRelapseSaving = 0.02f;
+    }
+
+    /// <summary>Prensa y rumores (vive en <c>career.json</c>): qué titulares salen y cuánto pesan.</summary>
+    [System.Serializable]
+    public sealed class PressConfig
+    {
+        /// <summary>Titulares máximos por semana.</summary>
+        public int MaxPerWeek = 2;
+        /// <summary>Semanas antes de que un mismo titular pueda repetirse.</summary>
+        public int CooldownWeeks = 6;
+        /// <summary>Victorias seguidas para que la prensa lo destaque.</summary>
+        public int WinStreak = 4;
+        /// <summary>Partidos sin perder para que la prensa lo destaque.</summary>
+        public int UnbeatenStreak = 6;
+        /// <summary>Derrotas seguidas que la prensa critica.</summary>
+        public int LossStreak = 3;
+        /// <summary>Partidos jugados antes de comentar la tabla.</summary>
+        public int MinMatches = 6;
+        /// <summary>Puestos de abajo que cuentan como crisis.</summary>
+        public int RelegationPlaces = 3;
+        /// <summary>Popularidad que suma un titular elogioso.</summary>
+        public float Praise = 0.7f;
+        /// <summary>Popularidad que resta un titular crítico.</summary>
+        public float Criticism = 0.8f;
+        /// <summary>Cuántos de los mejores jugadores son «figuras» para los rumores.</summary>
+        public int StarCount = 5;
+        /// <summary>Moral por debajo de la cual una figura habla con la prensa.</summary>
+        public float LeakMorale = 30f;
+        /// <summary>Probabilidad semanal de cada rumor de fichaje.</summary>
+        public float RumorChance = 0.35f;
+        /// <summary>Edad máxima de las figuras de las que se rumorea.</summary>
+        public int RumorMaxAge = 31;
+        /// <summary>Cambio de moral de la figura de la que se rumorea.</summary>
+        public float RumorMorale = 1f;
     }
 
     /// <summary>Revisión de mitad de temporada (vive en <c>career.json</c>).</summary>

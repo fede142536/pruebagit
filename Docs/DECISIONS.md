@@ -1183,3 +1183,9 @@ Pedido del usuario: incorporar lo que falta de Football Manager (todo menos las 
 - Los objetivos de la directiva (éxito nacional y continental, juveniles, finanzas, marca), su pantalla y el premio en presupuesto de fichajes al cerrar la temporada **ya existían**. Se agrega lo que faltaba: avisar a tiempo (`CareerSession.Checkpoint.cs`, `CheckpointConfig`).
 - **Revisión del 1 de julio** (una vez por temporada): el buzón informa cuántos objetivos están cumplidos hoy y cuántos en riesgo (avance menor a 60 %), y avisa uno por uno de los críticos o importantes en riesgo; cada objetivo crítico en riesgo resta 2 de popularidad.
 - El **asistente** suma un consejo con el objetivo importante más flojo. `ObjectiveChecks()` queda disponible para mostrarlo en Unity (aún sin pantalla propia).
+
+## D-145 — Prensa y rumores (N1)
+- **Sin conferencias de prensa** (el usuario las descartó): la prensa es un flujo de titulares en el buzón (`CareerSession.Press.cs`, `PressConfig`), hasta 2 por lunes, que no se repiten en 6 semanas (`Ops.Blobs["press"]`, sin cambiar el formato de partida).
+- **Titulares**: racha de 4 victorias (elogio, +0,7 de popularidad), 6 partidos sin perder (+0,35), 3 derrotas seguidas (crítica, −0,8), puntero (+0,7) o zona de descenso (−0,8; desde 6 partidos jugados), una figura con moral menor a 30 que habla con la prensa (−0,4 de popularidad y −1 de moral del jugador), rumor de que otro club sigue a una de las 5 figuras de hasta 31 años (35 % semanal; su moral sube 1) y rumor que te vincula con un objetivo prioritario de la lista de ojeo (35 %).
+- Las noticias son del tema «Directiva y socios» (se pueden apagar desde Notificaciones). Los rumores son solo ambiente: no generan ofertas reales.
+- `TeamSeasonSummary` suma la racha de derrotas (`LossStreak`).
