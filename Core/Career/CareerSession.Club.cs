@@ -377,6 +377,7 @@ namespace Football.Core.Career
                 _cfg.Career.Board);
             CheckBoardWarning();
             UpdateSignings(report.Teams[side]);
+            AnalyzeUserMatch(f, report);
             ManagementRating rating = Rating();
             Data.ManagementHistory.Add(new ManagementHistoryEntry
             {

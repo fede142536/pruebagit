@@ -360,6 +360,20 @@
       0.82
     ]
   },
+  "Analysis": {
+    "LuckXgGap": 0.8,
+    "DominantPossession": 0.58,
+    "LowPossession": 0.42,
+    "MinShotsForFinishing": 8,
+    "WastefulRatio": 0.6,
+    "ClinicalRatio": 1.5,
+    "LoosePassing": 0.78,
+    "FoulLimit": 16,
+    "TiredStamina": 0.25,
+    "SolidDefenceXg": 0.7,
+    "OverrunXg": 2,
+    "MaxInsights": 6
+  },
   "Jobs": {
     "WarnPopularity": 40,
     "WarnRecovery": 10,

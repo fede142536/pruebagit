@@ -43,6 +43,8 @@ namespace Football.Game
         Training,
         /// <summary>Ofertas de trabajo de otros clubes (tras una buena temporada o un despido).</summary>
         JobOffers,
+        /// <summary>Informes del cuerpo técnico: del rival y del último partido (se abren desde la Central).</summary>
+        Reports,
         /// <summary>Menú de baldosas de una pestaña de la barra (plantilla, traspasos, oficina o temporada).</summary>
         Menu,
         /// <summary>Qué avisos del buzón se quieren recibir (se abre desde la oficina).</summary>
@@ -63,6 +65,9 @@ namespace Football.Game
 
         /// <summary>Abre otra sección.</summary>
         void Open(CareerSection section);
+
+        /// <summary>Abre los informes del cuerpo técnico en una solapa (0 = rival, 1 = último partido).</summary>
+        void OpenReports(int tab);
 
         /// <summary>Texto de una noticia del buzón, con los nombres ya resueltos.</summary>
         string NewsText(NewsItem item);

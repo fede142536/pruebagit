@@ -35,6 +35,8 @@ namespace Football.Core.Domain
     [Serializable]
     public sealed class ReportConfig
     {
+        /// <summary>Cada cuántos pasos de simulación en juego se anota la posición de los jugadores para el mapa de calor.</summary>
+        public int HeatSampleTicks = 30;
         /// <summary>Nota de partida.</summary>
         public float RatingBase = 6.0f;
         /// <summary>Nota mínima.</summary>

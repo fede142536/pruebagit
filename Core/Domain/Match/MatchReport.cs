@@ -36,6 +36,15 @@ namespace Football.Core.Domain
         public float Possession;
         /// <summary>Estadísticas del equipo.</summary>
         public TeamStats Stats;
+        /// <summary>Columnas del mapa de calor (a lo largo de la cancha, de su arco al del rival).</summary>
+        public const int HeatColumns = 12;
+        /// <summary>Filas del mapa de calor (a lo ancho).</summary>
+        public const int HeatRows = 8;
+        /// <summary>
+        /// Mapa de calor del equipo: cuántas veces estuvieron sus jugadores de campo en cada zona (columna × fila, <see cref="HeatColumns"/> × <see cref="HeatRows"/>), orientado
+        /// siempre hacia el arco rival (la columna 0 es su propio arco). Null en los partidos simulados rápido, que no tienen posiciones.
+        /// </summary>
+        public int[] Heat;
         /// <summary>Jugadores que participaron (titulares y suplentes que entraron).</summary>
         public readonly List<PlayerReport> Players = new List<PlayerReport>();
     }

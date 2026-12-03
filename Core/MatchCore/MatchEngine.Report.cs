@@ -15,6 +15,34 @@ namespace Football.Core.MatchCore
         private bool _shotOnTargetCounted;
         private float _keeperYAtShot;
 
+        /// <summary>Anota dónde están los jugadores de campo de cada equipo (cada <see cref="ReportConfig.HeatSampleTicks"/> pasos en juego) para el mapa de calor.</summary>
+        private void SampleHeat()
+        {
+            if (TickCount % Config.Report.HeatSampleTicks != 0)
+            {
+                return;
+            }
+
+            for (int t = 0; t < 2; t++)
+            {
+                TeamState team = Teams[t];
+                for (int i = team.FirstOutfield; i < team.Players.Length; i++)
+                {
+                    MatchPlayer p = team.Players[i];
+                    if (p.SentOff)
+                    {
+                        continue;
+                    }
+
+                    float u = MathUtil.Clamp01(0.5f + p.Pos.X * team.AttackDirection / (2f * Pitch.HalfLength));
+                    float v = MathUtil.Clamp01(0.5f + p.Pos.Y * team.AttackDirection / (2f * Pitch.HalfWidth));
+                    int col = Math.Min(TeamReport.HeatColumns - 1, (int)(u * TeamReport.HeatColumns));
+                    int row = Math.Min(TeamReport.HeatRows - 1, (int)(v * TeamReport.HeatRows));
+                    team.Heat[row * TeamReport.HeatColumns + col]++;
+                }
+            }
+        }
+
         /// <summary>Remates registrados hasta ahora.</summary>
         public int ShotCount => _shotCount;
 
@@ -169,6 +197,7 @@ namespace Football.Core.MatchCore
                 tr.Goals = team.Stats.Goals;
                 tr.Stats = team.Stats;
                 tr.Possession = (float)team.Stats.PossessionTicks / totalTicks;
+                tr.Heat = (int[])team.Heat.Clone();
                 for (int i = 0; i < team.Players.Length; i++)
                 {
                     tr.Players.Add(PlayerEntry(team.Players[i]));

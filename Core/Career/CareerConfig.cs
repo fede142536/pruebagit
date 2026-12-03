@@ -203,6 +203,8 @@ namespace Football.Core.Career
         public SupporterConfig Supporters = new SupporterConfig();
         /// <summary>Remodelación del estadio.</summary>
         public StadiumConfig Stadium = new StadiumConfig();
+        /// <summary>Umbrales del análisis posterior al partido.</summary>
+        public AnalysisConfig Analysis = new AnalysisConfig();
         /// <summary>Carrera del DT: advertencias, reputación y ofertas de trabajo.</summary>
         public JobConfig Jobs = new JobConfig();
         /// <summary>Entrenamiento del club del usuario.</summary>

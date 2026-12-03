@@ -365,6 +365,7 @@
     "IdleTurnDeadZone": 0
   },
   "Report": {
+    "HeatSampleTicks": 30,
     "RatingBase": 6,
     "RatingMin": 3,
     "RatingMax": 10,

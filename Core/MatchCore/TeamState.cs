@@ -42,6 +42,8 @@ namespace Football.Core.MatchCore
 
         /// <summary>Dirección de ataque: +1 hacia +X, -1 hacia -X. Se invierte en el descanso.</summary>
         public float AttackDirection;
+        /// <summary>Mapa de calor del equipo (ver <see cref="TeamReport.Heat"/>).</summary>
+        public readonly int[] Heat = new int[TeamReport.HeatColumns * TeamReport.HeatRows];
         /// <summary>Táctica rápida elegida por la persona (posición en <see cref="MovesConfig.TacticPresetMentality"/>), o −1 si no eligió ninguna.</summary>
         public int TacticPreset = -1;
 
