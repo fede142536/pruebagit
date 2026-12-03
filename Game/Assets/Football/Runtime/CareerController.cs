@@ -107,6 +107,9 @@ namespace Football.Game
                 case CareerAction.Sacked:
                     Sack();
                     break;
+                case CareerAction.EndCareer:
+                    EndCareer();
+                    break;
                 case CareerAction.LoadGame:
                     Load();
                     break;
@@ -256,7 +259,20 @@ namespace Football.Game
         private string SavePath => Path.Combine(Application.persistentDataPath, _tournament ? TournamentFileName : CareerFileName);
 
         /// <summary>La directiva echó al DT: la carrera termina (se borra la partida) y se vuelve a crear un DT.</summary>
+        // Despido: si hay clubes que ofrecen trabajo, se muestran sus ofertas; si no hay ninguna (o el DT las rechaza), la carrera termina.
         private void Sack()
+        {
+            if (Session != null && Session.JobOffers.Count > 0)
+            {
+                _screen.ShowSession(Session);
+                _screen.Open(CareerSection.JobOffers);
+                return;
+            }
+
+            EndCareer();
+        }
+
+        private void EndCareer()
         {
             string club = Session.Data.Club(Session.Data.UserClubId).Name;
             try

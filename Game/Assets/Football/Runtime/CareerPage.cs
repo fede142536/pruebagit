@@ -41,6 +41,8 @@ namespace Football.Game
         Standings,
         /// <summary>Entrenamiento del plantel: enfoque, intensidad e individuales (se abre desde el menú del plantel).</summary>
         Training,
+        /// <summary>Ofertas de trabajo de otros clubes (tras una buena temporada o un despido).</summary>
+        JobOffers,
         /// <summary>Menú de baldosas de una pestaña de la barra (plantilla, traspasos, oficina o temporada).</summary>
         Menu,
         /// <summary>Qué avisos del buzón se quieren recibir (se abre desde la oficina).</summary>

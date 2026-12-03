@@ -203,6 +203,8 @@ namespace Football.Core.Career
         public SupporterConfig Supporters = new SupporterConfig();
         /// <summary>Remodelación del estadio.</summary>
         public StadiumConfig Stadium = new StadiumConfig();
+        /// <summary>Carrera del DT: advertencias, reputación y ofertas de trabajo.</summary>
+        public JobConfig Jobs = new JobConfig();
         /// <summary>Entrenamiento del club del usuario.</summary>
         public TrainingConfig Training = new TrainingConfig();
         /// <summary>Medidor de gestión.</summary>
@@ -359,5 +361,33 @@ namespace Football.Core.Career
         public float SponsorCompletionManagement = 3f;
         /// <summary>Puntos de Manejo del Club que cambian al firmar con un sponsor.</summary>
         public float SponsorSignManagement = 1f;
+    }
+
+    /// <summary>Carrera del DT: cuándo advierte la directiva, cómo crece su reputación y qué clubes le ofrecen trabajo (viven en <c>career.json</c>).</summary>
+    [System.Serializable]
+    public sealed class JobConfig
+    {
+        /// <summary>Por debajo de esta popularidad la directiva advierte al DT (la advertencia se repite recién después de recuperarse).</summary>
+        public float WarnPopularity = 40f;
+        /// <summary>Cuánto hay que subir sobre el umbral para que una nueva caída vuelva a advertir.</summary>
+        public float WarnRecovery = 10f;
+        /// <summary>Popularidad mínima, al cerrar la temporada, para que otros clubes ofrezcan trabajo.</summary>
+        public float OfferPopularity = 70f;
+        /// <summary>Reputación del DT que suma cada objetivo cumplido de la temporada.</summary>
+        public float ReputationPerObjective = 2f;
+        /// <summary>Reputación del DT que resta cada objetivo incumplido.</summary>
+        public float ReputationPerMiss = 1f;
+        /// <summary>Reputación del DT por cada título de la temporada.</summary>
+        public float ReputationPerTitle = 4f;
+        /// <summary>Reputación del DT que se pierde al ser despedido.</summary>
+        public float ReputationOnSack = 6f;
+        /// <summary>Tras un despido, los clubes ofrecen hasta esta reputación sobre la del DT.</summary>
+        public float SackedReach = 4f;
+        /// <summary>Con la temporada bien cerrada, los clubes ofrecen hasta esta reputación sobre la del DT.</summary>
+        public float PoachReach = 12f;
+        /// <summary>Cuántas ofertas llegan como máximo.</summary>
+        public int MaxOffers = 3;
+        /// <summary>Popularidad con la directiva al empezar en un club nuevo.</summary>
+        public float NewJobPopularity = 65f;
     }
 }

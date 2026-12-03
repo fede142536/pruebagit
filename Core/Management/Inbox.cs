@@ -15,7 +15,7 @@ namespace Football.Core.Management
     {
         private readonly List<NewsItem> _items = new List<NewsItem>();
         private readonly Func<DateTime> _today;
-        private readonly int _clubId;
+        private int _clubId;
         private readonly Func<int, int?> _clubOfPlayer;
         private readonly Func<string, bool> _accepts;
 
@@ -71,6 +71,10 @@ namespace Football.Core.Management
         /// <param name="key">Clave del texto en <c>Data/locale/news.*.json</c>.</param>
         /// <param name="args">Datos que se insertan en el texto.</param>
         public void Post(string key, params string[] args) => Add(key, args);
+
+        /// <summary>Cambia el club del buzón (el usuario aceptó dirigir a otro club).</summary>
+        /// <param name="clubId">Club nuevo.</param>
+        public void SetClub(int clubId) => _clubId = clubId;
 
         /// <summary>Noticias en orden de llegada (la más vieja primero), para guardarlas.</summary>
         public IReadOnlyList<NewsItem> Chronological => _items;

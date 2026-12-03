@@ -1104,3 +1104,11 @@ Pedido del usuario: incorporar lo que falta de Football Manager (todo menos las 
 - **Efectos** (solo el club del usuario): la intensidad multiplica el progreso semanal (0,75 / 1 / 1,3), la recuperación física diaria (1,3 / 1 / 0,7), el riesgo semanal de lesionarse entrenando (0,2 / 0,6 / 1,5 %) y la moral (+0,4 / 0 / −0,8 por semana). El enfoque encauza el 60 % de los puntos hacia los atributos del grupo. Recuperación descansa mejor (×1,35), se lesiona la mitad y progresa menos (×0,6).
 - **Individual**: hasta 3 jugadores (≤ 31 años), cada uno con un atributo; suma 0,14 puntos por semana (menos con la edad), no progresa lesionado y respeta el potencial con un margen de 2; el buzón avisa cada punto ganado y las lesiones de entrenamiento.
 - **UI**: baldosa «Entrenamiento» en el menú del plantel (`CareerTrainingScreen`). Sin verificar en Unity.
+
+## D-132 — Junta directiva, reputación del DT y ofertas de trabajo (FM 2)
+- Ya existían popularidad con la directiva, objetivos, socios y los tres puntajes del vestuario (Respeto, Confianza, Manejo del club). Se agrega lo que faltaba.
+- **Advertencia** (`CheckBoardWarning`): bajo `WarnPopularity` (40) la directiva avisa una sola vez (`news.board_warning`) hasta que la popularidad sube 10 puntos más.
+- **Reputación del DT** (`ReviewManagerCareer`, al cerrar la temporada): suma por objetivo cumplido (+2) y por título (+4), resta por incumplido (−1) y por despido (−6). Antes no se movía nunca.
+- **Ofertas de trabajo** (`JobOffers`, guardadas en `Ops.Blobs["joboffers"]`): con la popularidad ≥ 70 al cerrar la temporada, hasta 3 clubes **con más reputación** que el actual y a menos de +12 de la del DT lo quieren contratar; tras un **despido**, hasta 3 clubes a menos de +4 de su reputación (ya no es fin de la carrera: solo termina si rechaza todas o no hay ninguna).
+- **Aceptar** (`AcceptJob`): cambia de club, sin despido y con popularidad 65, y reinicia lo que es del DT y no del club: socios, sponsor, tácticas, historial de fichajes y de entradas, entrenamiento, negociaciones y ojeadores; el buzón pasa a seguir al club nuevo.
+- **UI**: pantalla «Ofertas de trabajo» (`CareerJobsScreen`), con baldosa en la pestaña Oficina cuando hay ofertas y, tras un despido, como pantalla de salida. Sin verificar en Unity.

@@ -42,7 +42,7 @@ namespace Football.Game
             new[]
             {
                 new Tile { Section = CareerSection.Office, Key = "office", Icon = TileIconKind.Briefcase }, new Tile { Section = CareerSection.Finance, Key = "finance", Icon = TileIconKind.Coin },
-                new Tile { Section = CareerSection.Stadium, Key = "stadium", Icon = TileIconKind.Stadium }, new Tile { Section = CareerSection.Notifications, Key = "notifications", Icon = TileIconKind.Bell }, new Tile { IsCurrency = true, Key = "currency", Icon = TileIconKind.Coin }
+                new Tile { Section = CareerSection.Stadium, Key = "stadium", Icon = TileIconKind.Stadium }, new Tile { Section = CareerSection.JobOffers, Key = "jobs", Icon = TileIconKind.Briefcase }, new Tile { Section = CareerSection.Notifications, Key = "notifications", Icon = TileIconKind.Bell }, new Tile { IsCurrency = true, Key = "currency", Icon = TileIconKind.Coin }
             },
             new[]
             {
@@ -90,8 +90,9 @@ namespace Football.Game
                 bool careerOnly = t.Section == CareerSection.Contracts || t.Section == CareerSection.Reserve || t.Section == CareerSection.Market
                                   || t.Section == CareerSection.Transfers || t.Section == CareerSection.Office || t.Section == CareerSection.Finance
                                   || t.Section == CareerSection.Stadium || t.Section == CareerSection.Notifications || t.IsCurrency || t.Section == CareerSection.Penalties
-                                  || t.Section == CareerSection.Training;
-                if (!tournament || !careerOnly)
+                                  || t.Section == CareerSection.Training || t.Section == CareerSection.JobOffers;
+                bool hiddenJobs = t.Section == CareerSection.JobOffers && Session.JobOffers.Count == 0; // la baldosa de ofertas solo aparece cuando hay ofertas
+                if ((!tournament || !careerOnly) && !hiddenJobs)
                 {
                     tiles.Add(t);
                 }

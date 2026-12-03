@@ -375,6 +375,7 @@ namespace Football.Core.Career
             bool classic = RivalryBetween(f.HomeClubId, f.AwayClubId) == RivalryLevel.Classic;
             Data.Manager.Popularity = BoardExpectations.AfterMatch(Data.Manager.Popularity, report.Teams[side].Goals, report.Teams[1 - side].Goals, classic,
                 _cfg.Career.Board);
+            CheckBoardWarning();
             UpdateSignings(report.Teams[side]);
             ManagementRating rating = Rating();
             Data.ManagementHistory.Add(new ManagementHistoryEntry
@@ -415,6 +416,7 @@ namespace Football.Core.Career
 
             Data.Manager.Sacked = true;
             _inbox.Post("news.manager_sacked", Data.Club(Data.UserClubId).Name);
+            OnSacked();
         }
 
         // ------------------------------------------------------------------ estadio
@@ -569,6 +571,7 @@ namespace Football.Core.Career
 
             Data.Manager.Popularity = BoardExpectations.AfterSeason(Data.Manager.Popularity, objectives, snapshot, _cfg.Career.Board);
             _inbox.Post("news.board_review", Num((long)Math.Round(Data.Manager.Popularity)));
+            ReviewManagerCareer(met, objectives.Count, TitlesWonThisSeason());
             if (reward > 0)
             {
                 _inbox.Post("news.board_reward", Num(met), FormatMoney(reward));

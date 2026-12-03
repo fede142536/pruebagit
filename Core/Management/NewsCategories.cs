@@ -29,7 +29,7 @@ namespace Football.Core.Management
         private static readonly Dictionary<string, NewsCategory> ByKey = Build();
 
         // Avisos que siempre llegan, aunque se apague su tema: sin ellos la carrera pierde partes importantes.
-        private static readonly HashSet<string> Mandatory = new HashSet<string> { "news.manager_sacked", "news.season_end" };
+        private static readonly HashSet<string> Mandatory = new HashSet<string> { "news.manager_sacked", "news.season_end", "news.job_offers" };
 
         private static Dictionary<string, NewsCategory> Build()
         {
@@ -45,7 +45,7 @@ namespace Football.Core.Management
             Put(NewsCategory.Squad, "injury", "training_injury", "training_gain", "suspension", "promise_broken", "player_upset_stays", "retired", "retired_to_staff", "youth_intake", "reserve_ageout", "reserve_released", "emergency_signing");
             Put(NewsCategory.Transfers, "transfer_in", "transfer_out", "scout_report", "offer_received", "loan_offer", "loan_offer_obligation", "loan_out", "loan_in", "loan_bought", "loan_returned", "free_agent_signed");
             Put(NewsCategory.Contracts, "renewal_counter", "renewal_refused", "contract_renewed", "contract_expired", "contracts_expiring");
-            Put(NewsCategory.Board, "board_review", "board_reward", "manager_sacked", "supporters_request", "supporters_thanks", "supporters_ignored", "supporters_repudiation", "supporters_demand_exit",
+            Put(NewsCategory.Board, "board_review", "board_reward", "board_warning", "job_offers", "job_accepted", "manager_sacked", "supporters_request", "supporters_thanks", "supporters_ignored", "supporters_repudiation", "supporters_demand_exit",
                 "sponsor_completed", "sponsor_expired", "sponsor_rescinded");
             Put(NewsCategory.Club, "facility_upgraded", "stadium_work_done");
             Put(NewsCategory.Competition, "result", "record", "relegated", "user_relegated", "qualified", "season_end", "champion", "cup_champion", "user_champion", "competition_champion", "promoted", "user_promoted",

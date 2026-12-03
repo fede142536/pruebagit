@@ -360,6 +360,19 @@
       0.82
     ]
   },
+  "Jobs": {
+    "WarnPopularity": 40,
+    "WarnRecovery": 10,
+    "OfferPopularity": 70,
+    "ReputationPerObjective": 2,
+    "ReputationPerMiss": 1,
+    "ReputationPerTitle": 4,
+    "ReputationOnSack": 6,
+    "SackedReach": 4,
+    "PoachReach": 12,
+    "MaxOffers": 3,
+    "NewJobPopularity": 65
+  },
   "Training": {
     "GrowthScale": [
       0.75,
