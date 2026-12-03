@@ -1,4 +1,6 @@
 {
+  "news.training_injury": "Training injury: {0} got hurt working this week.",
+  "news.training_gain": "{0} improved with individual training: {1} +1.",
   "news.injury": "Injury: player {0} will be out for {1} days.",
   "news.suspension": "Suspension: player {0} will miss {1} match(es).",
   "news.promise_broken": "Player {0} is unhappy: his playing-time promise was not kept.",

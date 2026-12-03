@@ -203,6 +203,8 @@ namespace Football.Core.Career
         public SupporterConfig Supporters = new SupporterConfig();
         /// <summary>Remodelación del estadio.</summary>
         public StadiumConfig Stadium = new StadiumConfig();
+        /// <summary>Entrenamiento del club del usuario.</summary>
+        public TrainingConfig Training = new TrainingConfig();
         /// <summary>Medidor de gestión.</summary>
         public RatingConfig Rating = new RatingConfig();
         /// <summary>Cupos de Argentina en las copas continentales.</summary>

@@ -288,7 +288,13 @@ namespace Football.Core.Career
 
                     float points = YouthDevelopment.WeeklyPoints(dev, age, overall, p.Potential, week, cond.Morale, ability)
                                    * YouthDevelopment.PerformanceFactor(cc.GrowthPerformanceRange, performance); // rendir bien acelera el crecimiento
-                    YouthDevelopment.Apply(p, cond, points, rng);
+                    bool mine = club.Id == Data.UserClubId;
+                    if (mine)
+                    {
+                        points *= _training.GrowthScale(cc.Training); // el plan de entrenamiento del usuario: intensidad y enfoque
+                    }
+
+                    YouthDevelopment.Apply(p, cond, points, rng, 0f, mine ? TrainingPlan.PoolOf(_training.Focus) : null, cc.Training.PoolShare);
                 }
             }
         }

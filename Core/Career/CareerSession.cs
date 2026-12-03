@@ -535,12 +535,13 @@ namespace Football.Core.Career
             _clock.Advance(1); // semanas y meses: finanzas, obras, vestuario
             Data.Today = _simClock.Today;
             _dayRng = DayRandom();
-            _applier.RestDay(Data.Conditions.Values);
+            RestAllSquads();
             ResolveTalks();
             if (Data.Today.DayOfWeek == DayOfWeek.Monday)
             {
                 WeeklyScouting();
                 YouthWeek();
+                TrainingWeek();
                 RivalOffers();
                 foreach (Club c in Data.Clubs)
                 {

@@ -1,4 +1,6 @@
 {
+  "news.training_injury": "Lesión en el entrenamiento: {0} se lastimó trabajando esta semana.",
+  "news.training_gain": "{0} mejoró con el entrenamiento individual: {1} +1.",
   "news.injury": "Lesión: el jugador {0} estará {1} días de baja.",
   "news.suspension": "Sanción: el jugador {0} no podrá jugar {1} partido(s).",
   "news.promise_broken": "El jugador {0} está molesto: no se cumplió la promesa de minutos.",

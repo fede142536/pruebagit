@@ -12,7 +12,12 @@ namespace Football.Core.Tests.Career
     /// <summary>El DT arma su once inicial y su banco: se respeta, se reemplaza a los que no pueden jugar y se guarda con la partida.</summary>
     public class CareerLineupTests
     {
-        private static CareerSession Start() => CareerSessionTests.NewCareer(5);
+        private static CareerSession Start()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(5);
+            s.Config.Career.Training.InjuryChance = new float[] { 0f, 0f, 0f }; // estas pruebas miden la alineación, no las lesiones de entrenamiento (tienen las suyas)
+            return s;
+        }
 
         /// <summary>Alineación distinta de la automática: los titulares en orden inverso y el banco con los peores disponibles.</summary>
         private static (int[] starters, int[] bench) Custom(CareerSession s)

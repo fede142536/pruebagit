@@ -247,6 +247,12 @@
       0.6
     ],
     "YouthAge": 21,
+    "ObjectiveRewardShare": [
+      0.2,
+      0.12,
+      0.08,
+      0.04
+    ],
     "PriorityWeight": [
       15,
       10,
@@ -353,6 +359,43 @@
       0.9,
       0.82
     ]
+  },
+  "Training": {
+    "GrowthScale": [
+      0.75,
+      1,
+      1.3
+    ],
+    "RecoveryScale": [
+      1.3,
+      1,
+      0.7
+    ],
+    "InjuryChance": [
+      0.002,
+      0.006,
+      0.015
+    ],
+    "WeeklyMorale": [
+      0.4,
+      0,
+      -0.8
+    ],
+    "PoolShare": 0.6,
+    "RecoveryFocusGrowth": 0.6,
+    "RecoveryFocusRest": 1.35,
+    "RecoveryFocusInjury": 0.5,
+    "InjuryDays": [
+      3,
+      14
+    ],
+    "IndividualSlots": 3,
+    "IndividualPointsPerWeek": 0.14,
+    "IndividualMaxAge": 31,
+    "IndividualSlowAge": 21,
+    "IndividualAgeDrop": 0.05,
+    "IndividualMinShare": 0.3,
+    "IndividualCeiling": 2
   },
   "Rating": {
     "PillarWeight": [
@@ -837,6 +880,8 @@
   "OpsScoreStart": 50,
   "EventMinDaysBetween": 6,
   "EventChancePerDay": 0.4,
+  "DefaultCurrency": "USD",
+  "PesosPerDollar": 1000,
   "OpsMoneyScale": 100000,
   "EventInjuryDays": [
     7,

@@ -168,8 +168,10 @@ namespace Football.Core.Management
         /// <param name="points">Puntos ganados.</param>
         /// <param name="rng">Azar.</param>
         /// <returns>Cantidad de atributos que subieron.</returns>
+        /// <param name="pool">Atributos del enfoque de entrenamiento (null si no hay).</param>
+        /// <param name="poolShare">Fracción de los puntos que cae en <paramref name="pool"/>.</param>
         /// <param name="ceilingBonus">Puntos por encima del potencial hasta los que todavía puede subir (0 para los jóvenes; un margen chico para los que rinden bien en su madurez).</param>
-        public static int Apply(Player p, PlayerCondition cond, float points, IRandom rng, float ceilingBonus = 0f)
+        public static int Apply(Player p, PlayerCondition cond, float points, IRandom rng, float ceilingBonus = 0f, AttributeId[] pool = null, float poolShare = 0f)
         {
             cond.DevProgress += points;
             AttributeId[] key = PlayerRatings.KeyAttributes(PlayerRatings.LineOf(p.Position));
@@ -183,7 +185,8 @@ namespace Football.Core.Management
                     break;
                 }
 
-                AttributeId id = rng.NextFloat() < KeyShare ? key[rng.NextInt(0, key.Length)] : AttributeSet.All[rng.NextInt(0, AttributeSet.All.Count)];
+                AttributeId id = pool != null && pool.Length > 0 && rng.NextFloat() < poolShare ? pool[rng.NextInt(0, pool.Length)]
+                    : rng.NextFloat() < KeyShare ? key[rng.NextInt(0, key.Length)] : AttributeSet.All[rng.NextInt(0, AttributeSet.All.Count)];
                 if (p.Attributes[id] < AttributeScale.Max)
                 {
                     p.Attributes[id] = p.Attributes[id] + 1;

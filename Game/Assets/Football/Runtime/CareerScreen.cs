@@ -91,6 +91,7 @@ namespace Football.Game
         private readonly CareerCalendarScreen _calendar;
         private readonly CareerHistoryScreen _history;
         private readonly CareerStandingsScreen _standings;
+        private readonly CareerTrainingScreen _training;
         private readonly CareerTileMenu _menu;
         private readonly CareerNotificationsScreen _notifications;
         private readonly NewsToast _toast;
@@ -202,6 +203,7 @@ namespace Football.Game
             _calendar = new CareerCalendarScreen(Root, this);
             _history = new CareerHistoryScreen(Root, this);
             _standings = new CareerStandingsScreen(Root, this);
+            _training = new CareerTrainingScreen(Root, this);
             _menu = new CareerTileMenu(Root, this);
             _notifications = new CareerNotificationsScreen(Root, this);
             _contracts = new CareerContractsScreen(Root, this);
@@ -470,7 +472,7 @@ namespace Football.Game
         {
             switch (section)
             {
-                case CareerSection.Squad: case CareerSection.Lineup: case CareerSection.Contracts: case CareerSection.Reserve: case CareerSection.Penalties: return 1;
+                case CareerSection.Squad: case CareerSection.Lineup: case CareerSection.Contracts: case CareerSection.Reserve: case CareerSection.Penalties: case CareerSection.Training: return 1;
                 case CareerSection.Market: case CareerSection.Transfers: return 2;
                 case CareerSection.Office: case CareerSection.Finance: case CareerSection.Stadium: case CareerSection.Notifications: return 3;
                 case CareerSection.Calendar: case CareerSection.History: return 4;
@@ -501,6 +503,7 @@ namespace Football.Game
             _calendar.SetVisible(section == CareerSection.Calendar);
             _history.SetVisible(section == CareerSection.History);
             _standings.SetVisible(section == CareerSection.Standings);
+            _training.SetVisible(section == CareerSection.Training);
             _menu.SetVisible(section == CareerSection.Menu);
             _notifications.SetVisible(section == CareerSection.Notifications);
             _contracts.SetVisible(section == CareerSection.Contracts);
@@ -651,6 +654,7 @@ namespace Football.Game
                     case CareerSection.Calendar: _calendar.Tap(p); break;
                     case CareerSection.History: _history.Tap(p); break;
                     case CareerSection.Standings: _standings.Tap(p); break;
+                    case CareerSection.Training: _training.Tap(p); break;
                     case CareerSection.Contracts: _contracts.Tap(p); break;
                     case CareerSection.Transfers: _transfers.Tap(p); break;
                     case CareerSection.Reserve: _reserve.Tap(p); break;
@@ -685,6 +689,7 @@ namespace Football.Game
                 case CareerSection.Calendar: _calendar.Refresh(); break;
                 case CareerSection.History: _history.Refresh(); break;
                 case CareerSection.Standings: _standings.Refresh(); break;
+                case CareerSection.Training: _training.Refresh(); break;
                 case CareerSection.Contracts: _contracts.Refresh(); break;
                 case CareerSection.Transfers: _transfers.Refresh(); break;
                 case CareerSection.Reserve: _reserve.Refresh(); break;
@@ -718,6 +723,7 @@ namespace Football.Game
             _calendar.SetVisible(false);
             _history.SetVisible(false);
             _standings.SetVisible(false);
+            _training.SetVisible(false);
             _menu.SetVisible(false);
             _notifications.SetVisible(false);
             _contracts.SetVisible(false);
@@ -1445,7 +1451,7 @@ namespace Football.Game
             for (int i = 0; i < args.Length; i++)
             {
                 // Los avisos del motor traen el identificador del jugador: se muestra su nombre; las claves de la interfaz, su texto.
-                if (args[i].StartsWith("stadium.", StringComparison.Ordinal))
+                if (args[i].StartsWith("stadium.", StringComparison.Ordinal) || args[i].StartsWith("attr.", StringComparison.Ordinal))
                 {
                     shown[i] = Locale.Get(args[i]);
                     continue;

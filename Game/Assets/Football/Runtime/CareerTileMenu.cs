@@ -32,7 +32,8 @@ namespace Football.Game
             {
                 new Tile { Section = CareerSection.Squad, Key = "squad", Icon = TileIconKind.Shirt }, new Tile { Section = CareerSection.Lineup, Key = "lineup", Icon = TileIconKind.Pitch },
                 new Tile { Section = CareerSection.Contracts, Key = "contracts", Icon = TileIconKind.Document }, new Tile { Section = CareerSection.Reserve, Key = "reserve", Icon = TileIconKind.Person },
-                new Tile { Section = CareerSection.Penalties, Key = "penalties", Icon = TileIconKind.Goal }
+                new Tile { Section = CareerSection.Penalties, Key = "penalties", Icon = TileIconKind.Goal },
+                new Tile { Section = CareerSection.Training, Key = "training", Icon = TileIconKind.Gauge }
             },
             new[]
             {
@@ -88,7 +89,8 @@ namespace Football.Game
                 // El torneo no tiene mercado, finanzas, contratos ni cantera: solo plantel, alineación, calendario, historial y tablas.
                 bool careerOnly = t.Section == CareerSection.Contracts || t.Section == CareerSection.Reserve || t.Section == CareerSection.Market
                                   || t.Section == CareerSection.Transfers || t.Section == CareerSection.Office || t.Section == CareerSection.Finance
-                                  || t.Section == CareerSection.Stadium || t.Section == CareerSection.Notifications || t.IsCurrency || t.Section == CareerSection.Penalties;
+                                  || t.Section == CareerSection.Stadium || t.Section == CareerSection.Notifications || t.IsCurrency || t.Section == CareerSection.Penalties
+                                  || t.Section == CareerSection.Training;
                 if (!tournament || !careerOnly)
                 {
                     tiles.Add(t);
