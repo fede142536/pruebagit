@@ -219,6 +219,7 @@ namespace Football.Core.MatchCore
 
             float depth = sum / count;
             depth += team.Presser != null && Vec2.Distance(team.Presser.Pos, Owner.Pos) <= ai.PressSprintDistance ? ai.DefLineStepUp : -ai.DefLineDrop;
+            depth += team.Style.OffsideTrap ? ai.OffsideTrapStep : 0f;
             depth = MathF.Min(depth, dir * Ball.Pos.X - ai.DefLineBallMargin);
             team.DefLineDepth = depth;
             team.DefLineActive = true;
@@ -562,7 +563,7 @@ namespace Football.Core.MatchCore
                     p.OwnerTimer -= dt;
                     if (p.ActionTimer <= 0f && p.OwnerTimer <= 0f)
                     {
-                        p.OwnerTimer = Config.Ai.OwnerDecisionInterval * team.Difficulty.ReactionScale * FatigueReaction(p);
+                        p.OwnerTimer = Config.Ai.OwnerDecisionInterval * team.Difficulty.ReactionScale * FatigueReaction(p) * TempoScale(team);
                         OwnerDecide(p);
                     }
 

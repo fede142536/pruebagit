@@ -456,6 +456,8 @@ namespace Football.Core.MatchCore
 
         private void TickTimers(float dt)
         {
+            Teams[0].CounterTimer -= dt;
+            Teams[1].CounterTimer -= dt;
             for (int i = 0; i < Players.Length; i++)
             {
                 MatchPlayer p = Players[i];

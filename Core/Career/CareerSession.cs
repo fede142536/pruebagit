@@ -844,6 +844,7 @@ namespace Football.Core.Career
             style.FullbackDuty = Data.Tactics.FullbackDuty;
             style.MidfieldDuty = Data.Tactics.MidfieldDuty;
             style.StrikerDuty = Data.Tactics.StrikerDuty;
+            ApplyInstructions(style);
             return style;
         }
 

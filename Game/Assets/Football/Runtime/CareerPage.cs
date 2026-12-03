@@ -53,6 +53,8 @@ namespace Football.Game
         Agents,
         /// <summary>Lista de ojeo y objetivos de fichaje (se abre desde el menú de mercado).</summary>
         Shortlist,
+        /// <summary>Instrucciones tácticas finas (se abre desde el menú del plantel).</summary>
+        Instructions,
         /// <summary>Menú de baldosas de una pestaña de la barra (plantilla, traspasos, oficina o temporada).</summary>
         Menu,
         /// <summary>Qué avisos del buzón se quieren recibir (se abre desde la oficina).</summary>

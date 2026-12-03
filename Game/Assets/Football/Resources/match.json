@@ -312,6 +312,11 @@
     "DefLineWeight": 0.7,
     "DefLineStagger": 4,
     "DefLineStepUp": 3,
+    "OffsideTrapStep": 4,
+    "TempoSpan": 0.35,
+    "FocusWeight": 0.05,
+    "CounterSeconds": 6,
+    "CounterDirectness": 0.25,
     "DefLineDrop": 3,
     "DefLineBallMargin": 1.5,
     "DefLineStaggerSpan": 0.5,
@@ -689,7 +694,12 @@
       "Compactness": 0.5,
       "FullbackDuty": 0,
       "MidfieldDuty": 0,
-      "StrikerDuty": 0
+      "StrikerDuty": 0,
+      "Tempo": 0.5,
+      "AttackFocus": 0,
+      "CounterAttack": false,
+      "OffsideTrap": false,
+      "TimeWasting": 0
     },
     {
       "Name": "Possession",
@@ -701,7 +711,12 @@
       "Compactness": 0.5,
       "FullbackDuty": 0,
       "MidfieldDuty": 4,
-      "StrikerDuty": 0
+      "StrikerDuty": 0,
+      "Tempo": 0.5,
+      "AttackFocus": 0,
+      "CounterAttack": false,
+      "OffsideTrap": false,
+      "TimeWasting": 0
     },
     {
       "Name": "Counter Attack",
@@ -713,7 +728,12 @@
       "Compactness": 0.6,
       "FullbackDuty": 0,
       "MidfieldDuty": 0,
-      "StrikerDuty": 7
+      "StrikerDuty": 7,
+      "Tempo": 0.5,
+      "AttackFocus": 0,
+      "CounterAttack": false,
+      "OffsideTrap": false,
+      "TimeWasting": 0
     },
     {
       "Name": "High Press",
@@ -725,7 +745,12 @@
       "Compactness": 0.75,
       "FullbackDuty": 2,
       "MidfieldDuty": 3,
-      "StrikerDuty": 0
+      "StrikerDuty": 0,
+      "Tempo": 0.5,
+      "AttackFocus": 0,
+      "CounterAttack": false,
+      "OffsideTrap": false,
+      "TimeWasting": 0
     },
     {
       "Name": "Defensive",
@@ -737,7 +762,12 @@
       "Compactness": 0.8,
       "FullbackDuty": 1,
       "MidfieldDuty": 0,
-      "StrikerDuty": 6
+      "StrikerDuty": 6,
+      "Tempo": 0.5,
+      "AttackFocus": 0,
+      "CounterAttack": false,
+      "OffsideTrap": false,
+      "TimeWasting": 0
     }
   ]
 }

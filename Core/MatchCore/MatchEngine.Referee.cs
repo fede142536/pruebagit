@@ -144,7 +144,7 @@ namespace Football.Core.MatchCore
 
             Phase = MatchPhase.SetPiece;
             _phaseTimer = RestartDelayFor(restart.Kind)
-                          * (Teams[restart.Team].Shout == TouchlineShout.WasteTime ? Config.Coach.WasteTimeDelayFactor : 1f);
+                          * TimeWasteFactor(Teams[restart.Team]);
             _takerTimeout = Config.Rules.TakerTimeout;
             _humanRestartTimer = 0f;
             _pendingExec = _windStarted = _takerArrived = false;

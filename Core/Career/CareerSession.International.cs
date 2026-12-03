@@ -79,6 +79,8 @@ namespace Football.Core.Career
 
         internal void TestInternationalDay() => InternationalDay();
 
+        internal void TestRestoreInstructions() => RestoreInstructions();
+
         internal void TestRoundTripCallups()
         {
             SyncCallups();

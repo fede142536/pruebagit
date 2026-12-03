@@ -35,7 +35,7 @@ namespace Football.Game
                 new Tile { Section = CareerSection.Penalties, Key = "penalties", Icon = TileIconKind.Goal },
                 new Tile { Section = CareerSection.Training, Key = "training", Icon = TileIconKind.Gauge },
                 new Tile { Section = CareerSection.Medical, Key = "medical", Icon = TileIconKind.Person },
-                new Tile { Section = CareerSection.Dressing, Key = "dressing", Icon = TileIconKind.Person }
+                new Tile { Section = CareerSection.Dressing, Key = "dressing", Icon = TileIconKind.Person }, new Tile { Section = CareerSection.Instructions, Key = "instructions", Icon = TileIconKind.Gauge }
             },
             new[]
             {
@@ -93,7 +93,7 @@ namespace Football.Game
                 bool careerOnly = t.Section == CareerSection.Contracts || t.Section == CareerSection.Reserve || t.Section == CareerSection.Market
                                   || t.Section == CareerSection.Transfers || t.Section == CareerSection.Office || t.Section == CareerSection.Finance
                                   || t.Section == CareerSection.Stadium || t.Section == CareerSection.Notifications || t.IsCurrency || t.Section == CareerSection.Penalties
-                                  || t.Section == CareerSection.Training || t.Section == CareerSection.JobOffers || t.Section == CareerSection.Medical || t.Section == CareerSection.Dressing || t.Section == CareerSection.Agents || t.Section == CareerSection.Shortlist;
+                                  || t.Section == CareerSection.Training || t.Section == CareerSection.JobOffers || t.Section == CareerSection.Medical || t.Section == CareerSection.Dressing || t.Section == CareerSection.Agents || t.Section == CareerSection.Shortlist || t.Section == CareerSection.Instructions;
                 bool hiddenJobs = t.Section == CareerSection.JobOffers && Session.JobOffers.Count == 0; // la baldosa de ofertas solo aparece cuando hay ofertas
                 if ((!tournament || !careerOnly) && !hiddenJobs)
                 {

@@ -206,6 +206,10 @@ namespace Football.Core.MatchCore
             {
                 p.Stats.Recoveries++;
                 Teams[team].Stats.Recoveries++;
+                if (Teams[team].Style.CounterAttack)
+                {
+                    Teams[team].CounterTimer = Config.Ai.CounterSeconds;
+                }
                 TeamState losers = Teams[_ballTeam];
                 losers.LastPasser = losers.LastReceiver = null; // perder el balón anula la asistencia pendiente
             }

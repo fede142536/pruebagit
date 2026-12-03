@@ -26,6 +26,7 @@ namespace Football.Core.Career
             SyncMentors();
             SyncAgents();
             SyncShortlist();
+            SyncInstructions();
             SyncCallups();
             Data.Ops.Blobs[OffersKey] = string.Join(";", _offers.Select(o => string.Join("|",
                 o.Offer.PlayerId.ToString(Inv), o.Offer.BuyerClubId.ToString(Inv), o.Offer.SellerClubId.ToString(Inv), o.Offer.Fee.ToString(Inv),
@@ -50,6 +51,7 @@ namespace Football.Core.Career
             RestoreMentors();
             RestoreAgents();
             RestoreShortlist();
+            RestoreInstructions();
             RestoreCallups();
             _offers.Clear();
             _scoutAssignments.Clear();

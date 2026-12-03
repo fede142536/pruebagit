@@ -73,6 +73,9 @@ namespace Football.Core.MatchCore
         /// <summary>Primer puesto de campo: 1 si el puesto 0 es el arquero, 0 si no hay arquero.</summary>
         public int FirstOutfield => HasKeeper ? 1 : 0;
 
+        /// <summary>Segundos que le quedan al contraataque tras recuperar el balón.</summary>
+        public float CounterTimer;
+
         /// <summary>Rivalidad con el rival de este partido.</summary>
         public RivalryLevel Rivalry;
         /// <summary>Marcaje en las pelotas paradas en contra.</summary>

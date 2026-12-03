@@ -112,5 +112,19 @@ namespace Football.Core.MatchCore
         internal void TestStealBall(MatchPlayer p) => TestGiveBall(p);
 
         internal void TestForceFinished() => Phase = MatchPhase.Finished;
+
+        internal float TestTimeWasteFactor(int team) => TimeWasteFactor(Teams[team]);
+
+        internal float TestRightSide(int team, Vec2 point) => RightSide(Teams[team], point);
+
+        internal float TestTempoScale(int team) => TempoScale(Teams[team]);
+
+        internal float TestEffectiveDirectness(int team) => EffectiveDirectness(Teams[team]);
+
+        internal float TestDefensiveLineDepth(int team)
+        {
+            PlanDefensiveLine(Teams[team]);
+            return Teams[team].DefLineActive ? Teams[team].DefLineDepth : float.NaN;
+        }
     }
 }

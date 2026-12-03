@@ -190,7 +190,8 @@ namespace Football.Core.MatchCore
                 float lost = Threat(-dir, point);
                 float utility = success * value - (1f - success) * ai.LossWeight * lost;
                 float gain = Pitch.Progress(dir, point.X) - currentProgress;
-                utility += Config.Tuning.DirectnessWeight * (team.Style.Directness - 0.5f) * gain;
+                utility += Config.Tuning.DirectnessWeight * (EffectiveDirectness(team) - 0.5f) * gain;
+                utility += ai.FocusWeight * team.Style.AttackFocus * RightSide(team, point);
                 utility += _rng.NextGaussian(0f, noiseSigma);
 
                 _freeness[_optionCount] = MathUtil.Clamp01(receiverRival / ai.FreeTeammateRange);
@@ -466,7 +467,7 @@ namespace Football.Core.MatchCore
             float skill = 0.5f * (p.Skill(AttributeId.Dribbling) + p.Skill(AttributeId.Composure));
             float safety = MathUtil.Clamp01(opponentDistance / ai.HoldSafeDistance);
             float success = (ai.DribbleBase + ai.DribbleSkillSpread * skill) * (0.35f + 0.65f * safety);
-            float patience = ai.HoldStyleWeight * (0.5f - team.Style.Directness) * 2f;
+            float patience = ai.HoldStyleWeight * (0.5f - EffectiveDirectness(team)) * 2f;
             float utility = success * Threat(dir, pos) - (1f - success) * ai.LossWeight * Threat(-dir, pos)
                             + ai.HoldBias + patience + _rng.NextGaussian(0f, noiseSigma);
 

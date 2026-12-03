@@ -27,6 +27,17 @@ namespace Football.Core.Domain
         /// <summary>Rol de los delanteros centro cuando no tienen uno elegido.</summary>
         public PlayerDuty StrikerDuty = PlayerDuty.Auto;
 
+        /// <summary>Ritmo de juego (0 pausado, 1 vertiginoso): cada cuánto decide el poseedor.</summary>
+        public float Tempo = 0.5f;
+        /// <summary>Lado preferido para atacar: −1 por la izquierda, 0 por todos lados, +1 por la derecha (según el sentido de ataque).</summary>
+        public float AttackFocus;
+        /// <summary>Al recuperar el balón se sale rápido, con más juego directo unos segundos.</summary>
+        public bool CounterAttack;
+        /// <summary>La línea defensiva sube para dejar en fuera de juego al rival.</summary>
+        public bool OffsideTrap;
+        /// <summary>Pérdida de tiempo (0..1): con ventaja se demoran los saques, tanto más cuanto más alto.</summary>
+        public float TimeWasting;
+
         /// <summary>Crea una copia independiente (para modificarla durante un partido sin tocar la configuración).</summary>
         public TeamStyle Clone() => (TeamStyle)MemberwiseClone();
     }

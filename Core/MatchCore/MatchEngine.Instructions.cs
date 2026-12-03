@@ -1,0 +1,33 @@
+using System;
+using Football.Core.Common;
+using Football.Core.Domain;
+
+namespace Football.Core.MatchCore
+{
+    // Instrucciones tácticas finas del equipo: ritmo, lado de ataque, contraataque, trampa del offside y pérdida de tiempo (ver TeamStyle).
+    public sealed partial class MatchEngine
+    {
+        /// <summary>Juego directo del equipo, con el extra del contraataque mientras dura.</summary>
+        private float EffectiveDirectness(TeamState team) =>
+            MathUtil.Clamp01(team.Style.Directness + (team.CounterTimer > 0f ? Config.Ai.CounterDirectness : 0f));
+
+        /// <summary>Qué tan a la derecha (−1..+1) está un punto para el equipo, según su sentido de ataque.</summary>
+        private float RightSide(TeamState team, Vec2 point) => -point.Y * team.AttackDirection / Math.Max(1f, Pitch.HalfWidth);
+
+        /// <summary>Factor del intervalo de decisión del poseedor: menos de 1 con ritmo alto (decide antes).</summary>
+        private float TempoScale(TeamState team) =>
+            Math.Max(0.5f, 1f - Config.Ai.TempoSpan * (team.Style.Tempo - 0.5f) * 2f);
+
+        /// <summary>Factor del tiempo que se demora un saque: más de 1 si el equipo gana y pierde tiempo (por instrucción o por grito).</summary>
+        private float TimeWasteFactor(TeamState team)
+        {
+            float waste = team.Shout == TouchlineShout.WasteTime ? 1f : 0f;
+            if (Teams[team.Index].Stats.Goals > Teams[1 - team.Index].Stats.Goals)
+            {
+                waste = Math.Max(waste, team.Style.TimeWasting);
+            }
+
+            return 1f + (Config.Coach.WasteTimeDelayFactor - 1f) * waste;
+        }
+    }
+}

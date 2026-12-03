@@ -848,6 +848,16 @@ namespace Football.Core.MatchCore
         public float DefLineStagger = 4f;
         /// <summary>Línea defensiva: metros que sube la línea cuando el poseedor está presionado.</summary>
         public float DefLineStepUp = 3f;
+        /// <summary>Instrucción «trampa del offside»: metros extra que sube la línea defensiva.</summary>
+        public float OffsideTrapStep = 4f;
+        /// <summary>Ritmo: cuánto cambia el intervalo de decisión del poseedor entre el ritmo mínimo y el máximo (fracción).</summary>
+        public float TempoSpan = 0.35f;
+        /// <summary>Lado de ataque: premio de utilidad de un pase por el lado preferido (por cada unidad de foco).</summary>
+        public float FocusWeight = 0.05f;
+        /// <summary>Contraataque: segundos que dura tras recuperar el balón.</summary>
+        public float CounterSeconds = 6f;
+        /// <summary>Contraataque: juego directo extra mientras dura.</summary>
+        public float CounterDirectness = 0.25f;
         /// <summary>Línea defensiva: metros que baja la línea cuando el poseedor tiene tiempo y espacio.</summary>
         public float DefLineDrop = 3f;
         /// <summary>Línea defensiva: distancia mínima por detrás del balón a la que se queda la línea (m).</summary>

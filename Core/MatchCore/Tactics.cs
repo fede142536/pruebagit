@@ -68,6 +68,11 @@ namespace Football.Core.MatchCore
             target.MidfieldDuty = baseStyle.MidfieldDuty;
             target.StrikerDuty = baseStyle.StrikerDuty;
             target.Compactness = baseStyle.Compactness;
+            target.Tempo = baseStyle.Tempo;
+            target.AttackFocus = baseStyle.AttackFocus;
+            target.CounterAttack = baseStyle.CounterAttack;
+            target.OffsideTrap = baseStyle.OffsideTrap;
+            target.TimeWasting = baseStyle.TimeWasting;
             target.LineHeight = MathUtil.Clamp01(baseStyle.LineHeight + ai.MentalityLineStep * m);
             target.Risk = MathUtil.Clamp01(baseStyle.Risk + ai.MentalityRiskStep * m);
             target.Directness = MathUtil.Clamp01(baseStyle.Directness + ai.MentalityDirectnessStep * m);
