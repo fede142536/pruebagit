@@ -121,6 +121,7 @@ namespace Football.Core.Career
         /// <summary>Semana de entrenamiento del plantel del usuario: moral, lesiones de entrenamiento y progreso de los entrenamientos individuales.</summary>
         internal void TrainingWeek()
         {
+            UpdateLoads();
             TrainingConfig cfg = _cfg.Career.Training;
             Common.IRandom rng = _dayRng.Fork("entrenamiento" + Data.Today.Ticks);
             int medical = Data.Facilities[Data.UserClubId][FacilityKind.Medical].Level;

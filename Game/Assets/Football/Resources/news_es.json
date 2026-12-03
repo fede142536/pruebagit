@@ -4,6 +4,7 @@
   "news.board_warning": "La directiva te advierte: la popularidad cayó a {0}. Si sigue bajando, te podrían despedir.",
   "news.job_offers": "Llegaron {0} ofertas de trabajo de otros clubes. Revisalas en la Oficina.",
   "news.job_accepted": "Dejaste {1} y asumiste como DT de {0}.",
+  "news.relapse": "Recaída: {0} volvió antes de tiempo y se lesionó de nuevo, {1} días de baja.",
   "news.injury": "Lesión: el jugador {0} estará {1} días de baja.",
   "news.suspension": "Sanción: el jugador {0} no podrá jugar {1} partido(s).",
   "news.promise_broken": "El jugador {0} está molesto: no se cumplió la promesa de minutos.",

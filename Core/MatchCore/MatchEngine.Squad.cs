@@ -347,7 +347,7 @@ namespace Football.Core.MatchCore
                 }
 
                 float fatigue = p.Fatigue;
-                float chance = c.InjuryBaseRate * (1f + c.InjuryFatigueWeight * fatigue * fatigue);
+                float chance = c.InjuryBaseRate * (1f + c.InjuryFatigueWeight * fatigue * fatigue) * (1f + c.UnfitInjuryWeight * (1f - p.StartFitness));
                 if (_rng.NextFloat() < chance)
                 {
                     Injure(p);

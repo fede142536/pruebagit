@@ -116,6 +116,9 @@ namespace Football.Core.MatchCore
         /// <summary>Valor fijo de 0 a 1 sacado del identificador del jugador: por debajo de <see cref="MovesConfig.LeftFootedShare"/> es zurdo.</summary>
         public readonly float FootHash;
 
+        /// <summary>Estado físico con el que salió a la cancha (0–1).</summary>
+        public readonly float StartFitness;
+
         /// <summary>Se lesionó en este partido (sigue en el campo, más lento, hasta que lo cambien).</summary>
         public bool Injured;
 
@@ -145,6 +148,8 @@ namespace Football.Core.MatchCore
             TopSpeed = MathUtil.Lerp(c.MinTopSpeed, c.MaxTopSpeed, MathUtil.Skill01(Attr[AttributeId.Pace]));
             Acceleration = MathUtil.Lerp(c.MinAcceleration, c.MaxAcceleration, MathUtil.Skill01(Attr[AttributeId.Acceleration]));
             TurnScale = 0.7f + 0.6f * MathUtil.Skill01(Attr[AttributeId.Agility]);
+            StartFitness = MathUtil.Clamp01(view.Fitness);
+            Stamina = 1f - c.UnfitStartStamina * (1f - StartFitness);
             FootHash = (unchecked((uint)view.Id * 2654435761u) >> 8) / 16777216f;
             StaminaDrainScale = 1f + c.StaminaAttributeSpread - 2f * c.StaminaAttributeSpread * MathUtil.Skill01(Attr[AttributeId.Stamina]);
         }

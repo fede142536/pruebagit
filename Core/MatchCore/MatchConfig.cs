@@ -271,6 +271,10 @@ namespace Football.Core.MatchCore
         public float InjuryBaseRate = 0.0002f;
         /// <summary>Cuánto multiplica el cansancio esa probabilidad (×(1 + este valor × cansancio²)).</summary>
         public float InjuryFatigueWeight = 25f;
+        /// <summary>Resistencia que se pierde al empezar por cada punto de estado físico que le falta al jugador (0 = todos salen con la resistencia llena).</summary>
+        public float UnfitStartStamina = 0.5f;
+        /// <summary>Aumento del riesgo de lesión por cada punto de estado físico que le falta al jugador al salir a la cancha.</summary>
+        public float UnfitInjuryWeight = 3f;
         /// <summary>Fracción de la velocidad punta de un jugador lesionado que sigue en el campo.</summary>
         public float InjurySpeedFactor = 0.6f;
         /// <summary>Fracción de sus habilidades que conserva un jugador lesionado que sigue en el campo.</summary>

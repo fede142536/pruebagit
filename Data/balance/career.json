@@ -360,6 +360,26 @@
       0.82
     ]
   },
+  "Medical": {
+    "LoadDecay": 0.65,
+    "LoadFree": 120,
+    "LoadHigh": 260,
+    "FitnessWeight": 0.5,
+    "LoadWeight": 0.3,
+    "AgeWeight": 0.15,
+    "RushedRisk": 0.4,
+    "MediumRisk": 0.3,
+    "HighRisk": 0.55,
+    "RushKeptShare": 0.5,
+    "RushMinDays": 3,
+    "RushWindowDays": 30,
+    "RelapseChance": 0.35,
+    "RelapseDays": [
+      14,
+      28
+    ],
+    "PhysioRelapseSaving": 0.02
+  },
   "Analysis": {
     "LuckXgGap": 0.8,
     "DominantPossession": 0.58,

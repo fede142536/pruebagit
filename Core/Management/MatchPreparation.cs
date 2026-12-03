@@ -75,7 +75,7 @@ namespace Football.Core.Management
             var view = new PlayerMatchView
             {
                 Id = player.Id, Name = (player.FirstName + " " + player.LastName).Trim(), Number = player.ShirtNumber > 0 ? player.ShirtNumber : number, Role = role,
-                Form = condition.Form, Morale = condition.Morale
+                Form = condition.Form, Morale = condition.Morale, Fitness = condition.Fitness
             };
             foreach (AttributeId id in AttributeSet.All)
             {

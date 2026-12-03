@@ -203,6 +203,8 @@ namespace Football.Core.Career
         public SupporterConfig Supporters = new SupporterConfig();
         /// <summary>Remodelación del estadio.</summary>
         public StadiumConfig Stadium = new StadiumConfig();
+        /// <summary>Cuerpo médico: carga de partidos, riesgo de lesión y recuperación apurada.</summary>
+        public MedicalConfig Medical = new MedicalConfig();
         /// <summary>Umbrales del análisis posterior al partido.</summary>
         public AnalysisConfig Analysis = new AnalysisConfig();
         /// <summary>Carrera del DT: advertencias, reputación y ofertas de trabajo.</summary>
@@ -391,5 +393,39 @@ namespace Football.Core.Career
         public int MaxOffers = 3;
         /// <summary>Popularidad con la directiva al empezar en un club nuevo.</summary>
         public float NewJobPopularity = 65f;
+    }
+
+    /// <summary>Cuerpo médico (vive en <c>career.json</c>): cómo se mide la carga de un jugador, su riesgo de lesión y qué pasa si se lo apura.</summary>
+    [System.Serializable]
+    public sealed class MedicalConfig
+    {
+        /// <summary>Fracción de la carga que se conserva de una semana a la siguiente (el resto se «enfría»).</summary>
+        public float LoadDecay = 0.65f;
+        /// <summary>Carga (minutos acumulados con enfriamiento) hasta la que no suma riesgo.</summary>
+        public float LoadFree = 120f;
+        /// <summary>Carga con la que el riesgo por acumulación es el máximo.</summary>
+        public float LoadHigh = 260f;
+        /// <summary>Peso del cansancio (estado físico que falta) en el riesgo.</summary>
+        public float FitnessWeight = 0.5f;
+        /// <summary>Peso de la carga acumulada en el riesgo.</summary>
+        public float LoadWeight = 0.3f;
+        /// <summary>Peso de la edad (desde los 30 años) en el riesgo.</summary>
+        public float AgeWeight = 0.15f;
+        /// <summary>Riesgo extra de quien volvió antes de tiempo.</summary>
+        public float RushedRisk = 0.4f;
+        /// <summary>Riesgo desde el que se avisa «medio» y «alto».</summary>
+        public float MediumRisk = 0.3f, HighRisk = 0.55f;
+        /// <summary>Días de baja que quedan tras apurar la recuperación (fracción de los que le quedaban).</summary>
+        public float RushKeptShare = 0.5f;
+        /// <summary>Días de baja mínimos para poder apurar (con menos no vale la pena).</summary>
+        public int RushMinDays = 3;
+        /// <summary>Días durante los que una recuperación apurada puede recaer.</summary>
+        public int RushWindowDays = 30;
+        /// <summary>Probabilidad de recaer en el primer partido que juega tras apurarse.</summary>
+        public float RelapseChance = 0.35f;
+        /// <summary>Días de baja de una recaída (mínimo y máximo).</summary>
+        public int[] RelapseDays = { 14, 28 };
+        /// <summary>Cuánto baja la probabilidad de recaída por punto de capacidad del fisioterapeuta.</summary>
+        public float PhysioRelapseSaving = 0.02f;
     }
 }

@@ -125,6 +125,8 @@ namespace Football.Core.Domain
         public float Form = 6f;
         /// <summary>Moral (0–100; 50 = normal). Solo informativa.</summary>
         public float Morale = 50f;
+        /// <summary>Estado físico al salir a la cancha (0–1; 1 descansado): un jugador sin recuperar empieza con menos resistencia y se lesiona más.</summary>
+        public float Fitness = 1f;
     }
 
     /// <summary>Equipo preparado para jugar un partido.</summary>

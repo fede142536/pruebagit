@@ -65,6 +65,8 @@
     "InjuryStartMinute": 70,
     "InjuryBaseRate": 0.0002,
     "InjuryFatigueWeight": 25,
+    "UnfitStartStamina": 0.5,
+    "UnfitInjuryWeight": 3,
     "InjurySpeedFactor": 0.6,
     "InjurySkillFactor": 0.8,
     "SeparationDistance": 0.8,

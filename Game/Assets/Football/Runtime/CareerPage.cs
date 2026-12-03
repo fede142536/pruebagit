@@ -45,6 +45,8 @@ namespace Football.Game
         JobOffers,
         /// <summary>Informes del cuerpo técnico: del rival y del último partido (se abren desde la Central).</summary>
         Reports,
+        /// <summary>Cuerpo médico: estado físico, carga y riesgo de lesión (se abre desde el menú del plantel).</summary>
+        Medical,
         /// <summary>Menú de baldosas de una pestaña de la barra (plantilla, traspasos, oficina o temporada).</summary>
         Menu,
         /// <summary>Qué avisos del buzón se quieren recibir (se abre desde la oficina).</summary>
