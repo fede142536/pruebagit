@@ -117,7 +117,7 @@ namespace Football.Core.Career
             PlayerCondition cond = Data.Conditions[p.Id];
             _loads.TryGetValue(p.Id, out (float Load, float PrevMinutes) l);
             float load = Common.MathUtil.Clamp01((l.Load - mc.LoadFree) / Math.Max(1f, mc.LoadHigh - mc.LoadFree));
-            float age = Common.MathUtil.Clamp01((p.AgeOn(Data.Today) - 30) / 6f);
+            float age = Common.MathUtil.Clamp01((p.AgeOn(Data.Today) - mc.AgeRiskFrom) / Math.Max(1f, mc.AgeRiskSpan));
             float risk = mc.FitnessWeight * (1f - cond.Fitness) + mc.LoadWeight * load + mc.AgeWeight * age + (_rushed.ContainsKey(p.Id) ? mc.RushedRisk : 0f);
             return Common.MathUtil.Clamp01(risk);
         }

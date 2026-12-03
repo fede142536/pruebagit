@@ -75,7 +75,7 @@ namespace Football.Core.Career
 
             r.GoalsForAverage = played.Count > 0 ? (float)goalsFor / played.Count : 0f;
             r.GoalsAgainstAverage = played.Count > 0 ? (float)goalsAgainst / played.Count : 0f;
-            r.Form = string.Concat(played.Skip(Math.Max(0, played.Count - 5)).Select(f =>
+            r.Form = string.Concat(played.Skip(Math.Max(0, played.Count - _cfg.Career.Analysis.FormGames)).Select(f =>
             {
                 bool home = f.HomeClubId == clubId;
                 int mine = (home ? f.HomeGoals : f.AwayGoals) ?? 0, theirs = (home ? f.AwayGoals : f.HomeGoals) ?? 0;
@@ -129,38 +129,39 @@ namespace Football.Core.Career
 
         private void BuildAdvice(RivalReport r)
         {
+            AnalysisConfig ac = _cfg.Career.Analysis;
             void Add(string key, params string[] args) => r.Advice.Add(new Insight { Key = "rival.advice." + key, Args = args });
 
-            if (r.WeakestLine.Length > 0 && r.StrongestLineValue - r.WeakestLineValue >= 3f)
+            if (r.WeakestLine.Length > 0 && r.StrongestLineValue - r.WeakestLineValue >= ac.WeakLineGap)
             {
                 Add("weak_" + r.WeakestLine.Substring("line.".Length));
             }
 
-            if (r.StrongestLine == "line.attack" && r.GoalsForAverage >= 1.8f)
+            if (r.StrongestLine == "line.attack" && r.GoalsForAverage >= ac.DangerousGoalsFor)
             {
                 Add("respect_attack", r.TopScorer?.Name ?? string.Empty);
             }
-            else if (r.TopScorer != null && r.TopScorer.Goals >= 4)
+            else if (r.TopScorer != null && r.TopScorer.Goals >= ac.ScorerGoals)
             {
                 Add("mark_scorer", r.TopScorer.Name, r.TopScorer.Goals.ToString(CultureInfo.InvariantCulture));
             }
 
-            if (r.GoalsAgainstAverage >= 1.8f)
+            if (r.GoalsAgainstAverage >= ac.LeakyGoalsAgainst)
             {
                 Add("leaks");
             }
 
             int wins = r.Form.Count(c => c == 'G'), losses = r.Form.Count(c => c == 'P');
-            if (r.Form.Length >= 4 && wins >= 4)
+            if (r.Form.Length >= ac.MinFormGames && wins >= ac.GoodFormWins)
             {
                 Add("in_form");
             }
-            else if (r.Form.Length >= 4 && losses >= 3)
+            else if (r.Form.Length >= ac.MinFormGames && losses >= ac.BadFormLosses)
             {
                 Add("out_of_form");
             }
 
-            if (r.Unavailable >= 3)
+            if (r.Unavailable >= ac.DepletedCount)
             {
                 Add("depleted", r.Unavailable.ToString(CultureInfo.InvariantCulture));
             }

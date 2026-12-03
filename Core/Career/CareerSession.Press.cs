@@ -66,7 +66,7 @@ namespace Football.Core.Career
             else if (Room() && t.UnbeatenStreak >= pc.UnbeatenStreak && t.WinStreak < pc.WinStreak && PressFresh("unbeaten" + t.UnbeatenStreak))
             {
                 _inbox.Post("news.press_unbeaten", Num(t.UnbeatenStreak));
-                Pop(pc.Praise * 0.5f);
+                Pop(pc.Praise * pc.UnbeatenPraiseShare);
                 posted++;
             }
 
@@ -95,8 +95,8 @@ namespace Football.Core.Career
                 if (leaker != null)
                 {
                     _inbox.Post("news.press_leak", FullName(leaker));
-                    Pop(-pc.Criticism * 0.5f);
-                    Moral(leaker.Id, -1f);
+                    Pop(-pc.Criticism * pc.LeakCriticismShare);
+                    Moral(leaker.Id, pc.LeakMoraleHit);
                     posted++;
                 }
             }

@@ -34,6 +34,30 @@ namespace Football.Core.Management
         public float OverrunXg = 2f;
         /// <summary>Cuántos comentarios se muestran como máximo.</summary>
         public int MaxInsights = 6;
+        /// <summary>Pases mínimos para juzgar la precisión.</summary>
+        public int MinPassesForAccuracy = 20;
+        /// <summary>Nota por debajo de la cual el peor jugador del partido se menciona.</summary>
+        public float PoorRating = 5.5f;
+        /// <summary>Jugadores agotados desde los que se avisa del desgaste.</summary>
+        public int TiredCount = 3;
+        /// <summary>Últimos partidos que cuentan para la forma del rival.</summary>
+        public int FormGames = 5;
+        /// <summary>Partidos mínimos de forma para opinar de ella.</summary>
+        public int MinFormGames = 4;
+        /// <summary>Victorias de esos partidos desde las que el rival llega en racha.</summary>
+        public int GoodFormWins = 4;
+        /// <summary>Derrotas desde las que el rival llega mal.</summary>
+        public int BadFormLosses = 3;
+        /// <summary>Diferencia entre su mejor y su peor línea desde la que se señala el punto débil.</summary>
+        public float WeakLineGap = 3f;
+        /// <summary>Goles por partido desde los que el rival es temible.</summary>
+        public float DangerousGoalsFor = 1.8f;
+        /// <summary>Goles recibidos por partido desde los que el rival es frágil.</summary>
+        public float LeakyGoalsAgainst = 1.8f;
+        /// <summary>Goles de su goleador desde los que conviene marcarlo.</summary>
+        public int ScorerGoals = 4;
+        /// <summary>Bajas desde las que se avisa de que llega diezmado.</summary>
+        public int DepletedCount = 3;
     }
 
     /// <summary>Un comentario del análisis (clave de texto y datos).</summary>
@@ -180,7 +204,7 @@ namespace Football.Core.Management
                 }
             }
 
-            if (passes >= 20 && a.PassAccuracy < c.LoosePassing)
+            if (passes >= c.MinPassesForAccuracy && a.PassAccuracy < c.LoosePassing)
             {
                 Add("analysis.loose_passing", 65, Pct(a.PassAccuracy));
             }
@@ -205,14 +229,14 @@ namespace Football.Core.Management
                 PlayerReport best = rated.OrderByDescending(p => p.Rating).ThenBy(p => p.PlayerId).First();
                 PlayerReport worst = rated.OrderBy(p => p.Rating).ThenBy(p => p.PlayerId).First();
                 Add("analysis.best", 45, best.Name, N1(best.Rating));
-                if (worst.PlayerId != best.PlayerId && worst.Rating < 5.5f)
+                if (worst.PlayerId != best.PlayerId && worst.Rating < c.PoorRating)
                 {
                     Add("analysis.worst", 52, worst.Name, N1(worst.Rating));
                 }
             }
 
             int tired = mine.Players.Count(p => p.Started && p.Minutes >= 60f && p.StaminaLeft <= c.TiredStamina);
-            if (tired >= 3)
+            if (tired >= c.TiredCount)
             {
                 Add("analysis.tired", 58, Num(tired));
             }

@@ -429,6 +429,10 @@ namespace Football.Core.Career
         public float LoadWeight = 0.3f;
         /// <summary>Peso de la edad (desde los 30 años) en el riesgo.</summary>
         public float AgeWeight = 0.15f;
+        /// <summary>Edad desde la que la edad suma riesgo de lesión.</summary>
+        public float AgeRiskFrom = 30f;
+        /// <summary>Años que tarda la edad en aportar el riesgo máximo.</summary>
+        public float AgeRiskSpan = 6f;
         /// <summary>Riesgo extra de quien volvió antes de tiempo.</summary>
         public float RushedRisk = 0.4f;
         /// <summary>Riesgo desde el que se avisa «medio» y «alto».</summary>
@@ -475,6 +479,12 @@ namespace Football.Core.Career
         public float LeakMorale = 30f;
         /// <summary>Probabilidad semanal de cada rumor de fichaje.</summary>
         public float RumorChance = 0.35f;
+        /// <summary>Fracción del elogio normal que reciben las rachas invicto (sin llegar a ganar).</summary>
+        public float UnbeatenPraiseShare = 0.5f;
+        /// <summary>Fracción de la crítica normal que causa una filtración.</summary>
+        public float LeakCriticismShare = 0.5f;
+        /// <summary>Moral que pierde el jugador que filtró.</summary>
+        public float LeakMoraleHit = -1f;
         /// <summary>Edad máxima de las figuras de las que se rumorea.</summary>
         public int RumorMaxAge = 31;
         /// <summary>Cambio de moral de la figura de la que se rumorea.</summary>
