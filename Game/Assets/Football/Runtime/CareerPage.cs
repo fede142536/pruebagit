@@ -47,6 +47,8 @@ namespace Football.Game
         Reports,
         /// <summary>Cuerpo médico: estado físico, carga y riesgo de lesión (se abre desde el menú del plantel).</summary>
         Medical,
+        /// <summary>Vestuario: personalidades, grupitos y mentoría (se abre desde el menú del plantel).</summary>
+        Dressing,
         /// <summary>Menú de baldosas de una pestaña de la barra (plantilla, traspasos, oficina o temporada).</summary>
         Menu,
         /// <summary>Qué avisos del buzón se quieren recibir (se abre desde la oficina).</summary>

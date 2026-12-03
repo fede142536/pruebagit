@@ -291,7 +291,7 @@ namespace Football.Core.Career
                     bool mine = club.Id == Data.UserClubId;
                     if (mine)
                     {
-                        points *= _training.GrowthScale(cc.Training); // el plan de entrenamiento del usuario: intensidad y enfoque
+                        points *= _training.GrowthScale(cc.Training) * MentoringScale(p.Id); // el plan de entrenamiento del usuario (intensidad y enfoque) y su mentor
                     }
 
                     YouthDevelopment.Apply(p, cond, points, rng, 0f, mine ? TrainingPlan.PoolOf(_training.Focus) : null, cc.Training.PoolShare);

@@ -1331,6 +1331,7 @@ namespace Football.Core.Career
         {
             MonthlyClubReview(e.Date);
             _dressing.MonthlyReview(Data.UserClubId, Squad(Data.UserClubId), SquadConditions(Data.UserClubId), e.Date);
+            DressingMonth();
         }
 
         private Dictionary<int, PlayerCondition> SquadConditions(int clubId) =>

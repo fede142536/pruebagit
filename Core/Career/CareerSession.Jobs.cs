@@ -162,7 +162,9 @@ namespace Football.Core.Career
             _training = new Management.TrainingPlan();
             _loads.Clear();
             _rushed.Clear();
+            _mentors.Clear();
             SyncMedical();
+            SyncMentors();
             _jobOffers.Clear();
             _inbox.SetClub(clubId);
             Data.Ops.Blobs[BoardWarnKey] = "0";

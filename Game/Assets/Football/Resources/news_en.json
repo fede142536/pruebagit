@@ -5,6 +5,8 @@
   "news.job_offers": "{0} job offers arrived from other clubs. Check them in the Office.",
   "news.job_accepted": "You left {1} and took charge of {0}.",
   "news.relapse": "Relapse: {0} came back too early and got hurt again, {1} days out.",
+  "news.feud": "Dressing room feud: {0} and {1} can't stand each other and play together; both morale levels dropped.",
+  "news.mentor_shift": "{0}, alongside his mentor {1}, is now {2}.",
   "news.injury": "Injury: player {0} will be out for {1} days.",
   "news.suspension": "Suspension: player {0} will miss {1} match(es).",
   "news.promise_broken": "Player {0} is unhappy: his playing-time promise was not kept.",

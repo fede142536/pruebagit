@@ -360,6 +360,32 @@
       0.82
     ]
   },
+  "Relations": {
+    "SameNationality": 0.35,
+    "CloseAge": 0.2,
+    "CloseAgeYears": 3,
+    "FarAge": -0.1,
+    "FarAgeYears": 10,
+    "SameArrivalYear": 0.15,
+    "SameLine": 0.1,
+    "Personal": 0.3,
+    "LeaderWithProfessional": 0.2,
+    "Clash": -0.4,
+    "AmbitiousVsLeader": -0.15,
+    "FriendFrom": 0.45,
+    "FeudUpTo": -0.45,
+    "CliqueMin": 3,
+    "CliquePull": 0.2,
+    "FeudMorale": 3,
+    "MaxProtegeAge": 22,
+    "MinMentorAge": 27,
+    "MaxPerMentor": 2,
+    "MentorGrowth": 1.15,
+    "MentorTraitBonus": 0.1,
+    "ShiftWeeks": 26,
+    "GoodShiftChance": 0.6,
+    "BadShiftChance": 0.4
+  },
   "Medical": {
     "LoadDecay": 0.65,
     "LoadFree": 120,

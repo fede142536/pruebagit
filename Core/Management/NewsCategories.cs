@@ -42,7 +42,7 @@ namespace Football.Core.Management
                 }
             }
 
-            Put(NewsCategory.Squad, "injury", "relapse", "training_injury", "training_gain", "suspension", "promise_broken", "player_upset_stays", "retired", "retired_to_staff", "youth_intake", "reserve_ageout", "reserve_released", "emergency_signing");
+            Put(NewsCategory.Squad, "injury", "relapse", "feud", "mentor_shift", "training_injury", "training_gain", "suspension", "promise_broken", "player_upset_stays", "retired", "retired_to_staff", "youth_intake", "reserve_ageout", "reserve_released", "emergency_signing");
             Put(NewsCategory.Transfers, "transfer_in", "transfer_out", "scout_report", "offer_received", "loan_offer", "loan_offer_obligation", "loan_out", "loan_in", "loan_bought", "loan_returned", "free_agent_signed");
             Put(NewsCategory.Contracts, "renewal_counter", "renewal_refused", "contract_renewed", "contract_expired", "contracts_expiring");
             Put(NewsCategory.Board, "board_review", "board_reward", "board_warning", "job_offers", "job_accepted", "manager_sacked", "supporters_request", "supporters_thanks", "supporters_ignored", "supporters_repudiation", "supporters_demand_exit",

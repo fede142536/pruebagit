@@ -122,6 +122,7 @@ namespace Football.Core.Career
         internal void TrainingWeek()
         {
             UpdateLoads();
+            MentoringWeek();
             TrainingConfig cfg = _cfg.Career.Training;
             Common.IRandom rng = _dayRng.Fork("entrenamiento" + Data.Today.Ticks);
             int medical = Data.Facilities[Data.UserClubId][FacilityKind.Medical].Level;

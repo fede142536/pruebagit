@@ -5,6 +5,8 @@
   "news.job_offers": "Llegaron {0} ofertas de trabajo de otros clubes. Revisalas en la Oficina.",
   "news.job_accepted": "Dejaste {1} y asumiste como DT de {0}.",
   "news.relapse": "Recaída: {0} volvió antes de tiempo y se lesionó de nuevo, {1} días de baja.",
+  "news.feud": "Pelea en el vestuario: {0} y {1} no se soportan y juegan juntos; la moral de los dos cayó.",
+  "news.mentor_shift": "{0}, junto a su mentor {1}, ahora es {2}.",
   "news.injury": "Lesión: el jugador {0} estará {1} días de baja.",
   "news.suspension": "Sanción: el jugador {0} no podrá jugar {1} partido(s).",
   "news.promise_broken": "El jugador {0} está molesto: no se cumplió la promesa de minutos.",

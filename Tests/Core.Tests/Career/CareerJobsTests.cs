@@ -73,11 +73,13 @@ namespace Football.Core.Tests.Career
             s.Data.Manager.Reputation = 60f;
             s.Data.Manager.Popularity = 100f;
             s.Config.Career.Board.ResultPopularity = new[] { 1f, 1f, 0f };
+            s.Config.Career.Jobs.OfferPopularity = 40f; // la prueba mide las ofertas, no cuánto cae la popularidad en una temporada entera
             float before = s.Data.Manager.Reputation;
             int guard = 0;
             DayOutcome outcome;
             do
             {
+                s.Data.Manager.Popularity = 100f;
                 outcome = s.AdvanceToNextMatch();
                 if (outcome == DayOutcome.UserMatchToday)
                 {
