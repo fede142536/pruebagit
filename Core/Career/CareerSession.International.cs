@@ -81,11 +81,9 @@ namespace Football.Core.Career
 
         internal void TestRestoreInstructions() => RestoreInstructions();
 
-        internal void TestRoundTripCallups()
-        {
-            SyncCallups();
-            RestoreCallups();
-        }
+        internal void TestSavePending() => SyncPending();
+
+        internal void TestLoadPending() => RestorePending();
 
         private bool CallUp()
         {

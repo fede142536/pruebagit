@@ -73,15 +73,17 @@ namespace Football.Core.Tests.Career
             CareerSession s = CareerSessionTests.NewCareer(93);
             s.Data.Today = new DateTime(2027, 6, 3);
             s.TestInternationalDay();
-            int before = s.Data.Clubs.Sum(c => s.CalledUp(c.Id).Count);
-            Assert.That(before, Is.GreaterThan(0));
+            var away = s.Data.Conditions.Values.Where(c => c.AwayDays > 0).ToDictionary(c => c.PlayerId, c => c.AwayDays);
+            Assert.That(away, Is.Not.Empty);
+            s.TestSavePending();
             foreach (PlayerCondition c in s.Data.Conditions.Values)
             {
                 c.AwayDays = 0;
             }
 
-            s.TestRoundTripCallups();
-            Assert.That(s.Data.Clubs.Sum(c => s.CalledUp(c.Id).Count), Is.EqualTo(0), "la prueba borró las bajas antes de guardar");
+            s.TestLoadPending();
+            var restored = s.Data.Conditions.Values.Where(c => c.AwayDays > 0).ToDictionary(c => c.PlayerId, c => c.AwayDays);
+            Assert.That(restored, Is.EquivalentTo(away));
         }
 
         [Test]

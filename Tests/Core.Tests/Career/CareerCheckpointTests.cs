@@ -35,10 +35,7 @@ namespace Football.Core.Tests.Career
             s.Data.Today = new DateTime(s.Data.Season, cc.Month, cc.Day);
             s.TestMidSeasonCheckpoint();
             Assert.That(s.Inbox.Items.Any(n => n.Key == "news.board_checkpoint_risk"), Is.True);
-            if (risky.Any(c => c.Objective.Priority == ObjectivePriority.Critical))
-            {
-                Assert.That(s.Data.Manager.Popularity, Is.LessThan(pop));
-            }
+            Assert.That(s.Data.Manager.Popularity, risky.Any(c => c.Objective.Priority == ObjectivePriority.Critical) ? Is.LessThan(pop) : Is.LessThanOrEqualTo(pop));
 
             Assert.That(s.AssistantAdvice().Any(t => t.Key == "assistant.objective"), Is.True);
         }

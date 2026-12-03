@@ -34,17 +34,13 @@ namespace Football.Core.Tests.Career
         public void SigningAFreeAgent_PaysTheAgent_AndFailsWithoutCash()
         {
             CareerSession s = CareerSessionTests.NewCareer(81);
-            Player free = s.Data.Players.Values.Where(p => s.IsFreeAgent(p)).OrderByDescending(p => p.Id).First();
+            Player free = s.Data.Players.Values.Where(p => s.IsFreeAgent(p) && !s.WouldBreakForeignQuota(p, s.Data.UserClubId)).OrderByDescending(p => p.Id).First();
             ClubFinances fin = s.Data.Finances[s.Data.UserClubId];
             long cash = fin.Cash;
             long cost = s.AgentCostOnContract(free, s.FreeAgentWage(free));
             fin.Cash = Math.Max(0, cost - 1);
             ContractOutcome broke = s.SignFreeAgent(free.Id, 1);
-            Assert.That(broke, Is.EqualTo(ContractOutcome.NoBudget).Or.EqualTo(ContractOutcome.ForeignQuota));
-            if (broke == ContractOutcome.ForeignQuota)
-            {
-                Assert.Pass("el jugador libre elegido rompe el cupo de extranjeros; el caso de caja ya lo cubre otra corrida");
-            }
+            Assert.That(broke, Is.EqualTo(ContractOutcome.NoBudget));
 
             fin.Cash = cash;
             fin.Record(s.Data.Today, FinanceCategory.Gate, 0);

@@ -1208,3 +1208,7 @@ Los umbrales del informe del rival y del análisis (`AnalysisConfig`: forma, lí
 - **Ojeo y Médico:** la selección sigue al jugador (por id) cuando la lista se reordena (prioridad, apurar recuperación).
 - **Teclas:** al cargar, si una tecla por defecto de una acción nueva choca con una ya guardada, la acción nueva pasa a una tecla libre (F1–F8) o queda sin asignar; nunca dos acciones con la misma tecla.
 - Sin ejecutar en Unity: solo compilado contra stubs.
+
+## D-149 · Pruebas más estrictas y documentación al día
+
+Pruebas reforzadas tras la revisión: la persistencia de convocados y de la lista de ojeo ahora guarda, borra y recarga de verdad (ganchos `TestSavePending/TestLoadPending`); el riesgo médico, el pago al agente, el objetivo crítico y la lista de ojeo tras ventas afirman un resultado concreto (se quitaron tautologías y un `Assert.Pass` que dependía de la semilla). Hallazgo real: el tiro colocado desde el borde acierta menos a puerta que el normal (25 frente a 34 de 120), así que la prueba dejó de afirmar lo contrario y exige conservar al menos el 60 %. `CLAUDE.md`, `ARCHITECTURE.md`, `ROADMAP.md` y `BALANCE.md` reflejan la capa Football Manager.

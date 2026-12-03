@@ -127,3 +127,9 @@ con pruebas, **sin interfaz todavía**:
 | Hecho después (ver `DECISIONS.md` D-25 a D-72) | Segunda división con ascensos (D-37), renovaciones de contrato, playoffs (D-67), juveniles y reserva, retiros, eventos inesperados y sponsors (D-70), avance día a día y modos de partido (D-72) |
 | Falta | Copas continentales con su calendario real, IA de fichajes entre rivales más rica, recalibrar los goles (ver `BALANCE.md`) y todo lo que requiere probar en Unity |
 
+
+## Hoja de ruta «Football Manager» (D-131 a D-148)
+
+FM1–FM12 (entrenamiento, directiva, informes, cuerpo médico, personalidad, agentes, selección, ojeo, asistente, centro de datos, instrucciones tácticas, IA con vida propia) y N1–N3
+(prensa, objetivos de temporada, clásicos) están hechos en el núcleo con pruebas; las pantallas Unity compilan contra stubs y **no se ejecutaron en Unity**.
+Pendiente: botones táctiles de las jugadas e instrucciones nuevas (esperan un APK), pase de pared, marcas individuales, barrera ajustable, acumulación de tarjetas y balón mojado.

@@ -70,7 +70,7 @@ namespace Football.Core.Tests.Career
             var report = s.MedicalReport();
             Assert.That(report[0].PlayerId, Is.EqualTo(hurt.Id), "los lesionados primero");
             Assert.That(report.Count, Is.EqualTo(roster.Count));
-            Assert.That(report.First(r => r.PlayerId == tired.Id).Level, Is.Not.EqualTo(RiskLevel.Low).Or.EqualTo(RiskLevel.Low));
+            Assert.That(report.First(r => r.PlayerId == tired.Id).Level, Is.GreaterThanOrEqualTo(report.First(r => r.PlayerId == rested.Id).Level));
         }
 
         [Test]

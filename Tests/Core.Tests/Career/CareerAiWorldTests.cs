@@ -75,16 +75,16 @@ namespace Football.Core.Tests.Career
                 s.AddToShortlist(p.Id);
             }
 
+            int listed = s.Shortlist.Count;
             for (int w = 0; w < 5; w++)
             {
                 s.TestAiTransfersWeek();
             }
 
             Assert.That(s.Inbox.Items.Any(n => n.Key == "news.target_sold"), Is.True);
-            foreach (ShortlistEntry e in s.Shortlist)
-            {
-                Assert.That(s.Data.Players[e.PlayerId].ClubId, Is.Not.Null);
-            }
+            int sold = s.Inbox.Items.Count(n => n.Key == "news.target_sold");
+            Assert.That(s.Shortlist, Is.Not.Empty);
+            Assert.That(s.Shortlist.Count, Is.EqualTo(listed - sold), "cada jugador vendido salió de la lista de ojeo");
         }
 
         [Test]

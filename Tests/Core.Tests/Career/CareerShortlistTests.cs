@@ -93,8 +93,15 @@ namespace Football.Core.Tests.Career
             CareerSession s = CareerSessionTests.NewCareer(106);
             Player p = Foreign(s);
             s.AddToShortlist(p.Id, 1, 12345);
-            s.TestRoundTripCallups();
-            Assert.That(s.Data.Ops.Blobs["shortlist"], Does.StartWith(p.Id + "|1|12345|"));
+            string saved = s.Data.Ops.Blobs["shortlist"];
+            s.RemoveFromShortlist(p.Id);
+            Assert.That(s.Shortlist, Is.Empty);
+            s.Data.Ops.Blobs["shortlist"] = saved;
+            s.TestLoadPending();
+            Assert.That(s.Shortlist.Count, Is.EqualTo(1));
+            Assert.That(s.Shortlist[0].PlayerId, Is.EqualTo(p.Id));
+            Assert.That(s.Shortlist[0].Priority, Is.EqualTo(1));
+            Assert.That(s.Shortlist[0].TargetPrice, Is.EqualTo(12345));
         }
     }
 }

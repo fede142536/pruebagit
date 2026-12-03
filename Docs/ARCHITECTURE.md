@@ -123,6 +123,15 @@ Tres capas por jugador: **posicionamiento** (zona dinámica según formación, r
   serializable; `CareerSession` (archivos parciales `.Club` y `.Overview`) las conecta con el reloj (`WeekPassed` avanza las
   obras, `MonthClosed` revisa caja y popularidad, `HomeMatchPlayed` lleva público y precio a las finanzas).
 
+- **Capa «Football Manager»** (D-131 a D-148): `CareerSession` se reparte en archivos parciales, uno por sistema: `Training`, `Board`/`Jobs` (directiva y ofertas de trabajo),
+  `Reports` (informe del rival y análisis del partido, con `MatchAnalyzer` en `Management/`), `Medical`, `Dressing` (personalidad y `Relationships`), `Agents`,
+  `International` (convocatorias), `Shortlist`, `Instructions`, `AiWorld` (fichajes y técnicos de la IA), `Assistant`, `DataCenter`, `Derbies`, `Checkpoint`, `Press`.
+  Todos se enganchan al reloj diario/semanal de `CareerSession.cs` y consumen el RNG `_dayRng` (o un `Fork`).
+- **Estado sin cambiar el formato de guardado:** lo que no cabe en `CareerData` va como texto en `Data.Ops.Blobs[clave]` (`training`, `joboffers`, `boardwarn`, `analysis`, `load`,
+  `rushed`, `mentors`, `precontracts`, `deadline`, `callups`, `intlwindow`, `shortlist`, `instructions`, `h2h`, `derbywarn`, `checkpoint`, `press`). `SyncPending` lo escribe y
+  `RestorePending` lo lee con cada parte protegida: un texto dañado deja esa parte por defecto y la partida igual carga.
+- **Noticias:** toda clave `news.*` lleva plantilla en `news.es/en.json` y categoría en `NewsCategories`; los argumentos que son números y no ids de jugador se listan en `CareerScreen.NumericNewsArgs`.
+
 ## 5. Persistencia
 
 - **SQLite** para carrera y guardados; el esquema tiene `schema_version` y migraciones incrementales numeradas (en código, `Core/Persistence/Migrations.cs`) con prueba que migra desde cada versión anterior.

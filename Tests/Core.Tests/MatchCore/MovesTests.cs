@@ -156,7 +156,7 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
-        public void FinesseShot_FromTheEdge_HasMoreShotsOnTargetThanTheNormalOne()
+        public void FinesseShot_FromTheEdge_KeepsMostOfTheShotsOnTargetOfTheNormalOne()
         {
             int OnTarget(bool finesse)
             {
@@ -181,7 +181,8 @@ namespace Football.Core.Tests.MatchCore
                 return hits;
             }
 
-            Assert.That(OnTarget(true), Is.GreaterThanOrEqualTo(OnTarget(false) - 10), "el tiro colocado no apunta peor que el normal");
+            int fine = OnTarget(true), normal = OnTarget(false);
+            Assert.That(fine, Is.GreaterThanOrEqualTo(normal * 0.6f), $"el tiro colocado cede puntería a cambio de efecto, pero no más de 40 % ({fine} frente a {normal})");
         }
 
         [Test]

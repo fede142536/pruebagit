@@ -498,3 +498,10 @@ Con el juego asociado de D-118 (menos conducción), el 81 % de los remates volvi
 ### 1.8 Tiros libres con jugada elegida (1/12/2026, D-121)
 
 Nueva opción de la táctica **TIROS LIBRES**: MIXTO (como antes), AL ARCO (remata hasta 32 m), AL ÁREA (centra al área desde 18 a 40 m) y CORTO (toca para un compañero cercano). Prueba con 6 partidos y un tiro libre a 25 m: al arco 6 remates de 6; al área 0 remates y el balón llega a 7,1 m del arco; corto: primer toque a 16,9 m.
+
+### 1.9 Parámetros nuevos de jugabilidad y de carrera (D-126 a D-148)
+
+- `match.json` → `Moves` (jugadas: regate, choque, carrera pedida, ventaja, globos, tiro colocado) y `Ai` (`Tempo`, `FocusWeight`, `CounterSeconds`, `CounterDirectness`, `OffsideTrapStep`). El tiro colocado
+  cede puntería a cambio de efecto: de 120 tiros desde el borde, 25 a puerta frente a 34 del normal (la prueba exige al menos 60 %).
+- `career.json` → `Training`, `Medical` (incluye `AgeRiskFrom/AgeRiskSpan`), `Agents`, `International`, `Shortlist`, `Instructions`, `AiWorld`, `Assistant`, `Derbies`, `Checkpoint`, `Press`
+  y `Analysis` (umbrales del análisis del partido y del informe del rival). Se regeneran con `--dump-career-config`; todo número de juego vive ahí, no en el código.

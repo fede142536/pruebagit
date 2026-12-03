@@ -27,7 +27,6 @@ namespace Football.Core.Tests.Career
             string saved = s.Data.Ops.Blobs["instructions"];
             s.SetInstructions(0.1f, 0f, true, false, 0f);
             s.Data.Ops.Blobs["instructions"] = saved;
-            s.TestRoundTripCallups();
             s.TestRestoreInstructions();
             Assert.That(s.Instructions.Tempo, Is.EqualTo(0.8f).Within(1e-5f));
             Assert.That(s.Instructions.AttackFocus, Is.EqualTo(1f));
