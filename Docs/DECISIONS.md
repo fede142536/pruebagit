@@ -1161,3 +1161,8 @@ Pedido del usuario: incorporar lo que falta de Football Manager (todo menos las 
 - **Avisos**: el buzón informa los traspasos de jugadores de media ≥ 72 y avisa si un objetivo de la lista de ojeo fue fichado por otro club (`news.target_sold`; sale de la lista).
 - **Técnicos**: el primer lunes de cada mes, un técnico de la computadora cuyo equipo sumó 0,7 puntos por partido o menos en los últimos 6 (con 6 jugados) es despedido con 35 % de probabilidad (máximo 2 por mes en toda la liga). Lo reemplaza el mejor técnico libre o uno nuevo con capacidad parecida (±2); el buzón avisa. Como el bono del técnico ya afectaba a los planteles de la IA (`ApplyAiManager`), los cambios se notan en el juego.
 - Sin cambios en el formato de partida ni en la capa Unity.
+
+## D-141 — Asistente técnico con consejos (FM 9)
+- `CareerSession.AssistantAdvice()` (`CareerSession.Assistant.cs`, `AssistantConfig`) devuelve hasta 6 consejos ordenados por importancia, reutilizando `Insight` (clave `assistant.*` + datos): arqueros o líneas cortas entre los disponibles, titulares con riesgo alto de lesión, figuras (los 14 mejores) descontentas, lesionadas o con el contrato por vencer, juveniles de la reserva que ya rinden como el plantel, sueldos al 95 % del presupuesto y la línea débil del próximo rival. Si no hay nada, dice que todo está en orden.
+- Solo aconseja, no decide ni cambia nada; no guarda estado ni toca el formato de partida. No depende de un asistente contratado (el club no tiene ese puesto): los umbrales están en `career.json`.
+- **UI**: pantalla «Asistente técnico» (`CareerAssistantScreen`, baldosa del plantel). Sin verificar en Unity.

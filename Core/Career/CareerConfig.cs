@@ -205,6 +205,8 @@ namespace Football.Core.Career
         public StadiumConfig Stadium = new StadiumConfig();
         /// <summary>Selección nacional: fechas FIFA y convocatorias.</summary>
         public InternationalConfig International = new InternationalConfig();
+        /// <summary>Asistente técnico: umbrales de sus consejos.</summary>
+        public AssistantConfig Assistant = new AssistantConfig();
         /// <summary>Clubes de la computadora con vida propia: traspasos entre ellos y cambios de técnico.</summary>
         public AiWorldConfig AiWorld = new AiWorldConfig();
         /// <summary>Lista de ojeo y objetivos de fichaje.</summary>
@@ -437,6 +439,30 @@ namespace Football.Core.Career
         public int[] RelapseDays = { 14, 28 };
         /// <summary>Cuánto baja la probabilidad de recaída por punto de capacidad del fisioterapeuta.</summary>
         public float PhysioRelapseSaving = 0.02f;
+    }
+
+    /// <summary>Asistente técnico (vive en <c>career.json</c>): cuántos consejos da y cuándo se activa cada uno.</summary>
+    [System.Serializable]
+    public sealed class AssistantConfig
+    {
+        /// <summary>Consejos máximos que muestra.</summary>
+        public int MaxTips = 6;
+        /// <summary>Cuántos de los mejores jugadores son «figuras».</summary>
+        public int KeyPlayers = 14;
+        /// <summary>Moral por debajo de la cual una figura está descontenta.</summary>
+        public float UnhappyMorale = 35f;
+        /// <summary>Días antes del vencimiento del contrato en que avisa de renovar a una figura.</summary>
+        public int RenewDays = 300;
+        /// <summary>Arqueros disponibles mínimos.</summary>
+        public int MinGoalkeepers = 2;
+        /// <summary>Jugadores disponibles mínimos por línea (defensa, medio, ataque).</summary>
+        public int[] MinPerLine = { 6, 5, 3 };
+        /// <summary>Puesto del plantel (por media) al que tiene que llegar un juvenil de la reserva para que lo recomiende subir.</summary>
+        public int PromoteRank = 17;
+        /// <summary>Parte del presupuesto de sueldos a partir de la cual avisa.</summary>
+        public float WageShare = 0.95f;
+        /// <summary>Diferencia de media entre la línea más fuerte y la más débil del rival para aconsejar atacarla.</summary>
+        public float RivalGap = 3f;
     }
 
     /// <summary>Clubes de la computadora con vida propia (vive en <c>career.json</c>): traspasos entre ellos y despidos de técnicos.</summary>

@@ -387,6 +387,21 @@
     "CallupMorale": 3,
     "NationalGoalRate": 1.4
   },
+  "Assistant": {
+    "MaxTips": 6,
+    "KeyPlayers": 14,
+    "UnhappyMorale": 35,
+    "RenewDays": 300,
+    "MinGoalkeepers": 2,
+    "MinPerLine": [
+      6,
+      5,
+      3
+    ],
+    "PromoteRank": 17,
+    "WageShare": 0.95,
+    "RivalGap": 3
+  },
   "AiWorld": {
     "DealsPerWeek": 2,
     "AttemptsPerWeek": 6,
