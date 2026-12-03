@@ -57,6 +57,8 @@ namespace Football.Game
         Instructions,
         /// <summary>Consejos del asistente técnico (se abre desde el menú del plantel).</summary>
         Assistant,
+        /// <summary>Centro de datos: la temporada del club y de sus jugadores en números (se abre desde el menú del plantel).</summary>
+        DataCenter,
         /// <summary>Menú de baldosas de una pestaña de la barra (plantilla, traspasos, oficina o temporada).</summary>
         Menu,
         /// <summary>Qué avisos del buzón se quieren recibir (se abre desde la oficina).</summary>
