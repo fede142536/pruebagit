@@ -113,7 +113,7 @@ namespace Football.Core.Management
 
                 return a;
             }
-            catch (FormatException)
+            catch (Exception e) when (e is FormatException || e is OverflowException || e is IndexOutOfRangeException || e is ArgumentException)
             {
                 return null;
             }

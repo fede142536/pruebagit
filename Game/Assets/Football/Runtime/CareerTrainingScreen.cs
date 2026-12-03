@@ -98,7 +98,7 @@ namespace Football.Game
                 }
 
                 Player pl = Data.Players[ids[i]];
-                _player[i].Label.text = CareerText.Fit(pl.FirstName.Substring(0, 1) + ". " + pl.LastName, 18) + "  ·  " + pl.AgeOn(Data.Today) + "  ·  " + Mathf.RoundToInt(PlayerRatings.Overall(pl.Attributes, pl.Position));
+                _player[i].Label.text = CareerText.Fit((pl.FirstName.Length > 0 ? pl.FirstName.Substring(0, 1) + ". " : string.Empty) + pl.LastName, 18) + "  ·  " + pl.AgeOn(Data.Today) + "  ·  " + Mathf.RoundToInt(PlayerRatings.Overall(pl.Attributes, pl.Position));
                 IndividualTraining t = plan.Individual[ids[i]];
                 _attribute[i].Label.text = Locale.Get("attr." + t.Attribute) + " " + Mathf.RoundToInt(t.Progress * 100f) + "%";
             }

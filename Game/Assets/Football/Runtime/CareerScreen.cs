@@ -1393,13 +1393,14 @@ namespace Football.Game
             Player pl = _found[_selected];
             if (_watch.Root.activeSelf && _watch.Contains(p))
             {
-                bool added = !_session.IsOnShortlist(pl.Id) && _session.AddToShortlist(pl.Id);
-                if (!added && _session.IsOnShortlist(pl.Id))
+                bool wasListed = _session.IsOnShortlist(pl.Id);
+                bool added = !wasListed && _session.AddToShortlist(pl.Id);
+                if (wasListed)
                 {
                     _session.RemoveFromShortlist(pl.Id);
                 }
 
-                SetStatus(Locale.Get(added ? "shortlist.added" : _session.IsOnShortlist(pl.Id) ? "shortlist.full" : "shortlist.removed"));
+                SetStatus(Locale.Get(added ? "shortlist.added" : wasListed ? "shortlist.removed" : "shortlist.full"));
                 return;
             }
 
@@ -1541,6 +1542,7 @@ namespace Football.Game
                 }
 
                 shown[i] = int.TryParse(args[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) && _session.Data.Players.TryGetValue(id, out Player p)
+                           && !(NumericNewsArgs.TryGetValue(item.Key, out int[] numeric) && Array.IndexOf(numeric, i) >= 0)
                            && item.Key != "news.result" && item.Key != "news.season_end" && item.Key != "news.scout_report"
                            && !item.Key.StartsWith("news.supporters", StringComparison.Ordinal) && item.Key != "news.stadium_work_done"
                            && item.Key != "news.contract_renewed" && item.Key != "news.contracts_expiring"
@@ -1551,6 +1553,16 @@ namespace Football.Game
             var copy = new NewsItem { Key = item.Key, Args = shown };
             return Inbox.Format(copy, _newsTemplates);
         }
+
+        // Argumentos de noticias que son números (rachas, días, porcentajes) y no ids de jugador: no se traducen a nombres aunque coincidan con un id.
+        private static readonly Dictionary<string, int[]> NumericNewsArgs = new Dictionary<string, int[]>
+        {
+            { "news.press_streak_win", new[] { 0 } }, { "news.press_streak_loss", new[] { 0 } }, { "news.press_streak_unbeaten", new[] { 0 } },
+            { "news.board_checkpoint", new[] { 0, 1, 2 } }, { "news.board_checkpoint_risk", new[] { 1 } }, { "news.board_review", new[] { 0 } },
+            { "news.board_warning", new[] { 0 } }, { "news.board_reward", new[] { 0 } }, { "news.callup", new[] { 1 } }, { "news.callup_injury", new[] { 1 } },
+            { "news.relapse", new[] { 1 } }, { "news.last_season", new[] { 1 } }, { "news.reserve_ageout", new[] { 1 } }, { "news.job_offers", new[] { 0 } },
+            { "news.renewal_counter", new[] { 2 } }
+        };
 
         private static Dictionary<string, string> LoadNews()
         {

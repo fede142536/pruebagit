@@ -13,7 +13,7 @@ namespace Football.Game
         private const float ColumnRight = 1400f;
         private const float RowTop = 840f;
         private const float RowStep = 50f;
-        private const int RowsPerColumn = 13;
+        private const int RowsPerColumn = 15;
         private const float RowHeight = 44f;
 
         private readonly UiButton[] _rows = new UiButton[KeyBindings.Count];

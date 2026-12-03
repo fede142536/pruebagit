@@ -390,7 +390,13 @@ namespace Football.Core.MatchCore
             int chosen = BestOption();
             if (chosen < 0)
             {
-                return;
+                // Sin opciones (p. ej. pasado el tiempo en el área y sin pase posible): retiene el balón en vez de quedarse paralizado.
+                AddHoldOption(p, pos, opponentDistance, noise);
+                chosen = BestOption();
+                if (chosen < 0)
+                {
+                    return;
+                }
             }
 
             Option o = _options[chosen];
@@ -630,6 +636,7 @@ namespace Football.Core.MatchCore
                 sigma *= moves.DrivenPassError;
                 powerScale *= moves.DrivenPassPower;
                 allowLob = false;
+                forceLob = false;
             }
 
             float angle = delta.Angle + _rng.NextGaussian(0f, sigma);

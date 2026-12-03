@@ -43,16 +43,16 @@ namespace Football.Core.Career
         /// <summary>Recompone ofertas, ojeadores y ceremonias al cargar una partida guardada.</summary>
         private void RestorePending()
         {
-            RestoreContinental();
-            RestoreTraining();
-            RestoreJobs();
-            RestoreAnalysis();
-            RestoreMedical();
-            RestoreMentors();
-            RestoreAgents();
-            RestoreShortlist();
-            RestoreInstructions();
-            RestoreCallups();
+            Safely(RestoreContinental);
+            Safely(RestoreTraining);
+            Safely(RestoreJobs);
+            Safely(RestoreAnalysis);
+            Safely(RestoreMedical);
+            Safely(RestoreMentors);
+            Safely(RestoreAgents);
+            Safely(RestoreShortlist);
+            Safely(RestoreInstructions);
+            Safely(RestoreCallups);
             _offers.Clear();
             _scoutAssignments.Clear();
             _ceremonies.Clear();
@@ -89,6 +89,18 @@ namespace Football.Core.Career
                     UserPlayed = int.Parse(f[8], Inv), UserLastCupRound = int.Parse(f[9], Inv), UserLastCupRoundSize = int.Parse(f[10], Inv),
                     UserEliminated = f[11] == "1", DivisionChange = int.Parse(f[12], Inv)
                 });
+            }
+        }
+
+        /// <summary>Ejecuta una restauración de blobs; si el texto guardado está dañado (número ilegible, enum fuera de rango) esa parte queda en su valor por defecto y la partida igual carga.</summary>
+        private static void Safely(Action restore)
+        {
+            try
+            {
+                restore();
+            }
+            catch (Exception e) when (e is FormatException || e is OverflowException || e is ArgumentException || e is IndexOutOfRangeException || e is InvalidCastException)
+            {
             }
         }
 

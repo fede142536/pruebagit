@@ -161,7 +161,7 @@ namespace Football.Game
             int[] map = Current[attack ? 0 : 1];
             for (int i = 0; i < map.Length; i++)
             {
-                if (map[i] >= (int)PadButton.DpadUp)
+                if (map[i] >= (int)PadButton.DpadUp && map[i] <= (int)PadButton.DpadRight)
                 {
                     return true;
                 }

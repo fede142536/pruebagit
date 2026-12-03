@@ -181,7 +181,7 @@ namespace Football.Game
             UiKit.Label(quick.transform, "Titulo", new Vector2(960f, 1000f), new Vector2(1200f, 70f), Locale.Get("mx.quick_title"), 46, UiTheme.Text);
             UiKit.Label(quick.transform, "Nota", new Vector2(960f, 945f), new Vector2(1500f, 40f),
                 "Las reglas del partido (duración, dificultad, velocidad) se cambian desde el menú principal.", 24, UiTheme.TextDim);
-            _quickList = new SettingsList(quick.transform, new Vector2(520f, 870f), new Vector2(820f, 62f), 72f, 9, 880f, 2);
+            _quickList = new SettingsList(quick.transform, new Vector2(520f, 870f), new Vector2(820f, 62f), 72f, 11, 880f, 2);
             _quickBack = UiKit.Button(quick.transform, "Volver", new Vector2(1700f, 70f), new Vector2(300f, 80f), Locale.Get("mx.back"), 34, UiTheme.Accent);
             _quickBack.Label.color = UiTheme.OnAccent;
             _quickPanel.SetActive(false);

@@ -18,7 +18,7 @@ namespace Football.Core.MatchCore
         /// <summary>Anota dónde están los jugadores de campo de cada equipo (cada <see cref="ReportConfig.HeatSampleTicks"/> pasos en juego) para el mapa de calor.</summary>
         private void SampleHeat()
         {
-            if (TickCount % Config.Report.HeatSampleTicks != 0)
+            if (TickCount % Math.Max(1, Config.Report.HeatSampleTicks) != 0)
             {
                 return;
             }

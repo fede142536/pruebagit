@@ -874,6 +874,12 @@ namespace Football.Core.MatchCore
 
             _advantageTimer -= dt;
             bool lost = Owner != null && Owner.Team != _advantageTeam;
+            if (_shotLive && _lastKicker != null && _lastKicker.Team == _advantageTeam)
+            {
+                _advantageTeam = -1; // el beneficiado ya tiró a puerta: la jugada terminó y no se cobra después
+                return;
+            }
+
             if (lost)
             {
                 Restart restart = _advantageRestart;

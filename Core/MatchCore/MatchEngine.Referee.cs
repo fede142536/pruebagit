@@ -19,6 +19,10 @@ namespace Football.Core.MatchCore
             _beatenKeeper = null;
             _shotLive = false;
             _saveRolled = false;
+            for (int i = 0; i < Players.Length; i++)
+            {
+                Players[i].RunOrderTimer = 0f;
+            }
 
             float circle = Config.Pitch.CenterCircleRadius;
             for (int t = 0; t < 2; t++)

@@ -10,7 +10,7 @@
   "news.agent_paid": "Representante de {0}: cobró {1} de comisión y prima ({2}).",
   "news.precontract_joined": "{0} terminó su contrato y llegó libre al club, como acordaste en el precontrato.",
   "news.precontract_failed": "{0} no llegó: su precontrato no se pudo cumplir.",
-  "news.deadline_day": "¡Último tramo de la ventana de pases! Llegan ofertas de último momento: ahora o hasta el próximo libro.",
+  "news.deadline_day": "¡Último tramo de la ventana de pases! Llegan ofertas de último momento: ahora o hasta la próxima ventana.",
   "news.callup": "Fecha FIFA: la selección convocó a {0}. Estarán {1} días afuera.",
   "news.callup_back": "{0} volvió de la selección: llega cansado de los viajes y los partidos.",
   "news.callup_injury": "{0} volvió de la selección lesionado: {1} días de baja.",

@@ -92,7 +92,11 @@ namespace Football.Core.Career
             foreach (Player p in FullRoster(Data.UserClubId))
             {
                 float minutes = Data.Conditions[p.Id].SeasonMinutes;
-                _loads.TryGetValue(p.Id, out (float Load, float PrevMinutes) old);
+                if (!_loads.TryGetValue(p.Id, out (float Load, float PrevMinutes) old))
+                {
+                    old = (0f, minutes); // recién llegado: los minutos de su club anterior no son carga de este
+                }
+
                 float played = Math.Max(0f, minutes - old.PrevMinutes); // al cambiar de temporada los minutos vuelven a cero: no suman
                 _loads[p.Id] = (old.Load * mc.LoadDecay + played, minutes);
             }

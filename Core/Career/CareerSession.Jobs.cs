@@ -164,6 +164,12 @@ namespace Football.Core.Career
             _rushed.Clear();
             _mentors.Clear();
             _preContracts.Clear();
+            foreach (string stale in new[] { "h2h", "analysis", "press", "derbywarn" })
+            {
+                Data.Ops.Blobs.Remove(stale); // historial y análisis del club anterior no valen para el nuevo
+            }
+
+            _lastAnalysis = null;
             SyncAgents();
             SyncMedical();
             SyncMentors();

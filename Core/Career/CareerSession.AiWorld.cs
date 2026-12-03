@@ -44,7 +44,7 @@ namespace Football.Core.Career
             float level = (float)squad.Select(p => (double)PlayerRatings.Overall(p.Attributes, p.Position)).OrderByDescending(x => x).Take(World.LevelSample).Average();
             long budget = Data.Finances[buyer.Id].TransferBudget;
             List<Player> candidates = Data.Players.Values
-                .Where(p => p.ClubId.HasValue && p.ClubId != Data.UserClubId && p.ClubId != buyer.Id && p.Contract != null && !IsInReserve(p.Id) && LoanOf(p.Id) == null
+                .Where(p => p.ClubId.HasValue && p.ClubId != Data.UserClubId && p.ClubId != buyer.Id && p.Contract != null && !_preContracts.ContainsKey(p.Id) && !IsInReserve(p.Id) && LoanOf(p.Id) == null
                             && p.AgeOn(Data.Today) <= World.MaxAge && Data.Conditions[p.Id].InjuryDays <= 0)
                 .Where(p => PlayerRatings.Overall(p.Attributes, p.Position) >= level - World.BelowLevel && PlayerRatings.Overall(p.Attributes, p.Position) <= level + World.AboveLevel)
                 .Where(p => _market.Value(p, Data.Today) * (double)World.FeeMax <= budget)

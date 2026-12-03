@@ -129,7 +129,7 @@ namespace Football.Game
             _newsFilter = UiKit.Button(p, "BuzonFiltro", new Vector2(445f, 595f), new Vector2(180f, 44f), string.Empty, 16, UiTheme.Button);
             _openCalendar = UiKit.Button(p, "AbrirCalendario", new Vector2(160f, 125f), new Vector2(235f, 64f), Locale.Get("career.cal.open"), 24, UiTheme.Button);
             _openStandings = UiKit.Button(p, "AbrirTabla", new Vector2(1510f, 92f), new Vector2(330f, 56f), Locale.Get("career.standings.open"), 22, UiTheme.AccentDark);
-            _openReports = UiKit.Button(p, "AbrirInformes", new Vector2(640f, 125f), new Vector2(235f, 64f), Locale.Get("career.reports.open"), 24, UiTheme.Button);
+            _openReports = UiKit.Button(p, "AbrirInformes", new Vector2(1000f, 125f), new Vector2(235f, 64f), Locale.Get("career.reports.open"), 24, UiTheme.Button);
             _openHistory = UiKit.Button(p, "AbrirHistorial", new Vector2(400f, 125f), new Vector2(235f, 64f), Locale.Get("career.history.open"), 24, UiTheme.Button);
             for (int i = 0; i < NewsRows; i++)
             {
