@@ -65,7 +65,9 @@ namespace Football.Game
                 return;
             }
 
+            int keepId = _selected >= 0 && _selected < _rows.Count ? _rows[_selected].PlayerId : -1; // el informe se reordena: la selección sigue al jugador
             _rows = Session.MedicalReport();
+            _selected = keepId < 0 ? -1 : _rows.FindIndex(x => x.PlayerId == keepId);
             _grid.Clear();
             _grid.SetRow(0, Locale.Get("medical.col.player"), Locale.Get("medical.col.pos"), Locale.Get("medical.col.fitness"), Locale.Get("medical.col.load"),
                 Locale.Get("medical.col.risk"), Locale.Get("medical.col.out"));

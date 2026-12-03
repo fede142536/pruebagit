@@ -93,6 +93,25 @@ namespace Football.Game
             }
         }
 
+        private static void Place(Text t, Vector2 center, Vector2 size)
+        {
+            var r = t.rectTransform;
+            r.anchoredPosition = center;
+            r.sizeDelta = size;
+        }
+
+        // Rival: datos a la izquierda y consejos a la derecha. Último partido: los comentarios van debajo de los datos (a la izquierda) para no tapar el mapa de calor.
+        private void Layout(bool matchTab)
+        {
+            for (int i = 0; i < Lines; i++)
+            {
+                Place(_line[i], new Vector2(matchTab ? 660f : 550f, 690f - i * 62f), new Vector2(matchTab ? 980f : 760f, 56f));
+                Place(_advice[i], matchTab ? new Vector2(660f, 515f - i * 52f) : new Vector2(1380f, 625f - i * 58f), matchTab ? new Vector2(980f, 48f) : new Vector2(860f, 54f));
+            }
+
+            Place(_adviceTitle, matchTab ? new Vector2(660f, 570f) : new Vector2(1380f, 690f), matchTab ? new Vector2(980f, 44f) : new Vector2(860f, 44f));
+        }
+
         private static string Num(float v, string f = "0.0") => v.ToString(f, CultureInfo.InvariantCulture);
 
         private void ClearAll()
@@ -115,6 +134,7 @@ namespace Football.Game
         private void ShowRival()
         {
             ClearAll();
+            Layout(false);
             int id = Session.NextOpponentId();
             if (id == 0)
             {
@@ -195,6 +215,7 @@ namespace Football.Game
         private void ShowMatch()
         {
             ClearAll();
+            Layout(true);
             MatchAnalysis a = Session.LastAnalysis;
             _crest.SetVisible(false);
             _adviceTitle.text = string.Empty;

@@ -1201,3 +1201,10 @@ Cuatro revisores (motor, núcleo de carrera, capa Unity, datos/pruebas) leyeron 
 ## D-147 · Números mágicos de informes, médico y prensa a `career.json`
 
 Los umbrales del informe del rival y del análisis (`AnalysisConfig`: forma, línea débil, goleador, bajas, pases mínimos, nota baja, agotados), la edad de riesgo de lesión (`MedicalConfig.AgeRiskFrom/AgeRiskSpan`) y las fracciones de la prensa (`PressConfig.UnbeatenPraiseShare/LeakCriticismShare/LeakMoraleHit`) pasaron del código a datos, con los mismos valores. Sin cambio de comportamiento. Quedan fuera las prioridades del asistente y las constantes de hash (identificadores internos, no balance).
+
+## D-148 · Pendientes de la capa Unity tras la revisión
+
+- **Informes → «Último partido»:** los comentarios pasan a la columna izquierda, bajo los datos, y el mapa de calor queda solo a la derecha; en la solapa del rival los datos se angostan para no pisar los consejos.
+- **Ojeo y Médico:** la selección sigue al jugador (por id) cuando la lista se reordena (prioridad, apurar recuperación).
+- **Teclas:** al cargar, si una tecla por defecto de una acción nueva choca con una ya guardada, la acción nueva pasa a una tecla libre (F1–F8) o queda sin asignar; nunca dos acciones con la misma tecla.
+- Sin ejecutar en Unity: solo compilado contra stubs.

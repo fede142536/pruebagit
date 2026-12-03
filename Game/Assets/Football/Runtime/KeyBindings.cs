@@ -217,6 +217,28 @@ namespace Football.Game
             }
         }
 
+        // Primera tecla de las de repuesto que ninguna acción usa (o None si no queda ninguna).
+        private static KeyCode FreeKey(int exceptIndex)
+        {
+            for (int k = 0; k < Spare.Length; k++)
+            {
+                bool used = false;
+                for (int i = 0; i < Current.Length; i++)
+                {
+                    used |= i != exceptIndex && Current[i] == Spare[k];
+                }
+
+                if (!used)
+                {
+                    return Spare[k];
+                }
+            }
+
+            return KeyCode.None;
+        }
+
+        private static readonly KeyCode[] Spare = { KeyCode.F1, KeyCode.F2, KeyCode.F3, KeyCode.F4, KeyCode.F5, KeyCode.F6, KeyCode.F7, KeyCode.F8 };
+
         private static void EnsureLoaded()
         {
             if (_loaded)
@@ -229,6 +251,20 @@ namespace Football.Game
             {
                 int stored = PlayerPrefs.GetInt(Prefix + i, (int)Defaults[i]);
                 Current[i] = Enum.IsDefined(typeof(KeyCode), stored) ? (KeyCode)stored : Defaults[i];
+            }
+
+            // Teclas guardadas antes de que existieran las acciones nuevas: si una por defecto choca con otra ya asignada, vuelve a su valor original o queda sin asignar.
+            for (int i = 0; i < Current.Length; i++)
+            {
+                for (int j = 0; j < i; j++)
+                {
+                    if (Current[i] == Current[j] && Current[i] != KeyCode.None)
+                    {
+                        bool iIsStored = PlayerPrefs.HasKey(Prefix + i);
+                        int loser = iIsStored && !PlayerPrefs.HasKey(Prefix + j) ? j : i;
+                        Current[loser] = FreeKey(loser);
+                    }
+                }
             }
         }
 

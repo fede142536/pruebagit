@@ -65,7 +65,9 @@ namespace Football.Game
                 return;
             }
 
+            int keepId = _selected >= 0 && _selected < _entries.Count ? _entries[_selected].PlayerId : -1; // la lista se reordena (prioridad): la selección sigue al jugador
             _entries = Session.Shortlist;
+            _selected = keepId < 0 ? -1 : _entries.FindIndex(x => x.PlayerId == keepId);
             _slots.text = CareerText.Format("shortlist.slots", _entries.Count, Session.MaxShortlist);
             _grid.Clear();
             _grid.SetRow(0, Locale.Get("agents.col.player"), Locale.Get("agents.col.club"), Locale.Get("medical.col.pos"), Locale.Get("agents.col.rating"), Locale.Get("shortlist.col.state"),
