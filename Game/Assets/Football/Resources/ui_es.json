@@ -1334,6 +1334,7 @@
   "rivalry.level.1": "rivalidad",
   "rivalry.level.2": "derbi",
   "rivalry.level.3": "clásico",
+  "assistant.objective": "Un objetivo importante de la directiva viene flojo: «{0}» ({1} % de avance). Revisa la pantalla de objetivos.",
   "keys.subtitle": "Toca una acción y pulsa la tecla que quieres usar",
   "keys.reset": "RESTABLECER",
   "mx.mentshort.0": "MUY DEF.",

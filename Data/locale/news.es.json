@@ -24,6 +24,8 @@
   "news.derby_won": "¡Ganaste {0}! Victoria {2} sobre {1}: el vestuario y la hinchada están eufóricos.",
   "news.derby_lost": "Derrota en {0} ({2} ante {1}): golpe duro para el vestuario y bronca de la hinchada.",
   "news.derby_drawn": "Empate {2} con {1} en {0}: nadie se queda del todo conforme.",
+  "news.board_checkpoint": "La directiva revisó la temporada: {0} de {1} objetivos cumplidos hoy y {2} en riesgo.",
+  "news.board_checkpoint_risk": "Atención con «{0}»: el avance es del {1} %. La directiva espera una reacción.",
   "news.injury": "Lesión: el jugador {0} estará {1} días de baja.",
   "news.suspension": "Sanción: el jugador {0} no podrá jugar {1} partido(s).",
   "news.promise_broken": "El jugador {0} está molesto: no se cumplió la promesa de minutos.",

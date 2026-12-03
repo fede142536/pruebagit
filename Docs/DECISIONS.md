@@ -1178,3 +1178,8 @@ Pedido del usuario: incorporar lo que falta de Football Manager (todo menos las 
   - **Historial** contra cada rival (G-E-P, goles), guardado en `Ops.Blobs["h2h"]` (formato de partida sin cambios): `HeadToHeadWith` y `UserRivalries`.
   - **Asistente**: consejo «se viene el clásico» con el historial.
 - No hay pantalla nueva: el historial se puede leer por la API, pero todavía no se muestra en Unity.
+
+## D-144 — Objetivos de temporada: revisión de mitad de año (N2)
+- Los objetivos de la directiva (éxito nacional y continental, juveniles, finanzas, marca), su pantalla y el premio en presupuesto de fichajes al cerrar la temporada **ya existían**. Se agrega lo que faltaba: avisar a tiempo (`CareerSession.Checkpoint.cs`, `CheckpointConfig`).
+- **Revisión del 1 de julio** (una vez por temporada): el buzón informa cuántos objetivos están cumplidos hoy y cuántos en riesgo (avance menor a 60 %), y avisa uno por uno de los críticos o importantes en riesgo; cada objetivo crítico en riesgo resta 2 de popularidad.
+- El **asistente** suma un consejo con el objetivo importante más flojo. `ObjectiveChecks()` queda disponible para mostrarlo en Unity (aún sin pantalla propia).

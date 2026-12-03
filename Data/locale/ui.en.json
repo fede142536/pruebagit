@@ -1334,6 +1334,7 @@
   "rivalry.level.1": "rivalry",
   "rivalry.level.2": "derby",
   "rivalry.level.3": "classic",
+  "assistant.objective": "An important board objective is slipping: \"{0}\" ({1} % progress). Check the objectives screen.",
   "keys.subtitle": "Tap an action and press the key you want to use",
   "keys.reset": "RESET",
   "mx.mentshort.0": "V.DEF.",

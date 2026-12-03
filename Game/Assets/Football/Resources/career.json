@@ -387,6 +387,12 @@
     "CallupMorale": 3,
     "NationalGoalRate": 1.4
   },
+  "Checkpoint": {
+    "Month": 7,
+    "Day": 1,
+    "CloseShare": 0.6,
+    "CriticalPenalty": 2
+  },
   "Derbies": {
     "MoraleWin": [
       2,

@@ -1534,7 +1534,7 @@ namespace Football.Game
             for (int i = 0; i < args.Length; i++)
             {
                 // Los avisos del motor traen el identificador del jugador: se muestra su nombre; las claves de la interfaz, su texto.
-                if (args[i].StartsWith("stadium.", StringComparison.Ordinal) || args[i].StartsWith("attr.", StringComparison.Ordinal) || args[i].StartsWith("personality.", StringComparison.Ordinal) || args[i].StartsWith("agent.", StringComparison.Ordinal))
+                if (args[i].StartsWith("stadium.", StringComparison.Ordinal) || args[i].StartsWith("attr.", StringComparison.Ordinal) || args[i].StartsWith("personality.", StringComparison.Ordinal) || args[i].StartsWith("agent.", StringComparison.Ordinal) || args[i].StartsWith("objective.", StringComparison.Ordinal))
                 {
                     shown[i] = Locale.Get(args[i]);
                     continue;

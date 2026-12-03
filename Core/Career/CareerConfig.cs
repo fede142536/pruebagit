@@ -205,6 +205,8 @@ namespace Football.Core.Career
         public StadiumConfig Stadium = new StadiumConfig();
         /// <summary>Selección nacional: fechas FIFA y convocatorias.</summary>
         public InternationalConfig International = new InternationalConfig();
+        /// <summary>Revisión de mitad de temporada con la directiva.</summary>
+        public CheckpointConfig Checkpoint = new CheckpointConfig();
         /// <summary>Rivalidades y clásicos: efectos del resultado y aviso previo.</summary>
         public DerbyConfig Derbies = new DerbyConfig();
         /// <summary>Asistente técnico: umbrales de sus consejos.</summary>
@@ -441,6 +443,18 @@ namespace Football.Core.Career
         public int[] RelapseDays = { 14, 28 };
         /// <summary>Cuánto baja la probabilidad de recaída por punto de capacidad del fisioterapeuta.</summary>
         public float PhysioRelapseSaving = 0.02f;
+    }
+
+    /// <summary>Revisión de mitad de temporada (vive en <c>career.json</c>).</summary>
+    [System.Serializable]
+    public sealed class CheckpointConfig
+    {
+        /// <summary>Mes y día de la revisión.</summary>
+        public int Month = 7, Day = 1;
+        /// <summary>Avance a partir del cual un objetivo se considera «cerca».</summary>
+        public float CloseShare = 0.6f;
+        /// <summary>Popularidad que pierde el DT por cada objetivo crítico en riesgo.</summary>
+        public float CriticalPenalty = 2f;
     }
 
     /// <summary>Rivalidades (vive en <c>career.json</c>): cuánto pesa un resultado contra un rival histórico, por nivel (rivalidad, derbi, clásico).</summary>

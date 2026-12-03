@@ -88,6 +88,13 @@ namespace Football.Core.Career
                 Add(60, "wages", Num((int)Math.Round(100.0 * WeeklyWages(Data.UserClubId) / budget)));
             }
 
+            // Objetivos críticos o importantes en riesgo.
+            ObjectiveCheck atRisk = ObjectiveChecks().Where(c => c.Status == ObjectiveStatus.AtRisk && c.Objective.Priority <= ObjectivePriority.High).OrderBy(c => c.Objective.Priority).FirstOrDefault();
+            if (atRisk != null)
+            {
+                Add(65, "objective", "objective." + (int)atRisk.Objective.Category, Num((int)Math.Round(atRisk.Progress * 100f)));
+            }
+
             // El próximo rival.
             int next = NextOpponentId();
             if (next != 0)

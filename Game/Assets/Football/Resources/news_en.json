@@ -24,6 +24,8 @@
   "news.derby_won": "You won {0}! A {2} victory over {1}: the dressing room and the fans are ecstatic.",
   "news.derby_lost": "Defeat in {0} ({2} against {1}): a hard blow for the dressing room and an angry crowd.",
   "news.derby_drawn": "A {2} draw with {1} in {0}: nobody is fully satisfied.",
+  "news.board_checkpoint": "The board reviewed the season: {0} of {1} objectives met today and {2} at risk.",
+  "news.board_checkpoint_risk": "Watch out for \"{0}\": progress is at {1} %. The board expects a reaction.",
   "news.injury": "Injury: player {0} will be out for {1} days.",
   "news.suspension": "Suspension: player {0} will miss {1} match(es).",
   "news.promise_broken": "Player {0} is unhappy: his playing-time promise was not kept.",
