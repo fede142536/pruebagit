@@ -62,7 +62,7 @@ namespace Football.Core.Tests.Career
                 {
                     var squad = s.Squad(club.Id);
                     // El club del usuario ya no recibe a los canteranos en primera: llegan a la reserva y los sube él.
-                    Assert.That(club.Id == s.Data.UserClubId ? s.FullRoster(club.Id).Count : squad.Count, Is.InRange(18, club.Id == s.Data.UserClubId ? 60 : cap), club.Name + " temporada " + season + ": tamaño del plantel");
+                    Assert.That(club.Id == s.Data.UserClubId ? s.FullRoster(club.Id).Count : squad.Count, Is.InRange(18, club.Id == s.Data.UserClubId ? 60 : cap + 2), club.Name + " temporada " + season + ": tamaño del plantel");
                     Assert.That(squad.Count, Is.GreaterThanOrEqualTo(14), club.Name + " temporada " + season + ": primera jugable");
                     Assert.That((club.Id == s.Data.UserClubId ? s.FullRoster(club.Id) : squad).Count(p => p.Position == Position.Goalkeeper), Is.GreaterThanOrEqualTo(2), club.Name + ": arqueros");
                 }

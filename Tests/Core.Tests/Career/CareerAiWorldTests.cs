@@ -26,6 +26,7 @@ namespace Football.Core.Tests.Career
             s.Config.Career.AiWorld.DealsPerWeek = 5;
             var before = s.Data.Players.Values.ToDictionary(p => p.Id, p => p.ClubId);
             var userSquad = s.Squad(s.Data.UserClubId).Select(p => p.Id).OrderBy(x => x).ToList();
+            var foreignBefore = s.Data.Clubs.ToDictionary(c => c.Id, c => s.Squad(c.Id).Count(s.IsForeign));
             var sizeBefore = s.Data.Clubs.ToDictionary(c => c.Id, c => s.Squad(c.Id).Count);
             var keepersBefore = s.Data.Clubs.ToDictionary(c => c.Id, c => s.Squad(c.Id).Count(p => p.Position == Position.Goalkeeper));
             long cashBefore = s.Data.Finances.Values.Sum(f => f.TransferBudget);
@@ -42,7 +43,7 @@ namespace Football.Core.Tests.Career
             {
                 Assert.That(s.Squad(c.Id).Count, Is.GreaterThanOrEqualTo(Math.Min(sizeBefore[c.Id], s.Config.Career.MinAiSquadSize)).And.LessThanOrEqualTo(Math.Max(sizeBefore[c.Id], s.Config.Career.MaxAiSquadSize)), c.Name);
                 Assert.That(s.Squad(c.Id).Count(p => p.Position == Position.Goalkeeper), Is.GreaterThanOrEqualTo(Math.Min(keepersBefore[c.Id], s.Config.Career.MinAiGoalkeepers)), c.Name);
-                Assert.That(s.Squad(c.Id).Count(s.IsForeign), Is.LessThanOrEqualTo(s.Config.Career.MaxForeignersPerClub), c.Name);
+                Assert.That(s.Squad(c.Id).Count(s.IsForeign), Is.LessThanOrEqualTo(Math.Max(foreignBefore[c.Id], s.Config.Career.MaxForeignersPerClub)), c.Name);
             }
 
             long cashAfter = s.Data.Finances.Values.Sum(f => f.TransferBudget);

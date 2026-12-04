@@ -16,7 +16,7 @@ namespace Football.Core.Tests.Career
         {
             CareerSession s = New();
             Assert.That(s.Data.Players.Values.Select(p => p.Nationality).Distinct().Count(), Is.GreaterThanOrEqualTo(4));
-            Assert.That(s.ForeignCount(s.Data.UserClubId), Is.EqualTo(s.MaxForeigners));
+            Assert.That(s.ForeignCount(s.Data.UserClubId), Is.GreaterThanOrEqualTo(s.MaxForeigners), "Boca, con su plantel real, ya llena (o pasa) el cupo");
         }
 
         [Test]
@@ -29,8 +29,11 @@ namespace Football.Core.Tests.Career
             Player argentineFree = s.Data.Players.Values.First(p => s.IsFreeAgent(p) && !s.IsForeign(p));
             Assert.That(s.SignFreeAgent(argentineFree.Id, 2), Is.EqualTo(ContractOutcome.Accepted), "los argentinos no ocupan cupo");
 
-            Player sold = s.Squad(s.Data.UserClubId).First(p => s.IsForeign(p));
-            sold.ClubId = null; // vendido
+            while (s.ForeignCount(s.Data.UserClubId) >= s.MaxForeigners)
+            {
+                s.Squad(s.Data.UserClubId).First(p => s.IsForeign(p)).ClubId = null; // vendidos hasta dejar un lugar libre
+            }
+
             Assert.That(s.SignFreeAgent(foreignFree.Id, 2), Is.EqualTo(ContractOutcome.Accepted), "vendiendo uno se libera un lugar");
         }
 

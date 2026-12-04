@@ -55,7 +55,7 @@ namespace Football.Core.Tests.MatchCore
                 Assert.That(card.TopAttributes.Select(x => x.Value), Is.Ordered.Descending);
                 Assert.That(card.Compatible[0], Is.EqualTo(card.Position), "el puesto natural primero");
                 Assert.That(card.HeightCm, Is.InRange(162, 202));
-                Assert.That(card.Age, Is.InRange(18, 35));
+                Assert.That(card.Age, Is.InRange(18, 42));
                 Assert.That(PlayerCards.FromDefinition(def).Foot, Is.EqualTo(card.Foot), "determinista");
                 if (card.Position == Position.Goalkeeper)
                 {

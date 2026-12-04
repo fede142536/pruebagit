@@ -361,9 +361,15 @@ namespace Football.Core.Tests.Career
         [Test]
         public void RivalMatchCondition_OnlyHoldsInTheDaysBeforeARivalryMatch()
         {
-            CareerSession s = New("Boca Juniors", 12);
-            Fixture rivalMatch = s.Data.Fixtures.Where(f => !f.IsPlayed && (f.HomeClubId == s.Data.UserClubId || f.AwayClubId == s.Data.UserClubId))
-                .OrderBy(f => f.Date).FirstOrDefault(f => s.RivalryBetween(f.HomeClubId, f.AwayClubId) > RivalryLevel.None);
+            CareerSession s = null;
+            Fixture rivalMatch = null;
+            for (int seed = 12; seed < 40 && rivalMatch == null; seed++) // el sorteo de zonas decide si Boca juega un clásico: se prueba con la primera semilla que lo trae
+            {
+                s = New("Boca Juniors", seed);
+                rivalMatch = s.Data.Fixtures.Where(f => !f.IsPlayed && (f.HomeClubId == s.Data.UserClubId || f.AwayClubId == s.Data.UserClubId))
+                    .OrderBy(f => f.Date).FirstOrDefault(f => s.RivalryBetween(f.HomeClubId, f.AwayClubId) > RivalryLevel.None);
+            }
+
             Assert.That(rivalMatch, Is.Not.Null, "el calendario de Boca tiene algún partido con rivalidad");
             RivalryLevel level = s.RivalryBetween(rivalMatch.HomeClubId, rivalMatch.AwayClubId);
             var probe = new EventDefinition

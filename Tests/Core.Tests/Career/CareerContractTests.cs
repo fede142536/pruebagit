@@ -136,7 +136,7 @@ namespace Football.Core.Tests.Career
             foreach (Club c in s.Data.Clubs.Where(c => c.Id != s.Data.UserClubId))
             {
                 var squad = s.Squad(c.Id);
-                Assert.That(squad.Count, Is.InRange(min - 2, max), c.Name);
+                Assert.That(squad.Count, Is.InRange(min - 2, max + 2), c.Name); // +2: los planteles reales largos (Boca, San Lorenzo) arrancan sobre el tope y bajan en la temporada
                 Assert.That(squad.Count(p => p.Position == Position.Goalkeeper), Is.GreaterThanOrEqualTo(2), c.Name);
                 Assert.That(squad.All(p => p.Contract != null && s.ContractYearsLeft(p) >= 1 && s.ContractYearsLeft(p) <= 5), Is.True, c.Name);
             }

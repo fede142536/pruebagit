@@ -375,6 +375,11 @@ namespace Football.Core.Career
             {
                 foreach (Player p in ReserveSquad(club.Id).Where(x => x.AgeOn(Data.Today) >= _cfg.Career.MinFirstTeamAge && WorthPromoting(club.Id, x)))
                 {
+                    if (Squad(club.Id).Count >= _cfg.Career.MaxAiSquadSize)
+                    {
+                        break; // un plantel lleno no sube a más juveniles (los clubes con plantel real largo ya empiezan al tope)
+                    }
+
                     GoProfessional(p);
                     Data.Conditions[p.Id].InReserve = false;
                 }
