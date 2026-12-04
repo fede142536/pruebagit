@@ -396,18 +396,20 @@ namespace Football.Core.Career
         {
             string full = (pd.Name ?? string.Empty).Trim();
             int space = full.IndexOf(' '); // nombre de pila = primera palabra; el resto es el apellido completo («Di Lollo», «Martínez Quarta»)
-            int estimated = rng.NextInt(19, 34); // se sortea siempre para que la partida no cambie según el archivo
-            int age = pd.Age > 0 ? pd.Age : estimated;
+            rng.NextInt(19, 34); // se sortea igual que antes para no mover el resto del azar de la partida
+            int age = pd.Age > 0 ? pd.Age : PlayerCards.AgeOf(full); // sin edad en el archivo, la misma de siempre para ese jugador (como en los amistosos)
+            int birthDay = PlayerCards.RandomFor(full).Fork("nacimiento").NextInt(0, 365); // el día de nacimiento tampoco cambia entre partidas
             Position position = TeamBuilder.ParsePosition(pd.Position);
             var p = new Player
             {
                 Id = id, ClubId = clubId, FirstName = space > 0 ? full.Substring(0, space) : string.Empty,
                 LastName = space > 0 ? full.Substring(space + 1) : full,
-                BirthDate = today.AddYears(-age).AddDays(-rng.NextInt(0, 365)), Position = position, JoinedOn = today,
+                BirthDate = today.AddYears(-age).AddDays(-birthDay), Position = position, JoinedOn = today,
                 Personality = (PersonalityTrait)rng.NextInt(0, Enum.GetValues(typeof(PersonalityTrait)).Length), ShirtNumber = pd.Number,
                 Nationality = string.IsNullOrWhiteSpace(pd.Nationality) ? "ARG" : pd.Nationality.Trim().ToUpperInvariant()
             };
-            RosterFactory.FillAttributes(rng, pd.Rating, position, p.Attributes);
+            rng.NextInt(0, 365); // mantiene el consumo de azar anterior
+            RosterFactory.FillAttributesExact(PlayerCards.RandomFor(full), pd.Rating, position, p.Attributes);
             p.Potential = Math.Min(AttributeScale.Max, pd.Rating + Math.Max(0, 24 - age) * 2);
             return p;
         }

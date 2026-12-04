@@ -1,4 +1,5 @@
 using System;
+using Football.Core.Common;
 using System.Collections.Generic;
 using System.Linq;
 using Football.Core.Domain;
@@ -514,12 +515,12 @@ namespace Football.Core.Career
         /// <param name="rngKey">Clave del azar.</param>
         /// <param name="extraYears">Años que se les suman a la edad de la camada (las tandas iniciales tienen 16 a 19 años).</param>
         /// <param name="contractEnd">Fin del contrato.</param>
-        private void AddYouthIntake(Club club, string rngKey, int extraYears, DateTime contractEnd)
+        private void AddYouthIntake(Club club, string rngKey, int extraYears, DateTime contractEnd, IRandom fixedRng = null)
         {
             CareerConfig cc = _cfg.Career;
             StaffMember coach = Data.Staff.Find(s => s.ClubId == club.Id && s.Role == StaffRole.YouthCoach);
             foreach (Player p in _youth.Generate(club.Id, Data.Facilities[club.Id][FacilityKind.YouthAcademy].Level,
-                         coach?.Ability ?? cc.StaffAbilityPivot, Data.Today, _dayRng.Fork(rngKey)))
+                         coach?.Ability ?? cc.StaffAbilityPivot, Data.Today, fixedRng ?? _dayRng.Fork(rngKey)))
             {
                 p.BirthDate = p.BirthDate.AddYears(-extraYears);
                 p.Contract = new Contract { WeeklyWage = _market.WageDemand(p, PlayingTimePromise.Youngster), ExpiresOn = contractEnd };
@@ -536,7 +537,8 @@ namespace Football.Core.Career
             {
                 for (int b = 0; b < InitialReserveBatches; b++)
                 {
-                    AddYouthIntake(club, "reservainicial" + club.Id + "_" + b, b, ContractEnd(_cfg.Career.YouthContractYears + b));
+                    // La reserva inicial no depende de la semilla de la partida: cada club arranca siempre con los mismos juveniles.
+                    AddYouthIntake(club, "reservainicial" + club.Id + "_" + b, b, ContractEnd(_cfg.Career.YouthContractYears + b), new SeededRandom(HashUtil.Fnv1a64("reservainicial:" + club.Name + ":" + b)));
                 }
 
                 // Lo que pasa del máximo se descarta sin más (todavía no existía: no queda como jugador libre).

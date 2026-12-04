@@ -56,6 +56,32 @@ namespace Football.Core.MatchCore
         }
 
         /// <summary>
+        /// Como <see cref="FillAttributes"/>, pero corrige los atributos en bloque hasta que la media que se muestra (<see cref="DisplayRating"/>) coincida con la del archivo.
+        /// Con el mismo generador (el de <see cref="PlayerCards.RandomFor"/>) el jugador sale idéntico en cada partida y en cada actualización.
+        /// </summary>
+        public static void FillAttributesExact(IRandom rng, float rating, Position role, AttributeSet attributes)
+        {
+            FillAttributes(rng, rating, role, attributes);
+            for (int pass = 0; pass < 4; pass++)
+            {
+                int delta = (int)MathF.Round(rating - DisplayRating(attributes, role));
+                if (delta == 0)
+                {
+                    return;
+                }
+
+                foreach (AttributeId id in AttributeSet.All)
+                {
+                    bool irrelevantKeeperStat = role != Position.Goalkeeper && (id == AttributeId.Reflexes || id == AttributeId.Handling || id == AttributeId.GoalkeeperPositioning || id == AttributeId.Distribution);
+                    if (!irrelevantKeeperStat)
+                    {
+                        attributes[id] = (int)MathUtil.Clamp(attributes[id] + delta, AttributeScale.Min, AttributeScale.Max);
+                    }
+                }
+            }
+        }
+
+        /// <summary>
         /// Media que se muestra al usuario: la misma escala del archivo de equipos. Los atributos propios del puesto quedan por encima de la media
         /// (ver <see cref="FillAttributes"/>), así que el promedio de esos atributos (<see cref="PlayerRatings.Overall"/>) da unos 10 puntos más que el
         /// dato del archivo; aquí se descuenta ese sesgo para que carrera, amistosos y fichas muestren el mismo número.
