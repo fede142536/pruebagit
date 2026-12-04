@@ -18,6 +18,7 @@ namespace Football.Core.MatchCore
             _offsideActive = false;
             _beatenKeeper = null;
             _shotLive = false;
+            _backpassTeam = -1;
             _saveRolled = false;
             for (int i = 0; i < Players.Length; i++)
             {
@@ -123,6 +124,7 @@ namespace Football.Core.MatchCore
 
             _advantageTeam = -1; // cualquier parada del juego anula una ventaja pendiente
             Owner = null;
+            _backpassTeam = -1;
             if (_passActive)
             {
                 Teams[_passTeam].Stats.PassesLost++;

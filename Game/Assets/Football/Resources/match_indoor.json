@@ -139,6 +139,7 @@
   },
   "Rules": {
     "HalfDuration": 180,
+    "BackpassRule": true,
     "ExtraTimeHalfMinutes": 15,
     "PenaltyErrorFactor": 0.75,
     "MinutesPerHalf": 45,

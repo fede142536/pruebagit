@@ -8,6 +8,7 @@ namespace Football.Core.MatchCore
     {
 
         private bool _passActive;
+        private int _backpassTeam = -1; // equipo cuyo último toque del balón fue un pase con el pie de un jugador de campo (sin tocar nadie más desde entonces)
         private int _passTeam;
         private MatchPlayer _lastKicker;
         private readonly MatchPlayer[] _lastKickerOfTeam = new MatchPlayer[2];
@@ -44,7 +45,7 @@ namespace Football.Core.MatchCore
         }
 
         /// <summary>El arquero dentro de su área lleva el balón en las manos: no se le puede quitar ni se le escapa.</summary>
-        private bool KeeperHolding(MatchPlayer p) => p.IsKeeper && Pitch.InPenaltyArea(Teams[p.Team].DefendedEnd, p.Pos);
+        private bool KeeperHolding(MatchPlayer p) => p.IsKeeper && !p.FeetOnly && Pitch.InPenaltyArea(Teams[p.Team].DefendedEnd, p.Pos);
 
         private void CarryBall(float dt)
         {
@@ -219,10 +220,13 @@ namespace Football.Core.MatchCore
 
         private void GainPossession(MatchPlayer p)
         {
+            bool backpass = p.IsKeeper && Config.Rules.BackpassRule && _shootout == null && _backpassTeam == p.Team;
             if (OnTouch(p, true))
             {
                 return;
             }
+
+            p.FeetOnly = backpass; // pase atrás de un compañero: nada de manos
 
             CountPossessionChange(p);
             float heightAtTouch = Ball.Pos.Z;
@@ -366,6 +370,7 @@ namespace Football.Core.MatchCore
             }
 
             LastToucher = p;
+            _backpassTeam = -1;
             _saveRolled = false;
             _shotLive = false;
             _beatenKeeper = null;

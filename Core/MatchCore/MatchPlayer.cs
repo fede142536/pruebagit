@@ -111,6 +111,8 @@ namespace Football.Core.MatchCore
         public bool Shielding;
         /// <summary>Tiempo que queda de una carrera pedida por la persona (s).</summary>
         public float RunOrderTimer;
+        /// <summary>El arquero recibió un pase atrás: mientras tenga ese balón lo juega con los pies, sin tomarlo con las manos.</summary>
+        public bool FeetOnly;
         /// <summary>Destino de la carrera pedida.</summary>
         public Vec2 RunOrderTarget;
         /// <summary>Valor fijo de 0 a 1 sacado del identificador del jugador: por debajo de <see cref="MovesConfig.LeftFootedShare"/> es zurdo.</summary>

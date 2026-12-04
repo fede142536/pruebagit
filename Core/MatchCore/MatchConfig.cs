@@ -483,6 +483,8 @@ namespace Football.Core.MatchCore
     {
         /// <summary>Duración real de cada parte (s).</summary>
         public float HalfDuration = 180f;
+        /// <summary>Regla del pase atrás: el arquero no puede tomar con las manos un balón que un compañero le pasó con el pie; lo recibe y lo juega con los pies.</summary>
+        public bool BackpassRule = true;
         /// <summary>Minutos de partido de cada tiempo de la prórroga (dos tiempos).</summary>
         public float ExtraTimeHalfMinutes = 15f;
         /// <summary>Error del tiro de un penal respecto de un tiro normal (sin marca encima y a 11 m el error angular es menor).</summary>

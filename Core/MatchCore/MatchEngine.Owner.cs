@@ -852,6 +852,8 @@ namespace Football.Core.MatchCore
                 team.KeeperLock = false; // tras jugar el balón, el control vuelve a los jugadores de campo
             }
 
+            p.FeetOnly = false;
+            _backpassTeam = kind == KickKind.Pass && !p.IsKeeper ? p.Team : -1;
             _shotLive = kind == KickKind.Shot;
             _passActive = kind == KickKind.Pass || kind == KickKind.Cross;
             _passTeam = p.Team;

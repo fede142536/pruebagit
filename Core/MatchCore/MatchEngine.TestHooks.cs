@@ -73,6 +73,16 @@ namespace Football.Core.MatchCore
             AfterKick(p, shot ? KickKind.Shot : KickKind.Clearance, null);
         }
 
+        /// <summary>El jugador toca un pase con el pie hacia donde indica la velocidad.</summary>
+        internal void TestKickPass(MatchPlayer p, Vec3 velocity)
+        {
+            Ball.Pos = new Vec3(p.Pos.X, p.Pos.Y, 0.11f);
+            _prevBallPos = Ball.Pos;
+            Ball.Vel = velocity;
+            Ball.Spin = 0f;
+            AfterKick(p, KickKind.Pass, null);
+        }
+
         internal bool TestParryOverTheBar(MatchPlayer keeper)
         {
             if (!TryParryOverTheBar(Teams[keeper.Team].DefendedEnd, out Vec3 velocity))

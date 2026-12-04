@@ -501,5 +501,48 @@ namespace Football.Core.Tests.MatchCore
 
             Assert.Fail("no apareció una amarilla en 400 intentos");
         }
+
+        private static bool KeeperGetsTheBallFromAPass(bool rule, out bool feetOnly)
+        {
+            MatchEngine e = Isolated(31);
+            e.Config.Rules.BackpassRule = rule;
+            MatchPlayer keeper = null;
+            for (int i = 0; i < 11; i++)
+            {
+                if (e.Players[i].IsKeeper)
+                {
+                    keeper = e.Players[i];
+                }
+            }
+
+            Assert.That(keeper, Is.Not.Null);
+            float d = Dir(e);
+            e.TestPlace(keeper, new Vec2(-d * 46f, 0f));
+            MatchPlayer defender = e.Players[3];
+            e.TestPlace(defender, new Vec2(-d * 40f, 0f));
+            e.TestKickPass(defender, new Vec3(-d * 7f, 0f, 0f));
+            bool got = false;
+            feetOnly = false;
+            for (int i = 0; i < 240 && !got; i++)
+            {
+                e.Tick();
+                if (e.Owner == keeper)
+                {
+                    got = true;
+                    feetOnly = keeper.FeetOnly;
+                }
+            }
+
+            return got;
+        }
+
+        [Test]
+        public void ABackpassToTheKeeper_IsPlayedWithTheFeet_AndOnlyWhenTheRuleIsOn()
+        {
+            Assert.That(KeeperGetsTheBallFromAPass(true, out bool feet), Is.True, "el arquero recibe el pase");
+            Assert.That(feet, Is.True, "con la regla activa no puede tomarlo con las manos");
+            Assert.That(KeeperGetsTheBallFromAPass(false, out bool hands), Is.True);
+            Assert.That(hands, Is.False, "sin la regla lo toma como siempre");
+        }
     }
 }
