@@ -303,6 +303,16 @@ namespace Football.Core.Career
         public float DeclineGoalkeeperFactor = 0.6f;
         /// <summary>Los profesionales declinan más despacio (factor).</summary>
         public float DeclineProfessionalFactor = 0.7f;
+        /// <summary>Jugadores de primera sin convocar (casi sin minutos en la semana) que como máximo se suman al partido de la reserva.</summary>
+        public int ReserveFirstTeamMax = 8;
+        /// <summary>Minutos del partido de la reserva que juega un jugador de primera sin convocar.</summary>
+        public float ReserveFirstTeamMinutes = 90f;
+        /// <summary>Minutos en la semana por debajo de los cuales un jugador de primera cuenta como «sin convocar» (los suplentes que no entran también).</summary>
+        public float ReserveIdleMinutesBelow = 20f;
+        /// <summary>Moral que suma jugar en la reserva a un jugador de primera sin convocar (no pasa del tope de moral).</summary>
+        public float ReserveFirstTeamMorale = 2f;
+        /// <summary>Estado físico (0–1) que gasta el partido de la reserva a un jugador de primera: es menos que un partido oficial.</summary>
+        public float ReserveFirstTeamFitnessCost = 0.04f;
         /// <summary>Probabilidad semanal de que la reserva juegue su partido.</summary>
         public float ReserveMatchChance = 0.6f;
         /// <summary>Probabilidad de gol por partido según la línea del jugador: arquero, defensa, medio y ataque.</summary>

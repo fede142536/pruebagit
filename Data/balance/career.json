@@ -1066,6 +1066,11 @@
   "DeclinePhysicalShare": 0.65,
   "DeclineGoalkeeperFactor": 0.6,
   "DeclineProfessionalFactor": 0.7,
+  "ReserveFirstTeamMax": 8,
+  "ReserveFirstTeamMinutes": 90,
+  "ReserveIdleMinutesBelow": 20,
+  "ReserveFirstTeamMorale": 2,
+  "ReserveFirstTeamFitnessCost": 0.04,
   "ReserveMatchChance": 0.6,
   "ReserveGoalChance": [
     0,

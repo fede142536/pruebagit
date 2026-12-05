@@ -87,6 +87,38 @@ namespace Football.Game
         public float PauseMargin = 75f;
     }
 
+    /// <summary>Aspecto del césped del partido (se lee de <c>Resources/view_tuning.json</c>): franjas de corte, manchones de tono, desgaste y pisadas.</summary>
+    [Serializable]
+    public sealed class PitchTuning
+    {
+        /// <summary>Verde base del césped.</summary>
+        public Color Base = new Color(0.17f, 0.5f, 0.17f);
+        /// <summary>Franjas de corte claras (las pares).</summary>
+        public Color MowLight = new Color(0.23f, 0.6f, 0.22f);
+        /// <summary>Franjas de corte oscuras (las impares): se dibujan sobre el verde base.</summary>
+        public Color MowDark = new Color(0.14f, 0.45f, 0.15f);
+        /// <summary>Cantidad de franjas de corte a lo largo.</summary>
+        public int MowBands = 14;
+        /// <summary>Manchones más claros (sol, césped más alto).</summary>
+        public Color PatchLight = new Color(0.27f, 0.6f, 0.2f);
+        /// <summary>Manchones más oscuros (sombra, humedad).</summary>
+        public Color PatchDark = new Color(0.11f, 0.4f, 0.13f);
+        /// <summary>Cantidad de manchones de cada tono.</summary>
+        public int PatchesPerTone = 26;
+        /// <summary>Tamaño mínimo de un manchón (m).</summary>
+        public float PatchMin = 3f;
+        /// <summary>Tamaño máximo de un manchón (m).</summary>
+        public float PatchMax = 9f;
+        /// <summary>Tierra y césped gastado (áreas, punto penal y círculo central).</summary>
+        public Color Worn = new Color(0.36f, 0.4f, 0.17f);
+        /// <summary>Radio de las zonas gastadas en los puntos penales y el círculo central (m).</summary>
+        public float WornSpotRadius = 2.1f;
+        /// <summary>Profundidad del desgaste frente a cada arco, desde la línea de gol (m).</summary>
+        public float WornGoalDepth = 7f;
+        /// <summary>Semilla del reparto de los manchones (el mismo campo se ve igual cada partido).</summary>
+        public int Seed = 7;
+    }
+
     /// <summary>Ajustes de la interfaz del partido (se leen de <c>Resources/view_tuning.json</c>).</summary>
     [Serializable]
     public sealed class HudTuning
@@ -111,6 +143,8 @@ namespace Football.Game
         public ControlsTuning Controls = new ControlsTuning();
         /// <summary>Interfaz del partido.</summary>
         public HudTuning Hud = new HudTuning();
+        /// <summary>Césped.</summary>
+        public PitchTuning Pitch = new PitchTuning();
 
         /// <summary>Ajustes en uso (se cargan la primera vez).</summary>
         public static ViewTuning Current => _current ?? (_current = Load());

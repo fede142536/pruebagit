@@ -21,8 +21,6 @@ namespace Football.Game
         private const int StripeCount = 14;
         private const float GrassMargin = 2.5f;
         private static readonly Color TrackColor = new Color(0.07f, 0.3f, 0.78f);   // pista azul vivo
-        private static readonly Color GrassColor = new Color(0.13f, 0.55f, 0.17f);  // verde brillante
-        private static readonly Color StripeColor = new Color(0.2f, 0.67f, 0.25f);  // franjas de corte bien marcadas
         private const float BallVisualSize = 0.3f;
         private static float CameraHeight => ViewTuning.Current.Camera.Height;
         private static float CameraDistance => ViewTuning.Current.Camera.Distance;
@@ -351,7 +349,8 @@ namespace Football.Game
                 case MatchWeather.Rain:
                     Color wet = color * RainDarken;
                     wet.a = 1f;
-                    return color == StripeColor ? Color.Lerp(wet, GrassColor * RainDarken, RainStripeFade) : wet;
+                    PitchTuning pt = ViewTuning.Current.Pitch;
+                    return color == pt.MowLight || color == pt.MowDark ? Color.Lerp(wet, pt.Base * RainDarken, RainStripeFade) : wet; // con lluvia las franjas casi no se distinguen
                 case MatchWeather.Cloudy:
                     Color dull = color * CloudDarken;
                     dull.a = 1f;
@@ -361,6 +360,67 @@ namespace Football.Game
                 default:
                     return color;
             }
+        }
+
+        private const float PatchHeight = 0.027f, WornHeight = 0.029f, DarkMowHeight = 0.02f, WornGoalWidthFactor = 1.7f;
+        private const int WornSegments = 16;
+
+        /// <summary>
+        /// Césped con vida sin texturas (una malla plana por tono, pocas llamadas de dibujo): verde base, franjas de corte claras y oscuras,
+        /// manchones de tono repartidos con una semilla fija y zonas gastadas frente a los arcos, en los puntos penales y en el medio.
+        /// Los colores y cantidades salen de <see cref="ViewTuning"/>.
+        /// </summary>
+        private void BuildGrass(float halfL, float halfW)
+        {
+            PitchTuning t = ViewTuning.Current.Pitch;
+            var grass = new MeshBuilder();
+            grass.Quad(-halfL - GrassMargin, -halfW - GrassMargin, halfL + GrassMargin, halfW + GrassMargin, StripeHeight * 0.5f);
+            AddMesh("Cesped", grass, WetTint(t.Base));
+
+            int bands = Mathf.Max(2, t.MowBands);
+            float band = _pitch.Length / bands;
+            var light = new MeshBuilder();
+            var dark = new MeshBuilder();
+            for (int i = 0; i < bands; i++)
+            {
+                (i % 2 == 0 ? light : dark).Quad(-halfL + i * band, -halfW, -halfL + (i + 1) * band, halfW, i % 2 == 0 ? StripeHeight : DarkMowHeight);
+            }
+
+            AddMesh("Franjas", light, WetTint(t.MowLight));
+            AddMesh("FranjasOscuras", dark, WetTint(t.MowDark));
+            if (_pitch.Config.Walls)
+            {
+                return; // la cancha cerrada es de piso liso: sin manchones ni desgaste
+            }
+
+            var rng = new System.Random(t.Seed); // solo aspecto: no interviene en la simulación
+            var patchLight = new MeshBuilder();
+            var patchDark = new MeshBuilder();
+            for (int k = 0; k < t.PatchesPerTone * 2; k++)
+            {
+                float w = Mathf.Lerp(t.PatchMin, t.PatchMax, (float)rng.NextDouble());
+                float d = Mathf.Lerp(t.PatchMin, t.PatchMax, (float)rng.NextDouble());
+                float cx = Mathf.Lerp(-halfL, halfL, (float)rng.NextDouble());
+                float cz = Mathf.Lerp(-halfW, halfW, (float)rng.NextDouble());
+                (k % 2 == 0 ? patchLight : patchDark).Quad(Mathf.Max(-halfL, cx - w * 0.5f), Mathf.Max(-halfW, cz - d * 0.5f),
+                    Mathf.Min(halfL, cx + w * 0.5f), Mathf.Min(halfW, cz + d * 0.5f), PatchHeight);
+            }
+
+            AddMesh("ManchonesClaros", patchLight, WetTint(t.PatchLight));
+            AddMesh("ManchonesOscuros", patchDark, WetTint(t.PatchDark));
+
+            var worn = new MeshBuilder();
+            float goalHalf = _pitch.GoalHalfWidth * WornGoalWidthFactor;
+            for (int end = -1; end <= 1; end += 2)
+            {
+                float goalLine = end * halfL;
+                float inner = goalLine - end * t.WornGoalDepth;
+                worn.Quad(Mathf.Min(goalLine, inner), -goalHalf, Mathf.Max(goalLine, inner), goalHalf, WornHeight);
+                worn.Disc(new Vector2(end * (halfL - _pitch.Config.PenaltySpotDistance), 0f), t.WornSpotRadius, WornSegments, WornHeight);
+            }
+
+            worn.Disc(Vector2.zero, t.WornSpotRadius, WornSegments, WornHeight);
+            AddMesh("Desgaste", worn, WetTint(t.Worn));
         }
 
         private void BuildPitch()
@@ -374,18 +434,7 @@ namespace Football.Game
             apron.Quad(-halfL - 12f, -halfW - 10f, halfL + 12f, halfW + 10f, 0f);
             AddMesh("Pista", apron, _look.Weather == MatchWeather.Night ? NightColor(TrackColor, NightGrass) : TrackColor);
 
-            var grass = new MeshBuilder();
-            grass.Quad(-halfL - GrassMargin, -halfW - GrassMargin, halfL + GrassMargin, halfW + GrassMargin, StripeHeight * 0.5f);
-            AddMesh("Cesped", grass, WetTint(GrassColor));
-
-            var stripes = new MeshBuilder();
-            float band = _pitch.Length / StripeCount;
-            for (int i = 0; i < StripeCount; i += 2)
-            {
-                stripes.Quad(-halfL + i * band, -halfW, -halfL + (i + 1) * band, halfW, StripeHeight);
-            }
-
-            AddMesh("Franjas", stripes, WetTint(StripeColor));
+            BuildGrass(halfL, halfW);
 
             var lines = new MeshBuilder();
             Rectangle(lines, -halfL, -halfW, halfL, halfW);
@@ -2804,6 +2853,25 @@ namespace Football.Game
                 _triangles.Add(i);
                 _triangles.Add(i + 2);
                 _triangles.Add(i + 3);
+            }
+
+            /// <summary>Disco plano (abanico de triángulos, visible desde arriba).</summary>
+            public void Disc(Vector2 center, float radius, int segments, float y)
+            {
+                int i = _vertices.Count;
+                _vertices.Add(new Vector3(center.x, y, center.y));
+                for (int k = 0; k < segments; k++)
+                {
+                    float a = k * Mathf.PI * 2f / segments;
+                    _vertices.Add(new Vector3(center.x + Mathf.Cos(a) * radius, y, center.y + Mathf.Sin(a) * radius));
+                }
+
+                for (int k = 0; k < segments; k++)
+                {
+                    _triangles.Add(i);
+                    _triangles.Add(i + 1 + (k + 1) % segments);
+                    _triangles.Add(i + 1 + k);
+                }
             }
 
             public void Stroke(Vector2 a, Vector2 b, float width, float y)

@@ -333,6 +333,45 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
+        public void FirstTeamPlayersNotCalledUp_PlayTheReserveMatch_AndKeepTheirRhythm()
+        {
+            CareerSession s = New();
+            s.Config.Career.ReserveMatchChance = 1f;
+            s.Config.Career.ReserveFirstTeamMax = 3;
+            Player idle = s.Squad(s.Data.UserClubId).Where(x => x.Position != Position.Goalkeeper).OrderBy(x => x.Id).First();
+            PlayerCondition c = s.Data.Conditions[idle.Id];
+            c.SeasonMinutes = c.DevMinutesMark; // no jugó esta semana
+            float fitness = c.Fitness = 0.9f;
+            s.YouthWeek();
+            CardStats st = s.ReserveStatsOf(idle.Id);
+            Assert.That(st, Is.Not.Null, "el no convocado juega en la reserva");
+            Assert.That(st.Matches, Is.EqualTo(1));
+            Assert.That(c.Fitness, Is.LessThan(fitness), "el partido de la reserva gasta estado físico");
+        }
+
+        [Test]
+        public void FirstTeamPlayersWhoPlayed_DoNotGoToTheReserveMatch_AndTheNumberIsCapped()
+        {
+            CareerSession s = New();
+            s.Config.Career.ReserveMatchChance = 1f;
+            s.Config.Career.ReserveFirstTeamMax = 2;
+            var firstTeam = s.Squad(s.Data.UserClubId).Where(x => !s.Data.Conditions[x.Id].InReserve).OrderBy(x => x.Id).ToList();
+            foreach (Player p in firstTeam)
+            {
+                PlayerCondition cond = s.Data.Conditions[p.Id];
+                cond.InjuryDays = 0;
+                cond.SeasonMinutes = cond.DevMinutesMark + 90f; // todos jugaron
+            }
+
+            Player rested = firstTeam[0];
+            s.Data.Conditions[rested.Id].SeasonMinutes = s.Data.Conditions[rested.Id].DevMinutesMark;
+            s.YouthWeek();
+            Assert.That(firstTeam.Skip(1).Count(p => s.ReserveStatsOf(p.Id) != null), Is.EqualTo(0), "quienes jugaron el fin de semana no bajan a la reserva");
+            Assert.That(s.ReserveStatsOf(rested.Id), Is.Not.Null);
+            Assert.That(firstTeam.Count(p => s.ReserveStatsOf(p.Id) != null), Is.LessThanOrEqualTo(2));
+        }
+
+        [Test]
         public void ReserveMatches_AccumulateStatsForThosePlaying()
         {
             CareerSession s = New();

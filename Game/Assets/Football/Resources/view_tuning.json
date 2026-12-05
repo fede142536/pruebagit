@@ -41,5 +41,20 @@
   },
   "Hud": {
     "ScoreboardMargin": 20.0
+  },
+  "Pitch": {
+    "Base": {"r": 0.17, "g": 0.5, "b": 0.17, "a": 1.0},
+    "MowLight": {"r": 0.23, "g": 0.6, "b": 0.22, "a": 1.0},
+    "MowDark": {"r": 0.14, "g": 0.45, "b": 0.15, "a": 1.0},
+    "MowBands": 14,
+    "PatchLight": {"r": 0.27, "g": 0.6, "b": 0.2, "a": 1.0},
+    "PatchDark": {"r": 0.11, "g": 0.4, "b": 0.13, "a": 1.0},
+    "PatchesPerTone": 26,
+    "PatchMin": 3.0,
+    "PatchMax": 9.0,
+    "Worn": {"r": 0.36, "g": 0.4, "b": 0.17, "a": 1.0},
+    "WornSpotRadius": 2.1,
+    "WornGoalDepth": 7.0,
+    "Seed": 7
   }
 }

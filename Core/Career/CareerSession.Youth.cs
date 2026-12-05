@@ -182,12 +182,13 @@ namespace Football.Core.Career
         }
 
         /// <summary>Partido de la reserva (simulado): los que jugaron suman partido, y al azar goles, asistencias y nota según su media y su moral.</summary>
-        private void SimulateReserveMatch(int clubId, List<Player> reserve, Dictionary<int, float> minutes, Common.IRandom rng)
+        /// <returns>Verdadero si el partido se jugó esta semana.</returns>
+        private bool SimulateReserveMatch(int clubId, List<Player> reserve, Dictionary<int, float> minutes, Common.IRandom rng)
         {
             CareerConfig cc = _cfg.Career;
             if (reserve.Count == 0 || !rng.Chance(cc.ReserveMatchChance))
             {
-                return;
+                return false;
             }
 
             foreach (Player p in reserve.Where(x => minutes.TryGetValue(x.Id, out float m) && m > 0f))
@@ -219,8 +220,26 @@ namespace Football.Core.Career
                 PlayerCondition cond = Data.Conditions[p.Id];
                 cond.Form += _cfg.Management.FormSmoothing * (mark - cond.Form); // la reserva también cuenta para el rendimiento
             }
+
+            return true;
         }
 
+        /// <summary>
+        /// Jugadores de primera que no fueron convocados esta semana (menos minutos que <see cref="CareerConfig.ReserveIdleMinutesBelow"/>, sanos y en el club):
+        /// juegan en la reserva para no perder ritmo. Primero los de más media, hasta <see cref="CareerConfig.ReserveFirstTeamMax"/>.
+        /// </summary>
+        private List<Player> IdleFirstTeam(int clubId)
+        {
+            CareerConfig cc = _cfg.Career;
+            return Squad(clubId).Where(p =>
+                {
+                    PlayerCondition c = Data.Conditions[p.Id];
+                    return !c.InReserve && c.Available && c.SeasonMinutes - c.DevMinutesMark < cc.ReserveIdleMinutesBelow;
+                })
+                .OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id).Take(cc.ReserveFirstTeamMax).ToList();
+        }
+
+        private const float MaxMorale = 100f;
         private const float ReserveReferenceRating = 60f, ReserveNeutralMorale = 50f, ReserveMoraleScale = 100f, ReserveBaseRating = 6.3f;
         private const float ReserveRatingScale = 20f, ReserveMinRating = 4f, ReserveMaxRating = 9.5f;
 
@@ -253,11 +272,30 @@ namespace Football.Core.Career
                     reserveMinutes[reserve[i].Id] = i < cc.ReserveStarters ? cc.ReserveStarterMinutes : i < cc.ReserveStarters + cc.ReserveBench ? cc.ReserveBenchMinutes : 0f;
                 }
 
-                SimulateReserveMatch(club.Id, reserve, reserveMinutes, rng);
+                // Los de primera sin convocar juegan con la reserva (ocupan lugar de titular) para mantener el ritmo.
+                List<Player> idle = IdleFirstTeam(club.Id);
+                foreach (Player p in idle)
+                {
+                    reserveMinutes[p.Id] = cc.ReserveFirstTeamMinutes;
+                }
+
+                List<Player> participants = idle.Concat(reserve).ToList();
+                bool played = SimulateReserveMatch(club.Id, participants, reserveMinutes, rng);
+                var idleIds = new HashSet<int>(idle.Select(p => p.Id));
                 foreach (Player p in FullRoster(club.Id))
                 {
                     PlayerCondition cond = Data.Conditions[p.Id];
                     reserveMinutes.TryGetValue(p.Id, out float fromReserve);
+                    if (idleIds.Contains(p.Id) && !played)
+                    {
+                        fromReserve = 0f; // sin partido de reserva esta semana no hay ritmo para los de primera
+                    }
+                    else if (idleIds.Contains(p.Id))
+                    {
+                        cond.Fitness = Math.Max(0f, cond.Fitness - cc.ReserveFirstTeamFitnessCost * fromReserve / cc.ReserveFirstTeamMinutes);
+                        cond.Morale = Math.Min(MaxMorale, cond.Morale + cc.ReserveFirstTeamMorale);
+                    }
+
                     if (cond.InReserve)
                     {
                         float target = fromReserve > 0f ? cc.ReservePlayingMorale : cc.ReserveIdleMorale;
