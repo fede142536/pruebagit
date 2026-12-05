@@ -338,6 +338,11 @@ namespace Football.Core.Tests.Career
             CareerSession s = New();
             s.Config.Career.ReserveMatchChance = 1f;
             s.Config.Career.ReserveFirstTeamMax = 3;
+            foreach (Player other in s.Squad(s.Data.UserClubId))
+            {
+                s.Data.Conditions[other.Id].SeasonMinutes = s.Data.Conditions[other.Id].DevMinutesMark + 90f; // el resto jugó
+            }
+
             Player idle = s.Squad(s.Data.UserClubId).Where(x => x.Position != Position.Goalkeeper).OrderBy(x => x.Id).First();
             PlayerCondition c = s.Data.Conditions[idle.Id];
             c.SeasonMinutes = c.DevMinutesMark; // no jugó esta semana
