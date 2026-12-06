@@ -34,6 +34,35 @@ namespace Football.Game
             return material;
         }
 
+        private static readonly Dictionary<int, Material> TexturedCache = new Dictionary<int, Material>();
+
+        /// <summary>
+        /// Material sin iluminación con una textura (el césped). El color multiplica la textura (así el clima la oscurece). Si el shader base no admite
+        /// textura, queda el color liso.
+        /// </summary>
+        /// <param name="texture">Textura.</param>
+        /// <param name="tint">Color que multiplica la textura (blanco: tal cual).</param>
+        public static Material GetTextured(Texture2D texture, Color tint)
+        {
+            Color32 c = tint;
+            int key = (c.r | (c.g << 8) | (c.b << 16) | (c.a << 24)) ^ (texture != null ? texture.GetInstanceID() * 31 : 0);
+            if (TexturedCache.TryGetValue(key, out Material cached) && cached != null)
+            {
+                return cached;
+            }
+
+            var material = new Material(Template());
+            material.color = tint;
+            if (texture != null && material.HasProperty("_BaseMap"))
+            {
+                material.SetTexture("_BaseMap", texture);
+            }
+
+            material.SetFloat("_Cull", 0f);
+            TexturedCache[key] = material;
+            return material;
+        }
+
         private const string PlayerShaderName = "FootballPlayer";
         private const string CrowdShaderName = "FootballCrowd";
         private const string ShadowPassName = "SRPDefaultUnlit";

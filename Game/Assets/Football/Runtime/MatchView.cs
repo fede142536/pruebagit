@@ -327,7 +327,7 @@ namespace Football.Game
 
         // ---- Campo y estadio ---------------------------------------------------------------------------------------
 
-        private const float RainDarken = 0.78f, RainStripeFade = 0.5f, CloudDarken = 0.93f;
+        private const float RainDarken = 0.78f, CloudDarken = 0.93f;
         private const float NightGrass = 0.62f, NightStands = 0.5f, NightBanners = 0.85f, NightCrowdLight = 0.6f, NightCrowdAmbient = 0.2f;
         private static readonly Vector3 NightTone = new Vector3(0.9f, 1f, 1.25f);   // de noche todo vira al azul (rojo y verde un poco más bajos que el azul)
 
@@ -349,8 +349,7 @@ namespace Football.Game
                 case MatchWeather.Rain:
                     Color wet = color * RainDarken;
                     wet.a = 1f;
-                    PitchTuning pt = ViewTuning.Current.Pitch;
-                    return color == pt.MowLight || color == pt.MowDark ? Color.Lerp(wet, pt.Base * RainDarken, RainStripeFade) : wet; // con lluvia las franjas casi no se distinguen
+                    return wet;
                 case MatchWeather.Cloudy:
                     Color dull = color * CloudDarken;
                     dull.a = 1f;
@@ -362,65 +361,58 @@ namespace Football.Game
             }
         }
 
-        private const float PatchHeight = 0.027f, WornHeight = 0.029f, DarkMowHeight = 0.02f, WornGoalWidthFactor = 1.7f;
-        private const int WornSegments = 16;
-
         /// <summary>
-        /// Césped con vida sin texturas (una malla plana por tono, pocas llamadas de dibujo): verde base, franjas de corte claras y oscuras,
-        /// manchones de tono repartidos con una semilla fija y zonas gastadas frente a los arcos, en los puntos penales y en el medio.
-        /// Los colores y cantidades salen de <see cref="ViewTuning"/>.
+        /// Césped con vida: una sola malla con la textura procedural de <see cref="PitchTexture"/> (franjas de corte suaves, manchones de sol y sombra, veta del
+        /// pasto y zonas gastadas frente a los arcos, en los puntos penales y en el medio). Una malla y un material: barato para el A13. La cancha cerrada
+        /// de 3 contra 3 es de piso liso y usa el verde base. Si la textura falla, queda ese verde liso.
         /// </summary>
         private void BuildGrass(float halfL, float halfW)
         {
             PitchTuning t = ViewTuning.Current.Pitch;
-            var grass = new MeshBuilder();
-            grass.Quad(-halfL - GrassMargin, -halfW - GrassMargin, halfL + GrassMargin, halfW + GrassMargin, StripeHeight * 0.5f);
-            AddMesh("Cesped", grass, WetTint(t.Base));
-
-            int bands = Mathf.Max(2, t.MowBands);
-            float band = _pitch.Length / bands;
-            var light = new MeshBuilder();
-            var dark = new MeshBuilder();
-            for (int i = 0; i < bands; i++)
-            {
-                (i % 2 == 0 ? light : dark).Quad(-halfL + i * band, -halfW, -halfL + (i + 1) * band, halfW, i % 2 == 0 ? StripeHeight : DarkMowHeight);
-            }
-
-            AddMesh("Franjas", light, WetTint(t.MowLight));
-            AddMesh("FranjasOscuras", dark, WetTint(t.MowDark));
+            float y = StripeHeight * 0.5f;
             if (_pitch.Config.Walls)
             {
-                return; // la cancha cerrada es de piso liso: sin manchones ni desgaste
+                var flat = new MeshBuilder();
+                flat.Quad(-halfL - GrassMargin, -halfW - GrassMargin, halfL + GrassMargin, halfW + GrassMargin, y);
+                AddMesh("Cesped", flat, WetTint(t.Base));
+                return;
             }
 
-            var rng = new System.Random(t.Seed); // solo aspecto: no interviene en la simulación
-            var patchLight = new MeshBuilder();
-            var patchDark = new MeshBuilder();
-            for (int k = 0; k < t.PatchesPerTone * 2; k++)
+            Texture2D texture = null;
+            try
             {
-                float w = Mathf.Lerp(t.PatchMin, t.PatchMax, (float)rng.NextDouble());
-                float d = Mathf.Lerp(t.PatchMin, t.PatchMax, (float)rng.NextDouble());
-                float cx = Mathf.Lerp(-halfL, halfL, (float)rng.NextDouble());
-                float cz = Mathf.Lerp(-halfW, halfW, (float)rng.NextDouble());
-                (k % 2 == 0 ? patchLight : patchDark).Quad(Mathf.Max(-halfL, cx - w * 0.5f), Mathf.Max(-halfW, cz - d * 0.5f),
-                    Mathf.Min(halfL, cx + w * 0.5f), Mathf.Min(halfW, cz + d * 0.5f), PatchHeight);
+                texture = PitchTexture.Get(t, new PitchTexture.Layout
+                {
+                    HalfLength = halfL, HalfWidth = halfW, Margin = GrassMargin, GoalHalfWidth = _pitch.GoalHalfWidth, PenaltySpotDistance = _pitch.Config.PenaltySpotDistance
+                });
             }
-
-            AddMesh("ManchonesClaros", patchLight, WetTint(t.PatchLight));
-            AddMesh("ManchonesOscuros", patchDark, WetTint(t.PatchDark));
-
-            var worn = new MeshBuilder();
-            float goalHalf = _pitch.GoalHalfWidth * WornGoalWidthFactor;
-            for (int end = -1; end <= 1; end += 2)
+            catch (System.Exception e)
             {
-                float goalLine = end * halfL;
-                float inner = goalLine - end * t.WornGoalDepth;
-                worn.Quad(Mathf.Min(goalLine, inner), -goalHalf, Mathf.Max(goalLine, inner), goalHalf, WornHeight);
-                worn.Disc(new Vector2(end * (halfL - _pitch.Config.PenaltySpotDistance), 0f), t.WornSpotRadius, WornSegments, WornHeight);
+                Debug.LogWarning("No se pudo generar la textura del césped (" + e.Message + "); queda el verde liso.");
             }
 
-            worn.Disc(Vector2.zero, t.WornSpotRadius, WornSegments, WornHeight);
-            AddMesh("Desgaste", worn, WetTint(t.Worn));
+            if (texture == null)
+            {
+                var flat = new MeshBuilder();
+                flat.Quad(-halfL - GrassMargin, -halfW - GrassMargin, halfL + GrassMargin, halfW + GrassMargin, y);
+                AddMesh("Cesped", flat, WetTint(t.Base));
+                return;
+            }
+
+            float x0 = -halfL - GrassMargin, x1 = halfL + GrassMargin, z0 = -halfW - GrassMargin, z1 = halfW + GrassMargin;
+            var mesh = new Mesh();
+            mesh.SetVertices(new List<Vector3> { new Vector3(x0, y, z0), new Vector3(x0, y, z1), new Vector3(x1, y, z1), new Vector3(x1, y, z0) });
+            mesh.SetUVs(0, new List<Vector2> { new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f) });
+            mesh.SetTriangles(new List<int> { 0, 1, 2, 0, 2, 3 }, 0);
+            mesh.RecalculateBounds();
+            _meshes.Add(mesh);
+            var go = new GameObject("Cesped");
+            go.transform.SetParent(_root.transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = Materials.GetTextured(texture, WetTint(Color.white));
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
         }
 
         private void BuildPitch()

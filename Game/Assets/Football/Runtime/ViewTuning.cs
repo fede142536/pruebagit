@@ -87,35 +87,39 @@ namespace Football.Game
         public float PauseMargin = 75f;
     }
 
-    /// <summary>Aspecto del césped del partido (se lee de <c>Resources/view_tuning.json</c>): franjas de corte, manchones de tono, desgaste y pisadas.</summary>
+    /// <summary>Aspecto del césped del partido (se lee de <c>Resources/view_tuning.json</c>): textura procedural con franjas, manchones, veta y desgaste.</summary>
     [Serializable]
     public sealed class PitchTuning
     {
-        /// <summary>Verde base del césped.</summary>
+        /// <summary>Verde del césped fuera de las líneas.</summary>
         public Color Base = new Color(0.17f, 0.5f, 0.17f);
         /// <summary>Franjas de corte claras (las pares).</summary>
-        public Color MowLight = new Color(0.23f, 0.6f, 0.22f);
-        /// <summary>Franjas de corte oscuras (las impares): se dibujan sobre el verde base.</summary>
-        public Color MowDark = new Color(0.14f, 0.45f, 0.15f);
+        public Color MowLight = new Color(0.25f, 0.6f, 0.21f);
+        /// <summary>Franjas de corte oscuras (las impares).</summary>
+        public Color MowDark = new Color(0.16f, 0.47f, 0.15f);
         /// <summary>Cantidad de franjas de corte a lo largo.</summary>
         public int MowBands = 14;
-        /// <summary>Manchones más claros (sol, césped más alto).</summary>
-        public Color PatchLight = new Color(0.2f, 0.54f, 0.19f);
-        /// <summary>Manchones más oscuros (sombra, humedad).</summary>
-        public Color PatchDark = new Color(0.15f, 0.46f, 0.15f);
-        /// <summary>Cantidad de manchones de cada tono.</summary>
-        public int PatchesPerTone = 14;
-        /// <summary>Tamaño mínimo de un manchón (m).</summary>
-        public float PatchMin = 5f;
-        /// <summary>Tamaño máximo de un manchón (m).</summary>
-        public float PatchMax = 14f;
+        /// <summary>Borde suave entre franjas (m).</summary>
+        public float StripeSoftness = 0.5f;
+        /// <summary>Intensidad de los manchones grandes de sol y sombra (0 nada, 0,2 muy marcado).</summary>
+        public float PatchStrength = 0.15f;
+        /// <summary>Intensidad del moteado mediano.</summary>
+        public float MottleStrength = 0.06f;
+        /// <summary>Intensidad de la veta fina y el grano del pasto.</summary>
+        public float GrainStrength = 0.07f;
         /// <summary>Tierra y césped gastado (áreas, punto penal y círculo central).</summary>
-        public Color Worn = new Color(0.3f, 0.42f, 0.17f);
+        public Color Worn = new Color(0.4f, 0.38f, 0.19f);
+        /// <summary>Cuánto se nota el desgaste (0–1).</summary>
+        public float WornStrength = 0.85f;
         /// <summary>Radio de las zonas gastadas en los puntos penales y el círculo central (m).</summary>
-        public float WornSpotRadius = 2.1f;
+        public float WornSpotRadius = 2.6f;
         /// <summary>Profundidad del desgaste frente a cada arco, desde la línea de gol (m).</summary>
-        public float WornGoalDepth = 7f;
-        /// <summary>Semilla del reparto de los manchones (el mismo campo se ve igual cada partido).</summary>
+        public float WornGoalDepth = 10f;
+        /// <summary>Ancho de la textura en píxeles (el alto sale de las proporciones del campo): más es más detalle y más memoria.</summary>
+        public int TextureWidth = 1536;
+        /// <summary>Filtrado anisotrópico de la textura (mejora el césped visto de costado).</summary>
+        public int Aniso = 4;
+        /// <summary>Semilla del ruido (el mismo campo se ve igual cada partido).</summary>
         public int Seed = 7;
     }
 
