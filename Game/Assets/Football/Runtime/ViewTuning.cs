@@ -121,6 +121,30 @@ namespace Football.Game
         public int Aniso = 4;
         /// <summary>Semilla del ruido (el mismo campo se ve igual cada partido).</summary>
         public int Seed = 7;
+        /// <summary>Cuánto oscurece la sombra de las tribunas el borde del césped (0 nada, 0,4 mucho).</summary>
+        public float EdgeShade = 0.2f;
+        /// <summary>Hasta dónde llega esa sombra desde el borde de la textura (m).</summary>
+        public float EdgeShadeMeters = 11f;
+        /// <summary>Cuánto más luz reciben las cuatro zonas bajo los focos (0 nada).</summary>
+        public float LightPool = 0.07f;
+    }
+
+    /// <summary>Aspecto del estadio fuera del césped (se lee de <c>Resources/view_tuning.json</c>): cielo y brillo de los reflectores.</summary>
+    [Serializable]
+    public sealed class StadiumTuning
+    {
+        /// <summary>Color del cielo (el fondo de la cámara) con sol.</summary>
+        public Color SkySunny = new Color(0.42f, 0.6f, 0.86f);
+        /// <summary>Cielo nublado.</summary>
+        public Color SkyCloudy = new Color(0.55f, 0.58f, 0.63f);
+        /// <summary>Cielo con lluvia.</summary>
+        public Color SkyRain = new Color(0.3f, 0.33f, 0.38f);
+        /// <summary>Cielo de noche.</summary>
+        public Color SkyNight = new Color(0.03f, 0.05f, 0.12f);
+        /// <summary>Tamaño del resplandor de cada reflector (m).</summary>
+        public float GlowSize = 15f;
+        /// <summary>Intensidad del resplandor (0–1) con sol, nublado, lluvia y de noche.</summary>
+        public float GlowSunny = 0.15f, GlowCloudy = 0.3f, GlowRain = 0.4f, GlowNight = 0.85f;
     }
 
     /// <summary>Ajustes de la interfaz del partido (se leen de <c>Resources/view_tuning.json</c>).</summary>
@@ -149,6 +173,8 @@ namespace Football.Game
         public HudTuning Hud = new HudTuning();
         /// <summary>Césped.</summary>
         public PitchTuning Pitch = new PitchTuning();
+        /// <summary>Estadio (cielo y reflectores).</summary>
+        public StadiumTuning Stadium = new StadiumTuning();
 
         /// <summary>Ajustes en uso (se cargan la primera vez).</summary>
         public static ViewTuning Current => _current ?? (_current = Load());

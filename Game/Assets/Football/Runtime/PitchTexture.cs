@@ -13,7 +13,7 @@ namespace Football.Game
     {
         private const float LargeNoiseMeters = 14f, MidNoiseMeters = 1.6f, WornNoiseMeters = 0.8f;
         private const float GrainAcross = 8f, GrainAlong = 1.5f, GrainWhiteShare = 0.3f, YellowShift = 0.5f, WornFloor = 0.55f, WornEdge = 0.2f, WornGoalWidthFactor = 1.7f;
-        private const float GoalWornCenter = 0.45f, GoalWornRadius = 0.55f;
+        private const float GoalWornCenter = 0.45f, GoalWornRadius = 0.55f, PoolCenter = 0.55f, PoolRadius = 0.7f;
         private static Texture2D _cached;
         private static string _cachedKey;
 
@@ -39,7 +39,7 @@ namespace Football.Game
         public static Texture2D Get(PitchTuning tuning, Layout layout)
         {
             string key = tuning.TextureWidth + "|" + tuning.Seed + "|" + layout.HalfLength + "|" + layout.HalfWidth + "|" + tuning.MowBands + "|" + tuning.PatchStrength + "|" + tuning.GrainStrength
-                         + "|" + tuning.MottleStrength + "|" + tuning.StripeSoftness + "|" + tuning.WornStrength + "|" + tuning.Base + tuning.MowLight + tuning.MowDark + tuning.Worn;
+                         + "|" + tuning.EdgeShade + "|" + tuning.EdgeShadeMeters + "|" + tuning.LightPool + "|" + tuning.MottleStrength + "|" + tuning.StripeSoftness + "|" + tuning.WornStrength + "|" + tuning.Base + tuning.MowLight + tuning.MowDark + tuning.Worn;
             if (_cached != null && key == _cachedKey)
             {
                 return _cached;
@@ -104,6 +104,9 @@ namespace Football.Game
                     float streak = Noise(x * GrainAcross, z * GrainAlong, t.Seed + 23) * (1f - GrainWhiteShare)            // veta en el sentido del corte
                                    + (Hash(px, py, t.Seed + 31) * 2f - 1f) * GrainWhiteShare;                                 // y grano de cada pixel
                     float light = 1f + t.PatchStrength * large + t.MottleStrength * mid + t.GrainStrength * streak;
+                    float toBorder = Math.Min(l.HalfLength + l.Margin - Math.Abs(x), l.HalfWidth + l.Margin - Math.Abs(z));
+                    light *= 1f - t.EdgeShade * (1f - Smooth(0f, Math.Max(0.01f, t.EdgeShadeMeters), toBorder));            // sombra de las tribunas en el borde
+                    light *= 1f + t.LightPool * PoolLight(x / (l.HalfLength + l.Margin), z / (l.HalfWidth + l.Margin));     // zonas bajo los cuatro focos
                     r *= light * (1f + YellowShift * t.PatchStrength * large);
                     b *= light * (1f - YellowShift * t.PatchStrength * large);
                     g *= light;
@@ -132,6 +135,22 @@ namespace Football.Game
             }
 
             return result;
+        }
+
+        /// <summary>Resplandor suave de los focos de las esquinas (0–1): más luz hacia cada esquina y menos en los lados.</summary>
+        private static float PoolLight(float nx, float nz)
+        {
+            float best = 0f;
+            for (int sx = -1; sx <= 1; sx += 2)
+            {
+                for (int sz = -1; sz <= 1; sz += 2)
+                {
+                    float dx = nx - sx * PoolCenter, dz = nz - sz * PoolCenter;
+                    best = Math.Max(best, 1f - Smooth(0f, PoolRadius, (float)Math.Sqrt(dx * dx + dz * dz)));
+                }
+            }
+
+            return best;
         }
 
         /// <summary>1 en el centro de una elipse, que baja hasta 0 en su borde (con una franja de transición).</summary>

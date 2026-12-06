@@ -57,6 +57,20 @@
     "WornGoalDepth": 10.0,
     "TextureWidth": 1536,
     "Aniso": 4,
-    "Seed": 7
+    "Seed": 7,
+    "EdgeShade": 0.2,
+    "EdgeShadeMeters": 11.0,
+    "LightPool": 0.07
+  },
+  "Stadium": {
+    "SkySunny": {"r": 0.42, "g": 0.6, "b": 0.86, "a": 1.0},
+    "SkyCloudy": {"r": 0.55, "g": 0.58, "b": 0.63, "a": 1.0},
+    "SkyRain": {"r": 0.3, "g": 0.33, "b": 0.38, "a": 1.0},
+    "SkyNight": {"r": 0.03, "g": 0.05, "b": 0.12, "a": 1.0},
+    "GlowSize": 15.0,
+    "GlowSunny": 0.15,
+    "GlowCloudy": 0.3,
+    "GlowRain": 0.4,
+    "GlowNight": 0.85
   }
 }

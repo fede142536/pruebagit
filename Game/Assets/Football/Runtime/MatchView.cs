@@ -221,7 +221,9 @@ namespace Football.Game
             go.tag = "MainCamera";
             var cam = go.AddComponent<Camera>();
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.04f, 0.05f, 0.09f); // estadio de noche: sin el cielo plano que distraía
+            StadiumTuning sky = ViewTuning.Current.Stadium;
+            cam.backgroundColor = _look.Weather == MatchWeather.Night ? sky.SkyNight : _look.Weather == MatchWeather.Rain ? sky.SkyRain
+                : _look.Weather == MatchWeather.Cloudy ? sky.SkyCloudy : sky.SkySunny; // el cielo según el clima (se ve sobre las tribunas)
             cam.fieldOfView = CameraFov;
             cam.nearClipPlane = 0.5f;
             cam.farClipPlane = 300f;
@@ -795,6 +797,7 @@ namespace Football.Game
                     Quaternion face = Quaternion.LookRotation(toCenter.normalized, Vector3.up);
                     Vector3 head = foot + new Vector3(0f, TowerHeight + 1.2f, 0f);
                     StaticShape("Reflector", MeshKit.Box, LampFrame, head, new Vector3(6.4f, 3.4f, 0.5f), face);
+                    AddGlow(head + face * new Vector3(0f, 0f, GlowForward), face);
                     for (int row = 0; row < 3; row++)
                     {
                         for (int col = 0; col < 5; col++)
@@ -805,6 +808,38 @@ namespace Football.Game
                     }
                 }
             }
+        }
+
+        private const float GlowForward = 0.8f;
+
+        /// <summary>Resplandor de un reflector: un cuadrado con la textura del brillo, de cara al centro de la cancha, más fuerte con mal clima o de noche.</summary>
+        private void AddGlow(Vector3 center, Quaternion face)
+        {
+            StadiumTuning st = ViewTuning.Current.Stadium;
+            float amount = _look.Weather == MatchWeather.Night ? st.GlowNight : _look.Weather == MatchWeather.Rain ? st.GlowRain
+                : _look.Weather == MatchWeather.Cloudy ? st.GlowCloudy : st.GlowSunny;
+            Material material = Materials.GetGlow();
+            if (material == null || amount <= 0f)
+            {
+                return;
+            }
+
+            float h = st.GlowSize * 0.5f;
+            Vector3 right = face * Vector3.right * h, up = face * Vector3.up * h;
+            var mesh = new Mesh();
+            mesh.SetVertices(new List<Vector3> { center - right - up, center - right + up, center + right + up, center + right - up });
+            mesh.SetUVs(0, new List<Vector2> { new Vector2(0f, 0f), new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(1f, 0f) });
+            mesh.SetColors(new List<Color> { new Color(1f, 1f, 1f, amount), new Color(1f, 1f, 1f, amount), new Color(1f, 1f, 1f, amount), new Color(1f, 1f, 1f, amount) });
+            mesh.SetTriangles(new List<int> { 0, 1, 2, 0, 2, 3 }, 0);
+            mesh.RecalculateBounds();
+            _meshes.Add(mesh);
+            var go = new GameObject("ResplandorFoco");
+            go.transform.SetParent(_root.transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
         }
 
         private const float ScaffoldPoleSpacing = 4f;

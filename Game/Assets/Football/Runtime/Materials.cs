@@ -63,6 +63,30 @@ namespace Football.Game
             return material;
         }
 
+        private static Material _glow;
+
+        /// <summary>
+        /// Material del resplandor de los reflectores: mezcla con transparencia (shader de sprites, siempre incluido en la compilación). El color de la malla
+        /// fija la intensidad. Devuelve null si el dispositivo no lo admite; entonces el estadio queda sin resplandor.
+        /// </summary>
+        public static Material GetGlow()
+        {
+            if (_glow != null)
+            {
+                return _glow;
+            }
+
+            Shader shader = Shader.Find("Sprites/Default");
+            if (shader == null || !shader.isSupported)
+            {
+                return null;
+            }
+
+            _glow = new Material(shader);
+            _glow.mainTexture = GlowTexture.Get();
+            return _glow;
+        }
+
         private const string PlayerShaderName = "FootballPlayer";
         private const string CrowdShaderName = "FootballCrowd";
         private const string ShadowPassName = "SRPDefaultUnlit";
