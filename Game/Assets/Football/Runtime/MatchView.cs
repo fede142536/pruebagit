@@ -572,7 +572,11 @@ namespace Football.Game
         private const int RoofMinTiers = StadiumLook.RoofMinTiers;
         private const float RoofLampSize = 0.45f, RoofLampSpacing = 5f;
         private const float WallExtraHeight = 2.5f, WallThickness = 0.5f;
-        private const float LateralExtra = 30f, EndExtra = 20f;          // cuánto sobresale cada tribuna del largo/ancho del campo
+        // Cuánto sobresale cada tribuna recta del largo/ancho del campo. Con las esquinas curvas, las rectas llegan hasta donde empieza la curva.
+        private static bool CurvedStands => ViewTuning.Current.Stadium.CurvedStands;
+        private static float CornerInset => ViewTuning.Current.Stadium.CornerInset;
+        private static float LateralExtra => CurvedStands ? 2f * CornerInset : 30f;
+        private static float EndExtra => CurvedStands ? 2f * CornerInset : 20f;
         private const float TowerHeight = 34f, TowerPole = 0.7f, TowerOutX = 2f, TowerOutZ = 2f, TowerGap = 3f;  // las torres quedan detrás de las gradas
         private static readonly Color WallColor = new Color(0.16f, 0.17f, 0.2f), AisleColor = new Color(0.07f, 0.07f, 0.09f);
         private static readonly Color RoofColor = new Color(0.82f, 0.83f, 0.86f), ColumnColor = new Color(0.55f, 0.56f, 0.6f);
@@ -653,6 +657,11 @@ namespace Football.Game
             if (built >= RoofMinTiers)
             {
                 BuildRoofs(halfL, halfW, steps, lateralLen, endLen);
+            }
+
+            if (CurvedStands && !_pitch.Config.Walls)
+            {
+                BuildCornerShapes(halfL, halfW, built, tiers, 1); // las esquinas del fondo; las de este lado van con la tribuna cercana
             }
         }
 
@@ -745,6 +754,205 @@ namespace Football.Game
             }
         }
 
+        // ---- Esquinas curvas de las tribunas ------------------------------------------------------------------------------
+
+        private const float CurveOverlap = 1.06f, CornerSeed = 100000f, MinCurveRadius = 0.6f;
+        private static float CurveSegment => Mathf.Max(0.8f, ViewTuning.Current.Stadium.CurveSegment);
+
+        /// <summary>
+        /// Recorre un cuarto de circunferencia de una esquina en piezas rectas. El centro está en la punta de las tribunas rectas y el radio es el desplazamiento
+        /// de la fila respecto del campo menos <see cref="CornerInset"/>, así la curva empalma justo con las rectas. Para cada pieza entrega su centro, el giro
+        /// (grados) que alinea una caja con la tangente, su largo (cuerda), su número y la cantidad total. Las filas que no llegan a curvar (radio chico) no dan piezas.
+        /// </summary>
+        private static void ForCorner(Vector3 center, int sx, int sz, float offset, float maxSegment, System.Action<Vector3, float, float, int, int> visit)
+        {
+            float radius = offset - CornerInset;
+            if (radius < MinCurveRadius)
+            {
+                return;
+            }
+
+            float quarter = Mathf.PI * 0.5f;
+            int n = Mathf.Max(2, Mathf.CeilToInt(quarter * radius / maxSegment));
+            float step = quarter / n, chord = 2f * radius * Mathf.Sin(step * 0.5f);
+            for (int i = 0; i < n; i++)
+            {
+                float phi = (i + 0.5f) * step;
+                float c = Mathf.Cos(phi), sn = Mathf.Sin(phi);
+                Vector3 pos = center + new Vector3(sx * c * radius, 0f, sz * sn * radius);
+                float yaw = Mathf.Atan2(-sz * c, -sx * sn) * Mathf.Rad2Deg;
+                visit(pos, yaw, chord, i, n);
+            }
+        }
+
+        private static Vector3 CornerCenter(float halfL, float halfW, int sx, int sz) => new Vector3(sx * (halfL + CornerInset), 0f, sz * (halfW + CornerInset));
+
+        /// <summary>
+        /// Esquinas de las tribunas (escalones, asientos, muro, fajas, barandas y cubierta) a un lado del campo: cierran el estadio en una sola vuelta, como las
+        /// maquetas. Con <paramref name="sz"/> = 1 son las del fondo (las que ve la cámara); con -1, las de este lado, que van con la tribuna cercana.
+        /// </summary>
+        private void BuildCornerShapes(float halfL, float halfW, int built, Color[] tiers, int sz)
+        {
+            int steps = built * StepsPerTier;
+            float segment = CurveSegment;
+            for (int sx = -1; sx <= 1; sx += 2)
+            {
+                Vector3 c0 = CornerCenter(halfL, halfW, sx, sz);
+                for (int k = 0; k < steps; k++)
+                {
+                    float r = StepOffset(k), top = StepTop(k);
+                    Color c = tiers[k / StepsPerTier];
+                    if (k % 2 == 1)
+                    {
+                        c = Color.Lerp(c, Color.white, 0.07f);
+                    }
+
+                    int tier = k / StepsPerTier;
+                    float arcLength = Mathf.PI * 0.5f * Mathf.Max(0f, r - CornerInset);
+                    int sectors = Mathf.Max(1, Mathf.RoundToInt(arcLength / AisleSpacing));
+                    ForCorner(c0, sx, sz, r, segment, (pos, yaw, len, i, n) =>
+                    {
+                        Quaternion rot = Quaternion.Euler(0f, yaw, 0f);
+                        StaticShape("Escalon", MeshKit.Box, c, new Vector3(pos.x, top * 0.5f, pos.z), new Vector3(len * CurveOverlap, top, StepDepth), rot);
+                        int sector = i * sectors / n;
+                        bool aisle = i > 0 && sector != (i - 1) * sectors / n;
+                        Vector3 seatPos = new Vector3(pos.x, top + (aisle ? 0.02f : SeatThickness * 0.5f), pos.z);
+                        if (aisle)
+                        {
+                            StaticShape("Pasillo", MeshKit.Box, AisleColor, seatPos, new Vector3(AisleWidth, 0.04f, StepDepth), rot);
+                        }
+                        else
+                        {
+                            StaticShape("Asiento", MeshKit.Box, SeatColor(tier, sector + 1), seatPos, new Vector3(len * CurveOverlap, SeatThickness, StepDepth * SeatDepthShare), rot);
+                        }
+                    });
+                }
+
+                // Muro del fondo, faja de cada piso y baranda.
+                float wallOff = StandFront + steps * StepDepth + WallThickness * 0.5f;
+                float wallHeight = StepTop(steps - 1) + WallExtraHeight;
+                ForCorner(c0, sx, sz, wallOff, segment, (pos, yaw, len, i, n) =>
+                    StaticShape("Muro", MeshKit.Box, WallColor, new Vector3(pos.x, wallHeight * 0.5f, pos.z), new Vector3(len * CurveOverlap, wallHeight, WallThickness), Quaternion.Euler(0f, yaw, 0f)));
+                KitColors kit = _hostKits != null ? _hostKits[0] : (_hostIsSecondTeam ? _awayKit : _homeKit);
+                for (int t = 0; t < built; t++)
+                {
+                    int k = t * StepsPerTier;
+                    Color color = t % 2 == 0 ? kit.Shirt : kit.Secondary;
+                    float off = StepOffset(k) - StepDepth * 0.5f - TierBandThickness * 0.5f, y = StepTop(k) - TierBandHeight * 0.5f - 0.02f;
+                    ForCorner(c0, sx, sz, off, segment, (pos, yaw, len, i, n) =>
+                        StaticShape("Faja", MeshKit.Box, color, new Vector3(pos.x, y, pos.z), new Vector3(len * CurveOverlap, TierBandHeight, TierBandThickness), Quaternion.Euler(0f, yaw, 0f)));
+                }
+
+                ForCorner(c0, sx, sz, RailOffset, segment, (pos, yaw, len, i, n) =>
+                {
+                    Quaternion rot = Quaternion.Euler(0f, yaw, 0f);
+                    StaticShape("Valla", MeshKit.Box, RailColor, new Vector3(pos.x, RailHeight, pos.z), new Vector3(len * CurveOverlap, RailThickness, RailThickness), rot);
+                    StaticShape("Valla", MeshKit.Box, RailColor, new Vector3(pos.x, RailHeight - PostHeight * 0.5f, pos.z), new Vector3(RailThickness, PostHeight, RailThickness), rot);
+                });
+                if (GraphicsQuality.Level >= HighQualityLevel)
+                {
+                    float outside = wallOff + WallThickness * 0.5f + RibDepth * 0.5f, ribHeight = wallHeight * RibHeightShare;
+                    ForCorner(c0, sx, sz, outside, RibSpacing, (pos, yaw, len, i, n) =>
+                        StaticShape("Nervadura", MeshKit.Box, ColumnColor, new Vector3(pos.x, ribHeight * 0.5f, pos.z), new Vector3(RibWidth, ribHeight, RibDepth), Quaternion.Euler(0f, yaw, 0f)));
+                }
+
+                if (built >= RoofMinTiers)
+                {
+                    BuildCornerRoof(c0, sx, sz, steps, kit, segment);
+                }
+            }
+        }
+
+        /// <summary>Cubierta de una esquina: techo, faja con el color del club, columnas, luces y, en calidad ALTA, cabios.</summary>
+        private void BuildCornerRoof(Vector3 c0, int sx, int sz, int steps, KitColors kit, float segment)
+        {
+            float frontOff = StandFront + (steps - RoofSteps) * StepDepth - RoofOverhang;
+            float backOff = StandFront + steps * StepDepth + WallThickness;
+            float depth = backOff - frontOff, centerOff = (frontOff + backOff) * 0.5f;
+            float y = StepTop(steps - 1) + RoofClearance;
+            ForCorner(c0, sx, sz, centerOff, segment, (pos, yaw, len, i, n) =>
+                StaticShape("Techo", MeshKit.Box, RoofColor, new Vector3(pos.x, y, pos.z), new Vector3(len * CurveOverlap, RoofThickness, depth), Quaternion.Euler(0f, yaw, 0f)));
+            float fy = y - RoofFasciaHeight * 0.5f + RoofThickness * 0.5f;
+            ForCorner(c0, sx, sz, frontOff, segment, (pos, yaw, len, i, n) =>
+                StaticShape("Faja", MeshKit.Box, kit.Shirt, new Vector3(pos.x, fy, pos.z), new Vector3(len * CurveOverlap, RoofFasciaHeight, RoofFasciaThickness), Quaternion.Euler(0f, yaw, 0f)));
+            float lampY = y - RoofThickness * 0.5f - RoofLampSize * 0.5f;
+            ForCorner(c0, sx, sz, frontOff, RoofLampSpacing, (pos, yaw, len, i, n) =>
+                StaticShape("LuzTecho", MeshKit.Box, LampLight, new Vector3(pos.x, lampY, pos.z), new Vector3(RoofLampSize, RoofLampSize, RoofLampSize)));
+            ForCorner(c0, sx, sz, frontOff + 0.4f, RoofColumnSpacing, (pos, yaw, len, i, n) =>
+                StaticShape("Columna", MeshKit.Box, ColumnColor, new Vector3(pos.x, y * 0.5f, pos.z), new Vector3(0.35f, y, 0.35f)));
+            if (GraphicsQuality.Level >= HighQualityLevel)
+            {
+                float ry = y - RoofThickness * 0.5f - RafterDrop * 0.5f;
+                ForCorner(c0, sx, sz, centerOff, RafterSpacing, (pos, yaw, len, i, n) =>
+                    StaticShape("Cabio", MeshKit.Box, ColumnColor, new Vector3(pos.x, ry, pos.z), new Vector3(RafterThickness, RafterDrop, depth), Quaternion.Euler(0f, yaw, 0f)));
+            }
+        }
+
+        /// <summary>Público de las dos esquinas de un lado del campo: filas en arco sobre cada escalón (la cabecera de la izquierda y la de la derecha dan su estilo).</summary>
+        private void BuildCornerCrowd(float halfL, float halfW, int tiers, int sz, Transform parent, Color[] homeEnd, Color[] awayEnd, float spacing)
+        {
+            int steps = tiers * StepsPerTier;
+            for (int sx = -1; sx <= 1; sx += 2)
+            {
+                var block = new CrowdBlock(tiers);
+                Vector3 c0 = CornerCenter(halfL, halfW, sx, sz);
+                int seed = (int)CornerSeed + (sx + 2) * 1000 + (sz + 2) * 100;
+                Color[] palette = sx < 0 ? homeEnd : awayEnd;
+                for (int k = 0; k < steps; k++)
+                {
+                    CrowdArc(block, k / StepsPerTier, c0, sx, sz, StepOffset(k), StepTop(k), spacing, palette, ref seed, _look.Attendance);
+                }
+
+                FinishCrowd(block, parent, sx < 0 ? CrowdEnd.Left : CrowdEnd.Right, (sx < 0 ? 1f : 2f) * CrowdSections * CrowdSectionLag, Vector3.forward);
+            }
+        }
+
+        /// <summary>Una fila de público en arco (la versión curva de <see cref="CrowdRow"/>).</summary>
+        private void CrowdArc(CrowdBlock block, int band, Vector3 c0, int sx, int sz, float radius, float top, float spacing, Color[] palette, ref int seed, float fill)
+        {
+            bool merged = Materials.PlayerShaderAvailable;
+            int detail = CrowdDetailLevel;
+            radius -= CornerInset;
+            if (radius < MinCurveRadius)
+            {
+                return;
+            }
+
+            float arc = Mathf.PI * 0.5f * radius;
+            int count = (int)(arc / spacing);
+            for (int k = 0; k < count; k++)
+            {
+                seed++;
+                if (((uint)seed * SeatHash >> 8) / SeatHashRange >= fill)
+                {
+                    continue; // lugar vacío
+                }
+
+                float along = (k + 0.5f) * arc / count;
+                if (OnAisle(along - arc * 0.5f, arc))
+                {
+                    continue; // pasillo
+                }
+
+                float phi = (k + 0.5f) / count * Mathf.PI * 0.5f;
+                float c = Mathf.Cos(phi), sn = Mathf.Sin(phi);
+                Vector3 p = c0 + new Vector3(sx * c * radius, top, sz * sn * radius);
+                float yaw = Mathf.Atan2(-sz * c, -sx * sn) * Mathf.Rad2Deg;
+                Color shirt = palette[(seed * 13) % palette.Length];
+                Color skin = SkinTones[(seed * 3) % SkinTones.Length];
+                if (merged)
+                {
+                    _crowdFans++;
+                    MeshMerge merge = block.Cell(band, Mathf.Clamp((int)((k + 0.5f) / count * CrowdSections), 0, CrowdSections - 1));
+                    FanShapes.Fan((part, cc, size, rotation, color) => merge.Add(FanMeshes.Get(part), cc, rotation, size, color), p, seed, shirt, skin, detail, yaw);
+                }
+                else
+                {
+                    StaticShape("Hincha", MeshKit.Box, shirt, p + new Vector3(0f, 0.38f, 0f), new Vector3(0.45f, 0.62f, 0.32f));
+                }
+            }
+        }
+
         private const float TierBandHeight = 0.5f, TierBandThickness = 0.1f;
 
         /// <summary>Fajas con los colores del club en el frente de cada piso de la tribuna (como las fajas amarillas y azules de las tribunas de La Bombonera).</summary>
@@ -823,6 +1031,11 @@ namespace Football.Game
             float wallOff = NearStandGap + StandFront + steps * StepDepth + WallThickness * 0.5f;
             float wallHeight = StepTop(steps - 1) + WallExtraHeight;
             StaticShape("Muro", MeshKit.Box, WallColor, new Vector3(0f, wallHeight * 0.5f, -(halfW + wallOff)), new Vector3(lateralLen, wallHeight, WallThickness));
+            if (CurvedStands)
+            {
+                BuildCornerShapes(halfL, halfW, built, tiers, -1);
+            }
+
             FlushStatic(_nearStand);
             _static = outer;
 
@@ -839,6 +1052,13 @@ namespace Football.Game
             }
 
             FinishCrowd(crowd, _nearStand, CrowdEnd.Lateral, 3f * CrowdSections * CrowdSectionLag, Vector3.right);
+            if (CurvedStands)
+            {
+                Color[] homeCorner = { first.Shirt, first.Shirt, first.Shirt, first.Shirt, first.Shirt, second.Shirt, first.Secondary, first.Shirt };
+                Color[] awayCorner = { first.Shirt, second.Shirt, second.Shirt, first.Shirt, second.Shirt, second.Shirt, second.Secondary, first.Shirt };
+                BuildCornerCrowd(halfL, halfW, built, -1, _nearStand, homeCorner, awayCorner, spacing);
+            }
+
             _nearStand.gameObject.SetActive(false);
         }
 
@@ -1046,7 +1266,8 @@ namespace Football.Game
 
         private const float CheerHeight = 0.35f;
         private const float CheerFrequency = 11f;
-        private const float CrowdLateralExtra = 26f, CrowdEndExtra = 16f;
+        private static float CrowdLateralExtra => LateralExtra - 4f;   // el público queda 2 m adentro de cada punta de la tribuna
+        private static float CrowdEndExtra => EndExtra - 4f;
         private Transform _crowd;
         private float _cheerTimer;
         // Separación entre hinchas por perfil gráfico (bajo, medio, alto). Antes el perfil bajo dejaba 2,4 m entre hinchas y las tribunas parecían vacías; ahora todos los perfiles
@@ -1097,6 +1318,11 @@ namespace Football.Game
             FinishCrowd(lateral, _crowd, CrowdEnd.Lateral, 0f, Vector3.right);
             FinishCrowd(left, _crowd, CrowdEnd.Left, CrowdSections * CrowdSectionLag, Vector3.forward);
             FinishCrowd(right, _crowd, CrowdEnd.Right, 2f * CrowdSections * CrowdSectionLag, Vector3.forward);
+            if (CurvedStands)
+            {
+                BuildCornerCrowd(halfL, halfW, tiers, 1, _crowd, homeEnd, awayEnd, spacing);
+            }
+
             if (GraphicsQuality.Level >= 1)
             {
                 BuildFlagsAndBanners(halfL, halfW, tiers, first, second);

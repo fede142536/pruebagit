@@ -141,6 +141,12 @@ namespace Football.Game
         public Color SkyRain = new Color(0.3f, 0.33f, 0.38f);
         /// <summary>Cielo de noche.</summary>
         public Color SkyNight = new Color(0.03f, 0.05f, 0.12f);
+        /// <summary>Tribunas con las esquinas curvas (como un estadio de verdad). Falso: tribunas rectas con las esquinas abiertas.</summary>
+        public bool CurvedStands = true;
+        /// <summary>Cuánto sobresalen las tribunas rectas de las esquinas del campo antes de curvar (m).</summary>
+        public float CornerInset = 2f;
+        /// <summary>Largo máximo de cada pieza recta con que se arma una curva (m): menos es más suave y más cajas.</summary>
+        public float CurveSegment = 2.2f;
         /// <summary>Tamaño del resplandor de cada reflector (m).</summary>
         public float GlowSize = 15f;
         /// <summary>Intensidad del resplandor (0–1) con sol, nublado, lluvia y de noche.</summary>
