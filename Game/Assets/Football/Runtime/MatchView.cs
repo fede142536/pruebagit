@@ -609,6 +609,7 @@ namespace Football.Game
                 StaticShape("Escalon", MeshKit.Box, c, new Vector3(0f, top * 0.5f, halfW + off), new Vector3(lateralLen, top, StepDepth));
                 StaticShape("Escalon", MeshKit.Box, c, new Vector3(-halfL - off, top * 0.5f, 0f), new Vector3(StepDepth, top, endLen));
                 StaticShape("Escalon", MeshKit.Box, c, new Vector3(halfL + off, top * 0.5f, 0f), new Vector3(StepDepth, top, endLen));
+                BuildSeatRow(k, off, top, halfL, halfW, crowdLateral, crowdEnd);
                 for (float a = -crowdLateral * 0.5f + AisleSpacing; a < crowdLateral * 0.5f - AisleWidth; a += AisleSpacing)
                 {
                     StaticShape("Pasillo", MeshKit.Box, AisleColor, new Vector3(a, top + 0.02f, halfW + off), new Vector3(AisleWidth, 0.04f, StepDepth));
@@ -628,6 +629,10 @@ namespace Football.Game
             StaticShape("Muro", MeshKit.Box, WallColor, new Vector3(halfL + wallOff, wallHeight * 0.5f, 0f), new Vector3(WallThickness, wallHeight, endLen));
 
             BuildTierBands(halfL, halfW, built, lateralLen, endLen);
+            if (GraphicsQuality.Level >= HighQualityLevel)
+            {
+                BuildFacadeRibs(halfL, halfW, wallOff, wallHeight, lateralLen, endLen);
+            }
 
             // Salidas de los pasillos en el muro del fondo (huecos oscuros) y vallas delante de la primera fila.
             float wallInner = StandFront + steps * StepDepth - VomitoryGap;
@@ -648,6 +653,95 @@ namespace Football.Game
             if (built >= RoofMinTiers)
             {
                 BuildRoofs(halfL, halfW, steps, lateralLen, endLen);
+            }
+        }
+
+        private const float SeatThickness = 0.07f, SeatDepthShare = 0.55f, SeatBackShift = 0.18f, SeatTone = 0.78f;
+        private const float RoofFasciaHeight = 0.8f, RoofFasciaThickness = 0.3f, RafterSpacing = 6f, RafterThickness = 0.22f, RafterDrop = 0.45f;
+        private const float RibSpacing = 7f, RibWidth = 0.9f, RibDepth = 1.4f, RibHeightShare = 0.92f;
+        private const int HighQualityLevel = 2;
+
+        /// <summary>Color de los asientos de un sector: los del club local, alternados por sector y por piso (como las tribunas sectorizadas de las maquetas), algo apagados.</summary>
+        private Color SeatColor(int tier, int sector)
+        {
+            KitColors kit = _hostKits != null ? _hostKits[0] : (_hostIsSecondTeam ? _awayKit : _homeKit);
+            Color color = (sector + tier) % 2 == 0 ? kit.Shirt : kit.Secondary;
+            return new Color(color.r * SeatTone, color.g * SeatTone, color.b * SeatTone, 1f);
+        }
+
+        /// <summary>
+        /// Asientos de un escalón: una franja de color por sector entre pasillos, más angosta que el escalón (queda el hueco del apoyapiés). Con la tribuna vacía
+        /// o entre el público se ven sectores de colores del club en vez de cemento gris liso.
+        /// </summary>
+        private void BuildSeatRow(int k, float off, float top, float halfL, float halfW, float crowdLateral, float crowdEnd)
+        {
+            int tier = k / StepsPerTier;
+            float depth = StepDepth * SeatDepthShare, shift = StepDepth * SeatBackShift, y = top + SeatThickness * 0.5f;
+            int sector = 0;
+            for (float a = -crowdLateral * 0.5f; a < crowdLateral * 0.5f - AisleWidth; a += AisleSpacing, sector++)
+            {
+                float width = Mathf.Min(AisleSpacing, crowdLateral * 0.5f - a) - AisleWidth;
+                if (width > 0f)
+                {
+                    StaticShape("Asiento", MeshKit.Box, SeatColor(tier, sector), new Vector3(a + AisleSpacing * 0.5f, y, halfW + off + shift), new Vector3(width, SeatThickness, depth));
+                }
+            }
+
+            sector = 0;
+            for (float a = -crowdEnd * 0.5f; a < crowdEnd * 0.5f - AisleWidth; a += AisleSpacing, sector++)
+            {
+                float width = Mathf.Min(AisleSpacing, crowdEnd * 0.5f - a) - AisleWidth;
+                if (width > 0f)
+                {
+                    Color color = SeatColor(tier, sector + 1);
+                    StaticShape("Asiento", MeshKit.Box, color, new Vector3(-halfL - off - shift, y, a + AisleSpacing * 0.5f), new Vector3(depth, SeatThickness, width));
+                    StaticShape("Asiento", MeshKit.Box, color, new Vector3(halfL + off + shift, y, a + AisleSpacing * 0.5f), new Vector3(depth, SeatThickness, width));
+                }
+            }
+        }
+
+        /// <summary>
+        /// Detalle de las cubiertas: una faja con los colores del club en el borde del techo y, en calidad ALTA, cabios (vigas) por debajo. Rompe el techo liso
+        /// y le da estructura, como en las maquetas.
+        /// </summary>
+        private void BuildRoofDetail(float halfL, float halfW, float frontOff, float backOff, float y, float lateralLen, float endLen)
+        {
+            KitColors kit = _hostKits != null ? _hostKits[0] : (_hostIsSecondTeam ? _awayKit : _homeKit);
+            float fy = y - RoofFasciaHeight * 0.5f + RoofThickness * 0.5f;
+            StaticShape("Faja", MeshKit.Box, kit.Shirt, new Vector3(0f, fy, halfW + frontOff), new Vector3(lateralLen, RoofFasciaHeight, RoofFasciaThickness));
+            StaticShape("Faja", MeshKit.Box, kit.Shirt, new Vector3(-halfL - frontOff, fy, 0f), new Vector3(RoofFasciaThickness, RoofFasciaHeight, endLen));
+            StaticShape("Faja", MeshKit.Box, kit.Shirt, new Vector3(halfL + frontOff, fy, 0f), new Vector3(RoofFasciaThickness, RoofFasciaHeight, endLen));
+            if (GraphicsQuality.Level < HighQualityLevel)
+            {
+                return;
+            }
+
+            float depth = backOff - frontOff, mid = (frontOff + backOff) * 0.5f, ry = y - RoofThickness * 0.5f - RafterDrop * 0.5f;
+            for (float a = -lateralLen * 0.5f + RafterSpacing; a < lateralLen * 0.5f; a += RafterSpacing)
+            {
+                StaticShape("Cabio", MeshKit.Box, ColumnColor, new Vector3(a, ry, halfW + mid), new Vector3(RafterThickness, RafterDrop, depth));
+            }
+
+            for (float a = -endLen * 0.5f + RafterSpacing; a < endLen * 0.5f; a += RafterSpacing)
+            {
+                StaticShape("Cabio", MeshKit.Box, ColumnColor, new Vector3(-halfL - mid, ry, a), new Vector3(depth, RafterDrop, RafterThickness));
+                StaticShape("Cabio", MeshKit.Box, ColumnColor, new Vector3(halfL + mid, ry, a), new Vector3(depth, RafterDrop, RafterThickness));
+            }
+        }
+
+        /// <summary>Nervaduras verticales en la cara exterior del muro del fondo (calidad ALTA): la fachada deja de ser una pared lisa, como en los estadios de las maquetas.</summary>
+        private void BuildFacadeRibs(float halfL, float halfW, float wallOff, float wallHeight, float lateralLen, float endLen)
+        {
+            float outside = wallOff + WallThickness * 0.5f + RibDepth * 0.5f, height = wallHeight * RibHeightShare;
+            for (float a = -lateralLen * 0.5f + RibSpacing; a < lateralLen * 0.5f; a += RibSpacing)
+            {
+                StaticShape("Nervadura", MeshKit.Box, ColumnColor, new Vector3(a, height * 0.5f, halfW + outside), new Vector3(RibWidth, height, RibDepth));
+            }
+
+            for (float a = -endLen * 0.5f + RibSpacing; a < endLen * 0.5f; a += RibSpacing)
+            {
+                StaticShape("Nervadura", MeshKit.Box, ColumnColor, new Vector3(-halfL - outside, height * 0.5f, a), new Vector3(RibDepth, height, RibWidth));
+                StaticShape("Nervadura", MeshKit.Box, ColumnColor, new Vector3(halfL + outside, height * 0.5f, a), new Vector3(RibDepth, height, RibWidth));
             }
         }
 
@@ -760,6 +854,7 @@ namespace Football.Game
             StaticShape("Techo", MeshKit.Box, RoofColor, new Vector3(0f, y, halfW + centerOff), new Vector3(lateralLen, RoofThickness, depth));
             StaticShape("Techo", MeshKit.Box, RoofColor, new Vector3(-halfL - centerOff, y, 0f), new Vector3(depth, RoofThickness, endLen));
             StaticShape("Techo", MeshKit.Box, RoofColor, new Vector3(halfL + centerOff, y, 0f), new Vector3(depth, RoofThickness, endLen));
+            BuildRoofDetail(halfL, halfW, frontOff, backOff, y, lateralLen, endLen);
             float lampY = y - RoofThickness * 0.5f - RoofLampSize * 0.5f;
             for (float a = -lateralLen * 0.5f + RoofLampSpacing * 0.5f; a < lateralLen * 0.5f; a += RoofLampSpacing)
             {
