@@ -233,6 +233,7 @@ namespace Football.Game
 
                     if (valid.Count >= 2)
                     {
+                        valid = RosterFiles.ApplyActive(valid, db); // planteles importados desde Excel (Ajustes → Plantillas)
                         KitStore.ApplyTo(valid); // equipaciones editadas por el usuario
                         _all = valid.ToArray();
                         _teams = valid.FindAll(t => !t.VintageOnly).ToArray(); // los exclusivos de Fútbol vintage van al final del archivo

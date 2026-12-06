@@ -174,7 +174,7 @@ namespace Football.Game
         private readonly GameSettings _settings;
         private readonly UiButton[] _tabs = new UiButton[SettingsCatalog.CategoryLabels.Length];
         private readonly SettingsList _list;
-        private readonly UiButton _keys, _back;
+        private readonly UiButton _keys, _rosters, _back;
         private readonly GameObject _guidePanel;
         private readonly Text _guide;
         private readonly UiButton _guideButton;
@@ -185,6 +185,9 @@ namespace Football.Game
 
         /// <summary>Se pidió abrir la configuración de teclas.</summary>
         public bool KeysRequested { get; private set; }
+
+        /// <summary>Se pidió abrir los planteles en Excel.</summary>
+        public bool RostersRequested { get; private set; }
 
         /// <summary>Crea la pantalla.</summary>
         public SettingsScreen(Transform parent, PointerInput pointers, GameSettings settings) : base(parent, pointers, "AjustesUI")
@@ -205,7 +208,8 @@ namespace Football.Game
             _guide = UiKit.Label(panel.transform, "Texto", new Vector2(410f, 320f), new Vector2(760f, 600f), string.Empty, 23, UiTheme.Text,
                 TextAnchor.UpperLeft);
             _guidePanel.SetActive(false);
-            _keys = UiKit.Button(Root, "Teclas", new Vector2(560f, 100f), new Vector2(880f, 64f), Locale.Get("settings.keys"), 26, UiTheme.Button);
+            _keys = UiKit.Button(Root, "Teclas", new Vector2(330f, 100f), new Vector2(420f, 64f), Locale.Get("settings.keys"), 26, UiTheme.Button);
+            _rosters = UiKit.Button(Root, "Planteles", new Vector2(770f, 100f), new Vector2(420f, 64f), Locale.Get("settings.rosters"), 26, UiTheme.Button);
             // La guía tapa la segunda columna de ajustes: se abre con su botón y cualquier toque la cierra (antes quedaba siempre encima y los toques
             // cambiaban a ciegas los ajustes de debajo).
             _guideButton = UiKit.Button(Root, "BotonGuia", new Vector2(1150f, 100f), new Vector2(260f, 64f), Locale.Get("settings.guide"), 26, UiTheme.Button);
@@ -217,6 +221,7 @@ namespace Football.Game
         {
             BackRequested = false;
             KeysRequested = false;
+            RostersRequested = false;
             base.Show();
             SelectCategory(_category);
         }
@@ -274,6 +279,10 @@ namespace Football.Game
                 else if (_keys.Contains(p))
                 {
                     KeysRequested = true;
+                }
+                else if (_rosters.Contains(p))
+                {
+                    RostersRequested = true;
                 }
                 else if (_back.Contains(p))
                 {

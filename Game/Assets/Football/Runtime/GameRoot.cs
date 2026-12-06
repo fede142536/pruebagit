@@ -10,7 +10,7 @@ namespace Football.Game
     /// </summary>
     public sealed class GameRoot : MonoBehaviour
     {
-        private enum State { MainMenu, Teams, Lineup, KitEditor, MatchSetup, Settings, Controls, Match, Result, Career, Gallery }
+        private enum State { MainMenu, Teams, Lineup, KitEditor, MatchSetup, Settings, Controls, Rosters, Match, Result, Career, Gallery }
 
         private readonly PointerInput _pointers = new PointerInput();
         private GameSettings _settings;
@@ -22,6 +22,7 @@ namespace Football.Game
         private MatchSetupScreen _matchSetup;
         private SettingsScreen _settingsScreen;
         private ControlsScreen _controlsScreen;
+        private RostersScreen _rostersScreen;
         private GalleryScreen _gallery;
         private MatchScreen _match;
         private ResultScreen _result;
@@ -59,6 +60,7 @@ namespace Football.Game
             _matchSetup = new MatchSetupScreen(transform, _pointers, _settings, _friendly);
             _settingsScreen = new SettingsScreen(transform, _pointers, _settings);
             _controlsScreen = new ControlsScreen(transform, _pointers);
+            _rostersScreen = new RostersScreen(transform, _pointers);
             _gallery = new GalleryScreen(transform, _pointers);
             _audio = new GameAudio(gameObject, _settings);
             _match = new MatchScreen(transform, _pointers, _settings, _audio);
@@ -140,6 +142,7 @@ namespace Football.Game
             _matchSetup.Hide();
             _settingsScreen.Hide();
             _controlsScreen.Hide();
+            _rostersScreen.Hide();
             _gallery.Hide();
             _result.Hide();
             if (next != State.Career)
@@ -161,6 +164,7 @@ namespace Football.Game
                 case State.MatchSetup: _matchSetup.Show(); break;
                 case State.Settings: _settingsScreen.Show(); break;
                 case State.Controls: _controlsScreen.Show(); break;
+                case State.Rosters: _rostersScreen.Show(); break;
                 case State.Gallery: _gallery.Show(); break;
             }
         }
@@ -408,6 +412,19 @@ namespace Football.Game
                     else if (_settingsScreen.KeysRequested)
                     {
                         Go(State.Controls);
+                    }
+                    else if (_settingsScreen.RostersRequested)
+                    {
+                        Go(State.Rosters);
+                    }
+
+                    break;
+
+                case State.Rosters:
+                    _rostersScreen.Update();
+                    if (_rostersScreen.BackRequested)
+                    {
+                        Go(State.Settings);
                     }
 
                     break;
