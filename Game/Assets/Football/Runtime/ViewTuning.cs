@@ -100,17 +100,17 @@ namespace Football.Game
         /// <summary>Cantidad de franjas de corte a lo largo.</summary>
         public int MowBands = 14;
         /// <summary>Manchones más claros (sol, césped más alto).</summary>
-        public Color PatchLight = new Color(0.27f, 0.6f, 0.2f);
+        public Color PatchLight = new Color(0.2f, 0.54f, 0.19f);
         /// <summary>Manchones más oscuros (sombra, humedad).</summary>
-        public Color PatchDark = new Color(0.11f, 0.4f, 0.13f);
+        public Color PatchDark = new Color(0.15f, 0.46f, 0.15f);
         /// <summary>Cantidad de manchones de cada tono.</summary>
-        public int PatchesPerTone = 26;
+        public int PatchesPerTone = 14;
         /// <summary>Tamaño mínimo de un manchón (m).</summary>
-        public float PatchMin = 3f;
+        public float PatchMin = 5f;
         /// <summary>Tamaño máximo de un manchón (m).</summary>
-        public float PatchMax = 9f;
+        public float PatchMax = 14f;
         /// <summary>Tierra y césped gastado (áreas, punto penal y círculo central).</summary>
-        public Color Worn = new Color(0.36f, 0.4f, 0.17f);
+        public Color Worn = new Color(0.3f, 0.42f, 0.17f);
         /// <summary>Radio de las zonas gastadas en los puntos penales y el círculo central (m).</summary>
         public float WornSpotRadius = 2.1f;
         /// <summary>Profundidad del desgaste frente a cada arco, desde la línea de gol (m).</summary>
