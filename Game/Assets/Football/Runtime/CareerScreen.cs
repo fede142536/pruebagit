@@ -290,7 +290,7 @@ namespace Football.Game
         {
             _session = null;
             Manager = null;
-            ChosenTeam = Mathf.Clamp(favorite, 0, TeamCatalog.Teams.Length - 1);
+            ChosenTeam = Mathf.Clamp(favorite, 0, TeamCatalog.ClassicCount - 1);
             HideSections();
             SetTopBarVisible(false);
             _status.text = string.Empty;
@@ -880,7 +880,7 @@ namespace Football.Game
 
         private void TapStart(Vector2 p)
         {
-            int count = TeamCatalog.Teams.Length;
+            int count = TeamCatalog.ClassicCount;
             if (_startPrev.Contains(p)) { ChosenTeam = (ChosenTeam + count - 1) % count; }
             else if (_startNext.Contains(p)) { ChosenTeam = (ChosenTeam + 1) % count; }
             else if (_startGo.Contains(p)) { Action = CareerAction.NewGame; }

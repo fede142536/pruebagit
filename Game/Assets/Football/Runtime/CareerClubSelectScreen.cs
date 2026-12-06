@@ -52,7 +52,7 @@ namespace Football.Game
                 }
 
                 int size = CurrentSize;
-                return size >= TeamCatalog.Teams.Length ? 0 : size;
+                return size >= TeamCatalog.ClassicCount ? 0 : size;
             }
         }
 
@@ -64,7 +64,7 @@ namespace Football.Game
         {
             get
             {
-                int total = TeamCatalog.Teams.Length;
+                int total = TeamCatalog.ClassicCount;
                 var list = new List<int>();
                 foreach (int s in _config.PrimeraSizes ?? new[] { total })
                 {
@@ -93,7 +93,7 @@ namespace Football.Game
                     _sizeIndex = Mathf.Max(0, System.Array.IndexOf(sizes, DefaultSize)); // por defecto, 20 equipos
                 }
 
-                return Mathf.Min(sizes[_sizeIndex], TeamCatalog.Teams.Length);
+                return Mathf.Min(sizes[_sizeIndex], TeamCatalog.ClassicCount);
             }
         }
 
@@ -163,7 +163,7 @@ namespace Football.Game
         /// <summary>Preselecciona un club.</summary>
         public void Select(int index)
         {
-            Chosen = Mathf.Clamp(index, 0, TeamCatalog.Teams.Length - 1);
+            Chosen = Mathf.Clamp(index, 0, TeamCatalog.ClassicCount - 1);
             _vintage = false;
         }
 
@@ -183,7 +183,7 @@ namespace Football.Game
             int size = PrimeraSize;
             _mode.Label.text = Locale.Get(_vintage ? "career.mode.vintage" : "career.mode.classic");
             _size.Label.text = _vintage ? Locale.Get("career.vintage_split")
-                : size == 0 ? Locale.Get("career.primera_all") : CareerText.Format("career.primera_size", size, TeamCatalog.Teams.Length - size);
+                : size == 0 ? Locale.Get("career.primera_all") : CareerText.Format("career.primera_size", size, TeamCatalog.ClassicCount - size);
             int division = CareerSession.PreviewDivisions(_vintage ? TeamCatalog.VintageDatabase : TeamCatalog.Database, size)[Chosen];
             _division.text = size == 0 ? Locale.Get("career.division_single") : Locale.Get(division == 1 ? "career.division_primera" : "career.division_b");
             _division.color = division == 1 || size == 0 ? UiTheme.Accent : UiTheme.Warning;
@@ -196,7 +196,7 @@ namespace Football.Game
             _home.Set(team, false); // la foto real de la camiseta si está en Assets/MisCamisetas; si no, la plana con los colores del club
             _away.Set(team, true);
 
-            int clubsInDivision = _vintage ? (division == 1 ? size : TeamCatalog.AllTeams.Length - size) : TeamCatalog.Teams.Length;
+            int clubsInDivision = _vintage ? (division == 1 ? size : TeamCatalog.VintageCount - size) : TeamCatalog.ClassicCount;
             List<BoardObjective> objectives = BoardExpectations.Generate(tier, clubsInDivision, _config.Board);
             for (int i = 0; i < Objectives; i++)
             {
@@ -218,7 +218,7 @@ namespace Football.Game
         private void RebuildShown()
         {
             _shown.Clear();
-            int pool = _vintage ? TeamCatalog.AllTeams.Length : TeamCatalog.Teams.Length; // los clásicos son los primeros de la lista completa
+            int pool = _vintage ? TeamCatalog.VintageCount : TeamCatalog.ClassicCount; // los clásicos son los primeros de la lista completa
             for (int i = 0; i < pool; i++)
             {
                 if (FilterTiers[_filterIndex] == null || TeamCatalog.AllTeams[i].Club?.Tier == FilterTiers[_filterIndex])

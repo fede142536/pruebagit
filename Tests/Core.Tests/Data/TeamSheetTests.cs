@@ -104,6 +104,52 @@ namespace Football.Core.Tests.Data
             Assert.That(r.Database.Teams.Select(t => t.Name), Is.EqualTo(new[] { "Alfa FC", "Nuevo FC", "Beta SC" }));
         }
 
+        private static TeamSheetResult ImportForeign(string league, string cup, TeamDatabase db)
+        {
+            string[] pos = { "POR", "DFC", "DFC", "LI", "LD", "MC", "MC", "MCO", "EI", "ED", "DC" };
+            var rows = new[] { new[] { "Equipo", "Nombre", "Posicion", "Media" } }.Concat(pos.Select((p, i) => new[] { "Flamengo", "J" + i, p, "76" })).ToArray();
+            return TeamSheet.Import(Book(Sheet(TeamSheet.TeamsSheet, new[] { "Equipo", "Liga", "Copa" }, new[] { "Flamengo", league, cup }), Sheet(TeamSheet.PlayersSheet, rows)), db);
+        }
+
+        [Test]
+        public void ANewTeamFromAnotherLeague_KeepsItsLeagueAndCup_AndGoesAfterEverythingElse()
+        {
+            TeamDatabase db = Base();
+            db.Teams[1].VintageOnly = true;
+            TeamSheetResult r = ImportForeign("Brasil", "libertadores", db);
+            Assert.That(r.Problems, Is.Empty);
+            TeamDefinition t = r.Database.Teams.Last();
+            Assert.That(t.Name, Is.EqualTo("Flamengo"));
+            Assert.That(t.IsForeign, Is.True);
+            Assert.That(t.League, Is.EqualTo("Brasil"));
+            Assert.That(t.Cup, Is.EqualTo("Libertadores"));
+            Assert.That(t.CupIndex, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void TheLeagueAndCup_SurviveAnExportImportRoundTrip()
+        {
+            TeamDatabase merged = ImportForeign("Uruguay", "Sudamericana", Base()).Database;
+            var ms = new MemoryStream();
+            TeamSheet.Export(ms, merged);
+            ms.Position = 0;
+            TeamDefinition back = TeamSheet.Import(ms, Base()).Database.Teams.Single(t => t.Name == "Flamengo");
+            Assert.That(back.League, Is.EqualTo("Uruguay"));
+            Assert.That(back.CupIndex, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void AnArgentineTeam_CannotMoveToAnotherLeague_AndACupNeedsAForeignClub()
+        {
+            string[] head = { "Equipo", "Liga", "Copa" };
+            TeamSheetResult r = TeamSheet.Import(Book(Sheet(TeamSheet.TeamsSheet, head, new[] { "Alfa FC", "Brasil", "" }, new[] { "Beta SC", "Argentina", "Libertadores" }, new[] { "Beta SC", "", "Mundial" })), Base());
+            Assert.That(r.Database.Teams.All(t => !t.IsForeign), Is.True);
+            Assert.That(r.Problems.Any(p => p.Contains("no puede cambiar")), Is.True);
+            Assert.That(r.Problems.Any(p => p.Contains("solo se asigna a clubes de otras ligas")), Is.True);
+            Assert.That(r.Problems.Any(p => p.Contains("desconocida")), Is.True);
+            Assert.That(r.Database.Teams.All(t => string.IsNullOrEmpty(t.Cup)), Is.True);
+        }
+
         [Test]
         public void BadRows_AreRejectedWithTheReason_AndTheRestIsKept()
         {

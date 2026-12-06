@@ -1,3 +1,4 @@
+using Football.Core.Data;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -104,6 +105,27 @@ namespace Football.Core.Career
             return ratings.Count == 0 ? 55f : ratings.Average();
         }
 
+        private IReadOnlyList<TeamDefinition> _foreignTeams = Array.Empty<TeamDefinition>();
+
+        /// <summary>
+        /// Clubes de otras ligas con plantel real (importados de un Excel): reemplazan a los equipos genéricos de relleno de igual nombre y se suman a los de su
+        /// copa. No se guardan en la partida; al cargarla se vuelven a dar, y las copas ya sorteadas conservan sus participantes.
+        /// </summary>
+        /// <param name="teams">Clubes de otras ligas (los que no lo son se ignoran).</param>
+        public void SetForeignTeams(IEnumerable<TeamDefinition> teams) => _foreignTeams = (teams ?? Enumerable.Empty<TeamDefinition>()).Where(t => t != null && t.IsForeign && t.Players != null && t.Players.Length >= TeamBuilder.MinPlayers).ToArray();
+
+        /// <summary>Fuerza de un club de otra liga en la escala de las copas: media de sus 14 mejores jugadores.</summary>
+        private static float ForeignStrength(TeamDefinition t) => (float)t.Players.OrderByDescending(p => p.Rating).Take(14).Average(p => p.Rating);
+
+        /// <summary>Participantes de otras ligas de una copa: primero los importados con plantel real, después los genéricos de la configuración (sin repetir nombre).</summary>
+        private IEnumerable<ContinentalTeam> ForeignPool(ContinentalConfig cfg, int cup)
+        {
+            var real = _foreignTeams.Where(t => t.CupIndex == cup).Select(t => new ContinentalTeam { Name = t.Name, Country = t.League.Trim(), Strength = ForeignStrength(t) }).ToList();
+            var taken = new HashSet<string>(_foreignTeams.Select(t => t.Name), StringComparer.OrdinalIgnoreCase);
+            IEnumerable<ForeignClub> generic = cfg.Clubs.Where(c => c.Cup == cup && !taken.Contains(c.Name)).Concat(cfg.Clubs.Where(c => c.Cup != cup && !taken.Contains(c.Name)).OrderByDescending(c => c.Strength));
+            return real.Concat(generic.Select(c => new ContinentalTeam { Name = c.Name, Country = c.Country, Strength = c.Strength }));
+        }
+
         /// <summary>Arma las dos copas de la temporada: clasificados argentinos más extranjeros hasta 32, sorteo de grupos y fechas.</summary>
         private void StartContinentalCups()
         {
@@ -126,11 +148,7 @@ namespace Football.Core.Career
 
                 var teams = argentine.Select(id => new ContinentalTeam { Name = Data.Club(id).Name, Country = "Argentina", Strength = ContinentalStrength(id), ClubId = id }).ToList();
                 // Los de esta copa primero; si faltan (menos de seis argentinos), se completa con los más fuertes de la otra.
-                IEnumerable<ForeignClub> pool = cfg.Clubs.Where(c => c.Cup == k).Concat(cfg.Clubs.Where(c => c.Cup != k).OrderByDescending(c => c.Strength));
-                foreach (ForeignClub c in pool.Take(32 - teams.Count))
-                {
-                    teams.Add(new ContinentalTeam { Name = c.Name, Country = c.Country, Strength = c.Strength });
-                }
+                teams.AddRange(ForeignPool(cfg, k).Take(32 - teams.Count));
 
                 var cup = new ContinentalCup((ContinentalKind)k, Data.Season, teams, start, cfg.Rules, new SeededRandom(Mix(Data.Season * 31L + k)));
                 _cups.Add(cup);
@@ -361,9 +379,15 @@ namespace Football.Core.Career
         {
             ContinentalTeam t = cup.Teams[team];
             var rng = new SeededRandom(Mix(Data.Season * 997L + (int)cup.Kind * 101 + team));
+            int baseId = -(10000 + ((int)cup.Kind * 100 + team) * 100);
+            TeamDefinition real = _foreignTeams.FirstOrDefault(d => string.Equals(d.Name, t.Name, StringComparison.OrdinalIgnoreCase));
+            if (real != null)
+            {
+                return RealForeignSetup(real, rng, baseId);
+            }
+
             Formation formation = TeamBuilder.ParseFormation(_cfg.Career.Formation);
             MatchTeamSetup setup = RosterFactory.CreateTeam(rng, t.Name, t.Strength, formation, new TeamStyle());
-            int baseId = -(10000 + ((int)cup.Kind * 100 + team) * 100);
             for (int i = 0; i < setup.Players.Length; i++)
             {
                 setup.Players[i].Id = baseId - i;
@@ -376,6 +400,24 @@ namespace Football.Core.Career
                 var view = new PlayerMatchView { Id = baseId - setup.Players.Length - i, Name = t.Name + " S" + (i + 1), Number = setup.Players.Length + 1 + i, Role = benchRoles[i] };
                 RosterFactory.FillAttributes(rng, t.Strength - 3f, benchRoles[i], view.Attributes);
                 setup.Bench[i] = view;
+            }
+
+            return setup;
+        }
+
+        /// <summary>Equipo extranjero con su plantel real: once y banco elegidos como en un amistoso, con identificadores negativos para no chocar con los del juego.</summary>
+        private MatchTeamSetup RealForeignSetup(TeamDefinition def, Common.IRandom rng, int baseId)
+        {
+            MatchTeamSetup setup = TeamBuilder.Build(def, _cfg.Match, rng);
+            int next = baseId;
+            foreach (PlayerMatchView p in setup.Players)
+            {
+                p.Id = next--;
+            }
+
+            foreach (PlayerMatchView p in setup.Bench ?? Array.Empty<PlayerMatchView>())
+            {
+                p.Id = next--;
             }
 
             return setup;

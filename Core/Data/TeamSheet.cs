@@ -38,7 +38,7 @@ namespace Football.Core.Data
         /// <summary>Nombre de la hoja de jugadores libres.</summary>
         public const string FreeSheet = "Libres";
 
-        private static readonly string[] TeamHeader = { "Equipo", "Sigla", "Estilo", "Formacion", "Camiseta local", "Secundario local", "Camiseta visita", "Secundario visita" };
+        private static readonly string[] TeamHeader = { "Equipo", "Sigla", "Estilo", "Formacion", "Camiseta local", "Secundario local", "Camiseta visita", "Secundario visita", "Liga", "Copa" };
         private static readonly string[] PlayerHeader = { "Equipo", "Nombre", "Dorsal", "Posicion", "Media", "Nacionalidad", "Edad", "Nombre corto" };
         private static readonly string[] FreeHeader = { "Nombre", "Dorsal", "Posicion", "Media", "Nacionalidad", "Edad", "Nombre corto" };
         private const string DefaultStyle = "Balanced", DefaultFormation = "4-4-2", DefaultShirt = "#C8C8C8", DefaultSecondary = "#202020";
@@ -56,7 +56,7 @@ namespace Football.Core.Data
             free.Rows.Add(FreeHeader);
             foreach (TeamDefinition t in db.Teams)
             {
-                teams.Rows.Add(new[] { t.Name, t.ShortName ?? string.Empty, t.Style, t.Formation, t.Home.Shirt, t.Home.Secondary, t.Away.Shirt, t.Away.Secondary });
+                teams.Rows.Add(new[] { t.Name, t.ShortName ?? string.Empty, t.Style, t.Formation, t.Home.Shirt, t.Home.Secondary, t.Away.Shirt, t.Away.Secondary, t.IsForeign ? t.League : string.Empty, t.IsForeign ? (t.Cup ?? string.Empty) : string.Empty });
                 foreach (PlayerDefinition p in t.Players)
                 {
                     players.Rows.Add(new[] { t.Name, p.Name, Num(p.Number), p.Position, Num(p.Rating), p.Nationality ?? string.Empty, Num(p.Age), p.ShortName ?? string.Empty });
@@ -189,14 +189,60 @@ namespace Football.Core.Data
                 SetColor(Cell(row, col, "camiseta visita"), where, c => { t.Away.Shirt = c; if (isNew) { t.Away.Shorts = c; t.Away.Socks = c; } }, result);
                 SetColor(Cell(row, col, "secundario visita"), where, c => t.Away.Secondary = c, result);
 
+                ReadLeague(row, col, where, t, isNew, result);
                 updated[key] = t;
                 if (isNew)
                 {
                     teams[key] = t;
-                    int at = order.FindLastIndex(k => !teams[k].VintageOnly) + 1; // antes de los exclusivos de Fútbol vintage: así la lista clásica sigue siendo un prefijo de la completa
-                    order.Insert(at, key);
+                    if (t.IsForeign)
+                    {
+                        order.Add(key); // los de otras ligas van al final de todo: la lista argentina sigue siendo un prefijo
+                    }
+                    else
+                    {
+                        int at = order.FindLastIndex(k => !teams[k].VintageOnly && !teams[k].IsForeign) + 1; // antes de los exclusivos de Fútbol vintage
+                        order.Insert(at, key);
+                    }
+
                     added.Add(key);
                 }
+            }
+        }
+
+        /// <summary>Liga y copa de un equipo: un club argentino existente no cambia de liga; uno nuevo puede ser de otra liga y, en ese caso, jugar una copa continental.</summary>
+        private static void ReadLeague(string[] row, Dictionary<string, int> col, string where, TeamDefinition t, bool isNew, TeamSheetResult result)
+        {
+            string league = Cell(row, col, "liga"), cup = Cell(row, col, "copa");
+            if (league.Length > 0)
+            {
+                bool wantsForeign = !string.Equals(league, TeamDefinition.ArgentineLeague, StringComparison.OrdinalIgnoreCase);
+                if (!isNew && wantsForeign != t.IsForeign)
+                {
+                    result.Problems.Add(where + t.Name + ": un club existente no puede cambiar entre la liga argentina y otra (se deja «" + (t.IsForeign ? t.League : TeamDefinition.ArgentineLeague) + "»)");
+                }
+                else
+                {
+                    t.League = wantsForeign ? league : string.Empty;
+                }
+            }
+
+            if (cup.Length == 0)
+            {
+                return;
+            }
+
+            var probe = new TeamDefinition { Cup = cup };
+            if (probe.CupIndex < 0)
+            {
+                result.Problems.Add(where + "copa «" + cup + "» desconocida (usá Libertadores o Sudamericana; se ignora)");
+            }
+            else if (!t.IsForeign)
+            {
+                result.Problems.Add(where + t.Name + ": la copa solo se asigna a clubes de otras ligas (los argentinos clasifican por la tabla; se ignora)");
+            }
+            else
+            {
+                t.Cup = probe.CupIndex == 0 ? "Libertadores" : "Sudamericana";
             }
         }
 
@@ -329,7 +375,7 @@ namespace Football.Core.Data
         private static TeamDefinition Copy(TeamDefinition t) => new TeamDefinition
         {
             Name = t.Name, ShortName = t.ShortName, Style = t.Style, Formation = t.Formation, Home = CopyKit(t.Home), Away = CopyKit(t.Away), Players = t.Players,
-            Club = t.Club, VintageOnly = t.VintageOnly
+            Club = t.Club, VintageOnly = t.VintageOnly, League = t.League, Cup = t.Cup
         };
 
         private static KitDefinition CopyKit(KitDefinition k) => new KitDefinition

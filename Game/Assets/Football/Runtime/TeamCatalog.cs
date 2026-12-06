@@ -139,6 +139,32 @@ namespace Football.Game
             }
         }
 
+        /// <summary>
+        /// Cantidad de clubes de la liga argentina clásica: los primeros de <see cref="Teams"/> (después van, solo para amistosos, los clubes de otras ligas importados
+        /// de un Excel). La carrera y el torneo usan solo estos.
+        /// </summary>
+        public static int ClassicCount => CountDomestic(Teams);
+
+        /// <summary>Cantidad de clubes de «Fútbol vintage»: los primeros de <see cref="AllTeams"/> (los de otras ligas van al final).</summary>
+        public static int VintageCount => CountDomestic(AllTeams);
+
+        /// <summary>Clubes de otras ligas con plantel real (importados de un Excel): rivales de las copas continentales y de los amistosos.</summary>
+        public static TeamDefinition[] ForeignTeams => Array.FindAll(AllTeams, t => t.IsForeign);
+
+        private static int CountDomestic(TeamDefinition[] teams)
+        {
+            int n = 0;
+            foreach (TeamDefinition t in teams)
+            {
+                if (!t.IsForeign)
+                {
+                    n++;
+                }
+            }
+
+            return n;
+        }
+
         /// <summary>Archivo de equipos con todos los clubes de «Fútbol vintage».</summary>
         public static TeamDatabase VintageDatabase
         {

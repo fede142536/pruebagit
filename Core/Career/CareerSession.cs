@@ -201,6 +201,8 @@ namespace Football.Core.Career
             ManagerProfile manager = null, int primeraSize = 0)
         {
             CareerConfig cc = configs.Career;
+            TeamDefinition[] foreign = db.Teams.Where(t => t.IsForeign).ToArray(); // clubes de otras ligas: no juegan la liga argentina, solo son rivales de copa
+            db = new TeamDatabase { Source = db.Source, Updated = db.Updated, Notes = db.Notes, Rivalries = db.Rivalries, FreeAgents = db.FreeAgents, Teams = db.Teams.Where(t => !t.IsForeign).ToArray() };
             var rng = new SeededRandom((ulong)(uint)seed);
             var market = new TransferMarket(configs.Management);
             DateTime start = new DateTime(season, cc.SeasonStartMonth, cc.SeasonStartDay).AddDays(-cc.DaysBetweenRounds);
@@ -337,6 +339,7 @@ namespace Football.Core.Career
             }
 
             var session = new CareerSession(data, configs);
+            session.SetForeignTeams(foreign);
             session.SeedContinental(data.Clubs.Where(c => data.PrimeraSize == 0 || c.Division == 1).OrderByDescending(c => strength[c.Id]).Select(c => c.Id).ToList());
             session.StartSeason();
             return session;
@@ -360,12 +363,11 @@ namespace Football.Core.Career
         /// <param name="vintage">true = Fútbol vintage.</param>
         public static TeamDatabase PoolFor(TeamDatabase db, bool vintage)
         {
-            if (vintage)
+            return new TeamDatabase
             {
-                return db;
-            }
-
-            return new TeamDatabase { Source = db.Source, Updated = db.Updated, Notes = db.Notes, Rivalries = db.Rivalries, FreeAgents = db.FreeAgents, Teams = db.Teams.Where(t => !t.VintageOnly).ToArray() };
+                Source = db.Source, Updated = db.Updated, Notes = db.Notes, Rivalries = db.Rivalries, FreeAgents = db.FreeAgents,
+                Teams = db.Teams.Where(t => !t.IsForeign && (vintage || !t.VintageOnly)).ToArray()
+            };
         }
 
         /// <summary>Clubes de Primera en «Fútbol vintage».</summary>

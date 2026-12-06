@@ -377,6 +377,7 @@ namespace Football.Game
                 }
 
                 Session = new CareerSession(data, Configs());
+                Session.SetForeignTeams(TeamCatalog.ForeignTeams); // rivales de copa con plantel real (importados de un Excel)
                 _screen.ShowSession(Session);
             }
             catch (Exception e)

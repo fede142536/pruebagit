@@ -69,6 +69,26 @@ namespace Football.Core.Data
         public ClubInfo Club = new ClubInfo();
         /// <summary>El club solo participa en «Fútbol vintage» (Primera + Nacional); el modo clásico de 30 clubes y el Torneo lo ignoran.</summary>
         public bool VintageOnly;
+        /// <summary>Liga a la que pertenece: vacío o «Argentina» = la liga argentina del juego; cualquier otro nombre (Brasil, Uruguay…) = un club de otra liga, que no juega la liga argentina.</summary>
+        public string League = string.Empty;
+        /// <summary>Copa continental en la que participa un club de otra liga: <c>Libertadores</c>, <c>Sudamericana</c> o vacío (solo amistosos).</summary>
+        public string Cup = string.Empty;
+
+        /// <summary>Nombre de la liga argentina (el valor por defecto de <see cref="League"/>).</summary>
+        public const string ArgentineLeague = "Argentina";
+
+        /// <summary>El club pertenece a otra liga distinta de la argentina.</summary>
+        public bool IsForeign => !string.IsNullOrWhiteSpace(League) && !string.Equals(League.Trim(), ArgentineLeague, StringComparison.OrdinalIgnoreCase);
+
+        /// <summary>Copa continental de un club de otra liga: 0 Libertadores, 1 Sudamericana, −1 ninguna.</summary>
+        public int CupIndex
+        {
+            get
+            {
+                string c = (Cup ?? string.Empty).Trim();
+                return string.Equals(c, "Libertadores", StringComparison.OrdinalIgnoreCase) ? 0 : string.Equals(c, "Sudamericana", StringComparison.OrdinalIgnoreCase) ? 1 : -1;
+            }
+        }
     }
 
     /// <summary>
