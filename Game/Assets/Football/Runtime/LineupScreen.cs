@@ -38,7 +38,7 @@ namespace Football.Game
             _board = new LineupBoard(Root, MaxBench, MaxReserves, Vector2.one, Vector2.zero, 1f, true);
             _card = new PlayerCardPanel(parent);
             _title = _board.Title;
-            _board.Hint.text = "Toca un jugador y luego otro para intercambiarlos  ·  " + Locale.Get("card.hint");
+            _board.Hint.text = Locale.Get("lineup.swaphint") + "  ·  " + Locale.Get("card.hint");
             _tokens = _board.Tokens;
             _bench = _board.Bench;
             _reserves = _board.Reserves;

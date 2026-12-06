@@ -263,7 +263,7 @@ namespace Football.Game
             _bigCrest.Set(team);
             _name.text = team.Name;
             _stars.Set(rating);
-            _info.text = "Media " + rating.ToString("F0") + "  ·  " + TeamCatalog.StyleLabel(team.Style) + "  ·  " + _setup.Squad(_side).Formation.Name;
+            _info.text = Locale.Get("team.avg") + " " + rating.ToString("F0") + "  ·  " + TeamCatalog.StyleLabel(team.Style) + "  ·  " + _setup.Squad(_side).Formation.Name;
             int kit = _setup.Kit(_side);
             _kits[0].Set(KitColors.From(team.Home), team);
             _kits[1].Set(KitColors.From(team.Away), team);
@@ -275,7 +275,7 @@ namespace Football.Game
 
             _showroom.SetKit(_setup.KitOf(_side));
             _versus.text = _setup.Definition(0).Name.ToUpperInvariant() + "   VS   " + _setup.Definition(1).Name.ToUpperInvariant();
-            _clash.text = _setup.KitsClash ? "Las camisetas se parecen: el rival usará la otra para distinguir a los equipos." : string.Empty;
+            _clash.text = _setup.KitsClash ? Locale.Get("team.kitclash") : string.Empty;
         }
 
         /// <summary>Procesa los toques del fotograma.</summary>

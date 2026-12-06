@@ -75,13 +75,13 @@ namespace Football.Game
                 if (pad)
                 {
                     GameAction action = PadBindings.Actions(_kind == 1)[i];
-                    label = KeyBindings.Labels[(int)action];
+                    label = KeyBindings.Label(action);
                     value = i == _waiting ? Locale.Get("pad.press") : PadBindings.Name(PadBindings.Get(_kind == 1, i));
                 }
                 else
                 {
-                    label = KeyBindings.Labels[i];
-                    value = i == _waiting ? "PULSA UNA TECLA…" : KeyBindings.KeyName(KeyBindings.Get((GameAction)i));
+                    label = KeyBindings.Label((GameAction)i);
+                    value = i == _waiting ? Locale.Get("keys.press") : KeyBindings.KeyName(KeyBindings.Get((GameAction)i));
                 }
 
                 _rows[i].Label.text = label + ":  " + value;
@@ -89,7 +89,7 @@ namespace Football.Game
             }
 
             _help.text = _waiting < 0 ? (pad ? Locale.Get(_kind == 1 ? "pad.help.attack" : "pad.help.defense") : string.Empty)
-                : pad ? Locale.Get("pad.wait") : "Pulsa la tecla para " + KeyBindings.Labels[_waiting] + " (Esc cancela)";
+                : pad ? Locale.Get("pad.wait") : string.Format(Locale.Get("keys.waitfor"), KeyBindings.Label((GameAction)_waiting));
         }
 
         /// <summary>Procesa toques y teclas del fotograma.</summary>

@@ -1262,3 +1262,10 @@ El usuario pasó una hoja de cálculo con los planteles 2026 de cinco clubes (do
 - **Interfaz:** atrás/Esc/○ dentro de la carrera vuelve a la central (antes salía de la carrera); en el menú principal hay que pulsarlo dos veces para salir; el ✕ con el que se toca JUGAR o REANUDAR ya no dispara un pase al soltarlo; el primer ✕ que hace aparecer el cursor del mando no toca a ciegas; en la pausa, atrás dentro de un submenú vuelve a la pausa; la guía de controles se abre con su botón (antes tapaba cinco ajustes que se cambiaban a ciegas); la pantalla de teclas ya no tiene filas debajo de las ayudas.
 
 **Pendiente para la ronda 2:** textos fijos en código (teclas, ayuda de controles, panel táctico) a es/en; atajadas del arquero (~19 % de los tiros al arco) contra el objetivo de BALANCE.md; arquero nunca expulsado; detalles de prórroga y MatchSim; vallas cruzadas en las esquinas; clima sobre tribunas; números fijos en `Transfers`/`VisiblePotential`. **Sin probar en Unity:** la capa Unity compila contra stubs.
+
+## D-158 — Ronda 2 de revisión: textos a es/en, vallas y atajadas
+
+- **Textos:** las etiquetas de teclas y acciones, la guía de controles, los mensajes del panel de táctica (cambios, córners, tiros libres, marca) y varios avisos pasan a `ui.es.json`/`ui.en.json` (claves `key.*`, `tac.*`, `controls.help`, `team.*`). Cumple la regla de CLAUDE.md de no incrustar textos.
+- **Vallas:** con tribunas curvas las vallas rectas terminan en la esquina del campo y ya no se cruzan.
+- **Atajadas (decisión, sin cambio):** el simulador da ~0,27 paradas por equipo (≈18 % de los tiros al arco); BALANCE.md aspira a más. Se probó subir `ShotEagerness` y `KeeperSaveBase`: los tiros casi no suben y los goles bajan de 2,5 (fuera del rango 2,5–2,9). Subir las paradas exige más remates, es decir, reequilibrar la posesión, y eso se decide jugando en Unity. El arquero tampoco se expulsa (no hay quién ocupe el arco).
+- **Docs:** conteo de pruebas actualizado (755).

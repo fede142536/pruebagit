@@ -194,17 +194,10 @@ namespace Football.Game
             return _ratings[index];
         }
 
-        /// <summary>Nombre del estilo en español.</summary>
+        /// <summary>Nombre del estilo en el idioma actual.</summary>
         public static string StyleLabel(string style)
         {
-            switch (style)
-            {
-                case "Possession": return "Posesión";
-                case "Counter Attack": return "Contraataque";
-                case "High Press": return "Presión alta";
-                case "Defensive": return "Defensivo";
-                default: return "Equilibrado";
-            }
+            return Locale.Get("style." + (string.IsNullOrEmpty(style) ? "Balanced" : style));
         }
 
         /// <summary>Nombre para el marcador: el completo si es corto, si no la abreviatura.</summary>

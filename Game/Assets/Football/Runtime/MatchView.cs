@@ -1018,6 +1018,13 @@ namespace Football.Game
         /// <summary>Vallas metálicas (baranda y postes) entre los carteles y la primera fila, en el lateral de enfrente y las dos cabeceras.</summary>
         private void BuildRailings(float halfL, float halfW, float lateralLen, float endLen)
         {
+            if (CurvedStands)
+            {
+                // Con esquinas curvas las vallas rectas se encuentran en la esquina del campo y no se pasan (antes se cruzaban en X sobre la otra tribuna).
+                lateralLen = 2f * halfL + 2f * RailOffset;
+                endLen = 2f * halfW + 2f * RailOffset;
+            }
+
             StaticShape("Valla", MeshKit.Box, RailColor, new Vector3(0f, RailHeight, halfW + RailOffset), new Vector3(lateralLen, RailThickness, RailThickness));
             StaticShape("Valla", MeshKit.Box, RailColor, new Vector3(-halfL - RailOffset, RailHeight, 0f), new Vector3(RailThickness, RailThickness, endLen));
             StaticShape("Valla", MeshKit.Box, RailColor, new Vector3(halfL + RailOffset, RailHeight, 0f), new Vector3(RailThickness, RailThickness, endLen));

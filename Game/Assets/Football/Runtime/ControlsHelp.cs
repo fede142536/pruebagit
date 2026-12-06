@@ -7,14 +7,9 @@ namespace Football.Game
         public static string Text()
         {
             string K(GameAction a) => KeyBindings.KeyName(KeyBindings.Get(a));
-            return "TÁCTIL: mitad izquierda para mover. Tu jugador\nes el de la flecha amarilla.\n\n"
-                   + "CON BALÓN\nPASE (toque: automático, mantener: potencia)\nTIRO (mantener y soltar) · DESPEJAR\n\n"
-                   + "SIN BALÓN\nPRESIONAR y 2ª MARCA (mantener) · BARRER · CAMBIAR\nARQUERO (controlar al arquero)\n\n"
-                   + "TECLADO\nMover " + K(GameAction.Up) + " " + K(GameAction.Left) + " " + K(GameAction.Down) + " " + K(GameAction.Right)
-                   + " · Esprint " + K(GameAction.Sprint) + "\nPase " + K(GameAction.Pass) + " · Tiro " + K(GameAction.Shoot)
-                   + " · Despejar " + K(GameAction.Clear) + "\nPresionar " + K(GameAction.Press) + " · Barrer " + K(GameAction.Slide)
-                   + " · 2ª marca " + K(GameAction.SecondPress) + " · Cambiar " + K(GameAction.Switch) + "\nArquero " + K(GameAction.Keeper) + " · Pausa " + K(GameAction.Pause)
-                   + "\n(se cambian en Ajustes → Controles de teclado)";
+            return string.Format(Locale.Get("controls.help"), K(GameAction.Up), K(GameAction.Left), K(GameAction.Down), K(GameAction.Right), K(GameAction.Sprint),
+                K(GameAction.Pass), K(GameAction.Shoot), K(GameAction.Clear), K(GameAction.Press), K(GameAction.Slide), K(GameAction.SecondPress), K(GameAction.Switch),
+                K(GameAction.Keeper), K(GameAction.Pause));
         }
     }
 }

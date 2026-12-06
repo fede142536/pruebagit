@@ -78,12 +78,9 @@ namespace Football.Game
         /// <summary>Cantidad de acciones.</summary>
         public static readonly int Count = Enum.GetValues(typeof(GameAction)).Length;
 
-        /// <summary>Nombre en español de cada acción, en el orden de <see cref="GameAction"/>.</summary>
-        public static readonly string[] Labels =
-        {
-            "ARRIBA", "ABAJO", "IZQUIERDA", "DERECHA", "ESPRINT", "PASE", "TIRO", "PASE FILTRADO", "CENTRO", "DESPEJAR",
-            "BARRER", "PRESIONAR", "CAMBIAR JUGADOR", "ARQUERO", "PAUSA", "SEGUNDA MARCA", "PASE/TIRO ALTO", "PASE/TIRO FINO", "REGATE", "CONTENER", "PROTEGER BALÓN", "CHOQUE DE HOMBRO", "PEDIR DESMARQUE", "TÁCTICA MÁS DEFENSIVA", "TÁCTICA MÁS OFENSIVA", "ORDEN DT 1", "ORDEN DT 2", "ORDEN DT 3", "ORDEN DT 4"
-        };
+        /// <summary>Nombre de una acción en el idioma actual.</summary>
+        /// <param name="action">Acción.</param>
+        public static string Label(GameAction action) => Locale.Get("key.action." + (int)action);
 
         private static readonly KeyCode[] Defaults =
         {
@@ -146,17 +143,18 @@ namespace Football.Game
         {
             switch (key)
             {
-                case KeyCode.LeftShift: return "SHIFT IZQ.";
-                case KeyCode.RightShift: return "SHIFT DER.";
-                case KeyCode.LeftControl: return "CTRL IZQ.";
-                case KeyCode.RightControl: return "CTRL DER.";
-                case KeyCode.Space: return "ESPACIO";
-                case KeyCode.Return: return "ENTER";
-                case KeyCode.Escape: return "ESC";
-                case KeyCode.UpArrow: return "FLECHA ARRIBA";
-                case KeyCode.DownArrow: return "FLECHA ABAJO";
-                case KeyCode.LeftArrow: return "FLECHA IZQ.";
-                case KeyCode.RightArrow: return "FLECHA DER.";
+                case KeyCode.LeftShift:
+                case KeyCode.RightShift:
+                case KeyCode.LeftControl:
+                case KeyCode.RightControl:
+                case KeyCode.Space:
+                case KeyCode.Return:
+                case KeyCode.Escape:
+                case KeyCode.UpArrow:
+                case KeyCode.DownArrow:
+                case KeyCode.LeftArrow:
+                case KeyCode.RightArrow:
+                    return Locale.Get("key.name." + key);
                 default:
                     string name = key.ToString();
                     return name.StartsWith("Alpha", StringComparison.Ordinal) ? name.Substring(5) : name.ToUpperInvariant();

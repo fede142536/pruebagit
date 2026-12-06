@@ -47,8 +47,8 @@ namespace Football.Game
         private readonly UiButton[] _dots = new UiButton[MaxRows];     // los mismos jugadores sobre la cancha, en su puesto de la formación
         private readonly Text[] _dotNames = new Text[MaxRows];
         private readonly UiButton _formationPrevious, _formationNext, _back, _defensive, _corners, _marking, _freeKicks;
-        private static readonly string[] FreeKickLabels = { "MIXTO", "AL ARCO", "AL ÁREA", "CORTO" };
-        private static readonly string[] CornerLabels = { "MIXTO", "PRIMER PALO", "PUNTO PENAL", "CORTO", "SEGUNDO PALO" };
+        private static string[] FreeKickLabels => Locale.Many("tac.fk", 4);
+        private static string[] CornerLabels => Locale.Many("tac.co", 5);
         private readonly Text _formation, _status, _message;
         private MatchEngine _engine;
         private int _selected = -1;
@@ -254,8 +254,8 @@ namespace Football.Game
                 else
                 {
                     _message.text = _engine.SwapPositions(team.Players[_selected], team.Players[tapped])
-                        ? "Puestos intercambiados."
-                        : "El arquero no cambia de puesto con un jugador de campo.";
+                        ? Locale.Get("tac.swapped")
+                        : Locale.Get("tac.keeperswap");
                     _selected = -1;
                 }
             }
@@ -269,7 +269,7 @@ namespace Football.Game
 
                 if (_selected < 0)
                 {
-                    _message.text = "Primero toca al jugador del campo que sale.";
+                    _message.text = Locale.Get("tac.pickout");
                     continue;
                 }
 
@@ -311,11 +311,11 @@ namespace Football.Game
             switch (r)
             {
                 case SubstitutionResult.Accepted:
-                    return _engine.Phase == MatchPhase.Playing ? "Cambio pedido: se hará en el próximo parón." : "Cambio hecho.";
-                case SubstitutionResult.NoSubstitutionsLeft: return "No quedan cambios (máximo " + _engine.Config.Rules.MaxSubstitutions + ").";
-                case SubstitutionResult.NoWindowsLeft: return "No quedan ventanas de cambios (los del entretiempo no cuentan).";
-                case SubstitutionResult.PlayerUnavailable: return "Ese suplente ya entró o ya está pedido.";
-                default: return "Ese jugador no puede salir (expulsado o ya sustituido).";
+                    return _engine.Phase == MatchPhase.Playing ? Locale.Get("tac.sub.queued") : Locale.Get("tac.sub.done");
+                case SubstitutionResult.NoSubstitutionsLeft: return string.Format(Locale.Get("tac.sub.nosubs"), _engine.Config.Rules.MaxSubstitutions);
+                case SubstitutionResult.NoWindowsLeft: return Locale.Get("tac.sub.nowindows");
+                case SubstitutionResult.PlayerUnavailable: return Locale.Get("tac.sub.unavailable");
+                default: return Locale.Get("tac.sub.invalid");
             }
         }
 
@@ -345,12 +345,12 @@ namespace Football.Game
             TeamState team = _engine.Teams[0];
             RulesConfig rules = _engine.Config.Rules;
             _formation.text = team.Formation.Name;
-            _defensive.Label.text = "SIN BALÓN: " + (team.DefensiveFormation != null ? team.DefensiveFormation.Name : "IGUAL");
-            _corners.Label.text = "CÓRNERS: " + CornerLabels[(int)team.Corners];
-            _freeKicks.Label.text = "TIROS LIBRES: " + FreeKickLabels[(int)team.FreeKicks];
-            _marking.Label.text = "MARCA EN PELOTA PARADA: " + (team.Marking == SetPieceMarking.Zonal ? "ZONAL" : "INDIVIDUAL");
-            string window = _engine.InHalfTimeBreak ? "entretiempo: no gasta ventana" : "ventanas disponibles: " + _engine.WindowsLeft(0) + "/" + rules.MaxSubstitutionWindows;
-            _status.text = "Cambios restantes: " + _engine.SubstitutionsLeft(0) + "/" + rules.MaxSubstitutions + "   ·   " + window;
+            _defensive.Label.text = string.Format(Locale.Get("tac.nopossession"), team.DefensiveFormation != null ? team.DefensiveFormation.Name : Locale.Get("tac.same"));
+            _corners.Label.text = string.Format(Locale.Get("tac.corners"), CornerLabels[(int)team.Corners]);
+            _freeKicks.Label.text = string.Format(Locale.Get("tac.freekicks"), FreeKickLabels[(int)team.FreeKicks]);
+            _marking.Label.text = string.Format(Locale.Get("tac.marking"), Locale.Get(team.Marking == SetPieceMarking.Zonal ? "tac.zonal" : "tac.individual"));
+            string window = _engine.InHalfTimeBreak ? Locale.Get("tac.halftime") : string.Format(Locale.Get("tac.windows"), _engine.WindowsLeft(0), rules.MaxSubstitutionWindows);
+            _status.text = string.Format(Locale.Get("tac.status"), _engine.SubstitutionsLeft(0), rules.MaxSubstitutions, window);
 
             for (int i = 0; i < MaxRows; i++)
             {

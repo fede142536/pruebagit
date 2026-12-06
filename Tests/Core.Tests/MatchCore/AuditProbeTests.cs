@@ -100,7 +100,7 @@ namespace Football.Core.Tests.MatchCore
             void Hit(string k) { v[k] = v.TryGetValue(k, out int n) ? n + 1 : 1; }
             int matches = 120, subsTotal = 0;
             var subsHist = new int[8];
-            double endMinuteSum = 0, stopSum = 0;
+            double endMinuteSum = 0;
             for (ulong seed = 1; seed <= (ulong)matches; seed++)
             {
                 MatchEngine e = NewAiMatch(seed);
