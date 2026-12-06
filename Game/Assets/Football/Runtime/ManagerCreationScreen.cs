@@ -19,7 +19,7 @@ namespace Football.Game
         private const int ShowroomIndex = 2;
         private const float ShowroomHeading = 200f;
 
-        private readonly UiButton _firstField, _lastField, _back, _next, _load, _suit, _tracksuit;
+        private readonly UiButton _firstField, _lastField, _back, _next, _suit, _tracksuit;
         private readonly UiButton[] _flags = new UiButton[NationFlag.All.Length];
         private readonly UiButton[] _avatars = new UiButton[ManagerLooks.Count];
         private readonly AvatarView[] _avatarViews = new AvatarView[ManagerLooks.Count];
@@ -29,7 +29,6 @@ namespace Football.Game
         private TouchScreenKeyboard _keyboard;
         private int _editing = -1; // 0 nombre, 1 apellido
         private int _firstPreset, _lastPreset;
-        private bool _hasSave;
 
         /// <summary>Perfil que se está armando.</summary>
         public ManagerProfile Profile { get; } = new ManagerProfile();
@@ -38,7 +37,7 @@ namespace Football.Game
         public ManagerCreationScreen(Transform root, ICareerHost host) : base(root, "CrearDT", host)
         {
             Transform p = Panel;
-            _back = UiKit.Button(p, "Volver", new Vector2(160f, 1020f), new Vector2(220f, 70f), Locale.Get("career.exit"), 28, UiTheme.Button);
+            _back = UiKit.Button(p, "Volver", new Vector2(160f, 1020f), new Vector2(220f, 70f), Locale.Get("slots.back"), 28, UiTheme.Button);
             UiKit.Label(p, "Titulo", new Vector2(760f, 1020f), new Vector2(900f, 80f), Locale.Get("manager.title"), 50, UiTheme.Text, TextAnchor.MiddleLeft);
 
             UiTheme.Frame(p, "Datos", new Vector2(540f, 520f), new Vector2(900f, 860f));
@@ -72,17 +71,14 @@ namespace Football.Game
             _tracksuit = UiKit.Button(p, "Buzo", new Vector2(1550f, 215f), new Vector2(240f, 70f), Locale.Get("manager.tracksuit"), 28, UiTheme.Button);
 
             _next = UiKit.Button(p, "Seguir", new Vector2(1420f, 100f), new Vector2(520f, 96f), Locale.Get("manager.next"), 38, UiTheme.AccentDark);
-            _load = UiKit.Button(p, "Continuar", new Vector2(540f, 100f), new Vector2(520f, 86f), Locale.Get("career.continue"), 32, UiTheme.Button);
 
             _firstPresets = Locale.Get("manager.presets.first").Split(',');
             _lastPresets = Locale.Get("manager.presets.last").Split(',');
         }
 
         /// <summary>Prepara un DT nuevo.</summary>
-        /// <param name="hasSave">Hay partida guardada (muestra «Continuar»).</param>
-        public void Reset(bool hasSave)
+        public void Reset()
         {
-            _hasSave = hasSave;
             Profile.FirstName = _firstPresets[0].Trim();
             Profile.LastName = _lastPresets[0].Trim();
             Profile.Nationality = NationFlag.All[0].Code;
@@ -124,7 +120,6 @@ namespace Football.Game
             _suit.Background.color = Profile.Outfit == ManagerOutfit.Suit ? UiTheme.Selected : UiTheme.Button;
             _tracksuit.Background.color = Profile.Outfit == ManagerOutfit.Tracksuit ? UiTheme.Selected : UiTheme.Button;
             _preview.text = Locale.Get("manager.dt") + " " + Profile.FullName;
-            _load.SetVisible(_hasSave);
         }
 
         /// <inheritdoc />
@@ -155,8 +150,7 @@ namespace Football.Game
         /// <inheritdoc />
         public override void Tap(Vector2 p)
         {
-            if (_back.Contains(p)) { Host.Request(CareerAction.Exit); return; }
-            if (_load.Contains(p)) { Host.Request(CareerAction.LoadGame); return; }
+            if (_back.Contains(p)) { Host.Request(CareerAction.BackToSlots); return; }
             if (_next.Contains(p))
             {
                 if (Profile.FirstName.Length == 0 || Profile.LastName.Length == 0)

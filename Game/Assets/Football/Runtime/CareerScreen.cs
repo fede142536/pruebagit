@@ -19,8 +19,14 @@ namespace Football.Game
         None,
         /// <summary>Empezar una partida nueva con el DT y el club elegidos.</summary>
         NewGame,
-        /// <summary>Seguir la partida guardada.</summary>
+        /// <summary>Seguir la partida de la ranura elegida.</summary>
         LoadGame,
+        /// <summary>Empezar una carrera nueva en una ranura libre (sigue la creación del DT).</summary>
+        NewInSlot,
+        /// <summary>Borrar la partida de la ranura elegida.</summary>
+        DeleteSlot,
+        /// <summary>Volver de la creación del DT a la lista de ranuras.</summary>
+        BackToSlots,
         /// <summary>Jugar en 3D el partido de hoy.</summary>
         Play,
         /// <summary>Ver en 3D el partido de hoy como espectador (vista táctica: la IA juega por los dos equipos).</summary>
@@ -58,6 +64,7 @@ namespace Football.Game
         private const int RatingStep = 2;
         private const float FeeStep = 0.1f;
         private const int Sections = 5;
+        private const int BarColorOffset = 1; // las pestañas empiezan en el azul del mosaico
         private const int MaxContractYears = 5; // igual que CareerConfig.MaxContractYears
         // Menú de secciones arriba (junto a Guardar y Salir); abajo quedan solo la cabecera del club y la línea de estado.
         private const float BadgeSize = 34f;
@@ -85,6 +92,7 @@ namespace Football.Game
         private readonly Transform _squadPanel, _marketPanel;
         private readonly ManagerCreationScreen _managerPage;
         private readonly CareerClubSelectScreen _clubPage;
+        private readonly CareerSlotsScreen _slotsPage;
         private readonly CareerHubScreen _hub;
         private readonly CareerObjectivesScreen _office;
         private readonly CareerFinanceScreen _finance;
@@ -245,6 +253,7 @@ namespace Football.Game
             _toast = new NewsToast(Root);
             _managerPage = new ManagerCreationScreen(Root, this);
             _clubPage = new CareerClubSelectScreen(Root, this);
+            _slotsPage = new CareerSlotsScreen(Root, this);
             _startPanel = CareerPage.CreateGroup(Root, "InicioTorneo").gameObject;
             BuildStart(_startPanel.transform);
             _card = new PlayerCardPanel(parent);
@@ -275,8 +284,9 @@ namespace Football.Game
         /// <summary>Muestra el comienzo: creación del DT (carrera) o elección de club (torneo), con «continuar» si hay partida.</summary>
         /// <param name="tournament">Modo Torneo.</param>
         /// <param name="favorite">Club preseleccionado.</param>
-        /// <param name="hasSave">Hay una partida guardada para continuar.</param>
-        public void ShowStart(bool tournament, int favorite, bool hasSave)
+        /// <param name="hasSave">Torneo: hay una partida guardada para continuar.</param>
+        /// <param name="slots">Carrera: resumen de cada ranura (null en el Torneo).</param>
+        public void ShowStart(bool tournament, int favorite, bool hasSave, CareerSlotSummary[] slots = null)
         {
             _session = null;
             Manager = null;
@@ -296,9 +306,10 @@ namespace Football.Game
             }
             else
             {
-                _managerPage.Reset(hasSave);
+                _managerPage.Reset();
                 _clubPage.Select(ChosenTeam);
-                ShowStartPage(_managerPage);
+                _slotsPage.Set(slots);
+                ShowStartPage(_slotsPage);
             }
 
             Show();
@@ -306,6 +317,7 @@ namespace Football.Game
 
         private void ShowStartPage(CareerPage page)
         {
+            _slotsPage.SetVisible(page == _slotsPage);
             _managerPage.SetVisible(page == _managerPage);
             _clubPage.SetVisible(page == _clubPage);
             _startPage = page;
@@ -326,6 +338,7 @@ namespace Football.Game
             _unreadNews = 0;
             _toast.Hide();
             _startPanel.SetActive(false);
+            _slotsPage.SetVisible(false);
             _managerPage.SetVisible(false);
             _clubPage.SetVisible(false);
             _startPage = null;
@@ -428,6 +441,23 @@ namespace Football.Game
             go.SetActive(false);
         }
 
+        /// <summary>Ranura de la carrera que se crea, se continúa o se borra (1 a <see cref="CareerSlots.Count"/>).</summary>
+        public int ChosenSlot { get; private set; } = 1;
+
+        /// <inheritdoc />
+        public void SelectSlot(int slot, CareerAction action)
+        {
+            ChosenSlot = Mathf.Clamp(slot, 1, CareerSlots.Count);
+            if (action == CareerAction.NewInSlot)
+            {
+                _status.text = string.Empty;
+                ShowStartPage(_managerPage); // ranura libre: sigue la creación del DT y la elección de club
+                return;
+            }
+
+            Action = action;
+        }
+
         /// <inheritdoc />
         public void Request(CareerAction action)
         {
@@ -444,6 +474,9 @@ namespace Football.Game
                     break;
                 case CareerAction.BackToManager:
                     ShowStartPage(_managerPage);
+                    break;
+                case CareerAction.BackToSlots:
+                    ShowStartPage(_slotsPage);
                     break;
                 case CareerAction.NewGame:
                     ChosenTeam = _clubPage.Chosen;
@@ -557,8 +590,8 @@ namespace Football.Game
             int highlighted = TabOf(section);
             for (int i = 0; i < Sections; i++)
             {
-                _bar[i].Background.color = i == highlighted ? UiTheme.Selected : UiTheme.Button;
-                _bar[i].Label.color = i == highlighted ? UiTheme.AccentStrong : UiTheme.TextDim; // pestaña activa resaltada
+                _bar[i].Background.color = i == highlighted ? UiTheme.MosaicColor(i + BarColorOffset) : UiTheme.Button;
+                _bar[i].Label.color = i == highlighted ? UiTheme.OnAccent : UiTheme.TextDim; // pestaña activa rellena con el color de su sección
             }
 
             Refresh();
@@ -581,6 +614,7 @@ namespace Football.Game
             base.Hide();
             _toast?.Hide();
             _card?.Hide();
+            _slotsPage.SetVisible(false);
             _managerPage.SetVisible(false);
         }
 
@@ -604,6 +638,10 @@ namespace Football.Game
                 if (_startPage == _clubPage)
                 {
                     ShowStartPage(_managerPage);
+                }
+                else if (_startPage == _managerPage)
+                {
+                    ShowStartPage(_slotsPage); // atrás desde la creación del DT vuelve a las ranuras
                 }
                 else if (_session != null && _card.Visible)
                 {
@@ -809,6 +847,7 @@ namespace Football.Game
             _penalties.SetVisible(false);
             _sponsor.SetVisible(false);
             _popup.SetVisible(false);
+            _slotsPage.SetVisible(false);
             _managerPage.SetVisible(false);
             _clubPage.SetVisible(false);
         }

@@ -51,11 +51,11 @@ namespace Football.Game
             new Entry { Key = "menu.gallery", Icon = TileIconKind.Frame, Choice = MainMenuChoice.Gallery, Available = true }
         };
 
-        // Paleta «Noche + verde cancha» del diseño del menú.
-        private static readonly Color Bg = new Color(0.059f, 0.102f, 0.090f);
-        private static readonly Color Accent = new Color(0.247f, 0.714f, 0.478f);
-        private static readonly Color AccentStrong = new Color(0.663f, 0.925f, 0.780f);
-        private static readonly Color Dim = new Color(0.616f, 0.702f, 0.659f);
+        // Paleta «Mosaico de colores»: fondo gris oscuro y un color propio por modo (UiTheme.Mosaic).
+        private static readonly Color Bg = new Color(0.086f, 0.094f, 0.122f);
+        private static readonly Color Accent = new Color(1f, 1f, 1f);
+        private static readonly Color AccentStrong = new Color(0.961f, 0.965f, 0.980f);
+        private static readonly Color Dim = new Color(0.745f, 0.765f, 0.824f);
 
         private const float MarginX = 90f, GridTop = 800f, TileWidth = 410f, TileHeight = 300f, TileGap = 16f;
         private const int Columns = 4;
@@ -81,6 +81,7 @@ namespace Football.Game
             float gridWidth = Columns * TileWidth + (Columns - 1) * TileGap;
             _grid = new TileGrid(Root, "Menu", Entries.Length, Columns, new Vector2(960f - gridWidth * 0.5f, GridTop), new Vector2(TileWidth, TileHeight), TileGap);
             var tiles = new List<TileSpec>(Entries.Length);
+            int index = 0;
             foreach (Entry e in Entries)
             {
                 bool play = e.Choice == MainMenuChoice.Friendly || e.Choice == MainMenuChoice.Indoor || e.Choice == MainMenuChoice.Tournament;
@@ -90,7 +91,8 @@ namespace Football.Game
                     Subtitle = Locale.Get(e.Key + ".desc"),
                     Badge = Locale.Get(e.Available ? (play ? "menu.play" : "menu.enter") : "menu.soon"),
                     Icon = e.Icon,
-                    Enabled = e.Available
+                    Enabled = e.Available,
+                    Tint = UiTheme.MosaicColor(index++)
                 });
             }
 
@@ -121,7 +123,7 @@ namespace Football.Game
         /// <summary>Dibuja las líneas de una cancha, tenues, de fondo (marco, línea media y áreas).</summary>
         private void DrawPitch()
         {
-            var c = new Color(Accent.r, Accent.g, Accent.b, 0.20f);
+            var c = new Color(Accent.r, Accent.g, Accent.b, 0.07f);
             void Rect(string name, float cx, float cy, float w, float h)
             {
                 const float t = 3f;

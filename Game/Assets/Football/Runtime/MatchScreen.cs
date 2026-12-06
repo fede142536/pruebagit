@@ -124,7 +124,7 @@ namespace Football.Game
             RectTransform board = ScoreboardRoot(_canvas.transform);
             _scoreboard = board;
             board.gameObject.AddComponent<Canvas>(); // lienzo propio: el reloj cambia seguido y no debe reconstruir el resto
-            Color dark = new Color(0.047f, 0.102f, 0.078f, 0.88f);
+            Color dark = new Color(0.059f, 0.063f, 0.086f, 0.88f);
             UiKit.Panel(board, "Fondo", new Vector2(ScoreboardWidth * 0.5f, ScoreboardHeight * 0.5f), new Vector2(ScoreboardWidth, ScoreboardHeight), dark);
             UiKit.Panel(board, "FondoReloj", new Vector2(ScoreboardWidth - 60f, ScoreboardHeight * 0.5f), new Vector2(120f, ScoreboardHeight), UiTheme.Accent); // reloj verde con texto oscuro, como el diseño
             // Marcador compacto: escudo, sigla, goles, sigla, escudo y reloj.
@@ -143,7 +143,7 @@ namespace Football.Game
             BuildShoutCross(c);
             _hint = UiKit.Label(c, "Ayuda", new Vector2(960f, 905f), new Vector2(1500f, 90f), string.Empty, 30, new Color(1f, 1f, 1f, 0.95f));
             _warning = UiKit.Label(c, "Error", new Vector2(960f, 640f), new Vector2(1700f, 300f), string.Empty, 28, new Color(1f, 0.35f, 0.3f));
-            _coachBox = UiKit.Panel(c, "DTCuadro", new Vector2(360f, 850f), new Vector2(620f, 64f), new Color(0.05f, 0.1f, 0.08f, 0.82f));
+            _coachBox = UiKit.Panel(c, "DTCuadro", new Vector2(360f, 850f), new Vector2(620f, 64f), new Color(0.059f, 0.063f, 0.086f, 0.82f));
             _coachBox.raycastTarget = false;
             _coachText = UiKit.Label(c, "DTTexto", new Vector2(360f, 850f), new Vector2(590f, 60f), string.Empty, 22, Color.white);
             _coachBox.gameObject.SetActive(false);
@@ -176,7 +176,7 @@ namespace Football.Game
             _quick = UiKit.Button(dim.transform, "AjustesRapidos", new Vector2(330f, 650f), new Vector2(520f, 92f), Locale.Get("mx.quick_open"), 30, UiTheme.Button);
             _quick.Label.color = UiTheme.AccentStrong;
             // Ajustes rápidos: solo lo que se puede cambiar en vivo (audio, cámara, controles, calidad); las reglas, no.
-            Image quick = UiKit.Panel(dim.transform, "PanelAjustes", UiKit.Reference * 0.5f, UiKit.Reference, new Color(0.03f, 0.055f, 0.045f, 0.97f));
+            Image quick = UiKit.Panel(dim.transform, "PanelAjustes", UiKit.Reference * 0.5f, UiKit.Reference, new Color(0.055f, 0.059f, 0.078f, 0.97f));
             _quickPanel = quick.gameObject;
             UiKit.Label(quick.transform, "Titulo", new Vector2(960f, 1000f), new Vector2(1200f, 70f), Locale.Get("mx.quick_title"), 46, UiTheme.Text);
             UiKit.Label(quick.transform, "Nota", new Vector2(960f, 945f), new Vector2(1500f, 40f),

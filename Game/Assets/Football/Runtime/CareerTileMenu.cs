@@ -111,7 +111,8 @@ namespace Football.Game
                     Subtitle = Locale.Get("career.menu." + t.Key + ".desc"),
                     Badge = t.IsCurrency ? CurrencyLabel() : string.Empty,
                     Icon = t.Icon,
-                    Enabled = true
+                    Enabled = true,
+                    Tint = UiTheme.MosaicColor(_tab + 1) // el mismo color que la pestaña de la barra
                 });
             }
 

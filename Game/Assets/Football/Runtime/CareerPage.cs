@@ -77,6 +77,9 @@ namespace Football.Game
         /// <summary>Pide una acción al controlador (jugar, empezar, cargar, salir).</summary>
         void Request(CareerAction action);
 
+        /// <summary>Elige una ranura de partida y pide una acción sobre ella (continuar, crear una nueva o borrar).</summary>
+        void SelectSlot(int slot, CareerAction action);
+
         /// <summary>Abre otra sección.</summary>
         void Open(CareerSection section);
 

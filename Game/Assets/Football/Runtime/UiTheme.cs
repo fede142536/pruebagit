@@ -5,31 +5,31 @@ using Football.Core.Domain;
 
 namespace Football.Game
 {
-    /// <summary>Colores y piezas visuales comunes de los menús (tema «Noche + verde cancha»: fondo verde muy oscuro y acento verde césped).</summary>
+    /// <summary>Colores y piezas visuales comunes de los menús (tema «Mosaico de colores»: fondo gris oscuro neutro, acento azul y un color propio por modo y sección).</summary>
     public static class UiTheme
     {
         /// <summary>Color de acento.</summary>
-        public static readonly Color Accent = new Color(0.247f, 0.714f, 0.478f);
+        public static readonly Color Accent = new Color(0.235f, 0.588f, 1.000f);
         /// <summary>Acento oscuro (botón principal).</summary>
-        public static readonly Color AccentDark = new Color(0.13f, 0.47f, 0.31f);
+        public static readonly Color AccentDark = new Color(0.149f, 0.408f, 0.784f);
         /// <summary>Texto principal.</summary>
-        public static readonly Color Text = new Color(0.91f, 0.937f, 0.914f);
+        public static readonly Color Text = new Color(0.961f, 0.965f, 0.980f);
         /// <summary>Texto secundario.</summary>
-        public static readonly Color TextDim = new Color(0.616f, 0.702f, 0.659f);
+        public static readonly Color TextDim = new Color(0.745f, 0.765f, 0.824f);
         /// <summary>Texto apagado (opciones no disponibles).</summary>
-        public static readonly Color TextMuted = new Color(0.36f, 0.45f, 0.40f);
+        public static readonly Color TextMuted = new Color(0.451f, 0.471f, 0.549f);
         /// <summary>Panel translúcido.</summary>
-        public static readonly Color Panel = new Color(0.075f, 0.13f, 0.11f, 0.88f);
+        public static readonly Color Panel = new Color(0.118f, 0.125f, 0.165f, 0.9f);
         /// <summary>Botón normal.</summary>
-        public static readonly Color Button = new Color(0.12f, 0.19f, 0.16f, 0.95f);
+        public static readonly Color Button = new Color(0.165f, 0.176f, 0.227f, 0.95f);
         /// <summary>Elemento seleccionado.</summary>
-        public static readonly Color Selected = new Color(0.102f, 0.227f, 0.176f, 0.97f);
+        public static readonly Color Selected = new Color(0.220f, 0.235f, 0.314f, 0.97f);
         /// <summary>Texto sobre los botones de acento (verde claro): casi negro, como en el diseño.</summary>
-        public static readonly Color OnAccent = new Color(0.047f, 0.102f, 0.078f);
+        public static readonly Color OnAccent = new Color(0.039f, 0.055f, 0.094f);
         /// <summary>Borde de los elementos inactivos (líneas del diseño).</summary>
-        public static readonly Color Line = new Color(0.239f, 0.318f, 0.282f);
+        public static readonly Color Line = new Color(0.243f, 0.259f, 0.322f);
         /// <summary>Acento claro para elementos activos y títulos.</summary>
-        public static readonly Color AccentStrong = new Color(0.663f, 0.925f, 0.780f);
+        public static readonly Color AccentStrong = new Color(0.667f, 0.824f, 1.000f);
         /// <summary>Ámbar del manual: alerta, prioridad alta o media, contrato por vencer.</summary>
         public static readonly Color Amber = new Color(0.878f, 0.69f, 0.29f);
         /// <summary>Peligro (salir, descartar).</summary>
@@ -40,12 +40,28 @@ namespace Football.Game
         public static readonly Color Gold = new Color(1f, 0.82f, 0.25f);
 
         /// <summary>Verde claro de los títulos pequeños y los encabezados de tabla.</summary>
-        public static readonly Color AccentText = new Color(0.498f, 0.863f, 0.667f);
+        public static readonly Color AccentText = new Color(0.510f, 0.725f, 1.000f);
 
         /// <summary>Texto de cuerpo (#c2d3c9): descripciones y párrafos.</summary>
-        public static readonly Color Body = new Color(0.761f, 0.827f, 0.788f);
+        public static readonly Color Body = new Color(0.855f, 0.867f, 0.906f);
         /// <summary>Verde claro de la prioridad BAJA (#71dcaa).</summary>
         public static readonly Color PriorityLow = new Color(0.443f, 0.863f, 0.667f);
+
+        /// <summary>Colores de cada modo del menú principal y de las pestañas de la carrera (el «mosaico»): cada uno tiene el suyo.</summary>
+        public static readonly Color[] Mosaic =
+        {
+            new Color(0.298f, 0.784f, 0.471f), // verde: amistoso
+            new Color(0.235f, 0.588f, 1f),     // azul: potrero
+            new Color(1f, 0.667f, 0.157f),     // naranja: carrera
+            new Color(1f, 0.353f, 0.471f),     // rosa: torneo
+            new Color(0.667f, 0.431f, 1f),     // violeta: ajustes
+            new Color(0.157f, 0.784f, 0.824f), // cian: benchmark
+            new Color(0.941f, 0.863f, 0.275f)  // amarillo: galería
+        };
+
+        /// <summary>Color del mosaico para un índice (da la vuelta si se pasa).</summary>
+        /// <param name="index">Posición.</param>
+        public static Color MosaicColor(int index) => Mosaic[((index % Mosaic.Length) + Mosaic.Length) % Mosaic.Length];
 
         private const float FrameBorder = 2f, CornerSize = 10f;
 
@@ -87,7 +103,7 @@ namespace Football.Game
             Image image = UiKit.Panel(parent, "Fondo", UiKit.Reference * 0.5f, UiKit.FullScreenSize, new Color(1f, 1f, 1f, BackgroundAlpha));
             image.sprite = Gradient();
             // Líneas de cancha muy tenues como decoración (marco, línea media, círculo y áreas), como en el diseño.
-            Color line = new Color(Accent.r, Accent.g, Accent.b, 0.08f);
+            Color line = new Color(1f, 1f, 1f, 0.05f);
             const float t = 3f, inset = 40f;
             float w = UiKit.Reference.x - 2f * inset, h = UiKit.Reference.y - 2f * inset;
             var centre = UiKit.Reference * 0.5f;
@@ -97,7 +113,7 @@ namespace Football.Game
             UiKit.Panel(parent, "MarcoE", centre + new Vector2(w / 2f, 0f), new Vector2(t, h), line);
             UiKit.Panel(parent, "LineaCentral", centre, new Vector2(t, h), line);
             UiKit.Panel(parent, "Circulo", centre, new Vector2(300f, 300f), line, true);
-            UiKit.Panel(parent, "CirculoInterior", centre, new Vector2(294f, 294f), new Color(0.04f, 0.075f, 0.06f, 0.9f), true);
+            UiKit.Panel(parent, "CirculoInterior", centre, new Vector2(294f, 294f), new Color(0.075f, 0.082f, 0.105f, 0.95f), true);
         }
 
         private static Sprite Gradient()
@@ -109,8 +125,8 @@ namespace Football.Game
 
             const int height = 64;
             var texture = new Texture2D(2, height, TextureFormat.RGBA32, false);
-            var top = new Color(0.06f, 0.105f, 0.09f);
-            var bottom = new Color(0.03f, 0.06f, 0.05f);
+            var top = new Color(0.102f, 0.110f, 0.141f);
+            var bottom = new Color(0.055f, 0.059f, 0.078f);
             var pixels = new Color32[2 * height];
             for (int y = 0; y < height; y++)
             {

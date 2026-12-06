@@ -37,7 +37,7 @@ namespace Football.Game
         private static readonly Color DefenderDot = new Color(0.18f, 0.40f, 0.80f, 1f);
         private static readonly Color MidfielderDot = new Color(0.20f, 0.62f, 0.55f, 1f);
         private static readonly Color AttackerDot = new Color(0.80f, 0.25f, 0.22f, 1f);
-        private static readonly Color Unavailable = new Color(0.07f, 0.1f, 0.09f, 0.9f);
+        private static readonly Color Unavailable = new Color(0.11f, 0.118f, 0.15f, 0.9f);
         private Color _kit = new Color(0.8f, 0.2f, 0.2f);
 
         private readonly GameObject _root;
@@ -62,7 +62,7 @@ namespace Football.Game
         /// <summary>Crea el panel (oculto) dentro del menú de pausa.</summary>
         public TacticsPanel(Transform parent)
         {
-            Image back = UiKit.Panel(parent, "PlantelTactica", UiKit.Reference * 0.5f, UiKit.Reference, new Color(0.059f, 0.102f, 0.09f, 0.98f));
+            Image back = UiKit.Panel(parent, "PlantelTactica", UiKit.Reference * 0.5f, UiKit.Reference, new Color(0.086f, 0.094f, 0.122f, 0.98f));
             _root = back.gameObject;
             Transform t = back.transform;
             UiKit.Panel(t, "Acento", new Vector2(68f, 1010f), new Vector2(8f, 64f), UiTheme.Accent);

@@ -21,13 +21,13 @@ namespace Football.Game
     /// </summary>
     public sealed class CareerController
     {
-        private const string CareerFileName = "carrera.potrero";
         private const string TournamentFileName = "torneo.potrero";
         private static readonly string[] ConfigNames = { "career", "finance", "management", "matchsim" };
 
         private readonly CareerScreen _screen;
         private bool _tournament;
         private bool _userIsHome;
+        private int _slot = 1;
 
         /// <summary>Partida en curso (null en la elección de club).</summary>
         public CareerSession Session { get; private set; }
@@ -56,7 +56,35 @@ namespace Football.Game
             _tournament = tournament;
             Session = null;
             _screen.Configure(Configs().Career);
-            _screen.ShowStart(tournament, favorite, File.Exists(SavePath));
+            if (tournament)
+            {
+                _screen.ShowStart(true, favorite, File.Exists(SavePath));
+                return;
+            }
+
+            ShowSlots(favorite);
+        }
+
+        /// <summary>Muestra las cinco ranuras de la carrera (pasa antes la carrera única de versiones anteriores a la ranura 1).</summary>
+        private void ShowSlots(int favorite)
+        {
+            string dir = Application.persistentDataPath;
+            try
+            {
+                CareerSlots.MigrateLegacy(dir);
+            }
+            catch (IOException e)
+            {
+                Debug.LogWarning("Football: no se pudo pasar la carrera anterior a la ranura 1 (" + e.Message + ")");
+            }
+
+            var slots = new CareerSlotSummary[CareerSlots.Count];
+            for (int i = 0; i < slots.Length; i++)
+            {
+                slots[i] = CareerSlots.Summarize(dir, i + 1);
+            }
+
+            _screen.ShowStart(false, favorite, false, slots);
         }
 
         /// <summary>Guarda en silencio (al pausar la aplicación o salir): el sistema puede cerrarla sin aviso.</summary>
@@ -102,6 +130,7 @@ namespace Football.Game
             switch (_screen.Action)
             {
                 case CareerAction.NewGame:
+                    _slot = _screen.ChosenSlot;
                     StartNew(_screen.ChosenTeam, _screen.Manager, _screen.PrimeraSize, _screen.Vintage);
                     break;
                 case CareerAction.Sacked:
@@ -111,7 +140,11 @@ namespace Football.Game
                     EndCareer();
                     break;
                 case CareerAction.LoadGame:
+                    _slot = _screen.ChosenSlot;
                     Load();
+                    break;
+                case CareerAction.DeleteSlot:
+                    DeleteSlot(_screen.ChosenSlot);
                     break;
                 case CareerAction.Play:
                     PlayRequested = Session?.PendingUserFixture != null;
@@ -256,7 +289,9 @@ namespace Football.Game
 
         // ------------------------------------------------------------------ partida
 
-        private string SavePath => Path.Combine(Application.persistentDataPath, _tournament ? TournamentFileName : CareerFileName);
+        private string SavePath => _tournament
+            ? Path.Combine(Application.persistentDataPath, TournamentFileName)
+            : CareerSlots.PathOf(Application.persistentDataPath, _slot);
 
         /// <summary>La directiva echó al DT: la carrera termina (se borra la partida) y se vuelve a crear un DT.</summary>
         // Despido: si hay clubes que ofrecen trabajo, se muestran sus ofertas; si no hay ninguna (o el DT las rechaza), la carrera termina.
@@ -285,8 +320,31 @@ namespace Football.Game
             }
 
             Session = null;
-            _screen.ShowStart(_tournament, 0, false);
+            if (_tournament)
+            {
+                _screen.ShowStart(true, 0, false);
+            }
+            else
+            {
+                ShowSlots(0);
+            }
+
             _screen.SetStatus(string.Format(CultureInfo.InvariantCulture, Locale.Get("career.sacked_end"), club));
+        }
+
+        private void DeleteSlot(int slot)
+        {
+            try
+            {
+                CareerSlots.Delete(Application.persistentDataPath, slot);
+                ShowSlots(0);
+                _screen.SetStatus(string.Format(CultureInfo.InvariantCulture, Locale.Get("slots.deleted"), slot));
+            }
+            catch (IOException e)
+            {
+                Debug.LogException(e);
+                _screen.SetStatus(string.Format(CultureInfo.InvariantCulture, Locale.Get("career.save_failed"), e.Message));
+            }
         }
 
         private void StartNew(int teamIndex, ManagerProfile manager, int primeraSize, bool vintage)
