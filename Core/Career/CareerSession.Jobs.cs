@@ -140,6 +140,17 @@ namespace Football.Core.Career
 
             CareerConfig cc = _cfg.Career;
             string previous = Data.Club(Data.UserClubId).Name;
+            int oldClub = Data.UserClubId;
+            foreach (int id in Data.Listings.Keys.Where(id => Data.Players.TryGetValue(id, out Player lp) && lp.ClubId == oldClub).ToList())
+            {
+                Data.Listings.Remove(id); // los transferibles eran decisiones del DT en el club anterior
+            }
+
+            foreach (int id in _shortlist.Keys.Where(id => Data.Players.TryGetValue(id, out Player sp) && sp.ClubId == clubId).ToList())
+            {
+                _shortlist.Remove(id); // los seguidos que ya son del club nuevo dejan de ser objetivos
+            }
+
             Data.UserClubId = clubId;
             Data.Manager.Sacked = false;
             Data.Manager.Popularity = cc.Jobs.NewJobPopularity;

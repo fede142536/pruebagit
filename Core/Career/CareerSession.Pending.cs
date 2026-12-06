@@ -56,40 +56,49 @@ namespace Football.Core.Career
             _offers.Clear();
             _scoutAssignments.Clear();
             _ceremonies.Clear();
-            foreach (string[] f in Records(OffersKey, 14))
+            Safely(() =>
             {
-                if (!Data.Players.ContainsKey(int.Parse(f[0], Inv)))
+                foreach (string[] f in Records(OffersKey, 14))
                 {
-                    continue;
-                }
-
-                _offers.Add(new PendingOffer
-                {
-                    Offer = new TransferOffer
+                    if (!Data.Players.ContainsKey(int.Parse(f[0], Inv)))
                     {
-                        PlayerId = int.Parse(f[0], Inv), BuyerClubId = int.Parse(f[1], Inv), SellerClubId = int.Parse(f[2], Inv), Fee = long.Parse(f[3], Inv),
-                        SellOnShare = float.Parse(f[4], Inv), AppearanceBonus = long.Parse(f[5], Inv), ReleaseClause = long.Parse(f[6], Inv)
-                    },
-                    Received = new DateTime(long.Parse(f[7], Inv)), Kind = (DealKind)int.Parse(f[8], Inv), WageShare = float.Parse(f[9], Inv),
-                    PurchaseFee = long.Parse(f[10], Inv), MinMinutes = float.Parse(f[11], Inv), Listed = f[12] == "1", Stance = (PlayerStance)int.Parse(f[13], Inv)
-                });
-            }
+                        continue;
+                    }
 
-            foreach (string[] f in Records(ScoutsKey, 2))
-            {
-                _scoutAssignments[int.Parse(f[0], Inv)] = int.Parse(f[1], Inv);
-            }
+                    _offers.Add(new PendingOffer
+                    {
+                        Offer = new TransferOffer
+                        {
+                            PlayerId = int.Parse(f[0], Inv), BuyerClubId = int.Parse(f[1], Inv), SellerClubId = int.Parse(f[2], Inv), Fee = long.Parse(f[3], Inv),
+                            SellOnShare = float.Parse(f[4], Inv), AppearanceBonus = long.Parse(f[5], Inv), ReleaseClause = long.Parse(f[6], Inv)
+                        },
+                        Received = new DateTime(long.Parse(f[7], Inv)), Kind = (DealKind)int.Parse(f[8], Inv), WageShare = float.Parse(f[9], Inv),
+                        PurchaseFee = long.Parse(f[10], Inv), MinMinutes = float.Parse(f[11], Inv), Listed = f[12] == "1", Stance = (PlayerStance)int.Parse(f[13], Inv)
+                    });
+                }
+            });
 
-            foreach (string[] f in Records(CeremoniesKey, 13))
+            Safely(() =>
             {
-                _ceremonies.Add(new CompetitionRecord
+                foreach (string[] f in Records(ScoutsKey, 2))
                 {
-                    CompetitionId = int.Parse(f[0], Inv), Season = int.Parse(f[1], Inv), Kind = (TournamentKind)int.Parse(f[2], Inv), Name = f[3],
-                    Finished = f[4] == "1", ChampionClubId = int.Parse(f[5], Inv), UserChampion = f[6] == "1", UserPosition = int.Parse(f[7], Inv),
-                    UserPlayed = int.Parse(f[8], Inv), UserLastCupRound = int.Parse(f[9], Inv), UserLastCupRoundSize = int.Parse(f[10], Inv),
-                    UserEliminated = f[11] == "1", DivisionChange = int.Parse(f[12], Inv)
-                });
-            }
+                    _scoutAssignments[int.Parse(f[0], Inv)] = int.Parse(f[1], Inv);
+                }
+            });
+
+            Safely(() =>
+            {
+                foreach (string[] f in Records(CeremoniesKey, 13))
+                {
+                    _ceremonies.Add(new CompetitionRecord
+                    {
+                        CompetitionId = int.Parse(f[0], Inv), Season = int.Parse(f[1], Inv), Kind = (TournamentKind)int.Parse(f[2], Inv), Name = f[3],
+                        Finished = f[4] == "1", ChampionClubId = int.Parse(f[5], Inv), UserChampion = f[6] == "1", UserPosition = int.Parse(f[7], Inv),
+                        UserPlayed = int.Parse(f[8], Inv), UserLastCupRound = int.Parse(f[9], Inv), UserLastCupRoundSize = int.Parse(f[10], Inv),
+                        UserEliminated = f[11] == "1", DivisionChange = int.Parse(f[12], Inv)
+                    });
+                }
+            });
         }
 
         /// <summary>Ejecuta una restauración de blobs; si el texto guardado está dañado (número ilegible, enum fuera de rango) esa parte queda en su valor por defecto y la partida igual carga.</summary>

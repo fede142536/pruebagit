@@ -101,6 +101,35 @@ namespace Football.Core.MatchCore
             _pendingCount[team] = 0;
         }
 
+        /// <summary>
+        /// Quita el cambio pedido para un jugador que ya no puede salir por cambio (expulsado): el suplente vuelve al banco
+        /// y el expulsado no es reemplazado (el equipo sigue con uno menos).
+        /// </summary>
+        /// <param name="p">Jugador expulsado.</param>
+        private void DropPendingSubstitution(MatchPlayer p)
+        {
+            int team = p.Team;
+            int count = _pendingCount[team];
+            for (int i = 0; i < count; i++)
+            {
+                int k = team * MaxPending + i;
+                if (_pendingOut[k] != p.Index)
+                {
+                    continue;
+                }
+
+                Teams[team].BenchUsed[_pendingIn[k]] = false;
+                for (int j = i; j < count - 1; j++)
+                {
+                    _pendingOut[team * MaxPending + j] = _pendingOut[team * MaxPending + j + 1];
+                    _pendingIn[team * MaxPending + j] = _pendingIn[team * MaxPending + j + 1];
+                }
+
+                _pendingCount[team] = count - 1;
+                return;
+            }
+        }
+
         /// <summary>Suplente que entrará por un jugador de campo con el cambio ya pedido (null si no hay cambio pedido para él).</summary>
         /// <param name="team">Equipo.</param>
         /// <param name="outgoingIndex">Índice global del jugador que sale.</param>
@@ -236,6 +265,11 @@ namespace Football.Core.MatchCore
             {
                 int k = team * MaxPending + i;
                 MatchPlayer old = Players[_pendingOut[k]];
+                if (old.SentOff)
+                {
+                    continue; // red de seguridad: un expulsado nunca es reemplazado
+                }
+
                 PlayerMatchView view = t.Bench[_pendingIn[k]];
                 var incoming = new MatchPlayer(old.Index, team, old.Slot, view, Config.Player)
                 {
@@ -327,13 +361,13 @@ namespace Football.Core.MatchCore
         private void CheckInjuries()
         {
             PlayerConfig c = Config.Player;
-            if (Minute < _nextInjuryCheck)
+            if (PlayedMinute < _nextInjuryCheck)
             {
                 return;
             }
 
-            _nextInjuryCheck = MathF.Floor(Minute) + 1f;
-            if (Minute < c.InjuryStartMinute)
+            _nextInjuryCheck = MathF.Floor(PlayedMinute) + 1f;
+            if (Minute < c.InjuryStartMinute) // umbral en el minuto del reloj
             {
                 return;
             }
@@ -415,7 +449,7 @@ namespace Football.Core.MatchCore
 
                 int goalDiff = t.Stats.Goals - Teams[1 - team].Stats.Goals; // positivo = va ganando
                 int rotationCap = goalDiff < 0 ? r.AiRotationSubstitutionsLosing : goalDiff == 0 ? r.AiRotationSubstitutionsDrawing : r.AiRotationSubstitutions;
-                bool rotation = Minute >= r.AiRotationMinute && t.SubstitutionsUsed < rotationCap && Minute - _aiLastSubMinute[team] >= r.AiSubstitutionSpacing;
+                bool rotation = Minute >= r.AiRotationMinute && t.SubstitutionsUsed < rotationCap && PlayedMinute - _aiLastSubMinute[team] >= r.AiSubstitutionSpacing;
                 // Con 3 ventanas y hasta 5 cambios, en cada ventana se piden varios a la vez (el reglamento los agrupa por parón).
                 int room = Math.Min(SubstitutionsLeft(team), Math.Max(0, rotationCap - t.SubstitutionsUsed));
                 int batch = rotation ? Math.Max(1, (int)Math.Ceiling(room / (double)Math.Max(1, WindowsLeft(team)))) : 1;
@@ -435,7 +469,7 @@ namespace Football.Core.MatchCore
                     }
 
                     RequestSubstitution(team, tired, bench);
-                    _aiLastSubMinute[team] = Minute;
+                    _aiLastSubMinute[team] = PlayedMinute;
                 }
             }
         }
@@ -502,7 +536,7 @@ namespace Football.Core.MatchCore
             }
 
             RequestSubstitution(team, leaving, bench);
-            _aiLastSubMinute[team] = Minute;
+            _aiLastSubMinute[team] = PlayedMinute;
             return true;
         }
 

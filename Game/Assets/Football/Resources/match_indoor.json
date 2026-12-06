@@ -310,6 +310,7 @@
     "OffsideMargin": 0,
     "RunAhead": 5,
     "KeeperMaxHold": 3,
+    "HumanKeeperMaxHold": 6,
     "DefLineWeight": 0.7,
     "DefLineStagger": 4,
     "DefLineStepUp": 3,

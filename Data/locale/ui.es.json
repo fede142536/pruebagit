@@ -24,6 +24,7 @@
   "menu.play": "JUGAR",
   "menu.enter": "ENTRAR",
   "menu.soon": "PRÓXIMAMENTE",
+  "menu.quit.confirm": "Pulsá ATRÁS (Esc / ○) otra vez para salir del juego",
   "camera.broadcast": "TRANSMISIÓN TV",
   "camera.tactical": "TÁCTICA",
   "camera.low": "LATERAL BAJA",

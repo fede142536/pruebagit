@@ -33,6 +33,9 @@ namespace Football.Core.Management
         private readonly EventBus _bus;
         private int _nextId;
 
+        /// <summary>Próximo identificador que usará (se guarda con la partida: los ids ya usados por juveniles borrados no se reutilizan).</summary>
+        public int NextId => _nextId;
+
         /// <summary>Crea el generador.</summary>
         /// <param name="config">Parámetros.</param>
         /// <param name="bus">Bus de eventos.</param>

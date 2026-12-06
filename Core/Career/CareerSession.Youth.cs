@@ -66,6 +66,11 @@ namespace Football.Core.Career
                 return !Data.Players.ContainsKey(playerId) || Data.Players[playerId].ClubId != Data.UserClubId ? SquadMove.NotYours : SquadMove.AlreadyThere;
             }
 
+            if (LoanOf(playerId) != null)
+            {
+                return SquadMove.NotYours; // cedido: su contrato es del club dueño, no se le puede hacer uno nuevo
+            }
+
             if (p.AgeOn(Data.Today) < _cfg.Career.MinFirstTeamAge)
             {
                 return SquadMove.TooYoung;
@@ -272,7 +277,7 @@ namespace Football.Core.Career
                     reserveMinutes[reserve[i].Id] = i < cc.ReserveStarters ? cc.ReserveStarterMinutes : i < cc.ReserveStarters + cc.ReserveBench ? cc.ReserveBenchMinutes : 0f;
                 }
 
-                // Los de primera sin convocar juegan con la reserva (ocupan lugar de titular) para mantener el ritmo.
+                // Los de primera sin convocar juegan con la reserva para mantener el ritmo: se suman a los juveniles (no les quitan minutos), hasta ReserveFirstTeamMax.
                 List<Player> idle = IdleFirstTeam(club.Id);
                 foreach (Player p in idle)
                 {
@@ -558,12 +563,17 @@ namespace Football.Core.Career
         /// <param name="rngKey">Clave del azar.</param>
         /// <param name="extraYears">Años que se les suman a la edad de la camada (las tandas iniciales tienen 16 a 19 años).</param>
         /// <param name="contractEnd">Fin del contrato.</param>
+        /// <param name="fixedRng">
+        /// Azar fijo (la reserva inicial): con él tampoco cuenta el técnico juvenil, que cambia de una partida a otra, y se usa la capacidad media; así cada
+        /// club arranca siempre con los mismos juveniles.
+        /// </param>
         private void AddYouthIntake(Club club, string rngKey, int extraYears, DateTime contractEnd, IRandom fixedRng = null)
         {
             CareerConfig cc = _cfg.Career;
             StaffMember coach = Data.Staff.Find(s => s.ClubId == club.Id && s.Role == StaffRole.YouthCoach);
+            int ability = fixedRng != null ? cc.StaffAbilityPivot : coach?.Ability ?? cc.StaffAbilityPivot;
             foreach (Player p in _youth.Generate(club.Id, Data.Facilities[club.Id][FacilityKind.YouthAcademy].Level,
-                         coach?.Ability ?? cc.StaffAbilityPivot, Data.Today, fixedRng ?? _dayRng.Fork(rngKey)))
+                         ability, Data.Today, fixedRng ?? _dayRng.Fork(rngKey)))
             {
                 p.BirthDate = p.BirthDate.AddYears(-extraYears);
                 p.Contract = new Contract { WeeklyWage = _market.WageDemand(p, PlayingTimePromise.Youngster), ExpiresOn = contractEnd };

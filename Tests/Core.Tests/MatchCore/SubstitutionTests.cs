@@ -67,6 +67,43 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void APlayerSentOff_WithAPendingSubstitution_IsNotReplaced_AndTheBenchPlayerStaysAvailable()
+        {
+            MatchEngine e = NewMatch();
+            e.TestBeginOpenPlay();
+            MatchPlayer leaving = e.Teams[0].Players[7];
+            Assert.That(e.RequestSubstitution(0, leaving, 2), Is.EqualTo(SubstitutionResult.Accepted));
+            e.SendOff(leaving, leaving.Pos);
+            Assert.That(e.PendingSubstitutions(0), Is.EqualTo(0), "el cambio pedido por el expulsado se cancela");
+
+            Stoppage(e);
+            Assert.That(e.Teams[0].Players[7], Is.SameAs(leaving), "nadie entra por un expulsado");
+            Assert.That(e.Teams[0].Players[7].SentOff, Is.True);
+            Assert.That(e.Events.CountOf(MatchEventType.Substitution, 0), Is.EqualTo(0));
+            Assert.That(e.SubstitutionsLeft(0), Is.EqualTo(5));
+            Assert.That(e.RequestSubstitution(0, e.Teams[0].Players[6], 2), Is.EqualTo(SubstitutionResult.Accepted), "el suplente sigue disponible");
+        }
+
+        [Test]
+        public void TheUsersKeeper_CannotHoldTheBallForever()
+        {
+            MatchEngine e = NewMatch();
+            e.TestBeginOpenPlay();
+            TeamState team = e.Teams[0];
+            MatchPlayer keeper = team.Players[0];
+            e.TestPlace(keeper, new Vec2(team.DefendedEnd * (e.Config.Pitch.Length * 0.5f - 6f), 0f));
+            e.TestGiveBall(keeper);
+            team.Controlled = keeper;
+            int ticks = (int)((e.Config.Ai.HumanKeeperMaxHold + 1f) * e.Config.TickRate);
+            for (int i = 0; i < ticks && e.Owner == keeper; i++)
+            {
+                e.Tick();
+            }
+
+            Assert.That(e.Owner, Is.Not.SameAs(keeper), "pasado el tiempo de retención, el arquero la juega");
+        }
+
+        [Test]
         public void ASubstitutedPlayer_CannotComeBack_AndABenchPlayerEntersOnlyOnce()
         {
             MatchEngine e = NewMatch();

@@ -324,7 +324,10 @@ namespace Football.Game
                     _mainMenu.Update();
                     if (_pointers.Keyboard.PauseDown)
                     {
-                        Application.Quit(); // botón atrás de Android en el menú principal
+                        if (_mainMenu.ConfirmQuit())
+                        {
+                            Application.Quit(); // atrás dos veces seguidas en el menú principal
+                        }
                     }
                     else if (_mainMenu.Choice == MainMenuChoice.Friendly || _mainMenu.Choice == MainMenuChoice.Indoor)
                     {

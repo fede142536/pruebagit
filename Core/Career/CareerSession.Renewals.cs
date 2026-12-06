@@ -130,7 +130,7 @@ namespace Football.Core.Career
         /// <param name="promise">Promesa de minutos.</param>
         public ContractOutcome SendRenewalOffer(int playerId, long weeklyWage, int years, PlayingTimePromise promise)
         {
-            if (!Data.Players.TryGetValue(playerId, out Player p) || p.ClubId != Data.UserClubId || p.Contract == null)
+            if (!Data.Players.TryGetValue(playerId, out Player p) || p.ClubId != Data.UserClubId || p.Contract == null || LoanOf(playerId) != null)
             {
                 return ContractOutcome.NotAvailable;
             }

@@ -24,6 +24,7 @@
   "menu.play": "PLAY",
   "menu.enter": "ENTER",
   "menu.soon": "COMING SOON",
+  "menu.quit.confirm": "Press BACK (Esc / ○) again to quit the game",
   "camera.broadcast": "TV BROADCAST",
   "camera.tactical": "TACTICAL",
   "camera.low": "LOW SIDELINE",

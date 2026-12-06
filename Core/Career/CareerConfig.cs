@@ -303,6 +303,12 @@ namespace Football.Core.Career
         public float DeclineGoalkeeperFactor = 0.6f;
         /// <summary>Los profesionales declinan más despacio (factor).</summary>
         public float DeclineProfessionalFactor = 0.7f;
+        /// <summary>Edad hasta la que un jugador del archivo real tiene margen de crecimiento sobre su nivel actual.</summary>
+        public int PotentialGrowthAge = 24;
+
+        /// <summary>Puntos de potencial por cada año que le falta para <see cref="PotentialGrowthAge"/>.</summary>
+        public int PotentialPerYoungYear = 2;
+
         /// <summary>Jugadores de primera sin convocar (casi sin minutos en la semana) que como máximo se suman al partido de la reserva.</summary>
         public int ReserveFirstTeamMax = 8;
         /// <summary>Minutos del partido de la reserva que juega un jugador de primera sin convocar.</summary>

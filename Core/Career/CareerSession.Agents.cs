@@ -106,6 +106,11 @@ namespace Football.Core.Career
                 return PreContractResult.NotAvailable;
             }
 
+            if (IsRetiringThisSeason(playerId))
+            {
+                return PreContractResult.NotAvailable; // anunció su retiro: no firma con nadie
+            }
+
             if (!IsExpiringSoon(p, AgentCfg.PreContractDays))
             {
                 return PreContractResult.NotExpiring;
@@ -143,7 +148,8 @@ namespace Football.Core.Career
         {
             foreach (PreContract pc in _preContracts.Values.OrderBy(x => x.PlayerId).ToList())
             {
-                if (Data.Players.TryGetValue(pc.PlayerId, out Player p) && !p.ClubId.HasValue && !WouldBreakForeignQuota(p, Data.UserClubId))
+                if (Data.Players.TryGetValue(pc.PlayerId, out Player p) && !p.ClubId.HasValue && !Data.Ops.Retired.Contains(p.Id)
+                    && !WouldBreakForeignQuota(p, Data.UserClubId))
                 {
                     SignPlayer(p, Data.UserClubId, pc.Wage, pc.Years);
                     Data.Signings.Add(new SigningRecord { PlayerId = p.Id, Name = FullName(p), Fee = 0, Date = Data.Today });

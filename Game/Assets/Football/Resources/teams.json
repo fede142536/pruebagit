@@ -2326,14 +2326,6 @@
           "Nationality": "ARG"
         },
         {
-          "Name": "Emiliano Amor",
-          "ShortName": "",
-          "Number": 6,
-          "Position": "DFC",
-          "Rating": 65,
-          "Nationality": "ARG"
-        },
-        {
           "Name": "Santiago Sosa",
           "ShortName": "",
           "Number": 15,
@@ -4559,15 +4551,6 @@
           "Nationality": "ARG"
         },
         {
-          "Name": "Gonzalo Abrego",
-          "ShortName": "",
-          "Number": 10,
-          "Position": "MCO",
-          "Rating": 68,
-          "Age": 26,
-          "Nationality": "ARG"
-        },
-        {
           "Name": "Agustín Villalobos",
           "ShortName": "",
           "Number": 11,
@@ -4691,15 +4674,6 @@
           "Position": "POR",
           "Rating": 67,
           "Age": 26,
-          "Nationality": "ARG"
-        },
-        {
-          "Name": "Nahuel Banegas",
-          "ShortName": "",
-          "Number": 3,
-          "Position": "LI",
-          "Rating": 73,
-          "Age": 30,
           "Nationality": "ARG"
         },
         {

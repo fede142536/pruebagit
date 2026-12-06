@@ -1066,6 +1066,8 @@
   "DeclinePhysicalShare": 0.65,
   "DeclineGoalkeeperFactor": 0.6,
   "DeclineProfessionalFactor": 0.7,
+  "PotentialGrowthAge": 24,
+  "PotentialPerYoungYear": 2,
   "ReserveFirstTeamMax": 8,
   "ReserveFirstTeamMinutes": 90,
   "ReserveIdleMinutesBelow": 20,

@@ -144,7 +144,9 @@ namespace Football.Core.Tests.Career
         public void RequestLoan_FromAnotherClub_BringsThePlayerHere_AndFailsWhenWindowIsClosed()
         {
             CareerSession s = NewOpenWindow();
-            Player star = s.Data.Players.Values.Where(p => p.ClubId.HasValue && p.ClubId != s.Data.UserClubId && p.Contract != null)
+            Player youth = s.Data.Players.Values.First(p => p.ClubId.HasValue && p.ClubId != s.Data.UserClubId && s.IsInReserve(p.Id));
+            Assert.That(s.RequestLoan(youth.Id, 0.6f, false), Is.EqualTo(DealOutcome.Expired), "los juveniles de la reserva ajena no se ceden");
+            Player star = s.Data.Players.Values.Where(p => p.ClubId.HasValue && p.ClubId != s.Data.UserClubId && p.Contract != null && !s.IsInReserve(p.Id))
                 .OrderBy(p => PlayerRatings.Overall(p.Attributes, p.Position)).First(); // el peor de otro club: lo ceden
             s.Data.Finances[s.Data.UserClubId].WeeklyWageBudget = long.MaxValue / 4;
             DealOutcome r = s.RequestLoan(star.Id, 0.6f, false);
@@ -153,6 +155,9 @@ namespace Football.Core.Tests.Career
             {
                 Assert.That(star.ClubId, Is.EqualTo(s.Data.UserClubId));
                 Assert.That(s.LoansIn().Count(), Is.EqualTo(1));
+                star.Contract.ExpiresOn = s.Data.Today.AddDays(30);
+                Assert.That(s.ExpiringContracts().Any(p => p.Id == star.Id), Is.False, "un cedido no aparece para renovar");
+                Assert.That(s.Renew(star.Id, 3), Is.EqualTo(ContractOutcome.NotAvailable), "un cedido renueva con su club dueño, no con el usuario");
             }
 
             s.Data.Today = new DateTime(s.Data.Today.Year, 3, 1);

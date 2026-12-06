@@ -433,7 +433,7 @@ namespace Football.Core.MatchCore
             MatchPlayer best = null;
             float bestTime = float.MaxValue;
             Vec2 bestPoint = Ball.Pos.Horizontal;
-            for (int i = ballInOwnArea ? 0 : 1; i < team.Players.Length; i++)
+            for (int i = ballInOwnArea ? 0 : team.FirstOutfield; i < team.Players.Length; i++)
             {
                 MatchPlayer p = team.Players[i];
                 if (p.SentOff)
@@ -535,8 +535,10 @@ namespace Football.Core.MatchCore
                     continue;
                 }
 
-                if (team.IsHuman && team.Controlled == p)
+                bool human = team.IsHuman && team.Controlled == p;
+                if (human && !(Owner == p && p.IsKeeper && KeeperHolding(p)))
                 {
+                    p.HoldTime = 0f;
                     continue;
                 }
 
@@ -545,7 +547,7 @@ namespace Football.Core.MatchCore
                     if (p.IsKeeper && KeeperHolding(p) && p.ActionTimer <= 0f)
                     {
                         p.HoldTime += dt;
-                        if (p.HoldTime > Config.Ai.KeeperMaxHold)
+                        if (p.HoldTime > (human ? Config.Ai.HumanKeeperMaxHold : Config.Ai.KeeperMaxHold))
                         {
                             p.HoldTime = 0f; // un arquero no se queda con el balón en las manos para siempre: lo juega largo a un compañero libre o lo despeja
                             MatchPlayer outlet = KeeperDistributionTarget(p);
@@ -558,6 +560,11 @@ namespace Football.Core.MatchCore
                             KickCross(p, ClearanceTarget(p, Ball.Pos.Horizontal, team.AttackDirection), false, 0f, KickKind.Clearance);
                             continue;
                         }
+                    }
+
+                    if (human)
+                    {
+                        continue; // el arquero del usuario decide él mismo hasta agotar el tiempo de retención
                     }
 
                     p.OwnerTimer -= dt;

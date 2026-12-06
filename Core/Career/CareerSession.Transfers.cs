@@ -388,6 +388,7 @@ namespace Football.Core.Career
 
         private void StartLoan(Player p, int ownerId, int borrowerId, float share, bool obligation, long fee, float minMinutes)
         {
+            LeaveReserve(p.Id); // un cedido juega en el primer equipo de quien lo recibe, no en su reserva
             Data.Loans.Add(new LoanRecord
             {
                 PlayerId = p.Id, OwnerClubId = ownerId, BorrowerClubId = borrowerId, Start = Data.Today, BorrowerWageShare = share,
@@ -411,7 +412,8 @@ namespace Football.Core.Career
         public DealOutcome RequestLoan(int playerId, float wageShare, bool obligation)
         {
             CareerConfig cc = _cfg.Career;
-            if (!Data.Players.TryGetValue(playerId, out Player p) || !p.ClubId.HasValue || p.ClubId == Data.UserClubId || LoanOf(playerId) != null || p.Contract == null)
+            if (!Data.Players.TryGetValue(playerId, out Player p) || !p.ClubId.HasValue || p.ClubId == Data.UserClubId || LoanOf(playerId) != null || p.Contract == null
+                || IsInReserve(playerId)) // los juveniles de la reserva ajena no se ceden
             {
                 return DealOutcome.Expired;
             }

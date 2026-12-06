@@ -897,12 +897,13 @@ namespace Football.Core.MatchCore
             }
         }
 
-        private void SendOff(MatchPlayer p, Vec2 at)
+        internal void SendOff(MatchPlayer p, Vec2 at)
         {
             p.SentOff = true;
             p.MinuteOff = PlayedMinute;
             p.Stats.Reds++;
             Teams[p.Team].Stats.Reds++;
+            DropPendingSubstitution(p);
             AddEvent(MatchEventType.RedCard, p.Team, p.Index, at);
             if (Teams[p.Team].Controlled == p)
             {

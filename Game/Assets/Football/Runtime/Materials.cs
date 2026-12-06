@@ -38,7 +38,7 @@ namespace Football.Game
 
         /// <summary>
         /// Material sin iluminación con una textura (el césped). El color multiplica la textura (así el clima la oscurece). Si el shader base no admite
-        /// textura, queda el color liso.
+        /// textura, devuelve null y quien llama usa un color liso.
         /// </summary>
         /// <param name="texture">Textura.</param>
         /// <param name="tint">Color que multiplica la textura (blanco: tal cual).</param>
@@ -56,6 +56,15 @@ namespace Football.Game
             if (texture != null && material.HasProperty("_BaseMap"))
             {
                 material.SetTexture("_BaseMap", texture);
+            }
+            else if (texture != null && material.HasProperty("_MainTex"))
+            {
+                material.mainTexture = texture;
+            }
+            else
+            {
+                Object.Destroy(material); // el shader de reserva no admite textura: quien llama usa el verde liso (si no, la cancha saldría blanca)
+                return null;
             }
 
             material.SetFloat("_Cull", 0f);

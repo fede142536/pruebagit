@@ -117,6 +117,9 @@ namespace Football.Game
         public float WornGoalDepth = 10f;
         /// <summary>Ancho de la textura en píxeles (el alto sale de las proporciones del campo): más es más detalle y más memoria.</summary>
         public int TextureWidth = 1536;
+
+        /// <summary>Ancho máximo de la textura del césped con calidad BAJA (genera 2,3 veces menos píxeles que 1536).</summary>
+        public int LowQualityWidth = 1024;
         /// <summary>Filtrado anisotrópico de la textura (mejora el césped visto de costado).</summary>
         public int Aniso = 4;
         /// <summary>Semilla del ruido (el mismo campo se ve igual cada partido).</summary>

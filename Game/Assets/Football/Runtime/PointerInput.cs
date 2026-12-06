@@ -497,6 +497,7 @@ namespace Football.Game
                 if (!CursorVisible)
                 {
                     CursorVisible = true;
+                    pressed = false; // el ✕ que hace aparecer el cursor solo lo muestra: no toca a ciegas lo que haya debajo
                     if (CursorPosition == Vector2.zero)
                     {
                         CursorPosition = new Vector2(Screen.width * 0.5f, Screen.height * 0.5f);

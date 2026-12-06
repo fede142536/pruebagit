@@ -363,6 +363,7 @@ namespace Football.Game
             KitColors homeKit, KitColors awayKit, int difficulty, int halfMinutes, bool benchmark, bool indoor,
             MatchTeamSetup prebuiltHome = null, MatchTeamSetup prebuiltAway = null, StadiumLook? stadium = null, bool hostIsSecondTeam = false)
         {
+            _controls.IgnoreHeldButtons(); // el ✕ con el que se tocó JUGAR no salta la presentación ni saca del medio al soltarlo
             _hostIsSecondTeam = hostIsSecondTeam;
             _homeTeam = homeTeam;
             _awayTeam = awayTeam;
@@ -677,7 +678,21 @@ namespace Football.Game
             AllocProbe.Mark(AllocProbe.Part.Controls);
             if (_controls.PauseDown || _pointers.Keyboard.PauseDown)
             {
-                SetPaused(!_paused);
+                if (_paused && _tacticsPanel.Visible)
+                {
+                    _tacticsPanel.Hide(); // atrás dentro de un submenú de la pausa vuelve a la pausa, no reanuda
+                    RefreshPauseLabels();
+                    SetPauseBaseVisible(true);
+                }
+                else if (_paused && _quickPanel.activeSelf)
+                {
+                    _quickPanel.SetActive(false);
+                    SetPauseBaseVisible(true);
+                }
+                else
+                {
+                    SetPaused(!_paused);
+                }
             }
 
             if (_paused)
@@ -1649,6 +1664,7 @@ namespace Football.Game
             _paused = paused;
             if (!paused)
             {
+                _controls.IgnoreHeldButtons(); // el ✕ que tocó REANUDAR no debe salir como pase al soltarlo
                 _card.Hide();
                 if (_engine != null && _engine.AwaitingSecondHalf)
                 {

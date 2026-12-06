@@ -11,10 +11,10 @@ namespace Football.Game
     {
         private const float ColumnLeft = 520f;
         private const float ColumnRight = 1400f;
-        private const float RowTop = 840f;
-        private const float RowStep = 50f;
+        private const float RowTop = 880f;   // 15 filas por columna entre el subtítulo y las ayudas (antes las últimas quedaban debajo de ellas)
+        private const float RowStep = 45f;
         private const int RowsPerColumn = 15;
-        private const float RowHeight = 44f;
+        private const float RowHeight = 40f;
 
         private readonly UiButton[] _rows = new UiButton[KeyBindings.Count];
         private readonly UiButton _reset, _back, _mode;

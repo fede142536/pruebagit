@@ -61,6 +61,9 @@ namespace Football.Game
         private const int Columns = 4;
         private readonly TileGrid _grid;
         private readonly Text _error;
+        private readonly Text _quitHint;
+        private float _quitUntil = -1f;
+        private const float QuitConfirmSeconds = 2.5f;
 
         /// <summary>Opción elegida en este fotograma.</summary>
         public MainMenuChoice Choice { get; private set; }
@@ -94,6 +97,25 @@ namespace Football.Game
             _grid.SetTiles(tiles);
             UiKit.Label(Root, "Version", new Vector2(960f, 40f), new Vector2(1800f, 40f), Locale.Get("app.version"), 22, Dim);
             _error = UiKit.Label(Root, "Error", new Vector2(960f, 130f), new Vector2(1200f, 60f), string.Empty, 24, UiTheme.Warning);
+            _quitHint = UiKit.Label(Root, "Salir", new Vector2(960f, 85f), new Vector2(1200f, 40f), Locale.Get("menu.quit.confirm"), 24, AccentStrong);
+            _quitHint.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// Pedido de salir del juego (atrás, Esc, ○): la primera vez muestra un aviso; solo una segunda pulsación dentro de unos segundos confirma.
+        /// Así una pulsación por costumbre para «volver» no cierra el juego.
+        /// </summary>
+        /// <returns>true si hay que salir.</returns>
+        public bool ConfirmQuit()
+        {
+            if (Time.unscaledTime <= _quitUntil)
+            {
+                return true;
+            }
+
+            _quitUntil = Time.unscaledTime + QuitConfirmSeconds;
+            _quitHint.gameObject.SetActive(true);
+            return false;
         }
 
         /// <summary>Dibuja las líneas de una cancha, tenues, de fondo (marco, línea media y áreas).</summary>
@@ -137,6 +159,11 @@ namespace Football.Game
         /// <summary>Procesa los toques del fotograma: tocar una baldosa la resalta y la abre.</summary>
         public void Update()
         {
+            if (_quitHint.gameObject.activeSelf && Time.unscaledTime > _quitUntil)
+            {
+                _quitHint.gameObject.SetActive(false);
+            }
+
             Choice = MainMenuChoice.None;
             int count = Taps(out Vector2[] taps);
             for (int t = 0; t < count; t++)

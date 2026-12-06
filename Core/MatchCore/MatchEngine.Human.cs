@@ -155,7 +155,7 @@ namespace Football.Core.MatchCore
             bool keeperAllowed = Pitch.InPenaltyArea(team.DefendedEnd, ball);
             MatchPlayer best = null;
             float bestDistance = float.MaxValue;
-            for (int i = keeperAllowed ? 0 : 1; i < team.Players.Length; i++)
+            for (int i = keeperAllowed ? 0 : team.FirstOutfield; i < team.Players.Length; i++)
             {
                 MatchPlayer p = team.Players[i];
                 if (p.SentOff || p == exclude)

@@ -144,6 +144,11 @@ namespace Football.Core.Career
 
             _market = new TransferMarket(_cfg.Management);
             int nextPlayer = data.Players.Count == 0 ? 1 : data.Players.Keys.Max() + 1;
+            if (data.Ops.Blobs.TryGetValue(YouthNextIdKey, out string savedNext) && int.TryParse(savedNext, NumberStyles.Integer, CultureInfo.InvariantCulture, out int saved))
+            {
+                nextPlayer = Math.Max(nextPlayer, saved); // la partida cargada sigue numerando igual que la que se guardó
+            }
+
             int nextStaff = data.Staff.Count == 0 ? 1 : data.Staff.Max(s => s.Id) + 1;
             _youth = new YouthIntake(_cfg.Management, _bus, nextPlayer);
             _dressing = new DressingRoom(_cfg.Management, _bus);
@@ -410,7 +415,10 @@ namespace Football.Core.Career
             };
             rng.NextInt(0, 365); // mantiene el consumo de azar anterior
             RosterFactory.FillAttributesExact(PlayerCards.RandomFor(full), pd.Rating, position, p.Attributes);
-            p.Potential = Math.Min(AttributeScale.Max, pd.Rating + Math.Max(0, 24 - age) * 2);
+            // El potencial va en la misma escala que el crecimiento (PlayerRatings.Overall, unos puntos sobre la media que se muestra), como el de los juveniles;
+            // con la media del archivo, la mayoría de los jóvenes reales arrancaba ya «en su techo» y nunca crecía.
+            float overall = PlayerRatings.Overall(p.Attributes, position);
+            p.Potential = (int)Math.Min(AttributeScale.Max, Math.Round(overall) + Math.Max(0, cc.PotentialGrowthAge - age) * cc.PotentialPerYoungYear);
             return p;
         }
 
@@ -1018,7 +1026,10 @@ namespace Football.Core.Career
             {
                 foreach (StaffMember s in newStaff.Where(s => s.FormerPlayerId == p.Id))
                 {
-                    s.ClubId = p.ClubId;
+                    // Se queda en su club solo si el puesto está libre (y nunca como DT del club del usuario, que es el usuario); si no, pasa a la bolsa
+                    // de técnicos libres. Antes se sumaba siempre y los clubes acumulaban DT (y sueldos) sin límite.
+                    bool taken = Data.Staff.Any(x => x.ClubId == p.ClubId && x.Role == s.Role) || (s.Role == StaffRole.Manager && p.ClubId == Data.UserClubId);
+                    s.ClubId = taken ? null : p.ClubId;
                     s.WeeklyWage = s.Ability * cc.StaffWagePerAbility;
                     Data.Staff.Add(s);
                 }
@@ -1087,6 +1098,7 @@ namespace Football.Core.Career
 
                     p.ClubId = null;
                     p.Contract = null;
+                    LeaveReserve(p.Id); // libre: ya no es juvenil de ninguna reserva
                     squad.Remove(p);
                 }
             }
@@ -1232,6 +1244,7 @@ namespace Football.Core.Career
             seller.TransferBudget += offer.Fee;
             seller.Record(Data.Today, FinanceCategory.Transfers, offer.Fee);
             p.ClubId = offer.BuyerClubId;
+            LeaveReserve(p.Id); // en el club nuevo no es juvenil de su reserva
             p.JoinedOn = Data.Today;
             p.ShirtNumber = 0;
             FixShirtNumbers(Data, offer.BuyerClubId);
@@ -1321,10 +1334,13 @@ namespace Football.Core.Career
         public RivalryLevel RivalryBetween(int a, int b) =>
             Data.Rivalries.Find(r => (r.ClubA == a && r.ClubB == b) || (r.ClubA == b && r.ClubB == a))?.Level ?? RivalryLevel.None;
 
+        private const string YouthNextIdKey = "youth_next_id";
+
         /// <summary>Copia en <see cref="Data"/> el estado de los sistemas que viven en memoria (buzón, ojeadores, historia).</summary>
         public void SyncData()
         {
             SyncPending();
+            Data.Ops.Blobs[YouthNextIdKey] = _youth.NextId.ToString(CultureInfo.InvariantCulture);
             Data.News.Clear();
             Data.News.AddRange(_inbox.Chronological);
             Data.Scouting.Clear();

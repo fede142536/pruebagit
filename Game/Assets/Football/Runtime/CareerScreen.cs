@@ -504,6 +504,7 @@ namespace Football.Game
         // Toque en una pestaña: la central abre la central; las demás abren su menú de baldosas.
         private void OpenTab(int tab)
         {
+            _back = null; // la barra superior empieza un recorrido nuevo: el «volver» pendiente ya no corresponde
             if (tab <= 0)
             {
                 Open(CareerSection.Hub);
@@ -604,9 +605,21 @@ namespace Football.Game
                 {
                     ShowStartPage(_managerPage);
                 }
-                else if (_session != null && !_popup.Visible && _section == CareerSection.Hub && _hub.CloseModal())
+                else if (_session != null && _card.Visible)
                 {
-                    // Atrás cierra primero la tarjeta abierta
+                    _card.Hide(); // atrás cierra primero la ficha del jugador
+                }
+                else if (_session != null && _popup.Visible)
+                {
+                    // con un aviso abierto, atrás no hace nada: se responde con sus botones
+                }
+                else if (_session != null && _section == CareerSection.Hub && _hub.CloseModal())
+                {
+                    // atrás cierra primero la tarjeta abierta de la central
+                }
+                else if (_session != null && _section != CareerSection.Hub)
+                {
+                    Open(TakeBack(CareerSection.Hub)); // desde cualquier sección, atrás vuelve (a donde se vino o a la central); solo desde la central se sale
                 }
                 else
                 {

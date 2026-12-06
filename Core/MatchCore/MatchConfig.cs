@@ -844,6 +844,12 @@ namespace Football.Core.MatchCore
 
         /// <summary>Segundos de simulación que un arquero puede tener el balón en las manos antes de despejarlo a la fuerza.</summary>
         public float KeeperMaxHold = 3f;
+
+        /// <summary>
+        /// Segundos que el arquero controlado por el usuario puede tener el balón en las manos (el reglamento da 6) antes de
+        /// que lo juegue solo, como la IA. Evita que se pueda «congelar» el partido.
+        /// </summary>
+        public float HumanKeeperMaxHold = 6f;
         /// <summary>Línea defensiva: peso con el que cada defensor se alinea con la línea común (0 = solo su ancla).</summary>
         public float DefLineWeight = 0.7f;
         /// <summary>Línea defensiva: metros que se retrasa el lado contrario al balón (coberturas escalonadas).</summary>

@@ -27,6 +27,18 @@ namespace Football.Core.Tests.MatchCore
 
         internal static TeamDatabase Load() => Football.Core.Tests.Career.CareerSessionTests.Argentina();
 
+        /// <summary>Homónimos verificados: personas distintas con el mismo nombre (distinto puesto o edad). Agregar aquí solo después de confirmarlo.</summary>
+        private static readonly string[] KnownHomonyms = { "Facundo Farías", "David Martínez", "Mateo Mendoza", "Lucas Carrizo", "Damián Fernández", "Julián Fernández", "Lucas Acosta" };
+
+        [Test]
+        public void NoRealPlayer_AppearsInTwoClubs()
+        {
+            // Si un jugador figura en dos clubes, la carrera crea dos copias idénticas (sus atributos salen del nombre).
+            var repeated = Load().Teams.Where(t => !t.VintageOnly).SelectMany(t => t.Players.Select(p => p.Name))
+                .GroupBy(n => n).Where(g => g.Count() > 1 && !KnownHomonyms.Contains(g.Key)).Select(g => g.Key).ToList();
+            Assert.That(repeated, Is.Empty, "jugadores repetidos entre clubes: " + string.Join(", ", repeated));
+        }
+
         [Test]
         public void TheFile_HasAllThirtyClubs_TheOriginalFifteenFirst()
         {
@@ -49,7 +61,7 @@ namespace Football.Core.Tests.MatchCore
                 Assert.That(t.Players.Select(p => p.Number), Is.Unique, t.Name + ": dorsales repetidos");
                 Assert.That(t.Players.Count(p => p.Position == "POR"), Is.InRange(2, 3), t.Name + ": arqueros");
                 Assert.That(t.Players.Count(p => p.Position is "DFC" or "LI" or "LD"), Is.InRange(6, 10), t.Name + ": defensores");
-                Assert.That(t.Players.Any(p => p.Position == "LI") && t.Players.Any(p => p.Position == "LD"), Is.True, t.Name + ": laterales");
+                Assert.That(t.Players.Any(p => p.Position is "LI" or "LD"), Is.True, t.Name + ": laterales (al quitar un jugador repetido en dos clubes puede faltar uno de los dos perfiles)");
                 Assert.That(t.Players.Any(p => p.Position == "DC"), Is.True, t.Name + ": delantero");
                 Assert.That(t.Players.Select(p => p.Rating), Is.All.InRange(62, 78), t.Name + ": medias");
                 double xi = t.Players.OrderByDescending(p => p.Rating).Take(11).Average(p => p.Rating);

@@ -38,19 +38,19 @@ namespace Football.Game
         /// <returns>La textura (sin copia en memoria del procesador).</returns>
         public static Texture2D Get(PitchTuning tuning, Layout layout)
         {
-            string key = tuning.TextureWidth + "|" + tuning.Seed + "|" + layout.HalfLength + "|" + layout.HalfWidth + "|" + tuning.MowBands + "|" + tuning.PatchStrength + "|" + tuning.GrainStrength
+            int w = Mathf.Max(64, GraphicsQuality.Level <= 0 ? Mathf.Min(tuning.TextureWidth, tuning.LowQualityWidth) : tuning.TextureWidth); // en BAJA, menos píxeles: se genera más rápido y ocupa menos
+            string key = w + "|" + tuning.Seed + "|" + layout.HalfLength + "|" + layout.HalfWidth + "|" + tuning.MowBands + "|" + tuning.PatchStrength + "|" + tuning.GrainStrength
                          + "|" + tuning.EdgeShade + "|" + tuning.EdgeShadeMeters + "|" + tuning.LightPool + "|" + tuning.MottleStrength + "|" + tuning.StripeSoftness + "|" + tuning.WornStrength + "|" + tuning.Base + tuning.MowLight + tuning.MowDark + tuning.Worn;
             if (_cached != null && key == _cachedKey)
             {
                 return _cached;
             }
 
-            int w = Mathf.Max(64, tuning.TextureWidth);
             int h = Mathf.Max(32, Mathf.RoundToInt(w * (layout.HalfWidth + layout.Margin) / (layout.HalfLength + layout.Margin)));
             Color32[] pixels = Generate(tuning, layout, w, h);
             var texture = new Texture2D(w, h, TextureFormat.RGBA32, true);
             texture.wrapMode = TextureWrapMode.Clamp;
-            texture.filterMode = FilterMode.Bilinear;
+            texture.filterMode = FilterMode.Trilinear; // sin bandas al cambiar de nivel de mip sobre las franjas
             texture.anisoLevel = tuning.Aniso;
             texture.SetPixels32(pixels);
             texture.Apply(true, true);

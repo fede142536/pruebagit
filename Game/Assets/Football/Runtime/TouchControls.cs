@@ -613,8 +613,34 @@ namespace Football.Game
             }
         }
 
+        private bool _ignoreHeldUntilRelease;
+
+        /// <summary>
+        /// Ignora los botones de acción del teclado o mando que ya estén apretados hasta que se suelten. Se llama al volver al juego desde un menú
+        /// (JUGAR, REANUDAR): el ✕ que tocó el botón no debe convertirse en un pase o un saque al soltarlo.
+        /// </summary>
+        public void IgnoreHeldButtons()
+        {
+            _ignoreHeldUntilRelease = true;
+            _keyboardPassWasHeld = _keyboardShootWasHeld = _keyboardCrossWasHeld = false;
+            _keyboardPassHeld = 0f;
+        }
+
         private MatchInput Compose(KeyboardState kb, float realTime)
         {
+            if (_ignoreHeldUntilRelease)
+            {
+                if (kb.PassHeld || kb.ShootHeld || kb.CrossHeld)
+                {
+                    kb.PassHeld = kb.ShootHeld = kb.CrossHeld = false;
+                    kb.PassDown = kb.CrossDown = false;
+                }
+                else
+                {
+                    _ignoreHeldUntilRelease = false;
+                }
+            }
+
             Vector2 stick = _joystick.sqrMagnitude > 1f ? _joystick.normalized : _joystick;
             if (stick.magnitude < _deadZone)
             {

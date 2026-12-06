@@ -94,6 +94,22 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
+        public void APlayerWhoAnnouncedHisRetirement_DoesNotSignAPreContract()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(83);
+            s.Config.Career.Agents.PreContractDays = 700;
+            Player target = s.Data.Players.Values.Where(p => p.ClubId.HasValue && p.ClubId != s.Data.UserClubId && !s.WouldBreakForeignQuota(p, s.Data.UserClubId))
+                .OrderBy(p => p.Id).First();
+            target.Contract.ExpiresOn = new DateTime(s.Data.Season, 12, 31);
+            s.Data.Finances[s.Data.UserClubId].Cash = 5_000_000_000;
+            s.Data.Finances[s.Data.UserClubId].WeeklyWageBudget = 5_000_000_000;
+            s.Data.Conditions[target.Id].RetiringAtEnd = true;
+            long cash = s.Data.Finances[s.Data.UserClubId].Cash;
+            Assert.That(s.SignPreContract(target.Id), Is.EqualTo(PreContractResult.NotAvailable));
+            Assert.That(s.Data.Finances[s.Data.UserClubId].Cash, Is.EqualTo(cash), "no se paga comisión");
+        }
+
+        [Test]
         public void PreContracts_AreLimited_AndOnlyForPlayersWhoseContractIsAboutToEnd()
         {
             CareerSession s = CareerSessionTests.NewCareer(84);

@@ -177,6 +177,7 @@ namespace Football.Game
         private readonly UiButton _keys, _back;
         private readonly GameObject _guidePanel;
         private readonly Text _guide;
+        private readonly UiButton _guideButton;
         private SettingCategory _category;
 
         /// <summary>Se pidió volver al menú principal.</summary>
@@ -203,7 +204,11 @@ namespace Football.Game
             UiKit.Label(panel.transform, "TituloGuia", new Vector2(410f, 655f), new Vector2(760f, 50f), Locale.Get("settings.guide"), 34, Color.white);
             _guide = UiKit.Label(panel.transform, "Texto", new Vector2(410f, 320f), new Vector2(760f, 600f), string.Empty, 23, UiTheme.Text,
                 TextAnchor.UpperLeft);
+            _guidePanel.SetActive(false);
             _keys = UiKit.Button(Root, "Teclas", new Vector2(560f, 100f), new Vector2(880f, 64f), Locale.Get("settings.keys"), 26, UiTheme.Button);
+            // La guía tapa la segunda columna de ajustes: se abre con su botón y cualquier toque la cierra (antes quedaba siempre encima y los toques
+            // cambiaban a ciegas los ajustes de debajo).
+            _guideButton = UiKit.Button(Root, "BotonGuia", new Vector2(1150f, 100f), new Vector2(260f, 64f), Locale.Get("settings.guide"), 26, UiTheme.Button);
             _back = UiKit.Button(Root, "Atras", new Vector2(1440f, 60f), new Vector2(300f, 84f), Locale.Get("common.back"), 36, UiTheme.Button);
         }
 
@@ -225,22 +230,35 @@ namespace Football.Game
             }
 
             _list.Show(_settings, category, false);
-            bool controls = category == SettingCategory.Controls;
-            _guidePanel.SetActive(controls);
-            if (controls)
-            {
-                _guide.text = ControlsHelp.Text(); // con las teclas asignadas ahora
-            }
+            _guidePanel.SetActive(false);
+            _guideButton.SetVisible(category == SettingCategory.Controls);
         }
 
         /// <summary>Procesa los toques del fotograma.</summary>
         public void Update()
         {
-            BackRequested = BackKey;
             int n = Taps(out Vector2[] taps);
+            if (_guidePanel.activeSelf)
+            {
+                if (BackKey || n > 0)
+                {
+                    _guidePanel.SetActive(false); // atrás o cualquier toque cierra la guía, sin tocar lo que hay debajo
+                }
+
+                return;
+            }
+
+            BackRequested = BackKey;
             for (int t = 0; t < n; t++)
             {
                 Vector2 p = taps[t];
+                if (_guideButton.Root.activeSelf && _guideButton.Contains(p))
+                {
+                    _guide.text = ControlsHelp.Text(); // con las teclas asignadas ahora
+                    _guidePanel.SetActive(true);
+                    return;
+                }
+
                 for (int i = 0; i < _tabs.Length; i++)
                 {
                     if (_tabs[i].Contains(p))

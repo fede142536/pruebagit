@@ -176,7 +176,7 @@ namespace Football.Core.Tests.Career
             Assert.That(s.PayReleaseClause(cheapest.Id), Is.True);
             Assert.That(cheapest.ClubId, Is.EqualTo(s.Data.UserClubId));
             Assert.That(s.Data.Finances[s.Data.UserClubId].TransferBudget, Is.LessThan(budget));
-            for (int i = 0; i < 35 && s.Offers.Count == 0; i++)
+            for (int i = 0; i < 45 && s.Offers.Count == 0; i++) // los juveniles con proyección valen más (D-157): la primera oferta tarda algo más
             {
                 if (s.AdvanceDay() == DayOutcome.UserMatchToday)
                 {

@@ -56,6 +56,7 @@
     "WornSpotRadius": 2.6,
     "WornGoalDepth": 10.0,
     "TextureWidth": 1536,
+    "LowQualityWidth": 1024,
     "Aniso": 4,
     "Seed": 7,
     "EdgeShade": 0.2,
