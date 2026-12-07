@@ -164,6 +164,7 @@ namespace Football.Core.MatchCore
             }
 
             _taker = ChooseTaker(restart);
+            PickCornerRoutine(restart);
             PickThrowSupport(restart);
             PickWall(restart);
             PickThrowMarks(restart);
@@ -338,7 +339,7 @@ namespace Football.Core.MatchCore
                     return;
                 }
 
-                if (_restart.Kind == RestartKind.Corner && team.Corners == CornerRoutine.Short && !_pendingHuman)
+                if (_restart.Kind == RestartKind.Corner && _cornerRoutine == CornerRoutine.Short && !_pendingHuman)
                 {
                     // Córner corto: se espera (poco) a que el compañero llegue cerca del banderín; si no, el pase saldría a cualquier lado.
                     MatchPlayer mate = ShortCornerPlayer(team);
@@ -673,8 +674,12 @@ namespace Football.Core.MatchCore
                     RestartPass(t, Config.Tuning.KickoffMaxDistance, float.MaxValue);
                     break;
                 case RestartKind.ThrowIn:
-                    RestartPass(t, Config.Tuning.ThrowInMaxDistance, Config.Tuning.ThrowInMaxSpeed);
+                {
+                    ThrowInLimits(t, at, out float throwDistance, out float throwSpeed);
+                    RestartPass(t, throwDistance, throwSpeed);
                     break;
+                }
+
                 case RestartKind.GoalKick:
                     RestartPass(t, _rng.NextFloat() < team.Style.Directness ? Config.Tuning.GoalKickLongDistance : Config.Tuning.GoalKickShortDistance, float.MaxValue);
                     break;
@@ -682,7 +687,7 @@ namespace Football.Core.MatchCore
                 {
                     float goalX = team.AttackDirection * (Pitch.HalfLength - Config.Tuning.CornerTargetDepth);
                     var target = new Vec2(goalX, _rng.NextGaussian(0f, Config.Ai.CrossTargetSpread));
-                    MatchPlayer shortOption = team.Corners == CornerRoutine.Short ? ShortCornerPlayer(team) : null;
+                    MatchPlayer shortOption = _cornerRoutine == CornerRoutine.Short ? ShortCornerPlayer(team) : null;
                     if (shortOption != null)
                     {
                         // Córner corto: pase al compañero que se acercó.
@@ -690,17 +695,17 @@ namespace Football.Core.MatchCore
                         break;
                     }
 
-                    if (team.Corners == CornerRoutine.NearPost)
+                    if (_cornerRoutine == CornerRoutine.NearPost)
                     {
                         float postSide = at.Y >= 0f ? 1f : -1f;
                         target = new Vec2(team.AttackDirection * (Pitch.HalfLength - Config.Tuning.NearPostDepth), postSide * Pitch.GoalHalfWidth);
                     }
-                    else if (team.Corners == CornerRoutine.FarPost)
+                    else if (_cornerRoutine == CornerRoutine.FarPost)
                     {
                         float farSide = at.Y >= 0f ? -1f : 1f;
                         target = new Vec2(team.AttackDirection * (Pitch.HalfLength - Config.Tuning.NearPostDepth), farSide * Pitch.GoalHalfWidth);
                     }
-                    else if (team.Corners == CornerRoutine.PenaltySpot)
+                    else if (_cornerRoutine == CornerRoutine.PenaltySpot)
                     {
                         target = new Vec2(team.AttackDirection * (Pitch.HalfLength - Config.Pitch.PenaltySpotDistance), 0f);
                     }

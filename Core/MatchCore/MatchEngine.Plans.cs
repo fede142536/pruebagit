@@ -1012,6 +1012,32 @@ namespace Football.Core.MatchCore
 
             return best;
         }
+        private CornerRoutine _cornerRoutine = CornerRoutine.Mixed;
+
+        /// <summary>Jugada del córner que empieza: la elegida por el DT humano; la IA sortea una distinta cada vez.</summary>
+        private void PickCornerRoutine(Restart r)
+        {
+            TeamState team = Teams[r.Team];
+            _cornerRoutine = team.Corners;
+            if (r.Kind != RestartKind.Corner || team.IsHuman || team.Corners != CornerRoutine.Mixed)
+            {
+                return;
+            }
+
+            float roll = _rng.NextFloat();
+            AiConfig ai = Config.Ai;
+            if (roll < ai.CornerShortChance)
+            {
+                _cornerRoutine = CornerRoutine.Short;
+            }
+            else
+            {
+                float third = (1f - ai.CornerShortChance) / 3f;
+                float rest = roll - ai.CornerShortChance;
+                _cornerRoutine = rest < third ? CornerRoutine.NearPost : rest < 2f * third ? CornerRoutine.FarPost : CornerRoutine.PenaltySpot;
+            }
+        }
+
         private readonly MatchPlayer[] _wall = new MatchPlayer[8];
         private int _wallSize;
 
@@ -1132,7 +1158,7 @@ namespace Football.Core.MatchCore
 
                 p.WantsTackle = false;
                 p.Diving = false;
-                p.SpeedFactor = r.Kind == RestartKind.Corner && taking && p == ShortCornerPlayer(team) && team.Corners == CornerRoutine.Short ? 1f : Config.Tuning.SetPieceWalk;
+                p.SpeedFactor = r.Kind == RestartKind.Corner && taking && p == ShortCornerPlayer(team) && _cornerRoutine == CornerRoutine.Short ? 1f : Config.Tuning.SetPieceWalk;
 
                 if (p == _taker)
                 {

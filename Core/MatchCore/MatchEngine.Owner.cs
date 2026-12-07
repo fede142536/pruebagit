@@ -593,6 +593,17 @@ namespace Football.Core.MatchCore
             }
         }
 
+        /// <summary>Alcance y velocidad máximos del lateral: un jugador fuerte, en el último tercio, puede lanzarlo largo al área.</summary>
+        private void ThrowInLimits(MatchPlayer thrower, Vec2 at, out float maxDistance, out float maxSpeed)
+        {
+            TuningConfig tune = Config.Tuning;
+            bool finalThird = Pitch.Progress(Teams[thrower.Team].AttackDirection, at.X) >= Config.Ai.FinalThirdProgress;
+            bool strong = thrower.Skill(AttributeId.Strength) >= tune.ThrowLongMinStrength;
+            bool longThrow = finalThird && strong;
+            maxDistance = longThrow ? tune.ThrowLongMaxDistance : tune.ThrowInMaxDistance;
+            maxSpeed = longThrow ? tune.ThrowLongMaxSpeed : tune.ThrowInMaxSpeed;
+        }
+
         private void RestartPass(MatchPlayer p, float maxDistance, float maxSpeed)
         {
             Vec2 origin = Ball.Pos.Horizontal;

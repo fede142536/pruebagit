@@ -909,6 +909,8 @@ namespace Football.Core.MatchCore
         public float MarkLaneShare = 0.5f;
         /// <summary>Marcaje: distancia (m) del rival al balón a partir de la cual el marcador ya no cierra la línea de pase (el efecto baja linealmente hasta ahí).</summary>
         public float MarkLaneRange = 30f;
+        /// <summary>Córner de la IA sin jugada elegida: probabilidad de sacarlo corto; el resto se reparte entre palo cercano, palo lejano y punto penal.</summary>
+        public float CornerShortChance = 0.15f;
         /// <summary>Distancia a la que se activa la presión con presión media (m).</summary>
         public float PressTrigger = 14f;
         /// <summary>Distancia a la que el que presiona corre a máxima velocidad (m).</summary>
@@ -1471,6 +1473,12 @@ namespace Football.Core.MatchCore
         public float ThrowInMaxSpeed = 14f;
         /// <summary>Constante de ajuste del motor (Referee).</summary>
         public float ThrowInMaxDistance = 25f;
+        /// <summary>Lateral largo (último tercio, lanzador fuerte): alcance máximo del pase.</summary>
+        public float ThrowLongMaxDistance = 34f;
+        /// <summary>Lateral largo: velocidad máxima del balón.</summary>
+        public float ThrowLongMaxSpeed = 20f;
+        /// <summary>Lateral largo: fuerza mínima (0–1) del lanzador.</summary>
+        public float ThrowLongMinStrength = 0.7f;
         /// <summary>Constante de ajuste del motor (Referee).</summary>
         public float KickoffMaxDistance = 20f;
         /// <summary>los dos receptores del pase atrás, a esta distancia de la línea.</summary>

@@ -170,7 +170,7 @@ namespace Football.Core.Tests.MatchCore
                 return attackers.Average(p => p.Target.Y * side);
             }
 
-            Assert.That(Mean(CornerRoutine.NearPost), Is.GreaterThan(Mean(CornerRoutine.Mixed) + 2.0), "cargados hacia el primer palo");
+            Assert.That(Mean(CornerRoutine.NearPost), Is.GreaterThan(Mean(CornerRoutine.FarPost) + 2.0), "cargados hacia el primer palo");
         }
 
         [Test]
@@ -224,6 +224,46 @@ namespace Football.Core.Tests.MatchCore
 
             float nearest = e.Teams[1].Players.Where(p => !p.IsKeeper).Min(p => Vec2.Distance(p.Target, spot));
             Assert.That(nearest, Is.GreaterThanOrEqualTo(e.Config.Tuning.ThrowInDefendDistance - 0.1f), "nunca a menos de 2 m del lateral");
+        }
+
+        [Test]
+        public void AiCorners_VaryTheRoutine_ButAHumanCoachChoiceIsRespected()
+        {
+            MatchEngine e = MatchEngineTests.NewEngine(8);
+            var seen = new System.Collections.Generic.HashSet<CornerRoutine>();
+            for (int i = 0; i < 80; i++)
+            {
+                seen.Add(e.TestPickCorner(1));
+            }
+
+            Assert.That(seen, Is.SupersetOf(new[] { CornerRoutine.NearPost, CornerRoutine.FarPost, CornerRoutine.PenaltySpot, CornerRoutine.Short }), "la IA alterna las cuatro jugadas");
+            Assert.That(seen, Does.Not.Contain(CornerRoutine.Mixed));
+
+            e.SetSetPieces(1, CornerRoutine.FarPost, SetPieceMarking.Zonal);
+            for (int i = 0; i < 20; i++)
+            {
+                Assert.That(e.TestPickCorner(1), Is.EqualTo(CornerRoutine.FarPost), "si el DT eligió una jugada, no se sortea");
+            }
+        }
+
+        [Test]
+        public void ThrowIn_AStrongThrowerInTheFinalThirdThrowsLong()
+        {
+            MatchEngine e = MatchEngineTests.NewEngine(2);
+            MatchPlayer thrower = e.Teams[0].Players[5];
+            float dir = e.Teams[0].AttackDirection;
+            var attackThird = new Vec2(dir * (e.Pitch.HalfLength - 12f), e.Pitch.HalfWidth);
+            var ownThird = new Vec2(-dir * (e.Pitch.HalfLength - 12f), e.Pitch.HalfWidth);
+
+            thrower.Attr[AttributeId.Strength] = 90;
+            e.TestThrowLimits(thrower, attackThird, out float longDistance, out float longSpeed);
+            e.TestThrowLimits(thrower, ownThird, out float ownDistance, out float ownSpeed);
+            thrower.Attr[AttributeId.Strength] = 20;
+            e.TestThrowLimits(thrower, attackThird, out float weakDistance, out _);
+
+            Assert.That(longDistance, Is.GreaterThan(ownDistance), "largo en el último tercio");
+            Assert.That(longSpeed, Is.GreaterThan(ownSpeed));
+            Assert.That(weakDistance, Is.EqualTo(ownDistance), "un lanzador débil no lo hace");
         }
 
         private static MatchEngine FreeKickAt(float distanceToGoal, bool indirect, int ticks = 120)

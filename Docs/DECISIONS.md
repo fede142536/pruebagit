@@ -1462,3 +1462,16 @@ Costo medido con `SkinCheck`: +1.224 triángulos la melena y +1.456 las trenzas 
 **Medido.** HeadlessSim 200 partidos, semilla 1: goles 2,25 (antes 2,17), pases 87,1 % (igual), intercepciones 3,81 (3,70). En `AnEasierRival…` (victorias del local contra rival nivel 2/1/0, 300 partidos) la base daba 13/35/79 % y con el cambio 14/31/75 %: sin cambio real. **La prueba subió de 100 a 300 partidos por nivel**: con 100 el ruido (±4 puntos por cifra) hacía fallar el umbral de 8 puntos con una semilla desafortunada; con 300 pasa y tarda ~1 min más.
 
 **No incluido:** córner y lateral de la IA con jugadas ensayadas más variadas, saque largo de lateral, rematador que busca el palo libre. **Sin ejecutar en Unity:** cómo se ven los hombres de palo y los marcadores en el 3D, y cuánto cambia la dificultad de sacar rápido un lateral, hay que juzgarlo jugando.
+
+## D-176 — Córners variados de la IA y lateral largo (7/12)
+
+**Contexto.** La IA sin jugada elegida sacaba siempre el córner «mixto» (atacantes repartidos igual) y todos los laterales tenían el mismo alcance (25 m, 14 m/s ≈ 17 m de vuelo).
+
+**Decisión (solo núcleo; `AiConfig`/`TuningConfig`).**
+- **Córner de la IA:** si el equipo no es humano y su jugada es «mixta», se sortea en cada córner (`PickCornerRoutine`): corto con `CornerShortChance` = 15 %, y el resto repartido en partes iguales entre palo cercano, palo lejano y punto penal. Si el DT eligió una jugada, se respeta siempre. Todo el código que miraba `team.Corners` usa ahora la jugada del córner en curso (`_cornerRoutine`).
+- **Lateral largo** (`ThrowInLimits`): en el último tercio y con un lanzador de fuerza ≥ 0,7 (`ThrowLongMinStrength`), el alcance sube a 34 m y la velocidad a 20 m/s (`ThrowLongMaxDistance`, `ThrowLongMaxSpeed`), de modo que puede buscar el área. Vale para humanos y para la IA cuando el saque lo elige el motor.
+- **No se hizo** que el rematador del tiro libre apunte «al palo libre de la barrera»: el tiro ya se dirige al lado opuesto al que cubre el arquero y la barrera tapa el centro; sin verlo en pantalla no se justifica complicarlo.
+- 2 pruebas nuevas; las pruebas de rutinas de córner comparan contra «palo lejano» (el «mixto» de la IA ahora es aleatorio). Total: 803.
+
+**Medido (HeadlessSim 200 partidos, semilla 1).** Goles 2,25 → 2,27; intercepciones 3,81 → 3,83; pases 87,1 %.
+**Sin ejecutar en Unity:** cómo se ve el lateral largo (la animación de lanzamiento es la misma) y si las cuatro jugadas se distinguen a simple vista.

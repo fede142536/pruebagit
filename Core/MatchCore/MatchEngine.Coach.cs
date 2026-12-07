@@ -200,7 +200,7 @@ namespace Football.Core.MatchCore
         {
             float goalX = goalSign * Pitch.HalfLength;
             bool corner = r.Kind == RestartKind.Corner;
-            CornerRoutine routine = corner ? team.Corners : CornerRoutine.Mixed;
+            CornerRoutine routine = corner ? _cornerRoutine : CornerRoutine.Mixed;
             float postSide = r.Position.Y >= 0f ? 1f : -1f;
             switch (routine)
             {

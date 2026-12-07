@@ -118,6 +118,14 @@ namespace Football.Core.MatchCore
 
         internal void TestStartSetPiece(RestartKind kind, int team, Vec2 at, bool indirect = false) => StartSetPiece(new Restart(kind, team, at, indirect));
 
+        internal void TestThrowLimits(MatchPlayer p, Vec2 at, out float distance, out float speed) => ThrowInLimits(p, at, out distance, out speed);
+
+        internal CornerRoutine TestPickCorner(int team)
+        {
+            PickCornerRoutine(new Restart(RestartKind.Corner, team, Vec2.Zero));
+            return _cornerRoutine;
+        }
+
         internal void TestEndHalf() => EndHalf();
 
         internal void TestInjure(MatchPlayer p) => Injure(p);
