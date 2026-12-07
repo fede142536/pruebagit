@@ -12,6 +12,8 @@ namespace Football.Game
     public sealed class ClipPlayer
     {
         private const float BlendSeconds = 0.14f;
+        // El motor suelta el balón en el primer instante del golpeo: el clip arranca cerca del golpe (le faltan estos segundos para el contacto) en vez de por el armado entero.
+        private const float ContactLead = 0.03f, ContactSearchShare = 0.75f;
         private const float WalkBelow = 2.0f, JogBelow = 3.5f, RunBelow = 5.4f, Hysteresis = 0.35f;
         private const float WalkMinRate = 0.55f, WalkMaxRate = 1.25f, RunMinRate = 0.8f, RunMaxRate = 1.6f;
         private const float RunningShotSpeed = 3f;       // por encima, el tiro sale en carrera
@@ -192,7 +194,8 @@ namespace Football.Game
 
                 if (gesture != null && (priority >= _priority || _clip == null || _clip.Loop || _clip.Hold))
                 {
-                    StartClip(gesture, gesture.Rate * rate, priority, Hold.None);
+                    bool strike = action == PlayerAction.Kick || action == PlayerAction.Pass || action == PlayerAction.Shoot;
+                    StartClip(gesture, gesture.Rate * rate, priority, Hold.None, strike ? Mathf.Max(0f, ContactOf(gesture) - ContactLead * gesture.Rate * rate) : 0f);
                     return;
                 }
             }
@@ -297,7 +300,36 @@ namespace Football.Game
             return band;
         }
 
-        private void StartClip(AnimClip clip, float rate, int priority, Hold hold)
+        /// <summary>Segundo del clip en que la pierna pega al balón: donde la cadera y la rodilla de una pierna giran más rápido (en el primer tramo, antes del acompañamiento).</summary>
+        private static float ContactOf(AnimClip clip)
+        {
+            if (clip.ContactTime >= 0f)
+            {
+                return clip.ContactTime;
+            }
+
+            int frames = clip.Frames, limit = Mathf.Max(2, (int)(frames * ContactSearchShare));
+            int hipL = (int)BodyBone.HipL - 1, kneeL = (int)BodyBone.KneeL - 1, hipR = (int)BodyBone.HipR - 1, kneeR = (int)BodyBone.KneeR - 1;
+            float best = -1f;
+            int bestFrame = 0;
+            for (int f = 1; f < limit; f++)
+            {
+                int a = (f - 1) * AnimClips.BoneCount, b = f * AnimClips.BoneCount;
+                float left = Quaternion.Angle(clip.Rotations[a + hipL], clip.Rotations[b + hipL]) + Quaternion.Angle(clip.Rotations[a + kneeL], clip.Rotations[b + kneeL]);
+                float right = Quaternion.Angle(clip.Rotations[a + hipR], clip.Rotations[b + hipR]) + Quaternion.Angle(clip.Rotations[a + kneeR], clip.Rotations[b + kneeR]);
+                float speed = Mathf.Max(left, right);
+                if (speed > best)
+                {
+                    best = speed;
+                    bestFrame = f;
+                }
+            }
+
+            clip.ContactTime = bestFrame / AnimClips.Fps;
+            return clip.ContactTime;
+        }
+
+        private void StartClip(AnimClip clip, float rate, int priority, Hold hold, float startTime = 0f)
         {
             if (_hasLast)
             {
@@ -308,7 +340,7 @@ namespace Football.Game
             }
 
             _clip = clip;
-            _time = 0f;
+            _time = startTime;
             _rate = rate;
             _priority = priority;
             _hold = hold;

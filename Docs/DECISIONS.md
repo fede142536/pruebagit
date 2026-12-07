@@ -1411,3 +1411,14 @@ Costo medido con `SkinCheck`: +1.224 triángulos la melena y +1.456 las trenzas 
 - Números en `Data/balance/match.json` y `match_indoor.json` (regenerados). 2 pruebas nuevas (794 en total, incluidas las de balance de goles, que siguen pasando).
 
 **Lo que NO se tocó: tiros y pases.** Las animaciones de armado/golpe ya existen (`PlayerModel`), pero el balón sale en el instante de la orden mientras la pierna todavía arma: el desfasaje entre el golpe visual y la salida del balón es lo que más probablemente se sienta «tosco». Sincronizarlo (retrasar la salida hasta el contacto, o adelantar el contacto de la animación) cambia la sensación de respuesta y no se puede juzgar sin jugarlo, así que queda a la espera de tu opinión tras probar. **Sin ejecutar en Unity:** el desplazamiento suave y la finta se prueban en el núcleo, pero cómo se ven con las animaciones (el modelo aún usa su clip de amague de 0,55 s) hay que mirarlo en el juego.
+
+## D-172 — Golpe sincronizado con la salida del balón (7/12)
+
+**Contexto.** El motor suelta el balón en el primer instante de un pase o tiro, pero la pierna llegaba al balón unos 50 ms después (armado procedural de 54 ms en el tiro y 48 ms en el pase): con un tiro a 25 m/s el balón ya iba ~1,2 m adelante cuando el pie lo tocaba.
+
+**Decisión (solo capa visual; el motor y su respuesta no cambian).**
+- **Clips de Mixamo** (`ClipPlayer`): se calcula una sola vez por clip el segundo del golpe (`AnimClip.ContactTime`: el fotograma de mayor velocidad de cadera + rodilla de una pierna, en el primer 75 % del clip) y los gestos de pase, tiro y patada arrancan `ContactLead` = 0,03 s antes de ese contacto en vez de por el principio (la mezcla con la pose anterior, 0,14 s, suaviza el salto). Medido sobre `clips.bytes`: el contacto cae en 0,03 s (patada y pase), 0,07 s (tiro parado), 0,23 s (tiro corriendo) y 0,13 s (patada del arquero); por eso solo cambian de forma visible el tiro en carrera y el del arquero, que perdían 0,2 y 0,1 s en armado.
+- **Animación procedural** (`PlayerModel`): el contacto baja de 54 a 27 ms en el tiro (`ShotWindUp` 0,06) y de 48 a 26 ms en el pase (`PassContact` 0,08).
+
+**Costo.** Se pierde parte del armado visible de la pierna (el golpe arranca ya casi en el balón); es lo que corresponde a un motor que suelta el balón de inmediato. La alternativa, retrasar la salida del balón ~60 ms, agregaría demora a cada pase y tiro y no se hizo.
+**Sin ejecutar en Unity.** La detección del contacto se probó leyendo `clips.bytes` fuera del juego (heurística por velocidad de la pierna); si en algún clip cae mal, ajustar `ContactLead` o fijar `ContactTime` a mano.

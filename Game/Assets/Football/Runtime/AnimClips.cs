@@ -23,6 +23,9 @@ namespace Football.Game
         /// <summary>Pelvis (x, y, z) por fotograma: desplazamiento en metros respecto de su posición de reposo.</summary>
         public Vector3[] Pelvis;
 
+        /// <summary>Segundo del golpe al balón (el de mayor velocidad de la pierna); se calcula la primera vez que se pide, -1 = todavía no.</summary>
+        public float ContactTime = -1f;
+
         /// <summary>Duración en segundos.</summary>
         public float Length => Loop ? Frames / AnimClips.Fps : (Frames - 1) / AnimClips.Fps;
     }

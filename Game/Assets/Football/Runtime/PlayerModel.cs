@@ -94,9 +94,9 @@ namespace Football.Game
         private const float TackleLean = -68f;
         private const float ShotDuration = 0.45f;
         // El motor suelta el balón en el primer instante del golpeo: el pie tiene que estar en el balón casi enseguida, así que el armado es cortísimo
-        // (antes duraba 0,18 s y el balón salía antes de que la pierna llegara).
-        private const float ShotWindUp = 0.12f;       // fracción del tiro dedicada al armado
-        private const float PassContact = 0.15f;      // fracción del pase en que el pie toca el balón
+        // (antes duraba 0,18 s y el balón salía antes de que la pierna llegara; ahora el contacto cae a ~26 ms de la salida del balón).
+        private const float ShotWindUp = 0.06f;       // fracción del tiro dedicada al armado
+        private const float PassContact = 0.08f;      // fracción del pase en que el pie toca el balón
         private const float ShotBackSwing = 45f;
         private const float ShotFollowThrough = 105f;
         private const float ShotKneeBend = 80f;
