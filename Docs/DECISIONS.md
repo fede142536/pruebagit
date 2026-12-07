@@ -1422,3 +1422,16 @@ Costo medido con `SkinCheck`: +1.224 triángulos la melena y +1.456 las trenzas 
 
 **Costo.** Se pierde parte del armado visible de la pierna (el golpe arranca ya casi en el balón); es lo que corresponde a un motor que suelta el balón de inmediato. La alternativa, retrasar la salida del balón ~60 ms, agregaría demora a cada pase y tiro y no se hizo.
 **Sin ejecutar en Unity.** La detección del contacto se probó leyendo `clips.bytes` fuera del juego (heurística por velocidad de la pierna); si en algún clip cae mal, ajustar `ContactLead` o fijar `ContactTime` a mano.
+
+## D-173 — Defensa y pases: pase con más adelanto y marcas que cortan la línea de pase (7/12)
+
+**Contexto.** Los pases largos llegaban atrás del receptor en carrera (el adelanto era fijo, `PassLeadTime`) y los marcadores se ubicaban solo entre su rival y el arco, sin molestar la línea de pase hacia él.
+
+**Decisión (solo núcleo; todo en `AiConfig`, sin números mágicos).**
+- **Adelanto de pase según distancia** (`PassTargetPoint`): hasta `PassLeadFreeDistance` = 15 m igual que antes; pasada esa distancia suma `PassLeadPerMetre` = 0,015 s por metro, con tope `PassLeadMax` = 1,0 s. Lo usan el pase de la IA, la asistencia del pase humano y la salida del arquero.
+- **Marcador que corta la línea** (`MarkLaneShare` = 0,5, `MarkLaneRange` = 30 m): cuando su rival está cerca del balón, el marcador se corre del lado del arco hacia el portador; el efecto se desvanece linealmente con la distancia al balón (a 30 m o más, marca como antes).
+- 2 pruebas nuevas (adelanto largo > corto; el marcador corta la línea cerca del balón y no lejos). Total: 796.
+
+**Medido (HeadlessSim, 200 partidos, semilla 1; antes → después).** Goles/partido 2,31 → 2,23; pases completados 87,4 % → 87,1 %; intercepciones 3,78 → 3,74. El balance casi no se mueve.
+
+**No se tocó:** los tiros. **Sin ejecutar en Unity:** cómo se siente el pase largo y el cierre de líneas de pase hay que juzgarlo jugando.

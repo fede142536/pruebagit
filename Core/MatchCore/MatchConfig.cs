@@ -792,6 +792,12 @@ namespace Football.Core.MatchCore
         public float PassSpeedError = 0.05f;
         /// <summary>Segundos por delante del receptor a los que se apunta el pase.</summary>
         public float PassLeadTime = 0.5f;
+        /// <summary>Tope (s) de la anticipación del pase a un receptor que corre (el piso es <see cref="PassLeadTime"/>): en pases largos el balón tarda más y hay que apuntar más adelante.</summary>
+        public float PassLeadMax = 1.0f;
+        /// <summary>Segundos extra de anticipación por cada metro de pase más allá de <see cref="PassLeadFreeDistance"/> (el receptor también corre hacia el balón, por eso es mucho menos que el tiempo de vuelo).</summary>
+        public float PassLeadPerMetre = 0.015f;
+        /// <summary>Hasta esta distancia (m) la anticipación es la de siempre (<see cref="PassLeadTime"/>).</summary>
+        public float PassLeadFreeDistance = 15f;
         /// <summary>Distancia a partir de la cual un pase sale por alto (m).</summary>
         public float LobPassDistance = 34f;
         /// <summary>Ángulo de salida de un pase por alto (grados).</summary>
@@ -899,6 +905,10 @@ namespace Football.Core.MatchCore
         public float MarkDistance = 2f;
         /// <summary>Peso del marcaje frente a la posición de formación.</summary>
         public float MarkBlend = 0.45f;
+        /// <summary>Marcaje: cuánto se arrima el marcador a la línea de pase entre su rival y el poseedor (0 = solo del lado del arco, 1 = justo en la línea de pase) cuando su rival está pegado al balón.</summary>
+        public float MarkLaneShare = 0.5f;
+        /// <summary>Marcaje: distancia (m) del rival al balón a partir de la cual el marcador ya no cierra la línea de pase (el efecto baja linealmente hasta ahí).</summary>
+        public float MarkLaneRange = 30f;
         /// <summary>Distancia a la que se activa la presión con presión media (m).</summary>
         public float PressTrigger = 14f;
         /// <summary>Distancia a la que el que presiona corre a máxima velocidad (m).</summary>

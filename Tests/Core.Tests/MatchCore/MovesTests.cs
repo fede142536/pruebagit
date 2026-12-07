@@ -585,5 +585,45 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(KeeperGetsTheBallFromAPass(false, out bool hands), Is.True);
             Assert.That(hands, Is.False, "sin la regla lo toma como siempre");
         }
+
+        [Test]
+        public void PassTarget_LeadsALongPassFurtherThanAShortOne()
+        {
+            MatchEngine e = Isolated(1);
+            MatchPlayer runner = e.Players[8];
+            e.TestPlace(runner, new Vec2(10f, 0f));
+            runner.Heading = 0f;
+            runner.Speed = 6f;
+            Vec2 shortPoint = e.TestPassPoint(new Vec2(4f, 0f), runner);
+            e.TestPlace(runner, new Vec2(40f, 0f));
+            runner.Heading = 0f;
+            runner.Speed = 6f;
+            Vec2 longPoint = e.TestPassPoint(new Vec2(0f, 0f), runner);
+            Assert.That(longPoint.X - 40f, Is.GreaterThan(shortPoint.X - 10f), "el pase largo apunta más adelante del receptor");
+            Assert.That(longPoint.X - 40f, Is.LessThanOrEqualTo(6f * e.Config.Ai.PassLeadMax + 0.01f), "pero con tope");
+            Assert.That(shortPoint.X - 10f, Is.GreaterThanOrEqualTo(6f * e.Config.Ai.PassLeadTime - 0.01f), "y nunca menos que la anticipación mínima");
+        }
+
+        [Test]
+        public void Marker_CutsThePassingLaneWhenItsRivalIsNearTheBall_ButNotWhenFar()
+        {
+            float LaneGap(float share, Vec2 rivalAt)
+            {
+                MatchEngine e = Isolated(2);
+                e.Config.Ai.MarkLaneShare = share;
+                MatchPlayer owner = Carrier(e, Vec2.Zero);
+                MatchPlayer defender = e.Players[20]; // un delantero rival: no lo gobierna la línea defensiva
+                MatchPlayer rival = e.Players[8];
+                e.TestPlace(rival, rivalAt);
+                e.TestPlace(defender, rivalAt + new Vec2(14f, 0f));
+                Vec2 target = e.TestMarkerTarget(defender, rival);
+                // distancia del punto de marcaje a la recta entre el balón y el rival
+                return MathUtil.DistancePointSegment(target, owner.Pos, rival.Pos, out _);
+            }
+
+            Vec2 nearRival = new Vec2(12f, 6f), farRival = new Vec2(45f, 6f);
+            Assert.That(LaneGap(0.5f, nearRival), Is.LessThan(LaneGap(0f, nearRival)), "con el rival cerca del balón, el marcador se acerca a la línea de pase");
+            Assert.That(LaneGap(0.5f, farRival), Is.EqualTo(LaneGap(0f, farRival)).Within(1e-3f), "con el rival lejos del balón, marca como siempre");
+        }
     }
 }

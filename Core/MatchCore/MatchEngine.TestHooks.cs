@@ -17,6 +17,21 @@ namespace Football.Core.MatchCore
             _planTimer = 0f;
         }
 
+        internal Vec2 TestPassPoint(Vec2 origin, MatchPlayer receiver) => PassTargetPoint(origin, receiver);
+
+        /// <summary>Punto al que va un marcador sin tarea urgente que marca a <paramref name="mark"/> mientras el rival tiene el balón.</summary>
+        internal Vec2 TestMarkerTarget(MatchPlayer defender, MatchPlayer mark)
+        {
+            defender.MarkTarget = mark;
+            defender.Anchor = defender.Pos;
+            Teams[defender.Team].Presser = null;
+            Teams[defender.Team].Presser2 = null;
+            Teams[defender.Team].SecondPresser = null;
+            Teams[defender.Team].Cover = null;
+            DecideOffBall(defender, Teams[defender.Team]);
+            return defender.Target;
+        }
+
         internal void TestPlace(MatchPlayer p, Vec2 position)
         {
             p.Pos = position;

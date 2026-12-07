@@ -560,7 +560,7 @@ namespace Football.Core.MatchCore
                 }
                 else
                 {
-                    candidate = t.Pos + t.Velocity * ai.PassLeadTime;
+                    candidate = PassTargetPoint(origin, t);
                 }
 
                 if (score > bestScore)

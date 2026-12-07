@@ -88,6 +88,20 @@ namespace Football.Core.MatchCore
             return slack;
         }
 
+        /// <summary>
+        /// Punto al que apuntar un pase a un receptor que corre: donde va a estar cuando llegue el balón (tiempo de vuelo estimado, entre
+        /// <see cref="AiConfig.PassLeadTime"/> y <see cref="AiConfig.PassLeadMax"/>), no a una anticipación fija: los pases largos ya no le llegan por detrás.
+        /// </summary>
+        /// <param name="origin">Donde está el balón.</param>
+        /// <param name="receiver">Receptor.</param>
+        private Vec2 PassTargetPoint(Vec2 origin, MatchPlayer receiver)
+        {
+            AiConfig ai = Config.Ai;
+            float distance = Vec2.Distance(origin, receiver.Pos);
+            float lead = MathUtil.Clamp(ai.PassLeadTime + ai.PassLeadPerMetre * (distance - ai.PassLeadFreeDistance), ai.PassLeadTime, ai.PassLeadMax);
+            return receiver.Pos + receiver.Velocity * lead;
+        }
+
         /// <summary>Distancia mínima de los rivales al segmento entre dos puntos (los extremos no cuentan).</summary>
         private float LaneClearance(Vec2 a, Vec2 b, int team)
         {
@@ -169,7 +183,7 @@ namespace Football.Core.MatchCore
                     continue;
                 }
 
-                Vec2 point = Pitch.Clamp(t.Pos + t.Velocity * ai.PassLeadTime, -Config.Tuning.SafeMarginToLine);
+                Vec2 point = Pitch.Clamp(PassTargetPoint(origin, t), -Config.Tuning.SafeMarginToLine);
                 bool aware = _rng.NextFloat() < Config.Tuning.OffsideAwarenessBase + Config.Tuning.OffsideAwarenessSkill * p.Skill(AttributeId.Decisions);
                 if (!_offsideExempt && aware && Rules.IsOffsidePosition(dir, point.X, origin.X, team.OffsideLine))
                 {

@@ -553,7 +553,7 @@ namespace Football.Core.MatchCore
                             MatchPlayer outlet = KeeperDistributionTarget(p);
                             if (outlet != null)
                             {
-                                KickPass(p, outlet.Pos + outlet.Velocity * Config.Ai.PassLeadTime, outlet, true, false, float.MaxValue, 1f, true);
+                                KickPass(p, PassTargetPoint(Ball.Pos.Horizontal, outlet), outlet, true, false, float.MaxValue, 1f, true);
                                 continue;
                             }
 
@@ -660,7 +660,10 @@ namespace Football.Core.MatchCore
                 {
                     Vec2 mark = p.MarkTarget.Pos;
                     Vec2 goal = Pitch.GoalCenter(team.DefendedEnd);
-                    Vec2 goalSide = mark + (goal - mark).Normalized * ai.MarkDistance;
+                    // Del lado del arco y, si su rival está cerca del balón, también sobre la línea de pase: así le corta la entrega en vez de mirarlo.
+                    float laneWeight = ai.MarkLaneShare * (1f - MathUtil.Clamp01(Vec2.Distance(mark, Owner.Pos) / ai.MarkLaneRange));
+                    Vec2 markDirection = Vec2.Lerp((goal - mark).Normalized, (Owner.Pos - mark).Normalized, laneWeight).Normalized;
+                    Vec2 goalSide = mark + markDirection * ai.MarkDistance;
                     target = Vec2.Lerp(p.Anchor, goalSide, ai.MarkBlend);
                 }
 
