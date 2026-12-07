@@ -274,7 +274,7 @@ Shader "Football/Player"
                         half isEye = step(FaceLipEyeSplit, faceUv.y);
                         half3 face = lerp(albedo, albedo * FaceLipTone, f.g * (1.0h - isEye));                    // labios: la piel un poco más rojiza y oscura (se adapta a cada tono)
                         face = lerp(face, FaceEyeWhite, f.g * isEye * 0.95h);                              // esclerótica
-                        face = lerp(face, FaceIris, saturate(f.b * 1.7h));                                 // iris
+                        face = lerp(face, lerp(FaceIris, input.ink, step(2.15h, flag)), saturate(f.b * 1.7h)); // iris (la malla del ojo, flag 2,3, lo tiñe con el color de ojos del vértice)
                         face = lerp(face, FacePupil, smoothstep(0.8h, 1.0h, f.b));                         // pupila
                         face = lerp(face, input.ink * 0.85h, f.r * 0.9h);                                  // cejas
                         face *= 1.0h - (f.a - 0.05h) * 0.6h;                                               // sombras (párpados, boca, fosas) y poros: A vale 0,05 sin sombra

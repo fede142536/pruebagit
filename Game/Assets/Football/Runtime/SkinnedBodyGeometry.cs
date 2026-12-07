@@ -222,7 +222,7 @@ namespace Football.Game
         private const float CrestPatchX = 0.095f, CrestPatchY = 1.34f, CrestPatchW = 0.075f, CrestPatchH = 0.09f;
         private const float DecalFlagRamp = 0.04f;
         private const float BraidsFlag = 3f;
-        private const float FaceFlag = 2f, FaceFrontZ = 0.02f;   // marca de «cara» en el canal de decales y z mínima (cabeza sin escala) del frente
+        private const float FaceFlag = 2f, EyeFlag = 2.3f, FaceFrontZ = 0.02f;   // marca de «cara» en el canal de decales y z mínima (cabeza sin escala) del frente
         private const float InkDark = 0.07f, InkLight = 0.96f, InkContrast = 0.35f;
 
         // ---- perfiles (en metros; tronco desde el suelo, el resto en el espacio de su articulación) ----
@@ -2091,9 +2091,10 @@ namespace Football.Game
             {
                 // Ojo: los dos ojos se proyectan sobre la misma celda de ojos (x en espejo y centrada en el ojo), así el dibujo vale para las tres cabezas.
                 bool front = local.z > FaceFrontZ;
-                DecalUv.Add(new Vector3((Mathf.Abs(local.x) - _eyeX) / FaceAtlas.EyeWidthMetres + 0.5f, (local.y - _eyeY) / FaceAtlas.EyeHeightMetres + 0.5f, front ? FaceFlag : 0f));
+                DecalUv.Add(new Vector3((Mathf.Abs(local.x) - _eyeX) / FaceAtlas.EyeWidthMetres + 0.5f, (local.y - _eyeY) / FaceAtlas.EyeHeightMetres + 0.5f, front ? EyeFlag : 0f)); // EyeFlag: el shader tiñe el iris con la tinta del vértice
                 DecalData.Add(new Vector3(-1f, -1f, FaceAtlas.EyeCell));
-                DecalInk.Add(new Vector3(_spec.Hair.r, _spec.Hair.g, _spec.Hair.b));
+                Color eyes = EyeColorOf(_spec);
+                DecalInk.Add(new Vector3(eyes.r, eyes.g, eyes.b));
                 return;
             }
 
@@ -2133,6 +2134,22 @@ namespace Football.Game
             // z: en el pecho, la variante del escudo; en la espalda, la fila del apellido (−1 = sin nombre).
             DecalData.Add(new Vector3(_tens, _units, flag < 0f ? _spec.NameSlot - 1 : _spec.Crest));
             DecalInk.Add(_ink);
+        }
+
+        // Colores de iris: la mitad marrones (los más comunes), y avellana, verde, gris azulado y azul.
+        private static readonly Color[] EyeTones =
+        {
+            new Color(0.2f, 0.12f, 0.07f), new Color(0.3f, 0.18f, 0.09f), new Color(0.17f, 0.1f, 0.06f), new Color(0.26f, 0.15f, 0.08f),
+            new Color(0.42f, 0.3f, 0.12f), new Color(0.24f, 0.36f, 0.2f), new Color(0.32f, 0.4f, 0.48f), new Color(0.2f, 0.32f, 0.5f)
+        };
+
+        /// <summary>Color de los ojos de un jugador: sale de su rostro (siempre el mismo) y, con la piel oscura, es siempre marrón.</summary>
+        /// <param name="spec">Aspecto del jugador (usa <see cref="BodySpec.FaceVariant"/> y <see cref="BodySpec.Skin"/>).</param>
+        public static Color EyeColorOf(BodySpec spec)
+        {
+            float luminance = spec.Skin.r * 0.3f + spec.Skin.g * 0.59f + spec.Skin.b * 0.11f;
+            int index = ((spec.FaceVariant * 5 + 3) % EyeTones.Length + EyeTones.Length) % EyeTones.Length;
+            return luminance < 0.42f ? EyeTones[index % 4] : EyeTones[index];
         }
 
         private static Color ScaleRgb(Color c, float k) => new Color(c.r * k, c.g * k, c.b * k, c.a);
