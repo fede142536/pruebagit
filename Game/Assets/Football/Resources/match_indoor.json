@@ -117,7 +117,7 @@
     "FirstTimeControlDelay": 0.03,
     "HeavyTouchRate": 0.45,
     "HeavyTouchSpeed": 4.5,
-    "HumanHeavyTouchScale": 0.5,
+    "HumanHeavyTouchScale": 0,
     "HumanHeavyTouchRange": 4,
     "KeeperDiveSpeed": 6.5,
     "KeeperBaseReach": 1.35,

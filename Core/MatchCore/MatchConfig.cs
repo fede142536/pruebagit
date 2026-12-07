@@ -387,10 +387,11 @@ namespace Football.Core.MatchCore
         /// <summary>Velocidad extra del balón en un mal toque (m/s).</summary>
         public float HeavyTouchSpeed = 4.5f;
         /// <summary>
-        /// Mal toque de quien controla la persona: solo ocurre con un rival a menos de <see cref="HumanHeavyTouchRange"/> (con la cancha libre
-        /// la pelota nunca se escapa sola: la persona no pidió soltarla) y con esta proporción de la probabilidad normal.
+        /// Mal toque de quien controla la persona: proporción de la probabilidad normal con un rival a menos de <see cref="HumanHeavyTouchRange"/>.
+        /// En 0 (por defecto) la pelota nunca se le escapa sola a quien maneja la persona: se veía como un pase que no pidió.
+        /// Las pérdidas siguen llegando por entradas rivales y por los regates (HABILIDAD) que salen mal.
         /// </summary>
-        public float HumanHeavyTouchScale = 0.5f;
+        public float HumanHeavyTouchScale = 0f;
         /// <summary>Distancia (m) a la que un rival hace posible un mal toque del jugador controlado por la persona.</summary>
         public float HumanHeavyTouchRange = 4f;
 
@@ -731,7 +732,7 @@ namespace Football.Core.MatchCore
         /// <summary>Valor de la posesión tras un tiro fallado.</summary>
         public float ShotMissValue = 0.08f;
         /// <summary>Multiplicador de las ganas de tirar (juego de fútbol: más tiros que en la realidad por menos tiempo de partido).</summary>
-        public float ShotEagerness = 8f;
+        public float ShotEagerness = 10f;
 
         /// <summary>Valor mínimo de tener el balón en cualquier punto.</summary>
         public float ThreatBase = 0.04f;

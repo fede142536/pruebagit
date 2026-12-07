@@ -1317,3 +1317,13 @@ El usuario pasó una hoja de cálculo con los planteles 2026 de cinco clubes (do
 - PASE en saques: la asistencia buscaba compañero en un cono estrecho y, sin candidato, pateaba a ciegas. Ahora usa un cono mínimo de 60° (`RestartPassAngleDeg`), el saque de arco alcanza 45 m (`GoalKickPassDistance`) y, si no hay nadie en esa dirección, elige el mejor compañero de todos.
 
 **Pendiente de validar por el usuario:** que el movimiento y la recepción se sientan bien (los números salen de la simulación, no del control táctil) y que no queden desfases en las animaciones; los tiempos se ajustan en `Data/balance/match.json`. La parte de Unity no se ejecutó.
+
+## D-164 — «Pase que no hice»: la pelota ya no se escapa sola a quien maneja la persona
+
+**Contexto.** El usuario volvió a ver que, con mucho tiempo la pelota, el jugador «hace un pase» sin que lo pida. Pidió simular 1000 partidos y corregir errores.
+
+**Hallazgo.** Prueba nueva `PhantomPassTests`: la persona solo mueve el joystick (ningún botón) durante partidos completos. En 100 partidos hubo ~3,9 patadas por partido de un jugador controlado que no las pidió: eran los **malos toques** (`HeavyTouchRate`) con un rival a menos de 4 m, que lanzan la pelota hacia delante y se ven como un pase (D-54 los había reducido, no eliminado). Ningún otro camino patea solo en juego abierto.
+
+**Decisión.** `HumanHeavyTouchScale` pasa de 0,5 a 0: al jugador que controla la persona no se le escapa la pelota sola; las pérdidas siguen viniendo de entradas rivales y regates fallidos. Resultado: 0 patadas fantasma en 1000 partidos. Quedan, por reglamento y a propósito: el arquero del usuario suelta el balón a los 6 s (`HumanKeeperMaxHold`) y un saque que la persona no ejecuta en 8 s lo hace la IA.
+
+**Simulación de 1000 partidos (semilla 7, `HeadlessSim`):** 0 excepciones, 0 partidos sin terminar, 0 estados inválidos (NaN o fuera del campo). Como el movimiento más ágil (D-163) había bajado los goles a 2,30, se subió `ShotEagerness` de 8 a 10: ~2,36 goles, pases completados 87 %.
