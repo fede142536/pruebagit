@@ -1377,3 +1377,19 @@ El usuario pasó una hoja de cálculo con los planteles 2026 de cinco clubes (do
 **Verificación.** Vista previa en `Docs/entrada/makehuman/vista_previa_ojos.png` (render propio de `SkinCheck`/script, no Unity). 792 pruebas del núcleo pasan; la capa Unity compila contra stubs. **Nada se vio en Unity.**
 
 **Limitaciones.** Color de iris igual para todos (está fijo en el shader, que no se tocó); la mirada no sigue la pelota; sin pestañas de geometría; en la cabeza b queda una pequeña muesca oscura bajo la pupila y en la c una arriba (el párpado de la malla corta un poco el globo): se ve solo de cerca. Siguientes mejoras: color de ojo por jugador (requiere tocar el shader), más cabezas, pelo largo modelado.
+
+## D-169 — Doce rostros y pelo largo modelado (7/12)
+
+**Contexto.** Seguimiento de D-166 a D-168: había solo tres cabezas (dos jugadores de la misma cabeza se distinguían por peinado y barba) y la melena y las trenzas seguían siendo piezas armadas.
+
+**Decisión 1 — más rostros.** No hay más cabezas de MakeHuman en el repositorio (solo `exports.obj`, `cabeza_02.obj` y `cabeza_03.obj`) ni forma de exportar otras desde la nube, así que cada cabeza base se **deforma** en la carga (`ImportedHead.Reshape`, 3 formas derivadas por base): mandíbula y pómulos más anchos o angostos, mentón adelantado o más largo, nariz más saliente o ancha. Los pesos se apagan hacia los ojos y el corte del cuello, así que ojos, boca y unión con el cuerpo no se mueven y **la textura de cara de la base sigue alineada** (las formas derivadas comparten su celda, `ImportedHead.CellOf`; la textura sigue siendo la de 2 × 2 y el shader no se tocó). `ImportedHead.Installed` pasa a tener 12 cabezas (las 3 bases primero, la posición *i* es de la base *i* % 3). El rango de `FaceVariant` es ahora `FaceAtlas.Looks` = 12 (con la cabeza procedural se siguen repitiendo las 4 caras de la textura: `FaceVariant % Variants`); `FaceStep` de `MatchView` pasa de 3 a 5 para seguir siendo primo con 12. La galería y los árbitros usan el nuevo rango.
+**Límite:** cejas y ojos (pintados) son los de la base, así que dos rostros de la misma base difieren en la forma, no en las cejas ni en el color de ojos.
+
+**Decisión 2 — pelo largo.** Melena (2) y trenzas (6) dejan de ser piezas armadas cuando hay cabeza importada: ambos usan el casquete que copia el cráneo (D-166).
+- *Melena:* casquete bajo + **cortina** (`EmitCurtain`, 30 × 10 celdas) que cae por los costados y la nuca hasta el cuello/hombros, con el radio del cráneo medido por rayos a tres alturas (acotado por una elipse para ignorar las orejas, y sin angostarse hacia el cuello), largo irregular, leve acampanado y ondulación; y **vincha** blanca modelada como cinta (`EmitHeadband`) que se apoya en la frente y pasa por encima del pelo.
+- *Trenzas:* casquete del cuero cabelludo con las filas pintadas en el shader (`DecalMode.Braids`) más 6 trenzas colgantes hechas de cuentas encadenadas.
+Costo medido con `SkinCheck`: +1.224 triángulos la melena y +1.456 las trenzas sobre el peinado corto (solo cabeza real activa, perfil PC o la opción manual).
+
+**Verificación.** `SkinCheck --heads` comprueba las 12 cabezas (se arman, van atadas al hueso de la cabeza, altura razonable) y los dos peinados largos (agregan triángulos y no pasan de ~2.600); vistas previas en `Docs/entrada/makehuman/vista_previa_doce_rostros.png` y `vista_previa_pelo_largo.png` (render propio sin textura de cara). 792 pruebas del núcleo; la capa Unity compila contra stubs. **Nada se vio en Unity**: faltan la luz real, el roce del pelo con los hombros al correr (la cortina va rígida con la cabeza y baja hasta ~8 cm bajo el cuello) y el costo en la HD 4000.
+
+**Pendiente.** Pelo que se mueva (cola o melena con inercia), color de ojos por jugador (shader), cabezas importadas nuevas desde MakeHuman (con `Tools/import_heads.py`) para más variedad real, y el rapado/degradé de las trenzas.

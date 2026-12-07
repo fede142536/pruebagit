@@ -132,7 +132,7 @@ namespace Football.Game
                 int avatar = (side * 3 + 1) % ManagerLooks.Count;
                 ManagerOutfit outfit = side == 0 ? ManagerOutfit.Suit : ManagerOutfit.Tracksuit;
                 PlayerLook look = ManagerLooks.Look(avatar, outfit, club);
-                look.FaceVariant = (avatar + side) % FaceAtlas.Variants;
+                look.FaceVariant = (avatar + side) % FaceAtlas.Looks;
                 float x = (side == 0 ? -1f : 1f) * BenchOffset;
                 _managers[side] = Make(root, meshes, "DT" + side, look, new Vector2(x, -(_halfW + ManagerMargin)), side * 2.3f);
                 _managers[side].Timer = ManagerStillMin + side * 3f;

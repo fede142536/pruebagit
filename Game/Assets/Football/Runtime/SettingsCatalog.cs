@@ -163,7 +163,7 @@ namespace Football.Game
             SkinnedBodyGeometry.UseImportedHeads = on && ImportedHead.Installed.Length > 0;
             if (SkinnedBodyGeometry.UseImportedHeads)
             {
-                var landmarks = new float[ImportedHead.Installed.Length][];
+                var landmarks = new float[ImportedHead.BaseCount][]; // una cara pintada por cabeza base; las formas derivadas comparten la de su base
                 for (int i = 0; i < landmarks.Length; i++)
                 {
                     landmarks[i] = SkinnedBodyGeometry.FaceLandmarksOf(ImportedHead.Installed[i]);

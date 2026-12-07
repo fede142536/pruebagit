@@ -153,11 +153,11 @@ static class P
             var files = new byte[3][];
             for (int i = 0; i < 3; i++) files[i] = System.IO.File.ReadAllBytes(System.IO.Path.Combine(args[heads + 1], "head_" + (char)('a' + i) + ".bytes"));
             ImportedHead.Install(files);
-            Check(ImportedHead.Installed.Length == 3, "las tres cabezas se leen");
+            Check(ImportedHead.BaseCount == 3 && ImportedHead.Installed.Length == ImportedHead.Looks, "las tres cabezas base y sus variantes de forma se arman (" + ImportedHead.Installed.Length + ")");
             SkinnedBodyGeometry.UseImportedHeads = false;
             var without = SkinnedBodyGeometry.Build(Spec(0, 0, 0), 0);
             SkinnedBodyGeometry.UseImportedHeads = true;
-            for (int variant = 0; variant < 3; variant++)
+            for (int variant = 0; variant < ImportedHead.Looks; variant++)
             {
                 var spec = Spec(0, 0, 0); spec.FaceVariant = variant;
                 var withHead = SkinnedBodyGeometry.Build(spec, 0);
@@ -173,6 +173,19 @@ static class P
                 Check(inLow, "el LOD 1 sigue con la cabeza procedural liviana");
             }
 
+            foreach (int style in new[] { 2, 6 })
+            {
+                var plain = Spec(0, 0, 0); var longHair = Spec(style, 0, 0);
+                int baseTris = SkinnedBodyGeometry.Build(plain, 0).TriangleCount;
+                var built = SkinnedBodyGeometry.Build(longHair, 0);
+                float lowest = float.MaxValue; int headVerts = 0;
+                for (int k = 0; k < built.Vertices.Count; k++)
+                    if (built.Bone0[k] == (int)BodyBone.Head && built.Weight0[k] > 0.99f) { headVerts++; if (built.Vertices[k].y < lowest) lowest = built.Vertices[k].y; }
+                Console.WriteLine("  pelo " + style + ": +" + (built.TriangleCount - baseTris) + " triángulos, vértices de cabeza " + headVerts + ", el más bajo " + lowest.ToString("0.000") + " m");
+                Check(built.TriangleCount > baseTris, "el pelo " + style + " (largo/trenzas) agrega triángulos como cascarón (" + (built.TriangleCount - baseTris) + ")");
+                Check(built.TriangleCount - baseTris < 2600, "el pelo " + style + " no pasa de ~2.600 triángulos (" + (built.TriangleCount - baseTris) + ")");
+            }
+
             SkinnedBodyGeometry.UseImportedHeads = Array.IndexOf(args, "--ply") >= 0; // el resto de las comprobaciones mide el cuerpo con la cabeza procedural
         }
 
@@ -180,7 +193,7 @@ static class P
         int atlasArg = Array.IndexOf(args, "--atlas");
         if (atlasArg >= 0)
         {
-            var marks = new float[ImportedHead.Installed.Length][];
+            var marks = new float[ImportedHead.BaseCount][];
             for (int i = 0; i < marks.Length; i++) marks[i] = SkinnedBodyGeometry.FaceLandmarksOf(ImportedHead.Installed[i]);
             byte[] built = FaceAtlas.Build(marks);
             for (int i = 0; i < marks.Length; i++)

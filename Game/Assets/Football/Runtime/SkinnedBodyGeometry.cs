@@ -123,7 +123,7 @@ namespace Football.Game
         public int Crest;
         /// <summary>Fila del apellido en la textura de nombres (de 1 en adelante); 0 = sin nombre en la espalda.</summary>
         public int NameSlot;
-        /// <summary>Cara de la textura (0 a <see cref="FaceAtlas.Variants"/> − 1): cambia la forma de los ojos, las cejas, la boca y la barba incipiente.</summary>
+        /// <summary>Rostro (0 a <see cref="FaceAtlas.Looks"/> − 1; con cabezas importadas elige cabeza y forma de cara, con la procedural las caras de la textura se repiten): cambia la forma de los ojos, las cejas, la boca y la barba incipiente.</summary>
         public int FaceVariant;
     }
 
@@ -1071,7 +1071,7 @@ namespace Football.Game
             AddImportedVertices(head, head.SkinTriangles, fit);
             Func<Vector3, Color, Color> lips = (p, c) =>
                 p.z > mouth.z - LipDepth && Mathf.Abs(p.x - mouth.x) < LipReach && Mathf.Abs(p.y - mouth.y) < LipThickness ? Color.Lerp(c, LipTone, LipMix) : c;
-            _faceCell = FaceTextured ? ImportedHead.IndexFor(_spec.FaceVariant) : -1; // la textura de cara de esta cabeza (cejas, sombras, labios, poros); sin shader de jugadores, nada
+            _faceCell = FaceTextured ? ImportedHead.CellOf(_spec.FaceVariant) : -1; // la textura de cara de esta cabeza (cejas, sombras, labios, poros); sin shader de jugadores, nada
             EndShell(place, skin, bind, NoMask, Orientation.Centroid, FaceTextured ? DecalMode.Face : DecalMode.None, lips);
             _faceCell = -1;
 
@@ -2102,7 +2102,7 @@ namespace Football.Game
                 // Cara: proyección de frente en coordenadas de la cabeza; z = 2 marca «cara» para el shader (solo el frente de la cabeza), y la tinta lleva el color del pelo (cejas).
                 bool front = local.z > FaceFrontZ;
                 DecalUv.Add(new Vector3(local.x / FaceAtlas.WidthMetres + 0.5f, local.y / FaceAtlas.HeightMetres, front ? FaceFlag : 0f));
-                DecalData.Add(new Vector3(-1f, -1f, _faceCell >= 0 ? _faceCell : _spec.FaceVariant)); // z: cuál de las caras de la textura
+                DecalData.Add(new Vector3(-1f, -1f, _faceCell >= 0 ? _faceCell : _spec.FaceVariant % FaceAtlas.Variants)); // z: cuál de las caras de la textura
                 DecalInk.Add(new Vector3(_spec.Hair.r, _spec.Hair.g, _spec.Hair.b));
                 return;
             }

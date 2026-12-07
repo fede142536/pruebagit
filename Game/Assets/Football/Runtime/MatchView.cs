@@ -1998,7 +1998,7 @@ namespace Football.Game
                     // Aspecto determinista: cada jugador tiene siempre el mismo peinado y barba.
                     HairStyle = (i * 13 + 5) % HairStyles,
                     FacialHair = FacialHairFor(i),
-                    FaceVariant = (i * FaceStep + 1) % FaceAtlas.Variants,
+                    FaceVariant = (i * FaceStep + 1) % FaceAtlas.Looks,
                     Number = _shirtNumbers != null && i < _shirtNumbers.Length ? _shirtNumbers[i] : 0,
                     NameSlot = _shirtNames != null && i < _shirtNames.Length ? PlayerNames.Register(_shirtNames[i]) : 0,
                     Crest = (int)kit.Pattern % PlayerAtlasData.CrestCount,
@@ -2030,7 +2030,7 @@ namespace Football.Game
             new Color(0.08f, 0.08f, 0.08f), new Color(0.93f, 0.93f, 0.93f), new Color(0.95f, 0.45f, 0.08f), new Color(0.1f, 0.3f, 0.8f),
             new Color(0.95f, 0.85f, 0.15f), new Color(0.85f, 0.12f, 0.15f), new Color(0.55f, 0.58f, 0.62f)
         };
-        private const int FaceStep = 3; // paso primo con el número de caras: jugadores seguidos no repiten rostro
+        private const int FaceStep = 5; // paso primo con el número de rostros (12): jugadores seguidos no repiten rostro
         private const uint FacialHairHash = 2654435761u;
         private const float EyeHeight = 1.65f;      // altura de los ojos para mirar el balón arriba o abajo
         private const float MinLookDistance = 0.5f;

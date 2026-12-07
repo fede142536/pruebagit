@@ -31,7 +31,16 @@ namespace Football.Game
         /// <summary>Cuántas cabezas puede haber instaladas (las celdas de <see cref="FaceAtlas"/> son cuatro y la última es de los ojos).</summary>
         public const int MaxHeads = 3;
 
-        /// <summary>Cabezas instaladas (vacío si no hay ninguna).</summary>
+        /// <summary>Cuántas formas de cara hay por cada cabeza base (la base más sus variantes de mandíbula, pómulos, mentón y nariz).</summary>
+        public const int ShapesPerBase = 4;
+
+        /// <summary>Cuántos jugadores distintos se pueden armar con las cabezas: bases × formas (con tres bases, 12). Es el rango de <c>BodySpec.FaceVariant</c>.</summary>
+        public const int Looks = MaxHeads * ShapesPerBase;
+
+        /// <summary>Cuántas cabezas base se leyeron (las celdas de cara de <see cref="FaceAtlas"/> son una por base: las variantes de forma comparten la de su base).</summary>
+        public static int BaseCount { get; private set; }
+
+        /// <summary>Cabezas instaladas: primero las bases y después sus variantes de forma (la posición i es de la base i % <see cref="BaseCount"/>); vacío si no hay ninguna.</summary>
         public static ImportedHead[] Installed { get; private set; } = new ImportedHead[0];
 
         /// <summary>Instala las cabezas leídas de los archivos; los que no se puedan leer se omiten.</summary>
@@ -59,7 +68,78 @@ namespace Football.Game
                 list.RemoveRange(MaxHeads, list.Count - MaxHeads); // la textura de cara tiene una celda por cabeza y una más para los ojos
             }
 
+            BaseCount = list.Count;
+            for (int shape = 1; shape < ShapesPerBase && BaseCount > 0; shape++)
+            {
+                for (int b = 0; b < BaseCount; b++)
+                {
+                    list.Add(Reshape(list[b], shape));
+                }
+            }
+
             Installed = list.ToArray();
+        }
+
+        /// <summary>Celda de <see cref="FaceAtlas"/> (textura de cara) que le toca a una variante: la de su cabeza base.</summary>
+        /// <param name="variant">Variante de cara del jugador.</param>
+        public static int CellOf(int variant) => BaseCount == 0 ? 0 : IndexFor(variant) % BaseCount;
+
+        // Variantes de forma: (mandíbula, pómulos, mentón adelante, mentón abajo, nariz adelante, nariz ancha). Los ojos y la boca no se mueven, así la textura de la base les sigue sirviendo.
+        private static readonly float[][] Shapes =
+        {
+            new float[6],
+            new[] { 0.09f, 0.035f, -0.002f, 0f, 0.003f, 0.12f },
+            new[] { -0.08f, -0.03f, 0.006f, 0.004f, 0.005f, -0.06f },
+            new[] { 0.04f, 0.05f, 0.003f, -0.003f, -0.003f, 0.2f }
+        };
+
+        /// <summary>Copia de una cabeza con otra forma de cara: mandíbula y pómulos más anchos o angostos, mentón y nariz distintos. Deja quietos el cuello, los ojos y la boca.</summary>
+        /// <param name="source">Cabeza base.</param>
+        /// <param name="shape">Índice de forma (1 a <see cref="ShapesPerBase"/> − 1).</param>
+        public static ImportedHead Reshape(ImportedHead source, int shape)
+        {
+            float[] k = Shapes[Mathf.Clamp(shape, 0, Shapes.Length - 1)];
+            Vector3 eyeL = source.Landmarks[EyeLeft], eyeR = source.Landmarks[EyeRight], nose = source.Landmarks[2], chin = source.Landmarks[3], mouth = source.Landmarks[4];
+            float eyeY = (eyeL.y + eyeR.y) * 0.5f;
+            float cheekY = (eyeY + nose.y) * 0.5f;
+            var copy = new ImportedHead
+            {
+                Positions = new Vector3[source.Positions.Length],
+                SkinTriangles = source.SkinTriangles,
+                EyeTriangles = source.EyeTriangles,
+                Landmarks = (Vector3[])source.Landmarks.Clone()
+            };
+            for (int i = 0; i < copy.Positions.Length; i++)
+            {
+                copy.Positions[i] = Warp(source.Positions[i], k, eyeY, cheekY, nose, chin, mouth);
+            }
+
+            copy.Landmarks[2] = Warp(nose, k, eyeY, cheekY, nose, chin, mouth);
+            copy.Landmarks[3] = Warp(chin, k, eyeY, cheekY, nose, chin, mouth);
+            return copy;
+        }
+
+        private static float Soft(float edge0, float edge1, float x)
+        {
+            float t = Mathf.Clamp01((x - edge0) / (edge1 - edge0));
+            return t * t * (3f - 2f * t);
+        }
+
+        private static Vector3 Warp(Vector3 v, float[] k, float eyeY, float cheekY, Vector3 nose, Vector3 chin, Vector3 mouth)
+        {
+            // Mandíbula: pesa desde los ojos hacia abajo y se apaga hacia el corte del cuello.
+            float jaw = Soft(eyeY, mouth.y, v.y) * Soft(0f, Mathf.Max(0.04f, chin.y), v.y);
+            float cheekDy = (v.y - cheekY) / 0.03f;
+            float cheek = Mathf.Exp(-cheekDy * cheekDy);
+            float noseDy = (v.y - nose.y) / 0.02f, noseDx = v.x / 0.02f, noseDz = (v.z - nose.z) / 0.03f;
+            float noseW = Mathf.Exp(-(noseDy * noseDy + noseDx * noseDx + noseDz * noseDz));
+            float chinDy = (v.y - chin.y) / 0.03f;
+            float chinW = Mathf.Exp(-chinDy * chinDy) * Soft(mouth.z - 0.04f, mouth.z, v.z);
+            float front = Soft(0f, mouth.z, v.z);
+            return new Vector3(
+                v.x * (1f + k[0] * jaw + k[1] * cheek + k[5] * noseW),
+                v.y - k[3] * chinW,
+                v.z + k[2] * chinW * front + k[4] * noseW);
         }
 
         /// <summary>Posición en <see cref="Installed"/> de la cabeza que le toca a una variante de cara.</summary>

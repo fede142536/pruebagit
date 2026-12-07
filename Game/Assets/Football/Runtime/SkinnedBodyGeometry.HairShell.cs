@@ -114,6 +114,8 @@ namespace Football.Game
             switch (style)
             {
                 case 1: return new HairShape { Front = 0.085f, Side = 0.055f, Back = -0.02f, Thick = 0.017f, FadeThick = 0.0026f, FadeLow = 0.03f, FadeHigh = 0.1f, Quiff = 0.006f, Lump = 0.0015f, LumpFreq = 90f };
+                case LongStyle: return new HairShape { Front = 0.085f, Side = -0.07f, Back = -0.4f, Thick = 0.015f, FadeThick = 0.015f, Lump = 0.0025f, LumpFreq = 100f };
+                case BraidsStyle: return new HairShape { Front = 0.075f, Side = 0.03f, Back = -0.05f, Thick = 0.0045f, FadeThick = 0.0045f, SkinMix = 0.2f };
                 case 3: return new HairShape { Front = 0.075f, Side = 0.03f, Back = -0.06f, Thick = 0.02f, FadeThick = 0.02f, Lump = 0.013f, LumpFreq = 150f };
                 case 4: return new HairShape { Front = 0.08f, Side = 0.045f, Back = -0.03f, Thick = 0.0032f, FadeThick = 0.0032f, SkinMix = 0.55f };
                 case 5: return new HairShape { Front = 0.09f, Side = 0.06f, Back = -0.01f, Thick = 0.016f, FadeThick = 0.003f, FadeLow = 0.04f, FadeHigh = 0.11f, Quiff = 0.034f, Lump = 0.002f, LumpFreq = 80f };
@@ -193,7 +195,7 @@ namespace Football.Game
         }
 
         // Colorea y cierra el cascarón armado en _local / _localTris: en el borde (peso bajo) se funde con la piel y adentro tiene el color del pelo.
-        private bool FinishShell(System.Collections.Generic.List<float> weights, Color roots, Color body, Color material, Bind bind)
+        private bool FinishShell(System.Collections.Generic.List<float> weights, Color roots, Color body, Color material, Bind bind, DecalMode decal = DecalMode.None, Orientation orientation = Orientation.Centroid)
         {
             var weightOf = new System.Collections.Generic.Dictionary<Vector3, float>();
             for (int i = 0; i < _local.Count; i++)
@@ -207,7 +209,7 @@ namespace Football.Game
                 Color mixed = Color.Lerp(roots, body, Smooth01(0.1f, 0.9f, w));
                 return new Color(mixed.r, mixed.g, mixed.b, c.a);
             };
-            EndShell(HeadAt(Vector3.zero, Vector3.zero, Vector3.one), material, bind, NoMask, Orientation.Centroid, DecalMode.None, tint);
+            EndShell(HeadAt(Vector3.zero, Vector3.zero, Vector3.one), material, bind, NoMask, orientation, decal, tint);
             return true;
         }
 
@@ -289,7 +291,7 @@ namespace Football.Game
             return distance > 1e-5f;
         }
 
-        private bool EmitCap(HairShape shape, Color roots, Color body, Color material, Bind bind)
+        private bool EmitCap(HairShape shape, Color roots, Color body, Color material, Bind bind, DecalMode decal = DecalMode.None)
         {
             float[] radii = CapRadiiOfHead();
             Vector3 centre = CapCentre;
@@ -362,21 +364,238 @@ namespace Football.Game
                 }
             }
 
-            return _localTris.Count > 0 && FinishShell(weights, roots, body, material, bind);
+            return _localTris.Count > 0 && FinishShell(weights, roots, body, material, bind, decal);
         }
 
-        /// <summary>Peinado como cascarón sobre la cabeza importada. Devuelve falso para los que siguen siendo piezas armadas (melena y trenzas).</summary>
+        /// <summary>Peinado como cascarón sobre la cabeza importada. Devuelve falso solo si no hay cabeza ajustada (queda el peinado armado con piezas).</summary>
         private bool BuildHairShell(Color hair, Bind bind)
         {
-            if (_spec.HairStyle == 2 || _spec.HairStyle == BraidsStyle || _fitHead == null)
+            if (_fitHead == null)
             {
                 return false;
             }
 
-            HairShape shape = ShapeOf(_spec.HairStyle);
+            int style = _spec.HairStyle;
+            HairShape shape = ShapeOf(style);
             Color roots = Color.Lerp(_spec.Hair, _spec.Skin, 0.55f + shape.SkinMix * 0.3f);
             Color body = Color.Lerp(_spec.Hair, _spec.Skin, shape.SkinMix);
-            return EmitCap(shape, roots, body, hair, bind);
+            bool ok = EmitCap(shape, roots, body, hair, bind, style == BraidsStyle ? DecalMode.Braids : DecalMode.None);
+            if (ok && style == LongStyle)
+            {
+                EmitCurtain(hair, bind);
+                EmitHeadband(bind);
+            }
+            else if (ok && style == BraidsStyle)
+            {
+                EmitHangingBraids(hair, bind);
+            }
+
+            return ok;
+        }
+
+        // ---- pelo largo: una cortina que cae desde el casquete por los costados y la nuca ----
+
+        private const int LongStyle = 2;
+        private const int CurtainColumns = 30, CurtainRings = 10;
+        private const float CurtainStart = 1.9f;          // azimut (rad, 0 = frente) donde empieza la cortina; las orejas quedan adelante
+        private const float CurtainTop = 0.17f, CurtainBackEnd = -0.085f, CurtainSideEnd = 0.03f;
+        private const float CurtainThick = 0.0155f, CurtainFlare = 0.008f, CurtainRipple = 0.0022f;
+        private const float CurtainHang = 0.97f;       // cuánto se angosta la cortina por cada tramo hacia abajo
+        private const float SkullHalfWidth = 0.103f, SkullHalfDepth = 0.11f;
+        private static readonly float[] CurtainSampleY = { 0.17f, 0.13f, 0.09f };
+        private static readonly System.Collections.Generic.Dictionary<ImportedHead, float[]> CurtainRadii = new System.Collections.Generic.Dictionary<ImportedHead, float[]>();
+
+        private static float CurtainAzimuth(int column) => CurtainStart + (Mathf.PI * 2f - 2f * CurtainStart) * column / CurtainColumns;
+
+        // Radio del cráneo (rayo horizontal desde el eje) en cada columna y a tres alturas; la oreja se descarta acotando con una elipse del cráneo.
+        private float[] CurtainRadiiOfHead()
+        {
+            if (CurtainRadii.TryGetValue(_fitSource, out float[] known))
+            {
+                return known;
+            }
+
+            var radii = new float[(CurtainColumns + 1) * CurtainSampleY.Length];
+            ushort[] t = _fitSource.SkinTriangles;
+            for (int c = 0; c <= CurtainColumns; c++)
+            {
+                float a = CurtainAzimuth(c);
+                Vector3 dir = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                float bound = 1f / Mathf.Sqrt(dir.x * dir.x / (SkullHalfWidth * SkullHalfWidth) + dir.z * dir.z / (SkullHalfDepth * SkullHalfDepth));
+                for (int s = 0; s < CurtainSampleY.Length; s++)
+                {
+                    Vector3 origin = new Vector3(0f, CurtainSampleY[s], -0.004f);
+                    float near = float.MaxValue;
+                    for (int i = 0; i < t.Length; i += 3)
+                    {
+                        if (RayHits(origin, dir, _fitHead[t[i]], _fitHead[t[i + 1]], _fitHead[t[i + 2]], out float distance) && distance < near)
+                        {
+                            near = distance;
+                        }
+                    }
+
+                    radii[c * CurtainSampleY.Length + s] = Mathf.Min(near < float.MaxValue ? near : bound, bound);
+                }
+
+                // El pelo cae derecho desde la parte más ancha del cráneo: en la nuca la cabeza se angosta hacia el cuello, pero la cortina no la sigue hacia adentro.
+                for (int s = 1; s < CurtainSampleY.Length; s++)
+                {
+                    int k = c * CurtainSampleY.Length + s;
+                    radii[k] = Mathf.Max(radii[k], radii[k - 1] * CurtainHang);
+                }
+            }
+
+            CurtainRadii[_fitSource] = radii;
+            return radii;
+        }
+
+        private void EmitCurtain(Color hair, Bind bind)
+        {
+            float[] radii = CurtainRadiiOfHead();
+            BeginShell();
+            int perRing = CurtainColumns + 1;
+            for (int ring = 0; ring <= CurtainRings; ring++)
+            {
+                float t = (float)ring / CurtainRings;
+                for (int c = 0; c <= CurtainColumns; c++)
+                {
+                    float a = CurtainAzimuth(c);
+                    float back = 1f - Mathf.Abs(a - Mathf.PI) / (Mathf.PI - CurtainStart); // 1 en el centro de la nuca, 0 en los costados
+                    float bottom = Mathf.Lerp(CurtainSideEnd, CurtainBackEnd, Smooth01(0f, 1f, back)) + 0.012f * Wobble(new Vector3(a, 0f, 0f), 9f, _spec.FaceVariant);
+                    float y = Mathf.Lerp(CurtainTop, bottom, t);
+                    float r = SkullRadiusAt(radii, c, y) + CurtainThick + CurtainFlare * t + CurtainRipple * t * Mathf.Sin(a * 22f + t * 3f);
+                    _local.Add(new Vector3(r * Mathf.Sin(a), y, r * Mathf.Cos(a) - 0.004f));
+                }
+            }
+
+            for (int ring = 0; ring < CurtainRings; ring++)
+            {
+                for (int c = 0; c < CurtainColumns; c++)
+                {
+                    int a = ring * perRing + c, b = a + 1, d = a + perRing, e = d + 1;
+                    Quad(a, d, e, b);
+                }
+            }
+
+            var weights = new System.Collections.Generic.List<float>(_local.Count);
+            for (int i = 0; i < _local.Count; i++)
+            {
+                weights.Add(1f);
+            }
+
+            FinishShell(weights, hair, hair, hair, bind, DecalMode.None, Orientation.Axis);
+        }
+
+        // Radio del cráneo a una altura: interpola entre las tres alturas medidas y, más abajo (nuca), se achica hacia el cuello.
+        private static float SkullRadiusAt(float[] radii, int column, float y)
+        {
+            int n = CurtainSampleY.Length;
+            float low = CurtainSampleY[n - 1];
+            if (y >= CurtainSampleY[0])
+            {
+                return radii[column * n];
+            }
+
+            for (int s = 0; s < n - 1; s++)
+            {
+                if (y >= CurtainSampleY[s + 1])
+                {
+                    return Mathf.Lerp(radii[column * n + s + 1], radii[column * n + s], (y - CurtainSampleY[s + 1]) / (CurtainSampleY[s] - CurtainSampleY[s + 1]));
+                }
+            }
+
+            return radii[column * n + n - 1] * Mathf.Lerp(1f, 0.94f, Smooth01(0f, 0.14f, low - y));
+        }
+
+        // ---- vincha: una cinta que da la vuelta a la cabeza por encima de las cejas, apoyada en la piel y, a los costados y atrás, sobre el pelo ----
+
+        private const int BandColumns = 40;
+        private const float BandAboveEyes = 0.043f, BandHalfHeight = 0.013f, BandOnSkin = 0.0045f, BandOnHair = CurtainThick + 0.0065f;
+        private static readonly System.Collections.Generic.Dictionary<ImportedHead, float[]> BandRadii = new System.Collections.Generic.Dictionary<ImportedHead, float[]>();
+
+        // Radio de la cabeza en tres alturas de la cinta y en cada columna (rayo horizontal desde el eje; el primer golpe).
+        private float[] BandRadiiOfHead(float y0)
+        {
+            if (BandRadii.TryGetValue(_fitSource, out float[] known))
+            {
+                return known;
+            }
+
+            var radii = new float[BandColumns * 3];
+            ushort[] t = _fitSource.SkinTriangles;
+            for (int c = 0; c < BandColumns; c++)
+            {
+                float a = Mathf.PI * 2f * c / BandColumns;
+                Vector3 dir = new Vector3(Mathf.Sin(a), 0f, Mathf.Cos(a));
+                for (int ring = 0; ring < 3; ring++)
+                {
+                    Vector3 origin = new Vector3(0f, y0 + (ring - 1) * BandHalfHeight, -0.004f);
+                    float near = float.MaxValue;
+                    for (int i = 0; i < t.Length; i += 3)
+                    {
+                        if (RayHits(origin, dir, _fitHead[t[i]], _fitHead[t[i + 1]], _fitHead[t[i + 2]], out float distance) && distance < near)
+                        {
+                            near = distance;
+                        }
+                    }
+
+                    radii[c * 3 + ring] = near < float.MaxValue ? near : 0.1f;
+                }
+            }
+
+            BandRadii[_fitSource] = radii;
+            return radii;
+        }
+
+        private void EmitHeadband(Bind bind)
+        {
+            float y0 = (_fitLeftEye.y + _fitRightEye.y) * 0.5f + BandAboveEyes;
+            float[] radii = BandRadiiOfHead(y0);
+            BeginShell();
+            for (int ring = 0; ring < 3; ring++)
+            {
+                for (int c = 0; c < BandColumns; c++)
+                {
+                    float a = Mathf.PI * 2f * c / BandColumns;
+                    float azimuth = Mathf.Min(a, Mathf.PI * 2f - a);
+                    float lift = Mathf.Lerp(BandOnSkin, BandOnHair, Smooth01(0.45f, 1.0f, azimuth)) + (ring == 1 ? 0.0012f : 0f); // el medio un poco más alto: la cinta se ve abultada
+                    float r = radii[c * 3 + ring] + lift;
+                    _local.Add(new Vector3(r * Mathf.Sin(a), y0 + (ring - 1) * BandHalfHeight, r * Mathf.Cos(a) - 0.004f));
+                }
+            }
+
+            for (int ring = 0; ring < 2; ring++)
+            {
+                for (int c = 0; c < BandColumns; c++)
+                {
+                    int next = (c + 1) % BandColumns;
+                    Quad(ring * BandColumns + c, (ring + 1) * BandColumns + c, (ring + 1) * BandColumns + next, ring * BandColumns + next);
+                }
+            }
+
+            EndShell(HeadAt(Vector3.zero, Vector3.zero, Vector3.one), Tag(Color.white, FabricId), bind, NoMask, Orientation.Axis, DecalMode.None, (p, c) => new Color(1f, 1f, 1f, c.a));
+        }
+
+        private const int BraidCount = 6, BraidBeads = 11;
+
+        // Trenzas colgantes: cadenas de cuentas de pelo que salen de la nuca y los costados y caen un poco hacia afuera.
+        private void EmitHangingBraids(Color hair, Bind bind)
+        {
+            float[] radii = CurtainRadiiOfHead();
+            for (int k = 0; k < BraidCount; k++)
+            {
+                int column = Mathf.Clamp(Mathf.RoundToInt((k + 0.5f) * CurtainColumns / BraidCount), 0, CurtainColumns);
+                float a = CurtainAzimuth(column);
+                for (int bead = 0; bead < BraidBeads; bead++)
+                {
+                    float t = (float)bead / (BraidBeads - 1);
+                    float y = Mathf.Lerp(0.14f, -0.05f, t);
+                    float r = SkullRadiusAt(radii, column, y) + 0.006f + 0.016f * t;
+                    float size = Mathf.Lerp(0.0115f, 0.0075f, t);
+                    Vector3 at = new Vector3(r * Mathf.Sin(a), y, r * Mathf.Cos(a) - 0.004f);
+                    Ellipsoid(HeadAt(at, new Vector3(0f, 0f, 0f), new Vector3(size, size * 1.1f, size)), hair, bind, 2, 5);
+                }
+            }
         }
 
         /// <summary>Barba, candado y bigote como cascarones sobre la mandíbula, el mentón y el labio superior.</summary>

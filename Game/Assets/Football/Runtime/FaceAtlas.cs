@@ -13,6 +13,9 @@ namespace Football.Game
         public const int CellSize = 128;
         /// <summary>Caras distintas en la textura (2 × 2).</summary>
         public const int Variants = 4;
+
+        /// <summary>Cuántos rostros distintos puede pedir un jugador (<c>BodySpec.FaceVariant</c>): con cabeza procedural se repiten las <see cref="Variants"/> caras; con cabezas importadas son bases × formas (<see cref="ImportedHead.Looks"/>).</summary>
+        public const int Looks = ImportedHead.Looks;
         /// <summary>Lado de la textura en píxeles.</summary>
         public const int Size = CellSize * 2;
         /// <summary>Ancho de la cara que cubre cada celda, en metros de la cabeza (sin escala).</summary>

@@ -43,7 +43,7 @@ namespace Football.Game
         public int Number;
         /// <summary>Escudo del pecho: variante del atlas (0–5); negativo = sin escudo. Por defecto 0 (con escudo).</summary>
         public int Crest;
-        /// <summary>Cara de la textura (0 a <see cref="FaceAtlas.Variants"/> − 1).</summary>
+        /// <summary>Rostro (0 a <see cref="FaceAtlas.Looks"/> − 1).</summary>
         public int FaceVariant;
         /// <summary>Fila del apellido en la textura de nombres (<see cref="PlayerNames.Register"/>), de 1 en adelante; 0 = sin nombre en la espalda.</summary>
         public int NameSlot;

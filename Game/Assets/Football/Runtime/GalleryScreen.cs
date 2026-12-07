@@ -174,7 +174,7 @@ namespace Football.Game
             AddRow(Tab.Players, () => Format("gal.row.kit", _kitNames[_away ? 1 : 0]), d => { _away = !_away; RebuildPlayer(); });
             AddRow(Tab.Players, () => Format("gal.row.hairstyle", _hairStyles[_hairStyle]), d => { _hairStyle = Wrap(_hairStyle + d, MatchView.HairStyles); RebuildPlayer(); });
             AddRow(Tab.Players, () => Format("gal.row.haircolor", (_hairColor + 1).ToString()), d => { _hairColor = Wrap(_hairColor + d, MatchView.HairColors.Length); RebuildPlayer(); });
-            AddRow(Tab.Players, () => Format("gal.row.face", (_face + 1).ToString()), d => { _face = Wrap(_face + d, FaceAtlas.Variants); RebuildPlayer(); });
+            AddRow(Tab.Players, () => Format("gal.row.face", (_face + 1).ToString()), d => { _face = Wrap(_face + d, FaceAtlas.Looks); RebuildPlayer(); });
             AddRow(Tab.Players, () => Format("gal.row.facial", _facial[_facialHair]), d => { _facialHair = Wrap(_facialHair + d, 3); RebuildPlayer(); });
             AddRow(Tab.Players, () => Format("gal.row.skin", (_skin + 1).ToString()), d => { _skin = Wrap(_skin + d, MatchView.SkinTones.Length); RebuildPlayer(); });
             AddRow(Tab.Players, () => Format("gal.row.boots", _boots[_boot]), d => { _boot = Wrap(_boot + d, MatchView.BootColors.Length); RebuildPlayer(); });
@@ -205,7 +205,7 @@ namespace Football.Game
         private void BuildRefereeRows()
         {
             AddRow(Tab.Referees, () => Format("gal.row.refkit", _referees[_refKit]), d => { _refKit = Wrap(_refKit + d, MatchOfficials.RefereeShirts.Length); RebuildReferee(); });
-            AddRow(Tab.Referees, () => Format("gal.row.face", (_refFace + 1).ToString()), d => { _refFace = Wrap(_refFace + d, FaceAtlas.Variants); RebuildReferee(); });
+            AddRow(Tab.Referees, () => Format("gal.row.face", (_refFace + 1).ToString()), d => { _refFace = Wrap(_refFace + d, FaceAtlas.Looks); RebuildReferee(); });
             AddRow(Tab.Referees, () => Format("gal.row.view", _views[_refView]), d => { _refView = Wrap(_refView + d, 3); ApplyView(_referee, _refView); });
         }
 
@@ -297,7 +297,7 @@ namespace Football.Game
         {
             TeamDefinition team = TeamCatalog.AllTeams[_staffClub];
             PlayerLook look = ManagerLooks.Look(_avatar, _outfit, KitColors.From(team.Home));
-            look.FaceVariant = _avatar % FaceAtlas.Variants;
+            look.FaceVariant = _avatar % FaceAtlas.Looks;
             _staff.SetLook(look);
             ApplyView(_staff, _staffView);
         }
