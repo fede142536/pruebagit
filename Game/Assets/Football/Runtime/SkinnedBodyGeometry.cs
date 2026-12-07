@@ -138,7 +138,7 @@ namespace Football.Game
     /// (<c>lod</c> 0 completo, 1 simplificado, mismo esqueleto). En el alfa del color va el material (1 piel, 0,75 tela, 0,5 botín,
     /// 0,25 pelo); UV0 = máscaras (x sudor, y pliegues); UV2 = proyección del decal; UV3 = dorsal y escudo; UV4 = color de la tinta.
     /// </summary>
-    public sealed class SkinnedBodyGeometry
+    public sealed partial class SkinnedBodyGeometry
     {
         /// <summary>Cantidad de huesos.</summary>
         public const int BoneCount = 20;
@@ -1077,6 +1077,7 @@ namespace Football.Game
             Vector3 mouth = fit(head.Landmarks[4]), left = fit(head.Landmarks[ImportedHead.EyeLeft]), right = fit(head.Landmarks[ImportedHead.EyeRight]);
             _faceShift = mouth.y - ProceduralMouthY;
             Place place = HeadAt(Vector3.zero, Vector3.zero, Vector3.one);
+            KeepFittedHead(head, fit, left, right, mouth);
 
             BeginShell();
             AddImportedVertices(head, head.SkinTriangles, fit);
@@ -1129,8 +1130,16 @@ namespace Football.Game
             if (imported != null)
             {
                 BuildImportedHead(imported, skin, hair, bind);
-                BuildHair(hair);
-                BuildFacialHair(hair);
+                if (!BuildHairShell(hair, bind))
+                {
+                    BuildHair(hair); // melena y trenzas siguen siendo piezas armadas (caen por debajo de la cabeza)
+                }
+
+                if (!BuildBeardShell(hair, bind))
+                {
+                    BuildFacialHair(hair);
+                }
+
                 return;
             }
 

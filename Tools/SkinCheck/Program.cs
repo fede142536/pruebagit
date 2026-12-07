@@ -162,7 +162,7 @@ static class P
                 var spec = Spec(0, 0, 0); spec.FaceVariant = variant;
                 var withHead = SkinnedBodyGeometry.Build(spec, 0);
                 Check(withHead.TriangleCount > without.TriangleCount, "la cabeza importada " + variant + " agrega triángulos a la procedural");
-                Check(withHead.TriangleCount - without.TriangleCount < 1200, "la cabeza importada " + variant + " no pasa de ~1.200 triángulos más que la procedural (hoy " + (withHead.TriangleCount - without.TriangleCount) + ")");
+                Check(withHead.TriangleCount - without.TriangleCount < 3400, "la cabeza importada " + variant + " no pasa de ~3.400 triángulos más que la procedural (cabeza de ~3.000 + pelo) (hoy " + (withHead.TriangleCount - without.TriangleCount) + ")");
                 int onHead = 0;
                 for (int k = 0; k < withHead.Vertices.Count; k++)
                     if (withHead.Bone0[k] == (int)BodyBone.Head && withHead.Weight0[k] > 0.99f && withHead.Vertices[k].y > 1.55f) onHead++;

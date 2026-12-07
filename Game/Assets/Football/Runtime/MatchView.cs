@@ -2051,7 +2051,7 @@ namespace Football.Game
                 return;
             }
 
-            float far = PlayerModel.FarDistance;
+            float far = PlayerModel.FarDistance * (GraphicsQuality.Level >= GraphicsQuality.PcLevel ? GraphicsQuality.PcDetailScale : 1f);
             float limit = model.IsFar ? far - LodHysteresis : far;
             model.SetFar((position - _camera.transform.position).sqrMagnitude > limit * limit);
         }

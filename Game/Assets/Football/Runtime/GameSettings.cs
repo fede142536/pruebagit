@@ -155,7 +155,8 @@ namespace Football.Game
         public static float Volume(int level) => Mathf.Clamp01(level / 4f);
 
         /// <summary>Nombres de los perfiles gráficos.</summary>
-        public static string[] QualityLabels => _QualityLabels ?? (_QualityLabels = Locale.Many("lbl.quality", 3));
+        /// <summary>Perfiles gráficos que se ofrecen: bajo, medio y alto; en ordenador también «PC».</summary>
+        public static string[] QualityLabels => _QualityLabels ?? (_QualityLabels = Locale.Many("lbl.quality", Application.isMobilePlatform ? 3 : 4));
         private static string[] _QualityLabels;
         /// <summary>Vibración en goles y palos (solo teléfono).</summary>
         public bool Vibration = true;
@@ -227,7 +228,7 @@ namespace Football.Game
 
         /// <summary>
         /// Perfil gráfico de la primera vez: medio en el celular y en una PC con placa de video propia; bajo en una PC con gráficos integrados de Intel (por ejemplo, una HD Graphics 4000),
-        /// donde la calidad media no sostiene los FPS. Se puede cambiar en Ajustes.
+        /// donde la calidad media quizá no sostenga los FPS. Se puede cambiar en Ajustes.
         /// </summary>
         public static int DefaultQuality()
         {
@@ -238,7 +239,7 @@ namespace Football.Game
 
             string gpu = SystemInfo.graphicsDeviceName ?? string.Empty;
             bool integratedIntel = gpu.IndexOf("Intel", StringComparison.OrdinalIgnoreCase) >= 0 && gpu.IndexOf("Arc", StringComparison.OrdinalIgnoreCase) < 0;
-            return integratedIntel ? 0 : 1;
+            return integratedIntel ? 1 : GraphicsQuality.PcLevel; // con placa de video propia, el perfil PC; con la integrada de Intel, medio (la calidad automática baja sola si no alcanza)
         }
 
         /// <summary>Guarda los ajustes.</summary>

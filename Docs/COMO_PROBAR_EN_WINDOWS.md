@@ -29,7 +29,7 @@ Es un equipo modesto (de 2012): el juego lo trata como el celular de gama baja. 
 El mouse sirve para los menús (clic = toque). También funciona un mando de Xbox. Los botones táctiles en pantalla vienen **apagados** en la PC (queda solo el de pausa); se vuelven a mostrar en Ajustes > Controles > «Botones en pantalla». Para escribir el nombre del DT se usa el teclado.
 
 ## 4. Qué esperar y cómo ajustar
-- **Primera vez:** el juego detecta los gráficos integrados de Intel y arranca en **calidad baja** (Ajustes > Gráficos para cambiarla). La ventana es de 1280 × 720; F11 pasa a pantalla completa.
+- **Primera vez:** el juego detecta los gráficos integrados de Intel y arranca en **calidad media** (D-166; antes era baja). En Ajustes > Gráficos hay un cuarto perfil, **PC**: resolución completa, suavizado 4x, filtrado anisotrópico 16x, **cabezas reales con pelo y barba modelados** y jugadores con el detalle completo hasta el doble de lejos. Si en tu notebook no se mueve bien, bajá a MEDIA o BAJA. La ventana es de 1280 × 720; F11 pasa a pantalla completa.
 - **«Calidad automática: Sí»** (viene encendida) baja la resolución de render, el suavizado, las sombras y el público si los FPS no alcanzan, y aprende para el próximo partido.
 - **Panel de depuración** (Ajustes > Gráficos > «Panel de depuración: Sí»): muestra FPS, tiempo por fotograma y la carga del estadio y del público. **Mandame una captura** de un partido de 11 contra 11 para calibrar.
 - **Sin medir todavía:** el procesador (2 núcleos) puede ser el límite, no solo la placa de video. Si va a menos de 25 FPS en calidad baja, decímelo con la captura del panel y buscamos qué recortar.

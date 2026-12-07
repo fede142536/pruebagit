@@ -8,15 +8,22 @@ namespace Football.Game
     /// Perfiles gráficos. En URP la resolución de render y el suavizado (MSAA) viven en el asset del pipeline; se cambian por
     /// reflexión para no depender en tiempo de compilación del paquete URP (el juego funciona con cualquier plantilla).
     /// Bajo: 70 % de resolución sin suavizado (teléfonos de gama baja como el A13). Medio: 85 % y MSAA 2x. Alto: 100 % y 4x.
+    /// PC (solo ordenador): como Alto, más filtrado anisotrópico 16x, cabezas reales con pelo y barba modelados, y jugadores con el detalle completo hasta más lejos.
     /// </summary>
     public static class GraphicsQuality
     {
-        private static readonly float[] RenderScale = { 0.7f, 0.85f, 1f };
-        private static readonly int[] MsaaSamples = { 1, 2, 4 };
+        private static readonly float[] RenderScale = { 0.7f, 0.85f, 1f, 1f };
+        private static readonly int[] MsaaSamples = { 1, 2, 4, 4 };
 
         private static readonly float[] ResolutionOverride = { -1f, 0.75f, 1f };
 
-        /// <summary>Perfil en uso (0 bajo, 1 medio, 2 alto): la escena del partido lo usa para la cantidad de público.</summary>
+        /// <summary>Índice del perfil «PC» (solo ordenador).</summary>
+        public const int PcLevel = 3;
+        /// <summary>Cuántas veces más lejos se dibuja el jugador con el detalle completo en el perfil PC.</summary>
+        public const float PcDetailScale = 2f;
+        private const int PcAnisotropy = 16;
+
+        /// <summary>Perfil en uso (0 bajo, 1 medio, 2 alto, 3 PC): la escena del partido lo usa para la cantidad de público.</summary>
         public static int Level { get; private set; } = 1;
 
         /// <summary>Cuánto se reduce la escala de render por cada escalón de carga (fracción de la escala del perfil).</summary>
@@ -43,7 +50,7 @@ namespace Football.Game
         public static int SamplesNow { get; private set; } = 1;
 
         /// <summary>Aplica un perfil (0 bajo, 1 medio, 2 alto) y, si se eligió, una escala de resolución propia. Mantiene el escalón de carga en uso.</summary>
-        /// <param name="level">Perfil.</param>
+        /// <param name="level">Perfil (0 bajo, 1 medio, 2 alto, 3 PC).</param>
         /// <param name="resolution">0 la del perfil, 1 75 %, 2 100 %.</param>
         public static void Apply(int level, int resolution = 0)
         {
@@ -70,6 +77,11 @@ namespace Football.Game
             RenderScaleNow = scale;
             SamplesNow = samples;
             QualitySettings.antiAliasing = samples > 1 ? samples : 0; // pipeline integrado
+            QualitySettings.anisotropicFiltering = Level >= PcLevel ? AnisotropicFiltering.ForceEnable : AnisotropicFiltering.Enable;
+            if (Level >= PcLevel)
+            {
+                Texture.SetGlobalAnisotropicFilteringLimits(PcAnisotropy, PcAnisotropy);
+            }
             try
             {
                 RenderPipelineAsset pipeline = QualitySettings.renderPipeline != null ? QualitySettings.renderPipeline : GraphicsSettings.defaultRenderPipeline;

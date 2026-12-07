@@ -126,7 +126,7 @@ namespace Football.Game
             Materials.SetLighting(s.Quality > 0); // ni volumen de luz direccional
             Materials.SetPlanarShadows(s.Quality > 0 && GraphicsQuality.LoadStep < GraphicsQuality.ShadowOffStep); // la sombra proyectada es de calidad MEDIA y ALTA (y se apaga si el regulador baja mucho la carga); en BAJA queda el disco de contacto
             AudioListener.volume = GameSettings.Volume(s.MasterVolume);
-            UseImportedHeads(s.RealHeads && s.Quality > 0);
+            UseImportedHeads((s.RealHeads || s.Quality >= GraphicsQuality.PcLevel) && s.Quality > 0); // el perfil PC siempre usa las cabezas reales
             UseImportedBody(s.Quality > 0); // el cuerpo humano importado es de calidad MEDIA y ALTA; en BAJA se arma el procedural, más liviano
         }
 
