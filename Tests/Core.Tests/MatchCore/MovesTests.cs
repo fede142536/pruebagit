@@ -73,6 +73,47 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void Skill_GlidesInsteadOfTeleporting_AndLeavesTheFrontDefenderWrongFooted()
+        {
+            int checkedCases = 0;
+            for (int seed = 1; seed <= 60 && checkedCases < 5; seed++)
+            {
+                MatchEngine e = Isolated((ulong)seed);
+                MatchPlayer owner = Carrier(e, Vec2.Zero);
+                MatchPlayer defender = e.Players[15];
+                e.TestPlace(defender, new Vec2(2.5f, 0f));
+                Press(e, new MatchInput { Skill = true, Move = new Vec2(0f, 1f) }, 1);
+                if (owner.SkillTimer <= 0f)
+                {
+                    continue;
+                }
+
+                checkedCases++;
+                float shift = e.Config.Moves.SkillShift;
+                Assert.That(MathF.Abs(owner.Pos.Y), Is.LessThan(shift * 0.6f), "no salta todo el desplazamiento de golpe");
+                Assert.That(defender.WrongFootTimer, Is.GreaterThan(0f), "el defensor de frente queda mal parado");
+                Press(e, new MatchInput(), 30);
+                Assert.That(MathF.Abs(owner.Pos.Y), Is.GreaterThan(shift * 0.8f), "pero termina recorriéndolo");
+            }
+
+            Assert.That(checkedCases, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void Skill_DoesNotWrongFootDefendersBehind()
+        {
+            for (int seed = 1; seed <= 60; seed++)
+            {
+                MatchEngine e = Isolated((ulong)seed);
+                MatchPlayer owner = Carrier(e, Vec2.Zero);
+                MatchPlayer behind = e.Players[15];
+                e.TestPlace(behind, new Vec2(-2.5f, 0f));
+                Press(e, new MatchInput { Skill = true, Move = new Vec2(0f, 1f) }, 1);
+                Assert.That(behind.WrongFootTimer, Is.EqualTo(0f));
+            }
+        }
+
+        [Test]
         public void Skill_KindFollowsTheStickAgainstTheBodyDirection()
         {
             PlayerAction Kind(Vec2 stick)

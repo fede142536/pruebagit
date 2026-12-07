@@ -1400,3 +1400,14 @@ Costo medido con `SkinCheck`: +1.224 triángulos la melena y +1.456 las trenzas 
 **Sin ejecutar en Unity:** el shader no se pudo compilar aquí; es un cambio de una línea (`lerp(FaceIris, input.ink, step(2.15h, flag))`). Si el iris se viera mal, revertir esa línea devuelve el marrón único.
 
 **Pendiente que no se hizo: pelo con inercia.** La melena y las trenzas siguen rígidas con la cabeza. Moverlas exige huesos nuevos (cambia el esqueleto de 20 huesos y el retargeteo de animaciones) o un desplazamiento en el vertex shader con datos por vértice; ninguno de los dos se puede validar sin Unity y rompería el resto si falla, así que queda para cuando haya una prueba en el editor.
+
+## D-171 — Regate y fintas con desplazamiento suave y efecto sobre el rival (7/12)
+
+**Contexto.** Pedido de pulir regate, fintas, tiros y pases. Al revisarlo: el regate bien hecho (amague, bicicleta, ruleta) movía al jugador 1,1 m **de golpe** (se veía como un salto) y no hacía nada al defensor más que bajarle la probabilidad de quitar el balón.
+
+**Decisión (núcleo, `MatchEngine.Moves.cs`).**
+- El desplazamiento se recorre en `SkillGlideSeconds` = 0,22 s, más rápido al principio (`GlideSkill`, desde `MovePlayers`), en vez de teletransportarse.
+- Los rivales de frente a hasta `WrongFootRange` = 2,8 m (coseno ≥ `WrongFootFrontCos` = 0,3; no arqueros) quedan **mal parados** `WrongFootSeconds` = 0,4 s (menos con más agilidad) y corren a `WrongFootSpeed` = 45 % de su velocidad máxima. Los de atrás no se ven afectados.
+- Números en `Data/balance/match.json` y `match_indoor.json` (regenerados). 2 pruebas nuevas (794 en total, incluidas las de balance de goles, que siguen pasando).
+
+**Lo que NO se tocó: tiros y pases.** Las animaciones de armado/golpe ya existen (`PlayerModel`), pero el balón sale en el instante de la orden mientras la pierna todavía arma: el desfasaje entre el golpe visual y la salida del balón es lo que más probablemente se sienta «tosco». Sincronizarlo (retrasar la salida hasta el contacto, o adelantar el contacto de la animación) cambia la sensación de respuesta y no se puede juzgar sin jugarlo, así que queda a la espera de tu opinión tras probar. **Sin ejecutar en Unity:** el desplazamiento suave y la finta se prueban en el núcleo, pero cómo se ven con las animaciones (el modelo aún usa su clip de amague de 0,55 s) hay que mirarlo en el juego.

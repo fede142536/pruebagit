@@ -107,6 +107,17 @@ namespace Football.Core.MatchCore
         /// <summary>Regate: resistencia que cuesta cada jugada (0 a 1).</summary>
         public float SkillStaminaCost = 0.015f;
 
+        /// <summary>Regate bien hecho: segundos que tarda en recorrer el desplazamiento (antes era un salto instantáneo).</summary>
+        public float SkillGlideSeconds = 0.22f;
+        /// <summary>Regate bien hecho: distancia (m) hasta la que los rivales de frente quedan mal parados.</summary>
+        public float WrongFootRange = 2.8f;
+        /// <summary>Regate bien hecho: segundos que el rival engañado pierde velocidad.</summary>
+        public float WrongFootSeconds = 0.4f;
+        /// <summary>Regate bien hecho: fracción de su velocidad máxima a la que queda el rival engañado.</summary>
+        public float WrongFootSpeed = 0.45f;
+        /// <summary>Regate bien hecho: coseno mínimo entre el rumbo del regateador y el rival para engañarlo (solo los de frente).</summary>
+        public float WrongFootFrontCos = 0.3f;
+
         /// <summary>Regate de la IA: distancia máxima (m) del rival de frente para intentarlo.</summary>
         public float AiSkillDistance = 4.5f;
         /// <summary>Regate de la IA: coseno mínimo entre su rumbo y el rival (1 = justo enfrente).</summary>

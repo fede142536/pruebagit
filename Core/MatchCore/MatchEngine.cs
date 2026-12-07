@@ -571,6 +571,12 @@ namespace Football.Core.MatchCore
                     }
                 }
 
+                GlideSkill(p, dt);
+                if (p.WrongFootTimer > 0f)
+                {
+                    p.Speed = MathF.Min(p.Speed, p.TopSpeed * Config.Moves.WrongFootSpeed);
+                }
+
                 float run = p.Speed * dt;
                 p.Stats.Distance += run;
                 Teams[p.Team].Stats.Distance += run;

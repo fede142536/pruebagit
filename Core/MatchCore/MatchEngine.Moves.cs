@@ -17,6 +17,7 @@ namespace Football.Core.MatchCore
                 MatchPlayer p = Players[i];
                 p.SkillTimer = MathF.Max(0f, p.SkillTimer - dt);
                 p.SkillCooldown = MathF.Max(0f, p.SkillCooldown - dt);
+                p.WrongFootTimer = MathF.Max(0f, p.WrongFootTimer - dt);
                 p.ChargeCooldown = MathF.Max(0f, p.ChargeCooldown - dt);
                 p.RunOrderTimer = MathF.Max(0f, p.RunOrderTimer - dt);
                 p.Containing = false;
@@ -133,7 +134,9 @@ namespace Football.Core.MatchCore
             {
                 p.SkillTimer = m.SkillSeconds;
                 Vec2 shift = kind == PlayerAction.StepOver ? Vec2.FromAngle(p.Heading) * (m.SkillShift * 1.3f) : stick * m.SkillShift;
-                p.Pos = Pitch.Clamp(p.Pos + shift, Config.Pitch.PlayerMargin);
+                p.SkillGlide = shift; // se recorre de a poco (ver GlideSkill), no de golpe
+                p.SkillGlideTimer = m.SkillGlideSeconds;
+                WrongFootDefenders(p);
                 if (kind != PlayerAction.StepOver)
                 {
                     p.Heading = stick.Angle;
@@ -148,6 +151,49 @@ namespace Football.Core.MatchCore
             Ball.Vel = new Vec3(Ball.Vel.X + push.X, Ball.Vel.Y + push.Y, 0f);
             Owner = null;
             p.KickTimer = Config.Tuning.HeavyTouchLockout;
+        }
+
+        /// <summary>Avanza el desplazamiento pendiente de un regate bien hecho (más rápido al principio) en este tick.</summary>
+        private void GlideSkill(MatchPlayer p, float dt)
+        {
+            if (p.SkillGlideTimer <= 0f)
+            {
+                return;
+            }
+
+            float step = MathF.Min(1f, dt / p.SkillGlideTimer);
+            Vec2 move = p.SkillGlide * step;
+            p.Pos = Pitch.Clamp(p.Pos + move, Config.Pitch.PlayerMargin);
+            p.SkillGlide -= move;
+            p.SkillGlideTimer = MathF.Max(0f, p.SkillGlideTimer - dt);
+            if (p.SkillGlideTimer <= 0f)
+            {
+                p.SkillGlide = Vec2.Zero;
+            }
+        }
+
+        // Los rivales de frente y cerca que van a por el balón quedan mal parados un rato: corren más lento (la finta tiene efecto real).
+        private void WrongFootDefenders(MatchPlayer dribbler)
+        {
+            MovesConfig m = Config.Moves;
+            Vec2 heading = Vec2.FromAngle(dribbler.Heading);
+            for (int i = 0; i < Players.Length; i++)
+            {
+                MatchPlayer d = Players[i];
+                if (d.Team == dribbler.Team || d.SentOff || d.IsKeeper)
+                {
+                    continue;
+                }
+
+                Vec2 to = d.Pos - dribbler.Pos;
+                float distance = to.Length;
+                if (distance > m.WrongFootRange || distance < 1e-3f || Vec2.Dot(heading, to / distance) < m.WrongFootFrontCos)
+                {
+                    continue;
+                }
+
+                d.WrongFootTimer = MathF.Max(d.WrongFootTimer, m.WrongFootSeconds * (1f - 0.5f * d.Skill(AttributeId.Agility)));
+            }
         }
 
         private bool ContainerNear(MatchPlayer owner)

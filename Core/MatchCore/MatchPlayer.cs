@@ -101,6 +101,12 @@ namespace Football.Core.MatchCore
         public float ReactTimer;
         /// <summary>Tiempo que queda de ventaja del regate (s).</summary>
         public float SkillTimer;
+        /// <summary>Desplazamiento del regate que todavía le falta recorrer (m); se aplica de a poco, no de golpe.</summary>
+        public Vec2 SkillGlide;
+        /// <summary>Tiempo que le queda para recorrer <see cref="SkillGlide"/> (s).</summary>
+        public float SkillGlideTimer;
+        /// <summary>Tiempo que sigue mal parado tras un regate rival (s): corre más lento.</summary>
+        public float WrongFootTimer;
         /// <summary>Tiempo hasta poder hacer otro regate (s).</summary>
         public float SkillCooldown;
         /// <summary>Tiempo hasta poder hacer otro choque de hombro (s).</summary>
