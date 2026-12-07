@@ -1435,3 +1435,17 @@ Costo medido con `SkinCheck`: +1.224 triángulos la melena y +1.456 las trenzas 
 **Medido (HeadlessSim, 200 partidos, semilla 1; antes → después).** Goles/partido 2,31 → 2,23; pases completados 87,4 % → 87,1 %; intercepciones 3,78 → 3,74. El balance casi no se mueve.
 
 **No se tocó:** los tiros. **Sin ejecutar en Unity:** cómo se siente el pase largo y el cierre de líneas de pase hay que juzgarlo jugando.
+
+## D-174 — Barrera en los tiros libres directos (7/12)
+
+**Contexto.** En un tiro libre directo cercano al arco, los defensores no armaban barrera: se ubicaban por zonas en el área y el tiro entraba por una línea libre.
+
+**Decisión (solo núcleo; parámetros en `TuningConfig`).**
+- Al empezar un tiro libre **directo** a entre `WallMinDistance` (14 m) y `FreeKickDirectMaxDistance` (30 m) del arco, y con arquero en el equipo (no en 3 vs 3 sin arqueros), el rival arma una barrera con los defensores de campo más cercanos al balón: `WallSizeNear` = 4 hasta `WallNearDistance` (22 m) y `WallSizeFar` = 3 más lejos.
+- Se paran a `SetPieceDistance` + margen del balón, sobre la línea balón-arco, separados `WallSpacing` = 0,7 m.
+- No hay barrera en tiros libres indirectos (fuera de juego, pelota a tierra) ni lejos del arco.
+- 2 pruebas nuevas (barrera sobre la línea; sin barrera lejos o en indirecto). Total: 798.
+
+**Medido (HeadlessSim, 200 partidos, semilla 1).** Goles/partido 2,23 → 2,17; pases 87,1 % igual. La baja es chica y esperable (los libres directos ya no entran tan fácil).
+
+**No incluido:** los atacantes no se meten en la barrera ni hay saltos de la barrera; el rematador no busca el palo de la barrera. **Sin ejecutar en Unity:** cómo se ve la barrera en el 3D (animación, camino de los jugadores) hay que verlo jugando.

@@ -187,6 +187,57 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(Mean(CornerRoutine.FarPost), Is.LessThan(0.0), "al palo lejano");
         }
 
+        private static MatchEngine FreeKickAt(float distanceToGoal, bool indirect, int ticks = 120)
+        {
+            MatchEngine e = MatchEngineTests.NewEngine(5);
+            e.TestBeginOpenPlay();
+            float dir = e.Teams[0].AttackDirection;
+            e.TestStartSetPiece(RestartKind.FreeKick, 0, new Vec2(dir * (e.Pitch.HalfLength - distanceToGoal), 3f), indirect);
+            for (int i = 0; i < ticks && e.Phase == MatchPhase.SetPiece; i++)
+            {
+                e.Tick();
+            }
+
+            return e;
+        }
+
+        [Test]
+        public void DirectFreeKickNearGoal_ThePassiveTeamBuildsAWallOnTheBallToGoalLine()
+        {
+            const float distance = 20f;
+            MatchEngine e = FreeKickAt(distance, false);
+            Vec2 ball = new Vec2(e.Teams[0].AttackDirection * (e.Pitch.HalfLength - distance), 3f);
+            Vec2 goal = e.Pitch.GoalCenter(e.Teams[0].AttackDirection);
+            Vec2 line = (goal - ball).Normalized;
+            var wall = e.Teams[1].Players.Where(p => !p.IsKeeper
+                && Vec2.Distance(p.Target, ball) < e.Config.Rules.SetPieceDistance + 2f).ToArray();
+            Assert.That(wall.Length, Is.GreaterThanOrEqualTo(3), "al menos tres jugadores forman la barrera");
+            foreach (MatchPlayer p in wall)
+            {
+                Vec2 rel = p.Target - ball;
+                float along = rel.X * line.X + rel.Y * line.Y;
+                float across = System.Math.Abs(rel.X * -line.Y + rel.Y * line.X);
+                Assert.That(along, Is.GreaterThan(e.Config.Rules.SetPieceDistance - 1f), "a la distancia reglamentaria");
+                Assert.That(across, Is.LessThan(3f), "sobre la línea balón-arco");
+            }
+        }
+
+        [Test]
+        public void FreeKickFarFromGoalOrIndirect_HasNoWall()
+        {
+            foreach ((float distance, bool indirect) in new[] { (40f, false), (20f, true) })
+            {
+                MatchEngine e = FreeKickAt(distance, indirect);
+                Vec2 ball = new Vec2(e.Teams[0].AttackDirection * (e.Pitch.HalfLength - distance), 3f);
+                Vec2 goal = e.Pitch.GoalCenter(e.Teams[0].AttackDirection);
+                Vec2 line = (goal - ball).Normalized;
+                int inLine = e.Teams[1].Players.Count(p => !p.IsKeeper
+                    && Vec2.Distance(p.Target, ball) < e.Config.Rules.SetPieceDistance + 2f
+                    && System.Math.Abs((p.Target - ball).X * -line.Y + (p.Target - ball).Y * line.X) < 1.5f);
+                Assert.That(inLine, Is.LessThan(3), $"sin barrera a {distance} m (indirecto: {indirect})");
+            }
+        }
+
         private static (int shots, float closest, float firstTouchReach) FreeKickFrom25m(FreeKickRoutine routine, ulong seed)
         {
             MatchEngine e = MatchEngineTests.NewEngine(seed);

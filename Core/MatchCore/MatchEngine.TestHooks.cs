@@ -116,7 +116,7 @@ namespace Football.Core.MatchCore
 
         internal float TestFatigueError(MatchPlayer p) => FatigueError(p);
 
-        internal void TestStartSetPiece(RestartKind kind, int team, Vec2 at) => StartSetPiece(new Restart(kind, team, at));
+        internal void TestStartSetPiece(RestartKind kind, int team, Vec2 at, bool indirect = false) => StartSetPiece(new Restart(kind, team, at, indirect));
 
         internal void TestEndHalf() => EndHalf();
 

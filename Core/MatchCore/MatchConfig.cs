@@ -1433,6 +1433,16 @@ namespace Football.Core.MatchCore
         public float PenaltyWait = 2f;
         /// <summary>Constante de ajuste del motor (Plans).</summary>
         public float SetPieceBoxMaxDistance = 28f;
+        /// <summary>Barrera en tiro libre directo: distancia al arco por debajo de la cual no se arma (el tiro ya es casi un penal).</summary>
+        public float WallMinDistance = 14f;
+        /// <summary>Barrera: hasta esta distancia al arco se arma la barrera grande.</summary>
+        public float WallNearDistance = 22f;
+        /// <summary>Barrera grande (tiro libre cercano): cantidad de jugadores.</summary>
+        public int WallSizeNear = 4;
+        /// <summary>Barrera chica (tiro libre lejano): cantidad de jugadores.</summary>
+        public int WallSizeFar = 3;
+        /// <summary>Barrera: separación entre jugadores, en metros.</summary>
+        public float WallSpacing = 0.7f;
         /// <summary>Constante de ajuste del motor (Plans).</summary>
         public float CelebrationInset = 1.5f;
         /// <summary>Constante de ajuste del motor (Plans).</summary>

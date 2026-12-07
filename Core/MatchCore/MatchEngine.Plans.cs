@@ -969,6 +969,65 @@ namespace Football.Core.MatchCore
         }
 
         private MatchPlayer _throwSupportA, _throwSupportB;
+        private readonly MatchPlayer[] _wall = new MatchPlayer[8];
+        private int _wallSize;
+
+        /// <summary>Arma la barrera del tiro libre directo: los defensores de campo más cercanos al balón (vacía si no corresponde).</summary>
+        private void PickWall(Restart r)
+        {
+            _wallSize = 0;
+            TeamState team = Teams[1 - r.Team];
+            float dg = Vec2.Distance(r.Position, Pitch.GoalCenter(team.DefendedEnd));
+            TuningConfig tune = Config.Tuning;
+            if (r.Kind != RestartKind.FreeKick || r.Indirect || !team.HasKeeper
+                || dg > Config.Rules.FreeKickDirectMaxDistance || dg < tune.WallMinDistance)
+            {
+                return;
+            }
+
+            int wanted = Math.Min(dg <= tune.WallNearDistance ? tune.WallSizeNear : tune.WallSizeFar, _wall.Length);
+            while (_wallSize < wanted)
+            {
+                MatchPlayer best = null;
+                float bestDistance = float.MaxValue;
+                for (int i = team.FirstOutfield; i < team.Players.Length; i++)
+                {
+                    MatchPlayer p = team.Players[i];
+                    float d = Vec2.Distance(p.Pos, r.Position);
+                    if (p.SentOff || d >= bestDistance || Array.IndexOf(_wall, p, 0, _wallSize) >= 0)
+                    {
+                        continue;
+                    }
+
+                    best = p;
+                    bestDistance = d;
+                }
+
+                if (best == null)
+                {
+                    break;
+                }
+
+                _wall[_wallSize++] = best;
+            }
+        }
+
+        /// <summary>Lugar de <paramref name="p"/> en la barrera, sobre la línea balón-arco; false si no forma parte de ella.</summary>
+        private bool TryWallSpot(MatchPlayer p, Restart r, out Vec2 spot)
+        {
+            spot = default;
+            int index = Array.IndexOf(_wall, p, 0, _wallSize);
+            if (index < 0)
+            {
+                return false;
+            }
+
+            Vec2 toGoal = (Pitch.GoalCenter(Teams[p.Team].DefendedEnd) - r.Position).Normalized;
+            var across = new Vec2(-toGoal.Y, toGoal.X);
+            float offset = (index - (_wallSize - 1) * 0.5f) * Config.Tuning.WallSpacing;
+            spot = r.Position + toGoal * (Config.Rules.SetPieceDistance + Config.Tuning.SetPieceMargin) + across * offset;
+            return true;
+        }
 
         /// <summary>Los dos compañeros de campo más cercanos al lateral (sin el que saca ni el arquero).</summary>
         private void PickThrowSupport(Restart r)
@@ -1062,6 +1121,12 @@ namespace Football.Core.MatchCore
                     p.Target = r.Kind == RestartKind.Penalty && !taking
                         ? Pitch.GoalCenter(team.DefendedEnd) + new Vec2(-team.DefendedEnd * Config.Tuning.KeeperGoalInset * 0.5f, 0f)
                         : KeeperAnchor(p, team);
+                    continue;
+                }
+
+                if (!taking && TryWallSpot(p, r, out Vec2 wallSpot))
+                {
+                    p.Target = Pitch.Clamp(wallSpot, Config.Tuning.TargetMargin);
                     continue;
                 }
 
