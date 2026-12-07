@@ -416,11 +416,21 @@ namespace Football.Core.Career
                 Nationality = string.IsNullOrWhiteSpace(pd.Nationality) ? "ARG" : pd.Nationality.Trim().ToUpperInvariant()
             };
             rng.NextInt(0, 365); // mantiene el consumo de azar anterior
-            RosterFactory.FillAttributesExact(PlayerCards.RandomFor(full), pd.Rating, position, p.Attributes);
+            if (!PlayerProfile.TryRead(pd, p.Attributes))
+            {
+                RosterFactory.FillAttributesExact(PlayerCards.RandomFor(full), pd.Rating, position, p.Attributes);
+            }
+
             // El potencial va en la misma escala que el crecimiento (PlayerRatings.Overall, unos puntos sobre la media que se muestra), como el de los juveniles;
             // con la media del archivo, la mayoría de los jóvenes reales arrancaba ya «en su techo» y nunca crecía.
             float overall = PlayerRatings.Overall(p.Attributes, position);
             p.Potential = (int)Math.Min(AttributeScale.Max, Math.Round(overall) + Math.Max(0, cc.PotentialGrowthAge - age) * cc.PotentialPerYoungYear);
+            int fixedPotential = PlayerProfile.GrowthPotential(pd, p.Attributes, position); // el potencial escrito en el archivo (D-180), si lo trae
+            if (fixedPotential >= 0 && pd.Age > 0) // sin edad en el archivo la carrera la sortea, así que el potencial se deduce de esa edad
+            {
+                p.Potential = Math.Max(fixedPotential, (int)Math.Round(overall));
+            }
+
             return p;
         }
 

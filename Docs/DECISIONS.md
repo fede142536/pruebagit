@@ -1510,3 +1510,13 @@ Costo medido con `SkinCheck`: +1.224 triángulos la melena y +1.456 las trenzas 
 - Los clubes de copa son **ficticios en plantel** (jugadores «Club N»): solo el nombre, el país y la fuerza son los de la configuración. Si el usuario importa un Excel con el club real, el importado reemplaza al genérico.
 
 **Sin ejecutar en Unity:** compilado contra stubs; no se vio la grilla con ~100 clubes ni el tiempo de armar las tarjetas al abrir la pantalla.
+
+## D-180 — Perfiles fijos de jugador (atributos y potencial) en `argentina.json`
+
+**Pedido:** que cada jugador tenga atributos, media y potencial fijos, investigados en Internet, y un ranking de los mejores.
+
+**Qué se hizo:** `PlayerDefinition` suma `Potential` y `Attrs` (24 enteros en el orden de `AttributeSet.All`). `PlayerProfile` los lee y, si el jugador juega fuera de su puesto, desplaza el perfil entero (misma regla que antes). Sin perfil (equipos importados, ficticios) se siguen generando desde la media. El partido 3D y la carrera usan el mismo perfil; la media mostrada sale de los atributos (`DisplayRating` = media del archivo ±1). En la carrera, el potencial del archivo solo se usa si el jugador trae edad; sin edad, la carrera sortea una y deduce el potencial como antes. El importador de Excel conserva perfil y potencial de los jugadores que ya existían. Generador: `Tools/PlayerProfiles` (determinista por nombre) + `Data/teams/player_research.json`.
+
+**Honestidad sobre las fuentes:** Sofifa, Transfermarkt, FBref, FIFAIndex y Futbin están bloqueados desde el entorno; la búsqueda web solo devuelve resúmenes. Solo 10 jugadores tienen media ajustada con cifras halladas (EA FC 26): Di María 82, Almada 80, Paredes 79, Ascacíbar 77, A. Moreno 77, Battaglia 76, Botta 76, Braida 76, Figal 73, Barinaga 71. El resto (≈1.200) es **criterio propio**: la media del archivo, estilos por puesto y edad, y potencial por edad; los estilos y potenciales de unas 35 figuras y promesas los fijé a mano. No son datos oficiales.
+
+**Limitación conocida:** los homónimos (p. ej. «Mateo Mendoza») comparten semilla y, si están investigados, también estilo.

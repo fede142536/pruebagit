@@ -356,7 +356,7 @@ namespace Football.Core.MatchCore
                 // Los atributos salen de su posición natural; jugar fuera de puesto le resta algo de media.
                 float effective = EffectiveRating(def, role);
                 // Variación individual fija por jugador (no por partido): la ficha muestra lo mismo que se juega.
-                RosterFactory.FillAttributes(PlayerCards.RandomFor(def.Name), effective, natural == Position.Goalkeeper || role != Position.Goalkeeper ? natural : role, view.Attributes);
+                PlayerProfile.Fill(def, natural, natural == Position.Goalkeeper || role != Position.Goalkeeper ? natural : role, effective, PlayerCards.RandomFor(def.Name), view.Attributes);
                 players[slot] = view;
             }
 
@@ -374,7 +374,7 @@ namespace Football.Core.MatchCore
                     Number = def.Number > 0 ? def.Number : index + 1,
                     Role = natural
                 };
-                RosterFactory.FillAttributes(PlayerCards.RandomFor(def.Name), def.Rating, natural, view.Attributes);
+                PlayerProfile.Fill(def, natural, natural, def.Rating, PlayerCards.RandomFor(def.Name), view.Attributes);
                 bench[i] = view;
             }
 

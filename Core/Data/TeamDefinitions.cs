@@ -45,6 +45,13 @@ namespace Football.Core.Data
         public string Nationality = string.Empty;
         /// <summary>Edad real (años cumplidos) si el archivo la trae; 0 = se estima de forma fija a partir del nombre (D-21).</summary>
         public int Age;
+        /// <summary>Potencial (techo de la media, misma escala que <see cref="Rating"/>); 0 = se calcula a partir de la edad.</summary>
+        public int Potential;
+        /// <summary>
+        /// Atributos fijos del jugador: 24 enteros (1 a 100) separados por espacios, en el orden de <c>AttributeSet.All</c> (valor numérico del identificador, de menor a mayor).
+        /// Vacío = se generan a partir de la media y la posición. Si están, la media del archivo coincide con la que se calcula de ellos (<c>RosterFactory.DisplayRating</c>).
+        /// </summary>
+        public string Attrs = string.Empty;
     }
 
     /// <summary>Equipo con sus equipaciones, estilo y plantilla.</summary>

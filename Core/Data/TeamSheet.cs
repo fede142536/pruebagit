@@ -289,10 +289,50 @@ namespace Football.Core.Data
             foreach (KeyValuePair<string, List<PlayerDefinition>> kv in byTeam)
             {
                 TeamDefinition t = Copy(updated.TryGetValue(kv.Key, out TeamDefinition prior) ? prior : teams[kv.Key]);
+                KeepProfiles(teams[kv.Key].Players, kv.Value);
                 t.Players = kv.Value.ToArray();
                 updated[kv.Key] = t;
                 touched.Add(kv.Key);
                 result.PlayersRead += kv.Value.Count;
+            }
+        }
+
+        /// <summary>
+        /// Al reimportar un plantel, el jugador que ya estaba conserva su perfil fijo (atributos y potencial) si su media no cambió; si la cambiaron, solo el potencial
+        /// (los atributos ya no coincidirían con la media nueva y se vuelven a generar).
+        /// </summary>
+        private static void KeepProfiles(PlayerDefinition[] before, List<PlayerDefinition> after)
+        {
+            if (before == null)
+            {
+                return;
+            }
+
+            var byName = new Dictionary<string, PlayerDefinition>(StringComparer.OrdinalIgnoreCase);
+            foreach (PlayerDefinition b in before)
+            {
+                if (b != null && !string.IsNullOrWhiteSpace(b.Name))
+                {
+                    byName[b.Name.Trim()] = b;
+                }
+            }
+
+            foreach (PlayerDefinition p in after)
+            {
+                if (p.Name == null || !byName.TryGetValue(p.Name.Trim(), out PlayerDefinition old))
+                {
+                    continue;
+                }
+
+                if (p.Potential <= 0)
+                {
+                    p.Potential = old.Potential;
+                }
+
+                if (string.IsNullOrEmpty(p.Attrs) && old.Rating == p.Rating)
+                {
+                    p.Attrs = old.Attrs;
+                }
             }
         }
 
