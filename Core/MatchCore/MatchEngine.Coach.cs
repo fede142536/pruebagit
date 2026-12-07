@@ -223,6 +223,14 @@ namespace Football.Core.MatchCore
         /// <summary>Lugar de un defensor en su área: por zonas (sectores fijos) o marcando a su rival del mismo puesto.</summary>
         private Vec2 DefendingBoxSpot(TeamState team, MatchPlayer p, TeamState attackers, float goalSign)
         {
+            if (_restart.Kind == RestartKind.Corner && (p.Slot == Config.Tuning.PostGuardNearSlot || p.Slot == Config.Tuning.PostGuardFarSlot))
+            {
+                // Hombres en los palos: uno en el palo del córner y otro en el opuesto, apenas dentro de la línea de gol.
+                float cornerSide = _restart.Position.Y >= 0f ? 1f : -1f;
+                float side = p.Slot == Config.Tuning.PostGuardNearSlot ? cornerSide : -cornerSide;
+                return new Vec2(goalSign * (Pitch.HalfLength - Config.Tuning.PostGuardInset), side * (Pitch.GoalHalfWidth - Config.Tuning.PostGuardInset));
+            }
+
             if (team.Marking == SetPieceMarking.ManToMan && p.Slot < attackers.Players.Length)
             {
                 MatchPlayer rival = attackers.Players[p.Slot];

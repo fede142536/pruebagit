@@ -1443,6 +1443,16 @@ namespace Football.Core.MatchCore
         public int WallSizeFar = 3;
         /// <summary>Barrera: separación entre jugadores, en metros.</summary>
         public float WallSpacing = 0.7f;
+        /// <summary>Lateral: distancia mínima del rival al balón (reglamento: 2 m; antes se usaba la de las demás pelotas paradas).</summary>
+        public float ThrowInDefendDistance = 2f;
+        /// <summary>Lateral: a cuántos metros del receptor, hacia su propio arco, marca el defensor.</summary>
+        public float ThrowMarkDistance = 1.5f;
+        /// <summary>Córner: puesto (número de lugar en la formación) del defensor que cubre el palo del lado del córner.</summary>
+        public int PostGuardNearSlot = 2;
+        /// <summary>Córner: puesto del defensor que cubre el palo opuesto.</summary>
+        public int PostGuardFarSlot = 3;
+        /// <summary>Córner: cuánto se mete el defensor del palo respecto de la línea de gol y del poste, en metros.</summary>
+        public float PostGuardInset = 0.6f;
         /// <summary>Constante de ajuste del motor (Plans).</summary>
         public float CelebrationInset = 1.5f;
         /// <summary>Constante de ajuste del motor (Plans).</summary>

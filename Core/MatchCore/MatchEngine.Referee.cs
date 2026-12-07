@@ -166,6 +166,7 @@ namespace Football.Core.MatchCore
             _taker = ChooseTaker(restart);
             PickThrowSupport(restart);
             PickWall(restart);
+            PickThrowMarks(restart);
             TeamState takingTeam = Teams[restart.Team];
             if (takingTeam.IsHuman && _taker != null)
             {

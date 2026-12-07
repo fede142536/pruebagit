@@ -1449,3 +1449,16 @@ Costo medido con `SkinCheck`: +1.224 triángulos la melena y +1.456 las trenzas 
 **Medido (HeadlessSim, 200 partidos, semilla 1).** Goles/partido 2,23 → 2,17; pases 87,1 % igual. La baja es chica y esperable (los libres directos ya no entran tan fácil).
 
 **No incluido:** los atacantes no se meten en la barrera ni hay saltos de la barrera; el rematador no busca el palo de la barrera. **Sin ejecutar en Unity:** cómo se ve la barrera en el 3D (animación, camino de los jugadores) hay que verlo jugando.
+
+## D-175 — Córners y laterales: hombres en los palos y marca en el lateral (7/12)
+
+**Contexto.** En el córner nadie cubría los palos (los defensores iban por zonas o marcando a un rival) y en el lateral los rivales se alejaban 9,15 m del balón, como en cualquier pelota parada, sin marcar a nadie.
+
+**Decisión (solo núcleo; parámetros en `TuningConfig`).**
+- **Córner:** el defensor del puesto `PostGuardNearSlot` (2) cubre el palo del lado del córner y el del `PostGuardFarSlot` (3), el opuesto, ambos apenas dentro de la línea de gol (`PostGuardInset` = 0,6 m). Vale con marca por zonas y hombre a hombre.
+- **Lateral:** el rival se queda a `ThrowInDefendDistance` = 2 m (reglamento) en lugar de 9,15 m, y los dos defensores más cercanos a los puntos donde se ofrecen los compañeros del que saca los marcan, `ThrowMarkDistance` = 1,5 m del lado de su arco. El punto de oferta se factorizó en `ThrowOfferSpot`.
+- 2 pruebas nuevas (3 casos). Total: 801.
+
+**Medido.** HeadlessSim 200 partidos, semilla 1: goles 2,25 (antes 2,17), pases 87,1 % (igual), intercepciones 3,81 (3,70). En `AnEasierRival…` (victorias del local contra rival nivel 2/1/0, 300 partidos) la base daba 13/35/79 % y con el cambio 14/31/75 %: sin cambio real. **La prueba subió de 100 a 300 partidos por nivel**: con 100 el ruido (±4 puntos por cifra) hacía fallar el umbral de 8 puntos con una semilla desafortunada; con 300 pasa y tarda ~1 min más.
+
+**No incluido:** córner y lateral de la IA con jugadas ensayadas más variadas, saque largo de lateral, rematador que busca el palo libre. **Sin ejecutar en Unity:** cómo se ven los hombres de palo y los marcadores en el 3D, y cuánto cambia la dificultad de sacar rápido un lateral, hay que juzgarlo jugando.

@@ -968,7 +968,50 @@ namespace Football.Core.MatchCore
             }
         }
 
-        private MatchPlayer _throwSupportA, _throwSupportB;
+        private MatchPlayer _throwSupportA, _throwSupportB, _throwMarkA, _throwMarkB;
+
+        /// <summary>Dónde se ofrece un compañero del lateral: el primero cerca del balón hacia adentro, el segundo a lo largo de la banda.</summary>
+        private Vec2 ThrowOfferSpot(Restart r, bool first)
+        {
+            float dir = Teams[r.Team].AttackDirection;
+            float inward = r.Position.Y > 0f ? -1f : 1f;
+            Vec2 offer = first
+                ? new Vec2(dir * Config.Tuning.ThrowSupportAlong * 0.3f, inward * Config.Tuning.ThrowSupportInward)
+                : new Vec2(dir * Config.Tuning.ThrowSupportAlong, inward * Config.Tuning.ThrowSupportInward * 0.4f);
+            return Pitch.Clamp(r.Position + offer, Config.Tuning.TargetMargin);
+        }
+
+        /// <summary>Los dos defensores de campo más cercanos a cada punto de apoyo del lateral, que van a marcar al receptor.</summary>
+        private void PickThrowMarks(Restart r)
+        {
+            _throwMarkA = _throwMarkB = null;
+            if (r.Kind != RestartKind.ThrowIn)
+            {
+                return;
+            }
+
+            TeamState defenders = Teams[1 - r.Team];
+            _throwMarkA = NearestDefenderTo(defenders, ThrowOfferSpot(r, true), null);
+            _throwMarkB = NearestDefenderTo(defenders, ThrowOfferSpot(r, false), _throwMarkA);
+        }
+
+        private static MatchPlayer NearestDefenderTo(TeamState team, Vec2 spot, MatchPlayer except)
+        {
+            MatchPlayer best = null;
+            float bestDistance = float.MaxValue;
+            for (int i = team.FirstOutfield; i < team.Players.Length; i++)
+            {
+                MatchPlayer p = team.Players[i];
+                float d = Vec2.Distance(p.Pos, spot);
+                if (!p.SentOff && p != except && d < bestDistance)
+                {
+                    best = p;
+                    bestDistance = d;
+                }
+            }
+
+            return best;
+        }
         private readonly MatchPlayer[] _wall = new MatchPlayer[8];
         private int _wallSize;
 
@@ -1067,7 +1110,7 @@ namespace Football.Core.MatchCore
         private void UpdateSetPieceTargetsCore()
         {
             Restart r = _restart;
-            float distance = Config.Rules.SetPieceDistance + Config.Tuning.SetPieceMargin;
+            float distance = (r.Kind == RestartKind.ThrowIn ? Config.Tuning.ThrowInDefendDistance : Config.Rules.SetPieceDistance) + Config.Tuning.SetPieceMargin;
 
             for (int i = 0; i < Players.Length; i++)
             {
@@ -1107,11 +1150,7 @@ namespace Football.Core.MatchCore
                 if (taking && r.Kind == RestartKind.ThrowIn && (p == _throwSupportA || p == _throwSupportB))
                 {
                     // Lateral: los dos más cercanos se acercan a pedirla, uno hacia adentro y otro a lo largo de la banda.
-                    float inward = r.Position.Y > 0f ? -1f : 1f;
-                    Vec2 offer = p == _throwSupportA
-                        ? new Vec2(dir * Config.Tuning.ThrowSupportAlong * 0.3f, inward * Config.Tuning.ThrowSupportInward)
-                        : new Vec2(dir * Config.Tuning.ThrowSupportAlong, inward * Config.Tuning.ThrowSupportInward * 0.4f);
-                    p.Target = Pitch.Clamp(r.Position + offer, Config.Tuning.TargetMargin);
+                    p.Target = ThrowOfferSpot(r, p == _throwSupportA);
                     p.SpeedFactor = 1f;
                     continue;
                 }
@@ -1131,6 +1170,12 @@ namespace Football.Core.MatchCore
                 }
 
                 Vec2 target = ComputeAnchor(p, taking ? PlayState.Attacking : PlayState.Defending);
+                if (!taking && r.Kind == RestartKind.ThrowIn && (p == _throwMarkA || p == _throwMarkB))
+                {
+                    // Lateral: marca al receptor, del lado de su propio arco.
+                    Vec2 receiver = ThrowOfferSpot(r, p == _throwMarkA);
+                    target = receiver + (Pitch.GoalCenter(team.DefendedEnd) - receiver).Normalized * Config.Tuning.ThrowMarkDistance;
+                }
 
                 bool boxPlay = r.Kind == RestartKind.Corner
                                || (r.Kind == RestartKind.FreeKick

@@ -187,6 +187,45 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(Mean(CornerRoutine.FarPost), Is.LessThan(0.0), "al palo lejano");
         }
 
+        [TestCase(SetPieceMarking.Zonal)]
+        [TestCase(SetPieceMarking.ManToMan)]
+        public void Corner_DefendersCoverBothPostsInsideTheGoalLine(SetPieceMarking marking)
+        {
+            MatchEngine e = CornerSetUp(CornerRoutine.Mixed, marking, out _);
+            float dir = e.Teams[0].AttackDirection;
+            MatchPlayer near = e.Teams[1].Players[e.Config.Tuning.PostGuardNearSlot];
+            MatchPlayer far = e.Teams[1].Players[e.Config.Tuning.PostGuardFarSlot];
+            Assert.That(dir * near.Target.X, Is.GreaterThan(e.Pitch.HalfLength - 1.5f), "en la línea de gol");
+            Assert.That(dir * far.Target.X, Is.GreaterThan(e.Pitch.HalfLength - 1.5f), "en la línea de gol");
+            Assert.That(near.Target.Y, Is.GreaterThan(0f), "el primero, en el palo del lado del córner");
+            Assert.That(far.Target.Y, Is.LessThan(0f), "el segundo, en el palo opuesto");
+            Assert.That(System.Math.Abs(near.Target.Y), Is.LessThan(e.Pitch.GoalHalfWidth + 0.1f), "dentro del arco");
+        }
+
+        [Test]
+        public void ThrowIn_DefendersMarkTheReceivers()
+        {
+            MatchEngine e = MatchEngineTests.NewEngine(4);
+            e.TestBeginOpenPlay();
+            Vec2 spot = new Vec2(10f, e.Pitch.HalfWidth);
+            e.TestStartSetPiece(RestartKind.ThrowIn, 0, spot);
+            for (int i = 0; i < 90 && e.Phase == MatchPhase.SetPiece; i++)
+            {
+                e.Tick();
+            }
+
+            var supports = e.Teams[0].Players.Where(p => !p.IsKeeper && p != e.Taker && Vec2.Distance(p.Target, spot) < 12f).OrderBy(p => Vec2.Distance(p.Target, spot)).ToArray();
+            Assert.That(supports.Length, Is.GreaterThanOrEqualTo(2), "dos compañeros se ofrecen");
+            foreach (MatchPlayer support in supports.Take(2))
+            {
+                float marker = e.Teams[1].Players.Where(p => !p.IsKeeper).Min(p => Vec2.Distance(p.Target, support.Target));
+                Assert.That(marker, Is.LessThan(3f), "un rival marca de cerca al que se ofrece");
+            }
+
+            float nearest = e.Teams[1].Players.Where(p => !p.IsKeeper).Min(p => Vec2.Distance(p.Target, spot));
+            Assert.That(nearest, Is.GreaterThanOrEqualTo(e.Config.Tuning.ThrowInDefendDistance - 0.1f), "nunca a menos de 2 m del lateral");
+        }
+
         private static MatchEngine FreeKickAt(float distanceToGoal, bool indirect, int ticks = 120)
         {
             MatchEngine e = MatchEngineTests.NewEngine(5);
