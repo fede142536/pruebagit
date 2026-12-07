@@ -761,12 +761,19 @@ namespace Football.Core.MatchCore
             return best;
         }
 
+        /// <summary>
+        /// Multiplicador de estilo del arquero según su colocación: 1 en la media, hasta 1 ± <paramref name="spread"/> en los extremos
+        /// (un arquero «líbero» adelanta su posición y sale a más distancia; uno de línea se queda pegado al arco).
+        /// </summary>
+        private static float KeeperStyle(MatchPlayer keeper, float spread) => 1f + spread * (keeper.Skill(AttributeId.GoalkeeperPositioning) - 0.5f) * 2f;
+
         private Vec2 KeeperAnchor(MatchPlayer keeper, TeamState team)
         {
             AiConfig ai = Config.Ai;
             Vec2 goal = Pitch.GoalCenter(team.DefendedEnd);
             Vec2 toBall = Ball.Pos.Horizontal - goal;
             float depth = MathUtil.Clamp(ai.KeeperMinDepth + ai.KeeperDepthPerMeter * toBall.Length, ai.KeeperMinDepth, ai.KeeperMaxDepth);
+            depth *= KeeperStyle(keeper, ai.KeeperDepthStyle);
             return goal + toBall.Normalized * depth;
         }
 
@@ -783,7 +790,8 @@ namespace Football.Core.MatchCore
             AiConfig ai = Config.Ai;
             Vec2 goal = Pitch.GoalCenter(team.DefendedEnd);
             float toGoal = Vec2.Distance(Owner.Pos, goal);
-            if (toGoal > ai.KeeperRushDistance)
+            float rushDistance = ai.KeeperRushDistance * (team.HasKeeper ? KeeperStyle(team.Players[0], ai.KeeperRushStyle) : 1f);
+            if (toGoal > rushDistance)
             {
                 return false;
             }

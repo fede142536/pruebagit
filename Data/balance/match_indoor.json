@@ -370,6 +370,8 @@
     "KeeperMinDepth": 1,
     "KeeperMaxDepth": 3,
     "KeeperDepthPerMeter": 0.1,
+    "KeeperDepthStyle": 0.4,
+    "KeeperRushStyle": 0.3,
     "InterceptHorizon": 2,
     "InterceptStep": 0.1,
     "ReceiverBonus": 0.6,

@@ -991,6 +991,10 @@ namespace Football.Core.MatchCore
         public float KeeperMaxDepth = 3.5f;
         /// <summary>Cuánto se adelanta el portero por cada metro de distancia del balón.</summary>
         public float KeeperDepthPerMeter = 0.10f;
+        /// <summary>Estilo del arquero: cuánto cambia su distancia al arco según su colocación (0,4 = de 0,6× a 1,4×).</summary>
+        public float KeeperDepthStyle = 0.4f;
+        /// <summary>Estilo del arquero: cuánto cambia la distancia desde la que sale a achicar según su colocación.</summary>
+        public float KeeperRushStyle = 0.3f;
 
         /// <summary>Tiempo máximo de predicción del balón al buscar al interceptor (s).</summary>
         public float InterceptHorizon = 3f;

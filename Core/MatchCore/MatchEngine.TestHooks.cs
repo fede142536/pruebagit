@@ -126,6 +126,12 @@ namespace Football.Core.MatchCore
             return _cornerRoutine;
         }
 
+        internal Vec2 TestKeeperAnchor(MatchPlayer keeper) => KeeperAnchor(keeper, Teams[keeper.Team]);
+
+        internal bool TestOneOnOne(int team) => OneOnOne(Teams[team]);
+
+        internal static float TestPassingSkill(MatchPlayer p) => PassingSkill(p);
+
         internal void TestEndHalf() => EndHalf();
 
         internal void TestInjure(MatchPlayer p) => Injure(p);

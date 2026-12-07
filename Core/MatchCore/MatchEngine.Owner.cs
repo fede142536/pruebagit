@@ -152,7 +152,7 @@ namespace Football.Core.MatchCore
         private float PassSuccess(MatchPlayer passer, Vec2 from, Vec2 to, float laneSlack, float receiverOpponentDistance)
         {
             AiConfig ai = Config.Ai;
-            float skill = passer.Skill(AttributeId.Passing);
+            float skill = PassingSkill(passer);
             float distance = Vec2.Distance(from, to);
             float baseChance = ai.PassBase + ai.PassSkillSpread * skill;
             float ratio = distance / ai.PassDistanceScale;
@@ -604,6 +604,9 @@ namespace Football.Core.MatchCore
             maxSpeed = longThrow ? tune.ThrowLongMaxSpeed : tune.ThrowInMaxSpeed;
         }
 
+        /// <summary>Calidad de pase: el arquero juega con el pie según su distribución (los de campo, con su pase).</summary>
+        private static float PassingSkill(MatchPlayer p) => p.Skill(p.IsKeeper ? AttributeId.Distribution : AttributeId.Passing);
+
         private void RestartPass(MatchPlayer p, float maxDistance, float maxSpeed)
         {
             Vec2 origin = Ball.Pos.Horizontal;
@@ -649,7 +652,7 @@ namespace Football.Core.MatchCore
             Vec2 origin = Ball.Pos.Horizontal;
             Vec2 delta = point - origin;
             float distance = delta.Length;
-            float skill = p.Skill(AttributeId.Passing);
+            float skill = PassingSkill(p);
             DifficultyProfile diff = Teams[p.Team].Difficulty;
             float pressure = 1f + 0.6f * (1f - MathUtil.Clamp01(NearestOpponentDistance(origin, p.Team) / Config.Tuning.PressureRange));
             float errorScale = human ? diff.PlayerErrorScale : diff.PassErrorScale;

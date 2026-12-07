@@ -1475,3 +1475,15 @@ Costo medido con `SkinCheck`: +1.224 triángulos la melena y +1.456 las trenzas 
 
 **Medido (HeadlessSim 200 partidos, semilla 1).** Goles 2,25 → 2,27; intercepciones 3,81 → 3,83; pases 87,1 %.
 **Sin ejecutar en Unity:** cómo se ve el lateral largo (la animación de lanzamiento es la misma) y si las cuatro jugadas se distinguen a simple vista.
+
+## D-177 — Variedad de arqueros: colocación y juego con los pies (7/12)
+
+**Contexto.** Los arqueros solo se distinguían por reflejos/manos al atajar. `GoalkeeperPositioning` solo entraba en la fórmula de la atajada y `Distribution` no se usaba en ningún lado: todos se paraban a la misma distancia del arco, salían a achicar desde la misma distancia y pasaban con su atributo de pase de jugador de campo.
+
+**Decisión (solo núcleo; `AiConfig`).**
+- **Colocación (`GoalkeeperPositioning`):** multiplica la distancia del arquero al arco por `1 ± KeeperDepthStyle` (0,4: de 0,6× a 1,4×) y la distancia desde la que sale a achicar un mano a mano por `1 ± KeeperRushStyle` (0,3). Un arquero «líbero» sube y sale desde lejos; uno de línea se queda pegado al arco. El valor medio no cambia nada.
+- **Juego con los pies (`Distribution`):** los pases del arquero (saque de arco, salida, achique) usan su `Distribution` en lugar de `Passing`, tanto al ejecutarlos como al evaluarlos la IA (`PassingSkill`).
+- 3 pruebas nuevas. Total: 806.
+
+**Medido (HeadlessSim 200 partidos, semilla 1).** Goles 2,27 → 2,21; pases 87,1 → 87,3 %; intercepciones 3,83. Dentro del ruido.
+**No incluido:** variedad visual (altura, camiseta, cara propia del arquero) y una animación distinta para el saque de pie de un líbero. **Sin ejecutar en Unity:** no se miró cómo se ve un arquero adelantado al lado de uno pegado a la línea.
