@@ -512,14 +512,14 @@ namespace Football.Core.MatchCore
         }
 
         private bool ChooseHumanTarget(MatchPlayer p, TeamState team, MatchInput input, bool through, float minDistance,
-            out Vec2 point, out MatchPlayer target, float maxDistance = float.MaxValue)
+            out Vec2 point, out MatchPlayer target, float maxDistance = float.MaxValue, float minAngleDeg = 0f)
         {
             AiConfig ai = Config.Ai;
             Vec2 origin = Ball.Pos.Horizontal;
             float dir = team.AttackDirection;
             Vec2 stick = input.Move.Length > Config.Tuning.HumanMoveDeadZone ? input.Move.Normalized : Vec2.FromAngle(p.Heading);
             float assist = team.HumanPassAssist >= 0f ? team.HumanPassAssist : team.Difficulty.PassAssist;
-            float maxAngle = (Config.Tuning.HumanAssistBaseAngle + Config.Tuning.HumanAssistAngleRange * assist) * MathUtil.Deg2Rad;
+            float maxAngle = MathF.Max(Config.Tuning.HumanAssistBaseAngle + Config.Tuning.HumanAssistAngleRange * assist, minAngleDeg) * MathUtil.Deg2Rad;
 
             point = origin + stick * Config.Tuning.HumanBlindDistance;
             target = null;

@@ -283,6 +283,66 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void HumanGoalKick_WithPass_FindsATeammate_EvenOutsideTheNormalAssistCone()
+        {
+            MatchEngine e = Isolated(31);
+            e.SetHuman(0, true);
+            float dir = e.Teams[0].AttackDirection;
+            MatchPlayer mate = e.Teams[0].Players[5];
+            e.TestPlace(mate, new Vec2(dir * 20f, 12f)); // a 40 m del punto de saque y bien abierto respecto del eje
+            MatchPlayer rival = e.Teams[1].Players[4];
+            e.TestPlaceBall(new Vec3(-dir * 53f, 10f, 0f), new Vec3(-dir * 8f, 0f, 0f), rival); // sale por el fondo propio
+            for (int i = 0; i < 60 * 8 && !e.AwaitingHumanRestart; i++)
+            {
+                e.Tick();
+            }
+
+            Assert.That(e.CurrentRestart.Kind, Is.EqualTo(RestartKind.GoalKick));
+            Assert.That(e.AwaitingHumanRestart, Is.True);
+            e.SetInput(0, new MatchInput { Pass = true, Move = new Vec2(dir, 0.1f).Normalized });
+            for (int i = 0; i < 60 * 8 && e.Phase != MatchPhase.Playing; i++)
+            {
+                e.Tick();
+            }
+
+            Assert.That(e.Phase, Is.EqualTo(MatchPhase.Playing));
+            Vec2 toMate = (mate.Pos - e.CurrentRestart.Position).Normalized;
+            Vec2 flight = e.Ball.Vel.Horizontal.Normalized;
+            Assert.That(Vec2.Dot(toMate, flight), Is.GreaterThan(0.9f), "el pase del saque de arco va hacia el compañero, no a ningún lado");
+        }
+
+        [Test]
+        public void ThrowInAndCorner_ReleaseTheBallWhenTheGestureConnects_NotInstantly()
+        {
+            foreach (bool corner in new[] { false, true })
+            {
+                MatchEngine e = Isolated(corner ? 41UL : 42UL);
+                e.SetHuman(0, true);
+                float dir = e.Teams[0].AttackDirection;
+                MatchPlayer rival = e.Teams[1].Players[4];
+                e.TestPlaceBall(corner ? new Vec3(dir * 53f, 20f, 0f) : new Vec3(0f, 33f, 0f), corner ? new Vec3(dir * 8f, 0f, 0f) : new Vec3(0f, 8f, 0f), rival);
+                for (int i = 0; i < 60 * 8 && !e.AwaitingHumanRestart; i++)
+                {
+                    e.Tick();
+                }
+
+                Assert.That(e.AwaitingHumanRestart, Is.True);
+                e.SetInput(0, new MatchInput { Pass = true, Move = new Vec2(-dir, -1f).Normalized });
+                int ticks = 0;
+                while (e.Phase != MatchPhase.Playing && ticks < 60 * 5)
+                {
+                    e.Tick();
+                    ticks++;
+                }
+
+                float seconds = ticks / 60f;
+                float expected = corner ? e.Config.Rules.KickReleaseDelay : e.Config.Rules.ThrowInReleaseDelay;
+                Assert.That(seconds, Is.GreaterThanOrEqualTo(expected - 0.05f), "el balón sale cuando el gesto conecta");
+                Assert.That(seconds, Is.LessThan(expected + 0.6f));
+            }
+        }
+
+        [Test]
         public void HumanRestart_IsTakenByTheAi_IfThePlayerDoesNothing()
         {
             MatchEngine e = Isolated(7);
@@ -405,8 +465,12 @@ namespace Football.Core.Tests.MatchCore
 
                 Assert.That(e.CurrentRestart.Kind, Is.EqualTo(RestartKind.Corner));
                 e.SetInput(0, new MatchInput { Cross = true, CrossPower = power });
-                e.Tick();
                 Vec2 from = e.CurrentRestart.Position;
+                for (int i = 0; i < 120 && e.Phase != MatchPhase.Playing; i++)
+                {
+                    e.Tick(); // primero el gesto: el balón sale al conectar
+                }
+
                 for (int i = 0; i < 300 && e.Ball.Pos.Z > 0.2f || i < 5; i++)
                 {
                     e.Tick();

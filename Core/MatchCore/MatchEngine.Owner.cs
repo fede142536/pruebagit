@@ -839,9 +839,9 @@ namespace Football.Core.MatchCore
                 {
                     p.Action = PlayerAction.ThrowIn;
                 }
-                else if (_restart.Kind == RestartKind.GoalKick && _windStarted)
+                else if (_windStarted && UsesReleaseWind(_restart.Kind))
                 {
-                    p.Action = PlayerAction.Kick; // el gesto del saque de arco ya arrancó con el armado: no se repite al soltar el balón
+                    p.Action = PlayerAction.Kick; // el gesto del saque ya arrancó con el armado: no se repite al soltar el balón
                 }
             }
             p.ActionDisplayTimer = Config.Tuning.KickDisplay;

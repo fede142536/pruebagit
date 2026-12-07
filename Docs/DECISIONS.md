@@ -1305,3 +1305,15 @@ El usuario pasó una hoja de cálculo con los planteles 2026 de cinco clubes (do
 - La prueba `Market_ReleaseClause...` dependía del azar (finanzas rivales y cupo de extranjeros): ahora fija presupuestos rivales altos y prueba cada oferta que llega.
 
 **Pendiente de validar por el usuario:** que el ritmo de cansancio se sienta bien; ajustar `MatchWearPer90` y `FitnessRecoveryPerDay` en `Data/balance/management.json`. Pantalla Unity sin ejecutar.
+
+## D-163 — Jugabilidad: movimiento más ágil, recepción suave, saques con gesto sincronizado y PASE en saques
+
+**Contexto.** El usuario reportó (tras probar): movimientos pesados, recepción de pases poco natural, animaciones de córner/banda/arco que terminan antes de que salga el balón, y que en saques de banda y de arco el botón PASE no servía (solo TIRO, y se perdía el balón).
+
+**Decisión.**
+- Movimiento (`PlayerConfig`): aceleración 3,8–7,4 → 4,8–8,6 m/s², frenado 8 → 10, giro 8,5 → 10 rad/s, penalización de giro 0,09 → 0,07, velocidad con el cuerpo desalineado 0,2 → 0,35, giro quieto 0,5 → 0,7. Medido con `HeadlessSim` (600 partidos, semilla 2): goles 2,51 → ~2,35, pases completados 87 %; queda al borde del rango 2,4–2,9, vigilar.
+- Recepción: el balón ya no salta al pie; baja y se acomoda delante del jugador en `ReceptionSettleSeconds = 0,16`.
+- Saques con gesto: banda, arco, córner y tiro libre usan el mismo armado y el balón sale cuando el gesto conecta. Tiempos medidos sobre `clips.bytes`: banda 0,42 s (`throw`), patada de arquero 0,73 s (`keeper_kick`), pie 0,33 s (`kick`). Antes, el córner y el tiro libre soltaban el balón en el primer cuadro del gesto, y el saque de arco de un jugador de campo esperaba 0,7 s con un clip de 0,37 s.
+- PASE en saques: la asistencia buscaba compañero en un cono estrecho y, sin candidato, pateaba a ciegas. Ahora usa un cono mínimo de 60° (`RestartPassAngleDeg`), el saque de arco alcanza 45 m (`GoalKickPassDistance`) y, si no hay nadie en esa dirección, elige el mejor compañero de todos.
+
+**Pendiente de validar por el usuario:** que el movimiento y la recepción se sientan bien (los números salen de la simulación, no del control táctil) y que no queden desfases en las animaciones; los tiempos se ajustan en `Data/balance/match.json`. La parte de Unity no se ejecutó.

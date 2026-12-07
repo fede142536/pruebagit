@@ -47,6 +47,10 @@ namespace Football.Core.MatchCore
         /// <summary>El arquero dentro de su área lleva el balón en las manos: no se le puede quitar ni se le escapa.</summary>
         private bool KeeperHolding(MatchPlayer p) => p.IsKeeper && !p.FeetOnly && Pitch.InPenaltyArea(Teams[p.Team].DefendedEnd, p.Pos);
 
+        private float _settleLeft;
+        private MatchPlayer _settleOwner;
+        private Vec3 _settleFrom;
+
         private void CarryBall(float dt)
         {
             MatchPlayer p = Owner;
@@ -62,7 +66,19 @@ namespace Football.Core.MatchCore
 
             Vec2 front = p.Pos + Vec2.FromAngle(p.Heading) * c.CarryDistance;
             Vec2 velocity = p.Velocity;
-            Ball.Pos = new Vec3(front.X, front.Y, 0f);
+            if (_settleLeft > 0f && _settleOwner == p && c.ReceptionSettleSeconds > 0f)
+            {
+                // Recepción: el balón no salta al pie; baja y se acomoda delante del jugador en una fracción de segundo.
+                _settleLeft = MathF.Max(0f, _settleLeft - dt);
+                float t = 1f - _settleLeft / c.ReceptionSettleSeconds;
+                float eased = t * t * (3f - 2f * t);
+                Ball.Pos = new Vec3(MathUtil.Lerp(_settleFrom.X, front.X, eased), MathUtil.Lerp(_settleFrom.Y, front.Y, eased), MathUtil.Lerp(_settleFrom.Z, 0f, eased));
+            }
+            else
+            {
+                Ball.Pos = new Vec3(front.X, front.Y, 0f);
+            }
+
             Ball.Vel = new Vec3(velocity.X, velocity.Y, 0f);
             Ball.Spin = 0f;
 
@@ -233,6 +249,9 @@ namespace Football.Core.MatchCore
             Owner = p;
             _holder = null;
             _boxOwner = null;
+            _settleLeft = p.IsKeeper ? 0f : Config.Player.ReceptionSettleSeconds;
+            _settleFrom = Ball.Pos;
+            _settleOwner = p;
             Ball.Vel = Vec3.Zero;
             Ball.Spin = 0f;
             p.ActionTimer = Config.Player.ControlDelay;

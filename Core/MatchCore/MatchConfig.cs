@@ -129,6 +129,10 @@ namespace Football.Core.MatchCore
 
         /// <summary>Saque con el botón de pase (de arco, tiro libre, córner): distancia máxima (m) del compañero elegido; el pelotazo se hace con el centro.</summary>
         public float RestartShortPassDistance = 28f;
+        /// <summary>Saque de arco con PASE: distancia máxima al compañero elegido por la asistencia (m).</summary>
+        public float GoalKickPassDistance = 45f;
+        /// <summary>Saques con PASE: apertura mínima (grados) del cono en que la asistencia busca compañero.</summary>
+        public float RestartPassAngleDeg = 60f;
         /// <summary>Arquero: segundos de anticipación con los que reacciona a un balón que va hacia su arco.</summary>
         public float KeeperStopHorizon = 4f;
         /// <summary>Arquero: margen (m) fuera de los palos con el que considera que un balón va al arco.</summary>
@@ -236,17 +240,17 @@ namespace Football.Core.MatchCore
         /// <summary>Velocidad punta con Pace = 100 (m/s).</summary>
         public float MaxTopSpeed = 7.6f;
         /// <summary>Aceleración con Acceleration = 1 (m/s²).</summary>
-        public float MinAcceleration = 3.8f;
+        public float MinAcceleration = 4.8f;
         /// <summary>Aceleración con Acceleration = 100 (m/s²).</summary>
-        public float MaxAcceleration = 7.4f;
+        public float MaxAcceleration = 8.6f;
         /// <summary>Frenada (m/s²).</summary>
-        public float Deceleration = 8f;
+        public float Deceleration = 10f;
         /// <summary>Velocidad de giro parado (rad/s).</summary>
-        public float TurnRate = 8.5f;
+        public float TurnRate = 10f;
         /// <summary>Cuánto reduce la velocidad la capacidad de girar.</summary>
-        public float TurnSpeedPenalty = 0.09f;
+        public float TurnSpeedPenalty = 0.07f;
         /// <summary>Fracción de la velocidad deseada cuando el jugador mira en dirección contraria.</summary>
-        public float MisalignedSpeedFactor = 0.2f;
+        public float MisalignedSpeedFactor = 0.35f;
         /// <summary>Fracción de la velocidad punta al trotar.</summary>
         public float JogFraction = 0.6f;
         /// <summary>Gasto de resistencia por segundo a máxima velocidad.</summary>
@@ -286,7 +290,7 @@ namespace Football.Core.MatchCore
         /// <summary>Cuánto se desvía de su camino para esquivar (m de desplazamiento del objetivo con otro jugador pegado).</summary>
         public float AvoidStrength = 3f;
         /// <summary>Fracción de la velocidad de giro que se usa con el jugador casi parado (evita que gire sobre sí mismo cada vez que cambia de idea).</summary>
-        public float IdleTurnScale = 0.5f;
+        public float IdleTurnScale = 0.7f;
         /// <summary>Velocidad de choque entre rivales a partir de la cual el más débil trastabilla (m/s).</summary>
         public float StumbleMinImpact = 5.5f;
         /// <summary>Duración del trastabilleo (s).</summary>
@@ -369,6 +373,8 @@ namespace Football.Core.MatchCore
         public float KickCooldown = 0.5f;
         /// <summary>Tiempo tras controlar el balón antes de poder actuar (s).</summary>
         public float ControlDelay = 0.18f;
+        /// <summary>Recepción: segundos que tarda el balón en bajar y acomodarse delante del pie tras controlarlo (0 = pegado al instante).</summary>
+        public float ReceptionSettleSeconds = 0.16f;
         /// <summary>
         /// Pase de primera: si la persona pulsa un botón de golpeo mientras un pase de un compañero viene hacia ella, la orden espera
         /// este tiempo (s) a que el balón llegue, en vez del instante normal de <see cref="HumanInputBuffer"/>.
@@ -565,7 +571,9 @@ namespace Football.Core.MatchCore
         /// <summary>Tiempo máximo que se espera a que el ejecutor llegue al balón (s).</summary>
         public float TakerTimeout = 1.2f;
         /// <summary>Tiempo del gesto del arquero al sacar de arco antes de soltar el balón (s): se ve cómo se prepara y patea (como el saque de banda).</summary>
-        public float GoalKickReleaseDelay = 0.7f;
+        public float GoalKickReleaseDelay = 0.73f;
+        /// <summary>Saque de arco de un jugador de campo, córner y tiro libre: tiempo entre que arranca el gesto y el contacto del pie con el balón (s); coincide con el clip de patada.</summary>
+        public float KickReleaseDelay = 0.33f;
         /// <summary>Disparos por equipo de la primera fase de la tanda de penales.</summary>
         public int ShootoutKicks = 5;
         /// <summary>Pausa tras un penal convertido en la tanda (s).</summary>
@@ -589,7 +597,7 @@ namespace Football.Core.MatchCore
         /// <summary>Tiempo máximo que se espera a que el ejecutante termine de girar (s).</summary>
         public float TakerFaceTimeout = 1.2f;
         /// <summary>Saque de banda: tiempo entre que arranca el gesto con las manos y que el balón sale (s); coincide con la animación.</summary>
-        public float ThrowInReleaseDelay = 0.5f;
+        public float ThrowInReleaseDelay = 0.42f;
         /// <summary>Saque de banda: distancia al punto del saque a la que el que saca está listo (m); más chica que la de los otros saques, para sacar desde la línea.</summary>
         public float ThrowInReach = 0.6f;
         /// <summary>Saque de banda: cuánto afuera de la línea se para el que saca (m).</summary>

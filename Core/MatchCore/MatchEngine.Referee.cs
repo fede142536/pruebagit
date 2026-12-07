@@ -347,14 +347,13 @@ namespace Football.Core.MatchCore
                     }
                 }
 
-                bool goalKick = _restart.Kind == RestartKind.GoalKick;
-                if (throwIn || goalKick)
+                // Saque con gesto (banda, arco, córner, tiro libre): primero el gesto, y el balón sale cuando las manos o el pie lo sueltan.
+                if (UsesReleaseWind(_restart.Kind))
                 {
-                    // Saque de banda o de arco: primero el gesto, y el balón sale cuando las manos o el pie lo sueltan.
                     if (!_windStarted)
                     {
                         _windStarted = true;
-                        _windTimer = throwIn ? Config.Rules.ThrowInReleaseDelay : Config.Rules.GoalKickReleaseDelay;
+                        _windTimer = ReleaseDelayFor(_restart.Kind, _taker);
                         _taker.Action = throwIn ? PlayerAction.ThrowIn : PlayerAction.Kick;
                         _taker.ActionDisplayTimer = _windTimer + Config.Tuning.KickDisplay;
                     }
@@ -402,6 +401,21 @@ namespace Football.Core.MatchCore
         }
 
         private bool _pendingExec, _pendingHuman, _windStarted, _takerArrived;
+
+        private static bool UsesReleaseWind(RestartKind kind) =>
+            kind == RestartKind.ThrowIn || kind == RestartKind.GoalKick || kind == RestartKind.Corner || kind == RestartKind.FreeKick;
+
+        /// <summary>Tiempo entre que arranca el gesto y que sale el balón: el del contacto de la animación (manos, patada de arquero o pie).</summary>
+        private float ReleaseDelayFor(RestartKind kind, MatchPlayer taker)
+        {
+            RulesConfig r = Config.Rules;
+            switch (kind)
+            {
+                case RestartKind.ThrowIn: return r.ThrowInReleaseDelay;
+                case RestartKind.GoalKick: return taker.IsKeeper ? r.GoalKickReleaseDelay : r.KickReleaseDelay;
+                default: return r.KickReleaseDelay;
+            }
+        }
 
         private float TakerReachDistance => _restart.Kind == RestartKind.ThrowIn ? Config.Rules.ThrowInReach : Config.Rules.TakerReach;
 
@@ -616,8 +630,15 @@ namespace Football.Core.MatchCore
             else
             {
                 // PASE en un saque (de arco, tiro libre, córner): jugada corta y rasa a un compañero cercano; el pelotazo es el centro (o el modificador alto).
-                ChooseHumanTarget(t, team, input, input.Through, 0f, out Vec2 point, out MatchPlayer target,
-                    kind == RestartKind.ThrowIn || input.Lob ? float.MaxValue : Config.Moves.RestartShortPassDistance);
+                float reach = kind == RestartKind.ThrowIn || input.Lob ? float.MaxValue
+                    : kind == RestartKind.GoalKick ? Config.Moves.GoalKickPassDistance : Config.Moves.RestartShortPassDistance;
+                // El pase de un saque busca al compañero con un cono más abierto que el de juego: si no, no encontraba a nadie y el balón se regalaba.
+                bool found = ChooseHumanTarget(t, team, input, input.Through, 0f, out Vec2 point, out MatchPlayer target, reach, Config.Moves.RestartPassAngleDeg);
+                if (!found)
+                {
+                    ChooseHumanTarget(t, team, input, input.Through, 0f, out point, out target, reach, 180f); // sin nadie en la dirección apuntada: el más conveniente de todos
+                }
+
                 if (kind == RestartKind.ThrowIn)
                 {
                     Vec2 toPoint = point - at;

@@ -141,10 +141,10 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(position, Is.InRange(0, 1), "el lesionado sale en el primero o, a lo sumo, en el segundo cambio tras la lesión (el primero pudo estar ya pedido)");
         }
 
-        /// <summary>El equipo de la persona no toca nada en la prueba: si su arquero se queda con el balón, se lo saca para que haya parones.</summary>
+        /// <summary>El equipo de la persona no toca nada en la prueba: si alguno de los suyos se queda con el balón, se lo saca para que haya parones.</summary>
         private static void ReleaseHumanKeeper(MatchEngine e)
         {
-            if (e.Owner != null && e.Owner.IsKeeper && e.Teams[e.Owner.Team].IsHuman)
+            if (e.Owner != null && e.Teams[e.Owner.Team].IsHuman)
             {
                 e.TestPlaceBall(new Vec3(0f, 0f, 0.1f), new Vec3(0f, 0f, 0f), e.Owner);
             }
