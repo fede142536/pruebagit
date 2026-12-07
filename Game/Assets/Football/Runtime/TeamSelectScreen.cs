@@ -115,7 +115,7 @@ namespace Football.Game
             _nextPage = UiKit.Button(Root, "PaginaSiguiente", new Vector2(610f, PagerY), new Vector2(110f, 50f), ">", 30, UiTheme.Button);
             _pageLabel = UiKit.Label(Root, "Pagina", new Vector2(430f, PagerY), new Vector2(200f, 40f), string.Empty, 24, UiTheme.TextDim);
 
-            TeamDefinition[] teams = TeamCatalog.Teams;
+            TeamDefinition[] teams = TeamCatalog.FriendlyTeams;
             _clubs = new ClubCard[teams.Length];
             for (int i = 0; i < teams.Length; i++)
             {
@@ -164,7 +164,7 @@ namespace Football.Game
             card.Name = UiKit.Label(Root, "NombreClub" + index, center + new Vector2(0f, -52f), new Vector2(CardSize - 8f, 30f),
                 TeamCatalog.ScoreboardName(team), 18, UiTheme.Text);
             card.Rating = UiKit.Label(Root, "Media" + index, center + new Vector2(CardSize * 0.32f, CardSize * 0.36f), new Vector2(50f, 30f),
-                Mathf.RoundToInt(TeamCatalog.Rating(index)).ToString(), 22, UiTheme.Gold);
+                Mathf.RoundToInt(TeamCatalog.FriendlyRating(index)).ToString(), 22, UiTheme.Gold);
             return card;
         }
 
@@ -224,7 +224,7 @@ namespace Football.Game
             _shown.Clear();
             for (int i = 0; i < _clubs.Length; i++)
             {
-                if (FilterTiers[_filterIndex] == null || TeamCatalog.Teams[i].Club?.Tier == FilterTiers[_filterIndex])
+                if (FilterTiers[_filterIndex] == null || TeamCatalog.FriendlyTeams[i].Club?.Tier == FilterTiers[_filterIndex])
                 {
                     _shown.Add(i);
                 }
@@ -259,7 +259,7 @@ namespace Football.Game
             }
 
             TeamDefinition team = _setup.Definition(_side);
-            float rating = TeamCatalog.Rating(chosen);
+            float rating = TeamCatalog.FriendlyRating(chosen);
             _bigCrest.Set(team);
             _name.text = team.Name;
             _stars.Set(rating);
@@ -329,7 +329,7 @@ namespace Football.Game
                 }
                 else if (_random.Contains(p))
                 {
-                    int count = TeamCatalog.Teams.Length;
+                    int count = TeamCatalog.FriendlyTeams.Length;
                     for (int tries = 0; tries < count && !_setup.SetTeam(_side, _randomSource.NextInt(0, count)); tries++)
                     {
                     }

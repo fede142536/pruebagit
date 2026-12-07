@@ -411,7 +411,7 @@ namespace Football.Game
         }
 
         /// <summary>Parámetros de la carrera leídos de <c>Resources</c> (copias de <c>Data/balance</c>); si falta uno, los de fábrica.</summary>
-        private static CareerConfigs Configs()
+        internal static CareerConfigs Configs()
         {
             var configs = new CareerConfigs { Match = BalanceConfig.Create() };
             configs.Report = configs.Match.Report;

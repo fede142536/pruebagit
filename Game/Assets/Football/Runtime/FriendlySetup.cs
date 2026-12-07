@@ -49,7 +49,7 @@ namespace Football.Game
         public int Kit(int side) => side == 0 ? _settings.HomeKit : _settings.AwayKit;
 
         /// <summary>Definición del equipo de un lado.</summary>
-        public TeamDefinition Definition(int side) => TeamCatalog.Teams[Team(side)];
+        public TeamDefinition Definition(int side) => TeamCatalog.FriendlyTeams[Team(side)];
 
         /// <summary>Convocatoria de un lado.</summary>
         public SquadSelection Squad(int side) => _squads[side];
@@ -64,7 +64,7 @@ namespace Football.Game
         /// <summary>Pasa al equipo siguiente o anterior de un lado, saltando el del otro lado.</summary>
         public void CycleTeam(int side, int step)
         {
-            int count = TeamCatalog.Teams.Length;
+            int count = TeamCatalog.FriendlyTeams.Length;
             int other = Team(1 - side);
             int next = Team(side);
             do
@@ -88,11 +88,11 @@ namespace Football.Game
 
         /// <summary>Elige directamente el club de un lado (no puede ser el mismo del otro lado).</summary>
         /// <param name="side">Lado.</param>
-        /// <param name="index">Índice del club en <see cref="TeamCatalog.Teams"/>.</param>
+        /// <param name="index">Índice del club en <see cref="TeamCatalog.FriendlyTeams"/>.</param>
         /// <returns>Falso si el club ya está elegido del otro lado o no existe.</returns>
         public bool SetTeam(int side, int index)
         {
-            if (index < 0 || index >= TeamCatalog.Teams.Length || index == Team(1 - side))
+            if (index < 0 || index >= TeamCatalog.FriendlyTeams.Length || index == Team(1 - side))
             {
                 return false;
             }
@@ -162,7 +162,7 @@ namespace Football.Game
         /// </summary>
         public static SquadSelection Load(int teamIndex, bool indoor)
         {
-            TeamDefinition team = TeamCatalog.Teams[teamIndex];
+            TeamDefinition team = TeamCatalog.FriendlyTeams[teamIndex];
             SquadSelection saved = SquadSelection.Deserialize(team, PlayerPrefs.GetString(Key(team, indoor), string.Empty));
             bool rightSize = saved != null && (saved.Formation.Slots.Length == Formations.Indoor3.Slots.Length) == indoor;
             return rightSize ? saved : Auto(team, indoor);
@@ -176,7 +176,7 @@ namespace Football.Game
         /// <summary>Guarda la convocatoria del club para el modo dado.</summary>
         public static void Save(int teamIndex, SquadSelection selection, bool indoor)
         {
-            TeamDefinition team = TeamCatalog.Teams[teamIndex];
+            TeamDefinition team = TeamCatalog.FriendlyTeams[teamIndex];
             PlayerPrefs.SetString(Key(team, indoor), selection.Serialize(team));
             PlayerPrefs.Save();
         }

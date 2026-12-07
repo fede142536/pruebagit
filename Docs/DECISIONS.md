@@ -1497,3 +1497,16 @@ Costo medido con `SkinCheck`: +1.224 triángulos la melena y +1.456 las trenzas 
 - **Huesos de pelo (cadena de 2–3 huesos por cabeza con resorte):** el esqueleto es de 20 huesos y las animaciones de Mixamo se retargetean a ese esqueleto (D-… importador); agregar huesos exige repesar las mallas de pelo, ampliar el retargeteo y simular el resorte en `PlayerModel` sin asignaciones por cuadro. Es un cambio de varias capas cuyo resultado solo se juzga viéndolo moverse.
 
 **Decisión.** No se hace a ciegas. Queda registrado el diseño por si más adelante se quiere con prueba en Unity: 2 huesos hijos de la cabeza (`HairBack`, `HairSide`), pesos solo en las mallas de pelo largo y trenzas, resorte amortiguado alimentado con la velocidad de la cabeza, apagado en calidad baja.
+
+## D-179 — Amistosos con todos los equipos del juego, incluidos los de las copas (7/12)
+
+**Pedido.** En amistosos poder elegir todos los equipos del juego, también los que juegan las copas.
+
+**Contexto.** La lista de amistosos era `TeamCatalog.Teams` (los clásicos y los extranjeros con plantel importado). Los ~50 clubes extranjeros de Libertadores y Sudamericana (`career.json` → `Continental.Clubs`) solo existen como nombre, país y fuerza; en la carrera se les arma un plantel genérico al jugar contra ellos.
+
+**Decisión.**
+- **Núcleo:** `ForeignClubTeams.Build` convierte cada `ForeignClub` en un `TeamDefinition` válido: 18 jugadores de la fuerza del club (media del once ≈ fuerza), nacionalidad según el país, colores, estilo y formación derivados del nombre con un hash estable (siempre el mismo equipo). 2 pruebas nuevas (todos los clubes por defecto son válidos y su media sigue su fuerza; determinismo). Total: 808.
+- **Unity:** `TeamCatalog.FriendlyTeams` = `AllTeams` (mismo orden, así que los índices guardados siguen valiendo, e incluye los de «Fútbol vintage») + los clubes de copa que no tengan ya un plantel real importado (por nombre). La selección de equipos, el rival aleatorio, la convocatoria guardada y el ajuste de índices usan esa lista; la carrera y el torneo siguen con los suyos (`CareerIndex` evita que un club solo de amistosos llegue a la carrera). Las camisetas editadas se aplican también a estos clubes (`KitStore.ApplyExtra`).
+- Los clubes de copa son **ficticios en plantel** (jugadores «Club N»): solo el nombre, el país y la fuerza son los de la configuración. Si el usuario importa un Excel con el club real, el importado reemplaza al genérico.
+
+**Sin ejecutar en Unity:** compilado contra stubs; no se vio la grilla con ~100 clubes ni el tiempo de armar las tarjetas al abrir la pantalla.

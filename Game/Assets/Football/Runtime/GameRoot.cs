@@ -312,7 +312,7 @@ namespace Football.Game
             {
                 if (_match.IsIdle)
                 {
-                    _title.Start(_settings.HomeTeam);
+                    _title.Start(TeamCatalog.CareerIndex(_settings.HomeTeam));
                 }
 
                 _title.Update(Time.unscaledDeltaTime);
@@ -346,7 +346,7 @@ namespace Football.Game
                     else if (_mainMenu.Choice == MainMenuChoice.Career || _mainMenu.Choice == MainMenuChoice.Tournament)
                     {
                         Go(State.Career);
-                        _career.Open(_mainMenu.Choice == MainMenuChoice.Tournament, _settings.HomeTeam);
+                        _career.Open(_mainMenu.Choice == MainMenuChoice.Tournament, TeamCatalog.CareerIndex(_settings.HomeTeam));
                     }
                     else if (_mainMenu.Choice == MainMenuChoice.Benchmark)
                     {

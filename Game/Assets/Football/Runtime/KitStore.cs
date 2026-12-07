@@ -55,6 +55,21 @@ namespace Football.Game
             }
         }
 
+        /// <summary>Aplica las equipaciones guardadas a clubes que se agregan después de la carga principal (los clubes de las copas en los amistosos), sin tocar lo ya cargado.</summary>
+        /// <param name="teams">Equipos adicionales.</param>
+        public static void ApplyExtra(List<TeamDefinition> teams)
+        {
+            foreach (TeamDefinition t in teams)
+            {
+                Originals[t.Name] = Copy(t.Home);
+                Entry e = _data.entries.Find(x => x.team == t.Name);
+                if (e != null && e.home != null)
+                {
+                    Assign(t.Home, e.home);
+                }
+            }
+        }
+
         /// <summary>Si el club tiene una equipación editada.</summary>
         /// <param name="teamName">Nombre del club.</param>
         public static bool IsEdited(string teamName) => _data.entries.Exists(e => e.team == teamName);

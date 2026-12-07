@@ -75,7 +75,7 @@ namespace Football.Game
         public int LoadStep;
         /// <summary>Piso aprendido: escalón por debajo del cual la prueba de subir ya fracasó.</summary>
         public int LoadFloor;
-        /// <summary>Equipo del jugador (índice en <see cref="TeamCatalog.Teams"/>).</summary>
+        /// <summary>Equipo del jugador (índice en <see cref="TeamCatalog.FriendlyTeams"/>).</summary>
         public int HomeTeam;
         /// <summary>Equipo rival.</summary>
         public int Opponent = 1;
@@ -173,7 +173,7 @@ namespace Football.Game
         /// <summary>Lee los ajustes guardados.</summary>
         public static GameSettings Load()
         {
-            int teams = TeamCatalog.Teams.Length;
+            int teams = TeamCatalog.FriendlyTeams.Length;
             var s = new GameSettings
             {
                 LeftHanded = PlayerPrefs.GetInt(LeftKey, 0) == 1,

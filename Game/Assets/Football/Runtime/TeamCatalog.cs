@@ -175,6 +175,65 @@ namespace Football.Game
             }
         }
 
+        private static TeamDefinition[] _friendly;
+        private static float[] _friendlyRatings;
+
+        /// <summary>
+        /// Todos los equipos del juego para un amistoso: los de <see cref="AllTeams"/> (en el mismo orden, así que los índices guardados siguen valiendo)
+        /// y, al final, los clubes extranjeros de las copas continentales que no tienen plantel real importado, con un plantel genérico de su fuerza.
+        /// </summary>
+        public static TeamDefinition[] FriendlyTeams
+        {
+            get
+            {
+                if (_friendly == null)
+                {
+                    var list = new List<TeamDefinition>(AllTeams);
+                    try
+                    {
+                        var generic = new List<TeamDefinition>();
+                        foreach (Football.Core.Competitions.ForeignClub club in CareerController.Configs().Career.Continental.Clubs)
+                        {
+                            if (!list.Exists(t => string.Equals(t.Name, club.Name, StringComparison.OrdinalIgnoreCase)))
+                            {
+                                generic.Add(Football.Core.Competitions.ForeignClubTeams.Build(club));
+                            }
+                        }
+
+                        KitStore.ApplyExtra(generic); // equipaciones editadas por el usuario
+                        list.AddRange(generic);
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogWarning("Football: no se pudieron agregar los clubes de las copas a los amistosos: " + e.Message);
+                    }
+
+                    _friendly = list.ToArray();
+                }
+
+                return _friendly;
+            }
+        }
+
+        /// <summary>Media del once de un club de <see cref="FriendlyTeams"/>.</summary>
+        /// <param name="index">Índice en <see cref="FriendlyTeams"/>.</param>
+        public static float FriendlyRating(int index)
+        {
+            if (_friendlyRatings == null)
+            {
+                _friendlyRatings = new float[FriendlyTeams.Length];
+                for (int i = 0; i < _friendlyRatings.Length; i++)
+                {
+                    _friendlyRatings[i] = TeamBuilder.LineupRating(FriendlyTeams[i]);
+                }
+            }
+
+            return _friendlyRatings[index];
+        }
+
+        /// <summary>Índice de club para la carrera y el torneo a partir de uno de amistoso (si es un club solo de amistosos, el primero).</summary>
+        public static int CareerIndex(int friendlyIndex) => friendlyIndex >= 0 && friendlyIndex < Teams.Length ? friendlyIndex : 0;
+
         /// <summary>Media del once de cualquier club de <see cref="AllTeams"/>.</summary>
         /// <param name="index">Índice en <see cref="AllTeams"/>.</param>
         public static float RatingAll(int index)
