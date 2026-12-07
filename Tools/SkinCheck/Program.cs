@@ -200,6 +200,16 @@ static class P
                 Check(eyes == 0, "la cara importada " + i + " no pinta iris: los ojos son malla (" + eyes + " px)");
             }
 
+            int irisPx = 0, pupilPx = 0, ex = (FaceAtlas.EyeCell % 2) * FaceAtlas.CellSize, ey = (FaceAtlas.EyeCell / 2) * FaceAtlas.CellSize;
+            for (int py = 0; py < FaceAtlas.CellSize; py++)
+                for (int px = 0; px < FaceAtlas.CellSize; px++)
+                {
+                    int k = ((ey + py) * FaceAtlas.Size + ex + px) * 4;
+                    if (built[k + 2] > 100) irisPx++;
+                    if (built[k + 2] > 230) pupilPx++;
+                }
+
+            Check(irisPx > 900 && pupilPx > 150 && pupilPx < irisPx, "la celda de ojos tiene iris (" + irisPx + " px) y pupila (" + pupilPx + " px)");
             System.IO.File.WriteAllBytes(args[atlasArg + 1], built);
             Console.WriteLine("Atlas escrito (" + marks.Length + " cabezas)");
             return;

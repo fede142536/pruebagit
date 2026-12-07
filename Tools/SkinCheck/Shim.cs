@@ -48,7 +48,7 @@ namespace UnityEngine
 #endif
     public static class Mathf { public static int Min(int a, int b) => a < b ? a : b; public static int RoundToInt(float v) => (int)Math.Round(v); public const float PI = (float)Math.PI; public const float Deg2Rad = PI / 180f;
         public static float Pow(float a, float b) => (float)Math.Pow(a, b); public static float Exp(float a) => (float)Math.Exp(a); public static float Sin(float a) => (float)Math.Sin(a); public static float Cos(float a) => (float)Math.Cos(a); public static float Sqrt(float a) => (float)Math.Sqrt(a);
-        public static float Atan2(float y, float x) => (float)Math.Atan2(y, x); public static float Acos(float a) => (float)Math.Acos(a); public static float Abs(float a) => Math.Abs(a); public static float Sign(float a) => a >= 0 ? 1 : -1;
+        public static int FloorToInt(float a) => (int)Math.Floor(a); public static float Atan2(float y, float x) => (float)Math.Atan2(y, x); public static float Acos(float a) => (float)Math.Acos(a); public static float Abs(float a) => Math.Abs(a); public static float Sign(float a) => a >= 0 ? 1 : -1;
         public static float Min(float a, float b) => Math.Min(a, b); public static float Max(float a, float b) => Math.Max(a, b); public static int Max(int a, int b) => Math.Max(a, b);
         public static float Clamp(float v, float a, float b) => v < a ? a : v > b ? b : v; public static float Clamp01(float v) => Clamp(v, 0, 1);
         public static float Lerp(float a, float b, float t) => a + (b - a) * Clamp01(t); }

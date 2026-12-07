@@ -1064,6 +1064,8 @@ namespace Football.Game
             _faceShift = mouth.y - ProceduralMouthY;
             Place place = HeadAt(Vector3.zero, Vector3.zero, Vector3.one);
             KeepFittedHead(head, fit, left, right, mouth);
+            _eyeX = (Mathf.Abs(left.x) + Mathf.Abs(right.x)) * 0.5f;
+            _eyeY = (left.y + right.y) * 0.5f;
 
             BeginShell();
             AddImportedVertices(head, head.SkinTriangles, fit);
@@ -1073,15 +1075,23 @@ namespace Football.Game
             EndShell(place, skin, bind, NoMask, Orientation.Centroid, FaceTextured ? DecalMode.Face : DecalMode.None, lips);
             _faceCell = -1;
 
-            BeginShell();
-            AddImportedVertices(head, head.EyeTriangles, fit);
-            Func<Vector3, Color, Color> eyes = (p, c) =>
+            if (FaceTextured)
             {
-                Vector3 centreOfEye = p.x < 0f ? left : right;
-                float dx = p.x - centreOfEye.x, dy = p.y - centreOfEye.y;
-                return p.z > centreOfEye.z && dx * dx + dy * dy < IrisRadius * IrisRadius ? HeadIris : HeadSclera;
-            };
-            EndShell(place, HeadSclera, bind, NoMask, Orientation.Centroid, DecalMode.None, eyes);
+                BuildEyeballs(left, right, bind); // globos propios y limpios: la malla de ojos importada, de tan reducida, deja astillas en los rincones
+            }
+            else
+            {
+                BeginShell();
+                AddImportedVertices(head, head.EyeTriangles, fit);
+                Func<Vector3, Color, Color> eyes = (p, c) =>
+                {
+                    Vector3 centreOfEye = p.x < 0f ? left : right;
+                    float dx = p.x - centreOfEye.x, dy = p.y - centreOfEye.y;
+                    return p.z > centreOfEye.z && dx * dx + dy * dy < IrisRadius * IrisRadius ? HeadIris : HeadSclera;
+                };
+                // Con la textura de cara el ojo se pinta (iris con fibras, pupila, brillo y sombra del párpado, en la celda de ojos de FaceAtlas); sin ella, por vértice.
+                EndShell(place, HeadSclera, bind, NoMask, Orientation.Centroid, FaceTextured ? DecalMode.Eye : DecalMode.None, FaceTextured ? (Func<Vector3, Color, Color>)((p, c) => c) : eyes);
+            }
 
             // Cejas: con la textura de cara se pintan (con pelitos); sin ella, un bulto aplastado sobre cada ojo, con el color del pelo y una leve inclinación hacia afuera.
             for (int side = -1; side <= 1 && !FaceTextured; side += 2)
@@ -1442,6 +1452,7 @@ namespace Football.Game
             Ellipsoid(HeadAt(at, Vector3.zero, new Vector3(radius, radius * 0.9f, radius)), hair, bind, 2, _low ? 5 : 8);
         }
 
+        private float _eyeX, _eyeY; // separación y altura de los ojos de la cabeza importada (espacio de la cabeza)
         private int _faceCell = -1; // celda de la textura de cara de la cabeza importada (-1 = la de la variante)
         private float _faceShift; // cuánto más abajo que en la cabeza procedural están los rasgos de la cara (cabeza importada)
 
@@ -1828,7 +1839,7 @@ namespace Football.Game
 
         private enum Orientation { Axis, Centroid }
 
-        private enum DecalMode { None, Torso, Face, Braids }
+        private enum DecalMode { None, Torso, Face, Braids, Eye }
 
         /// <summary>Lugar de una pieza: traslación del hueso más posición, giro (Euler en grados, orden de Unity) y escala locales.</summary>
         private struct Place
@@ -2072,6 +2083,16 @@ namespace Football.Game
                 // Trenzas: x e y de la cabeza (sin escala) y z = 3 marcan «filas de trenzas» para el shader; la tinta lleva el color del pelo.
                 DecalUv.Add(new Vector3(local.x, local.y, BraidsFlag));
                 DecalData.Add(new Vector3(-1f, -1f, -1f));
+                DecalInk.Add(new Vector3(_spec.Hair.r, _spec.Hair.g, _spec.Hair.b));
+                return;
+            }
+
+            if (decal == DecalMode.Eye)
+            {
+                // Ojo: los dos ojos se proyectan sobre la misma celda de ojos (x en espejo y centrada en el ojo), así el dibujo vale para las tres cabezas.
+                bool front = local.z > FaceFrontZ;
+                DecalUv.Add(new Vector3((Mathf.Abs(local.x) - _eyeX) / FaceAtlas.EyeWidthMetres + 0.5f, (local.y - _eyeY) / FaceAtlas.EyeHeightMetres + 0.5f, front ? FaceFlag : 0f));
+                DecalData.Add(new Vector3(-1f, -1f, FaceAtlas.EyeCell));
                 DecalInk.Add(new Vector3(_spec.Hair.r, _spec.Hair.g, _spec.Hair.b));
                 return;
             }

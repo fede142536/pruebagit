@@ -19,6 +19,10 @@ namespace Football.Game
         public const float WidthMetres = 0.24f;
         /// <summary>Alto que cubre cada celda (desde la base del mentón), en metros de la cabeza.</summary>
         public const float HeightMetres = 0.26f;
+        /// <summary>Celda de los ojos de las cabezas importadas (con cabezas importadas, la cuarta de la textura): un solo ojo centrado, que vale para todas.</summary>
+        public const int EyeCell = 3;
+        /// <summary>Ancho y alto que cubre la celda de los ojos, en metros de la cabeza: cuatro veces más fina que la cara, porque el iris mide apenas un centímetro.</summary>
+        public const float EyeWidthMetres = 0.06f, EyeHeightMetres = 0.065f;
         /// <summary>Altura (V de la celda) bajo la que el canal G son labios y sobre la que son ojos.</summary>
         public const float LipEyeSplitV = 0.45f;
 
@@ -46,7 +50,8 @@ namespace Football.Game
         private const float CheekY = 0.105f, CheekX = 0.052f, JawY = 0.045f, EyeLashLift = 0.0016f;
         private const float PhiltrumX = 0.0048f, PhiltrumY = 0.093f, BowHeight = 0.3f, BowDip = 0.2f, UpperLipShare = 0.82f;
         private const float NoseY = 0.108f, NostrilX = 0.0095f;
-        private const float BrowReach = 1.4f;
+        private const float BrowReach = 1.4f, BrowBulk = 1.5f;
+        private const float EyeIrisRadius = 0.0105f, EyePupilRadius = 0.0042f, EyeLightX = 0.0034f, EyeLightY = 0.0036f, EyeLightRadius = 0.0017f;
         private const float Flush = 0.16f, NoseFlush = 0.14f;
         private const float DesignChinY = 0.012f;   // altura del mentón y de los rasgos en la cara con la que se dibujaron los detalles
         private const float PoreStrength = 0.1f, PoreBase = 0.05f;   // el canal A vale PoreBase sin sombra: el shader resta ese valor, así los poros oscurecen y aclaran un poco
@@ -106,9 +111,16 @@ namespace Football.Game
             for (int variant = 0; variant < Variants; variant++)
             {
                 Face face = Faces[variant];
+                if (importedHeads != null && variant == EyeCell)
+                {
+                    PaintEyeCell(pixels, (variant % 2) * CellSize, (variant / 2) * CellSize);
+                    continue;
+                }
+
                 float[] head = importedHeads != null && variant < importedHeads.Length ? importedHeads[variant] : null;
                 if (head != null)
                 {
+                    face.BrowThick *= BrowBulk; // las cejas pintadas sobre la cabeza real se ven más llenas que las del diseño plano
                     face.Beard = 0; // el vello facial es geometría de la cabeza (barba y bigote modelados): nada pintado debajo
                 }
 
@@ -265,6 +277,38 @@ namespace Football.Game
             float lip = (1f - Smooth(0.0f, 0.016f, Mathf.Abs(y - 0.103f))) * (1f - Smooth(0.016f, 0.03f, ax));
             float density = Mathf.Max(jawLine * 0.8f, lip * 0.9f) * mouthClear * f.Stubble;
             return noise < Mathf.Min(1f, density * StubbleDensity) ? StubbleInk : 0f;
+        }
+
+        // Celda de los ojos: iris con fibras claras y anillo oscuro en el borde (límbico), pupila, brillo de la ventana y sombra del párpado superior sobre el globo.
+        // Coordenadas relativas al centro del ojo; R no se usa, G vale 0 (la esclerótica es el color de la malla), B es iris y pupila, A la sombra.
+        private static void PaintEyeCell(byte[] pixels, int ox, int oy)
+        {
+            for (int py = 0; py < CellSize; py++)
+            {
+                for (int px = 0; px < CellSize; px++)
+                {
+                    float x = ((px + 0.5f) / CellSize - 0.5f) * EyeWidthMetres, y = ((py + 0.5f) / CellSize - 0.5f) * EyeHeightMetres;
+                    float r = Mathf.Sqrt(x * x + y * y);
+                    float angle = Mathf.Atan2(y, x);
+                    float disc = 1f - Smooth(EyeIrisRadius * 0.92f, EyeIrisRadius, r);
+                    float fibre = Hash(Mathf.FloorToInt((angle + Mathf.PI) * 18f), 3) * 2f - 1f;                       // fibras radiales del iris
+                    float depth = 1f - Mathf.Clamp01(r / EyeIrisRadius);
+                    float iris = (0.5f + 0.1f * fibre * (0.4f + depth)) + 0.12f * Smooth(0.78f * EyeIrisRadius, 0.97f * EyeIrisRadius, r);   // el centro más claro y el borde más oscuro
+                    float pupil = 1f - Smooth(EyePupilRadius * 0.8f, EyePupilRadius, r);
+                    float lx = x - EyeLightX, ly = y - EyeLightY;
+                    float light = 1f - Smooth(EyeLightRadius * 0.6f, EyeLightRadius, Mathf.Sqrt(lx * lx + ly * ly));
+                    float b = Mathf.Clamp01(Mathf.Max(iris * disc, pupil) * (1f - light));
+                    float shade = PoreBase;
+                    shade += Gauss(x, y - 0.0125f, 0.03f, 0.0085f) * 0.55f;                                       // sombra del párpado superior
+                    shade += Gauss(x, y + 0.012f, 0.03f, 0.007f) * 0.12f;                                         // y, más leve, del inferior
+                    shade += Smooth(0.011f, 0.021f, Mathf.Abs(x)) * 0.3f;                                         // los rincones del ojo, más oscuros
+                    int i = ((oy + py) * Size + ox + px) * 4;
+                    pixels[i] = 0;
+                    pixels[i + 1] = 0;
+                    pixels[i + 2] = ToByte(b);
+                    pixels[i + 3] = ToByte(shade);
+                }
+            }
         }
 
         // Altura (en el espacio de la cabeza importada) → altura equivalente en el diseño: lineal por tramos entre mentón, boca, nariz y ojos; debajo del mentón 1:1 y encima de los ojos con BrowReach.

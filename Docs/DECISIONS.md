@@ -1362,3 +1362,18 @@ El usuario pasó una hoja de cálculo con los planteles 2026 de cinco clubes (do
 **Verificación.** `SkinCheck --heads … --atlas ruta.raw` genera la textura y comprueba que cada cara importada tiene cejas, labios y ningún iris; vista previa frontal (izquierda sin textura, derecha con ella; las cabezas con piel de color fijo y sombreado simple) en `Docs/entrada/makehuman/vista_previa_textura_cara.png`. 792 pruebas del núcleo, la capa Unity compila contra stubs. **Nada se vio en Unity**: faltan la luz real, el filtrado de la textura y el color real de la piel.
 
 **Lo que no se hizo.** La piel del cuerpo (brazos y piernas) sigue de color plano con sombras de oclusión; no hay mapa de normales ni textura de piel por jugador (tono más allá del color). Las caras siguen siendo tres: dos jugadores con la misma cabeza se distinguen solo por peinado, barba y tono. Dar la mirada (dirección y brillo de los ojos) y cejas más gruesas son las mejoras siguientes más baratas.
+
+## D-168 — Ojos y cejas de las cabezas importadas (7/12)
+
+**Contexto.** Seguimiento de D-167: las cejas eran finas y el ojo era la malla decimada de MakeHuman, que dejaba esquirlas blancas en las comisuras y un iris sin detalle.
+
+**Decisión.**
+- **Ojos pintados en una celda propia** (`FaceAtlas.EyeCell` = 3, ya libre en el modo importado) a 4 veces la resolución de la cara (0,06 × 0,065 m por celda): esclerótica con venas suaves, iris con fibras radiales, anillo límbico, pupila, brillo y sombras de párpado. El canal B del shader ya dibuja iris y pupila; el color del iris es constante (marrón).
+- **Globos oculares propios** (`BuildEyeballs`, `SkinnedBodyGeometry.HairShell.cs`): dos casquetes semiesféricos (radio 1,18 cm) centrados en los puntos de ojo de la cabeza ajustada, que reemplazan la malla de ojo importada cuando hay shader de jugadores (`FaceTextured`). Se proyectan con `DecalMode.Eye`. Sin shader, se mantiene el camino anterior.
+- **Cejas** más gruesas y más pobladas (`BrowBulk`) y a una altura medida sobre el ojo (`BrowReach`).
+- `ImportedHead.MaxHeads = 3` (el instalador descarta cabezas de más; el atlas solo tiene 3 celdas de cara).
+- `SkinCheck --atlas` comprueba además que la celda de ojo tiene iris (> 900 px), pupila (> 150 px) y pupila menor que el iris.
+
+**Verificación.** Vista previa en `Docs/entrada/makehuman/vista_previa_ojos.png` (render propio de `SkinCheck`/script, no Unity). 792 pruebas del núcleo pasan; la capa Unity compila contra stubs. **Nada se vio en Unity.**
+
+**Limitaciones.** Color de iris igual para todos (está fijo en el shader, que no se tocó); la mirada no sigue la pelota; sin pestañas de geometría; en la cabeza b queda una pequeña muesca oscura bajo la pupila y en la c una arriba (el párpado de la malla corta un poco el globo): se ve solo de cerca. Siguientes mejoras: color de ojo por jugador (requiere tocar el shader), más cabezas, pelo largo modelado.

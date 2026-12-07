@@ -20,6 +20,44 @@ namespace Football.Game
             public float SkinMix;                  // cuánto se parece al color de la piel (rapado)
         }
 
+        private const float EyeballRadius = 0.0118f;
+        private const int EyeballRings = 6, EyeballSides = 12;
+        private const float EyeballReach = 1.75f; // hasta dónde sigue el globo (radianes desde la pupila): poco más que media esfera, el resto queda dentro de la cabeza
+
+        // Dos globos oculares (casquete de esfera hacia adelante) centrados en los ojos de la cabeza; llevan el dibujo de la celda de ojos de FaceAtlas.
+        private void BuildEyeballs(Vector3 left, Vector3 right, Bind bind)
+        {
+            for (int side = 0; side < 2; side++)
+            {
+                Vector3 centre = side == 0 ? left : right;
+                BeginShell();
+                for (int ring = 1; ring <= EyeballRings; ring++)
+                {
+                    float theta = EyeballReach * ring / EyeballRings;
+                    for (int i = 0; i < EyeballSides; i++)
+                    {
+                        float phi = Mathf.PI * 2f * i / EyeballSides;
+                        _local.Add(centre + new Vector3(Mathf.Sin(theta) * Mathf.Cos(phi), Mathf.Sin(theta) * Mathf.Sin(phi), Mathf.Cos(theta)) * EyeballRadius);
+                    }
+                }
+
+                int pole = _local.Count;
+                _local.Add(centre + new Vector3(0f, 0f, EyeballRadius));
+                for (int i = 0; i < EyeballSides; i++)
+                {
+                    int j = (i + 1) % EyeballSides;
+                    Tri(pole, i, j);
+                    for (int ring = 0; ring < EyeballRings - 1; ring++)
+                    {
+                        int a = ring * EyeballSides;
+                        Quad(a + i, a + EyeballSides + i, a + EyeballSides + j, a + j);
+                    }
+                }
+
+                EndShell(HeadAt(Vector3.zero, Vector3.zero, Vector3.one), HeadSclera, bind, NoMask, Orientation.Centroid, DecalMode.Eye, (p, c) => c);
+            }
+        }
+
         private const float HairMinThick = 0.0016f, HairFeather = 0.014f, HairKeep = 0.05f, HairEdgeKeep = 0.5f; // el borde del casquete incluye las celdas medio cubiertas y las afina contra la piel
         private const float BeardThick = 0.0065f, MoustacheThick = 0.0045f;
 

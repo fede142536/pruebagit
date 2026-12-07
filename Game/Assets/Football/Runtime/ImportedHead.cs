@@ -28,6 +28,9 @@ namespace Football.Game
         /// <summary>Ojo derecho.</summary>
         public const int EyeRight = 1;
 
+        /// <summary>Cuántas cabezas puede haber instaladas (las celdas de <see cref="FaceAtlas"/> son cuatro y la última es de los ojos).</summary>
+        public const int MaxHeads = 3;
+
         /// <summary>Cabezas instaladas (vacío si no hay ninguna).</summary>
         public static ImportedHead[] Installed { get; private set; } = new ImportedHead[0];
 
@@ -49,6 +52,11 @@ namespace Football.Game
                 {
                     list.Add(head);
                 }
+            }
+
+            if (list.Count > MaxHeads)
+            {
+                list.RemoveRange(MaxHeads, list.Count - MaxHeads); // la textura de cara tiene una celda por cabeza y una más para los ojos
             }
 
             Installed = list.ToArray();
