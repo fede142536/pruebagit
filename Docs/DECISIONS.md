@@ -1487,3 +1487,13 @@ Costo medido con `SkinCheck`: +1.224 triángulos la melena y +1.456 las trenzas 
 
 **Medido (HeadlessSim 200 partidos, semilla 1).** Goles 2,27 → 2,21; pases 87,1 → 87,3 %; intercepciones 3,83. Dentro del ruido.
 **No incluido:** variedad visual (altura, camiseta, cara propia del arquero) y una animación distinta para el saque de pie de un líbero. **Sin ejecutar en Unity:** no se miró cómo se ve un arquero adelantado al lado de uno pegado a la línea.
+
+## D-178 — Inercia del pelo: no se implementa (7/12)
+
+**Pedido.** Que el pelo largo y las trenzas se muevan con el cuerpo (inercia al frenar, girar y correr).
+
+**Análisis.** Las dos vías posibles chocan con decisiones vigentes y no se pueden verificar sin Unity:
+- **Shader con balanceo por vértice:** necesita un valor distinto por jugador (aceleración/velocidad) en cada cuadro, es decir, un `MaterialPropertyBlock` o un material por jugador. Rompe D-15 (un solo material compartido, sin `MaterialPropertyBlock`, malla fusionada) y el agrupamiento que sostiene el rendimiento en el A13.
+- **Huesos de pelo (cadena de 2–3 huesos por cabeza con resorte):** el esqueleto es de 20 huesos y las animaciones de Mixamo se retargetean a ese esqueleto (D-… importador); agregar huesos exige repesar las mallas de pelo, ampliar el retargeteo y simular el resorte en `PlayerModel` sin asignaciones por cuadro. Es un cambio de varias capas cuyo resultado solo se juzga viéndolo moverse.
+
+**Decisión.** No se hace a ciegas. Queda registrado el diseño por si más adelante se quiere con prueba en Unity: 2 huesos hijos de la cabeza (`HairBack`, `HairSide`), pesos solo en las mallas de pelo largo y trenzas, resorte amortiguado alimentado con la velocidad de la cabeza, apagado en calidad baja.
