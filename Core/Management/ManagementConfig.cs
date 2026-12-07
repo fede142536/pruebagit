@@ -21,7 +21,9 @@ namespace Football.Core.Management
         /// <summary>Moral extra por cada punto de nota por encima (o debajo) de 6.</summary>
         public float RatingMorale = 2f;
         /// <summary>Recuperación física por día de descanso.</summary>
-        public float FitnessRecoveryPerDay = 0.12f;
+        public float FitnessRecoveryPerDay = 0.10f;
+        /// <summary>Desgaste extra por partido jugado completo (fracción de estado físico; se escala por los minutos jugados). Se suma al cansancio del propio partido.</summary>
+        public float MatchWearPer90 = 0.12f;
         /// <summary>Días de baja de una lesión leve (mínimo y máximo, con departamento médico de nivel 1).</summary>
         public int[] InjuryDays = { 4, 21 };
         /// <summary>Días de baja que ahorra cada nivel del departamento médico por encima del 1 (fracción).</summary>

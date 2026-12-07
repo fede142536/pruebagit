@@ -100,7 +100,7 @@ namespace Football.Core.Tests.Management
             applier.Apply(FakeReport(star, 3, 0), 0, squad, 1, new SeededRandom(1));
             Assert.That(squad[5].Form, Is.GreaterThan(6f));
             Assert.That(squad[5].Morale, Is.GreaterThan(50f));
-            Assert.That(squad[5].Fitness, Is.EqualTo(0.6f).Within(1e-5));
+            Assert.That(squad[5].Fitness, Is.EqualTo(0.6f - new ManagementConfig().MatchWearPer90).Within(1e-5), "lo que le quedó en el partido menos el desgaste extra");
             Assert.That(squad[5].SeasonMinutes, Is.EqualTo(90f));
 
             var red = new PlayerReport { PlayerId = 5, Minutes = 40f, Rating = 4f, StaminaLeft = 0.9f, Stats = new PlayerMatchStats { Reds = 1, Injured = true } };
@@ -121,6 +121,32 @@ namespace Football.Core.Tests.Management
 
             Assert.That(squad[5].InjuryDays, Is.EqualTo(0));
             Assert.That(squad[6].Fitness, Is.EqualTo(1f));
+        }
+
+        [Test]
+        public void MatchWear_FullyRecoversInAboutAWeek_ButPlayingEveryThreeDaysLeavesTiredPlayers()
+        {
+            var cfg = new ManagementConfig();
+            var applier = new ReportApplier(cfg, new EventBus());
+            float AfterSeasonOfMatches(int daysBetween, int matches)
+            {
+                var squad = new Dictionary<int, PlayerCondition> { [5] = new PlayerCondition { PlayerId = 5 } };
+                for (int m = 0; m < matches; m++)
+                {
+                    // El cansancio del propio partido depende de cómo llega: parte del estado físico previo.
+                    var starter = new PlayerReport { PlayerId = 5, Minutes = 90f, Rating = 6f, StaminaLeft = squad[5].Fitness * 0.72f, Stats = new PlayerMatchStats() };
+                    applier.Apply(FakeReport(starter, 1, 1), 0, squad, 1, new SeededRandom((ulong)m));
+                    for (int d = 0; d < daysBetween; d++)
+                    {
+                        applier.RestDay(squad.Values);
+                    }
+                }
+
+                return squad[5].Fitness;
+            }
+
+            Assert.That(AfterSeasonOfMatches(7, 6), Is.GreaterThanOrEqualTo(0.99f), "con un partido por semana llega al siguiente con la energía completa");
+            Assert.That(AfterSeasonOfMatches(3, 6), Is.LessThan(0.85f), "cada 3 días se acumula cansancio");
         }
 
         [Test]

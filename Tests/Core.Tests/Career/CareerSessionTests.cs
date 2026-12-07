@@ -176,18 +176,34 @@ namespace Football.Core.Tests.Career
             Assert.That(s.PayReleaseClause(cheapest.Id), Is.True);
             Assert.That(cheapest.ClubId, Is.EqualTo(s.Data.UserClubId));
             Assert.That(s.Data.Finances[s.Data.UserClubId].TransferBudget, Is.LessThan(budget));
-            for (int i = 0; i < 45 && s.Offers.Count == 0; i++) // los juveniles con proyección valen más (D-157): la primera oferta tarda algo más
+            foreach (Club rival in s.Data.Clubs.Where(c => c.Id != s.Data.UserClubId))
+            {
+                s.Data.Finances[rival.Id].TransferBudget = long.MaxValue / 4; // que la llegada de la oferta no dependa de las finanzas de los rivales
+            }
+
+            // Las ofertas llegan al azar y un comprador sin cupo de extranjeros deja caer la suya: se prueba con cada oferta que llega.
+            bool closed = false, anyOffer = false;
+            for (int i = 0; i < 45 && !closed; i++)
             {
                 if (s.AdvanceDay() == DayOutcome.UserMatchToday)
                 {
                     s.SimulateUserMatch();
                 }
+
+                foreach (PendingOffer offer in s.Offers.ToList())
+                {
+                    anyOffer = true;
+                    if (s.Accept(offer) == DealOutcome.Done)
+                    {
+                        Assert.That(s.Data.Players[offer.Offer.PlayerId].ClubId, Is.EqualTo(offer.Offer.BuyerClubId));
+                        closed = true;
+                        break;
+                    }
+                }
             }
 
-            Assert.That(s.Offers, Is.Not.Empty, "con el libro abierto llegan ofertas por jugadores propios");
-            PendingOffer offer = s.Offers[0];
-            s.Respond(offer, true);
-            Assert.That(s.Data.Players[offer.Offer.PlayerId].ClubId, Is.EqualTo(offer.Offer.BuyerClubId));
+            Assert.That(anyOffer, Is.True, "con el libro abierto llegan ofertas por jugadores propios");
+            Assert.That(closed, Is.True, "alguna oferta se puede cerrar");
         }
 
         [Test]

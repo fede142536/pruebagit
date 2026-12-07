@@ -8,21 +8,23 @@ using UnityEngine.UI;
 namespace Football.Game
 {
     /// <summary>
-    /// Entrenamiento del plantel: enfoque (qué atributos se trabajan), intensidad (progreso contra descanso y lesiones) y hasta tres entrenamientos individuales
-    /// (un jugador y el atributo en que trabaja). Los cambios rigen desde la próxima semana; el progreso aparece en el buzón.
+    /// Entrenamiento del plantel: enfoque (qué atributos se trabajan), intensidad (progreso contra descanso y lesiones) y varios entrenamientos individuales
+    /// (se eligen desde una lista paginada: se toca al jugador para sumarlo o quitarlo, y su atributo para cambiarlo). Los cambios rigen desde la próxima semana; el progreso aparece en el buzón.
     /// </summary>
     public sealed class CareerTrainingScreen : CareerPage
     {
-        private const int Slots = 3;
+        private const int Rows = 8;
         private static readonly TrainingFocus[] Focuses =
         {
             TrainingFocus.Balanced, TrainingFocus.Physical, TrainingFocus.Technical, TrainingFocus.Attacking, TrainingFocus.Defending, TrainingFocus.Recovery
         };
 
         private readonly UiButton[] _focus = new UiButton[6], _intensity = new UiButton[3];
-        private readonly UiButton[] _player = new UiButton[Slots], _attribute = new UiButton[Slots], _clear = new UiButton[Slots];
-        private readonly UiButton _back;
-        private readonly Text _effects, _hint;
+        private readonly UiButton[] _player = new UiButton[Rows], _attribute = new UiButton[Rows];
+        private readonly UiButton _back, _prev, _next, _suggest, _clearAll;
+        private readonly Text _effects, _hint, _page, _individualTitle;
+        private readonly List<Player> _candidates = new List<Player>();
+        private int _pageIndex;
 
         /// <summary>Crea la pantalla (oculta).</summary>
         /// <param name="root">Área de diseño del contenedor.</param>
@@ -45,16 +47,20 @@ namespace Football.Game
             }
 
             _effects = UiKit.Label(p, "Efectos", new Vector2(480f, 330f), new Vector2(760f, 150f), string.Empty, 22, UiTheme.Text, TextAnchor.UpperLeft);
-            UiKit.Label(p, "TituloIndividual", new Vector2(1380f, 860f), new Vector2(760f, 36f), Locale.Get("training.individual"), 24, UiTheme.Gold, TextAnchor.MiddleLeft);
-            for (int i = 0; i < Slots; i++)
+            _individualTitle = UiKit.Label(p, "TituloIndividual", new Vector2(1380f, 900f), new Vector2(760f, 36f), string.Empty, 24, UiTheme.Gold, TextAnchor.MiddleLeft);
+            for (int i = 0; i < Rows; i++)
             {
-                float y = 780f - i * 100f;
-                _player[i] = UiKit.Button(p, "Jugador" + i, new Vector2(1170f, y), new Vector2(430f, 72f), string.Empty, 22, UiTheme.Button);
-                _attribute[i] = UiKit.Button(p, "Atributo" + i, new Vector2(1560f, y), new Vector2(300f, 72f), string.Empty, 22, UiTheme.Button);
-                _clear[i] = UiKit.Button(p, "Quitar" + i, new Vector2(1760f, y), new Vector2(80f, 72f), "X", 26, UiTheme.Button);
+                float y = 835f - i * 72f;
+                _player[i] = UiKit.Button(p, "Jugador" + i, new Vector2(1140f, y), new Vector2(500f, 62f), string.Empty, 22, UiTheme.Button);
+                _attribute[i] = UiKit.Button(p, "Atributo" + i, new Vector2(1590f, y), new Vector2(300f, 62f), string.Empty, 22, UiTheme.Button);
             }
 
-            _hint = UiKit.Label(p, "Ayuda", new Vector2(1380f, 450f), new Vector2(760f, 200f), Locale.Get("training.hint"), 20, UiTheme.TextDim, TextAnchor.UpperLeft);
+            _prev = UiKit.Button(p, "Anterior", new Vector2(1010f, 240f), new Vector2(110f, 56f), "<", 28, UiTheme.Button);
+            _page = UiKit.Label(p, "Pagina", new Vector2(1110f, 240f), new Vector2(90f, 40f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleCenter);
+            _next = UiKit.Button(p, "Siguiente", new Vector2(1210f, 240f), new Vector2(110f, 56f), ">", 28, UiTheme.Button);
+            _suggest = UiKit.Button(p, "Sugerir", new Vector2(1440f, 240f), new Vector2(260f, 56f), Locale.Get("training.suggest"), 22, UiTheme.AccentDark);
+            _clearAll = UiKit.Button(p, "QuitarTodos", new Vector2(1720f, 240f), new Vector2(260f, 56f), Locale.Get("training.clear_all"), 22, UiTheme.Button);
+            _hint = UiKit.Label(p, "Ayuda", new Vector2(480f, 190f), new Vector2(760f, 150f), Locale.Get("training.hint"), 18, UiTheme.TextDim, TextAnchor.UpperLeft);
             _back = UiKit.Button(p, "Volver", new Vector2(250f, 120f), new Vector2(240f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
         }
 
@@ -84,23 +90,33 @@ namespace Football.Game
             _effects.text = CareerText.Format("training.effects", growth.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
                 recovery.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), (injury * 100f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
 
-            var ids = new List<int>(plan.Individual.Keys);
-            ids.Sort();
-            for (int i = 0; i < Slots; i++)
+            _individualTitle.text = CareerText.Format("training.individual", Session.IndividualSlots + " (" + plan.Individual.Count + ")");
+            _candidates.Clear();
+            _candidates.AddRange(Session.TrainingCandidates());
+            int pages = Mathf.Max(1, (_candidates.Count + Rows - 1) / Rows);
+            _pageIndex = Mathf.Clamp(_pageIndex, 0, pages - 1);
+            _page.text = CareerText.Format("training.page", (_pageIndex + 1).ToString(), pages.ToString());
+            for (int i = 0; i < Rows; i++)
             {
-                bool used = i < ids.Count && Data.Players.ContainsKey(ids[i]);
-                _clear[i].SetVisible(used);
-                _attribute[i].SetVisible(used);
-                if (!used)
+                int at = _pageIndex * Rows + i;
+                bool exists = at < _candidates.Count;
+                _player[i].SetVisible(exists);
+                _attribute[i].SetVisible(false);
+                if (!exists)
                 {
-                    _player[i].Label.text = Locale.Get("training.pick");
                     continue;
                 }
 
-                Player pl = Data.Players[ids[i]];
-                _player[i].Label.text = CareerText.Fit((pl.FirstName.Length > 0 ? pl.FirstName.Substring(0, 1) + ". " : string.Empty) + pl.LastName, 18) + "  ·  " + pl.AgeOn(Data.Today) + "  ·  " + Mathf.RoundToInt(PlayerRatings.Overall(pl.Attributes, pl.Position));
-                IndividualTraining t = plan.Individual[ids[i]];
-                _attribute[i].Label.text = Locale.Get("attr." + t.Attribute) + " " + Mathf.RoundToInt(t.Progress * 100f) + "%";
+                Player pl = _candidates[at];
+                bool on = plan.Individual.TryGetValue(pl.Id, out IndividualTraining t);
+                _player[i].Background.color = on ? UiTheme.Selected : UiTheme.Button;
+                _player[i].Label.color = on ? UiTheme.AccentStrong : UiTheme.TextDim;
+                _player[i].Label.text = (on ? "[x] " : "[  ] ") + CareerText.Fit((pl.FirstName.Length > 0 ? pl.FirstName.Substring(0, 1) + ". " : string.Empty) + pl.LastName, 16) + "  ·  " + pl.AgeOn(Data.Today) + "  ·  " + Mathf.RoundToInt(PlayerRatings.Overall(pl.Attributes, pl.Position));
+                _attribute[i].SetVisible(on);
+                if (on)
+                {
+                    _attribute[i].Label.text = Locale.Get("attr." + t.Attribute) + " " + Mathf.RoundToInt(t.Progress * 100f) + "%";
+                }
             }
         }
 
@@ -134,51 +150,56 @@ namespace Football.Game
                 }
             }
 
-            var ids = new List<int>(plan.Individual.Keys);
-            ids.Sort();
-            for (int i = 0; i < Slots; i++)
+            if (_prev.Contains(p) || _next.Contains(p))
             {
+                _pageIndex += _next.Contains(p) ? 1 : -1;
+                Refresh();
+                return;
+            }
+
+            if (_suggest.Contains(p))
+            {
+                Session.SuggestIndividualTraining();
+                Refresh();
+                return;
+            }
+
+            if (_clearAll.Contains(p))
+            {
+                Session.ClearAllIndividualTraining();
+                Refresh();
+                return;
+            }
+
+            for (int i = 0; i < Rows; i++)
+            {
+                int at = _pageIndex * Rows + i;
+                if (at >= _candidates.Count)
+                {
+                    break;
+                }
+
+                Player pl = _candidates[at];
+                bool on = plan.Individual.ContainsKey(pl.Id);
                 if (_player[i].Contains(p))
                 {
-                    NextPlayer(i < ids.Count ? ids[i] : -1);
-                    Refresh();
-                    return;
-                }
-
-                if (i < ids.Count && _attribute[i].Contains(p))
-                {
-                    NextAttribute(ids[i]);
-                    Refresh();
-                    return;
-                }
-
-                if (i < ids.Count && _clear[i].Contains(p))
-                {
-                    Session.ClearIndividualTraining(ids[i]);
-                    Refresh();
-                    return;
-                }
-            }
-        }
-
-        // Pasa el hueco al siguiente candidato (jóvenes primero) que no tenga ya un entrenamiento; con el hueco vacío, toma el primero.
-        private void NextPlayer(int current)
-        {
-            List<Player> candidates = Session.TrainingCandidates();
-            int start = candidates.FindIndex(c => c.Id == current);
-            for (int step = 1; step <= candidates.Count; step++)
-            {
-                Player next = candidates[(start + step + candidates.Count) % candidates.Count];
-                if (!Session.Training.Individual.ContainsKey(next.Id))
-                {
-                    AttributeId attribute = Session.TrainingAttributes(next)[0];
-                    if (current >= 0 && Session.Training.Individual.TryGetValue(current, out IndividualTraining old))
+                    if (on)
                     {
-                        attribute = old.Attribute;
-                        Session.ClearIndividualTraining(current);
+                        Session.ClearIndividualTraining(pl.Id);
+                    }
+                    else
+                    {
+                        Session.SetIndividualTrainingMany(new[] { pl.Id });
                     }
 
-                    Session.SetIndividualTraining(next.Id, attribute);
+                    Refresh();
+                    return;
+                }
+
+                if (on && _attribute[i].Contains(p))
+                {
+                    NextAttribute(pl.Id);
+                    Refresh();
                     return;
                 }
             }

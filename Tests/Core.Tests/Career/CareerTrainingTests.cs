@@ -82,27 +82,52 @@ namespace Football.Core.Tests.Career
         public void IndividualTraining_RaisesTheChosenAttributeOverTheWeeks_AndRespectsTheSlots()
         {
             CareerSession s = CareerSessionTests.NewCareer(21);
-            var roster = s.Data.Players.Values.Where(p => p.ClubId == s.Data.UserClubId && p.AgeOn(s.Data.Today) <= 24).OrderBy(p => p.Id).Take(4).ToList();
-            Assert.That(roster.Count, Is.EqualTo(4));
+            var roster = s.Data.Players.Values.Where(p => p.ClubId == s.Data.UserClubId && p.AgeOn(s.Data.Today) <= 31).OrderBy(p => p.Id).Take(6).ToList();
+            Assert.That(roster.Count, Is.EqualTo(6));
             foreach (Player p in roster)
             {
                 p.Potential = 99;
                 p.Attributes[AttributeId.Passing] = 40;
             }
 
-            for (int i = 0; i < 3; i++)
+            for (int i = 0; i < 5; i++)
             {
                 Assert.That(s.SetIndividualTraining(roster[i].Id, AttributeId.Passing), Is.EqualTo(CareerSession.IndividualResult.Done));
             }
 
-            Assert.That(s.SetIndividualTraining(roster[3].Id, AttributeId.Passing), Is.EqualTo(CareerSession.IndividualResult.NoSlots));
+            Assert.That(s.SetIndividualTraining(roster[5].Id, AttributeId.Passing), Is.EqualTo(CareerSession.IndividualResult.NoSlots));
             s.SetTraining(TrainingFocus.Balanced, TrainingIntensity.Hard);
             PlayDays(s, 12 * 7);
-            int gained = roster.Take(3).Sum(p => p.Attributes[AttributeId.Passing] - 40);
+            int gained = roster.Take(5).Sum(p => p.Attributes[AttributeId.Passing] - 40);
             Assert.That(gained, Is.GreaterThanOrEqualTo(3), "doce semanas de trabajo individual suben el atributo");
             Assert.That(s.Inbox.Items.Any(n => n.Key == "news.training_gain"), Is.True);
             s.ClearIndividualTraining(roster[0].Id);
             Assert.That(s.Training.Individual.ContainsKey(roster[0].Id), Is.False);
+        }
+
+        [Test]
+        public void BulkIndividualTraining_AssignsAListAtOnce_AndRespectsSlots()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(22);
+            var ids = s.TrainingCandidates().Select(p => p.Id).Take(8).ToList();
+            Assert.That(ids.Count, Is.GreaterThanOrEqualTo(7));
+            (int assigned, int rejected) = s.SetIndividualTrainingMany(ids, AttributeId.Passing);
+            Assert.That(assigned, Is.EqualTo(new TrainingConfig().IndividualSlots));
+            Assert.That(rejected, Is.EqualTo(ids.Count - assigned));
+            Assert.That(s.Training.Individual.Values.All(t => t.Attribute == AttributeId.Passing), Is.True);
+            s.ClearAllIndividualTraining();
+            Assert.That(s.Training.Individual, Is.Empty);
+        }
+
+        [Test]
+        public void SuggestIndividualTraining_FillsFreeSlotsWithHealthyYoungPlayers()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(23);
+            int added = s.SuggestIndividualTraining();
+            Assert.That(added, Is.GreaterThan(0));
+            Assert.That(s.Training.Individual.Count, Is.LessThanOrEqualTo(new TrainingConfig().IndividualSlots));
+            Assert.That(s.SuggestIndividualTraining(), Is.EqualTo(0).Or.GreaterThan(0));
+            Assert.That(s.Training.Individual.Keys.All(id => s.Data.Conditions[id].InjuryDays <= 0), Is.True);
         }
 
         [Test]

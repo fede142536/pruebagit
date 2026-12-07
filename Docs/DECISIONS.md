@@ -1294,3 +1294,14 @@ El usuario pasó una hoja de cálculo con los planteles 2026 de cinco clubes (do
 - **Reglas de validación:** un club argentino existente no puede pasar a otra liga (ni al revés); copa desconocida o puesta a un club argentino se ignora con aviso; cada caso se informa en pantalla.
 - **Datos y guardados:** `TeamDefinition.League`/`Cup` (opcionales: los archivos anteriores siguen válidos). Los clubes de otras ligas van al final de la lista completa, de modo que los clásicos y vintage conservan su índice. La partida no guarda los planteles de otras ligas: al cargarla se vuelven a dar desde los equipos importados (`CareerSession.SetForeignTeams`); las copas ya sorteadas conservan sus participantes, y desde la temporada siguiente se usan los planteles importados vigentes.
 - **Pruebas:** columnas Liga/Copa y su ida y vuelta por Excel, rechazo de cambios inválidos, la liga argentina sin clubes de otras ligas (temporada completa), el club real presente una sola vez en su copa y partido armado con sus propios jugadores. Pantallas Unity sin ejecutar.
+
+## D-162 — Desgaste por partido en la carrera y entrenamiento individual desde una lista
+
+**Contexto.** El usuario pidió que cada partido de la carrera desgaste a los titulares, que la energía se recupere por completo en cerca de una semana y que, jugando cada 3 días, haya jugadores cansados. También pidió asignar entrenamientos individuales desde una lista en vez de uno por uno.
+
+**Decisión.**
+- `ReportApplier.Apply`: el estado físico tras el partido es `min(previo, StaminaLeft) − MatchWearPer90 × minutos/90` (nuevo `ManagementConfig.MatchWearPer90 = 0.12`). La recuperación diaria baja de 0,12 a 0,10 (`FitnessRecoveryPerDay`). Con un partido por semana llega descansado al siguiente; cada 3 días se acumula cansancio (prueba `MatchWear_FullyRecoversInAboutAWeek...`). Aplica a todos los clubes por igual. Afecta a los atributos efectivos con `FitnessPenalty` y al riesgo de lesión, como antes.
+- Entrenamiento individual: `SetIndividualTrainingMany`, `SuggestIndividualTraining`, `ClearAllIndividualTraining` e `IndividualSlots`; los lugares suben de 3 a 5 (`TrainingConfig.IndividualSlots`). La pantalla muestra una lista paginada de candidatos (se toca al jugador para sumarlo o quitarlo y su atributo para cambiarlo), con «Sugerir» y «Quitar todos».
+- La prueba `Market_ReleaseClause...` dependía del azar (finanzas rivales y cupo de extranjeros): ahora fija presupuestos rivales altos y prueba cada oferta que llega.
+
+**Pendiente de validar por el usuario:** que el ritmo de cansancio se sienta bien; ajustar `MatchWearPer90` y `FitnessRecoveryPerDay` en `Data/balance/management.json`. Pantalla Unity sin ejecutar.

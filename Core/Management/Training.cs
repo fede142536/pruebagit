@@ -56,7 +56,7 @@ namespace Football.Core.Management
         /// <summary>Días de baja de una lesión de entrenamiento (mínimo y máximo).</summary>
         public int[] InjuryDays = { 3, 14 };
         /// <summary>Cuántos jugadores pueden tener un entrenamiento individual a la vez.</summary>
-        public int IndividualSlots = 3;
+        public int IndividualSlots = 5;
         /// <summary>Puntos por semana del entrenamiento individual (sobre un atributo elegido).</summary>
         public float IndividualPointsPerWeek = 0.14f;
         /// <summary>Edad máxima para el entrenamiento individual.</summary>

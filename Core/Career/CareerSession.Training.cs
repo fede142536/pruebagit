@@ -39,6 +39,9 @@ namespace Football.Core.Career
             NoSlots
         }
 
+        /// <summary>Cuántos jugadores pueden tener entrenamiento individual a la vez.</summary>
+        public int IndividualSlots => _cfg.Career.Training.IndividualSlots;
+
         /// <summary>Pone (o cambia) el entrenamiento individual de un jugador en un atributo.</summary>
         /// <param name="playerId">Jugador del plantel del usuario.</param>
         /// <param name="attribute">Atributo en que trabaja.</param>
@@ -74,6 +77,53 @@ namespace Football.Core.Career
                 SyncTraining();
             }
         }
+
+        /// <summary>Pone el mismo entrenamiento individual a varios jugadores de una vez (selección desde una lista).</summary>
+        /// <param name="playerIds">Jugadores elegidos.</param>
+        /// <param name="attribute">Atributo común; si es null, cada uno conserva el suyo o toma el que más le falta.</param>
+        /// <returns>Cuántos quedaron asignados y cuántos se rechazaron (sin lugar, veteranos o ajenos).</returns>
+        public (int Assigned, int Rejected) SetIndividualTrainingMany(IEnumerable<int> playerIds, AttributeId? attribute = null)
+        {
+            int done = 0, rejected = 0;
+            foreach (int id in playerIds.Distinct())
+            {
+                Player p = FullRoster(Data.UserClubId).FirstOrDefault(x => x.Id == id);
+                AttributeId chosen = attribute ?? (_training.Individual.TryGetValue(id, out IndividualTraining old) ? old.Attribute : p == null ? AttributeId.Passing : WeakestTrainingAttribute(p));
+                if (SetIndividualTraining(id, chosen) == IndividualResult.Done)
+                {
+                    done++;
+                }
+                else
+                {
+                    rejected++;
+                }
+            }
+
+            return (done, rejected);
+        }
+
+        /// <summary>Completa los lugares libres con los jugadores de más margen de mejora (jóvenes, sanos y sin entrenamiento) y el atributo que más les falta.</summary>
+        /// <returns>Cuántos jugadores se agregaron.</returns>
+        public int SuggestIndividualTraining()
+        {
+            int free = _cfg.Career.Training.IndividualSlots - _training.Individual.Count;
+            var picks = TrainingCandidates()
+                .Where(p => !_training.Individual.ContainsKey(p.Id) && Data.Conditions[p.Id].InjuryDays <= 0 && p.Potential > PlayerRatings.Overall(p.Attributes, p.Position))
+                .Take(Math.Max(0, free)).Select(p => p.Id).ToList();
+            return SetIndividualTrainingMany(picks).Assigned;
+        }
+
+        /// <summary>Quita todos los entrenamientos individuales.</summary>
+        public void ClearAllIndividualTraining()
+        {
+            if (_training.Individual.Count > 0)
+            {
+                _training.Individual.Clear();
+                SyncTraining();
+            }
+        }
+
+        private AttributeId WeakestTrainingAttribute(Player p) => TrainingAttributes(p).OrderBy(a => p.Attributes[a]).ThenBy(a => (int)a).First();
 
         /// <summary>Lo que hace el plan vigente: multiplicador de progreso y de recuperación, y probabilidad semanal de lesión de cada jugador.</summary>
         public (float Growth, float Recovery, float Injury) TrainingEffects()

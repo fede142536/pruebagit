@@ -10,7 +10,8 @@
     -4
   ],
   "RatingMorale": 2,
-  "FitnessRecoveryPerDay": 0.12,
+  "FitnessRecoveryPerDay": 0.1,
+  "MatchWearPer90": 0.12,
   "InjuryDays": [
     4,
     21
