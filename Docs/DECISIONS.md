@@ -1327,3 +1327,11 @@ El usuario pasó una hoja de cálculo con los planteles 2026 de cinco clubes (do
 **Decisión.** `HumanHeavyTouchScale` pasa de 0,5 a 0: al jugador que controla la persona no se le escapa la pelota sola; las pérdidas siguen viniendo de entradas rivales y regates fallidos. Resultado: 0 patadas fantasma en 1000 partidos. Quedan, por reglamento y a propósito: el arquero del usuario suelta el balón a los 6 s (`HumanKeeperMaxHold`) y un saque que la persona no ejecuta en 8 s lo hace la IA.
 
 **Simulación de 1000 partidos (semilla 7, `HeadlessSim`):** 0 excepciones, 0 partidos sin terminar, 0 estados inválidos (NaN o fuera del campo). Como el movimiento más ágil (D-163) había bajado los goles a 2,30, se subió `ShotEagerness` de 8 a 10: ~2,36 goles, pases completados 87 %.
+
+## D-165 — Simular temporadas desde el calendario
+
+**Contexto.** El usuario pidió poder simular temporadas completas, o hasta donde él defina, entrando al calendario del Modo Carrera.
+
+**Decisión.** `CareerSession.Simulate(goal, amount, date)` (núcleo, `CareerSession.Simulation.cs`) repite `AdvanceDay()` y simula los partidos del usuario con `SimulateUserMatch()`. Cuatro objetivos: hasta una fecha (de 7 en 7 días; si ese día hay partido queda sin jugar para jugarlo en 3D), una cantidad de partidos, fin de la temporada en curso, o N temporadas seguidas. Devuelve un `SimulationSummary` (días, partidos, G/E/P, temporadas cerradas, motivo de parada). Se frena sola cuando el usuario debe decidir: evento inesperado, despido o elección de sponsor de la temporada nueva (la elección no se automatiza); más un tope de días de seguridad. En Unity, el botón SIMULAR del calendario abre un panel modal (modos, cantidad con +/-, resultado) y al terminar guarda la partida (autoguardado). 4 pruebas nuevas (792 en total).
+
+**Sin ejecutar:** el panel de Unity solo se compiló contra stubs; falta probarlo en el editor/teléfono.

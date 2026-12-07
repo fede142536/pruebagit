@@ -655,6 +655,10 @@ namespace Football.Game
                 {
                     // atrás cierra primero la tarjeta abierta de la central
                 }
+                else if (_session != null && _section == CareerSection.Calendar && _calendar.CloseModal())
+                {
+                    // atrás cierra primero el panel de simulación
+                }
                 else if (_session != null && _section != CareerSection.Hub)
                 {
                     Open(TakeBack(CareerSection.Hub)); // desde cualquier sección, atrás vuelve (a donde se vino o a la central); solo desde la central se sale
@@ -704,6 +708,12 @@ namespace Football.Game
                 if (_alert.activeSelf)
                 {
                     _alert.SetActive(false); // el cartel de alerta se cierra con cualquier toque y no deja pasar el toque
+                    continue;
+                }
+
+                if (_section == CareerSection.Calendar && _calendar.ModalOpen)
+                {
+                    _calendar.Tap(p); // el panel de simulación es modal
                     continue;
                 }
 

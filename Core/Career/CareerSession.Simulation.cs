@@ -1,0 +1,157 @@
+using System;
+using Football.Core.Domain;
+
+namespace Football.Core.Career
+{
+    /// <summary>Hasta dónde simula el avance automático de la carrera.</summary>
+    public enum SimulationGoal
+    {
+        /// <summary>Hasta una fecha (los partidos del usuario hasta ese día se simulan; el de esa fecha queda pendiente).</summary>
+        UntilDate,
+        /// <summary>Hasta simular una cantidad de partidos del usuario.</summary>
+        Matches,
+        /// <summary>Hasta el final de la temporada en curso.</summary>
+        EndOfSeason,
+        /// <summary>Hasta terminar una cantidad de temporadas.</summary>
+        Seasons
+    }
+
+    /// <summary>Por qué se detuvo la simulación.</summary>
+    public enum SimulationStop
+    {
+        /// <summary>Llegó adonde se pidió.</summary>
+        Reached,
+        /// <summary>Apareció un evento inesperado que hay que resolver.</summary>
+        Event,
+        /// <summary>La directiva despidió al DT.</summary>
+        Sacked,
+        /// <summary>Empezó una temporada nueva y hay que elegir sponsor.</summary>
+        SponsorChoice,
+        /// <summary>Se alcanzó el tope de días de seguridad.</summary>
+        SafetyLimit
+    }
+
+    /// <summary>Resumen de lo que pasó durante una simulación.</summary>
+    public sealed class SimulationSummary
+    {
+        /// <summary>Motivo por el que se detuvo.</summary>
+        public SimulationStop Stop;
+        /// <summary>Días que pasaron.</summary>
+        public int Days;
+        /// <summary>Partidos del usuario simulados.</summary>
+        public int Matches;
+        /// <summary>Ganados, empatados y perdidos (en los partidos de liga o copa; los continentales también cuentan en <see cref="Matches"/>).</summary>
+        public int Wins, Draws, Losses;
+        /// <summary>Temporadas terminadas.</summary>
+        public int SeasonsFinished;
+        /// <summary>Fecha en que quedó la carrera.</summary>
+        public DateTime Today;
+    }
+
+    public sealed partial class CareerSession
+    {
+        /// <summary>
+        /// Simula los días y los partidos del usuario hasta donde se pide. Se detiene antes si hay algo que el usuario debe decidir:
+        /// un evento inesperado, el despido o la elección de sponsor de una temporada nueva. Un partido del usuario que cae justo en la
+        /// fecha pedida queda sin jugar, para jugarlo en 3D.
+        /// </summary>
+        /// <param name="goal">Hasta dónde.</param>
+        /// <param name="amount">Cantidad de partidos o de temporadas (se ignora en los otros casos).</param>
+        /// <param name="date">Fecha límite para <see cref="SimulationGoal.UntilDate"/>.</param>
+        public SimulationSummary Simulate(SimulationGoal goal, int amount = 1, DateTime? date = null)
+        {
+            var summary = new SimulationSummary();
+            int target = Math.Max(1, amount);
+            int dayLimit = MaxDaysToNextMatch * (goal == SimulationGoal.Seasons ? target : 1);
+            DateTime until = date ?? Data.Today;
+            while (summary.Days < dayLimit)
+            {
+                if (goal == SimulationGoal.UntilDate && Data.Today >= until)
+                {
+                    summary.Stop = SimulationStop.Reached;
+                    break;
+                }
+
+                DayOutcome outcome = AdvanceDay();
+                if (outcome == DayOutcome.UserMatchToday)
+                {
+                    if (goal == SimulationGoal.UntilDate && Data.Today >= until)
+                    {
+                        summary.Stop = SimulationStop.Reached; // el partido de esa fecha se juega a mano
+                        break;
+                    }
+
+                    Count(summary);
+                    if (goal == SimulationGoal.Matches && summary.Matches >= target)
+                    {
+                        summary.Stop = SimulationStop.Reached;
+                        break;
+                    }
+
+                    continue; // el mismo día: ya no hay partido pendiente
+                }
+
+                summary.Days++;
+                if (outcome == DayOutcome.EventPending)
+                {
+                    summary.Stop = SimulationStop.Event;
+                    break;
+                }
+
+                if (outcome == DayOutcome.ManagerSacked)
+                {
+                    summary.Stop = SimulationStop.Sacked;
+                    break;
+                }
+
+                if (outcome == DayOutcome.SeasonFinished)
+                {
+                    summary.SeasonsFinished++;
+                    if (goal == SimulationGoal.EndOfSeason || (goal == SimulationGoal.Seasons && summary.SeasonsFinished >= target) || Data.TournamentOnly)
+                    {
+                        summary.Stop = SimulationStop.Reached;
+                        break;
+                    }
+
+                    if (Sponsors.NeedsChoice)
+                    {
+                        summary.Stop = SimulationStop.SponsorChoice;
+                        break;
+                    }
+                }
+            }
+
+            if (summary.Days >= dayLimit)
+            {
+                summary.Stop = SimulationStop.SafetyLimit;
+            }
+
+            summary.Today = Data.Today;
+            return summary;
+        }
+
+        private void Count(SimulationSummary summary)
+        {
+            Fixture f = PendingUserFixture;
+            SimulateUserMatch();
+            summary.Matches++;
+            if (f != null && Involves(f, Data.UserClubId) && f.HomeGoals.HasValue && f.AwayGoals.HasValue)
+            {
+                int mine = f.HomeClubId == Data.UserClubId ? f.HomeGoals.Value : f.AwayGoals.Value;
+                int theirs = f.HomeClubId == Data.UserClubId ? f.AwayGoals.Value : f.HomeGoals.Value;
+                if (mine > theirs)
+                {
+                    summary.Wins++;
+                }
+                else if (mine == theirs)
+                {
+                    summary.Draws++;
+                }
+                else
+                {
+                    summary.Losses++;
+                }
+            }
+        }
+    }
+}
