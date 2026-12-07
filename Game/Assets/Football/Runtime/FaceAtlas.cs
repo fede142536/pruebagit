@@ -46,44 +46,94 @@ namespace Football.Game
         private const float CheekY = 0.105f, CheekX = 0.052f, JawY = 0.045f, EyeLashLift = 0.0016f;
         private const float PhiltrumX = 0.0048f, PhiltrumY = 0.093f, BowHeight = 0.3f, BowDip = 0.2f, UpperLipShare = 0.82f;
         private const float NoseY = 0.108f, NostrilX = 0.0095f;
+        private const float BrowReach = 1.4f;
+        private const float Flush = 0.16f, NoseFlush = 0.14f;
+        private const float DesignChinY = 0.012f;   // altura del mentón y de los rasgos en la cara con la que se dibujaron los detalles
         private const float PoreStrength = 0.1f, PoreBase = 0.05f;   // el canal A vale PoreBase sin sombra: el shader resta ese valor, así los poros oscurecen y aclaran un poco
 
         private const float StubbleDensity = 1.5f, StubbleInk = 0.26f;   // más puntos pero más tenues: se lee como sombra de barba y no como suciedad
 
         private static byte[] _pixels;
+        private static Texture2D _texture;
+        private static float[][] _imported;
+
+        /// <summary>
+        /// Elige qué caras lleva la textura: con <paramref name="importedHeads"/> (rasgos de cada cabeza importada, de <c>SkinnedBodyGeometry.FaceLandmarksOf</c>) las celdas 0, 1, … son las de
+        /// esas cabezas (cejas, sombras, labios y poros alineados con su malla, sin ojos: los ojos son geometría); con null, las cuatro caras de siempre para la cabeza procedural.
+        /// Si la textura ya estaba publicada se vuelve a subir.
+        /// </summary>
+        /// <param name="importedHeads">Un arreglo por cabeza: EyeX, EyeY, NoseY, MouthY, ChinY; o null.</param>
+        public static void Configure(float[][] importedHeads)
+        {
+            _imported = importedHeads != null && importedHeads.Length > 0 ? importedHeads : null;
+            _pixels = null;
+            if (_texture != null)
+            {
+                Upload();
+            }
+        }
 
         /// <summary>Crea la textura (si hace falta) y la publica para los shaders. Es seguro llamarla más de una vez.</summary>
         public static void Publish()
         {
-            if (_pixels == null)
+            if (_pixels == null || _texture == null)
             {
-                _pixels = Build();
-                var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { name = "FootballFace", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-                texture.LoadRawTextureData(_pixels);
-                texture.Apply(false, true);
-                Shader.SetGlobalTexture(Shader.PropertyToID("_FootballFace"), texture);
+                Upload();
             }
         }
 
+        private static void Upload()
+        {
+            _pixels = Build(_imported);
+            if (_texture == null)
+            {
+                _texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { name = "FootballFace", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            }
+
+            _texture.LoadRawTextureData(_pixels);
+            _texture.Apply(false, false);
+            Shader.SetGlobalTexture(Shader.PropertyToID("_FootballFace"), _texture);
+        }
+
         /// <summary>Píxeles RGBA de las caras (fila 0 = abajo; las cuatro variantes en una grilla de 2 × 2, la 0 abajo a la izquierda). Público para dibujarla y probarla sin Unity.</summary>
-        public static byte[] Build()
+        public static byte[] Build() => Build(null);
+
+        /// <summary>Píxeles RGBA con las caras de las cabezas importadas en las primeras celdas (ver <see cref="Configure"/>); con null, las cuatro caras procedurales.</summary>
+        /// <param name="importedHeads">Rasgos de cada cabeza importada, o null.</param>
+        public static byte[] Build(float[][] importedHeads)
         {
             var pixels = new byte[Size * Size * 4];
             for (int variant = 0; variant < Variants; variant++)
             {
                 Face face = Faces[variant];
+                float[] head = importedHeads != null && variant < importedHeads.Length ? importedHeads[variant] : null;
+                if (head != null)
+                {
+                    face.Beard = 0; // el vello facial es geometría de la cabeza (barba y bigote modelados): nada pintado debajo
+                }
+
                 int ox = (variant % 2) * CellSize, oy = (variant / 2) * CellSize;
                 for (int py = 0; py < CellSize; py++)
                 {
                     for (int px = 0; px < CellSize; px++)
                     {
                         float x = ((px + 0.5f) / CellSize - 0.5f) * WidthMetres, y = (py + 0.5f) / CellSize * HeightMetres;
+                        if (head != null)
+                        {
+                            x *= face.EyeX / head[0]; // se lleva el punto de la cabeza importada a las proporciones de la cara con la que se diseñó el dibujo
+                            y = ToDesignY(head, y);
+                        }
+
                         float hair = 0f, white = 0f, iris = 0f, shade = 0f;
                         for (int side = -1; side <= 1; side += 2)
                         {
-                            Eye(face, x - side * face.EyeX, y - face.EyeY, side, ref white, ref iris, ref shade);
+                            if (head == null)
+                            {
+                                Eye(face, x - side * face.EyeX, y - face.EyeY, side, ref white, ref iris, ref shade); // con cabeza importada los ojos son malla, no pintura
+                            }
+
                             hair = Mathf.Max(hair, Brow(face, x * side, y, px, py));
-                            shade += Gauss(x - side * face.EyeX, y - (face.EyeY + 0.014f), 0.03f, 0.007f) * 0.18f;      // pliegue del párpado
+                            shade += Gauss(x - side * face.EyeX, y - (face.EyeY + 0.014f), 0.03f, 0.007f) * (head != null ? 0.1f : 0.18f);      // pliegue del párpado
                             shade += Gauss(x - side * face.EyeX, y - (face.EyeY - 0.017f), 0.026f, 0.006f) * 0.1f;      // ojera
                             shade += Gauss(x - side * 0.014f * face.NoseWidth, y - 0.128f, 0.005f, 0.026f) * face.NoseShade;   // costado del puente de la nariz
                             shade += Gauss(x - side * NostrilX * face.NoseWidth, y - NoseY, 0.0042f, 0.0032f) * 0.6f;           // fosa nasal
@@ -102,6 +152,11 @@ namespace Football.Game
                         white = Mathf.Max(white, Lips(face, x, y, ref shade));
                         hair = Mathf.Max(hair, Stubble(face, x, y, px, py));
                         shade += (Pores(px, py) - 0.5f) * PoreStrength + PoreBase;
+                        if (head != null)
+                        {
+                            white = Mathf.Max(white, Gauss(Mathf.Abs(x) - CheekX, y - CheekY, 0.026f, 0.02f) * Flush * face.Cheek + Gauss(x, y - NoseY, 0.012f, 0.008f) * NoseFlush); // rubor: mejillas y punta de la nariz un poco más rojizas
+                        }
+
                         int i = ((oy + py) * Size + ox + px) * 4;
                         pixels[i] = ToByte(hair);
                         pixels[i + 1] = ToByte(white);
@@ -210,6 +265,27 @@ namespace Football.Game
             float lip = (1f - Smooth(0.0f, 0.016f, Mathf.Abs(y - 0.103f))) * (1f - Smooth(0.016f, 0.03f, ax));
             float density = Mathf.Max(jawLine * 0.8f, lip * 0.9f) * mouthClear * f.Stubble;
             return noise < Mathf.Min(1f, density * StubbleDensity) ? StubbleInk : 0f;
+        }
+
+        // Altura (en el espacio de la cabeza importada) → altura equivalente en el diseño: lineal por tramos entre mentón, boca, nariz y ojos; debajo del mentón 1:1 y encima de los ojos con BrowReach.
+        private static float ToDesignY(float[] head, float y)
+        {
+            float[] from = { head[4], head[3], head[2], head[1] };            // mentón, boca, nariz, ojos de la cabeza importada
+            float[] to = { DesignChinY, MouthY, NoseY, Faces[0].EyeY };      // los mismos rasgos en el diseño
+            if (y <= from[0])
+            {
+                return to[0] + (y - from[0]);
+            }
+
+            for (int k = 1; k < from.Length; k++)
+            {
+                if (y <= from[k])
+                {
+                    return Mathf.Lerp(to[k - 1], to[k], (y - from[k - 1]) / Mathf.Max(1e-5f, from[k] - from[k - 1]));
+                }
+            }
+
+            return to[3] + (y - from[3]) * BrowReach; // las cejas de la cabeza real están más cerca del ojo que en el diseño
         }
 
         private static float Gauss(float dx, float dy, float rx, float ry)

@@ -54,8 +54,12 @@ namespace Football.Game
             Installed = list.ToArray();
         }
 
-        /// <summary>Cabeza que le toca a una variante de cara (se reparten por turnos); null si no hay ninguna instalada.</summary>
+        /// <summary>Posición en <see cref="Installed"/> de la cabeza que le toca a una variante de cara.</summary>
         /// <param name="variant">Variante de cara del jugador (<see cref="BodySpec.FaceVariant"/>).</param>
+        public static int IndexFor(int variant) => Installed.Length == 0 ? 0 : ((variant % Installed.Length) + Installed.Length) % Installed.Length;
+
+        /// <summary>Cabeza que le toca a una variante de cara (se reparten por turnos); null si no hay ninguna instalada.</summary>
+        /// <param name="variant">Variante de cara del jugador.</param>
         public static ImportedHead For(int variant) => Installed.Length == 0 ? null : Installed[((variant % Installed.Length) + Installed.Length) % Installed.Length];
 
         /// <summary>Lee un archivo de cabeza; devuelve null si el formato no es el esperado.</summary>

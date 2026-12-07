@@ -122,6 +122,7 @@ def main():
     ap.add_argument("--tris", type=int, default=1400, help="triángulos de la piel de la cabeza")
     ap.add_argument("--eye-zone", type=float, default=0.014, help="radio (m) alrededor de cada ojo que no se simplifica")
     ap.add_argument("--eye-tris", type=int, default=120, help="triángulos de los dos ojos juntos")
+    ap.add_argument("--mouth", type=float, help="altura (m, relativa al corte del cuello) de la línea de la boca; reemplaza la que adivina el programa, que falla en algunas cabezas")
     ap.add_argument("--preview")
     a = ap.parse_args()
     V, T = load(a.obj)
@@ -140,6 +141,8 @@ def main():
     eyes = V[BODY_VERTS:] - origin
     H = H - origin
     marks = landmarks(H, eyes, 0.0, top - cut)
+    if a.mouth is not None:
+        marks[4] = np.array([0.0, a.mouth, marks[2][2] - 0.008])  # la boca va al centro, un poco detrás de la punta de la nariz
     H2, T2 = simplify_keeping_eyes(H, Th, a.tris, [marks[0], marks[1]], a.eye_zone)
     E, ET = eye_mesh(V, T, origin, a.eye_tris)
     print(f"{a.obj}: cabeza {len(H)} vértices {len(Th)} triángulos -> {len(H2)} vértices {len(T2)} triángulos; ojos {len(E)} vértices {len(ET)} triángulos; alto {top-cut:.3f} m")

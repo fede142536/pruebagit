@@ -1059,21 +1059,7 @@ namespace Football.Game
         /// <summary>Cabeza de MakeHuman: piel y ojos atados al hueso de la cabeza, ajustadas al tamaño de la procedural.</summary>
         private void BuildImportedHead(ImportedHead head, Color skin, Color hair, Bind bind)
         {
-            float minX = float.MaxValue, minY = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue, maxZ = float.MinValue;
-            foreach (ushort i in head.SkinTriangles)
-            {
-                Vector3 v = head.Positions[i];
-                minX = Mathf.Min(minX, v.x);
-                maxX = Mathf.Max(maxX, v.x);
-                minY = Mathf.Min(minY, v.y);
-                maxY = Mathf.Max(maxY, v.y);
-                minZ = Mathf.Min(minZ, v.z);
-                maxZ = Mathf.Max(maxZ, v.z);
-            }
-
-            float sy = Skull[0].Y / Mathf.Max(0.01f, maxY), sxz = sy * ImportedHeadWidthBias;
-            var centre = new Vector3((minX + maxX) * 0.5f, 0f, (minZ + maxZ) * 0.5f);
-            Func<Vector3, Vector3> fit = v => new Vector3((v.x - centre.x) * sxz, v.y * sy, (v.z - centre.z) * sxz);
+            Func<Vector3, Vector3> fit = FitOf(head);
             Vector3 mouth = fit(head.Landmarks[4]), left = fit(head.Landmarks[ImportedHead.EyeLeft]), right = fit(head.Landmarks[ImportedHead.EyeRight]);
             _faceShift = mouth.y - ProceduralMouthY;
             Place place = HeadAt(Vector3.zero, Vector3.zero, Vector3.one);
@@ -1083,7 +1069,9 @@ namespace Football.Game
             AddImportedVertices(head, head.SkinTriangles, fit);
             Func<Vector3, Color, Color> lips = (p, c) =>
                 p.z > mouth.z - LipDepth && Mathf.Abs(p.x - mouth.x) < LipReach && Mathf.Abs(p.y - mouth.y) < LipThickness ? Color.Lerp(c, LipTone, LipMix) : c;
-            EndShell(place, skin, bind, NoMask, Orientation.Centroid, DecalMode.None, lips);
+            _faceCell = FaceTextured ? ImportedHead.IndexFor(_spec.FaceVariant) : -1; // la textura de cara de esta cabeza (cejas, sombras, labios, poros); sin shader de jugadores, nada
+            EndShell(place, skin, bind, NoMask, Orientation.Centroid, FaceTextured ? DecalMode.Face : DecalMode.None, lips);
+            _faceCell = -1;
 
             BeginShell();
             AddImportedVertices(head, head.EyeTriangles, fit);
@@ -1095,13 +1083,42 @@ namespace Football.Game
             };
             EndShell(place, HeadSclera, bind, NoMask, Orientation.Centroid, DecalMode.None, eyes);
 
-            // Cejas: un bulto aplastado sobre cada ojo, con el color del pelo y una leve inclinación hacia afuera.
-            for (int side = -1; side <= 1; side += 2)
+            // Cejas: con la textura de cara se pintan (con pelitos); sin ella, un bulto aplastado sobre cada ojo, con el color del pelo y una leve inclinación hacia afuera.
+            for (int side = -1; side <= 1 && !FaceTextured; side += 2)
             {
                 Vector3 eye = side < 0 ? left : right;
                 Ellipsoid(HeadAt(new Vector3(eye.x, eye.y + BrowRise, eye.z + BrowForward), new Vector3(0f, 0f, side * BrowTilt),
                     new Vector3(BrowHalfLength, BrowHalfHeight, BrowHalfDepth)), hair, bind, 2, 6);
             }
+        }
+
+        /// <summary>Ajuste de una cabeza importada al marco de la cabeza del juego: altura hasta la coronilla del cráneo, ancho y fondo ×1,08 de esa escala.</summary>
+        private static Func<Vector3, Vector3> FitOf(ImportedHead head)
+        {
+            float minX = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue, maxZ = float.MinValue;
+            foreach (ushort i in head.SkinTriangles)
+            {
+                Vector3 v = head.Positions[i];
+                minX = Mathf.Min(minX, v.x);
+                maxX = Mathf.Max(maxX, v.x);
+                maxY = Mathf.Max(maxY, v.y);
+                minZ = Mathf.Min(minZ, v.z);
+                maxZ = Mathf.Max(maxZ, v.z);
+            }
+
+            float sy = Skull[0].Y / Mathf.Max(0.01f, maxY), sxz = sy * ImportedHeadWidthBias;
+            var centre = new Vector3((minX + maxX) * 0.5f, 0f, (minZ + maxZ) * 0.5f);
+            return v => new Vector3((v.x - centre.x) * sxz, v.y * sy, (v.z - centre.z) * sxz);
+        }
+
+        /// <summary>Rasgos de una cabeza importada en el espacio de la cabeza del juego (los que usa <see cref="FaceAtlas"/> para pintarle la cara): separación de los ojos, y alturas de ojos, nariz, boca y mentón.</summary>
+        /// <param name="head">Cabeza importada.</param>
+        /// <returns>EyeX, EyeY, NoseY, MouthY, ChinY (unidades de la cabeza, sin escala).</returns>
+        public static float[] FaceLandmarksOf(ImportedHead head)
+        {
+            Func<Vector3, Vector3> fit = FitOf(head);
+            Vector3 left = fit(head.Landmarks[ImportedHead.EyeLeft]), right = fit(head.Landmarks[ImportedHead.EyeRight]);
+            return new[] { (Mathf.Abs(left.x) + Mathf.Abs(right.x)) * 0.5f, (left.y + right.y) * 0.5f, fit(head.Landmarks[2]).y, fit(head.Landmarks[4]).y, fit(head.Landmarks[3]).y };
         }
 
         // Copia a la forma actual solo los vértices que usan los triángulos dados (reindexados) y ajustados.
@@ -1153,7 +1170,7 @@ namespace Football.Game
 
             rings[rows.Length + 1] = BodyRing.Pole(0f);
             Sculpt(rings, HeadSides, _low ? null : FaceAngles(), HeadAt(Vector3.zero, Vector3.zero, Vector3.one), skin, bind, SweatForehead, true, true,
-                DecalMode.Face, _low ? null : (Func<Vector3, Vector3>)FaceWarp, _low ? null : (Func<Vector3, Color, Color>)FaceTint);
+                _low && UseImportedHeads ? DecalMode.None : DecalMode.Face, _low ? null : (Func<Vector3, Vector3>)FaceWarp, _low ? null : (Func<Vector3, Color, Color>)FaceTint);
             if (!_low)
             {
                 Sculpt(Nose, 6, null, HeadAt(new Vector3(0f, 0f, 0.1f), Vector3.zero, Vector3.one), skin, bind, SweatNose, true, true); // la nariz es parte de la zona T
@@ -1425,6 +1442,7 @@ namespace Football.Game
             Ellipsoid(HeadAt(at, Vector3.zero, new Vector3(radius, radius * 0.9f, radius)), hair, bind, 2, _low ? 5 : 8);
         }
 
+        private int _faceCell = -1; // celda de la textura de cara de la cabeza importada (-1 = la de la variante)
         private float _faceShift; // cuánto más abajo que en la cabeza procedural están los rasgos de la cara (cabeza importada)
 
         // Punto del vello facial, bajado si la cara importada tiene la boca más abajo que la procedural.
@@ -2063,7 +2081,7 @@ namespace Football.Game
                 // Cara: proyección de frente en coordenadas de la cabeza; z = 2 marca «cara» para el shader (solo el frente de la cabeza), y la tinta lleva el color del pelo (cejas).
                 bool front = local.z > FaceFrontZ;
                 DecalUv.Add(new Vector3(local.x / FaceAtlas.WidthMetres + 0.5f, local.y / FaceAtlas.HeightMetres, front ? FaceFlag : 0f));
-                DecalData.Add(new Vector3(-1f, -1f, _spec.FaceVariant)); // z: cuál de las caras de la textura
+                DecalData.Add(new Vector3(-1f, -1f, _faceCell >= 0 ? _faceCell : _spec.FaceVariant)); // z: cuál de las caras de la textura
                 DecalInk.Add(new Vector3(_spec.Hair.r, _spec.Hair.g, _spec.Hair.b));
                 return;
             }

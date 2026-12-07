@@ -161,6 +161,20 @@ namespace Football.Game
             }
 
             SkinnedBodyGeometry.UseImportedHeads = on && ImportedHead.Installed.Length > 0;
+            if (SkinnedBodyGeometry.UseImportedHeads)
+            {
+                var landmarks = new float[ImportedHead.Installed.Length][];
+                for (int i = 0; i < landmarks.Length; i++)
+                {
+                    landmarks[i] = SkinnedBodyGeometry.FaceLandmarksOf(ImportedHead.Installed[i]);
+                }
+
+                FaceAtlas.Configure(landmarks); // la textura de cara pasa a las de las cabezas importadas
+            }
+            else
+            {
+                FaceAtlas.Configure(null);
+            }
         }
 
         private const string HumanoidResource = "Humanoid/body";

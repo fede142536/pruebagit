@@ -176,6 +176,35 @@ static class P
             SkinnedBodyGeometry.UseImportedHeads = Array.IndexOf(args, "--ply") >= 0; // el resto de las comprobaciones mide el cuerpo con la cabeza procedural
         }
 
+        // --atlas ruta: escribe los píxeles RGBA (256 × 256) de la textura de cara con las cabezas importadas instaladas, para dibujarla fuera de Unity.
+        int atlasArg = Array.IndexOf(args, "--atlas");
+        if (atlasArg >= 0)
+        {
+            var marks = new float[ImportedHead.Installed.Length][];
+            for (int i = 0; i < marks.Length; i++) marks[i] = SkinnedBodyGeometry.FaceLandmarksOf(ImportedHead.Installed[i]);
+            byte[] built = FaceAtlas.Build(marks);
+            for (int i = 0; i < marks.Length; i++)
+            {
+                int brows = 0, lips = 0, ox = (i % 2) * FaceAtlas.CellSize, oy = (i / 2) * FaceAtlas.CellSize, eyes = 0;
+                for (int py = 0; py < FaceAtlas.CellSize; py++)
+                    for (int px = 0; px < FaceAtlas.CellSize; px++)
+                    {
+                        int k = ((oy + py) * FaceAtlas.Size + ox + px) * 4;
+                        if (built[k] > 128) brows++;
+                        if (built[k + 1] > 40) lips++;
+                        if (built[k + 2] > 40) eyes++;
+                    }
+
+                Check(brows > 40, "la cara importada " + i + " tiene cejas pintadas (" + brows + " px)");
+                Check(lips > 40, "la cara importada " + i + " tiene labios y rubor (" + lips + " px)");
+                Check(eyes == 0, "la cara importada " + i + " no pinta iris: los ojos son malla (" + eyes + " px)");
+            }
+
+            System.IO.File.WriteAllBytes(args[atlasArg + 1], built);
+            Console.WriteLine("Atlas escrito (" + marks.Length + " cabezas)");
+            return;
+        }
+
         int dump = Array.IndexOf(args, "--ply");
         if (dump >= 0)
         {
