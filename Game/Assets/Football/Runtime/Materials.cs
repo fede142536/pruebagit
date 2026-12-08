@@ -45,7 +45,8 @@ namespace Football.Game
         public static Material GetTextured(Texture2D texture, Color tint)
         {
             Color32 c = tint;
-            int key = (c.r | (c.g << 8) | (c.b << 16) | (c.a << 24)) ^ (texture != null ? texture.GetInstanceID() * 31 : 0);
+            // GetHashCode de un objeto de Unity es su identificador; GetInstanceID() está obsoleto en Unity 6.6.
+            int key = (c.r | (c.g << 8) | (c.b << 16) | (c.a << 24)) ^ (texture != null ? texture.GetHashCode() * 31 : 0);
             if (TexturedCache.TryGetValue(key, out Material cached) && cached != null)
             {
                 return cached;
