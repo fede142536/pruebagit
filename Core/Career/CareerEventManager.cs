@@ -280,6 +280,36 @@ namespace Football.Core.Career
             return option;
         }
 
+        /// <summary>
+        /// Resuelve el evento pendiente solo, con la decisión de mejor puntaje (respeto, confianza, manejo y moral suman; el riesgo de lesión,
+        /// las suspensiones y el gasto restan). Es lo que usa la simulación automática para no frenarse en cada evento.
+        /// </summary>
+        /// <returns>La decisión aplicada, o null si no había evento pendiente.</returns>
+        public EventOption AutoResolve()
+        {
+            PendingEvent pending = Pending;
+            if (pending == null || pending.Definition.options.Count == 0)
+            {
+                return null;
+            }
+
+            int best = 0;
+            float bestScore = float.MinValue;
+            for (int i = 0; i < pending.Definition.options.Count; i++)
+            {
+                EventEffect e = pending.Definition.options[i].effect;
+                float score = e.respect + e.trust + e.management + e.morale * 0.5f + e.energyPercent * 0.2f
+                    - e.injuryRisk * 20f - e.suspendMatches * 5f + Math.Min(0L, e.budget) / 100000f + Math.Max(0L, e.budget) / 200000f;
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = i;
+                }
+            }
+
+            return Resolve(best);
+        }
+
         private IEnumerable<Player> Affected(EventEffect e, PendingEvent pending)
         {
             if (string.Equals(e.target, TargetTeam, StringComparison.OrdinalIgnoreCase))

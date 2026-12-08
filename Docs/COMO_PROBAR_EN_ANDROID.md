@@ -1,7 +1,7 @@
 # Cómo probar el juego en tu PC y en tu Galaxy A13
 
 > **Aviso importante.** La capa de Unity (pantallas, cámara, controles táctiles) está escrita pero **todavía no se ha ejecutado
-> dentro de Unity**: yo no puedo abrir Unity en mi entorno. El motor del partido sí está probado con 816 pruebas automáticas.
+> dentro de Unity**: yo no puedo abrir Unity en mi entorno. El motor del partido sí está probado con 817 pruebas automáticas.
 > Es probable que en tu primera prueba aparezca algún error o algo se vea raro. Es normal: copia el mensaje o haz una captura y
 > mándamelo, y lo corrijo.
 

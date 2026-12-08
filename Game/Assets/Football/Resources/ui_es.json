@@ -1606,6 +1606,7 @@
   "sim.result": "Pasaron {0} días · {1} partidos simulados ({2} G, {3} E, {4} P) · {5} temporadas cerradas.",
   "sim.stop.reached": "Llegó hasta donde pediste.",
   "sim.stop.event": "Se frenó: hay un evento por resolver.",
+  "sim.events_auto": "Se resolvieron solos {0} eventos inesperados (con la opción más conveniente).",
   "sim.stop.sacked": "Se frenó: la directiva te despidió.",
   "sim.stop.sponsorchoice": "Se frenó: empieza una temporada nueva y hay que elegir sponsor.",
   "sim.stop.safetylimit": "Se frenó por seguridad: pasaron demasiados días sin partido.",

@@ -1540,3 +1540,9 @@ Costo medido con `SkinCheck`: +1.224 triángulos la melena y +1.456 las trenzas 
 El usuario aportó el modelo «Mini Stadium» (Sketchfab, sparshgupta, CC Attribution) para el 3 contra 3 y los entrenamientos. Medido: 441 000 triángulos, de los cuales 300 000 son el alambrado y 77 000 las líneas del piso; inviable en el A13. **No se importa el modelo.** Se usan sus texturas (reducidas a 512 px, ≈115 KB) y se replica el aspecto con geometría propia en `MatchView.BuildCourtSurround`: piso de césped con la textura, zócalo de baldosas de 2,4 m alrededor de las paredes, y alambrado de postes cada 2,5 m con tres barandas hasta 4,6 m (todo mezclado en la malla estática). Si las texturas no están en `Resources/MiniStadium`, queda el verde liso de siempre. Originales movidos a `ThirdParty/MiniStadium/`. Sin ejecutar en Unity.
 
 **Pendiente:** modo «Entrenamiento» (práctica libre en esa cancha): hay que decidir qué incluye (sin rival, con pasivos, ejercicios).
+
+## D-184 · Simulación sin frenos por eventos inesperados
+- **Problema:** cada evento inesperado detenía la simulación automática (casi una vez por semana).
+- **Decisión:** `CareerSession.Simulate(..., autoResolveEvents)`; la pantalla de calendario lo activa siempre. Con la opción, `CareerEventManager.AutoResolve()` elige la decisión de mejor puntaje (respeto + confianza + manejo + moral, menos riesgo de lesión, suspensiones y gasto) y la simulación sigue. Al terminar se informa cuántos eventos se resolvieron solos (`sim.events_auto`).
+- **Se sigue frenando** por despido, elección de sponsor y tope de seguridad. El avance día a día manual no cambia: allí el evento sí se decide a mano.
+- **Sin ejecutar en Unity** (solo núcleo probado; pantalla compilada contra stubs).

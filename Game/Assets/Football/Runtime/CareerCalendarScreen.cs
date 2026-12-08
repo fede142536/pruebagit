@@ -156,9 +156,10 @@ namespace Football.Game
 
         private void RunSimulation()
         {
-            SimulationSummary r = Session.Simulate(_goal, _amounts[(int)_goal], TargetDate());
+            SimulationSummary r = Session.Simulate(_goal, _amounts[(int)_goal], TargetDate(), true);
             _simResult.text = CareerText.Format("sim.result", r.Days, r.Matches, r.Wins, r.Draws, r.Losses, r.SeasonsFinished)
-                + "\n" + Locale.Get("sim.stop." + r.Stop.ToString().ToLowerInvariant());
+                + "\n" + Locale.Get("sim.stop." + r.Stop.ToString().ToLowerInvariant())
+                + (r.EventsAutoResolved > 0 ? "\n" + CareerText.Format("sim.events_auto", r.EventsAutoResolved) : string.Empty);
             _simClose.Label.text = Locale.Get("sim.close");
             _season.text = CareerText.Format("calendar.season", Season);
             _seasons = Session.SeasonsWithFixtures();

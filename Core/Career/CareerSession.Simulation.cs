@@ -44,6 +44,8 @@ namespace Football.Core.Career
         public int Wins, Draws, Losses;
         /// <summary>Temporadas terminadas.</summary>
         public int SeasonsFinished;
+        /// <summary>Eventos inesperados que se resolvieron solos durante la simulación.</summary>
+        public int EventsAutoResolved;
         /// <summary>Fecha en que quedó la carrera.</summary>
         public DateTime Today;
     }
@@ -58,7 +60,8 @@ namespace Football.Core.Career
         /// <param name="goal">Hasta dónde.</param>
         /// <param name="amount">Cantidad de partidos o de temporadas (se ignora en los otros casos).</param>
         /// <param name="date">Fecha límite para <see cref="SimulationGoal.UntilDate"/>.</param>
-        public SimulationSummary Simulate(SimulationGoal goal, int amount = 1, DateTime? date = null)
+        /// <param name="autoResolveEvents">Si es verdadero, los eventos inesperados se resuelven solos (<see cref="CareerEventManager.AutoResolve"/>) y la simulación no se frena.</param>
+        public SimulationSummary Simulate(SimulationGoal goal, int amount = 1, DateTime? date = null, bool autoResolveEvents = false)
         {
             var summary = new SimulationSummary();
             int target = Math.Max(1, amount);
@@ -92,7 +95,12 @@ namespace Football.Core.Career
                 }
 
                 summary.Days++;
-                if (outcome == DayOutcome.EventPending)
+                if (outcome == DayOutcome.EventPending && autoResolveEvents)
+                {
+                    Events.AutoResolve();
+                    summary.EventsAutoResolved++;
+                }
+                else if (outcome == DayOutcome.EventPending)
                 {
                     summary.Stop = SimulationStop.Event;
                     break;

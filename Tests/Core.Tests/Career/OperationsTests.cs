@@ -39,6 +39,21 @@ namespace Football.Core.Tests.Career
             return CareerSession.NewGame(CareerSessionTests.Argentina(), club, 2027, seed, cfg, false, null, 30);
         }
 
+        [Test]
+        public void Simulation_WithAutoResolve_NeverStopsForEvents_AndLeavesNoneOpen()
+        {
+            CareerSession s = New("Rosario Central", 53, c => { c.Career.EventChancePerDay = 0.5f; c.Career.EventMinDaysBetween = 0; });
+            s.Data.Manager.Sacked = false;
+            SimulationSummary stopped = New("Rosario Central", 53, c => { c.Career.EventChancePerDay = 0.5f; c.Career.EventMinDaysBetween = 0; })
+                .Simulate(SimulationGoal.EndOfSeason);
+            Assert.That(stopped.Stop, Is.EqualTo(SimulationStop.Event), "sin la opción, el evento frena");
+
+            SimulationSummary r = s.Simulate(SimulationGoal.EndOfSeason, 1, null, true);
+            Assert.That(r.Stop, Is.Not.EqualTo(SimulationStop.Event));
+            Assert.That(r.EventsAutoResolved, Is.GreaterThan(0));
+            Assert.That(s.Events.Pending, Is.Null);
+        }
+
         // ------------------------------------------------------------------ datos
 
         [Test]

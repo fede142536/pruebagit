@@ -1606,6 +1606,7 @@
   "sim.result": "{0} days passed · {1} matches simulated ({2} W, {3} D, {4} L) · {5} seasons closed.",
   "sim.stop.reached": "Reached the point you asked for.",
   "sim.stop.event": "Stopped: an event needs your decision.",
+  "sim.events_auto": "{0} unexpected events were resolved automatically (best option).",
   "sim.stop.sacked": "Stopped: the board sacked you.",
   "sim.stop.sponsorchoice": "Stopped: a new season starts and a sponsor must be chosen.",
   "sim.stop.safetylimit": "Stopped for safety: too many days without a match.",
