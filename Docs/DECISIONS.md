@@ -1553,3 +1553,9 @@ El usuario aportó el modelo «Mini Stadium» (Sketchfab, sparshgupta, CC Attrib
 - **Tiro libre:** (1) el que patea esperaba lo mismo que un lateral y la barrera no llegaba a armarse: ahora espera hasta `SetUpMaxWait` 4 s a que la barrera esté a `WallReadyTolerance` 1,2 m de su lugar y la barrera corre en vez de caminar; (2) el compañero que recibió la falta quedaba pegado al balón y el tiro rebotaba en él: se espera a que nadie esté a menos de `SetUpClearDistance` 2,5 m y los compañeros se alejan de ese radio. Prueba nueva: `RestartQualityTests`.
 - **Pito en la ventaja:** el motor emite `Foul` y enseguida `Advantage`; la vista silbaba con el `Foul`. Ahora no silba si le sigue una ventaja (`MatchScreen.AdvantageFollows`). Si la ventaja se pierde y se cobra la falta, hoy tampoco suena el silbato (no hay evento propio).
 - **Sin ejecutar en Unity:** la animación del arquero y el silbato son cambios de la capa Unity; el resto está medido en el núcleo.
+
+## D-186 — Rendimiento en GPU integrada (benchmark del notebook Intel HD 4000)
+
+**Medición del usuario (calidad Alta, benchmark):** 28,5 FPS de promedio, p99 123 ms; en el editor 17–30 FPS. Causa: GPU (1,09 M de triángulos con 10.008 figuras de público a detalle 2, MSAA 4x y sombras). «Medido 0,0 ms» es normal: el regulador está apagado en el benchmark. Las ~200 KB/s de asignaciones son del editor (las del juego suman ~1,3 KB/s).
+**Cambios (sin vaciar las tribunas, decisión previa del usuario):** Alto usa MSAA 2x (4x queda en PC); el detalle 2 del público (cabeza con mentón y brazos) solo en el perfil PC, Alto usa el 1; el regulador apaga MSAA desde el escalón 1 y la sombra proyectada desde el 2 (antes 2 y 3).
+**Sin verificar en Unity:** las cifras de mejora deben medirse repitiendo el benchmark. Pendiente: la valla LED del lateral cercano tapa la vista con la cámara baja; no se tocó sin saber qué lado ocupa la cámara.

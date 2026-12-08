@@ -1731,8 +1731,8 @@ namespace Football.Game
             _cheerTimer = seconds;
         }
 
-        /// <summary>Nivel de detalle de cada hincha según el perfil gráfico: 0 cajas, 1 torso con hombros, cabeza simple y pelo, 2 cabeza con mentón y brazos en alto.</summary>
-        private static int CrowdDetailLevel => GraphicsQuality.Level >= 2 ? 2 : GraphicsQuality.Level >= 1 ? 1 : 0;
+        /// <summary>Nivel de detalle de cada hincha según el perfil gráfico: 0 cajas, 1 torso con hombros, cabeza simple y pelo, 2 cabeza con mentón y brazos en alto (solo en el perfil PC: con 10 mil figuras pasa del millón de triángulos y una GPU integrada no lo sostiene).</summary>
+        private static int CrowdDetailLevel => GraphicsQuality.Level >= GraphicsQuality.PcLevel ? 2 : GraphicsQuality.Level >= 1 ? 1 : 0;
 
         /// <summary>Figuras del público armadas (sin contar las que la carga oculta).</summary>
         public int CrowdFans => _crowdFans;

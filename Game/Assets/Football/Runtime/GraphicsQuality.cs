@@ -7,13 +7,13 @@ namespace Football.Game
     /// <summary>
     /// Perfiles gráficos. En URP la resolución de render y el suavizado (MSAA) viven en el asset del pipeline; se cambian por
     /// reflexión para no depender en tiempo de compilación del paquete URP (el juego funciona con cualquier plantilla).
-    /// Bajo: 70 % de resolución sin suavizado (teléfonos de gama baja como el A13). Medio: 85 % y MSAA 2x. Alto: 100 % y 4x.
-    /// PC (solo ordenador): como Alto, más filtrado anisotrópico 16x, cabezas reales con pelo y barba modelados, y jugadores con el detalle completo hasta más lejos.
+    /// Bajo: 70 % de resolución sin suavizado (teléfonos de gama baja como el A13). Medio: 85 % y MSAA 2x. Alto: 100 % y MSAA 2x (el 4x cuesta demasiado en GPU integradas).
+    /// PC (solo ordenador): como Alto con MSAA 4x, más filtrado anisotrópico 16x, cabezas reales con pelo y barba modelados, y jugadores con el detalle completo hasta más lejos.
     /// </summary>
     public static class GraphicsQuality
     {
         private static readonly float[] RenderScale = { 0.7f, 0.85f, 1f, 1f };
-        private static readonly int[] MsaaSamples = { 1, 2, 4, 4 };
+        private static readonly int[] MsaaSamples = { 1, 2, 2, 4 };
 
         private static readonly float[] ResolutionOverride = { -1f, 0.75f, 1f };
 
@@ -31,9 +31,9 @@ namespace Football.Game
         /// <summary>Escala de render mínima, aunque se baje la carga al máximo.</summary>
         public const float MinRenderScale = 0.55f;
         /// <summary>Desde este escalón de carga se apaga el suavizado (MSAA).</summary>
-        public const int MsaaOffStep = 2;
+        public const int MsaaOffStep = 1;
         /// <summary>Desde este escalón de carga se apaga la sombra proyectada de los jugadores.</summary>
-        public const int ShadowOffStep = 3;
+        public const int ShadowOffStep = 2;
         /// <summary>Desde este escalón de carga se adelgaza el público (se oculta parte de las tribunas).</summary>
         public const int ThinCrowdStep = 4;
 
