@@ -40,7 +40,9 @@ namespace Football.Game
         private readonly GameObject[] _pauseBase;
         private bool _stallShown;
         private readonly GameObject _pausePanel;
-        private readonly UiButton _resume, _quit, _quick, _quickBack;
+        private readonly UiButton _resume, _quit, _quick, _quickBack, _reviewButton;
+        private readonly MatchReview _review;
+        private string[] _reviewLabels;
         private readonly UiButton[] _mentalityOptions = new UiButton[5], _pressingOptions = new UiButton[3]; // selectores segmentados de la pausa
         private static string[] MentalityShort => _mentalityShort ?? (_mentalityShort = Locale.Many("mx.mentshort", 5));
         private static string[] _mentalityShort;
@@ -185,7 +187,9 @@ namespace Football.Game
             _quickBack = UiKit.Button(quick.transform, "Volver", new Vector2(1700f, 70f), new Vector2(300f, 80f), Locale.Get("mx.back"), 34, UiTheme.Accent);
             _quickBack.Label.color = UiTheme.OnAccent;
             _quickPanel.SetActive(false);
-            _quit = UiKit.Button(dim.transform, "Salir", new Vector2(330f, 530f), new Vector2(520f, 92f), Locale.Get("mx.quit"), 30, UiTheme.Button);
+            _reviewButton = UiKit.Button(dim.transform, "Revision", new Vector2(330f, 530f), new Vector2(520f, 92f), Locale.Get("mx.review"), 30, UiTheme.Button);
+            _reviewButton.Label.color = UiTheme.AccentStrong;
+            _quit = UiKit.Button(dim.transform, "Salir", new Vector2(330f, 410f), new Vector2(520f, 92f), Locale.Get("mx.quit"), 30, UiTheme.Button);
             _quit.Label.color = UiTheme.Danger;
             Image tacticBack = UiKit.Panel(dim.transform, "FondoTactica", new Vector2(1560f, 560f), new Vector2(700f, 740f), UiTheme.Panel);
             Text tacticTitle = UiKit.Label(dim.transform, "TituloTactica", new Vector2(1560f, 880f), new Vector2(620f, 50f), Locale.Get("mx.tactic"), 34, UiTheme.AccentStrong, TextAnchor.MiddleLeft);
@@ -220,12 +224,13 @@ namespace Football.Game
             // (La guía de controles ya no está aquí: vive en Ajustes → Controles.)
             var pauseBase = new System.Collections.Generic.List<GameObject>
             {
-                pauseTitle.gameObject, _resume.Root, _quick.Root, _quit.Root, tacticTitle.gameObject, tacticBack.gameObject, mentalityLabel.gameObject, pressingLabel.gameObject,
+                pauseTitle.gameObject, _resume.Root, _quick.Root, _reviewButton.Root, _quit.Root, tacticTitle.gameObject, tacticBack.gameObject, mentalityLabel.gameObject, pressingLabel.gameObject,
                 _squadButton.Root, tacticHelp.gameObject, _shoutButton.Root
             };
             foreach (UiButton b in _mentalityOptions) { pauseBase.Add(b.Root); }
             foreach (UiButton b in _pressingOptions) { pauseBase.Add(b.Root); }
             _pauseBase = pauseBase.ToArray();
+            _review = new MatchReview(c); // va después de la pausa: se dibuja encima y la reemplaza mientras está abierta
             _pausePanel.SetActive(false);
             _canvas.gameObject.SetActive(false);
             _nameTags = new NameTags(parent);
@@ -678,7 +683,11 @@ namespace Football.Game
             AllocProbe.Mark(AllocProbe.Part.Controls);
             if (_controls.PauseDown || _pointers.Keyboard.PauseDown)
             {
-                if (_paused && _tacticsPanel.Visible)
+                if (_paused && _review.Active)
+                {
+                    CloseReview(); // atrás desde la revisión vuelve a la pausa
+                }
+                else if (_paused && _tacticsPanel.Visible)
                 {
                     _tacticsPanel.Hide(); // atrás dentro de un submenú de la pausa vuelve a la pausa, no reanuda
                     RefreshPauseLabels();
@@ -697,7 +706,19 @@ namespace Football.Game
 
             if (_paused)
             {
-                HandlePauseInput();
+                if (_review.Active)
+                {
+                    _review.Update(_pointers, Time.unscaledDeltaTime);
+                    if (_review.ExitRequested)
+                    {
+                        CloseReview();
+                    }
+                }
+                else
+                {
+                    HandlePauseInput();
+                }
+
                 return;
             }
 
@@ -1326,7 +1347,7 @@ namespace Football.Game
         private const float ReplaySeconds = 4f;
         private const float GoalCheerSeconds = 3.5f;
         private const float ReplaySpeed = 0.5f;
-        private const int HistoryLength = 300; // 5 s a 60 pasos por segundo
+        private const int HistoryLength = 2400; // 40 s a 60 pasos por segundo: alcanza para la repetición del gol (4 s) y para revisar la jugada a mano
         private readonly MatchSnapshot[] _history = new MatchSnapshot[HistoryLength];
         private const string BocaName = "Boca Juniors";
         private const float ReactMild = 0.35f, ReactMedium = 0.55f, ReactStrong = 0.8f;   // intensidad de la reacción de la hinchada
@@ -1698,6 +1719,41 @@ namespace Football.Game
             RefreshPauseLabels();
         }
 
+        /// <summary>Abre la revisión de la jugada sobre lo guardado en la historia (el partido sigue en pausa).</summary>
+        private void OpenReview()
+        {
+            if (_historyCount < 2)
+            {
+                return; // todavía no se jugó nada que revisar
+            }
+
+            int count = _engine.Players.Length;
+            if (_reviewLabels == null || _reviewLabels.Length != count)
+            {
+                _reviewLabels = new string[count];
+            }
+
+            for (int i = 0; i < count; i++)
+            {
+                MatchPlayer pl = _engine.Players[i];
+                _reviewLabels[i] = pl.Number + "  " + pl.Name + "  ·  " + ShortName(pl.Team == 0 ? _homeTeam : _awayTeam);
+            }
+
+            _pausePanel.SetActive(false);
+            _nameTags.Hide();
+            _review.Open(_history, _historyHead, _historyCount, _engine.Config.TickRate, _view, _reviewLabels);
+        }
+
+        /// <summary>Cierra la revisión: vuelve la pausa y el campo se dibuja otra vez en el presente.</summary>
+        private void CloseReview()
+        {
+            _review.Close();
+            _view.Render(_current, _current, 0f, -1, -1, 0f);
+            _pausePanel.SetActive(true);
+            SetPauseBaseVisible(true);
+            RefreshPauseLabels();
+        }
+
         private bool TalkTapped(Vector2 point, out int talk)
         {
             for (talk = 0; talk < _talkButtons.Length; talk++)
@@ -1911,6 +1967,10 @@ namespace Football.Game
                 else if (_resume.Contains(point))
                 {
                     SetPaused(false);
+                }
+                else if (_reviewButton.Contains(point) && _engine != null)
+                {
+                    OpenReview();
                 }
                 else if (_quit.Contains(point))
                 {

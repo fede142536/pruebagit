@@ -1520,3 +1520,13 @@ Costo medido con `SkinCheck`: +1.224 triángulos la melena y +1.456 las trenzas 
 **Honestidad sobre las fuentes:** Sofifa, Transfermarkt, FBref, FIFAIndex y Futbin están bloqueados desde el entorno; la búsqueda web solo devuelve resúmenes. Solo 10 jugadores tienen media ajustada con cifras halladas (EA FC 26): Di María 82, Almada 80, Paredes 79, Ascacíbar 77, A. Moreno 77, Battaglia 76, Botta 76, Braida 76, Figal 73, Barinaga 71. El resto (≈1.200) es **criterio propio**: la media del archivo, estilos por puesto y edad, y potencial por edad; los estilos y potenciales de unas 35 figuras y promesas los fijé a mano. No son datos oficiales.
 
 **Limitación conocida:** los homónimos (p. ej. «Mateo Mendoza») comparten semilla y, si están investigados, también estilo.
+
+## D-181 — Repetición manual de jugadas con cámara libre
+
+**Pedido:** ver repeticiones durante el partido, avanzar y retroceder la jugada, elegir cámaras (una libre) y poder investigar cada parte de la cancha enfocada en la pelota o en uno de los 22 jugadores.
+
+**Qué se hizo (capa Unity, sin ejecutar en Unity):** en la pausa hay un botón «REPETICIÓN DE JUGADA». Abre `MatchReview` sobre la historia que ya guardaba `MatchScreen` (ahora 40 s en vez de 5 s, ≈1,5 MB) con el partido en pausa. Empieza 5 s antes del presente reproduciendo a ×0,5. Controles: línea de tiempo arrastrable, −1 s / +1 s, paso a paso, reproducir, reversa, pausa y velocidad (×0,25 / ×0,5 / ×1). Cámaras: TV, táctica, lateral, detrás del arco (con histéresis de 8 m para no saltar de arco) y **libre**. Foco: pelota, cualquiera de los 22 jugadores (botones ‹ › o tocándolo en pantalla) o un punto del césped. La libre orbita (arrastrar), acerca (pellizco o rueda), y con dos dedos o WASD mueve el foco; las demás cámaras siguen al foco elegido. Esc o VOLVER regresa a la pausa y restaura la cámara del juego. Textos en `rv.*` / `mx.review` (es/en).
+
+**Sin cambios en el núcleo.** `PointerInput` suma `Scroll` (rueda del ratón). La repetición automática del gol sigue igual.
+
+**Pendiente de probar en Unity:** sensibilidad de la órbita, tamaño de los botones en el A13 y consumo de memoria del historial.

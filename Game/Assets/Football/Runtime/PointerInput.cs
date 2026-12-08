@@ -109,6 +109,11 @@ namespace Football.Game
         /// <summary>Estado del teclado.</summary>
         public KeyboardState Keyboard;
 
+        /// <summary>Giro de la rueda del ratón en este fotograma (positivo: hacia adelante); 0 sin rueda o en el móvil.</summary>
+        public float Scroll;
+
+        private const float MouseScrollNotch = 120f;
+
         /// <summary>
         /// El mando maneja un cursor en pantalla (menús y pausa): el stick izquierdo, el derecho y la cruceta lo mueven y ✕ toca. Fuera de los partidos va siempre prendido;
         /// durante el juego lo apaga quien llama (el stick mueve al jugador).
@@ -201,6 +206,7 @@ namespace Football.Game
 
             Count = 0;
             Keyboard = default;
+            Scroll = 0f;
             ReadTouches();
             ReadMouse();
             ReadKeyboard();
@@ -259,6 +265,7 @@ namespace Football.Game
             }
 
             Vector2 position = mouse.position.ReadValue();
+            Scroll = mouse.scroll.ReadValue().y / MouseScrollNotch; // el nuevo sistema entrega píxeles (unos 120 por muesca)
             if (mouse.leftButton.wasPressedThisFrame)
             {
                 Add(MouseId, position, PointerPhase.Began);
@@ -610,6 +617,7 @@ namespace Football.Game
             }
 
             Vector2 position = Input.mousePosition;
+            Scroll = Input.mouseScrollDelta.y;
             if (Input.GetMouseButtonDown(0))
             {
                 Add(MouseId, position, PointerPhase.Began);

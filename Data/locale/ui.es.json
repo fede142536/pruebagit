@@ -1608,5 +1608,22 @@
   "sim.stop.event": "Se frenó: hay un evento por resolver.",
   "sim.stop.sacked": "Se frenó: la directiva te despidió.",
   "sim.stop.sponsorchoice": "Se frenó: empieza una temporada nueva y hay que elegir sponsor.",
-  "sim.stop.safetylimit": "Se frenó por seguridad: pasaron demasiados días sin partido."
+  "sim.stop.safetylimit": "Se frenó por seguridad: pasaron demasiados días sin partido.",
+  "mx.review": "REPETICIÓN DE JUGADA",
+  "rv.title": "REPETICIÓN",
+  "rv.close": "VOLVER",
+  "rv.cam.tv": "TV",
+  "rv.cam.tactical": "TÁCTICA",
+  "rv.cam.side": "LATERAL",
+  "rv.cam.goal": "ARCO",
+  "rv.cam.free": "LIBRE",
+  "rv.ball": "PELOTA",
+  "rv.reverse": "REVERSA",
+  "rv.pause": "PAUSA",
+  "rv.play": "PLAY",
+  "rv.help": "Toca un jugador para enfocarlo · elige la cámara arriba · arrastra la línea de tiempo para avanzar o retroceder",
+  "rv.help_free": "Cámara libre: arrastra para girar · pellizca para acercar · dos dedos para mover · toca un jugador para seguirlo (PC: rueda y WASD)",
+  "rv.target_ball": "FOCO: PELOTA",
+  "rv.target_point": "FOCO: PUNTO LIBRE",
+  "rv.now": "AHORA"
 }

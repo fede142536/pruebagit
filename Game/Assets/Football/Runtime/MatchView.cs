@@ -2785,6 +2785,11 @@ namespace Football.Game
 
         private void UpdateCamera(float ballX, float ballY, float deltaTime)
         {
+            if (_review)
+            {
+                deltaTime = _reviewRealDelta; // la cámara de la revisión no depende de la velocidad de reproducción
+            }
+
             if (float.IsNaN(ballX) || float.IsNaN(ballY) || float.IsInfinity(ballX) || float.IsInfinity(ballY))
             {
                 return; // nunca mover la cámara a una posición inválida
@@ -2803,6 +2808,11 @@ namespace Football.Game
                 // Saque de la persona: la cámara mira entre el balón y hacia donde apunta, un poco más abierta.
                 ballX = _setPieceX;
                 ballY = _setPieceY;
+            }
+
+            if (_review)
+            {
+                ReviewFocus(ref ballX, ref ballY);
             }
 
             float maxX = Mathf.Max(0f, _pitch.HalfLength - CameraEdgeMargin * _cameraScale);
@@ -2831,6 +2841,31 @@ namespace Football.Game
                 _camReady = true;
                 position = _camPosition;
                 lookAt = _camLook;
+            }
+            else if (_review && _reviewCam == ReviewFree)
+            {
+                ReviewFreePose(deltaTime, out position, out lookAt);
+                _camPosition = position; // la cámara libre no arrastra: la mano manda
+                _camLook = lookAt;
+                _camReady = true;
+            }
+            else if (_review && _reviewCam == ReviewGoalCam)
+            {
+                // Revisión: a ras del césped detrás del arco más cercano al foco (con margen para no saltar de arco en el medio).
+                if (ballX > ReviewGoalSwitch)
+                {
+                    _reviewGoalEnd = 1f;
+                }
+                else if (ballX < -ReviewGoalSwitch)
+                {
+                    _reviewGoalEnd = -1f;
+                }
+
+                position = new Vector3(_reviewGoalEnd * (_pitch.HalfLength + c.GoalCamBehind), c.GoalCamHeight, 0f);
+                lookAt = ToUnity(ballX, ballY, GoalCamLookHeight);
+                _camPosition = position;
+                _camLook = lookAt;
+                _camReady = true;
             }
             else if (_replayAngle == ReplayBehindGoal)
             {
@@ -2928,6 +2963,223 @@ namespace Football.Game
             _aimHeadRenderer.sharedMaterial = m;
             _setPieceX = x + dirX * SetPieceLookAhead;
             _setPieceY = y + dirY * SetPieceLookAhead;
+        }
+
+        // ───────────── Revisión de jugadas (repetición manual) ─────────────
+        /// <summary>Cámara de revisión: transmisión de TV.</summary>
+        public const int ReviewTv = 0;
+        /// <summary>Cámara de revisión: táctica panorámica.</summary>
+        public const int ReviewTactical = 1;
+        /// <summary>Cámara de revisión: lateral baja.</summary>
+        public const int ReviewSide = 2;
+        /// <summary>Cámara de revisión: a ras del césped detrás del arco.</summary>
+        public const int ReviewGoalCam = 3;
+        /// <summary>Cámara de revisión: libre (órbita alrededor del foco).</summary>
+        public const int ReviewFree = 4;
+        /// <summary>Foco de la revisión: el balón.</summary>
+        public const int ReviewBall = -1;
+        /// <summary>Foco de la revisión: un punto fijo del césped (se mueve con el paneo).</summary>
+        public const int ReviewPoint = -2;
+        private const float ReviewGoalSwitch = 8f;
+        private const float ReviewMinPitch = 4f, ReviewMaxPitch = 88f;
+        private const float ReviewMinDistance = 2.5f, ReviewMaxDistance = 110f;
+        private const float ReviewCenterFollow = 14f;
+        private const float ReviewFocusHeight = 1f;
+        private const float ReviewGroundClearance = 0.35f;
+        private bool _review;
+        private int _reviewCam = ReviewTv;
+        private int _reviewTarget = ReviewBall;
+        private float _reviewYaw = 180f, _reviewPitch = 28f, _reviewDistance = 16f;
+        private float _reviewGoalEnd = 1f;
+        private Vector3 _reviewCenter, _reviewPoint;
+        private float _reviewFocusX, _reviewFocusY; // último foco (X, Y del motor) que siguió la cámara
+        private bool _reviewCenterReady;
+        private int _reviewSavedMode;
+        private float _reviewRealDelta;
+
+        /// <summary>Revisión activa.</summary>
+        public bool Reviewing => _review;
+
+        /// <summary>Cámara de revisión elegida (ver las constantes Review…).</summary>
+        public int ReviewCamera => _reviewCam;
+
+        /// <summary>Foco de la revisión: <see cref="ReviewBall"/>, <see cref="ReviewPoint"/> o el índice de un jugador.</summary>
+        public int ReviewTarget => _reviewTarget;
+
+        /// <summary>Distancia actual de la cámara libre al foco (m).</summary>
+        public float ReviewDistance => _reviewDistance;
+
+        /// <summary>Tiempo real del fotograma para la cámara de la revisión: sigue al foco aunque la reproducción esté en pausa o en cámara lenta.</summary>
+        /// <param name="seconds">Segundos reales.</param>
+        public void SetReviewDelta(float seconds)
+        {
+            _reviewRealDelta = seconds;
+        }
+
+        /// <summary>Entra en la revisión: guarda la cámara de juego y empieza con la de transmisión sobre el balón.</summary>
+        public void BeginReview()
+        {
+            if (!_review)
+            {
+                _reviewSavedMode = _cameraMode;
+            }
+
+            _review = true;
+            _reviewCenterReady = false;
+            SetReviewCamera(ReviewTv);
+            SetReviewTarget(ReviewBall);
+        }
+
+        /// <summary>Sale de la revisión y devuelve la cámara que tenía el juego.</summary>
+        public void EndReview()
+        {
+            if (!_review)
+            {
+                return;
+            }
+
+            _review = false;
+            _cameraMode = _reviewSavedMode;
+            _camReady = false;
+        }
+
+        /// <summary>Elige la cámara de la revisión.</summary>
+        /// <param name="cam">Una de las constantes Review…</param>
+        public void SetReviewCamera(int cam)
+        {
+            cam = Mathf.Clamp(cam, ReviewTv, ReviewFree);
+            if (cam == ReviewFree && _reviewCam != ReviewFree)
+            {
+                // Al pasar a la libre arranca mirando desde la posición de la cámara de TV, para no desorientar.
+                Vector3 look = _camera != null ? _camera.transform.localPosition : Vector3.zero;
+                Vector3 offset = look - new Vector3(_reviewFocusX, ReviewFocusHeight, _reviewFocusY);
+                if (offset.sqrMagnitude > 1f)
+                {
+                    _reviewDistance = Mathf.Clamp(offset.magnitude, ReviewMinDistance, ReviewMaxDistance);
+                    _reviewPitch = Mathf.Clamp(Mathf.Asin(Mathf.Clamp(offset.y / offset.magnitude, -1f, 1f)) * Mathf.Rad2Deg, ReviewMinPitch, ReviewMaxPitch);
+                    _reviewYaw = Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg;
+                }
+            }
+
+            _reviewCam = cam;
+            _cameraMode = cam == ReviewTactical ? CameraTactical : cam == ReviewSide ? CameraLowSideline : CameraBroadcast;
+            _camReady = false;
+        }
+
+        /// <summary>Elige el foco de la revisión.</summary>
+        /// <param name="target"><see cref="ReviewBall"/>, <see cref="ReviewPoint"/> o el índice de un jugador.</param>
+        public void SetReviewTarget(int target)
+        {
+            if (target == ReviewPoint)
+            {
+                _reviewPoint = new Vector3(_reviewFocusX, 0f, _reviewFocusY); // el punto queda donde estaba el foco
+            }
+
+            _reviewTarget = target >= _players.Length ? ReviewBall : target;
+        }
+
+        /// <summary>Gira la cámara libre alrededor del foco.</summary>
+        /// <param name="yawDegrees">Giro horizontal.</param>
+        /// <param name="pitchDegrees">Giro vertical (positivo sube la cámara).</param>
+        public void ReviewOrbit(float yawDegrees, float pitchDegrees)
+        {
+            _reviewYaw = Mathf.Repeat(_reviewYaw + yawDegrees, 360f);
+            _reviewPitch = Mathf.Clamp(_reviewPitch + pitchDegrees, ReviewMinPitch, ReviewMaxPitch);
+        }
+
+        /// <summary>Acerca o aleja la cámara libre.</summary>
+        /// <param name="factor">Menor que 1 acerca; mayor que 1 aleja.</param>
+        public void ReviewZoom(float factor)
+        {
+            _reviewDistance = Mathf.Clamp(_reviewDistance * factor, ReviewMinDistance, ReviewMaxDistance);
+        }
+
+        /// <summary>Mueve el foco por el césped (paneo) y lo deja fijo ahí.</summary>
+        /// <param name="right">Metros hacia la derecha de la cámara.</param>
+        /// <param name="forward">Metros hacia adelante de la cámara.</param>
+        public void ReviewPan(float right, float forward)
+        {
+            if (_reviewTarget != ReviewPoint)
+            {
+                SetReviewTarget(ReviewPoint);
+            }
+
+            float yaw = _reviewYaw * Mathf.Deg2Rad;
+            var f = new Vector3(-Mathf.Sin(yaw), 0f, -Mathf.Cos(yaw));
+            Vector3 r = Vector3.Cross(Vector3.up, f);
+            Vector3 moved = _reviewPoint + r * right + f * forward;
+            _reviewPoint = new Vector3(Mathf.Clamp(moved.x, -_pitch.HalfLength - 10f, _pitch.HalfLength + 10f), 0f, Mathf.Clamp(moved.z, -_pitch.HalfWidth - 10f, _pitch.HalfWidth + 10f));
+        }
+
+        /// <summary>Jugador cuya cabeza está más cerca de un punto de la pantalla, o -1 si ninguno está a menos de <paramref name="maxPixels"/>.</summary>
+        /// <param name="screen">Píxeles de pantalla.</param>
+        /// <param name="maxPixels">Distancia máxima.</param>
+        public int PickPlayer(Vector2 screen, float maxPixels)
+        {
+            int best = -1;
+            float bestDistance = maxPixels * maxPixels;
+            for (int i = 0; i < _players.Length; i++)
+            {
+                if (!HeadOnScreen(i, out Vector3 head))
+                {
+                    continue;
+                }
+
+                // El cuerpo entero cuenta: se mide contra la mitad de la altura del jugador (entre cabeza y pies).
+                Vector3 foot = _camera.WorldToScreenPoint(new Vector3(_heads[i].x, 0f, _heads[i].z));
+                var middle = new Vector2(head.x, (head.y + foot.y) * 0.5f);
+                float d = (middle - screen).sqrMagnitude;
+                if (d < bestDistance)
+                {
+                    bestDistance = d;
+                    best = i;
+                }
+            }
+
+            return best;
+        }
+
+        private void ReviewFocus(ref float x, ref float y)
+        {
+            if (_reviewTarget >= 0 && _reviewTarget < _heads.Length && _visible[_reviewTarget])
+            {
+                x = ToEngineX(_heads[_reviewTarget]);
+                y = ToEngineY(_heads[_reviewTarget]);
+            }
+            else if (_reviewTarget == ReviewPoint)
+            {
+                x = _reviewPoint.x;
+                y = _reviewPoint.z;
+            }
+
+            _reviewFocusX = x;
+            _reviewFocusY = y;
+        }
+
+        private void ReviewFreePose(float deltaTime, out Vector3 position, out Vector3 lookAt)
+        {
+            Vector3 focus;
+            if (_reviewTarget >= 0 && _reviewTarget < _heads.Length && _visible[_reviewTarget])
+            {
+                focus = new Vector3(_heads[_reviewTarget].x, ReviewFocusHeight, _heads[_reviewTarget].z);
+            }
+            else if (_reviewTarget == ReviewPoint)
+            {
+                focus = new Vector3(_reviewPoint.x, 0.5f, _reviewPoint.z);
+            }
+            else
+            {
+                Vector3 b = _ball != null ? _ball.localPosition : Vector3.zero;
+                focus = new Vector3(b.x, Mathf.Max(0.3f, b.y), b.z);
+            }
+
+            _reviewCenter = _reviewCenterReady ? Vector3.Lerp(_reviewCenter, focus, 1f - Mathf.Exp(-ReviewCenterFollow * deltaTime)) : focus;
+            _reviewCenterReady = true;
+            float yaw = _reviewYaw * Mathf.Deg2Rad, pitch = _reviewPitch * Mathf.Deg2Rad;
+            var direction = new Vector3(Mathf.Sin(yaw) * Mathf.Cos(pitch), Mathf.Sin(pitch), Mathf.Cos(yaw) * Mathf.Cos(pitch));
+            position = _reviewCenter + direction * _reviewDistance;
+            position.y = Mathf.Max(position.y, ReviewGroundClearance);
+            lookAt = _reviewCenter;
         }
 
         private const int CameraBroadcast = 0;

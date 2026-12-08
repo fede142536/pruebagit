@@ -1608,5 +1608,22 @@
   "sim.stop.event": "Stopped: an event needs your decision.",
   "sim.stop.sacked": "Stopped: the board sacked you.",
   "sim.stop.sponsorchoice": "Stopped: a new season starts and a sponsor must be chosen.",
-  "sim.stop.safetylimit": "Stopped for safety: too many days without a match."
+  "sim.stop.safetylimit": "Stopped for safety: too many days without a match.",
+  "mx.review": "PLAY REVIEW",
+  "rv.title": "REPLAY",
+  "rv.close": "BACK",
+  "rv.cam.tv": "TV",
+  "rv.cam.tactical": "TACTICAL",
+  "rv.cam.side": "SIDE",
+  "rv.cam.goal": "GOAL",
+  "rv.cam.free": "FREE",
+  "rv.ball": "BALL",
+  "rv.reverse": "REVERSE",
+  "rv.pause": "PAUSE",
+  "rv.play": "PLAY",
+  "rv.help": "Tap a player to focus · pick the camera above · drag the timeline to go forward or back",
+  "rv.help_free": "Free camera: drag to rotate · pinch to zoom · two fingers to move · tap a player to follow (PC: wheel and WASD)",
+  "rv.target_ball": "FOCUS: BALL",
+  "rv.target_point": "FOCUS: FREE POINT",
+  "rv.now": "NOW"
 }
