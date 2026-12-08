@@ -23,6 +23,7 @@ namespace Football.Game
         private const float RefereeTopSpeed = 5.6f, AssistantTopSpeed = 6.2f, ManagerWalkSpeed = 1.3f, ReferenceTopSpeed = 9f;
         private const float RefereeBehind = 9f;            // el árbitro se coloca a esta distancia del balón, del lado del centro de la cancha
         private const float RefereeSetPieceDistance = 6f;
+        private const float RefereePlayerClearance = 3.5f;   // el árbitro no se para encima de los jugadores: mantiene esta distancia
         private const float RefereeTouchlineMargin = 3f;   // no sale de la cancha
         private const float AssistantMargin = 1.4f;        // distancia de los asistentes a la línea de banda
         private const float AssistantHalfOverlap = 8f;     // cada asistente cubre su mitad más este solape
@@ -367,8 +368,26 @@ namespace Football.Game
             Vector2 target = ball + away * Mathf.Min(gap, Mathf.Max(0f, distance));
             target.x = Mathf.Clamp(target.x, -_halfL, _halfL);
             target.y = Mathf.Clamp(target.y, -_halfW + RefereeTouchlineMargin, _halfW - RefereeTouchlineMargin);
+            target = KeepClearOfPlayers(target, current);
             Run(_referee, target, RefereeTopSpeed, ball, deltaTime);
             Pose(_referee, PlayerAction.Idle, ball, deltaTime);
+        }
+
+        /// <summary>Aparta el punto del árbitro de los jugadores: si hay alguno más cerca que <see cref="RefereePlayerClearance"/>, se corre en sentido contrario (una pasada por jugador, sin reservar memoria).</summary>
+        private static Vector2 KeepClearOfPlayers(Vector2 spot, MatchSnapshot s)
+        {
+            for (int i = 0; i < s.PlayerX.Length; i++)
+            {
+                var offset = new Vector2(spot.x - s.PlayerX[i], spot.y - s.PlayerY[i]);
+                float d = offset.magnitude;
+                if (d < RefereePlayerClearance)
+                {
+                    Vector2 dir = d > 0.05f ? offset / d : Vector2.up;
+                    spot += dir * (RefereePlayerClearance - d);
+                }
+            }
+
+            return spot;
         }
 
         private void UpdateAssistant(Figure f, int index, Vector2 ball, float deltaTime)

@@ -177,7 +177,7 @@ namespace Football.Game
             Safe("estadio", BuildStadium);
             Safe("agrupado", FlushStatic);
             Safe("jugadores", () => BuildPlayers(homeKit, awayKit));
-            Safe("arbitros", () => _officials = new MatchOfficials(_root.transform, _meshes, _pitch.HalfLength, _pitch.HalfWidth, homeKit, awayKit, UpdateDetail));
+            Safe("arbitros", () => _officials = _pitch.Config.Walls ? null : new MatchOfficials(_root.transform, _meshes, _pitch.HalfLength, _pitch.HalfWidth, homeKit, awayKit, UpdateDetail));
             Safe("balón", BuildBall);
             Safe("indicadores", BuildIndicators);
             Safe("terrones", () => _grass = new GrassBurst(_root.transform));

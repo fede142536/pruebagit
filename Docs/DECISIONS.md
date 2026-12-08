@@ -1559,3 +1559,7 @@ El usuario aportó el modelo «Mini Stadium» (Sketchfab, sparshgupta, CC Attrib
 **Medición del usuario (calidad Alta, benchmark):** 28,5 FPS de promedio, p99 123 ms; en el editor 17–30 FPS. Causa: GPU (1,09 M de triángulos con 10.008 figuras de público a detalle 2, MSAA 4x y sombras). «Medido 0,0 ms» es normal: el regulador está apagado en el benchmark. Las ~200 KB/s de asignaciones son del editor (las del juego suman ~1,3 KB/s).
 **Cambios (sin vaciar las tribunas, decisión previa del usuario):** Alto usa MSAA 2x (4x queda en PC); el detalle 2 del público (cabeza con mentón y brazos) solo en el perfil PC, Alto usa el 1; el regulador apaga MSAA desde el escalón 1 y la sombra proyectada desde el 2 (antes 2 y 3).
 **Sin verificar en Unity:** las cifras de mejora deben medirse repitiendo el benchmark. Pendiente: la valla LED del lateral cercano tapa la vista con la cámara baja; no se tocó sin saber qué lado ocupa la cámara.
+
+## D-187 — Árbitros: sin árbitros en el 3 vs 3 y distancia a los jugadores
+
+En la cancha cerrada (3 vs 3, `Config.Walls`) no se crean árbitros, asistentes ni directores técnicos (el asistente quedaba dentro de la cancha). En el 11 vs 11 el árbitro aparta su punto de los jugadores (`MatchOfficials.KeepClearOfPlayers`, 3,5 m). La «miniatura» no es una escala distinta (los árbitros usan escala 1): se veía pequeño por estar lejos de la cámara. Sin verificar en Unity.
