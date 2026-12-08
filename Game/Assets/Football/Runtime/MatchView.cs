@@ -1021,6 +1021,7 @@ namespace Football.Game
             }
         }
 
+        private const float CameraStandClearance = 0.5f;   // la cámara se queda al menos esto delante del primer escalón de la tribuna cercana
         private const float NearStandGap = 5f;   // los bancos y el túnel quedan delante de la tribuna cercana
         private Transform _nearStand;
 
@@ -3314,7 +3315,9 @@ namespace Football.Game
                 distance = c.LowDistance;
             }
 
-            position = new Vector3(_cameraX, height * scale, _cameraZ - distance * scale);
+            // La cámara nunca entra en la tribuna cercana (con la pelota pegada a la línea de enfrente quedaba detrás de los escalones y el muro azul tapaba media pantalla).
+            float nearLimit = -(_pitch.HalfWidth + NearStandGap - CameraStandClearance);
+            position = new Vector3(_cameraX, height * scale, Mathf.Max(_cameraZ - distance * scale, nearLimit));
             lookAt = new Vector3(_cameraX, 0f, _cameraZ + 2f);
         }
 

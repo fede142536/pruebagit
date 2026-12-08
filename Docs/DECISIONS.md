@@ -1563,3 +1563,7 @@ El usuario aportó el modelo «Mini Stadium» (Sketchfab, sparshgupta, CC Attrib
 ## D-187 — Árbitros: sin árbitros en el 3 vs 3 y distancia a los jugadores
 
 En la cancha cerrada (3 vs 3, `Config.Walls`) no se crean árbitros, asistentes ni directores técnicos (el asistente quedaba dentro de la cancha). En el 11 vs 11 el árbitro aparta su punto de los jugadores (`MatchOfficials.KeepClearOfPlayers`, 3,5 m). La «miniatura» no es una escala distinta (los árbitros usan escala 1): se veía pequeño por estar lejos de la cámara. Sin verificar en Unity.
+
+## D-188 — Cámara: no entra en la tribuna cercana
+
+Video 3 del usuario: con la pelota pegada a la línea cercana la cámara de transmisión (`z = camZ − distancia·escala`) quedaba detrás de los escalones de la tribuna cercana y el muro azul tapaba un tercio de la pantalla. Ahora su `z` se limita a `−(mitad del ancho + NearStandGap − 0,5)` (`CameraStandClearance`). Los demás puntos de los videos (jugadores chicos por la distancia de cámara, textos de «SAQUE DE ARCO» sobre el campo) no se cambiaron. Sin verificar en Unity.
