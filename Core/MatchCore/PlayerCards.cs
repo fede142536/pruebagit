@@ -63,6 +63,8 @@ namespace Football.Core.MatchCore
         public Position Position;
         /// <summary>Media general.</summary>
         public int Overall;
+        /// <summary>Potencial en la misma escala que <see cref="Overall"/> (0 si no se conoce).</summary>
+        public int Potential;
         /// <summary>Pierna hábil.</summary>
         public Foot Foot;
         /// <summary>Altura (cm).</summary>
@@ -173,6 +175,7 @@ namespace Football.Core.MatchCore
             PlayerProfile.Fill(def, position, position, def.Rating, RandomFor(def.Name), attributes);
             PlayerCardInfo card = Fill(def.Name, def.Number, position, attributes, def.Age > 0 ? def.Age : AgeOf(def.Name));
             card.Overall = def.Rating;
+            card.Potential = def.Potential > 0 ? Math.Max(def.Potential, def.Rating) : 0;
             return card;
         }
 
@@ -200,6 +203,9 @@ namespace Football.Core.MatchCore
             }
 
             card.Stats = stats ?? new CardStats();
+            // El potencial de la carrera va en la escala del crecimiento (PlayerRatings.Overall); se lleva a la de la media que se muestra.
+            float shift = PlayerRatings.Overall(p.Attributes, p.Position) - RosterFactory.DisplayRating(p.Attributes, p.Position);
+            card.Potential = p.Potential > 0 ? Math.Max(card.Overall, (int)Math.Round(p.Potential - shift)) : 0;
             return card;
         }
 

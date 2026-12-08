@@ -1625,5 +1625,6 @@
   "rv.help_free": "Free camera: drag to rotate · pinch to zoom · two fingers to move · tap a player to follow (PC: wheel and WASD)",
   "rv.target_ball": "FOCUS: BALL",
   "rv.target_point": "FOCUS: FREE POINT",
-  "rv.now": "NOW"
+  "rv.now": "NOW",
+  "card.potential": "POT"
 }

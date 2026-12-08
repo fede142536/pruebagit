@@ -1530,3 +1530,7 @@ Costo medido con `SkinCheck`: +1.224 triángulos la melena y +1.456 las trenzas 
 **Sin cambios en el núcleo.** `PointerInput` suma `Scroll` (rueda del ratón). La repetición automática del gol sigue igual.
 
 **Pendiente de probar en Unity:** sensibilidad de la órbita, tamaño de los botones en el A13 y consumo de memoria del historial.
+
+## D-182 — Potencial en la ficha del jugador
+
+`PlayerCardInfo.Potential` (0 = desconocido, y entonces no se muestra). En amistosos sale del archivo (`argentina.json`); en la carrera, del potencial del jugador convertido a la escala de la media que se muestra, nunca por debajo de ella. La ficha lo muestra bajo el puesto como «POT n» (en verde si aún puede crecer). En la ficha de un suplente o de un jugador en cancha durante el partido no hay dato, así que no aparece.

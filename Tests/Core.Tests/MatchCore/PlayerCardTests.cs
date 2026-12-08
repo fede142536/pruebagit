@@ -90,5 +90,27 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(loaded.SeasonStats[regular.Id].Matches, Is.EqualTo(s.Data.SeasonStats[regular.Id].Matches));
             Assert.That(loaded.SeasonStats[regular.Id].RatingSum, Is.EqualTo(s.Data.SeasonStats[regular.Id].RatingSum));
         }
-    }
+    
+        [Test]
+        public void TheCard_ShowsThePotentialFromTheFile()
+        {
+            PlayerDefinition def = FirstTeam().Players.First();
+            PlayerCardInfo card = PlayerCards.FromDefinition(def);
+            Assert.That(card.Potential, Is.GreaterThanOrEqualTo(card.Overall));
+            Assert.That(card.Potential, Is.EqualTo(def.Potential).Or.EqualTo(def.Rating));
+            Assert.That(PlayerCards.FromDefinition(new PlayerDefinition { Name = "Sin Perfil", Position = "DC", Rating = 60 }).Potential, Is.EqualTo(0), "sin dato no se inventa");
+        }
+
+        [Test]
+        public void TheCareerCard_ShowsAPotentialInTheShownScale_NeverBelowTheMedia()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(5);
+            foreach (var p in s.Data.Players.Values.Where(x => x.ClubId == s.Data.UserClubId))
+            {
+                PlayerCardInfo card = s.Card(p.Id);
+                Assert.That(card.Potential, Is.GreaterThanOrEqualTo(card.Overall), p.LastName);
+                Assert.That(card.Potential, Is.LessThanOrEqualTo(100), p.LastName);
+            }
+        }
+}
 }

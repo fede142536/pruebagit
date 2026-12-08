@@ -1625,5 +1625,6 @@
   "rv.help_free": "Cámara libre: arrastra para girar · pellizca para acercar · dos dedos para mover · toca un jugador para seguirlo (PC: rueda y WASD)",
   "rv.target_ball": "FOCO: PELOTA",
   "rv.target_point": "FOCO: PUNTO LIBRE",
-  "rv.now": "AHORA"
+  "rv.now": "AHORA",
+  "card.potential": "POT"
 }

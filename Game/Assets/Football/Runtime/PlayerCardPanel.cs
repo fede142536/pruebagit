@@ -21,7 +21,7 @@ namespace Football.Game
         private static readonly Color CardDark = new Color(0.07f, 0.08f, 0.11f, 0.97f);
 
         private readonly Canvas _canvas;
-        private readonly Text _ovr, _pos, _name, _body;
+        private readonly Text _ovr, _pos, _name, _body, _potential;
         private readonly Text[] _faceValue = new Text[6];
         private readonly Text[] _attrName = new Text[TopRows], _attrValue = new Text[TopRows];
         private readonly Image[] _attrBar = new Image[TopRows];
@@ -47,6 +47,7 @@ namespace Football.Game
             _ovr = UiKit.Label(root, "Media", new Vector2(260f, 790f), new Vector2(160f, 90f), string.Empty, 80, CardGold);
             _ovr.fontStyle = FontStyle.Bold;
             _pos = UiKit.Label(root, "Puesto", new Vector2(260f, 725f), new Vector2(160f, 50f), string.Empty, 34, Color.white);
+            _potential = UiKit.Label(root, "Potencial", new Vector2(260f, 672f), new Vector2(160f, 40f), string.Empty, 26, UiTheme.TextDim);
             UiKit.Panel(root, "Hombros", new Vector2(450f, 690f), new Vector2(190f, 110f), new Color(0.3f, 0.27f, 0.2f), true);
             UiKit.Panel(root, "Cabeza", new Vector2(450f, 775f), new Vector2(90f, 90f), new Color(0.3f, 0.27f, 0.2f), true);
             _name = UiKit.Label(root, "Nombre", new Vector2(390f, 610f), new Vector2(400f, 56f), string.Empty, 36, Color.white);
@@ -106,6 +107,8 @@ namespace Football.Game
         {
             _ovr.text = card.Overall.ToString(CultureInfo.InvariantCulture);
             _pos.text = PlayerLabels.Code(card.Position);
+            _potential.text = card.Potential > 0 ? Locale.Get("card.potential") + " " + card.Potential.ToString(CultureInfo.InvariantCulture) : string.Empty;
+            _potential.color = card.Potential > card.Overall ? Grade(card.Potential) : UiTheme.TextDim; // en verde si todavía puede crecer
             _name.text = (card.Number > 0 ? card.Number + "  " : string.Empty) + PlayerLabels.Surname(card.Name).ToUpperInvariant();
             _body.text = Locale.Get("card.foot." + (int)card.Foot) + "  ·  " + card.HeightCm + " cm  ·  " + card.Age + " " + Locale.Get("card.years");
             FaceStats f = card.Face;
