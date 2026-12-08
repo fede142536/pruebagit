@@ -306,9 +306,10 @@ namespace Football.Core.Tests.MatchCore
             }
 
             Assert.That(e.Phase, Is.EqualTo(MatchPhase.Playing));
-            Vec2 toMate = (mate.Pos - e.CurrentRestart.Position).Normalized;
             Vec2 flight = e.Ball.Vel.Horizontal.Normalized;
-            Assert.That(Vec2.Dot(toMate, flight), Is.GreaterThan(0.9f), "el pase del saque de arco va hacia el compañero, no a ningún lado");
+            float best = e.Teams[0].Players.Where(p => p != e.Taker && !p.SentOff)
+                .Max(p => Vec2.Dot((p.Pos - e.CurrentRestart.Position).Normalized, flight));
+            Assert.That(best, Is.GreaterThan(0.9f), "el pase del saque de arco va hacia un compañero (el más libre y cercano), no a ningún lado");
         }
 
         [Test]

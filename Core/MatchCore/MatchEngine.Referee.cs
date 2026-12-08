@@ -154,7 +154,7 @@ namespace Football.Core.MatchCore
             _takerTimeout = Config.Rules.TakerTimeout;
             _humanRestartTimer = 0f;
             _pendingExec = _windStarted = _takerArrived = false;
-            _windTimer = _faceTimer = _shortWait = 0f;
+            _windTimer = _faceTimer = _shortWait = _setUpWait = 0f;
 
             for (int i = 0; i < Players.Length; i++)
             {
@@ -280,6 +280,12 @@ namespace Football.Core.MatchCore
                 _takerTimeout = 0f;
             }
 
+            if (!skip && _phaseTimer <= dt && _setUpWait < Config.Rules.SetUpMaxWait && !SetPieceReady())
+            {
+                _setUpWait += dt; // tiro libre: la barrera todavía se está armando o hay alguien pisando el balón
+                _phaseTimer = dt * 2f;
+            }
+
             _phaseTimer -= dt;
             if (_phaseTimer > 0f || _lingerTimer > 0f)
             {
@@ -385,7 +391,47 @@ namespace Football.Core.MatchCore
             }
         }
 
-        private float _lingerTimer;
+        private float _lingerTimer, _setUpWait;
+
+        /// <summary>
+        /// Tiro libre listo para patear: la barrera ya está en su lugar y nadie (compañero o rival) queda pegado al balón
+        /// (el tiro rebotaba en el jugador que recibió la falta).
+        /// </summary>
+        private bool SetPieceReady()
+        {
+            if (_restart.Kind != RestartKind.FreeKick || _shootout != null)
+            {
+                return true;
+            }
+
+            RulesConfig r = Config.Rules;
+            for (int i = 0; i < _wallSize; i++)
+            {
+                MatchPlayer w = _wall[i];
+                if (!w.SentOff && TryWallSpot(w, _restart, out Vec2 spot)
+                    && Vec2.Distance(w.Pos, Pitch.Clamp(spot, Config.Tuning.TargetMargin)) > r.WallReadyTolerance)
+                {
+                    return false;
+                }
+            }
+
+            for (int i = 0; i < Players.Length; i++)
+            {
+                MatchPlayer p = Players[i];
+                if (p.SentOff || p == _taker || p.IsKeeper)
+                {
+                    continue;
+                }
+
+                float d = Vec2.Distance(p.Pos, _restart.Position);
+                if (d < r.SetUpClearDistance)
+                {
+                    return false;
+                }
+            }
+
+            return true;
+        }
 
         /// <summary>El balón que salió sigue rodando (y frenándose) hasta que pasa el tiempo, se detiene o la persona salta la espera; entonces se pone en el punto de saque.</summary>
         private void LingerBall(float dt, bool skip)
@@ -636,10 +682,10 @@ namespace Football.Core.MatchCore
                 float reach = kind == RestartKind.ThrowIn || input.Lob ? float.MaxValue
                     : kind == RestartKind.GoalKick ? Config.Moves.GoalKickPassDistance : Config.Moves.RestartShortPassDistance;
                 // El pase de un saque busca al compañero con un cono más abierto que el de juego: si no, no encontraba a nadie y el balón se regalaba.
-                bool found = ChooseHumanTarget(t, team, input, input.Through, 0f, out Vec2 point, out MatchPlayer target, reach, Config.Moves.RestartPassAngleDeg);
+                bool found = ChooseHumanTarget(t, team, input, input.Through, 0f, out Vec2 point, out MatchPlayer target, reach, Config.Moves.RestartPassAngleDeg, true);
                 if (!found)
                 {
-                    ChooseHumanTarget(t, team, input, input.Through, 0f, out point, out target, reach, 180f); // sin nadie en la dirección apuntada: el más conveniente de todos
+                    ChooseHumanTarget(t, team, input, input.Through, 0f, out point, out target, reach, 180f, true); // sin nadie en la dirección apuntada: el más conveniente de todos
                 }
 
                 if (kind == RestartKind.ThrowIn)

@@ -1200,6 +1200,7 @@ namespace Football.Core.MatchCore
                 if (!taking && TryWallSpot(p, r, out Vec2 wallSpot))
                 {
                     p.Target = Pitch.Clamp(wallSpot, Config.Tuning.TargetMargin);
+                    p.SpeedFactor = 1f; // la barrera se arma corriendo: el que patea no espera de más
                     continue;
                 }
 
@@ -1241,6 +1242,18 @@ namespace Football.Core.MatchCore
                     if (target.Length < clear)
                     {
                         target = new Vec2(-dir * clear, target.Y);
+                    }
+                }
+
+                if (taking && r.Kind == RestartKind.FreeKick)
+                {
+                    // Los compañeros del que patea no se quedan sobre el balón (el que recibió la falta lo desviaba al patear).
+                    Vec2 away = target - r.Position;
+                    float clear = Config.Rules.SetUpClearDistance + 1f;
+                    if (away.Length < clear)
+                    {
+                        Vec2 outward = (p.Pos - r.Position).Normalized;
+                        target = r.Position + (outward.LengthSquared < MathUtil.Epsilon ? new Vec2(-dir, 0f) : outward) * clear;
                     }
                 }
 

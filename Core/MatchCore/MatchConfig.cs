@@ -582,6 +582,12 @@ namespace Football.Core.MatchCore
         public float CelebrationMateGap = 2.6f;
         /// <summary>Tiempo máximo que se espera a que el ejecutor llegue al balón (s).</summary>
         public float TakerTimeout = 1.2f;
+        /// <summary>Tiro libre: tiempo máximo extra que se espera a que la barrera esté armada y nadie estorbe junto al balón (s).</summary>
+        public float SetUpMaxWait = 4f;
+        /// <summary>Tiro libre: un integrante de la barrera cuenta como ubicado a esta distancia de su lugar (m).</summary>
+        public float WallReadyTolerance = 1.2f;
+        /// <summary>Tiro libre: los compañeros del que patea se quedan al menos a esta distancia del balón para no desviarlo (m).</summary>
+        public float SetUpClearDistance = 2.5f;
         /// <summary>Tiempo del gesto del arquero al sacar de arco antes de soltar el balón (s): se ve cómo se prepara y patea (como el saque de banda).</summary>
         public float GoalKickReleaseDelay = 0.73f;
         /// <summary>Saque de arco de un jugador de campo, córner y tiro libre: tiempo entre que arranca el gesto y el contacto del pie con el balón (s); coincide con el clip de patada.</summary>

@@ -512,7 +512,7 @@ namespace Football.Core.MatchCore
         }
 
         private bool ChooseHumanTarget(MatchPlayer p, TeamState team, MatchInput input, bool through, float minDistance,
-            out Vec2 point, out MatchPlayer target, float maxDistance = float.MaxValue, float minAngleDeg = 0f)
+            out Vec2 point, out MatchPlayer target, float maxDistance = float.MaxValue, float minAngleDeg = 0f, bool safe = false)
         {
             AiConfig ai = Config.Ai;
             Vec2 origin = Ball.Pos.Horizontal;
@@ -548,6 +548,17 @@ namespace Football.Core.MatchCore
                 float advance = dir * (t.Pos.X - origin.X);
                 Vec2 candidate;
                 float score = 2f * cos - d / 50f + 0.3f * MathUtil.Clamp01(NearestOpponentDistance(t.Pos, p.Team) / 6f);
+                if (safe)
+                {
+                    // Pase de un saque: manda la seguridad. Gana el compañero libre de marca, con el camino despejado y cerca; la dirección apuntada solo desempata.
+                    float lane = MathUtil.Clamp01(MathF.Min(LaneClearance(origin, t.Pos, p.Team), 5f) / 5f);
+                    score = 1.4f * cos - d / 30f + 1.6f * MathUtil.Clamp01(NearestOpponentDistance(t.Pos, p.Team) / 7f) + 1.2f * lane;
+                    if (_restart.Kind == RestartKind.ThrowIn && (t == _throwSupportA || t == _throwSupportB))
+                    {
+                        score += 1.5f; // en el lateral, los dos que se ofrecen vienen corriendo a buscarla: ahí va el pase
+                    }
+                }
+
                 if (through)
                 {
                     if (advance < Config.Tuning.HumanThroughMinAdvance)

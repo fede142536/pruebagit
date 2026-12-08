@@ -1110,6 +1110,26 @@ namespace Football.Game
             return steps;
         }
 
+        /// <summary>Verdadero si, justo después de la falta, el árbitro dejó seguir (el evento de ventaja sale en el mismo instante, a veces con tarjetas en medio).</summary>
+        private bool AdvantageFollows(int foulIndex)
+        {
+            for (int j = foulIndex + 1; j < _engine.Events.Count && j <= foulIndex + 3; j++)
+            {
+                MatchEventType type = _engine.Events[j].Type;
+                if (type == MatchEventType.Advantage)
+                {
+                    return true;
+                }
+
+                if (type != MatchEventType.YellowCard && type != MatchEventType.RedCard)
+                {
+                    break;
+                }
+            }
+
+            return false;
+        }
+
         private void HandleEvents()
         {
             for (; _eventsSeen < _engine.Events.Count; _eventsSeen++)
@@ -1143,7 +1163,14 @@ namespace Football.Game
                         break;
                     case MatchEventType.Offside: text = Locale.Get("mx.offside"); _audio.Whistle(); _audio.React(ReactMild, true); break;
                     case MatchEventType.Advantage: text = Locale.Get("mx.advantage"); break; // el árbitro deja seguir: sin silbato
-                    case MatchEventType.Foul: text = Locale.Get("mx.foul"); _audio.Whistle(); _audio.React(ReactMedium, true); break;
+                    case MatchEventType.Foul:
+                        if (AdvantageFollows(_eventsSeen))
+                        {
+                            break; // falta con ventaja: el árbitro no silba y el aviso es el de la ventaja (si la pierde, se silba al cobrarla)
+                        }
+
+                        text = Locale.Get("mx.foul"); _audio.Whistle(); _audio.React(ReactMedium, true);
+                        break;
                     case MatchEventType.Shot: _audio.React(ReactMild, false); break;
                     case MatchEventType.KickOff: _audio.Whistle(); break;
                     case MatchEventType.YellowCard: ShowPlate(Locale.Get("mx.yellow"), new Color(1f, 0.85f, 0.1f), e); _audio.React(ReactMedium, true); _view.ShowCard(e.PlayerIndex, false); break;
