@@ -374,9 +374,14 @@ namespace Football.Game
             float y = StripeHeight * 0.5f;
             if (_pitch.Config.Walls)
             {
-                var flat = new MeshBuilder();
-                flat.Quad(-halfL - GrassMargin, -halfW - GrassMargin, halfL + GrassMargin, halfW + GrassMargin, y);
-                AddMesh("Cesped", flat, WetTint(t.Base));
+                // Cancha cerrada: césped sintético con la textura de la jaula (se repite cada pocos metros); sin textura, el verde liso de siempre.
+                if (!AddTiledFloor("Cesped", CourtGrassResource, -halfL - GrassMargin, -halfW - GrassMargin, halfL + GrassMargin, halfW + GrassMargin, y, CourtGrassMeters))
+                {
+                    var flat = new MeshBuilder();
+                    flat.Quad(-halfL - GrassMargin, -halfW - GrassMargin, halfL + GrassMargin, halfW + GrassMargin, y);
+                    AddMesh("Cesped", flat, WetTint(t.Base));
+                }
+
                 return;
             }
 
@@ -1887,6 +1892,96 @@ namespace Football.Game
                     StaticShape("Pared", MeshKit.Box, wall, new Vector3(x, WallHeight * 0.5f, z), new Vector3(thickness, WallHeight, sideLength));
                     StaticShape("Franja", MeshKit.Box, trim, new Vector3(x, WallHeight + 0.03f, z), new Vector3(thickness + 0.02f, 0.06f, sideLength));
                 }
+            }
+
+            BuildCourtSurround(halfL, halfW, thickness);
+        }
+
+        // ---- Jaula de la cancha cerrada: zócalo de baldosas y alambrado con postes y barandas (inspirada en el modelo «Mini Stadium» de sparshgupta, CC BY) ----
+
+        private const string CourtGrassResource = "MiniStadium/court_grass", CourtTileResource = "MiniStadium/court_tile";
+        private const float CourtGrassMeters = 4f, CourtTileMeters = 1.5f, CourtApronWidth = 2.4f, ApronHeight = 0.02f;
+        private const float CageHeight = 4.6f, CagePostSpacing = 2.5f, CagePost = 0.14f, CageRail = 0.07f;
+        private static readonly Color CageSteel = new Color(0.55f, 0.58f, 0.62f);
+
+        /// <summary>
+        /// Suelo con una textura que se repite cada <paramref name="meters"/> metros (una malla y un material). Devuelve falso, sin dibujar nada, si la textura
+        /// no está en Resources (la capa de arte es intercambiable: el juego sigue sin ella).
+        /// </summary>
+        private bool AddTiledFloor(string name, string resource, float x0, float z0, float x1, float z1, float y, float meters)
+        {
+            Texture2D texture = Resources.Load<Texture2D>(resource);
+            if (texture == null)
+            {
+                return false;
+            }
+
+            Material material = Materials.GetTextured(texture, WetTint(Color.white));
+            if (material == null)
+            {
+                return false;
+            }
+
+            var mesh = new Mesh();
+            mesh.SetVertices(new List<Vector3> { new Vector3(x0, y, z0), new Vector3(x0, y, z1), new Vector3(x1, y, z1), new Vector3(x1, y, z0) });
+            mesh.SetUVs(0, new List<Vector2> { new Vector2(x0, z0) / meters, new Vector2(x0, z1) / meters, new Vector2(x1, z1) / meters, new Vector2(x1, z0) / meters });
+            mesh.SetTriangles(new List<int> { 0, 1, 2, 0, 2, 3 }, 0);
+            mesh.RecalculateBounds();
+            _meshes.Add(mesh);
+            var go = new GameObject(name);
+            go.transform.SetParent(_root.transform, false);
+            go.AddComponent<MeshFilter>().sharedMesh = mesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+            return true;
+        }
+
+        /// <summary>Zócalo de baldosas alrededor de las paredes y alambrado de postes y barandas por encima de ellas.</summary>
+        private void BuildCourtSurround(float halfL, float halfW, float thickness)
+        {
+            float outerL = halfL + thickness, outerW = halfW + thickness;
+            // Zócalo: cuatro bandas (el largo completo arriba y abajo, y los costados entre ellas).
+            float far = CourtApronWidth;
+            AddTiledFloor("Zocalo", CourtTileResource, -outerL - far, outerW, outerL + far, outerW + far, ApronHeight, CourtTileMeters);
+            AddTiledFloor("Zocalo", CourtTileResource, -outerL - far, -outerW - far, outerL + far, -outerW, ApronHeight, CourtTileMeters);
+            AddTiledFloor("Zocalo", CourtTileResource, outerL, -outerW, outerL + far, outerW, ApronHeight, CourtTileMeters);
+            AddTiledFloor("Zocalo", CourtTileResource, -outerL - far, -outerW, -outerL, outerW, ApronHeight, CourtTileMeters);
+
+            // Alambrado: un poste cada CagePostSpacing m sobre el borde de las paredes, una baranda arriba y dos intermedias.
+            float railBottom = WallHeight, railTop = CageHeight;
+            float[] railHeights = { railBottom + (railTop - railBottom) * 0.33f, railBottom + (railTop - railBottom) * 0.66f, railTop };
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float z = side * (halfW + thickness * 0.5f);
+                FenceRun(new Vector3(-outerL, 0f, z), new Vector3(outerL, 0f, z), railHeights);
+            }
+
+            for (int end = -1; end <= 1; end += 2)
+            {
+                float x = end * (halfL + thickness * 0.5f);
+                FenceRun(new Vector3(x, 0f, -outerW), new Vector3(x, 0f, outerW), railHeights);
+            }
+        }
+
+        private void FenceRun(Vector3 from, Vector3 to, float[] railHeights)
+        {
+            Vector3 along = to - from;
+            float length = along.magnitude;
+            int posts = Mathf.Max(2, Mathf.RoundToInt(length / CagePostSpacing) + 1);
+            for (int i = 0; i < posts; i++)
+            {
+                Vector3 at = Vector3.Lerp(from, to, i / (posts - 1f));
+                StaticShape("Poste", MeshKit.Box, CageSteel, new Vector3(at.x, CageHeight * 0.5f, at.z), new Vector3(CagePost, CageHeight, CagePost));
+            }
+
+            Vector3 middle = (from + to) * 0.5f;
+            bool alongX = Mathf.Abs(along.x) > Mathf.Abs(along.z);
+            foreach (float h in railHeights)
+            {
+                StaticShape("Baranda", MeshKit.Box, CageSteel, new Vector3(middle.x, h, middle.z),
+                    alongX ? new Vector3(length, CageRail, CageRail) : new Vector3(CageRail, CageRail, length));
             }
         }
 

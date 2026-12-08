@@ -59,3 +59,12 @@ Las texturas del pack no se usan (el juego pinta por vértice con los colores de
 | Archivo en `Docs/entrada/makehuman/` | Origen | Licencia | Uso |
 |---|---|---|---|
 | `cabeza_02.obj`, `cabeza_03.obj`, `exports.obj` (+ `.mtl`), `models.mhm`, `brown_eye.png` | Creados por el usuario con MakeHuman 1.2.1 alpha (base y ojos del programa), https://static.makehumancommunity.org | La base y los recursos del sistema de MakeHuman son CC0 (los modelos exportados no llevan restricción); **a confirmar en la página del programa** | Materia prima para reemplazar la cabeza procedural; todavía no se usa en el juego |
+
+## Cancha cerrada «Mini Stadium» (Sketchfab)
+
+| Archivo | Origen | Licencia | Uso |
+|---|---|---|---|
+| `ThirdParty/MiniStadium/mini_stadium.fbx`, `Grass001_2K_Color.jpeg`, `Grass001_2K_Roughness.jpeg`, `b_san6_ardesia_nera_60x60_rt.jpeg` | Modelo «Mini Stadium» de **sparshgupta** en Sketchfab (descargado por el usuario el 08/12/2026; la URL exacta no se guardó: pegarla aquí) | **CC Attribution** (según la página de descarga; la versión de la licencia no figuraba). Hay que dar crédito al autor | El `.fbx` (441 000 triángulos) **no se usa en el juego**: queda como referencia fuera de `Game/`. De él salen las dos texturas reducidas a 512 px |
+| `Game/Assets/Football/Resources/MiniStadium/court_grass.jpg`, `court_tile.jpg` | Reducción (512×512) de `Grass001_2K_Color.jpeg` y de `b_san6_ardesia_nera_60x60_rt.jpeg` | Igual que arriba; el origen de cada textura dentro del paquete **no está confirmado** (el nombre «Grass001» sugiere ambientCG, CC0, sin verificar) | Piso de césped y zócalo de baldosas de la cancha cerrada (3 contra 3); si faltan, el juego usa el verde liso de antes |
+
+**Crédito:** «Mini Stadium» por sparshgupta (Sketchfab), CC Attribution.

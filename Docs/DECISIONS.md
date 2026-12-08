@@ -1534,3 +1534,9 @@ Costo medido con `SkinCheck`: +1.224 triángulos la melena y +1.456 las trenzas 
 ## D-182 — Potencial en la ficha del jugador
 
 `PlayerCardInfo.Potential` (0 = desconocido, y entonces no se muestra). En amistosos sale del archivo (`argentina.json`); en la carrera, del potencial del jugador convertido a la escala de la media que se muestra, nunca por debajo de ella. La ficha lo muestra bajo el puesto como «POT n» (en verde si aún puede crecer). En la ficha de un suplente o de un jugador en cancha durante el partido no hay dato, así que no aparece.
+
+## D-183 — Jaula de la cancha cerrada con texturas de «Mini Stadium»
+
+El usuario aportó el modelo «Mini Stadium» (Sketchfab, sparshgupta, CC Attribution) para el 3 contra 3 y los entrenamientos. Medido: 441 000 triángulos, de los cuales 300 000 son el alambrado y 77 000 las líneas del piso; inviable en el A13. **No se importa el modelo.** Se usan sus texturas (reducidas a 512 px, ≈115 KB) y se replica el aspecto con geometría propia en `MatchView.BuildCourtSurround`: piso de césped con la textura, zócalo de baldosas de 2,4 m alrededor de las paredes, y alambrado de postes cada 2,5 m con tres barandas hasta 4,6 m (todo mezclado en la malla estática). Si las texturas no están en `Resources/MiniStadium`, queda el verde liso de siempre. Originales movidos a `ThirdParty/MiniStadium/`. Sin ejecutar en Unity.
+
+**Pendiente:** modo «Entrenamiento» (práctica libre en esa cancha): hay que decidir qué incluye (sin rival, con pasivos, ejercicios).
