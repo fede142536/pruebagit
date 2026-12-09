@@ -458,6 +458,8 @@ namespace Football.Core.MatchCore
         {
             Teams[0].CounterTimer -= dt;
             Teams[1].CounterTimer -= dt;
+            Teams[0].CounterPressTimer -= dt;
+            Teams[1].CounterPressTimer -= dt;
             for (int i = 0; i < Players.Length; i++)
             {
                 MatchPlayer p = Players[i];

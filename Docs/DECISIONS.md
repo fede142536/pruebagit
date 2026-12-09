@@ -1567,3 +1567,12 @@ En la cancha cerrada (3 vs 3, `Config.Walls`) no se crean árbitros, asistentes 
 ## D-188 — Cámara: no entra en la tribuna cercana
 
 Video 3 del usuario: con la pelota pegada a la línea cercana la cámara de transmisión (`z = camZ − distancia·escala`) quedaba detrás de los escalones de la tribuna cercana y el muro azul tapaba un tercio de la pantalla. Ahora su `z` se limita a `−(mitad del ancho + NearStandGap − 0,5)` (`CameraStandClearance`). Los demás puntos de los videos (jugadores chicos por la distancia de cámara, textos de «SAQUE DE ARCO» sobre el campo) no se cambiaron. Sin verificar en Unity.
+
+## D-189 — Presión, pase de primera, ritmo y cámara más cerca
+
+Pedido del usuario tras ver el juego fluido: acercar la cámara, IA más inteligente (presiona cuando tiene la pelota el usuario y al perder el balón), pases de primera y juego más ágil.
+- **Contrapresión** (`TeamState.CounterPressTimer`, `AiConfig.CounterPressSeconds` 3,5 s, `CounterPressTriggerScale` 1,6): al perder el balón, el equipo presiona de inmediato con dos jugadores y desde más lejos. Presión base: `PressTrigger` 14→17 m y el segundo presionador entra con intensidad ≥ 0,4 (antes 0,6). El 3 vs 3 conserva su 9 m.
+- **Pase de primera de la persona:** además del pase apuntado al jugador controlado, ahora vale cuando el balón de un compañero viene hacia él a ≤ `FirstTimeRange` 14 m (pase al espacio o apuntado a otro), con la espera de 1,5 s.
+- **Ritmo:** `ControlDelay` 0,18→0,12 s, `ReceptionSettleSeconds` 0,16→0,10 s y `OwnerDecisionInterval` 0,22→0,16 s (la IA decide antes y retiene menos).
+- **Cámara:** altura 13→11,5 m y distancia 34→29 m (`view_tuning.json`/`ViewTuning`).
+Sin ejecutar en Unity; el balance (goles, pases) se mide con HeadlessSim.

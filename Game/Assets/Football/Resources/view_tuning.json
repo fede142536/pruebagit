@@ -1,7 +1,7 @@
 {
   "Camera": {
-    "Height": 13.0,
-    "Distance": 34.0,
+    "Height": 11.5,
+    "Distance": 29.0,
     "Fov": 40.0,
     "FollowX": 0.8,
     "FollowZ": 0.85,

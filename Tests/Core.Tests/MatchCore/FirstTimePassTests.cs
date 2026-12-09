@@ -109,5 +109,24 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(e.Owner, Is.SameAs(rival), "el rival se quedó con el balón");
             Assert.That(e.Teams[0].Input.Pass, Is.False, "la orden de pase se descartó");
         }
+
+        [Test]
+        public void PassHeadingToTheControlledPlayerButAimedAtAnother_StillAllowsAFirstTimePass()
+        {
+            (MatchEngine e, MatchPlayer c) = Scenario(41);
+            e.TestMarkPass(e.Teams[0].Players[6], e.Teams[0].Players[8]); // el pase iba apuntado a otro compañero, pero el balón viene hacia el controlado
+            e.SetInput(0, new MatchInput { Pass = true });
+            Assert.That(e.Teams[0].KickBufferTimer, Is.GreaterThan(e.Config.Player.HumanInputBuffer + 0.1f), "la orden espera a que llegue el balón");
+        }
+
+        [Test]
+        public void PassHeadingAwayFromTheControlledPlayer_DoesNotArmTheLongWait()
+        {
+            (MatchEngine e, MatchPlayer c) = Scenario(41);
+            e.TestMarkPass(e.Teams[0].Players[6], e.Teams[0].Players[8]);
+            e.TestPlaceBall(new Vec3(8f, 0f, 0.11f), new Vec3(8f, 0f, 0f), e.Teams[0].Players[6]); // el balón se aleja
+            e.SetInput(0, new MatchInput { Pass = true });
+            Assert.That(e.Teams[0].KickBufferTimer, Is.LessThanOrEqualTo(e.Config.Player.HumanInputBuffer + 0.01f));
+        }
     }
 }

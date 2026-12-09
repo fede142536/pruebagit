@@ -383,14 +383,16 @@ namespace Football.Core.MatchCore
         /// <summary>Tras patear, el jugador no puede recuperar el balón durante este tiempo (s).</summary>
         public float KickCooldown = 0.5f;
         /// <summary>Tiempo tras controlar el balón antes de poder actuar (s).</summary>
-        public float ControlDelay = 0.18f;
+        public float ControlDelay = 0.12f;
         /// <summary>Recepción: segundos que tarda el balón en bajar y acomodarse delante del pie tras controlarlo (0 = pegado al instante).</summary>
-        public float ReceptionSettleSeconds = 0.16f;
+        public float ReceptionSettleSeconds = 0.10f;
         /// <summary>
         /// Pase de primera: si la persona pulsa un botón de golpeo mientras un pase de un compañero viene hacia ella, la orden espera
         /// este tiempo (s) a que el balón llegue, en vez del instante normal de <see cref="HumanInputBuffer"/>.
         /// </summary>
         public float HumanFirstTimeBuffer = 1.5f;
+        /// <summary>Pase de primera: distancia (m) a la que el jugador controlado puede pedir el pase aunque el compañero no lo haya apuntado a él (balón suelto de un pase que viene hacia su zona).</summary>
+        public float FirstTimeRange = 14f;
         /// <summary>Con una orden de golpeo ya pedida antes de recibir, el jugador espera solo esto (s) tras controlar el balón: pasa al primer toque.</summary>
         public float FirstTimeControlDelay = 0.03f;
         /// <summary>Probabilidad por segundo de un mal toque a máxima velocidad con habilidad mínima.</summary>
@@ -723,7 +725,7 @@ namespace Football.Core.MatchCore
         /// <summary>Intervalo entre decisiones de movimiento sin balón (s).</summary>
         public float DecisionInterval = 0.18f;
         /// <summary>Intervalo entre decisiones del jugador con balón (s).</summary>
-        public float OwnerDecisionInterval = 0.22f;
+        public float OwnerDecisionInterval = 0.16f;
 
         /// <summary>Zona de disparo: dentro de esta distancia al arco la IA prioriza patear sobre regatear (m).</summary>
         public float ShootZoneDistance = 28f;
@@ -918,7 +920,11 @@ namespace Football.Core.MatchCore
         /// <summary>Córner de la IA sin jugada elegida: probabilidad de sacarlo corto; el resto se reparte entre palo cercano, palo lejano y punto penal.</summary>
         public float CornerShortChance = 0.15f;
         /// <summary>Distancia a la que se activa la presión con presión media (m).</summary>
-        public float PressTrigger = 14f;
+        public float PressTrigger = 17f;
+        /// <summary>Contrapresión: segundos tras perder el balón en que el equipo presiona de inmediato con dos jugadores.</summary>
+        public float CounterPressSeconds = 3.5f;
+        /// <summary>Contrapresión: cuánto se agranda la distancia de presión mientras dura (multiplicador).</summary>
+        public float CounterPressTriggerScale = 1.6f;
         /// <summary>Distancia a la que el que presiona corre a máxima velocidad (m).</summary>
         public float PressSprintDistance = 9f;
         /// <summary>Distancia a la que el que presiona se planta entre el poseedor y su portería para contenerlo (m).</summary>
@@ -1408,7 +1414,7 @@ namespace Football.Core.MatchCore
         /// <summary>Constante de ajuste del motor (Plans).</summary>
         public float PressSecondFactor = 0.8f;
         /// <summary>Constante de ajuste del motor (Plans).</summary>
-        public float PressSecondIntensity = 0.6f;
+        public float PressSecondIntensity = 0.4f;
         /// <summary>Constante de ajuste del motor (Plans).</summary>
         public float TackleReadyFactor = 1.1f;
         /// <summary>Constante de ajuste del motor (Plans).</summary>

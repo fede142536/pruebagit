@@ -75,6 +75,8 @@ namespace Football.Core.MatchCore
 
         /// <summary>Segundos que le quedan al contraataque tras recuperar el balón.</summary>
         public float CounterTimer;
+        /// <summary>Segundos que quedan de contrapresión: el equipo acaba de perder el balón y lo presiona de inmediato, con más jugadores y desde más lejos.</summary>
+        public float CounterPressTimer;
 
         /// <summary>Rivalidad con el rival de este partido.</summary>
         public RivalryLevel Rivalry;

@@ -178,6 +178,14 @@ namespace Football.Core.Tests.MatchCore
                 MatchPlayer defender = e.Players[16];
                 e.TestPlace(owner, new Vec2(10f, 5f));
                 e.TestPlace(defender, new Vec2(4f, 5f)); // por detrás del poseedor, que ataca hacia +X
+                foreach (MatchPlayer other in e.Teams[1].Players)
+                {
+                    if (other != defender && !other.IsKeeper)
+                    {
+                        e.TestPlace(other, new Vec2(-30f, other.Index * 2f - 20f)); // sin segundo presionador: se mide solo el recorrido de este
+                    }
+                }
+
                 owner.ActionTimer = Frozen;
                 owner.OwnerTimer = Frozen;
                 e.TestGiveBall(owner);

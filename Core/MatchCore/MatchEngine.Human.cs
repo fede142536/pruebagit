@@ -100,8 +100,26 @@ namespace Football.Core.MatchCore
         private bool IsPassComingTo(int team)
         {
             MatchPlayer controlled = Teams[team].Controlled;
-            return controlled != null && Owner == null && _passActive && _passTeam == team && _passTarget == controlled
-                   && Phase == MatchPhase.Playing; // solo si de verdad viene un pase hacia él: un balón suelto no arma el pase guardado
+            if (controlled == null || Owner != null || !_passActive || _passTeam != team || Phase != MatchPhase.Playing)
+            {
+                return false; // solo si de verdad viene un pase de un compañero: un balón suelto cualquiera no arma el pase guardado
+            }
+
+            if (_passTarget == controlled)
+            {
+                return true;
+            }
+
+            // Pase al espacio o apuntado a otro compañero: si el balón viene hacia el jugador controlado y está cerca, también se puede dar de primera.
+            Vec2 toPlayer = controlled.Pos - new Vec2(Ball.Pos.X, Ball.Pos.Y);
+            float distance = toPlayer.Length;
+            if (distance > Config.Player.FirstTimeRange || distance < 0.01f)
+            {
+                return distance < 0.01f;
+            }
+
+            Vec2 velocity = new Vec2(Ball.Vel.X, Ball.Vel.Y);
+            return Vec2.Dot(velocity, toPlayer / distance) > 0f;
         }
 
         private void ClearInputImpulses()

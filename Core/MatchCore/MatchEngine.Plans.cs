@@ -240,6 +240,11 @@ namespace Football.Core.MatchCore
         {
             AiConfig ai = Config.Ai;
             float trigger = ai.PressTrigger * (0.5f + team.Style.PressIntensity) * team.Difficulty.PressScale;
+            bool counterPress = team.CounterPressTimer > 0f;
+            if (counterPress)
+            {
+                trigger *= ai.CounterPressTriggerScale; // acaba de perder el balón: salta a recuperarlo antes de que el rival se acomode
+            }
             MatchPlayer first = null, second = null;
             float firstDistance = float.MaxValue, secondDistance = float.MaxValue;
             for (int i = team.FirstOutfield; i < team.Players.Length; i++)
@@ -270,7 +275,7 @@ namespace Football.Core.MatchCore
                 team.Presser = first;
             }
 
-            if (second != null && team.Style.PressIntensity >= Config.Tuning.PressSecondIntensity && secondDistance <= trigger * Config.Tuning.PressSecondFactor)
+            if (second != null && (counterPress || team.Style.PressIntensity >= Config.Tuning.PressSecondIntensity) && secondDistance <= trigger * Config.Tuning.PressSecondFactor)
             {
                 team.Presser2 = second;
             }
