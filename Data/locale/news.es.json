@@ -105,5 +105,10 @@
   "news.cont_out": "{0} quedó eliminado de la {1}.",
   "news.cont_champion": "{0} es el campeón de la {1}.",
   "news.user_cont_champion": "¡Tu club es campeón de la {0}!",
-  "news.cont_runner_up": "{0} fue subcampeón de la {1}."
+  "news.cont_runner_up": "{0} fue subcampeón de la {1}.",
+  "news.recruit_report": "{0} volvió de {1} con {2} candidatos. Revisa los informes.",
+  "news.recruit_lost": "El informe de {0} venció: se perdió el candidato.",
+  "news.leave_request": "{0} cumplió {1} años y pide salir para jugar en otro club. Ofrécele contrato o déjalo ir.",
+  "news.leave_refused": "{0} rechazó el contrato y se fue del club.",
+  "news.leave_gone": "{0} se fue del club al vencer el plazo."
 }

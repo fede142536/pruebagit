@@ -1,0 +1,299 @@
+using System;
+using System.Linq;
+using Football.Core.Career;
+using Football.Core.Domain;
+using Football.Core.Management;
+using Football.Core.Persistence;
+using NUnit.Framework;
+
+namespace Football.Core.Tests.Career
+{
+    /// <summary>Reclutamiento de divisiones inferiores: reclutadores, viajes, informes, firma y pedido de salida a los 18.</summary>
+    public class RecruitingTests
+    {
+        private static CareerSession New() =>
+            CareerSession.NewGame(CareerSessionTests.Argentina(), "Rosario Central", 2027, 5, new CareerConfigs(), false, null, 30);
+
+        private static void Rich(CareerSession s) => s.Data.Finances[s.Data.UserClubId].Record(s.Data.Today, FinanceCategory.Prizes, 5_000_000_000L);
+
+        private static Recruiter Hire(CareerSession s, int experience, int opinion)
+        {
+            Recruiter r = s.AvailableRecruiters.First();
+            r.Experience = experience;
+            r.Opinion = opinion;
+            Assert.That(s.HireRecruiter(r.Id), Is.EqualTo(RecruitResult.Done));
+            return r;
+        }
+
+        /// <summary>Avanza hasta que el viaje termine y el primer lunes posterior entregue el informe.</summary>
+        private static void RunUntilReport(CareerSession s, int months)
+        {
+            Weeks(s, (int)((s.Data.Today.AddMonths(months).AddDays(8) - s.Data.Today).TotalDays / 7) + 1);
+        }
+
+        /// <summary>Avanza semanas corriendo solo el paso semanal del reclutamiento (simular la liga entera haría las pruebas lentísimas).</summary>
+        private static void Weeks(CareerSession s, int weeks)
+        {
+            for (int i = 0; i < weeks; i++)
+            {
+                s.Data.Today = s.Data.Today.AddDays(7);
+                s.RecruitingWeek();
+            }
+        }
+
+        [Test]
+        public void Hiring_IsLimitedToFive_AndFiringFreesASlot()
+        {
+            CareerSession s = New();
+            foreach (Recruiter r in s.AvailableRecruiters.Take(5).ToList())
+            {
+                Assert.That(s.HireRecruiter(r.Id), Is.EqualTo(RecruitResult.Done));
+            }
+
+            Assert.That(s.HiredRecruiters.Count, Is.EqualTo(5));
+            Assert.That(s.HireRecruiter(s.AvailableRecruiters.First().Id), Is.EqualTo(RecruitResult.TooManyRecruiters));
+            Assert.That(s.FireRecruiter(s.HiredRecruiters[0].Id), Is.EqualTo(RecruitResult.Done));
+            Assert.That(s.HireRecruiter(s.AvailableRecruiters.First().Id), Is.EqualTo(RecruitResult.Done));
+            Assert.That(s.HireRecruiter(9999), Is.EqualTo(RecruitResult.NotFound));
+        }
+
+        [Test]
+        public void Wage_GrowsWithStars_AndTripCostWithMonths()
+        {
+            CareerSession s = New();
+            var low = new Recruiter { Experience = 0, Opinion = 0 };
+            var high = new Recruiter { Experience = 5, Opinion = 5 };
+            Assert.That(s.RecruiterWage(high), Is.GreaterThan(s.RecruiterWage(low)));
+            Assert.That(s.TripCost(12), Is.EqualTo(s.TripCost(3) * 4));
+            Assert.That(s.ExpectedCandidates(high, 12), Is.GreaterThan(s.ExpectedCandidates(low, 12)));
+            Assert.That(s.ExpectedCandidates(high, 12), Is.GreaterThan(s.ExpectedCandidates(high, 3)));
+        }
+
+        [Test]
+        public void StartTrip_ChargesExpenses_AndValidatesInput()
+        {
+            CareerSession s = New();
+            Rich(s);
+            Recruiter r = Hire(s, 3, 3);
+            long before = s.Data.Finances[s.Data.UserClubId].Cash;
+            Assert.That(s.StartRecruitTrip(r.Id, "caba", 5), Is.EqualTo(RecruitResult.Invalid));
+            Assert.That(s.StartRecruitTrip(r.Id, "narnia", 6), Is.EqualTo(RecruitResult.Invalid));
+            Assert.That(s.StartRecruitTrip(r.Id, "salta", 6), Is.EqualTo(RecruitResult.Done));
+            Assert.That(before - s.Data.Finances[s.Data.UserClubId].Cash, Is.EqualTo(s.TripCost(6)));
+            Assert.That(s.IsOnTrip(r.Id), Is.True);
+            Assert.That(s.StartRecruitTrip(r.Id, "salta", 3), Is.EqualTo(RecruitResult.Busy));
+            Assert.That(s.StartRecruitTrip(12345, "salta", 3), Is.EqualTo(RecruitResult.NotFound));
+        }
+
+        [Test]
+        public void StartTrip_WithoutMoney_IsRefused()
+        {
+            CareerSession s = New();
+            Recruiter r = Hire(s, 3, 3);
+            ClubFinances f = s.Data.Finances[s.Data.UserClubId];
+            f.Record(s.Data.Today, FinanceCategory.Prizes, -(f.Cash + 1));
+            Assert.That(s.StartRecruitTrip(r.Id, "salta", 12), Is.EqualTo(RecruitResult.NoMoney));
+            Assert.That(s.IsOnTrip(r.Id), Is.False);
+        }
+
+        [Test]
+        public void Report_ArrivesWhenTheTripEnds_WithAgedProspectsAndRanges()
+        {
+            CareerSession s = New();
+            Rich(s);
+            Recruiter r = Hire(s, 4, 4);
+            Assert.That(s.StartRecruitTrip(r.Id, "tucuman", 3), Is.EqualTo(RecruitResult.Done));
+            Weeks(s, 1);
+            Assert.That(s.Prospects, Is.Empty);
+            RunUntilReport(s, 3);
+            Assert.That(s.ActiveTrips, Is.Empty);
+            Assert.That(s.Prospects.Count, Is.EqualTo(s.ExpectedCandidates(r, 3)));
+            RecruitingConfig rc = s.Recruiting;
+            foreach (RecruitProspect p in s.Prospects)
+            {
+                int age = p.Player.AgeOn(s.Data.Today);
+                Assert.That(age, Is.InRange(rc.MinProspectAge, rc.MaxProspectAge + 1));
+                Assert.That(p.Province, Is.EqualTo("tucuman"));
+                Assert.That(p.PotentialLow, Is.LessThanOrEqualTo(p.PotentialHigh));
+                Assert.That(p.Player.ClubId, Is.Null);
+            }
+        }
+
+        [Test]
+        public void MoreExperience_BringsMoreCandidates_AndMoreOpinion_BringsBetterOnes()
+        {
+            double Mean(int exp, int op, out int count)
+            {
+                CareerSession s = New();
+                Rich(s);
+                Recruiter r = Hire(s, exp, op);
+                s.StartRecruitTrip(r.Id, "buenos_aires", 12);
+                RunUntilReport(s, 12);
+                count = s.Prospects.Count;
+                return s.Prospects.Average(p => p.Player.Potential);
+            }
+
+            double lowMean = Mean(1, 0, out int lowCount);
+            double highMean = Mean(5, 5, out int highCount);
+            Assert.That(highCount, Is.GreaterThan(lowCount));
+            Assert.That(highMean, Is.GreaterThan(lowMean));
+        }
+
+        [Test]
+        public void SignProspect_AddsAYouthContractToTheReserve_UntilTheCap()
+        {
+            CareerSession s = New();
+            Rich(s);
+            Recruiter r = Hire(s, 5, 5);
+            s.StartRecruitTrip(r.Id, "cordoba", 12);
+            RunUntilReport(s, 12);
+            RecruitProspect first = s.Prospects.First();
+            int id = first.Player.Id;
+            Assert.That(s.SignProspect(id), Is.EqualTo(RecruitResult.Done));
+            Assert.That(s.IsInReserve(id), Is.True);
+            Assert.That(s.OriginOf(id), Is.EqualTo("cordoba"));
+            Assert.That(s.Data.Players[id].Contract.WeeklyWage, Is.GreaterThan(0));
+            Assert.That(s.Prospects.Any(p => p.Player.Id == id), Is.False);
+            Assert.That(s.SignProspect(id), Is.EqualTo(RecruitResult.NotFound));
+
+            while (s.ReserveSquad(s.Data.UserClubId).Count < s.Data.Players.Count && s.Prospects.Count > 0 && s.ReserveSquad(s.Data.UserClubId).Count < 24)
+            {
+                Assert.That(s.SignProspect(s.Prospects.First().Player.Id), Is.EqualTo(RecruitResult.Done));
+            }
+
+            if (s.ReserveSquad(s.Data.UserClubId).Count >= 24 && s.Prospects.Count > 0)
+            {
+                Assert.That(s.SignProspect(s.Prospects.First().Player.Id), Is.EqualTo(RecruitResult.ReserveFull));
+            }
+        }
+
+        [Test]
+        public void Prospects_ExpireIfNotSigned()
+        {
+            CareerSession s = New();
+            Rich(s);
+            Recruiter r = Hire(s, 3, 3);
+            s.StartRecruitTrip(r.Id, "chaco", 3);
+            RunUntilReport(s, 3);
+            Assert.That(s.Prospects, Is.Not.Empty);
+            Weeks(s, s.Recruiting.ProspectValidDays / 7 + 2);
+
+            Assert.That(s.Prospects, Is.Empty);
+        }
+
+        [Test]
+        public void FifteenYearOlds_CannotBePromotedButSixteenCan()
+        {
+            CareerSession s = New();
+            Rich(s);
+            Recruiter r = Hire(s, 5, 5);
+            s.StartRecruitTrip(r.Id, "santa_fe", 12);
+            RunUntilReport(s, 12);
+            RecruitProspect kid = s.Prospects.OrderBy(p => p.Player.BirthDate).Last();
+            kid.Player.BirthDate = s.Data.Today.AddYears(-15).AddDays(-20);
+            s.SignProspect(kid.Player.Id);
+            Assert.That(s.CanPromote(kid.Player.Id), Is.EqualTo(SquadMove.TooYoung));
+            kid.Player.BirthDate = s.Data.Today.AddYears(-16).AddDays(-20);
+            Assert.That(s.CanPromote(kid.Player.Id), Is.EqualTo(SquadMove.Done));
+        }
+
+        private static Player ReservePlayerAged18(CareerSession s)
+        {
+            Player p = s.ReserveSquad(s.Data.UserClubId).FirstOrDefault();
+            if (p == null)
+            {
+                Rich(s);
+                Recruiter r = Hire(s, 5, 5);
+                s.StartRecruitTrip(r.Id, "jujuy", 12);
+                RunUntilReport(s, 12);
+                s.SignProspect(s.Prospects.First().Player.Id);
+                p = s.ReserveSquad(s.Data.UserClubId).First();
+            }
+
+            p.BirthDate = s.Data.Today.AddYears(-18).AddDays(-3);
+            return p;
+        }
+
+        [Test]
+        public void At18_AReservePlayerEventuallyAsksToLeave_AndCanBeOfferedAContractOrLetGo()
+        {
+            CareerSession s = New();
+            Player p = ReservePlayerAged18(s);
+            for (int i = 0; i < 60 && s.LeaveRequests.All(l => l.PlayerId != p.Id); i++)
+            {
+                Weeks(s, 1);
+            }
+
+            Assert.That(s.LeaveRequests.Any(l => l.PlayerId == p.Id), Is.True);
+            Assert.That(s.LeaveRequests.Count, Is.LessThanOrEqualTo(s.Recruiting.MaxOpenLeaveRequests));
+            Assert.That(s.LetYouthGo(p.Id), Is.EqualTo(RecruitResult.Done));
+            Assert.That(s.LeaveRequests.Any(l => l.PlayerId == p.Id), Is.False);
+            Assert.That(s.FullRoster(s.Data.UserClubId).Contains(p), Is.False);
+        }
+
+        [Test]
+        public void OfferContract_EitherPromotesOrReleases()
+        {
+            CareerSession s = New();
+            Player p = ReservePlayerAged18(s);
+            for (int i = 0; i < 60 && s.LeaveRequests.All(l => l.PlayerId != p.Id); i++)
+            {
+                Weeks(s, 1);
+            }
+
+            Assert.That(s.LeaveRequests.Any(l => l.PlayerId == p.Id), Is.True);
+            RecruitResult result = s.OfferProfessionalContract(p.Id);
+            Assert.That(result, Is.EqualTo(RecruitResult.Accepted).Or.EqualTo(RecruitResult.Refused));
+            if (result == RecruitResult.Accepted)
+            {
+                Assert.That(s.IsInReserve(p.Id), Is.False);
+                Assert.That(s.FullRoster(s.Data.UserClubId).Contains(p), Is.True);
+            }
+            else
+            {
+                Assert.That(s.FullRoster(s.Data.UserClubId).Contains(p), Is.False);
+            }
+
+            Assert.That(s.OfferProfessionalContract(p.Id), Is.EqualTo(RecruitResult.NotFound));
+        }
+
+        [Test]
+        public void Recruiting_IsDeterministic_ForTheSameSeed()
+        {
+            string Snapshot()
+            {
+                CareerSession s = New();
+                Rich(s);
+                Recruiter r = Hire(s, 3, 3);
+                s.StartRecruitTrip(r.Id, "mendoza", 6);
+                RunUntilReport(s, 6);
+                return string.Join(";", s.Prospects.Select(p => p.Player.Id + ":" + p.Player.FirstName + p.Player.LastName + ":" + p.PotentialLow + "-" + p.PotentialHigh));
+            }
+
+            Assert.That(Snapshot(), Is.EqualTo(Snapshot()));
+        }
+
+        [Test]
+        public void TheRecruitingState_SurvivesSaveAndLoad()
+        {
+            CareerSession s = New();
+            Rich(s);
+            Recruiter r = Hire(s, 4, 2);
+            s.StartRecruitTrip(r.Id, "misiones", 3);
+            RunUntilReport(s, 3);
+            Recruiter r2 = s.AvailableRecruiters.First();
+            s.HireRecruiter(r2.Id);
+            s.StartRecruitTrip(r2.Id, "formosa", 9);
+            s.SignProspect(s.Prospects.First().Player.Id);
+            s.SyncData();
+            var buffer = new System.IO.MemoryStream();
+            CareerFile.Write(buffer, s.Data);
+            buffer.Position = 0;
+            var t = new CareerSession(CareerFile.Read(buffer), new CareerConfigs());
+            Assert.That(t.HiredRecruiters.Select(x => x.Id + x.Name + x.Experience + x.Opinion), Is.EqualTo(s.HiredRecruiters.Select(x => x.Id + x.Name + x.Experience + x.Opinion)));
+            Assert.That(t.ActiveTrips.Select(x => x.Province + x.End), Is.EqualTo(s.ActiveTrips.Select(x => x.Province + x.End)));
+            Assert.That(t.Prospects.Select(x => x.Player.Id + "" + x.PotentialLow + x.PotentialHigh), Is.EqualTo(s.Prospects.Select(x => x.Player.Id + "" + x.PotentialLow + x.PotentialHigh)));
+            Assert.That(t.OriginOf(s.ReserveSquad(s.Data.UserClubId).Last().Id), Is.EqualTo(s.OriginOf(s.ReserveSquad(s.Data.UserClubId).Last().Id)));
+        }
+    }
+}

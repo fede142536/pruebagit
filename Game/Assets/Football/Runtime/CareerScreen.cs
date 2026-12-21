@@ -108,6 +108,7 @@ namespace Football.Game
         private readonly CareerDressingScreen _dressing;
         private readonly CareerAgentsScreen _agents;
         private readonly CareerShortlistScreen _shortlist;
+        private readonly CareerRecruitingScreen _recruiting;
         private readonly CareerInstructionsScreen _instructions;
         private readonly CareerAssistantScreen _assistant;
         private readonly CareerDataCenterScreen _dataCenter;
@@ -229,6 +230,7 @@ namespace Football.Game
             _dressing = new CareerDressingScreen(Root, this);
             _agents = new CareerAgentsScreen(Root, this);
             _shortlist = new CareerShortlistScreen(Root, this);
+            _recruiting = new CareerRecruitingScreen(Root, this);
             _instructions = new CareerInstructionsScreen(Root, this);
             _assistant = new CareerAssistantScreen(Root, this);
             _dataCenter = new CareerDataCenterScreen(Root, this);
@@ -525,7 +527,7 @@ namespace Football.Game
         {
             switch (section)
             {
-                case CareerSection.Squad: case CareerSection.Lineup: case CareerSection.Contracts: case CareerSection.Reserve: case CareerSection.Penalties: case CareerSection.Training: case CareerSection.Medical: case CareerSection.Dressing: case CareerSection.Instructions: case CareerSection.Assistant: case CareerSection.DataCenter: return 1;
+                case CareerSection.Squad: case CareerSection.Lineup: case CareerSection.Contracts: case CareerSection.Reserve: case CareerSection.Recruiting: case CareerSection.Penalties: case CareerSection.Training: case CareerSection.Medical: case CareerSection.Dressing: case CareerSection.Instructions: case CareerSection.Assistant: case CareerSection.DataCenter: return 1;
                 case CareerSection.Market: case CareerSection.Transfers: case CareerSection.Agents: case CareerSection.Shortlist: return 2;
                 case CareerSection.Office: case CareerSection.Finance: case CareerSection.Stadium: case CareerSection.Notifications: case CareerSection.JobOffers: return 3;
                 case CareerSection.Calendar: case CareerSection.History: return 4;
@@ -572,6 +574,7 @@ namespace Football.Game
             _dressing.SetVisible(section == CareerSection.Dressing);
             _agents.SetVisible(section == CareerSection.Agents);
             _shortlist.SetVisible(section == CareerSection.Shortlist);
+            _recruiting.SetVisible(section == CareerSection.Recruiting);
             _instructions.SetVisible(section == CareerSection.Instructions);
             _assistant.SetVisible(section == CareerSection.Assistant);
             _dataCenter.SetVisible(section == CareerSection.DataCenter);
@@ -759,6 +762,7 @@ namespace Football.Game
                     case CareerSection.Dressing: _dressing.Tap(p); break;
                     case CareerSection.Agents: _agents.Tap(p); break;
                     case CareerSection.Shortlist: _shortlist.Tap(p); break;
+                    case CareerSection.Recruiting: _recruiting.Tap(p); break;
                     case CareerSection.Instructions: _instructions.Tap(p); break;
                     case CareerSection.Assistant: _assistant.Tap(p); break;
                     case CareerSection.DataCenter: _dataCenter.Tap(p); break;
@@ -803,6 +807,7 @@ namespace Football.Game
                 case CareerSection.Dressing: _dressing.Refresh(); break;
                 case CareerSection.Agents: _agents.Refresh(); break;
                 case CareerSection.Shortlist: _shortlist.Refresh(); break;
+                case CareerSection.Recruiting: _recruiting.Refresh(); break;
                 case CareerSection.Instructions: _instructions.Refresh(); break;
                 case CareerSection.Assistant: _assistant.Refresh(); break;
                 case CareerSection.DataCenter: _dataCenter.Refresh(); break;
@@ -846,6 +851,7 @@ namespace Football.Game
             _dressing.SetVisible(false);
             _agents.SetVisible(false);
             _shortlist.SetVisible(false);
+            _recruiting.SetVisible(false);
             _instructions.SetVisible(false);
             _assistant.SetVisible(false);
             _dataCenter.SetVisible(false);
@@ -1597,7 +1603,7 @@ namespace Football.Game
             for (int i = 0; i < args.Length; i++)
             {
                 // Los avisos del motor traen el identificador del jugador: se muestra su nombre; las claves de la interfaz, su texto.
-                if (args[i].StartsWith("stadium.", StringComparison.Ordinal) || args[i].StartsWith("attr.", StringComparison.Ordinal) || args[i].StartsWith("personality.", StringComparison.Ordinal) || args[i].StartsWith("agent.", StringComparison.Ordinal) || args[i].StartsWith("objective.", StringComparison.Ordinal))
+                if (args[i].StartsWith("stadium.", StringComparison.Ordinal) || args[i].StartsWith("attr.", StringComparison.Ordinal) || args[i].StartsWith("personality.", StringComparison.Ordinal) || args[i].StartsWith("agent.", StringComparison.Ordinal) || args[i].StartsWith("objective.", StringComparison.Ordinal) || args[i].StartsWith("province.", StringComparison.Ordinal))
                 {
                     shown[i] = Locale.Get(args[i]);
                     continue;
@@ -1623,7 +1629,7 @@ namespace Football.Game
             { "news.board_checkpoint", new[] { 0, 1, 2 } }, { "news.board_checkpoint_risk", new[] { 1 } }, { "news.board_review", new[] { 0 } },
             { "news.board_warning", new[] { 0 } }, { "news.board_reward", new[] { 0 } }, { "news.callup", new[] { 1 } }, { "news.callup_injury", new[] { 1 } },
             { "news.relapse", new[] { 1 } }, { "news.last_season", new[] { 1 } }, { "news.reserve_ageout", new[] { 1 } }, { "news.job_offers", new[] { 0 } },
-            { "news.renewal_counter", new[] { 2 } }
+            { "news.renewal_counter", new[] { 2 } }, { "news.leave_request", new[] { 1 } }, { "news.recruit_report", new[] { 2 } }
         };
 
         private static Dictionary<string, string> LoadNews()

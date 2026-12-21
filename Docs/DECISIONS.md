@@ -1576,3 +1576,14 @@ Pedido del usuario tras ver el juego fluido: acercar la cámara, IA más intelig
 - **Ritmo:** `ControlDelay` 0,18→0,12 s, `ReceptionSettleSeconds` 0,16→0,10 s y `OwnerDecisionInterval` 0,22→0,16 s (la IA decide antes y retiene menos).
 - **Cámara:** altura 13→11,5 m y distancia 34→29 m (`view_tuning.json`/`ViewTuning`).
 Sin ejecutar en Unity; el balance (goles, pases) se mide con HeadlessSim.
+
+## D-190 — Reclutamiento de divisiones inferiores
+
+Pedido del usuario: reclutar juveniles de las provincias de Argentina con hasta 5 reclutadores. Decisiones tras dos rondas de preguntas:
+- **Conviven** la cantera anual automática y los reclutados; la reserva tiene tope común `MaxReserveSize` 24 (`SignProspect` devuelve `ReserveFull`).
+- **Reclutadores** (`Recruiter`): hasta `MaxRecruiters` 5; Experiencia y Opinión de 0 a 5 estrellas. Sueldo semanal = `RecruiterWageBase` + `RecruiterWagePerStar` × (exp + opinión), cobrado los lunes (categoría `Wages`). Se ofrecen `PoolSize` 8 y se renuevan cada `PoolRefreshDays` 180.
+- **Viaje** (`StartRecruitTrip`): provincia a elección (23 + CABA, con `ProvinceTalent`) y 3/6/9/12 meses; viáticos `TripExpensePerMonth` × meses, pagados al salir. Candidatos = `CandidatesByMonths` {4,8,12,16} × (`ExperienceBaseScale` + `ExperienceScalePerStar` × experiencia). Más meses y más Opinión = más potencial; la Opinión también achica el margen de error del informe (`ReportHalfWidth*`).
+- **Informe:** lista de candidatos de 15 a 17 años con rango de potencial y media estimada; el usuario ficha a los que quiere (contrato de juvenil, como la cantera) y el resto se pierde a los `ProspectValidDays` 90. Los de 15 solo pueden estar en la reserva; el debut sigue desde 16 (`MinFirstTeamAge`).
+- **A los 18:** un juvenil de reserva puede pedir salir (`LeaveRequestChance`, máx. `MaxOpenLeaveRequests` 3, plazo `LeaveRequestDays` 30). El usuario le ofrece contrato profesional (acepta según moral y nivel de la cantera; si acepta sube a primera, si rechaza se va libre) o lo deja ir. Sin respuesta, se va al vencer el plazo. `AgeOutReserve` (> 21) se mantiene.
+- Estado persistido en blobs (`recruiters`, `rtrips`, `prospects`, `leavereq`, `origins`, `recruitpool`). Pantalla `CareerRecruitingScreen` (tres solapas: reclutadores, informes, salidas) en el menú del plantel; **sin ejecutar en Unity**.
+- Pruebas: `RecruitingTests` (13), que avanzan semanas llamando al paso semanal del reclutamiento y no a la liga completa.

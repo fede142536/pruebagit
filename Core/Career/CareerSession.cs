@@ -567,6 +567,7 @@ namespace Football.Core.Career
             {
                 WeeklyScouting();
                 ShortlistWeek();
+                RecruitingWeek();
                 AiTransfersWeek();
                 PressWeek();
                 if (Data.Today.Day <= 7)

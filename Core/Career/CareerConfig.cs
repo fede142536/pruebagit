@@ -217,6 +217,8 @@ namespace Football.Core.Career
         public AiWorldConfig AiWorld = new AiWorldConfig();
         /// <summary>Lista de ojeo y objetivos de fichaje.</summary>
         public ShortlistConfig Shortlist = new ShortlistConfig();
+        /// <summary>Reclutamiento de juveniles en las provincias.</summary>
+        public RecruitingConfig Recruiting = new RecruitingConfig();
         /// <summary>Representantes, precontratos y cierre de la ventana de pases.</summary>
         public AgentConfig Agents = new AgentConfig();
         /// <summary>Relaciones entre jugadores, grupitos y mentoría.</summary>
@@ -605,6 +607,67 @@ namespace Football.Core.Career
         public int MaxEntries = 25;
         /// <summary>Días antes del vencimiento del contrato en que se avisa.</summary>
         public int ExpiringDays = 180;
+    }
+
+    /// <summary>Reclutamiento de juveniles de las provincias (vive en <c>career.json</c>): reclutadores, viajes, calidad de los informes y salida a los 18 años.</summary>
+    [System.Serializable]
+    public sealed class RecruitingConfig
+    {
+        /// <summary>Reclutadores que se pueden tener contratados a la vez.</summary>
+        public int MaxRecruiters = 5;
+        /// <summary>Reclutadores disponibles para contratar y cada cuántos días se renueva esa lista.</summary>
+        public int PoolSize = 8, PoolRefreshDays = 180;
+        /// <summary>Duraciones de viaje que se pueden elegir (meses).</summary>
+        public int[] TripMonths = { 3, 6, 9, 12 };
+        /// <summary>Candidatos que trae un reclutador de experiencia media por cada duración (mismo orden que <see cref="TripMonths"/>).</summary>
+        public int[] CandidatesByMonths = { 4, 8, 12, 16 };
+        /// <summary>Multiplicador de candidatos con 0 estrellas de experiencia y lo que suma cada estrella (5 estrellas = 1,5).</summary>
+        public float ExperienceBaseScale = 0.5f, ExperienceScalePerStar = 0.2f;
+        /// <summary>Potencial medio de un candidato sin estrellas de opinión, en una provincia normal y viaje corto.</summary>
+        public float BasePotential = 50f;
+        /// <summary>Potencial que suma cada estrella de opinión.</summary>
+        public float PotentialPerOpinionStar = 3.5f;
+        /// <summary>Potencial que suma cada escalón de duración del viaje (3 meses = 0, 6 = 1, 9 = 2, 12 = 3 escalones).</summary>
+        public float PotentialPerMonthStep = 1.5f;
+        /// <summary>Potencial por cada punto de talento de la provincia sobre 1,0.</summary>
+        public float ProvinceTalentScale = 12f;
+        /// <summary>Potencial que suma cada nivel de la cantera del club sobre el 1.</summary>
+        public float AcademyPotentialPerLevel = 1f;
+        /// <summary>Desvío del potencial entre candidatos del mismo viaje.</summary>
+        public float PotentialSpread = 8f;
+        /// <summary>Edades de los candidatos (años cumplidos).</summary>
+        public int MinProspectAge = 15, MaxProspectAge = 17;
+        /// <summary>Margen de error de lo que dice el informe (potencial ± y media ±/2) sin estrellas de opinión, lo que resta cada estrella y el mínimo.</summary>
+        public float ReportHalfWidthBase = 14f, ReportHalfWidthPerStar = 2.4f, ReportMinHalfWidth = 2f;
+        /// <summary>Sueldo semanal base de un reclutador y lo que suma cada estrella (experiencia + opinión).</summary>
+        public long RecruiterWageBase = 100_000, RecruiterWagePerStar = 220_000;
+        /// <summary>Viáticos por cada mes de viaje (se pagan al salir).</summary>
+        public long TripExpensePerMonth = 400_000;
+        /// <summary>Días que quedan disponibles los candidatos de un informe antes de que los fiche otro club.</summary>
+        public int ProspectValidDays = 90;
+        /// <summary>Edad desde la que un juvenil de la reserva puede pedir la salida.</summary>
+        public int LeaveRequestAge = 18;
+        /// <summary>Días que tiene el club para ofrecerle contrato antes de que se vaya, probabilidad semanal de un pedido nuevo y pedidos abiertos como máximo.</summary>
+        public int LeaveRequestDays = 30;
+        /// <summary>Probabilidad semanal de que un juvenil de 18 años o más pida la salida.</summary>
+        public float LeaveRequestChance = 0.10f;
+        /// <summary>Pedidos de salida abiertos a la vez como máximo.</summary>
+        public int MaxOpenLeaveRequests = 3;
+        /// <summary>Probabilidad base de que acepte un contrato profesional, cuánto suma la moral (por punto sobre 50), cada nivel de cantera sobre 3, y los límites.</summary>
+        public float OfferAcceptBase = 0.45f, OfferAcceptPerMorale = 0.005f, OfferAcceptPerAcademyLevel = 0.05f, OfferAcceptMin = 0.15f, OfferAcceptMax = 0.9f;
+        /// <summary>Provincias (claves de texto «province.clave») y su talento relativo (1,0 = normal).</summary>
+        public string[] ProvinceKeys =
+        {
+            "buenos_aires", "caba", "santa_fe", "cordoba", "tucuman", "mendoza", "entre_rios", "misiones", "corrientes", "chaco", "santiago_del_estero", "salta",
+            "jujuy", "neuquen", "rio_negro", "chubut", "santa_cruz", "tierra_del_fuego", "la_pampa", "san_luis", "san_juan", "la_rioja", "catamarca", "formosa"
+        };
+
+        /// <summary>Talento relativo de cada provincia (mismo orden que <see cref="ProvinceKeys"/>).</summary>
+        public float[] ProvinceTalent =
+        {
+            1.15f, 1.10f, 1.15f, 1.10f, 1.05f, 1.00f, 1.00f, 0.95f, 1.00f, 0.95f, 0.95f, 1.00f,
+            0.95f, 0.90f, 0.90f, 0.90f, 0.85f, 0.80f, 0.90f, 0.90f, 0.95f, 0.90f, 0.90f, 0.95f
+        };
     }
 
     /// <summary>Selección nacional (vive en <c>career.json</c>): las fechas FIFA en que se llevan a los mejores jugadores y cómo vuelven.</summary>

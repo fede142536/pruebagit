@@ -47,6 +47,36 @@ namespace Football.Core.Management
             _nextId = firstPlayerId;
         }
 
+        /// <summary>Reserva y devuelve un identificador de jugador libre (para los candidatos de reclutamiento).</summary>
+        public int NewId() => _nextId++;
+
+        /// <summary>
+        /// Crea un candidato de reclutamiento (sin club): nombre y puesto al azar, atributos actuales proporcionales al potencial
+        /// (algo menos cuanto más chico, para que a los 15 años se note) y un año de nacimiento entre las edades dadas.
+        /// </summary>
+        /// <param name="potential">Potencial real (35–95).</param>
+        /// <param name="age">Edad en años cumplidos (15–17).</param>
+        /// <param name="today">Fecha.</param>
+        /// <param name="rng">Azar.</param>
+        public Player CreateProspect(int potential, int age, DateTime today, IRandom rng)
+        {
+            var player = new Player
+            {
+                Id = _nextId++, ClubId = null, FirstName = FirstNames[rng.NextInt(0, FirstNames.Length)],
+                LastName = LastNames[rng.NextInt(0, LastNames.Length)], BirthDate = today.AddYears(-age).AddDays(-rng.NextInt(0, 365)),
+                Position = Positions[rng.NextInt(0, Positions.Length)], Potential = potential, JoinedOn = today,
+                Personality = (PersonalityTrait)rng.NextInt(0, Enum.GetValues(typeof(PersonalityTrait)).Length)
+            };
+            float ageFactor = 1f - 0.04f * (17 - Math.Max(15, Math.Min(17, age)));
+            float current = potential * _config.YouthCurrentShare * ageFactor;
+            foreach (AttributeId id in AttributeSet.All)
+            {
+                player.Attributes[id] = (int)Math.Round(Math.Max(AttributeScale.Min, Math.Min(AttributeScale.Max, rng.NextGaussian(current, 5f))));
+            }
+
+            return player;
+        }
+
         /// <summary>Genera la camada anual de un club.</summary>
         /// <param name="clubId">Club.</param>
         /// <param name="academyLevel">Nivel de la cantera (1–5).</param>

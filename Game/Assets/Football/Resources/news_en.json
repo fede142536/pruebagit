@@ -105,5 +105,10 @@
   "news.cont_out": "{0} are out of the {1}.",
   "news.cont_champion": "{0} are the {1} champions.",
   "news.user_cont_champion": "Your club are {0} champions!",
-  "news.cont_runner_up": "{0} finished runners-up in the {1}."
+  "news.cont_runner_up": "{0} finished runners-up in the {1}.",
+  "news.recruit_report": "{0} is back from {1} with {2} candidates. Check the reports.",
+  "news.recruit_lost": "{0}'s report expired: the candidate is gone.",
+  "news.leave_request": "{0} turned {1} and asks to leave to play elsewhere. Offer a contract or let him go.",
+  "news.leave_refused": "{0} refused the contract and left the club.",
+  "news.leave_gone": "{0} left the club when the deadline passed."
 }
