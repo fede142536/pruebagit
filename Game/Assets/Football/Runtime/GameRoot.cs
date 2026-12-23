@@ -558,7 +558,7 @@ namespace Football.Game
                         }
 
                         Go(State.Result);
-                        _result.Show(line, summary, _careerMatch, _match.IsBenchmark ? null : report);
+                        _result.Show(line, summary, _careerMatch, _match.IsBenchmark ? null : report, _match.PitchSize);
                     }
 
                     break;

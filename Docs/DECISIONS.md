@@ -1709,5 +1709,6 @@ Pedido del usuario: reclutar juveniles de las provincias de Argentina con hasta 
 ## D-206 — Mapa de tiros y zonas de ataque
 
 - La pantalla final muestra desde dónde remató cada equipo (tamaño = calidad de la ocasión, dorado = gol, apagado = desviado) y qué parte de sus ataques fue por izquierda, centro y derecha. No aparece en los partidos simulados rápido, que no tienen posiciones.
+- Tras ver la maqueta: solo se dibujan los dos tramos de ataque, más grandes; los goles van encima de todo; los puntos son más chicos y con borde; hay una leyenda, y las estadísticas usan letra más grande. Las líneas salen de las medidas de cada cancha, así que también sirve en el 3 contra 3.
 - **Error corregido:** el mapa de calor de Informes estaba espejado: la banda derecha se dibujaba arriba, donde va la izquierda.
 - **Sin ejecutar en Unity.**

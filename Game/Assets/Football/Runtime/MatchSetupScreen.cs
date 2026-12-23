@@ -1,4 +1,5 @@
 using Football.Core.Domain;
+using Football.Core.MatchCore;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -297,6 +298,7 @@ namespace Football.Game
     public sealed class ResultScreen : MenuScreenBase
     {
         private readonly Text _score;
+        private const float StatsLineSpacing = 1.25f;
         private readonly GameObject _wide, _narrow;
         private readonly Text _wideBody, _narrowBody;
         private readonly ShotMapView _map;
@@ -315,8 +317,9 @@ namespace Football.Game
             Title(Locale.Get("result.title"));
             _score = UiKit.Label(Root, "Marcador", new Vector2(960f, 840f), new Vector2(1700f, 110f), string.Empty, 68, UiTheme.Text);
             _wide = StatsPanel("EstadisticasAncho", new Vector2(960f, 480f), new Vector2(1300f, 520f), 34, out _wideBody); // sin mapa: prueba de rendimiento
-            _narrow = StatsPanel("Estadisticas", new Vector2(500f, 480f), new Vector2(780f, 520f), 32, out _narrowBody);
-            _map = new ShotMapView(Root, new Vector2(1360f, 510f), new Vector2(680f, 440f));
+            _narrow = StatsPanel("Estadisticas", new Vector2(500f, 480f), new Vector2(780f, 520f), 42, out _narrowBody);
+            _narrowBody.lineSpacing = StatsLineSpacing;
+            _map = new ShotMapView(Root, new Vector2(1370f, 505f), new Vector2(740f, 430f));
             _again = UiKit.Button(Root, "Otra", new Vector2(640f, 110f), new Vector2(520f, 110f), Locale.Get("result.rematch"), 44, UiTheme.AccentDark);
             _menu = UiKit.Button(Root, "Menu", new Vector2(1280f, 110f), new Vector2(520f, 110f), MenuLabel, 44, UiTheme.Button);
         }
@@ -332,7 +335,7 @@ namespace Football.Game
         /// <summary>Muestra el resultado.</summary>
         public void Show(string result, string summary)
         {
-            Show(result, summary, false, null);
+            Show(result, summary, false, null, null);
         }
 
         /// <summary>Muestra el resultado; en el modo carrera no hay revancha y el botón vuelve a la carrera.</summary>
@@ -340,7 +343,8 @@ namespace Football.Game
         /// <param name="summary">Estadísticas.</param>
         /// <param name="career">Partido del modo carrera o del torneo.</param>
         /// <param name="report">Informe para el mapa de tiros, o null si no se muestra (el texto ocupa todo el ancho).</param>
-        public void Show(string result, string summary, bool career, MatchReport report)
+        /// <param name="pitch">Medidas de la cancha del partido.</param>
+        public void Show(string result, string summary, bool career, MatchReport report, PitchConfig pitch)
         {
             AgainRequested = false;
             MenuRequested = false;
@@ -348,7 +352,7 @@ namespace Football.Game
             _wide.SetActive(report == null);
             _narrow.SetActive(report != null);
             _wideBody.text = _narrowBody.text = summary;
-            _map.Show(report);
+            _map.Show(report, pitch);
             _again.SetVisible(!career);
             _menu.Label.text = career ? Locale.Get("career.continue_button") : MenuLabel;
             Show();

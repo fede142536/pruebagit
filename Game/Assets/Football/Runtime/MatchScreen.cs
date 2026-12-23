@@ -414,6 +414,9 @@ namespace Football.Game
         /// <summary>El partido es la prueba de rendimiento.</summary>
         public bool IsBenchmark => _benchmark;
 
+        /// <summary>Medidas de la cancha del partido (null si no hay partido).</summary>
+        public PitchConfig PitchSize => _engine?.Config.Pitch;
+
         private void BeginUnsafe(TeamDefinition homeTeam, TeamDefinition awayTeam, SquadSelection homeSquad, SquadSelection awaySquad,
             KitColors homeKit, KitColors awayKit, int difficulty, int halfMinutes, bool benchmark, bool indoor,
             MatchTeamSetup prebuiltHome = null, MatchTeamSetup prebuiltAway = null, StadiumLook? stadium = null, bool hostIsSecondTeam = false, PracticeDrill? drill = null)
