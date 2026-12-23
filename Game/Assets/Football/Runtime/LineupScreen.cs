@@ -108,7 +108,15 @@ namespace Football.Game
                 }
 
                 PlayerDefinition p = team.Players[players[i]];
-                rows[i].Label.text = "  " + p.Position.PadRight(4) + TeamBuilder.DisplayName(p) + "  ·  " + p.Rating;
+                if (group == SquadGroup.Bench)
+                {
+                    _board.SetBench(i, p.Position, TeamBuilder.DisplayName(p), p.Rating.ToString());
+                }
+                else
+                {
+                    _board.SetReserve(i, p.Position, TeamBuilder.DisplayName(p), p.Rating.ToString());
+                }
+
                 rows[i].Background.color = IsSelected(group, i) ? UiTheme.Selected : RowColor;
             }
         }

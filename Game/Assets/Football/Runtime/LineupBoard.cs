@@ -5,7 +5,7 @@ namespace Football.Game
 {
     /// <summary>
     /// Vista común de una alineación (la de la pantalla «Alineación» del amistoso): a la izquierda la cancha con los once titulares como fichas
-    /// (media dentro, puesto arriba y apellido abajo), arriba a la derecha el dibujo con sus flechas y la media del equipo, y en dos columnas los
+    /// (puesto y media dentro, apellido abajo sobre una placa oscura), arriba a la derecha el dibujo con sus flechas y la media del equipo, y en dos columnas los
     /// suplentes y los no convocados. La usan la alineación del amistoso, la de la carrera y la presentación previa al partido, para que se vean
     /// igual en todo el juego. Solo dibuja: cada pantalla le pone los datos y decide qué hace cada toque.
     /// </summary>
@@ -18,20 +18,32 @@ namespace Football.Game
             public Image Ring;
             /// <summary>Círculo tocable con la media.</summary>
             public UiButton Circle;
-            /// <summary>Código del puesto, arriba de la ficha.</summary>
+            /// <summary>Código del puesto, dentro de la ficha y sobre la media.</summary>
             public Text Role;
+            /// <summary>Placa oscura detrás del apellido, para que se lea sobre el césped y las líneas.</summary>
+            public Image Plate;
             /// <summary>Apellido, debajo de la ficha.</summary>
             public Text Name;
-            /// <summary>Dorsal pequeño al costado (opcional).</summary>
-            public Text Extra;
         }
 
-        private const float PitchCenterX = 520f, PitchCenterY = 505f, PitchWidth = 820f, PitchHeight = 790f;
-        private const float BenchX = 1265f, ReserveX = 1675f, RowTop = 880f, RowStep = 56f, RowWidth = 390f, RowHeight = 50f;
-        private const float TokenSize = 92f, TitleWidth = 970f;
+        /// <summary>Textos de una fila de jugador, en columnas: puesto, nombre y media.</summary>
+        private struct RowTexts
+        {
+            public Text Role, Name, Rating;
+        }
+
+        private const float PitchCenterX = 540f, PitchCenterY = 470f, PitchWidth = 930f, PitchHeight = 860f;
+        private const float BenchX = 1265f, ReserveX = 1675f, RowTop = 880f, RowStep = 56f, RowWidth = 396f, RowHeight = 50f, RowGap = 6f;
+        private const float TokenSize = 100f, TitleWidth = 970f, TitleX = 103f;
+        private const float KeeperMargin = 95f, AttackMargin = 90f, SideMargin = 90f; // de los puestos al borde de la cancha
+        private const float NameMaxWidth = 146f, PlateHeight = 40f, PlatePadding = 20f; // el ancho no se escala: es lo que hay entre dos centrales
+        private const int NameFont = 33, RoleFont = 23, RatingFont = 36, RowFont = 28; // letra ancha y grande: los nombres son lo que más se lee
+        private const float RowRoleWidth = 66f, RowRatingWidth = 56f, RowPadding = 14f;
+        private static readonly Color PlateColor = new Color(0.03f, 0.05f, 0.1f, 0.82f);
 
         private readonly Vector2 _scale, _offset;
-        private readonly float _size;
+        private readonly float _size, _rowStep;
+        private readonly RowTexts[] _benchTexts, _reserveTexts;
 
         /// <summary>Fichas de los titulares.</summary>
         public readonly Token[] Tokens = new Token[11];
@@ -68,17 +80,21 @@ namespace Football.Game
         /// <param name="positionOffset">Desplazamiento de las posiciones, ya escaladas.</param>
         /// <param name="sizeScale">Escala de los tamaños de fichas, filas y letras.</param>
         /// <param name="withButtons">Dibuja los botones «Automática» y «Listo».</param>
-        public LineupBoard(Transform parent, int benchRows, int reserveRows, Vector2 positionScale, Vector2 positionOffset, float sizeScale, bool withButtons)
+        /// <param name="rowStep">Distancia entre filas en unidades del lienzo; 0 = la normal, a escala.</param>
+        public LineupBoard(Transform parent, int benchRows, int reserveRows, Vector2 positionScale, Vector2 positionOffset, float sizeScale, bool withButtons, float rowStep = 0f)
         {
             _scale = positionScale;
             _offset = positionOffset;
             _size = sizeScale;
+            _rowStep = rowStep > 0f ? rowStep : RowStep * positionScale.y;
+            _benchTexts = new RowTexts[benchRows];
+            _reserveTexts = new RowTexts[reserveRows];
             Bench = new UiButton[benchRows];
             Reserves = new UiButton[reserveRows];
 
-            UiKit.Panel(parent, "AcentoAlineacion", At(new Vector2(625f, 1005f)) - Sz(TitleWidth * 0.5f + 14f, 0f), Sz(10f, 52f), UiTheme.Gold).rectTransform.localRotation = Quaternion.Euler(0f, 0f, -12f); // la marca de los demás títulos
-            Title = UiKit.Label(parent, "TituloAlineacion", At(new Vector2(625f, 1005f)), Sz(TitleWidth, 80f), string.Empty, Font(54), UiTheme.Text, TextAnchor.MiddleLeft);
-            Hint = UiKit.Label(parent, "AyudaAlineacion", At(new Vector2(610f, 943f)), Sz(1000f, 40f), string.Empty, Font(26), UiTheme.TextDim, TextAnchor.MiddleLeft);
+            UiKit.Panel(parent, "AcentoAlineacion", At(new Vector2(TitleX, 1005f)) - Sz(14f, 0f), Sz(10f, 52f), UiTheme.Gold).rectTransform.localRotation = Quaternion.Euler(0f, 0f, -12f); // la marca de los demás títulos
+            Title = UiKit.Label(parent, "TituloAlineacion", At(new Vector2(TitleX, 1005f)) + Sz(TitleWidth * 0.5f, 0f), Sz(TitleWidth, 80f), string.Empty, Font(54), UiTheme.Text, TextAnchor.MiddleLeft);
+            Hint = UiKit.Label(parent, "AyudaAlineacion", At(new Vector2(PitchCenterX - PitchWidth * 0.5f, 943f)) + Sz(495f, 0f), Sz(990f, 40f), string.Empty, Font(26), UiTheme.TextDim, TextAnchor.MiddleLeft);
             BuildPitch(parent);
 
             FormationPrevious = UiKit.Button(parent, "FormacionAnterior", At(new Vector2(1180f, 1005f)), Sz(80f, 76f), "<", Font(40), UiTheme.Button);
@@ -90,12 +106,12 @@ namespace Football.Game
             ReservesHeader = UiKit.Label(parent, "Reservas", At(new Vector2(ReserveX, 926f)), Sz(380f, 44f), Locale.Get("lineup.reserves"), Font(30), UiTheme.AccentText);
             for (int i = 0; i < benchRows; i++)
             {
-                Bench[i] = Row("Suplente" + i, parent, BenchX, i);
+                Bench[i] = Row("Suplente" + i, parent, BenchX, i, out _benchTexts[i]);
             }
 
             for (int i = 0; i < reserveRows; i++)
             {
-                Reserves[i] = Row("Reserva" + i, parent, ReserveX, i);
+                Reserves[i] = Row("Reserva" + i, parent, ReserveX, i, out _reserveTexts[i]);
             }
 
             for (int i = 0; i < Tokens.Length; i++)
@@ -103,9 +119,13 @@ namespace Football.Game
                 var token = new Token();
                 token.Ring = UiKit.Panel(parent, "AnilloTitular" + i, Vector2.zero, new Vector2((TokenSize + 2f * RingWidth) * _size, (TokenSize + 2f * RingWidth) * _size), Color.clear, true);
                 token.Ring.gameObject.SetActive(false);
-                token.Circle = UiKit.Button(parent, "Titular" + i, Vector2.zero, new Vector2(TokenSize * _size, TokenSize * _size), string.Empty, Font(32), Color.white, true);
-                token.Role = UiKit.Label(parent, "Puesto" + i, Vector2.zero, new Vector2(120f * _size, 30f * _size), string.Empty, Font(20), UiTheme.TextDim);
-                token.Name = UiKit.Label(parent, "NombreTitular" + i, Vector2.zero, new Vector2(200f * _size, 30f * _size), string.Empty, Font(24), UiTheme.Text);
+                token.Circle = UiKit.Button(parent, "Titular" + i, Vector2.zero, new Vector2(TokenSize * _size, TokenSize * _size), string.Empty, Font(RatingFont), Color.white, true);
+                token.Role = UiKit.Label(parent, "Puesto" + i, Vector2.zero, new Vector2(80f * _size, 30f * _size), string.Empty, Font(RoleFont), UiTheme.Text);
+                token.Role.font = UiArt.Button;
+                token.Plate = UiKit.Panel(parent, "PlacaTitular" + i, Vector2.zero, new Vector2(NameMaxWidth, PlateHeight * _size), PlateColor);
+                token.Name = UiKit.Label(parent, "NombreTitular" + i, Vector2.zero, new Vector2(NameMaxWidth - 6f, PlateHeight * _size), string.Empty, Font(NameFont), Color.white);
+                token.Name.font = UiArt.Body; // la de títulos es angosta e inclinada: a este tamaño no se lee
+                UiKit.SetFontSize(token.Name, Font(NameFont));
                 Tokens[i] = token;
             }
 
@@ -122,11 +142,39 @@ namespace Football.Game
 
         private int Font(int size) => Mathf.Max(10, Mathf.RoundToInt(size * _size));
 
-        private UiButton Row(string name, Transform parent, float x, int index)
+        private UiButton Row(string name, Transform parent, float x, int index, out RowTexts texts)
         {
-            UiButton row = UiKit.Button(parent, name, At(new Vector2(x, RowTop - index * RowStep)), new Vector2(RowWidth * _size, RowHeight * Mathf.Min(1f, _scale.y)), string.Empty, Font(24), UiTheme.Button);
-            row.Label.alignment = TextAnchor.MiddleLeft;
+            float height = Mathf.Min(RowHeight, _rowStep - RowGap);
+            UiButton row = UiKit.Button(parent, name, At(new Vector2(x, RowTop)) - new Vector2(0f, index * _rowStep), new Vector2(RowWidth, height), string.Empty, Font(24), UiTheme.Button);
+            Transform t = row.Root.transform;
+            float nameWidth = RowWidth - 2f * RowPadding - RowRoleWidth - RowRatingWidth, y = height * 0.5f;
+            texts.Role = UiKit.Label(t, "Puesto", new Vector2(RowPadding + RowRoleWidth * 0.5f, y), new Vector2(RowRoleWidth, height), string.Empty, 24, UiTheme.AccentText, TextAnchor.MiddleLeft);
+            texts.Name = UiKit.Label(t, "Nombre", new Vector2(RowPadding + RowRoleWidth + nameWidth * 0.5f, y), new Vector2(nameWidth, height), string.Empty, RowFont, Color.white, TextAnchor.MiddleLeft);
+            texts.Rating = UiKit.Label(t, "Media", new Vector2(RowWidth - RowPadding - RowRatingWidth * 0.5f, y), new Vector2(RowRatingWidth, height), string.Empty, RowFont, Color.white, TextAnchor.MiddleRight);
+            texts.Rating.font = UiArt.Button;
+            UiKit.SetFontSize(texts.Rating, Mathf.RoundToInt(RowFont * UiArt.NarrowScale));
             return row;
+        }
+
+        /// <summary>Escribe una fila de suplente.</summary>
+        /// <param name="i">Fila.</param>
+        /// <param name="role">Código del puesto.</param>
+        /// <param name="name">Nombre (con su estado si no está disponible).</param>
+        /// <param name="rating">Media ya escrita.</param>
+        public void SetBench(int i, string role, string name, string rating) => Write(_benchTexts[i], role, name, rating);
+
+        /// <summary>Escribe una fila de no convocado.</summary>
+        /// <param name="i">Fila.</param>
+        /// <param name="role">Código del puesto.</param>
+        /// <param name="name">Nombre (con su estado si no está disponible).</param>
+        /// <param name="rating">Media ya escrita.</param>
+        public void SetReserve(int i, string role, string name, string rating) => Write(_reserveTexts[i], role, name, rating);
+
+        private static void Write(RowTexts row, string role, string name, string rating)
+        {
+            row.Role.text = role;
+            row.Name.text = name;
+            row.Rating.text = rating;
         }
 
         private void BuildPitch(Transform parent)
@@ -147,8 +195,8 @@ namespace Football.Game
         /// <param name="side">Lado del puesto (<c>FormationSlot.Y</c>).</param>
         public Vector2 SlotPosition(float advance, float side)
         {
-            float y = PitchCenterY - PitchHeight * 0.5f + 70f + Mathf.Clamp01(advance / 0.75f) * (PitchHeight - 150f);
-            float x = PitchCenterX - side * (PitchWidth * 0.5f - 90f);
+            float y = PitchCenterY - PitchHeight * 0.5f + KeeperMargin + Mathf.Clamp01(advance / 0.75f) * (PitchHeight - KeeperMargin - AttackMargin);
+            float x = PitchCenterX - side * (PitchWidth * 0.5f - SideMargin);
             return At(new Vector2(x, y));
         }
 
@@ -173,15 +221,21 @@ namespace Football.Game
 
             token.Circle.SetVisible(true);
             token.Role.gameObject.SetActive(true);
+            token.Plate.gameObject.SetActive(true);
             token.Name.gameObject.SetActive(true);
             token.Circle.Place(position, token.Circle.Size);
             token.Circle.Background.color = fill;
             token.Circle.Label.text = rating.ToString();
             token.Circle.Label.color = ratingColor;
-            Place(token.Role, position + new Vector2(0f, 62f * _size));
+            token.Circle.Label.rectTransform.anchoredPosition = token.Circle.Size * 0.5f + new Vector2(0f, -7f * _size);
+            Place(token.Role, position + new Vector2(0f, 28f * _size));
             token.Role.text = role;
-            Place(token.Name, position + new Vector2(0f, -64f * _size));
+            token.Role.color = ratingColor;
+            Vector2 below = position + new Vector2(0f, -56f * _size);
+            Place(token.Name, below);
             token.Name.text = name;
+            token.Plate.rectTransform.anchoredPosition = below;
+            token.Plate.rectTransform.sizeDelta = new Vector2(Mathf.Min(NameMaxWidth, token.Name.preferredWidth + PlatePadding * _size), PlateHeight * _size);
         }
 
         /// <summary>Oculta las fichas que sobran (formaciones de menos de once).</summary>
@@ -193,6 +247,7 @@ namespace Football.Game
                 Tokens[i].Circle.SetVisible(false);
                 Tokens[i].Ring.gameObject.SetActive(false);
                 Tokens[i].Role.gameObject.SetActive(false);
+                Tokens[i].Plate.gameObject.SetActive(false);
                 Tokens[i].Name.gameObject.SetActive(false);
             }
         }

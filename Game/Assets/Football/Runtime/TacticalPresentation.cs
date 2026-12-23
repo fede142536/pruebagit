@@ -157,8 +157,7 @@ namespace Football.Game
                 if (used)
                 {
                     PlayerMatchView p = bench[i];
-                    _board.Bench[i].Label.text = "  " + PlayerLabels.Code(p.Role).PadRight(4) + PlayerLabels.Surname(p.Name) + "  ·  "
-                        + Mathf.RoundToInt(RosterFactory.DisplayRating(p.Attributes, p.Role));
+                    _board.SetBench(i, PlayerLabels.Code(p.Role), PlayerLabels.Surname(p.Name), Mathf.RoundToInt(RosterFactory.DisplayRating(p.Attributes, p.Role)).ToString());
                 }
             }
         }

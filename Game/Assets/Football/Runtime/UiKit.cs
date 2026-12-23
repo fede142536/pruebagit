@@ -386,6 +386,16 @@ namespace Football.Game
             }
         }
 
+        /// <summary>Pone la letra ancha de los datos en un botón que lista jugadores: la angosta de los botones cuesta leerla en nombres.</summary>
+        /// <param name="row">Fila tocable.</param>
+        /// <param name="fontSize">Tamaño de letra.</param>
+        public static void NameFont(UiButton row, int fontSize)
+        {
+            row.Label.font = UiArt.Body;
+            row.Label.alignment = TextAnchor.MiddleLeft;
+            SetFontSize(row.Label, fontSize);
+        }
+
         /// <summary>Proporción mínima del tamaño de letra al achicar un texto largo para que entre en su recuadro.</summary>
         public const float FitMinScale = 0.55f;
 

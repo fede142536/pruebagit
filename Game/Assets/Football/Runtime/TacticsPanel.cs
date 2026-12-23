@@ -19,7 +19,7 @@ namespace Football.Game
         private const float RowWidth = 540f;
         private const float PitchCenterX = 960f;
         private const float PitchCenterY = 465f;
-        private const float PitchWidth = 420f;
+        private const float PitchWidth = 690f;
         private const float PitchHeight = 620f;
         private const float PitchMargin = 0.9f;     // las bandas y las líneas de fondo no se usan: los puntos quedan dentro
         private const float DotSize = 54f;
@@ -27,6 +27,7 @@ namespace Football.Game
         private const float LineWidth = 3f;
         private const float RowTop = 760f;
         private const float RowStep = 56f;
+        private const float NameWidth = 120f; // lo que hay entre dos centrales
 
         private static readonly Color RowColor = UiTheme.Button;
         private static readonly Color Selected = UiTheme.Selected;
@@ -94,7 +95,7 @@ namespace Football.Game
             {
                 _dotRings[i] = UiKit.Panel(t, "AnilloPunto" + i, Vector2.zero, new Vector2(DotSize + 2f * DotRing, DotSize + 2f * DotRing), Color.clear, true);
                 _dots[i] = UiKit.Button(t, "Punto" + i, Vector2.zero, new Vector2(DotSize, DotSize), string.Empty, 22, DefenderDot, true);
-                _dotNames[i] = UiKit.Label(t, "NombrePunto" + i, Vector2.zero, new Vector2(140f, 24f), string.Empty, 16, Color.white);
+                _dotNames[i] = UiKit.Label(t, "NombrePunto" + i, Vector2.zero, new Vector2(NameWidth, 30f), string.Empty, 23, Color.white);
             }
 
             _message = UiKit.Label(t, "Aviso", new Vector2(960f, 75f), new Vector2(1300f, 40f), string.Empty, 26, UiTheme.Warning);
@@ -166,7 +167,7 @@ namespace Football.Game
         private static UiButton Row(Transform parent, string name, float x, int index)
         {
             UiButton row = UiKit.Button(parent, name, new Vector2(x, RowTop - index * RowStep), new Vector2(RowWidth, 50f), string.Empty, 22, RowColor);
-            row.Label.alignment = TextAnchor.MiddleLeft;
+            UiKit.NameFont(row, 24);
             return row;
         }
 

@@ -1774,3 +1774,14 @@ Pedido del usuario (mejoras 1, 2, 3 y 5 de la lista, y que la lluvia no haga rui
 - El simulador rápido se recalibró contra el motor nuevo.
 
 **Sin ejecutar en Unity.** Mediciones en `BALANCE.md`.
+
+## D-212 · Nombres de jugadores más fáciles de leer
+
+Pedido del usuario, con una captura de Formación donde costaba leerlos. Las filas usaban la letra angosta de los botones y en la cancha los apellidos eran chicos y las líneas los cruzaban.
+
+- **`LineupBoard`** (formación de la carrera, alineación del amistoso y presentación previa): cada fila tiene columnas de puesto, nombre y media, con la letra ancha de los datos. En la cancha el apellido es 35 % más grande y va sobre una placa oscura; el puesto pasó adentro de la ficha y la cancha se agrandó para que no se encimen.
+- **Cambios durante el partido y Entrenamiento**: la misma letra ancha (`UiKit.NameFont`); la cancha del panel de cambios se ensanchó y sus apellidos crecieron.
+- **Regla**: la letra angosta queda para títulos y botones; los nombres de jugadores van con la de datos.
+- Los avisos de la carrera pasaron al pie, a la derecha: pisaban el botón «Automática».
+
+**Sin ejecutar en Unity.** Se revisó con capturas hechas con el código real de los menús, fuera de Unity.

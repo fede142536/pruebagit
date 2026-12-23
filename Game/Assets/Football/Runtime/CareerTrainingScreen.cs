@@ -53,6 +53,7 @@ namespace Football.Game
             {
                 float y = 835f - i * 72f;
                 _player[i] = UiKit.Button(p, "Jugador" + i, new Vector2(1140f, y), new Vector2(500f, 62f), string.Empty, 22, UiTheme.Button);
+                UiKit.NameFont(_player[i], 28);
                 _attribute[i] = UiKit.Button(p, "Atributo" + i, new Vector2(1590f, y), new Vector2(300f, 62f), string.Empty, 22, UiTheme.Button);
             }
 
@@ -112,7 +113,7 @@ namespace Football.Game
                 bool on = plan.Individual.TryGetValue(pl.Id, out IndividualTraining t);
                 _player[i].Background.color = on ? UiTheme.Selected : UiTheme.Button;
                 _player[i].Label.color = on ? UiTheme.AccentStrong : UiTheme.TextDim;
-                _player[i].Label.text = (on ? "[x] " : "[  ] ") + CareerText.Fit((pl.FirstName.Length > 0 ? pl.FirstName.Substring(0, 1) + ". " : string.Empty) + pl.LastName, 16) + "  ·  " + pl.AgeOn(Data.Today) + "  ·  " + Session.VisibleRating(pl);
+                _player[i].Label.text = (on ? "  [x]  " : "  [  ]  ") + CareerText.Fit((pl.FirstName.Length > 0 ? pl.FirstName.Substring(0, 1) + ". " : string.Empty) + pl.LastName, 16) + "  ·  " + pl.AgeOn(Data.Today) + "  ·  " + Session.VisibleRating(pl);
                 _attribute[i].SetVisible(on);
                 if (on)
                 {

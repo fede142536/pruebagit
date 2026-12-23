@@ -70,7 +70,7 @@ namespace Football.Game
         // Menú de secciones arriba (junto a Guardar y Salir); abajo quedan solo la cabecera del club y la línea de estado.
         private const float BadgeSize = 34f;
         private const float BarY = 1030f, BarHeight = 84f, BarStep = 262f, BarLeft = 40f;
-        private const float HeaderY = 24f, StatusY = 62f, StartStatusY = 175f;
+        private const float HeaderY = 24f, StatusY = 23f, StartStatusY = 175f, StatusX = 1435f;
         // Plantilla y Mercado se diseñaron para toda la pantalla: se achican para dejar lugar a la cabecera y la barra.
         private const float SectionScale = 0.885f;
         private static readonly Vector2 SectionOffset = new Vector2(960f * (1f - SectionScale), 100f);
@@ -203,7 +203,7 @@ namespace Football.Game
         {
             _newsTemplates = LoadNews();
             _header = UiKit.Label(Root, "Cabecera", new Vector2(700f, HeaderY), new Vector2(1300f, 36f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
-            _status = UiKit.Label(Root, "Estado", new Vector2(960f, StatusY), new Vector2(1800f, 36f), string.Empty, 22, UiTheme.Accent);
+            _status = UiKit.Label(Root, "Estado", new Vector2(StatusX, StatusY), new Vector2(890f, 40f), string.Empty, 22, UiTheme.AccentText, TextAnchor.MiddleRight); // en la línea de pie, a la derecha: no pisa los botones
             _save = UiKit.Button(Root, "Guardar", new Vector2(1660f, 1030f), new Vector2(160f, 76f), Locale.Get("career.save"), 22, UiTheme.Accent);
             _save.Label.color = UiTheme.OnAccent; // GUARDAR relleno de acento con texto oscuro; SALIR con borde (barra del diseño)
             _exit = UiKit.Button(Root, "Salir", new Vector2(1830f, 1030f), new Vector2(150f, 76f), Locale.Get("career.exit"), 22, UiTheme.Button);
@@ -297,6 +297,7 @@ namespace Football.Game
             SetTopBarVisible(false);
             _status.text = string.Empty;
             _status.rectTransform.anchoredPosition = new Vector2(Centre.x, StartStatusY); // sobre los botones de abajo
+            _status.alignment = TextAnchor.MiddleCenter;
             _status.transform.SetAsLastSibling(); // los marcos de las páginas de inicio no deben tapar los avisos
             _startPanel.SetActive(tournament);
             if (tournament)
@@ -344,7 +345,8 @@ namespace Football.Game
             _managerPage.SetVisible(false);
             _clubPage.SetVisible(false);
             _startPage = null;
-            _status.rectTransform.anchoredPosition = new Vector2(Centre.x, StatusY);
+            _status.rectTransform.anchoredPosition = new Vector2(StatusX, StatusY);
+            _status.alignment = TextAnchor.MiddleRight;
             SetTopBarVisible(true);
             bool career = !session.Data.TournamentOnly;
             for (int i = 0; i < Sections; i++)

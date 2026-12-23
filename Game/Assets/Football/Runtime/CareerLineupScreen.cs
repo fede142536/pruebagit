@@ -27,7 +27,7 @@ namespace Football.Game
         private static readonly string[] FormationNames = { "4-4-2", "4-3-3", "4-2-3-1", "4-3-1-2" };
         private static readonly Color Unavailable = new Color(0.45f, 0.14f, 0.12f, 1f);
         private static readonly Vector2 BoardScale = new Vector2(1f, 0.84f), BoardOffset = new Vector2(0f, 40f);
-        private const float BoardSize = 0.84f;
+        private const float BoardSize = 0.84f, BoardRowStep = 54f; // hasta los botones de página
 
         private static readonly string[] StyleNames = { "Balanced", "Possession", "Counter Attack", "High Press", "Defensive" };
         private static readonly PlayerDuty[] FullbackDuties = { PlayerDuty.Auto, PlayerDuty.Defensive, PlayerDuty.WingBack };
@@ -68,7 +68,7 @@ namespace Football.Game
         {
             Transform p = Panel;
             // Misma vista que la alineación del amistoso (cancha con fichas, suplentes y no convocados), ajustada al alto que deja la barra de la carrera.
-            _board = new LineupBoard(p, MaxBench, ReserveRows, BoardScale, BoardOffset, BoardSize, true);
+            _board = new LineupBoard(p, MaxBench, ReserveRows, BoardScale, BoardOffset, BoardSize, true, BoardRowStep);
             _board.Title.text = Locale.Get("lineup.title_career");
             _board.Hint.text = Locale.Get("lineup.hint");
             _bench = _board.Bench;
@@ -295,12 +295,12 @@ namespace Football.Game
                 if (i < _benchIds.Count)
                 {
                     Player pl = PlayerOf(_benchIds[i]);
-                    _bench[i].Label.text = "  " + PlayerLabels.Code(pl.Position).PadRight(4) + Name(pl) + "  ·  " + Session.VisibleRating(pl) + StatusTag(pl.Id);
+                    _board.SetBench(i, PlayerLabels.Code(pl.Position), Name(pl) + StatusTag(pl.Id), CareerText.Num(Session.VisibleRating(pl)));
                     _bench[i].Background.color = selected ? UiTheme.Selected : Available(pl.Id) ? UiTheme.Button : Unavailable;
                 }
                 else
                 {
-                    _bench[i].Label.text = "  —";
+                    _board.SetBench(i, "—", string.Empty, string.Empty);
                     _bench[i].Background.color = UiTheme.Button;
                 }
             }
@@ -317,7 +317,7 @@ namespace Football.Game
 
                 Player pl = PlayerOf(_reserveIds[index]);
                 bool selected = _selectedGroup == Group.Reserve && _selectedIndex == index;
-                _reserves[i].Label.text = "  " + PlayerLabels.Code(pl.Position).PadRight(4) + Name(pl) + "  ·  " + Session.VisibleRating(pl) + StatusTag(pl.Id);
+                _board.SetReserve(i, PlayerLabels.Code(pl.Position), Name(pl) + StatusTag(pl.Id), CareerText.Num(Session.VisibleRating(pl)));
                 _reserves[i].Background.color = selected ? UiTheme.Selected : Available(pl.Id) ? UiTheme.Button : Unavailable;
             }
 
