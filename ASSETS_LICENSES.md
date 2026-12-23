@@ -68,3 +68,11 @@ Las texturas del pack no se usan (el juego pinta por vértice con los colores de
 | `Game/Assets/Football/Resources/MiniStadium/court_grass.jpg`, `court_tile.jpg` | Reducción (512×512) de `Grass001_2K_Color.jpeg` y de `b_san6_ardesia_nera_60x60_rt.jpeg` | Igual que arriba; el origen de cada textura dentro del paquete **no está confirmado** (el nombre «Grass001» sugiere ambientCG, CC0, sin verificar) | Piso de césped y zócalo de baldosas de la cancha cerrada (3 contra 3); si faltan, el juego usa el verde liso de antes |
 
 **Crédito:** «Mini Stadium» por sparshgupta (Sketchfab), CC Attribution.
+
+## Datos de planteles extranjeros (Wikipedia)
+
+| Archivo | Origen | Licencia | Uso |
+|---|---|---|---|
+| `Data/teams/continental.json` (y su copia en `Resources/`) | Tablas de plantel de los artículos de cada club en Wikipedia en inglés (https://en.wikipedia.org), descargadas en diciembre de 2026 | CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) | Nombres, dorsales, nacionalidad y línea de 50 clubes. Medias, puesto exacto y colores: estimación propia |
+
+**Crédito:** colaboradores de Wikipedia.

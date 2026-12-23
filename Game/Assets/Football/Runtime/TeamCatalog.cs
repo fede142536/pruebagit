@@ -83,7 +83,7 @@ namespace Football.Game
         /// <summary>Por debajo de esta diferencia de color, las camisetas se consideran demasiado parecidas.</summary>
         public const float KitClashDistance = 0.35f;
 
-        private const string ResourceName = "teams";
+        private const string ResourceName = "teams", ContinentalResourceName = "continental";
         private static TeamDefinition[] _teams, _all;
         private static float[] _ratings, _allRatings;
 
@@ -107,7 +107,7 @@ namespace Football.Game
 
         private static TeamDatabase _database;
 
-        /// <summary>Equipos válidos y clásicos (para el modo carrera y el torneo).</summary>
+        /// <summary>Equipos válidos y clásicos (para el modo carrera y el torneo) y, al final, los de otras ligas, que son sus rivales de copa.</summary>
         public static TeamDatabase Database
         {
             get
@@ -232,7 +232,7 @@ namespace Football.Game
         }
 
         /// <summary>Índice de club para la carrera y el torneo a partir de uno de amistoso (si es un club solo de amistosos, el primero).</summary>
-        public static int CareerIndex(int friendlyIndex) => friendlyIndex >= 0 && friendlyIndex < Teams.Length ? friendlyIndex : 0;
+        public static int CareerIndex(int friendlyIndex) => friendlyIndex >= 0 && friendlyIndex < ClassicCount ? friendlyIndex : 0;
 
         /// <summary>Media del once de cualquier club de <see cref="AllTeams"/>.</summary>
         /// <param name="index">Índice en <see cref="AllTeams"/>.</param>
@@ -318,16 +318,17 @@ namespace Football.Game
 
                     if (valid.Count >= 2)
                     {
+                        AddContinental(valid); // antes del Excel, para que también se puedan editar ahí
                         valid = RosterFiles.ApplyActive(valid, db); // planteles importados desde Excel (Ajustes → Plantillas)
                         KitStore.ApplyTo(valid); // equipaciones editadas por el usuario
                         _all = valid.ToArray();
-                        _teams = valid.FindAll(t => !t.VintageOnly).ToArray(); // los exclusivos de Fútbol vintage van al final del archivo
+                        _teams = valid.FindAll(t => !t.VintageOnly && !t.IsForeign).ToArray(); // los exclusivos de Fútbol vintage y los de otras ligas van al final del archivo
                         if (_teams.Length < 2)
                         {
                             _teams = _all;
                         }
 
-                        _database = new TeamDatabase { Source = db.Source, Updated = db.Updated, Notes = db.Notes, Teams = _teams, Rivalries = db.Rivalries ?? Array.Empty<RivalryDefinition>(), FreeAgents = db.FreeAgents ?? Array.Empty<PlayerDefinition>() };
+                        _database = new TeamDatabase { Source = db.Source, Updated = db.Updated, Notes = db.Notes, Teams = valid.FindAll(t => !t.VintageOnly).ToArray(), Rivalries = db.Rivalries ?? Array.Empty<RivalryDefinition>(), FreeAgents = db.FreeAgents ?? Array.Empty<PlayerDefinition>() };
                         return;
                     }
 
@@ -346,6 +347,32 @@ namespace Football.Game
 
             _teams = new[] { Fictional("Halcones del Sur", "#C62828", "Possession"), Fictional("Real Montaña", "#F5F5F5", "Defensive") };
             _all = _teams;
+        }
+
+        /// <summary>Suma los rivales de las copas con plantel real (<c>Resources/continental.json</c>); sin el archivo, esos clubes usan un plantel genérico.</summary>
+        private static void AddContinental(List<TeamDefinition> valid)
+        {
+            TextAsset asset = Resources.Load<TextAsset>(ContinentalResourceName);
+            if (asset == null)
+            {
+                return;
+            }
+
+            try
+            {
+                TeamDatabase db = JsonUtility.FromJson<TeamDatabase>(asset.text);
+                foreach (TeamDefinition team in db?.Teams ?? Array.Empty<TeamDefinition>())
+                {
+                    if (team.IsForeign && TeamBuilder.Validate(team) == null && !valid.Exists(t => string.Equals(t.Name, team.Name, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        valid.Add(team);
+                    }
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Football: no se pudieron leer los clubes de las copas: " + e.Message);
+            }
         }
 
         private static TeamDefinition Fictional(string name, string color, string style)

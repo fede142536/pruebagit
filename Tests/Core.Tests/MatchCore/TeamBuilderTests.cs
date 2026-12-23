@@ -189,6 +189,27 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void ContinentalClubs_AreValid_MatchTheConfiguredRivals_AndTheUnityCopyIsUpToDate()
+        {
+            string source = File.ReadAllText(RepoFile("Data", "teams", "continental.json"));
+            string copy = RepoFile("Game", "Assets", "Football", "Resources", "continental.json");
+            Assert.That(copy, Is.Not.Null, "falta la copia para Unity: ejecutar Tools/build-core.sh");
+            Assert.That(File.ReadAllText(copy), Is.EqualTo(source), "copia desactualizada: ejecutar Tools/build-core.sh");
+            TeamDatabase db = JsonSerializer.Deserialize<TeamDatabase>(source, Json);
+            var rivals = new Football.Core.Competitions.ContinentalConfig().Clubs.ToDictionary(c => c.Name);
+            Assert.That(db.Teams.Select(t => t.Name), Is.Unique);
+            foreach (TeamDefinition t in db.Teams)
+            {
+                Assert.That(TeamBuilder.Validate(t), Is.Null, t.Name);
+                Assert.That(t.IsForeign, Is.True, t.Name);
+                Assert.That(rivals.ContainsKey(t.Name), Is.True, t.Name + ": no figura entre los rivales de career.json");
+                Assert.That(t.CupIndex, Is.EqualTo(rivals[t.Name].Cup), t.Name);
+                Assert.That(t.Players.OrderByDescending(p => p.Rating).Take(14).Average(p => p.Rating), Is.EqualTo(rivals[t.Name].Strength).Within(1.5), t.Name + ": la fuerza no cambia al usar el plantel real");
+                Assert.That(TeamBuilder.PickLineup(t, TeamBuilder.ParseFormation(t.Formation)), Has.None.EqualTo(-1), t.Name);
+            }
+        }
+
+        [Test]
         public void PickLineup_PutsAKeeperInGoalAndNeverRepeatsAPlayer()
         {
             foreach (TeamDefinition t in LoadArgentina().Teams)
