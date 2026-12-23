@@ -219,6 +219,7 @@ namespace Football.Core.Tests.Career
         {
             CareerSession s = New();
             Player p = ReservePlayerAged18(s);
+            s.Recruiting.LeaveRequestChance = s.Recruiting.LeaveChanceMax = 1f; // la frecuencia se prueba aparte: aquí interesa qué pasa con el pedido
             for (int i = 0; i < 60 && s.LeaveRequests.All(l => l.PlayerId != p.Id); i++)
             {
                 Weeks(s, 1);
@@ -236,6 +237,7 @@ namespace Football.Core.Tests.Career
         {
             CareerSession s = New();
             Player p = ReservePlayerAged18(s);
+            s.Recruiting.LeaveRequestChance = s.Recruiting.LeaveChanceMax = 1f; // la frecuencia se prueba aparte: aquí interesa qué pasa con el pedido
             for (int i = 0; i < 60 && s.LeaveRequests.All(l => l.PlayerId != p.Id); i++)
             {
                 Weeks(s, 1);
@@ -255,6 +257,66 @@ namespace Football.Core.Tests.Career
             }
 
             Assert.That(s.OfferProfessionalContract(p.Id), Is.EqualTo(RecruitResult.NotFound));
+        }
+
+        [Test]
+        public void LeaveChance_DropsWithMoraleMinutesAndReputation_AndStaysWithinLimits()
+        {
+            CareerSession s = New();
+            Player p = ReservePlayerAged18(s);
+            PlayerCondition c = s.Data.Conditions[p.Id];
+            ClubFinances club = s.Data.Finances[s.Data.UserClubId];
+            c.Morale = 50f;
+            c.SeasonMinutes = 0f;
+            club.Reputation = 50;
+            float normal = s.LeaveChance(p);
+            Assert.That(normal, Is.EqualTo(s.Recruiting.LeaveRequestChance).Within(1e-5f));
+            c.Morale = 80f;
+            Assert.That(s.LeaveChance(p), Is.LessThan(normal), "contento");
+            c.Morale = 20f;
+            Assert.That(s.LeaveChance(p), Is.GreaterThan(normal), "descontento");
+            c.Morale = 50f;
+            c.SeasonMinutes = 900f;
+            Assert.That(s.LeaveChance(p), Is.LessThan(normal), "con minutos en primera");
+            c.SeasonMinutes = 0f;
+            club.Reputation = 80;
+            Assert.That(s.LeaveChance(p), Is.LessThan(normal), "club grande");
+            club.Reputation = 1;
+            c.Morale = 0f;
+            Assert.That(s.LeaveChance(p), Is.InRange(normal, s.Recruiting.LeaveChanceMax));
+        }
+
+        [Test]
+        public void VisiblePotentialRange_AlwaysContainsTheRealPotential_WithoutBeingExact()
+        {
+            CareerSession s = New();
+            foreach (Player p in s.ReserveSquad(s.Data.UserClubId))
+            {
+                (int low, int high) = s.VisiblePotentialRange(p);
+                Assert.That(p.Potential, Is.InRange(low, high));
+                Assert.That(high, Is.GreaterThan(low));
+            }
+        }
+
+        [Test]
+        public void SortedProspects_FollowsTheReportAndKeepsEveryone()
+        {
+            CareerSession s = New();
+            Rich(s);
+            Recruiter r = Hire(s, 5, 2);
+            s.StartRecruitTrip(r.Id, "salta", 12);
+            Assert.That(s.TripOf(r.Id).Province, Is.EqualTo("salta"));
+            RunUntilReport(s, 12);
+            Assert.That(s.TripOf(r.Id), Is.Null);
+            Assert.That(s.SortedProspects(ProspectSort.Potential).Select(p => p.PotentialLow + p.PotentialHigh), Is.Ordered.Descending);
+            Assert.That(s.SortedProspects(ProspectSort.Rating).Select(p => p.EstimatedOverall), Is.Ordered.Descending);
+            Assert.That(s.SortedProspects(ProspectSort.Age).Select(p => p.Player.BirthDate), Is.Ordered.Descending);
+            Assert.That(s.SortedProspects(ProspectSort.Position).Select(p => (int)p.Player.Position), Is.Ordered);
+            Assert.That(s.SortedProspects(ProspectSort.Expiry).Select(p => p.ValidUntil), Is.Ordered);
+            foreach (ProspectSort sort in Enum.GetValues(typeof(ProspectSort)))
+            {
+                Assert.That(s.SortedProspects(sort), Is.EquivalentTo(s.Prospects));
+            }
         }
 
         [Test]

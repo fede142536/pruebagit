@@ -649,8 +649,14 @@ namespace Football.Core.Career
         public int LeaveRequestAge = 18;
         /// <summary>Días que tiene el club para ofrecerle contrato antes de que se vaya, probabilidad semanal de un pedido nuevo y pedidos abiertos como máximo.</summary>
         public int LeaveRequestDays = 30;
-        /// <summary>Probabilidad semanal de que un juvenil de 18 años o más pida la salida.</summary>
-        public float LeaveRequestChance = 0.10f;
+        /// <summary>Probabilidad semanal de que un juvenil de 18 años o más pida la salida, con moral 50, sin minutos en primera y en un club de prestigio 50.</summary>
+        public float LeaveRequestChance = 0.02f;
+        /// <summary>Cuánto baja (en proporción) esa probabilidad por cada punto de moral y de prestigio del club sobre 50; por debajo de 50, sube lo mismo.</summary>
+        public float LeaveChancePerMorale = 0.012f, LeaveChancePerReputation = 0.01f;
+        /// <summary>Minutos en primera en la temporada que dan el descuento completo, y ese descuento (proporción).</summary>
+        public float LeaveFullMinutes = 900f, LeaveMinutesDiscount = 0.6f;
+        /// <summary>Límites de la probabilidad semanal de pedir la salida.</summary>
+        public float LeaveChanceMin = 0.002f, LeaveChanceMax = 0.06f;
         /// <summary>Pedidos de salida abiertos a la vez como máximo.</summary>
         public int MaxOpenLeaveRequests = 3;
         /// <summary>Probabilidad base de que acepte un contrato profesional, cuánto suma la moral (por punto sobre 50), cada nivel de cantera sobre 3, y los límites.</summary>

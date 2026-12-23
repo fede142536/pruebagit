@@ -64,6 +64,21 @@ namespace Football.Core.Career
         public DateTime Deadline;
     }
 
+    /// <summary>Criterio para ordenar los candidatos de los informes.</summary>
+    public enum ProspectSort
+    {
+        /// <summary>Mayor potencial estimado primero.</summary>
+        Potential,
+        /// <summary>Mayor media estimada primero.</summary>
+        Rating,
+        /// <summary>Más joven primero.</summary>
+        Age,
+        /// <summary>Por puesto, del arquero al delantero.</summary>
+        Position,
+        /// <summary>El que vence antes, primero.</summary>
+        Expiry
+    }
+
     /// <summary>Resultado de una acción de reclutamiento.</summary>
     public enum RecruitResult
     {
@@ -138,6 +153,27 @@ namespace Football.Core.Career
         /// <summary>El reclutador está de viaje.</summary>
         /// <param name="recruiterId">Reclutador.</param>
         public bool IsOnTrip(int recruiterId) => _trips.Any(t => t.RecruiterId == recruiterId);
+
+        /// <summary>Viaje en curso de un reclutador, o null si no está de viaje.</summary>
+        /// <param name="recruiterId">Reclutador.</param>
+        public RecruitTrip TripOf(int recruiterId) => _trips.Find(t => t.RecruiterId == recruiterId);
+
+        /// <summary>Candidatos ordenados según el informe (nunca por el potencial real, que no se ve).</summary>
+        /// <param name="sort">Criterio.</param>
+        public List<RecruitProspect> SortedProspects(ProspectSort sort)
+        {
+            IOrderedEnumerable<RecruitProspect> sorted;
+            switch (sort)
+            {
+                case ProspectSort.Rating: sorted = _prospects.OrderByDescending(p => p.EstimatedOverall); break;
+                case ProspectSort.Age: sorted = _prospects.OrderByDescending(p => p.Player.BirthDate); break;
+                case ProspectSort.Position: sorted = _prospects.OrderBy(p => p.Player.Position).ThenByDescending(p => p.PotentialLow + p.PotentialHigh); break;
+                case ProspectSort.Expiry: sorted = _prospects.OrderBy(p => p.ValidUntil); break;
+                default: sorted = _prospects.OrderByDescending(p => p.PotentialLow + p.PotentialHigh); break;
+            }
+
+            return sorted.ThenBy(p => p.Player.Id).ToList();
+        }
 
         /// <summary>Provincia de origen de un juvenil reclutado (null si no vino de un reclutamiento).</summary>
         /// <param name="playerId">Jugador.</param>
@@ -418,6 +454,21 @@ namespace Football.Core.Career
             return count;
         }
 
+        /// <summary>
+        /// Probabilidad semanal de que un juvenil en edad de irse pida la salida: baja con la moral, con los minutos que ya jugó en primera y con el prestigio del club.
+        /// </summary>
+        /// <param name="p">Jugador de la reserva.</param>
+        /// <returns>Probabilidad entre <see cref="RecruitingConfig.LeaveChanceMin"/> y <see cref="RecruitingConfig.LeaveChanceMax"/>.</returns>
+        public float LeaveChance(Player p)
+        {
+            RecruitingConfig rc = Recruiting;
+            PlayerCondition c = Data.Conditions[p.Id];
+            float morale = Math.Max(0f, 1f - rc.LeaveChancePerMorale * (c.Morale - 50f));
+            float club = Math.Max(0f, 1f - rc.LeaveChancePerReputation * (Data.Finances[Data.UserClubId].Reputation - 50));
+            float minutes = 1f - rc.LeaveMinutesDiscount * Math.Min(1f, c.SeasonMinutes / Math.Max(1f, rc.LeaveFullMinutes));
+            return Math.Max(rc.LeaveChanceMin, Math.Min(rc.LeaveChanceMax, rc.LeaveRequestChance * morale * club * minutes));
+        }
+
         private void LeaveRequestsWeek(RecruitingConfig rc)
         {
             // Los que no recibieron respuesta a tiempo se van; los que ya no están en la reserva dejan de pedir.
@@ -441,7 +492,7 @@ namespace Football.Core.Career
 
             IRandom rng = _dayRng.Fork("pedidos" + Data.Today.Ticks);
             Player asker = ReserveSquad(Data.UserClubId).Where(p => p.AgeOn(Data.Today) >= rc.LeaveRequestAge && _leaveRequests.All(l => l.PlayerId != p.Id))
-                .OrderBy(p => p.Id).FirstOrDefault(p => rng.NextFloat() < rc.LeaveRequestChance);
+                .OrderBy(p => p.Id).FirstOrDefault(p => rng.NextFloat() < LeaveChance(p));
             if (asker != null)
             {
                 _leaveRequests.Add(new LeaveRequest { PlayerId = asker.Id, Deadline = Data.Today.AddDays(rc.LeaveRequestDays) });

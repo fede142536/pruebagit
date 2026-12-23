@@ -163,6 +163,21 @@ namespace Football.Core.Career
         /// <param name="p">Jugador.</param>
         public int VisiblePotential(Player p)
         {
+            float unit = ((p.Id * 37 + p.Id / 7) % 21 - 10) / 10f; // fijo por jugador
+            return (int)Math.Max(1f, Math.Min(AttributeScale.Max, Math.Round(p.Potential + unit * PotentialNoiseOf(p))));
+        }
+
+        /// <summary>Rango en el que el cuerpo técnico cree que está el potencial: la estimación de <see cref="VisiblePotential"/> más o menos su error (el real siempre cae dentro).</summary>
+        /// <param name="p">Jugador.</param>
+        /// <returns>Mínimo y máximo estimados.</returns>
+        public (int Low, int High) VisiblePotentialRange(Player p)
+        {
+            int centre = VisiblePotential(p), half = (int)Math.Ceiling(PotentialNoiseOf(p));
+            return (Math.Max(1, centre - half), (int)Math.Min(AttributeScale.Max, centre + half));
+        }
+
+        private float PotentialNoiseOf(Player p)
+        {
             StaffMember coach = Data.Staff.Find(s => s.ClubId == Data.UserClubId && s.Role == StaffRole.YouthCoach);
             int ability = coach?.Ability ?? _cfg.Career.StaffAbilityPivot;
             float noise = _cfg.Career.PotentialNoise * (1.05f - Math.Min(1f, (ability - 1) / 19f));
@@ -171,8 +186,7 @@ namespace Football.Core.Career
                 noise *= 1f + (1f - _scouting.Knowledge(Data.UserClubId, p.Id));
             }
 
-            float unit = ((p.Id * 37 + p.Id / 7) % 21 - 10) / 10f; // fijo por jugador
-            return (int)Math.Max(1f, Math.Min(AttributeScale.Max, Math.Round(p.Potential + unit * noise)));
+            return noise;
         }
 
         private DeclineSettings DeclineConfig()

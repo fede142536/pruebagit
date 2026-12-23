@@ -1587,3 +1587,11 @@ Pedido del usuario: reclutar juveniles de las provincias de Argentina con hasta 
 - **A los 18:** un juvenil de reserva puede pedir salir (`LeaveRequestChance`, máx. `MaxOpenLeaveRequests` 3, plazo `LeaveRequestDays` 30). El usuario le ofrece contrato profesional (acepta según moral y nivel de la cantera; si acepta sube a primera, si rechaza se va libre) o lo deja ir. Sin respuesta, se va al vencer el plazo. `AgeOutReserve` (> 21) se mantiene.
 - Estado persistido en blobs (`recruiters`, `rtrips`, `prospects`, `leavereq`, `origins`, `recruitpool`). Pantalla `CareerRecruitingScreen` (tres solapas: reclutadores, informes, salidas) en el menú del plantel; **sin ejecutar en Unity**.
 - Pruebas: `RecruitingTests` (13), que avanzan semanas llamando al paso semanal del reclutamiento y no a la liga completa.
+
+## D-191 — Reclutamiento: correcciones y comodidad
+
+- **Pedidos de salida menos frecuentes** (corrige D-190): `LeaveRequestChance` 0,10 → 0,02 por semana, ajustada por `LeaveChance(p)` según moral, minutos en primera y prestigio del club, entre `LeaveChanceMin` y `LeaveChanceMax`. Con valores medios pide salir en el año cerca del 65 % de los de 18 o más; contento y en un club grande, cerca del 44 %.
+- **Potencial:** la solapa Salidas mostraba el valor real; ahora usa `VisiblePotentialRange` (la estimación de siempre ± su error, el real siempre cae dentro).
+- **Comodidad:** `SortedProspects` (potencial, media, edad, posición, vencimiento, siempre con datos del informe), destino y fecha de regreso de cada viaje (`TripOf`) y despido con doble toque, que avisa si se pierden los viáticos.
+- **Diseño:** título, solapas y botones dentro del marco; la provincia elegida se ve entre las flechas.
+- **Verificación:** la capa `Runtime` compila contra los ensamblados de referencia de Unity 2021.3 (NuGet `UnityEngine.Modules` y `Unity3D.UnityEngine.UI`), sin la rama del Input System. No equivale a ejecutarla en Unity 6.6.
