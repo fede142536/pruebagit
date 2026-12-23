@@ -1726,3 +1726,16 @@ Pedido del usuario: darle diseño a los textos y al juego, con capturas de otros
 7. **Error corregido**: el premio de la directiva se sumaba cada año al presupuesto de fichajes sin mirar la caja, y al fichar solo se controlaba el presupuesto. Ahora `SpendableOnTransfers` es el menor entre presupuesto y caja, y el premio no lleva el presupuesto por encima de la caja.
 
 **Sin ver en Unity.** Se dibujaron maquetas del menú, Proyectos y el marcador; el resto de las pantallas hereda el tema y hay que revisarlo.
+
+## D-208 · Repaso de todas las pantallas: datos mal mostrados y elementos encimados
+
+Se dibujaron 40 pantallas con el código real de los menús, sin Unity, y se corrigió lo que se vio mal.
+
+1. **Valor del club**: el archivo lo trae en dólares y se guardaba como si fueran pesos («US$336 K» para un grande). Ahora se convierte con `PesosPerUsd`, igual que el presupuesto. También pesaba en el medidor de gestión: la nota de cada fichaje compara lo que costó con el valor del club, así que un fichaje caro que rendía mal restaba siempre el máximo. Las partidas guardadas se convierten solas al abrirlas (por debajo de `MinClubValuePesos` el valor está en dólares).
+2. **Noticias**: `NewsArgs` dice qué dato es un jugador, un monto o una instalación. Antes se tomaba por jugador cualquier número que coincidiera con un identificador («estará G. Paoli días de baja»), y los montos salían en pesos sin formato. Una noticia nueva con un identificador o un monto tiene que agregarse ahí.
+3. **Una sola media**: el jugador destacado, el informe del rival, el entrenamiento, los precontratos, la reserva y los informes de reclutamiento usan `VisibleRating` o `DisplayRating`, la misma de la plantilla y la ficha. `PlayerRatings.Overall` queda para cálculos internos. La línea más fuerte y la más débil del rival se muestran sin número, porque se comparan en esa escala interna.
+4. **Pantallas reacomodadas**: Central, partido amistoso, editor de camiseta, ajustes, alineación, sponsor, finanzas, reserva, oficina, crear entrenador, entrenamiento, plantilla, notificaciones, posiciones, baldosas, ficha del jugador, eventos y avisos. Las tablas vacías ya no dejan rayas y las siglas de los escudos dibujados llevan una placa oscura.
+
+**Queda a la vista un detalle anterior:** los montos del archivo se convierten a 1.400 pesos por dólar (`PesosPerUsd`) y la pantalla los muestra a 1.000 (`PesosPerDollar`), así que se ven 40 % más altos que en el archivo. Unificarlos cambiaría todos los precios que se muestran.
+
+**Sin ejecutar en Unity.** La figura 3D y la pantalla del partido no se pueden dibujar así.

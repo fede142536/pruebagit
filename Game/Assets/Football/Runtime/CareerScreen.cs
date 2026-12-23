@@ -246,7 +246,6 @@ namespace Football.Game
             _reserve = new CareerReserveScreen(Root, this);
             _penalties = new CareerPenaltiesScreen(Root, this);
             _sponsor = new SponsorSelectionUI(Root, this);
-            _popup = new EventPopupUI(Root, this) { Closed = OnPopupClosed };
             for (int i = 0; i < Sections; i++)
             {
                 _bar[i] = UiKit.Button(Root, "Seccion" + i, new Vector2(BarLeft + BarStep * 0.5f + i * BarStep, BarY), new Vector2(BarStep - 10f, BarHeight),
@@ -257,6 +256,7 @@ namespace Football.Game
             _badgeText = UiKit.Label(Root, "InsigniaNoticiasTexto", new Vector2(BarLeft + BarStep - 30f, BarY + BarHeight * 0.5f - 6f), new Vector2(BadgeSize, BadgeSize), string.Empty, 20, Color.black);
             _badge.gameObject.SetActive(false);
             _badgeText.gameObject.SetActive(false);
+            _popup = new EventPopupUI(Root, this) { Closed = OnPopupClosed }; // después de la barra: su velo también tapa las pestañas
             _toast = new NewsToast(Root);
             _managerPage = new ManagerCreationScreen(Root, this);
             _clubPage = new CareerClubSelectScreen(Root, this);
@@ -441,7 +441,7 @@ namespace Football.Game
             _alert = go;
             UiKit.Panel(go.transform, "Velo", UiKit.Reference * 0.5f, UiKit.FullScreenSize, new Color(0f, 0f, 0f, 0.6f));
             UiKit.Panel(go.transform, "Borde", new Vector2(960f, 540f), new Vector2(1000f, 360f), UiTheme.Amber);
-            UiKit.Panel(go.transform, "Fondo", new Vector2(960f, 540f), new Vector2(992f, 352f), new Color(0.059f, 0.102f, 0.09f, 1f));
+            UiKit.Panel(go.transform, "Fondo", new Vector2(960f, 540f), new Vector2(992f, 352f), UiTheme.Card);
             UiKit.Label(go.transform, "Titulo", new Vector2(960f, 650f), new Vector2(900f, 60f), Locale.Get("alert.title"), 40, UiTheme.Amber);
             _alertText = UiKit.Label(go.transform, "Texto", new Vector2(960f, 540f), new Vector2(900f, 150f), string.Empty, 28, UiTheme.Text);
             _alertText.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -940,15 +940,15 @@ namespace Football.Game
         private void BuildSquad(Transform p)
         {
             UiTheme.Frame(p, "Plantel", new Vector2(640f, 520f), new Vector2(1200f, 900f));
-            _squad = new TextGrid(p, "Jugadores", new Vector2(60f, 940f), 56f, new[] { 215f, 410f, 483f, 556f, 629f, 702f, 775f, 858f, 965f, 1113f },
+            _squad = new TextGrid(p, "Jugadores", new Vector2(60f, 940f), 54f, new[] { 215f, 410f, 483f, 556f, 629f, 702f, 775f, 858f, 965f, 1113f },
                 new[] { 300f, 70f, 70f, 70f, 70f, 70f, 70f, 90f, 110f, 150f }, SquadRows + 1, 22);
             _squadPrev = UiKit.Button(p, "Anterior", new Vector2(420f, 110f), new Vector2(120f, 64f), "<", 34, UiTheme.Button);
-            _squadNext = UiKit.Button(p, "Siguiente", new Vector2(860f, 110f), new Vector2(120f, 64f), ">", 34, UiTheme.Button);
+            _squadNext = UiKit.Button(p, "Siguiente", new Vector2(850f, 110f), new Vector2(120f, 64f), ">", 34, UiTheme.Button);
             _squadPage = UiKit.Label(p, "Pagina", new Vector2(640f, 110f), new Vector2(300f, 60f), string.Empty, 24, UiTheme.TextDim);
             _cardButton = UiKit.Button(p, "FichaJugador", new Vector2(200f, 110f), new Vector2(240f, 64f), Locale.Get("career.player_card"), 22, UiTheme.AccentDark);
-            _numMinus = UiKit.Button(p, "DorsalMenos", new Vector2(990f, 110f), new Vector2(80f, 64f), "-", 34, UiTheme.Button);
-            _numLabel = UiKit.Label(p, "DorsalTexto", new Vector2(1105f, 110f), new Vector2(150f, 64f), string.Empty, 22, UiTheme.Text);
-            _numPlus = UiKit.Button(p, "DorsalMas", new Vector2(1220f, 110f), new Vector2(80f, 64f), "+", 34, UiTheme.Button);
+            _numMinus = UiKit.Button(p, "DorsalMenos", new Vector2(965f, 110f), new Vector2(80f, 64f), "-", 34, UiTheme.Button);
+            _numLabel = UiKit.Label(p, "DorsalTexto", new Vector2(1075f, 110f), new Vector2(150f, 64f), string.Empty, 22, UiTheme.Text);
+            _numPlus = UiKit.Button(p, "DorsalMas", new Vector2(1185f, 110f), new Vector2(80f, 64f), "+", 34, UiTheme.Button);
 
             UiTheme.Frame(p, "Tactica", new Vector2(1580f, 520f), new Vector2(600f, 900f));
             UiKit.Label(p, "TacticaTitulo", new Vector2(1580f, 930f), new Vector2(560f, 50f), Locale.Get("career.tactics"), 30, UiTheme.Accent);
@@ -960,11 +960,11 @@ namespace Football.Game
                 _tactic[i] = UiKit.Button(p, "Tactica" + i, new Vector2(1580f, y - 10f), new Vector2(520f, 64f), string.Empty, 28, UiTheme.Button);
             }
 
-            _filterPosition = UiKit.Button(p, "FiltroPuesto", new Vector2(250f, 168f), new Vector2(380f, 54f), string.Empty, 20, UiTheme.Button);
-            _filterNation = UiKit.Button(p, "FiltroNacion", new Vector2(650f, 168f), new Vector2(380f, 54f), string.Empty, 20, UiTheme.Button);
-            _openLineup = UiKit.Button(p, "ArmarOnce", new Vector2(1450f, 108f), new Vector2(255f, 76f), Locale.Get("lineup.open"), 19, UiTheme.AccentDark);
-            _openReserve = UiKit.Button(p, "Reserva", new Vector2(1060f, 168f), new Vector2(380f, 54f), Locale.Get("reserve.open"), 20, UiTheme.AccentDark);
-            _openContracts = UiKit.Button(p, "Contratos", new Vector2(1710f, 108f), new Vector2(255f, 76f), Locale.Get("contracts.open"), 22, UiTheme.AccentDark);
+            _filterPosition = UiKit.Button(p, "FiltroPuesto", new Vector2(245f, 176f), new Vector2(380f, 54f), string.Empty, 20, UiTheme.Button);
+            _filterNation = UiKit.Button(p, "FiltroNacion", new Vector2(640f, 176f), new Vector2(380f, 54f), string.Empty, 20, UiTheme.Button);
+            _openLineup = UiKit.Button(p, "ArmarOnce", new Vector2(1450f, 118f), new Vector2(255f, 68f), Locale.Get("lineup.open"), 19, UiTheme.AccentDark);
+            _openReserve = UiKit.Button(p, "Reserva", new Vector2(1035f, 176f), new Vector2(380f, 54f), Locale.Get("reserve.open"), 20, UiTheme.AccentDark);
+            _openContracts = UiKit.Button(p, "Contratos", new Vector2(1710f, 118f), new Vector2(255f, 68f), Locale.Get("contracts.open"), 22, UiTheme.AccentDark);
         }
 
         private static string Arrow(bool on, bool descending) => on ? (descending ? " ▼" : " ▲") : string.Empty;
@@ -1638,29 +1638,28 @@ namespace Football.Game
                     continue;
                 }
 
-                shown[i] = int.TryParse(args[i], NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) && _session.Data.Players.TryGetValue(id, out Player p)
-                           && !(NumericNewsArgs.TryGetValue(item.Key, out int[] numeric) && Array.IndexOf(numeric, i) >= 0)
-                           && item.Key != "news.result" && item.Key != "news.season_end" && item.Key != "news.scout_report"
-                           && !item.Key.StartsWith("news.supporters", StringComparison.Ordinal) && item.Key != "news.stadium_work_done"
-                           && item.Key != "news.contract_renewed" && item.Key != "news.contracts_expiring"
-                    ? ShortName(p)
-                    : args[i];
+                shown[i] = NewsValue(NewsArgs.KindOf(item.Key, i), args[i]);
             }
 
             var copy = new NewsItem { Key = item.Key, Args = shown };
             return Inbox.Format(copy, _newsTemplates);
         }
 
-        // Argumentos de noticias que son números (rachas, días, porcentajes) y no ids de jugador: no se traducen a nombres aunque coincidan con un id.
-        private static readonly Dictionary<string, int[]> NumericNewsArgs = new Dictionary<string, int[]>
+        // Texto de un dato de una noticia según su tipo: nombre del jugador, monto en la moneda de la carrera, instalación o tal cual.
+        private string NewsValue(NewsArgKind kind, string raw)
         {
-            { "news.press_streak_win", new[] { 0 } }, { "news.press_streak_loss", new[] { 0 } }, { "news.press_streak_unbeaten", new[] { 0 } },
-            { "news.board_checkpoint", new[] { 0, 1, 2 } }, { "news.board_checkpoint_risk", new[] { 1 } }, { "news.board_review", new[] { 0 } },
-            { "news.board_warning", new[] { 0 } }, { "news.board_reward", new[] { 0 } }, { "news.callup", new[] { 1 } }, { "news.callup_injury", new[] { 1 } },
-            { "news.relapse", new[] { 1 } }, { "news.last_season", new[] { 1 } }, { "news.reserve_ageout", new[] { 1 } }, { "news.job_offers", new[] { 0 } },
-            { "news.renewal_counter", new[] { 2 } }, { "news.leave_request", new[] { 1 } }, { "news.recruit_report", new[] { 2 } }, { "news.recruiter_improved", new[] { 1 } },
-            { "news.project_stage", new[] { 1, 2 } }
-        };
+            switch (kind)
+            {
+                case NewsArgKind.Player:
+                    return int.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out int id) && _session.Data.Players.TryGetValue(id, out Player p) ? ShortName(p) : raw;
+                case NewsArgKind.Money:
+                    return long.TryParse(raw, NumberStyles.Integer, CultureInfo.InvariantCulture, out long amount) ? Money(amount) : raw;
+                case NewsArgKind.Facility:
+                    return Enum.TryParse(raw, out FacilityKind facility) ? Locale.Get("career.facility." + (int)facility) : raw;
+                default:
+                    return raw;
+            }
+        }
 
         private static Dictionary<string, string> LoadNews()
         {

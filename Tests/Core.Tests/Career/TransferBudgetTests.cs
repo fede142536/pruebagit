@@ -1,5 +1,6 @@
 using System.Linq;
 using Football.Core.Career;
+using Football.Core.Data;
 using Football.Core.Domain;
 using NUnit.Framework;
 
@@ -20,6 +21,24 @@ namespace Football.Core.Tests.Career
             long value = s.Market.Value(star, s.Data.Today);
             Assert.That(budget, Is.GreaterThan(value), "el presupuesto cubre al jugador más caro del juego");
             Assert.That(s.Data.Finances[s.Data.UserClubId].Cash, Is.GreaterThanOrEqualTo(budget), "la caja nunca es menos que el presupuesto de fichajes");
+        }
+
+        [Test]
+        public void TheClubValue_IsInPesos_AndOldSavesAreConvertedOnlyOnce()
+        {
+            var configs = new CareerConfigs();
+            CareerSession s = CareerSession.NewGame(CareerSessionTests.Argentina(), "Boca Juniors", 2027, 9, configs, false, null, 30);
+            const long dollars = 336_000_000L;
+            long pesos = dollars * configs.Career.PesosPerUsd;
+            ClubInfo info = s.Data.ClubInfos[s.Data.UserClubId];
+            Assert.That(info.ClubValue, Is.EqualTo(pesos));
+            Assert.That(s.Data.ClubInfos.Values.All(c => c.ClubValue >= configs.Career.MinClubValuePesos), Is.True, "ningún valor en pesos se confunde con dólares");
+
+            info.ClubValue = dollars; // como lo guardaban las partidas anteriores
+            var reopened = new CareerSession(s.Data, configs);
+            Assert.That(info.ClubValue, Is.EqualTo(pesos));
+            _ = new CareerSession(reopened.Data, configs);
+            Assert.That(info.ClubValue, Is.EqualTo(pesos), "no se convierte dos veces");
         }
 
         [Test]

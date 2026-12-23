@@ -20,6 +20,8 @@ namespace Football.Game
         public static readonly Color TextMuted = new Color(0.451f, 0.471f, 0.549f);
         /// <summary>Panel translúcido.</summary>
         public static readonly Color Panel = new Color(0.047f, 0.078f, 0.145f, 0.92f);
+        /// <summary>Fondo opaco de tarjetas, ventanas y avisos (el mismo azul noche de las baldosas).</summary>
+        public static readonly Color Card = new Color(0.055f, 0.090f, 0.165f);
         /// <summary>Botón normal.</summary>
         public static readonly Color Button = new Color(0.082f, 0.129f, 0.224f, 0.95f);
         /// <summary>Elemento seleccionado.</summary>
@@ -267,7 +269,7 @@ namespace Football.Game
             Text title = UiKit.Label(Root, "Titulo", new Vector2(600f, 1005f), new Vector2(1000f, 80f), text.ToUpperInvariant(), 54, UiTheme.Text, TextAnchor.MiddleLeft);
             if (subtitle != null)
             {
-                UiKit.Label(Root, "Subtitulo", new Vector2(600f, 950f), new Vector2(1000f, 40f), subtitle, 26, UiTheme.TextDim, TextAnchor.MiddleLeft);
+                UiKit.Label(Root, "Subtitulo", new Vector2(600f, 932f), new Vector2(1000f, 34f), subtitle, 24, UiTheme.TextDim, TextAnchor.MiddleLeft);
             }
 
             return title;

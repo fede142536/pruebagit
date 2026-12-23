@@ -28,7 +28,7 @@ namespace Football.Game
 
         private const float PitchCenterX = 520f, PitchCenterY = 505f, PitchWidth = 820f, PitchHeight = 790f;
         private const float BenchX = 1265f, ReserveX = 1675f, RowTop = 880f, RowStep = 56f, RowWidth = 390f, RowHeight = 50f;
-        private const float TokenSize = 92f;
+        private const float TokenSize = 92f, TitleWidth = 970f;
 
         private readonly Vector2 _scale, _offset;
         private readonly float _size;
@@ -76,18 +76,18 @@ namespace Football.Game
             Bench = new UiButton[benchRows];
             Reserves = new UiButton[reserveRows];
 
-            UiKit.Panel(parent, "AcentoAlineacion", At(new Vector2(68f, 1005f)), Sz(8f, 64f), UiTheme.Accent);
-            Title = UiKit.Label(parent, "TituloAlineacion", At(new Vector2(600f, 1005f)), Sz(1000f, 80f), string.Empty, Font(54), UiTheme.Text, TextAnchor.MiddleLeft);
-            Hint = UiKit.Label(parent, "AyudaAlineacion", At(new Vector2(600f, 950f)), Sz(1000f, 40f), string.Empty, Font(26), UiTheme.TextDim, TextAnchor.MiddleLeft);
+            UiKit.Panel(parent, "AcentoAlineacion", At(new Vector2(625f, 1005f)) - Sz(TitleWidth * 0.5f + 14f, 0f), Sz(10f, 52f), UiTheme.Gold).rectTransform.localRotation = Quaternion.Euler(0f, 0f, -12f); // la marca de los demás títulos
+            Title = UiKit.Label(parent, "TituloAlineacion", At(new Vector2(625f, 1005f)), Sz(TitleWidth, 80f), string.Empty, Font(54), UiTheme.Text, TextAnchor.MiddleLeft);
+            Hint = UiKit.Label(parent, "AyudaAlineacion", At(new Vector2(610f, 943f)), Sz(1000f, 40f), string.Empty, Font(26), UiTheme.TextDim, TextAnchor.MiddleLeft);
             BuildPitch(parent);
 
-            FormationPrevious = UiKit.Button(parent, "FormacionAnterior", At(new Vector2(1180f, 990f)), Sz(80f, 76f), "<", Font(40), UiTheme.Button);
-            Formation = UiKit.Label(parent, "Formacion", At(new Vector2(1340f, 990f)), Sz(220f, 76f), string.Empty, Font(40), UiTheme.Text);
-            FormationNext = UiKit.Button(parent, "FormacionSiguiente", At(new Vector2(1500f, 990f)), Sz(80f, 76f), ">", Font(40), UiTheme.Button);
-            Rating = UiKit.Label(parent, "MediaEquipo", At(new Vector2(1740f, 990f)), Sz(300f, 76f), string.Empty, Font(30), UiTheme.TextDim);
+            FormationPrevious = UiKit.Button(parent, "FormacionAnterior", At(new Vector2(1180f, 1005f)), Sz(80f, 76f), "<", Font(40), UiTheme.Button);
+            Formation = UiKit.Label(parent, "Formacion", At(new Vector2(1340f, 1005f)), Sz(220f, 76f), string.Empty, Font(40), UiTheme.Text);
+            FormationNext = UiKit.Button(parent, "FormacionSiguiente", At(new Vector2(1500f, 1005f)), Sz(80f, 76f), ">", Font(40), UiTheme.Button);
+            Rating = UiKit.Label(parent, "MediaEquipo", At(new Vector2(1740f, 1005f)), Sz(300f, 76f), string.Empty, Font(30), UiTheme.TextDim);
 
-            BenchHeader = UiKit.Label(parent, "Suplentes", At(new Vector2(BenchX, 930f)), Sz(380f, 44f), Locale.Get("lineup.bench"), Font(30), UiTheme.AccentText);
-            ReservesHeader = UiKit.Label(parent, "Reservas", At(new Vector2(ReserveX, 930f)), Sz(380f, 44f), Locale.Get("lineup.reserves"), Font(30), UiTheme.AccentText);
+            BenchHeader = UiKit.Label(parent, "Suplentes", At(new Vector2(BenchX, 926f)), Sz(380f, 44f), Locale.Get("lineup.bench"), Font(30), UiTheme.AccentText);
+            ReservesHeader = UiKit.Label(parent, "Reservas", At(new Vector2(ReserveX, 926f)), Sz(380f, 44f), Locale.Get("lineup.reserves"), Font(30), UiTheme.AccentText);
             for (int i = 0; i < benchRows; i++)
             {
                 Bench[i] = Row("Suplente" + i, parent, BenchX, i);

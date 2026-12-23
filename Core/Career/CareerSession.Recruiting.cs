@@ -606,7 +606,7 @@ namespace Football.Core.Career
                 int age = rng.NextInt(rc.MinProspectAge, rc.MaxProspectAge + 1);
                 Player p = _youth.CreateProspect(potential, age, Data.Today, rng, i < focused ? trip.Focus : null);
                 int center = potential + rng.NextInt(-half / 2, half / 2 + 1); // el informe se equivoca, pero el real siempre cae dentro del rango
-                int overall = (int)Math.Round(PlayerRatings.Overall(p.Attributes, p.Position)) + rng.NextInt(-half / 2, half / 2 + 1);
+                int overall = (int)Math.Round(RosterFactory.DisplayRating(p.Attributes, p.Position)) + rng.NextInt(-half / 2, half / 2 + 1);
                 _prospects.Add(new RecruitProspect
                 {
                     Player = p, Province = trip.Province, RecruiterId = r.Id, ValidUntil = Data.Today.AddDays(rc.ProspectValidDays),

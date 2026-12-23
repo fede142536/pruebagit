@@ -46,7 +46,7 @@ namespace Football.Game
             rect.sizeDelta = UiKit.Reference;
             _root = go;
 
-            UiKit.Panel(go.transform, "Fondo", UiKit.Reference * 0.5f, UiKit.FullScreenSize, new Color(0.059f, 0.102f, 0.09f, 1f));
+            UiKit.Panel(go.transform, "Fondo", UiKit.Reference * 0.5f, UiKit.FullScreenSize, UiTheme.Card);
             _board = new LineupBoard(go.transform, BenchRows, 0, Vector2.one, Vector2.zero, 1f, false);
             _board.FormationPrevious.SetVisible(false);
             _board.FormationNext.SetVisible(false);

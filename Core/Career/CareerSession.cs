@@ -154,6 +154,7 @@ namespace Football.Core.Career
             _dressing = new DressingRoom(_cfg.Management, _bus);
             _inbox = new Inbox(data.UserClubId, _bus, () => Data.Today, ClubOfPlayer, NewsAccepted);
             _inbox.Restore(data.News);
+            RepairClubValues();
             RestorePending();
             _history = new LivingHistory(_cfg.Management, _bus, nextStaff);
             foreach (RecordEntry r in data.Records)
@@ -268,7 +269,7 @@ namespace Football.Core.Career
                 data.ClubInfos[club.Id] = new ClubInfo
                 {
                     Founded = info.Founded, Stadium = info.Stadium, Capacity = info.Capacity, TransferBudget = transfer,
-                    AnnualWageBudget = weeklyWages * WeeksPerYear, ClubValue = info.ClubValue > 0 ? info.ClubValue : cash * ClubValueFromCash,
+                    AnnualWageBudget = weeklyWages * WeeksPerYear, ClubValue = info.ClubValue > 0 ? info.ClubValue * cc.PesosPerUsd : cash * ClubValueFromCash,
                     Tier = tier.ToString(), History = info.History
                 };
                 data.Stadiums[club.Id] = new StadiumState
@@ -807,6 +808,18 @@ namespace Football.Core.Career
             Data.Conditions.TryGetValue(playerId, out PlayerCondition c);
             Data.SeasonStats.TryGetValue(playerId, out CardStats s);
             return PlayerCards.FromPlayer(p, c, s, Data.Today);
+        }
+
+        // Las partidas viejas guardaron el valor del club en dólares (como viene en el archivo) y no en pesos: se convierte una sola vez al abrirlas.
+        private void RepairClubValues()
+        {
+            foreach (ClubInfo info in Data.ClubInfos.Values)
+            {
+                if (info.ClubValue > 0 && info.ClubValue < _cfg.Career.MinClubValuePesos)
+                {
+                    info.ClubValue *= _cfg.Career.PesosPerUsd;
+                }
+            }
         }
 
         private MatchTeamSetup Setup(int clubId, bool home)

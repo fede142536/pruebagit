@@ -12,9 +12,9 @@ namespace Football.Game
     public sealed class KitEditorScreen : MenuScreenBase
     {
         private const int PatternColumns = 3;
-        private const float PatternTop = 800f, PatternRowStep = 82f;
-        private const float SwatchSize = 52f, SwatchStep = 58f, SwatchLeft = 1085f, SwatchBorder = 8f;
-        private const float RowTop = 600f, RowStep = 110f;
+        private const float PanelX = 1390f, PanelWidth = 940f, PatternTop = 825f, PatternRowStep = 73f, PatternStep = 302f;
+        private const float SwatchSize = 52f, SwatchStep = 63f, SwatchBorder = 10f, SwatchRim = 4f;
+        private const float RowTop = 583f, RowStep = 125f;
         private const int Rows = 4;
         private const int ShowroomIndex = 7;
 
@@ -41,25 +41,27 @@ namespace Football.Game
             UiTheme.Frame(Root, "MarcoJugador", new Vector2(480f, 520f), new Vector2(620f, 780f));
             _showroom = new KitShowroom(Root, new Vector2(480f, 520f), new Vector2(460f, 740f), ShowroomIndex, 160f);
 
-            UiTheme.Frame(Root, "MarcoPatron", new Vector2(1390f, 740f), new Vector2(940f, 200f));
-            UiKit.Label(Root, "TituloPatron", new Vector2(1390f, 830f), new Vector2(900f, 34f), Locale.Get("kit.pattern"), 24, UiTheme.TextDim);
+            UiTheme.Frame(Root, "MarcoPatron", new Vector2(PanelX, 795f), new Vector2(PanelWidth, 230f));
+            UiKit.Label(Root, "TituloPatron", new Vector2(PanelX, 880f), new Vector2(900f, 34f), Locale.Get("kit.pattern"), 24, UiTheme.TextDim);
             for (int i = 0; i < _patterns.Length; i++)
             {
-                var center = new Vector2(1130f + (i % PatternColumns) * 300f, PatternTop - 50f - (i / PatternColumns) * (PatternRowStep - 18f));
-                _patterns[i] = UiKit.Button(Root, "Patron" + i, center, new Vector2(280f, 60f), Locale.Get("kit.pattern." + i), 22, UiTheme.Button);
+                var center = new Vector2(PanelX + (i % PatternColumns - (PatternColumns - 1) * 0.5f) * PatternStep, PatternTop - (i / PatternColumns) * PatternRowStep);
+                _patterns[i] = UiKit.Button(Root, "Patron" + i, center, new Vector2(286f, 60f), Locale.Get("kit.pattern." + i), 22, UiTheme.Button);
             }
 
-            UiTheme.Frame(Root, "MarcoColores", new Vector2(1390f, 360f), new Vector2(940f, 470f));
+            UiTheme.Frame(Root, "MarcoColores", new Vector2(PanelX, 395f), new Vector2(PanelWidth, 530f));
             string[] rowKeys = { "kit.row.shirt", "kit.row.secondary", "kit.row.shorts", "kit.row.socks" };
             for (int r = 0; r < Rows; r++)
             {
-                float y = RowTop - r * RowStep + 30f;
-                UiKit.Label(Root, "TituloFila" + r, new Vector2(1390f, y + 40f), new Vector2(900f, 30f), Locale.Get(rowKeys[r]), 22, UiTheme.TextDim);
-                _marks[r] = UiKit.Panel(Root, "Marca" + r, Vector2.zero, new Vector2(SwatchSize + SwatchBorder, SwatchSize + SwatchBorder), UiTheme.Accent);
+                float y = RowTop - r * RowStep;
+                UiKit.Label(Root, "TituloFila" + r, new Vector2(PanelX, y + 50f), new Vector2(900f, 30f), Locale.Get(rowKeys[r]), 22, UiTheme.TextDim);
+                _marks[r] = UiKit.Panel(Root, "Marca" + r, Vector2.zero, new Vector2(SwatchSize + SwatchBorder, SwatchSize + SwatchBorder), UiTheme.Accent, true);
                 for (int c = 0; c < KitPalette.Swatches.Length; c++)
                 {
                     ColorUtility.TryParseHtmlString(KitPalette.Swatches[c], out Color color);
-                    _swatches[r, c] = UiKit.Button(Root, "Muestra" + r + "_" + c, new Vector2(SwatchLeft + c * SwatchStep, y - 10f), new Vector2(SwatchSize, SwatchSize), string.Empty, 10, color);
+                    var at = new Vector2(PanelX + (c - (KitPalette.Swatches.Length - 1) * 0.5f) * SwatchStep, y);
+                    UiKit.Panel(Root, "Aro" + r + "_" + c, at, new Vector2(SwatchSize, SwatchSize), UiTheme.Line, true); // aro claro: el negro no se pierde en el fondo
+                    _swatches[r, c] = UiKit.Button(Root, "Muestra" + r + "_" + c, at, new Vector2(SwatchSize - SwatchRim, SwatchSize - SwatchRim), string.Empty, 10, color, true);
                 }
             }
 

@@ -111,11 +111,11 @@ namespace Football.Core.Data
         public string Stadium = string.Empty;
         /// <summary>Capacidad del estadio.</summary>
         public int Capacity;
-        /// <summary>Presupuesto de fichajes de la temporada.</summary>
+        /// <summary>Presupuesto de fichajes de la temporada (en dólares en el archivo de equipos; en pesos dentro de una carrera).</summary>
         public long TransferBudget;
         /// <summary>Presupuesto anual de sueldos.</summary>
         public long AnnualWageBudget;
-        /// <summary>Valor del club.</summary>
+        /// <summary>Valor del club (en dólares en el archivo de equipos; en pesos dentro de una carrera).</summary>
         public long ClubValue;
         /// <summary>Jerarquía: <c>Big</c> (grande), <c>Mid</c> (media tabla) o <c>Development</c> (en desarrollo).</summary>
         public string Tier = "Mid";

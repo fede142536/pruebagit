@@ -109,8 +109,8 @@ namespace Football.Game
             UiTheme.Frame(p, "Cabecera", new Vector2(960f, 915f), new Vector2(1840f, 120f));
             _crest = new ClubCrest(p, new Vector2(100f, 915f), 96f);
             _avatar = new AvatarView(p, new Vector2(215f, 915f), 96f);
-            _manager = UiKit.Label(p, "DT", new Vector2(620f, 935f), new Vector2(760f, 50f), string.Empty, 32, UiTheme.Text, TextAnchor.MiddleLeft);
-            _club = UiKit.Label(p, "Club", new Vector2(620f, 890f), new Vector2(760f, 40f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            _manager = UiKit.Label(p, "DT", new Vector2(670f, 935f), new Vector2(760f, 50f), string.Empty, 32, UiTheme.Text, TextAnchor.MiddleLeft);
+            _club = UiKit.Label(p, "Club", new Vector2(670f, 890f), new Vector2(760f, 40f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
             _popularity = UiKit.Label(p, "Popularidad", new Vector2(1500f, 940f), new Vector2(700f, 40f), string.Empty, 24, UiTheme.Text, TextAnchor.MiddleLeft);
             _popularityBar = new UiBar(p, "PopularidadBarra", new Vector2(1500f, 893f), new Vector2(700f, 22f));
 
@@ -124,7 +124,7 @@ namespace Football.Game
                 _tileValue[i] = UiKit.Label(p, "MosaicoValor" + i, c + new Vector2(0f, -72f), new Vector2(350f, 36f), string.Empty, 22, UiTheme.Accent);
             }
 
-            UiTheme.Frame(p, "Detalle", new Vector2(1365f, 465f), new Vector2(1070f, 730f));
+            UiTheme.Frame(p, "Detalle", new Vector2(1355f, 465f), new Vector2(1050f, 730f));
             _detailTitle = UiKit.Label(p, "DetalleTitulo", new Vector2(1365f, 790f), new Vector2(1000f, 50f), string.Empty, 32, UiTheme.Accent);
 
             _single = CreateGroup(p, "DetalleObjetivo").gameObject;

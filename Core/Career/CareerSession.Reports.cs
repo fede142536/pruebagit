@@ -88,12 +88,12 @@ namespace Football.Core.Career
                 Data.SeasonStats.TryGetValue(p.Id, out CardStats s);
                 return new RivalPlayer
                 {
-                    PlayerId = p.Id, Name = (p.FirstName + " " + p.LastName).Trim(), Position = "pos." + p.Position, Overall = (int)Math.Round(PlayerRatings.Overall(p.Attributes, p.Position)),
+                    PlayerId = p.Id, Name = (p.FirstName + " " + p.LastName).Trim(), Position = "pos." + p.Position, Overall = VisibleRating(p),
                     Goals = s?.Goals ?? 0, Assists = s?.Assists ?? 0
                 };
             }
 
-            foreach (Player p in squad.OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id).Take(3))
+            foreach (Player p in squad.OrderByDescending(VisibleRating).ThenBy(p => p.Id).Take(3))
             {
                 r.KeyPlayers.Add(Make(p));
             }

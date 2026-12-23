@@ -81,6 +81,8 @@ namespace Football.Core.Career
         public int CupQualifiers = 4;
         /// <summary>Pesos por dólar: los presupuestos de fichajes del archivo de datos están en dólares y el juego (valores, sueldos, caja) en pesos.</summary>
         public int PesosPerUsd = 1400;
+        /// <summary>Por debajo de este valor (en pesos), el valor de un club guardado está en dólares (partidas anteriores a D-208) y se convierte al abrirla.</summary>
+        public long MinClubValuePesos = 1_000_000_000L;
         /// <summary>Temporadas que cuenta la tabla de promedios.</summary>
         public int AveragesSeasons = 3;
         /// <summary>Días que tarda un ojeador en entregar su informe.</summary>

@@ -41,13 +41,13 @@ namespace Football.Game
             UiKit.Label(p, "Titulo", new Vector2(760f, 1020f), new Vector2(900f, 80f), Locale.Get("manager.title"), 50, UiTheme.Text, TextAnchor.MiddleLeft);
 
             UiTheme.Frame(p, "Datos", new Vector2(540f, 520f), new Vector2(900f, 860f));
-            UiKit.Label(p, "NombreTitulo", new Vector2(540f, 910f), new Vector2(820f, 40f), Locale.Get("manager.first_name"), 24, UiTheme.TextDim, TextAnchor.MiddleLeft);
-            _firstField = UiKit.Button(p, "Nombre", new Vector2(540f, 855f), new Vector2(820f, 72f), string.Empty, 32, UiTheme.Button);
-            UiKit.Label(p, "ApellidoTitulo", new Vector2(540f, 790f), new Vector2(820f, 40f), Locale.Get("manager.last_name"), 24, UiTheme.TextDim, TextAnchor.MiddleLeft);
-            _lastField = UiKit.Button(p, "Apellido", new Vector2(540f, 735f), new Vector2(820f, 72f), string.Empty, 32, UiTheme.Button);
+            UiKit.Label(p, "NombreTitulo", new Vector2(540f, 918f), new Vector2(820f, 34f), Locale.Get("manager.first_name"), 24, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            _firstField = UiKit.Button(p, "Nombre", new Vector2(540f, 866f), new Vector2(820f, 64f), string.Empty, 32, UiTheme.Button);
+            UiKit.Label(p, "ApellidoTitulo", new Vector2(540f, 810f), new Vector2(820f, 34f), Locale.Get("manager.last_name"), 24, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            _lastField = UiKit.Button(p, "Apellido", new Vector2(540f, 758f), new Vector2(820f, 64f), string.Empty, 32, UiTheme.Button);
 
-            UiKit.Label(p, "AyudaTexto", new Vector2(540f, 692f), new Vector2(820f, 26f), Locale.Get("manager.type_hint"), 18, UiTheme.TextMuted, TextAnchor.MiddleLeft);
-            UiKit.Label(p, "NacionTitulo", new Vector2(540f, 668f), new Vector2(820f, 40f), Locale.Get("manager.nationality"), 24, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            UiKit.Label(p, "AyudaTexto", new Vector2(540f, 708f), new Vector2(820f, 26f), Locale.Get("manager.type_hint"), 18, UiTheme.TextMuted, TextAnchor.MiddleLeft);
+            UiKit.Label(p, "NacionTitulo", new Vector2(540f, 671f), new Vector2(820f, 34f), Locale.Get("manager.nationality"), 24, UiTheme.TextDim, TextAnchor.MiddleLeft);
             for (int i = 0; i < _flags.Length; i++)
             {
                 Vector2 c = new Vector2(240f + (i % FlagColumns) * FlagStep, 600f - (i / FlagColumns) * (FlagHeight + 22f));
@@ -66,7 +66,7 @@ namespace Football.Game
 
             UiTheme.Frame(p, "Figura", new Vector2(1420f, 560f), new Vector2(700f, 780f));
             _preview = UiKit.Label(p, "NombreDT", new Vector2(1420f, 905f), new Vector2(660f, 60f), string.Empty, 34, UiTheme.Text);
-            _figure = new KitShowroom(p, new Vector2(1420f, 545f), new Vector2(420f, 660f), ShowroomIndex, ShowroomHeading, true);
+            _figure = new KitShowroom(p, new Vector2(1420f, 570f), new Vector2(420f, 610f), ShowroomIndex, ShowroomHeading, true);
             _suit = UiKit.Button(p, "Traje", new Vector2(1290f, 215f), new Vector2(240f, 70f), Locale.Get("manager.suit"), 28, UiTheme.Button);
             _tracksuit = UiKit.Button(p, "Buzo", new Vector2(1550f, 215f), new Vector2(240f, 70f), Locale.Get("manager.tracksuit"), 28, UiTheme.Button);
 

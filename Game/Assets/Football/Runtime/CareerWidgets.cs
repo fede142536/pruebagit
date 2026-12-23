@@ -205,7 +205,7 @@ namespace Football.Game
     public sealed class TextGrid
     {
         private readonly Text[,] _cells;
-        private readonly Image[] _marks;
+        private readonly Image[] _marks, _lines;
         private readonly float _top, _rowHeight, _left, _right;
         private readonly float[] _centres, _widths;
 
@@ -224,6 +224,7 @@ namespace Football.Game
             _widths = widths;
             _cells = new Text[rows, columnCentres.Length];
             _marks = new Image[rows];
+            _lines = new Image[rows];
             _top = topLeft.y;
             _rowHeight = rowHeight;
             _left = topLeft.x;
@@ -231,8 +232,9 @@ namespace Football.Game
             for (int r = 0; r < rows; r++)
             {
                 float y = RowY(r);
-                UiKit.Panel(parent, name + "Linea" + r, new Vector2((_left + _right) * 0.5f, y + rowHeight * 0.5f), new Vector2(_right - _left, 1.5f),
+                _lines[r] = UiKit.Panel(parent, name + "Linea" + r, new Vector2((_left + _right) * 0.5f, y + rowHeight * 0.5f), new Vector2(_right - _left, 1.5f),
                     new Color(UiTheme.Line.r, UiTheme.Line.g, UiTheme.Line.b, 0.6f)); // separador fino entre filas (tabla del diseño)
+                _lines[r].gameObject.SetActive(false); // aparece al escribir la fila: una tabla vacía no deja rayas sueltas
                 _marks[r] = UiKit.Panel(parent, name + "Fila" + r, new Vector2((_left + _right) * 0.5f, y), new Vector2(_right - _left, rowHeight - 4f),
                     new Color(UiTheme.Accent.r, UiTheme.Accent.g, UiTheme.Accent.b, 0.18f));
                 _marks[r].gameObject.SetActive(false);
@@ -269,6 +271,7 @@ namespace Football.Game
             for (int r = 0; r < _cells.GetLength(0); r++)
             {
                 _marks[r].gameObject.SetActive(false);
+                _lines[r].gameObject.SetActive(false);
                 for (int c = 0; c < _cells.GetLength(1); c++)
                 {
                     _cells[r, c].text = string.Empty;
@@ -280,6 +283,7 @@ namespace Football.Game
         /// <summary>Escribe una fila.</summary>
         public void SetRow(int row, params string[] values)
         {
+            _lines[row].gameObject.SetActive(true);
             for (int c = 0; c < values.Length && c < _cells.GetLength(1); c++)
             {
                 _cells[row, c].text = values[c];

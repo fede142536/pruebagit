@@ -34,9 +34,8 @@ namespace Football.Game
         public SponsorSelectionUI(Transform root, ICareerHost host) : base(root, "Sponsor", host)
         {
             Transform p = Panel;
-            _title = UiKit.Label(p, "Titulo", new Vector2(560f, 965f), new Vector2(900f, 70f), Locale.Get("sponsor.title"), 50, UiTheme.Text, TextAnchor.MiddleLeft);
-            UiKit.Panel(p, "Acento", new Vector2(88f, 965f), new Vector2(8f, 60f), UiTheme.Accent);
-            _subtitle = UiKit.Label(p, "Subtitulo", new Vector2(1250f, 965f), new Vector2(560f, 40f), string.Empty, 26, UiTheme.TextDim, TextAnchor.MiddleRight);
+            _title = UiTheme.Heading(p, "Titulo", new Vector2(515f, 915f), new Vector2(900f, 70f), Locale.Get("sponsor.title"), 50, UiTheme.Text);
+            _subtitle = UiKit.Label(p, "Subtitulo", new Vector2(1600f, 915f), new Vector2(560f, 40f), string.Empty, 26, UiTheme.TextDim, TextAnchor.MiddleRight);
             for (int i = 0; i < Cards; i++)
             {
                 float x = FirstCardX + i * CardStep;
@@ -49,7 +48,7 @@ namespace Football.Game
                 _bonus[i] = UiKit.Label(p, "Bono" + i, new Vector2(x, CardY + 80f), new Vector2(CardWidth - 50f, 44f), string.Empty, 30, UiTheme.Gold, TextAnchor.MiddleLeft);
                 for (int c = 0; c < ChallengesPerCard; c++)
                 {
-                    float y = CardY - 30f - c * 215f;
+                    float y = CardY - 60f - c * 195f;
                     _tag[i, c] = UiKit.Label(p, "Prioridad" + i + c, new Vector2(x, y + 70f), new Vector2(CardWidth - 50f, 34f), string.Empty, 22, UiTheme.Amber, TextAnchor.MiddleLeft);
                     _challenge[i, c] = UiKit.Label(p, "Desafio" + i + c, new Vector2(x, y - 20f), new Vector2(CardWidth - 50f, 130f), string.Empty, 24, UiTheme.Body, TextAnchor.UpperLeft, false);
                     _challenge[i, c].horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -114,7 +113,7 @@ namespace Football.Game
 
                 SponsorData s = _offers[i];
                 bool on = i == _selected;
-                _fill[i].color = on ? UiTheme.Selected : new Color(0.059f, 0.102f, 0.09f, 1f);
+                _fill[i].color = on ? UiTheme.Selected : UiTheme.Card;
                 _edge[i].color = on ? UiTheme.Accent : UiTheme.Line;
                 _name[i].text = s.name.ToUpperInvariant();
                 _name[i].color = on ? UiTheme.AccentText : UiTheme.Text;

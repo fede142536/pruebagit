@@ -83,7 +83,7 @@ namespace Football.Game
         private void Load()
         {
             _players = Session.Squad(Data.UserClubId)
-                .OrderBy(p => Session.ContractYearsLeft(p)).ThenByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ToList();
+                .OrderBy(p => Session.ContractYearsLeft(p)).ThenByDescending(p => Session.VisibleRating(p)).ToList();
         }
 
         /// <inheritdoc />

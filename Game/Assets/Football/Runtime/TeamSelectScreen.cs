@@ -40,12 +40,12 @@ namespace Football.Game
         private const float GridTop = 880f;
         private const int Rows = 4;
         private const int PageSize = Columns * Rows;
-        private const float PagerY = 125f;
+        private const float PagerY = 133f;
         private static readonly string[] FilterTiers = { null, "Big", "Mid", "Development" };
         private readonly string[] _filterLabels = Locale.Many("team.filter", 4);
         private const float KitScale = 0.62f;
         private static readonly Vector2 KitBoxSize = new Vector2(300f, 330f);
-        private static readonly Color CardColor = new Color(0.12f, 0.15f, 0.2f, 0.92f);
+        private static readonly Color CardColor = UiTheme.Button;
 
         private sealed class ClubCard
         {
@@ -110,7 +110,7 @@ namespace Football.Game
             _sideTabs[0] = UiKit.Button(Root, "TuEquipo", new Vector2(1050f, 1005f), new Vector2(300f, 70f), Locale.Get("team.yours"), 30, UiTheme.Button);
             _sideTabs[1] = UiKit.Button(Root, "Rival", new Vector2(1370f, 1005f), new Vector2(300f, 70f), Locale.Get("team.rival"), 30, UiTheme.Button);
             _random = UiKit.Button(Root, "Aleatorio", new Vector2(1720f, 1005f), new Vector2(280f, 70f), Locale.Get("team.random"), 30, UiTheme.AccentDark);
-            _filter = UiKit.Button(Root, "Filtro", new Vector2(720f, 1005f), new Vector2(300f, 70f), _filterLabels[0], 22, UiTheme.Button);
+            _filter = UiKit.Button(Root, "Filtro", new Vector2(427f, 918f), new Vector2(714f, 48f), _filterLabels[0], 22, UiTheme.Button);
             _prevPage = UiKit.Button(Root, "PaginaAnterior", new Vector2(250f, PagerY), new Vector2(110f, 50f), "<", 30, UiTheme.Button);
             _nextPage = UiKit.Button(Root, "PaginaSiguiente", new Vector2(610f, PagerY), new Vector2(110f, 50f), ">", 30, UiTheme.Button);
             _pageLabel = UiKit.Label(Root, "Pagina", new Vector2(430f, PagerY), new Vector2(200f, 40f), string.Empty, 24, UiTheme.TextDim);
@@ -123,11 +123,11 @@ namespace Football.Game
             }
 
             // Panel derecho: escudo grande, nombre, estrellas, camisetas CASA / VISITANTE y jugador 3D.
-            UiTheme.Frame(Root, "Panel", new Vector2(1390f, 520f), new Vector2(940f, 820f));
+            UiTheme.Frame(Root, "Panel", new Vector2(1390f, 530f), new Vector2(940f, 800f));
             _bigCrest = new ClubCrest(Root, new Vector2(1060f, 800f), 210f);
-            _name = UiKit.Label(Root, "Nombre", new Vector2(1430f, 850f), new Vector2(560f, 70f), string.Empty, 42, UiTheme.Text, TextAnchor.MiddleLeft);
-            _stars = new StarRating(Root, new Vector2(1280f, 785f));
-            _info = UiKit.Label(Root, "Info", new Vector2(1430f, 730f), new Vector2(560f, 40f), string.Empty, 24, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            _name = UiKit.Label(Root, "Nombre", new Vector2(1475f, 850f), new Vector2(560f, 70f), string.Empty, 42, UiTheme.Text, TextAnchor.MiddleLeft);
+            _stars = new StarRating(Root, new Vector2(1260f, 785f));
+            _info = UiKit.Label(Root, "Info", new Vector2(1475f, 735f), new Vector2(560f, 40f), string.Empty, 24, UiTheme.TextDim, TextAnchor.MiddleLeft);
             string[] kitNames = { Locale.Get("team.kit_home"), Locale.Get("team.kit_away") };
             for (int k = 0; k < 2; k++)
             {
@@ -140,12 +140,12 @@ namespace Football.Game
             }
 
             _showroom = new KitShowroom(Root, new Vector2(1680f, 470f), new Vector2(300f, 520f), 0, 200f);
-            _lineup = UiKit.Button(Root, "Alineacion", new Vector2(1210f, 170f), new Vector2(520f, 76f), Locale.Get("team.edit_lineup"), 28, UiTheme.Button);
-            _editKit = UiKit.Button(Root, "EditarCamiseta", new Vector2(1670f, 170f), new Vector2(360f, 76f), Locale.Get("kit.edit"), 26, UiTheme.Button);
-            _versus = UiKit.Label(Root, "Versus", new Vector2(960f, 115f), new Vector2(1400f, 40f), string.Empty, 26, UiTheme.Text);
-            _clash = UiKit.Label(Root, "Choque", new Vector2(960f, 82f), new Vector2(1400f, 30f), string.Empty, 22, UiTheme.Warning);
-            _back = UiKit.Button(Root, "Atras", new Vector2(220f, 60f), new Vector2(300f, 84f), Locale.Get("common.back"), 36, UiTheme.Button);
-            _continue = UiKit.Button(Root, "Continuar", new Vector2(1680f, 60f), new Vector2(400f, 84f), Locale.Get("team.continue"), 38, UiTheme.AccentDark);
+            _lineup = UiKit.Button(Root, "Alineacion", new Vector2(1205f, 182f), new Vector2(520f, 72f), Locale.Get("team.edit_lineup"), 28, UiTheme.Button);
+            _editKit = UiKit.Button(Root, "EditarCamiseta", new Vector2(1660f, 182f), new Vector2(360f, 72f), Locale.Get("kit.edit"), 26, UiTheme.Button);
+            _versus = UiKit.Label(Root, "Versus", new Vector2(960f, 82f), new Vector2(1400f, 40f), string.Empty, 26, UiTheme.Text);
+            _clash = UiKit.Label(Root, "Choque", new Vector2(960f, 44f), new Vector2(1400f, 30f), string.Empty, 22, UiTheme.Warning);
+            _back = UiKit.Button(Root, "Atras", new Vector2(220f, 54f), new Vector2(300f, 76f), Locale.Get("common.back"), 36, UiTheme.Button);
+            _continue = UiKit.Button(Root, "Continuar", new Vector2(1660f, 58f), new Vector2(400f, 84f), Locale.Get("team.continue"), 38, UiTheme.AccentDark);
         }
 
         private static Vector2 SlotCenter(int slot) =>

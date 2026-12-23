@@ -14,7 +14,7 @@ namespace Football.Game
     public sealed class CareerStandingsScreen : CareerPage
     {
         private const int Rows = 15, Leaders = 5, Modes = 3;
-        private const float RowHeight = 46f, TableTop = 868f, CrestSize = 34f, CrestX = 160f;
+        private const float RowHeight = 44.5f, TableTop = 856f, CrestSize = 34f, CrestX = 160f;
         private static readonly float[] Centres = { 90f, 370f, 590f, 665f, 740f, 815f, 890f, 1085f };
         private static readonly float[] Widths = { 60f, 340f, 70f, 70f, 70f, 70f, 70f, 350f };
         private static readonly Color Blue = new Color(0.36f, 0.62f, 1f), Green = new Color(0.45f, 0.86f, 0.55f);

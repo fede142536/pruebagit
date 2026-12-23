@@ -10,6 +10,9 @@ namespace Football.Game
     {
         private readonly UiButton[] _rows;
         private readonly int[] _items;
+        private readonly Vector2 _first, _size;
+        private readonly float _step, _columnStep;
+        private readonly int _rowsPerColumn, _columns;
         private int _count;
 
         /// <summary>Crea las filas (ocultas hasta <see cref="Show"/>).</summary>
@@ -24,6 +27,12 @@ namespace Football.Game
         {
             _rows = new UiButton[rowsPerColumn * columns];
             _items = new int[SettingsCatalog.Items.Length];
+            _first = firstCenter;
+            _size = size;
+            _step = step;
+            _columnStep = columnStep;
+            _rowsPerColumn = rowsPerColumn;
+            _columns = columns;
             for (int i = 0; i < _rows.Length; i++)
             {
                 var center = new Vector2(firstCenter.x + (i / rowsPerColumn) * columnStep, firstCenter.y - (i % rowsPerColumn) * step);
@@ -48,6 +57,13 @@ namespace Football.Game
                 {
                     _items[_count++] = i;
                 }
+            }
+
+            // Si alcanza con una columna, va centrada en el lugar de todas (y no pegada a la izquierda).
+            float shift = _count <= _rowsPerColumn ? (_columns - 1) * _columnStep * 0.5f : 0f;
+            for (int i = 0; i < _count; i++)
+            {
+                _rows[i].Place(new Vector2(_first.x + shift + (i / _rowsPerColumn) * _columnStep, _first.y - (i % _rowsPerColumn) * _step), _size);
             }
 
             Refresh(settings);

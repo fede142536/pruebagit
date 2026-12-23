@@ -31,13 +31,13 @@ namespace Football.Game
         {
             Transform p = Panel;
             UiTheme.Frame(p, "Fondo", new Vector2(960f, 565f), new Vector2(1840f, 810f));
-            UiTheme.Heading(p, "Titulo", new Vector2(480f, 932f), new Vector2(700f, 50f), Locale.Get("shortlist.title"), 34, UiTheme.Accent);
+            UiTheme.Heading(p, "Titulo", new Vector2(430f, 926f), new Vector2(700f, 50f), Locale.Get("shortlist.title"), 34, UiTheme.Accent);
             _grid = new TextGrid(p, "Objetivos", new Vector2(80f, 868f), 58f, Centres, Widths, Rows + 1, 21);
             _prev = UiKit.Button(p, "Anterior", new Vector2(700f, 120f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
             _next = UiKit.Button(p, "Siguiente", new Vector2(1080f, 120f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
             _page = UiKit.Label(p, "Pagina", new Vector2(890f, 120f), new Vector2(240f, 56f), string.Empty, 22, UiTheme.TextDim);
             _back = UiKit.Button(p, "Volver", new Vector2(250f, 120f), new Vector2(240f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
-            _slots = UiKit.Label(p, "Cupos", new Vector2(1640f, 850f), new Vector2(380f, 44f), string.Empty, 22, UiTheme.Gold);
+            _slots = UiKit.Label(p, "Cupos", new Vector2(1640f, 880f), new Vector2(380f, 44f), string.Empty, 22, UiTheme.Gold);
             _detail = UiKit.Label(p, "Detalle", new Vector2(1640f, 690f), new Vector2(380f, 300f), Locale.Get("shortlist.pick"), 21, UiTheme.Text, TextAnchor.UpperLeft);
             _priority = UiKit.Button(p, "Prioridad", new Vector2(1640f, 500f), new Vector2(380f, 64f), string.Empty, 22, UiTheme.Button);
             _priceMinus = UiKit.Button(p, "TopeMenos", new Vector2(1520f, 420f), new Vector2(120f, 64f), "-10%", 22, UiTheme.Button);

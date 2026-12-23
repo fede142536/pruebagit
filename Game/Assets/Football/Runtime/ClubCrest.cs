@@ -20,6 +20,7 @@ namespace Football.Game
         private readonly Image[] _bars = new Image[Bars];
         private readonly Image[] _chevron = new Image[2];
         private readonly Text _initials;
+        private readonly Image _plate;
         private readonly RawImage _real;
 
         /// <summary>Crea el escudo centrado en un punto.</summary>
@@ -69,6 +70,8 @@ namespace Football.Game
                 _chevron[i].transform.localRotation = Quaternion.Euler(0f, 0f, side * 35f);
             }
 
+            // Placa oscura detrás de las siglas: se leen sobre cualquier diseño, también donde el campo se junta con la punta.
+            _plate = UiKit.Panel(_root, "PlacaSiglas", new Vector2(width * 0.5f, size * 0.36f), new Vector2(width * 0.8f, size * 0.24f), new Color(0.03f, 0.05f, 0.1f, 0.85f));
             _initials = UiKit.Label(_root, "Siglas", new Vector2(width * 0.5f, size * 0.36f), new Vector2(width, size * 0.3f), string.Empty,
                 Mathf.Max(10, Mathf.RoundToInt(size * 0.2f)), Color.white);
             _initials.fontStyle = FontStyle.Bold;
@@ -102,6 +105,7 @@ namespace Football.Game
             _point.gameObject.SetActive(procedural);
             _top.gameObject.SetActive(procedural);
             _initials.gameObject.SetActive(procedural);
+            _plate.gameObject.SetActive(procedural);
             if (!procedural)
             {
                 return;
@@ -132,8 +136,6 @@ namespace Football.Game
             }
 
             _initials.text = Initials(team);
-            // Siglas legibles: blancas sobre fondos oscuros, oscuras sobre los claros.
-            _initials.color = kit.Shirt.grayscale > 0.6f ? dark : Color.white;
         }
 
         /// <summary>Muestra u oculta el escudo.</summary>

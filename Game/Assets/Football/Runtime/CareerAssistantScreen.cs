@@ -24,7 +24,7 @@ namespace Football.Game
         {
             Transform p = Panel;
             UiTheme.Frame(p, "Fondo", new Vector2(960f, 565f), new Vector2(1840f, 810f));
-            _title = UiTheme.Heading(p, "Titulo", new Vector2(480f, 932f), new Vector2(900f, 50f), Locale.Get("assistant.title"), 34, UiTheme.Accent);
+            _title = UiTheme.Heading(p, "Titulo", new Vector2(570f, 920f), new Vector2(900f, 50f), Locale.Get("assistant.title"), 34, UiTheme.Accent);
             for (int i = 0; i < Lines; i++)
             {
                 float y = 810f - i * 118f;

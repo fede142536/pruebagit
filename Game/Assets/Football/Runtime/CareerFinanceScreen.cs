@@ -146,8 +146,8 @@ namespace Football.Game
             Text[] values = new Text[3];
             for (int i = 0; i < 3; i++)
             {
-                float x = 330f + i * 420f;
-                UiTheme.Frame(p, "Tarjeta" + i, new Vector2(x, 800f), new Vector2(400f, 180f));
+                float x = 235f + i * 410f;
+                UiTheme.Frame(p, "Tarjeta" + i, new Vector2(x, 800f), new Vector2(390f, 180f));
                 UiKit.Label(p, "TarjetaTitulo" + i, new Vector2(x, 850f), new Vector2(360f, 40f), Locale.Get(titles[i]), 22, UiTheme.TextDim);
                 values[i] = UiKit.Label(p, "TarjetaValor" + i, new Vector2(x, 785f), new Vector2(380f, 70f), string.Empty, 44, UiTheme.Text);
             }
@@ -156,14 +156,14 @@ namespace Football.Game
             _income = values[1];
             _expenses = values[2];
 
-            UiTheme.Frame(p, "Valor", new Vector2(1600f, 845f), new Vector2(560f, 90f));
-            _value = UiKit.Label(p, "ValorTexto", new Vector2(1600f, 845f), new Vector2(520f, 60f), string.Empty, 26, UiTheme.Text);
-            UiTheme.Frame(p, "Proyeccion", new Vector2(1600f, 745f), new Vector2(560f, 90f));
-            _projection = UiKit.Label(p, "ProyeccionTexto", new Vector2(1600f, 745f), new Vector2(520f, 60f), string.Empty, 24, UiTheme.Text);
+            UiTheme.Frame(p, "Valor", new Vector2(1575f, 846f), new Vector2(610f, 86f));
+            _value = UiKit.Label(p, "ValorTexto", new Vector2(1575f, 846f), new Vector2(570f, 60f), string.Empty, 26, UiTheme.Text);
+            UiTheme.Frame(p, "Proyeccion", new Vector2(1575f, 754f), new Vector2(610f, 86f));
+            _projection = UiKit.Label(p, "ProyeccionTexto", new Vector2(1575f, 754f), new Vector2(570f, 60f), string.Empty, 24, UiTheme.Text);
 
             UiTheme.Frame(p, "Anillo", new Vector2(960f, 390f), new Vector2(1840f, 520f));
             UiKit.Label(p, "AnilloTitulo", new Vector2(520f, 615f), new Vector2(700f, 40f), Locale.Get("finance.income_split"), 24, UiTheme.Accent);
-            _donut = new DonutChart(p, new Vector2(520f, 370f), 380f, LegendRows, new Color(0.12f, 0.15f, 0.2f, 1f));
+            _donut = new DonutChart(p, new Vector2(520f, 370f), 380f, LegendRows, UiTheme.Card);
             for (int i = 0; i < LegendRows; i++)
             {
                 float y = 590f - i * 56f;

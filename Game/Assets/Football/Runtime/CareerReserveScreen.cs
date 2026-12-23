@@ -47,17 +47,17 @@ namespace Football.Game
         {
             Transform p = Panel;
             UiTheme.Frame(p, "Fondo", new Vector2(960f, 565f), new Vector2(1840f, 810f));
-            _title = UiTheme.Heading(p, "Titulo", new Vector2(330f, 940f), new Vector2(520f, 50f), Locale.Get("reserve.title"), 36, UiTheme.Accent);
-            _tab[0] = UiKit.Button(p, "PestanaReserva", new Vector2(880f, 940f), new Vector2(300f, 60f), Locale.Get("reserve.tab0"), 24, UiTheme.Button);
-            _tab[1] = UiKit.Button(p, "PestanaPrimera", new Vector2(1200f, 940f), new Vector2(300f, 60f), Locale.Get("reserve.tab1"), 24, UiTheme.Button);
+            _title = UiTheme.Heading(p, "Titulo", new Vector2(330f, 926f), new Vector2(500f, 50f), Locale.Get("reserve.title"), 36, UiTheme.Accent);
+            _tab[0] = UiKit.Button(p, "PestanaReserva", new Vector2(800f, 926f), new Vector2(280f, 56f), Locale.Get("reserve.tab0"), 24, UiTheme.Button);
+            _tab[1] = UiKit.Button(p, "PestanaPrimera", new Vector2(1090f, 926f), new Vector2(280f, 56f), Locale.Get("reserve.tab1"), 24, UiTheme.Button);
             _grid = new TextGrid(p, "Juveniles", new Vector2(GridLeft, 860f), 52f, Centres, Widths, Rows + 1, 19);
-            _sort = UiKit.Button(p, "Orden", new Vector2(1545f, 940f), new Vector2(430f, 60f), string.Empty, 22, UiTheme.Button);
+            _sort = UiKit.Button(p, "Orden", new Vector2(1545f, 926f), new Vector2(560f, 56f), string.Empty, 22, UiTheme.Button);
             _pagePrev = UiKit.Button(p, "PaginaAnterior", new Vector2(420f, 120f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
             _pageNext = UiKit.Button(p, "PaginaSiguiente", new Vector2(800f, 120f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
             _page = UiKit.Label(p, "Pagina", new Vector2(610f, 120f), new Vector2(240f, 56f), string.Empty, 22, UiTheme.TextDim);
             _back = UiKit.Button(p, "Volver", new Vector2(1550f, 120f), new Vector2(300f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
 
-            UiKit.Panel(p, "Detalle", new Vector2(1545f, 540f), new Vector2(640f, 700f), new Color(0f, 0f, 0f, 0.28f));
+            UiArt.Shape(UiKit.Panel(p, "Detalle", new Vector2(1545f, 530f), new Vector2(640f, 700f), new Color(0f, 0f, 0f, 0.28f)), UiArt.Chamfer);
             _name = UiKit.Label(p, "Jugador", new Vector2(1545f, 840f), new Vector2(600f, 50f), string.Empty, 32, UiTheme.Text);
             _info = UiKit.Label(p, "Info", new Vector2(1545f, 715f), new Vector2(600f, 200f), string.Empty, 22, UiTheme.TextDim);
             _info.horizontalOverflow = HorizontalWrapMode.Wrap;
@@ -88,7 +88,7 @@ namespace Football.Game
             CardStats reserve = Session.ReserveStatsOf(p.Id), first = Session.FirstTeamStatsOf(p.Id);
             switch (_sortMode)
             {
-                case 1: return PlayerRatings.Overall(p.Attributes, p.Position);
+                case 1: return Session.VisibleRating(p);
                 case 2: return reserve != null ? reserve.AverageRating : 0f;
                 case 3: return (reserve?.Matches ?? 0) + (first?.Matches ?? 0);
                 case 4: return Data.Conditions[p.Id].SeasonMinutes;

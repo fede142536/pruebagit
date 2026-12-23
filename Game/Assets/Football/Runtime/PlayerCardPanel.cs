@@ -19,7 +19,8 @@ namespace Football.Game
         private const int TopRows = 6;
         private const float BarWidth = 300f;
         private static readonly Color CardGold = new Color(0.78f, 0.66f, 0.32f, 1f);
-        private static readonly Color CardDark = new Color(0.07f, 0.08f, 0.11f, 0.97f);
+        private static readonly Color CardInk = new Color(0.115f, 0.105f, 0.085f, 1f);
+        private const float ConditionWidth = 240f, ConditionHeight = 14f;
 
         private readonly Canvas _canvas;
         private readonly Text _ovr, _pos, _name, _body, _potential;
@@ -40,11 +41,11 @@ namespace Football.Game
             _canvas = UiKit.CreateCanvas("FichaJugador", parent, 40);
             Transform root = UiKit.CreateArea(_canvas);
             UiKit.Panel(root, "Velo", UiKit.Reference * 0.5f, UiKit.FullScreenSize, new Color(0f, 0f, 0f, 0.72f));
-            UiKit.Panel(root, "Fondo", new Vector2(960f, 540f), new Vector2(1640f, 760f), CardDark);
+            UiTheme.Frame(root, "Fondo", new Vector2(960f, 540f), new Vector2(1640f, 780f)).color = UiTheme.Card;
 
             // Carta.
-            UiKit.Panel(root, "Carta", new Vector2(390f, 540f), new Vector2(420f, 640f), CardGold);
-            UiKit.Panel(root, "CartaInterior", new Vector2(390f, 540f), new Vector2(396f, 616f), new Color(0.16f, 0.14f, 0.09f, 1f));
+            UiArt.Shape(UiKit.Panel(root, "Carta", new Vector2(390f, 540f), new Vector2(420f, 660f), CardGold), UiArt.Chamfer);
+            UiArt.Shape(UiKit.Panel(root, "CartaInterior", new Vector2(390f, 540f), new Vector2(408f, 648f), CardInk), UiArt.Chamfer);
             _ovr = UiKit.Label(root, "Media", new Vector2(260f, 790f), new Vector2(160f, 90f), string.Empty, 80, CardGold);
             _ovr.fontStyle = FontStyle.Bold;
             _pos = UiKit.Label(root, "Puesto", new Vector2(260f, 725f), new Vector2(160f, 50f), string.Empty, 34, Color.white);
@@ -63,7 +64,7 @@ namespace Football.Game
             }
 
             // Atributos destacados.
-            UiKit.Label(root, "AtributosTitulo", new Vector2(900f, 840f), new Vector2(460f, 50f), Locale.Get("card.attributes"), 30, UiTheme.Accent);
+            UiTheme.Heading(root, "AtributosTitulo", new Vector2(890f, 850f), new Vector2(440f, 50f), Locale.Get("card.attributes"), 32, UiTheme.Accent);
             for (int i = 0; i < TopRows; i++)
             {
                 float y = 770f - i * 74f;
@@ -75,30 +76,30 @@ namespace Football.Game
             }
 
             // Mini campo con los puestos compatibles.
-            UiKit.Label(root, "PuestosTitulo", new Vector2(1460f, 840f), new Vector2(460f, 50f), Locale.Get("card.positions"), 30, UiTheme.Accent);
-            UiKit.Panel(root, "Campo", new Vector2(1360f, 640f), new Vector2(220f, 320f), new Color(0.12f, 0.4f, 0.2f, 1f));
-            UiKit.Panel(root, "MitadCampo", new Vector2(1360f, 640f), new Vector2(220f, 3f), new Color(1f, 1f, 1f, 0.5f));
+            UiTheme.Heading(root, "PuestosTitulo", new Vector2(1370f, 850f), new Vector2(240f, 50f), Locale.Get("card.positions"), 32, UiTheme.Accent);
+            UiKit.Panel(root, "Campo", new Vector2(1360f, 650f), new Vector2(220f, 320f), new Color(0.12f, 0.4f, 0.2f, 1f));
+            UiKit.Panel(root, "MitadCampo", new Vector2(1360f, 650f), new Vector2(220f, 3f), new Color(1f, 1f, 1f, 0.5f));
             foreach (Position p in System.Enum.GetValues(typeof(Position)))
             {
-                Vector2 at = new Vector2(1360f, 640f) + SpotOf(p);
+                Vector2 at = new Vector2(1360f, 650f) + SpotOf(p);
                 _spots[p] = UiKit.Panel(root, "Puesto" + p, at, new Vector2(30f, 30f), Color.white, true);
             }
 
             // Estado y estadísticas.
-            UiKit.Label(root, "Estado", new Vector2(1640f, 790f), new Vector2(300f, 40f), Locale.Get("card.condition"), 24, UiTheme.TextDim);
-            _fitness = Bar(root, new Vector2(1640f, 740f), out _fitnessText, "card.fitness");
-            _morale = Bar(root, new Vector2(1640f, 660f), out _moraleText, "card.morale");
-            UiKit.Label(root, "EstadisticasTitulo", new Vector2(1500f, 420f), new Vector2(560f, 50f), Locale.Get("card.stats"), 30, UiTheme.Accent);
-            _stats = UiKit.Label(root, "Estadisticas", new Vector2(1500f, 330f), new Vector2(560f, 140f), string.Empty, 28, UiTheme.Text);
-            UiKit.Label(root, "Cerrar", new Vector2(960f, 190f), new Vector2(800f, 40f), Locale.Get("card.close"), 22, UiTheme.TextMuted);
+            UiTheme.Heading(root, "Estado", new Vector2(1630f, 850f), new Vector2(ConditionWidth, 50f), Locale.Get("card.condition"), 32, UiTheme.Accent);
+            _fitness = Bar(root, new Vector2(1630f, 745f), out _fitnessText, "card.fitness");
+            _morale = Bar(root, new Vector2(1630f, 660f), out _moraleText, "card.morale");
+            UiTheme.Heading(root, "EstadisticasTitulo", new Vector2(1500f, 430f), new Vector2(500f, 50f), Locale.Get("card.stats"), 32, UiTheme.Accent);
+            _stats = UiKit.Label(root, "Estadisticas", new Vector2(1500f, 330f), new Vector2(500f, 140f), string.Empty, 28, UiTheme.Text);
+            UiKit.Label(root, "Cerrar", new Vector2(1160f, 190f), new Vector2(800f, 40f), Locale.Get("card.close"), 22, UiTheme.TextMuted);
             _canvas.gameObject.SetActive(false);
         }
 
         private static Image Bar(Transform root, Vector2 center, out Text label, string key)
         {
-            label = UiKit.Label(root, key, center + new Vector2(0f, 26f), new Vector2(300f, 30f), Locale.Get(key), 22, UiTheme.Text);
-            UiKit.Panel(root, key + "Fondo", center, new Vector2(260f, 14f), UiTheme.Button);
-            Image bar = UiKit.Panel(root, key + "Barra", center - new Vector2(130f, 0f), new Vector2(260f, 14f), UiTheme.Accent);
+            label = UiKit.Label(root, key, center + new Vector2(0f, 26f), new Vector2(ConditionWidth, 30f), Locale.Get(key), 22, UiTheme.Text, TextAnchor.MiddleLeft);
+            UiKit.Panel(root, key + "Fondo", center, new Vector2(ConditionWidth, ConditionHeight), UiTheme.Button);
+            Image bar = UiKit.Panel(root, key + "Barra", center - new Vector2(ConditionWidth * 0.5f, 0f), new Vector2(ConditionWidth, ConditionHeight), UiTheme.Accent);
             ((RectTransform)bar.transform).pivot = new Vector2(0f, 0.5f);
             return bar;
         }
@@ -151,7 +152,7 @@ namespace Football.Game
         private static void SetBar(Image bar, Text label, string key, float value, float max)
         {
             bool known = value >= 0f;
-            bar.rectTransform.sizeDelta = new Vector2(known ? 260f * Mathf.Clamp01(value / max) : 0f, 14f);
+            bar.rectTransform.sizeDelta = new Vector2(known ? ConditionWidth * Mathf.Clamp01(value / max) : 0f, ConditionHeight);
             bar.color = Grade(known ? 100f * value / max : 0f);
             label.text = Locale.Get(key) + (known ? "  " + Mathf.RoundToInt(100f * value / max) + "%" : "  -");
         }

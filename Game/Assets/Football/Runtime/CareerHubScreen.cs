@@ -25,7 +25,7 @@ namespace Football.Game
         private const int PageRows = 15;
         private const int TableRows = PageRows + 1; // más el encabezado
         private const float TableRowHeight = 44f;
-        private const float PagerY = 150f;
+        private const float PagerY = 164f;
         private const int NewsRows = 5;
         private const int TabCount = 5;
         private const int CupMode = 3;
@@ -96,9 +96,8 @@ namespace Football.Game
             // Pedido de los socios.
             _requestGroup = CreateGroup(p, "PedidoSocios").gameObject;
             Transform r = _requestGroup.transform;
-            UiKit.Panel(r, "PedidoBorde", new Vector2(280f, 745f), new Vector2(500f, 180f), UiTheme.Amber); // estado de alerta: solo contorno ámbar
-            UiKit.Panel(r, "PedidoFondo", new Vector2(280f, 745f), new Vector2(496f, 176f), new Color(0.059f, 0.102f, 0.09f, 0.97f));
-            _request = UiKit.Label(r, "Pedido", new Vector2(280f, 790f), new Vector2(460f, 80f), string.Empty, 20, UiTheme.Text, TextAnchor.MiddleLeft);
+            UiTheme.FrameEdge(UiTheme.Frame(r, "Pedido", new Vector2(280f, 745f), new Vector2(500f, 180f))).color = UiTheme.Amber; // estado de alerta: solo contorno ámbar
+            _request = UiKit.Label(r, "PedidoTexto", new Vector2(280f, 790f), new Vector2(460f, 80f), string.Empty, 20, UiTheme.Text, TextAnchor.MiddleLeft);
             _request.horizontalOverflow = HorizontalWrapMode.Wrap;
             _accept = UiKit.Button(r, "Aceptar", new Vector2(160f, 700f), new Vector2(230f, 64f), Locale.Get("supporters.accept"), 20, UiTheme.AccentDark);
             _keep = UiKit.Button(r, "Mantener", new Vector2(400f, 700f), new Vector2(230f, 64f), Locale.Get("supporters.keep"), 20, UiTheme.Button);
@@ -125,12 +124,12 @@ namespace Football.Game
 
             // Buzón.
             UiTheme.Frame(p, "Buzon", new Vector2(280f, 400f), new Vector2(500f, 440f));
-            _newsTitle = UiKit.Label(p, "BuzonTitulo", new Vector2(215f, 595f), new Vector2(330f, 40f), Locale.Get("career.news"), 26, UiTheme.Accent, TextAnchor.MiddleLeft);
-            _newsFilter = UiKit.Button(p, "BuzonFiltro", new Vector2(445f, 595f), new Vector2(180f, 44f), string.Empty, 16, UiTheme.Button);
-            _openCalendar = UiKit.Button(p, "AbrirCalendario", new Vector2(160f, 125f), new Vector2(235f, 64f), Locale.Get("career.cal.open"), 24, UiTheme.Button);
+            _newsTitle = UiKit.Label(p, "BuzonTitulo", new Vector2(180f, 592f), new Vector2(260f, 40f), Locale.Get("career.news"), 26, UiTheme.Accent, TextAnchor.MiddleLeft);
+            _newsFilter = UiKit.Button(p, "BuzonFiltro", new Vector2(422f, 592f), new Vector2(180f, 44f), string.Empty, 16, UiTheme.Button);
+            _openCalendar = UiKit.Button(p, "AbrirCalendario", new Vector2(110f, 122f), new Vector2(160f, 60f), Locale.Get("career.cal.open"), 20, UiTheme.Button);
             _openStandings = UiKit.Button(p, "AbrirTabla", new Vector2(1510f, 92f), new Vector2(330f, 56f), Locale.Get("career.standings.open"), 22, UiTheme.AccentDark);
-            _openReports = UiKit.Button(p, "AbrirInformes", new Vector2(1000f, 125f), new Vector2(235f, 64f), Locale.Get("career.reports.open"), 24, UiTheme.Button);
-            _openHistory = UiKit.Button(p, "AbrirHistorial", new Vector2(400f, 125f), new Vector2(235f, 64f), Locale.Get("career.history.open"), 24, UiTheme.Button);
+            _openReports = UiKit.Button(p, "AbrirInformes", new Vector2(450f, 122f), new Vector2(160f, 60f), Locale.Get("career.reports.open"), 20, UiTheme.Button);
+            _openHistory = UiKit.Button(p, "AbrirHistorial", new Vector2(280f, 122f), new Vector2(160f, 60f), Locale.Get("career.history.open"), 20, UiTheme.Button);
             for (int i = 0; i < NewsRows; i++)
             {
                 _news[i] = UiKit.Label(p, "Noticia" + i, new Vector2(280f, 535f - i * 76f), new Vector2(460f, 70f), string.Empty, 19, UiTheme.Text, TextAnchor.MiddleLeft);
@@ -517,10 +516,10 @@ namespace Football.Game
             if (!d.TournamentOnly)
             {
                 Player best = null;
-                float bestRating = float.MinValue;
+                int bestRating = int.MinValue;
                 foreach (Player p in Session.Squad(d.UserClubId))
                 {
-                    float rating = PlayerRatings.Overall(p.Attributes, p.Position);
+                    int rating = Session.VisibleRating(p); // la misma media que muestran la plantilla y la ficha
                     if (rating > bestRating)
                     {
                         bestRating = rating;
@@ -533,7 +532,7 @@ namespace Football.Game
                     PlayerCondition c = d.Conditions[best.Id];
                     _spotNumber.text = best.ShirtNumber > 0 ? CareerText.Num(best.ShirtNumber) : string.Empty;
                     _spotName.text = CareerText.Fit((best.FirstName + " " + best.LastName).Trim(), 20);
-                    _spotLine.text = CareerText.Format("career.spot.line", PlayerLabels.Code(best.Position), Mathf.RoundToInt(bestRating), Mathf.RoundToInt(c.Form));
+                    _spotLine.text = CareerText.Format("career.spot.line", PlayerLabels.Code(best.Position), bestRating, Mathf.RoundToInt(c.Form));
                 }
             }
 

@@ -35,8 +35,8 @@ namespace Football.Game
         private static readonly Color InkDim = new Color(0.745f, 0.765f, 0.824f);
         private static readonly Color InkOnSelected = new Color(0.039f, 0.055f, 0.094f);
         private const float RibbonHeight = 14f, RibbonWidth = 96f, TintAlpha = 0.38f;
-        private const float Border = 3f, Pad = 22f, TitleHeight = 96f, SubtitleHeight = 104f, BadgeHeight = 40f, TitleNumberRoom = 100f, IconSize = 80f; // el título deja lugar al número de fondo de la esquina
-        private const int TitleSize = 42, TitleSizeSelected = 46, SubtitleSize = 23, BadgeSize = 28;
+        private const float Border = 3f, Pad = 22f, TitleHeight = 84f, SubtitleHeight = 80f, SubtitleGap = 2f, BadgeHeight = 40f, TitleNumberRoom = 100f, IconSize = 80f; // el título deja lugar al número de fondo de la esquina
+        private const int TitleSize = 36, TitleSizeSelected = 38, SubtitleSize = 22, BadgeSize = 28;
 
         private readonly Image[] _edge, _fill, _glow, _ribbon;
         private readonly Color[] _tint;
@@ -93,7 +93,7 @@ namespace Football.Game
                 Vector2 inner = tileSize - new Vector2(2f * Border, 2f * Border);
                 _fill[i] = UiArt.Shape(UiKit.Panel(parent, name + "Fondo" + i, c, inner, Idle), UiArt.Chamfer);
                 _glow[i] = UiArt.Shape(UiKit.Panel(parent, name + "Tinte" + i, c, inner, Color.clear), UiArt.ChamferFade);
-                _ribbon[i] = UiArt.Ribbon(parent, name + "Cinta" + i, c + new Vector2(-tileSize.x * 0.5f + Pad + RibbonWidth * 0.5f, -tileSize.y * 0.5f + Pad + BadgeHeight * 0.5f),
+                _ribbon[i] = UiArt.Ribbon(parent, name + "Cinta" + i, c + new Vector2(-tileSize.x * 0.5f + Pad + RibbonWidth * 0.5f, -tileSize.y * 0.5f + Pad + RibbonHeight * 0.5f),
                     new Vector2(RibbonWidth, RibbonHeight), InkDim);
                 _icon[i] = new Image[TileIcons.MaxShapes];
                 _shapes[i] = new IconShape[0];
@@ -107,8 +107,8 @@ namespace Football.Game
                 _title[i] = UiKit.Label(parent, name + "Titulo" + i, new Vector2(left + (width - TitleNumberRoom) * 0.5f, c.y + tileSize.y * 0.5f - Pad - TitleHeight * 0.5f), new Vector2(width - TitleNumberRoom, TitleHeight),
                     string.Empty, TitleSize, Ink, TextAnchor.UpperLeft);
                 _title[i].horizontalOverflow = HorizontalWrapMode.Wrap;
-                _subtitle[i] = UiKit.Label(parent, name + "Texto" + i, new Vector2(left + width * 0.5f, c.y - tileSize.y * 0.5f + Pad + BadgeHeight + SubtitleHeight * 0.5f), new Vector2(width, SubtitleHeight),
-                    string.Empty, SubtitleSize, InkDim, TextAnchor.LowerLeft);
+                _subtitle[i] = UiKit.Label(parent, name + "Texto" + i, new Vector2(left + width * 0.5f, c.y + tileSize.y * 0.5f - Pad - TitleHeight - SubtitleGap - SubtitleHeight * 0.5f), new Vector2(width, SubtitleHeight), // justo debajo del título, que puede ocupar dos renglones
+                    string.Empty, SubtitleSize, InkDim, TextAnchor.UpperLeft);
                 _subtitle[i].horizontalOverflow = HorizontalWrapMode.Wrap;
                 _badge[i] = UiKit.Label(parent, name + "Dato" + i, new Vector2(left + width * 0.5f, c.y - tileSize.y * 0.5f + Pad + BadgeHeight * 0.5f), new Vector2(width, BadgeHeight),
                     string.Empty, BadgeSize, InkDim, TextAnchor.MiddleRight);

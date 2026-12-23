@@ -16,7 +16,7 @@ namespace Football.Game
     {
         private const float BackdropAlpha = 0.88f;
         private static readonly Vector2 Centre = new Vector2(960f, 540f), CardSize = new Vector2(1500f, 820f);
-        private static readonly Color CardColor = new Color(0.059f, 0.102f, 0.09f);   // #0f1a17: el fondo de la ilustración se funde con este color
+        private static readonly Color CardColor = UiTheme.Card;   // el fondo de la ilustración se funde con este color
         private const float HeroHeight = 470f, TextWidth = 700f;
         private const float OptionWidth = 470f, OptionHeight = 170f, OptionStep = 480f, OptionY = 375f;
         private const int Rows = 3;
@@ -74,9 +74,9 @@ namespace Football.Game
             for (int i = 0; i < Rows; i++)
             {
                 float x = Centre.x + (i - 1) * OptionStep;
-                _rowEdge[i] = UiKit.Panel(p, "BordeFila" + i, new Vector2(x, OptionY), new Vector2(OptionWidth + 4f, OptionHeight + 4f), UiTheme.Line);
+                _rowEdge[i] = UiArt.Shape(UiKit.Panel(p, "BordeFila" + i, new Vector2(x, OptionY), new Vector2(OptionWidth + 4f, OptionHeight + 4f), UiTheme.Line), UiArt.Chamfer);
                 _row[i] = UiKit.Button(p, "Fila" + i, new Vector2(x, OptionY), new Vector2(OptionWidth, OptionHeight), string.Empty, 20, UiTheme.Panel);
-                _badge[i] = UiKit.Panel(p, "Numero" + i, new Vector2(x - OptionWidth * 0.5f + 34f, OptionY + OptionHeight * 0.5f - 34f), new Vector2(40f, 40f), UiTheme.Gold, true);
+                _badge[i] = UiKit.Panel(p, "Numero" + i, new Vector2(x - OptionWidth * 0.5f + 42f, OptionY + OptionHeight * 0.5f - 40f), new Vector2(40f, 40f), UiTheme.Gold, true);
                 _rowNumber[i] = UiKit.Label(p, "TextoNumero" + i, _badge[i].rectTransform.anchoredPosition, new Vector2(40f, 40f), (i + 1).ToString(), 26, UiTheme.OnAccent);
                 _rowNumber[i].fontStyle = FontStyle.Bold;
                 _rowTitle[i] = UiKit.Label(p, "TituloFila" + i, new Vector2(x + 28f, OptionY + OptionHeight * 0.5f - 40f), new Vector2(OptionWidth - 110f, 64f), string.Empty, 25, UiTheme.Text, TextAnchor.MiddleLeft);

@@ -125,7 +125,7 @@ namespace Football.Game
             }
 
             _players = Session.Squad(Data.UserClubId).OrderByDescending(p => Session.ListingOf(p.Id) != null)
-                .ThenByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ToList();
+                .ThenByDescending(p => Session.VisibleRating(p)).ToList();
             BuildLoanLines();
             _selected = _selected >= Count ? -1 : _selected;
             for (int i = 0; i < Tabs; i++)

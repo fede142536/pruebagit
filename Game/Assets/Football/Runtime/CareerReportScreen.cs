@@ -168,7 +168,7 @@ namespace Football.Game
 
             if (r.StrongestLine.Length > 0)
             {
-                _line[n++].text = CareerText.Format("report.lines", Locale.Get(r.StrongestLine), Mathf.RoundToInt(r.StrongestLineValue), Locale.Get(r.WeakestLine), Mathf.RoundToInt(r.WeakestLineValue));
+                _line[n++].text = CareerText.Format("report.lines", Locale.Get(r.StrongestLine), Locale.Get(r.WeakestLine));
             }
 
             if (r.Unavailable > 0 && n < Lines)

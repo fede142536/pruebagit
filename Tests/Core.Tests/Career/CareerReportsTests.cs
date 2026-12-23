@@ -119,6 +119,7 @@ namespace Football.Core.Tests.Career
             Assert.That(r.Name, Is.EqualTo(s.Data.Club(rival).Name));
             Assert.That(r.KeyPlayers.Count, Is.EqualTo(3));
             Assert.That(r.KeyPlayers.Select(p => p.Overall), Is.Ordered.Descending);
+            Assert.That(r.KeyPlayers.All(k => k.Overall == s.VisibleRating(s.Data.Players[k.PlayerId])), Is.True, "la misma media que muestran las demás pantallas");
             Assert.That(r.Form.Length, Is.InRange(1, 5));
             Assert.That(r.Form.All(c => c == 'G' || c == 'E' || c == 'P'), Is.True);
             Assert.That(r.StrongestLineValue, Is.GreaterThanOrEqualTo(r.WeakestLineValue));

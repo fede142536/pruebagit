@@ -33,8 +33,8 @@ namespace Football.Game
             _export = UiKit.Button(Root, "Exportar", new Vector2(400f, 520f), new Vector2(520f, 90f), Locale.Get("rosters.export"), 32, UiTheme.AccentDark);
             _import = UiKit.Button(Root, "Importar", new Vector2(960f, 520f), new Vector2(520f, 90f), Locale.Get("rosters.import"), 32, UiTheme.AccentDark);
             _restore = UiKit.Button(Root, "Restaurar", new Vector2(1520f, 520f), new Vector2(520f, 90f), Locale.Get("rosters.restore"), 28, UiTheme.Button);
-            Image box = UiTheme.Frame(Root, "Informe", new Vector2(960f, 280f), new Vector2(1700f, 380f));
-            _report = UiKit.Label(box.transform, "Texto", new Vector2(850f, 190f), new Vector2(1640f, 360f), string.Empty, 24, UiTheme.Text, TextAnchor.UpperLeft);
+            Image box = UiTheme.Frame(Root, "Informe", new Vector2(960f, 280f), new Vector2(1700f, 340f));
+            _report = UiKit.Label(box.transform, "Texto", new Vector2(850f, 170f), new Vector2(1640f, 300f), string.Empty, 24, UiTheme.Text, TextAnchor.UpperLeft);
             _report.horizontalOverflow = HorizontalWrapMode.Wrap;
             _back = UiKit.Button(Root, "Atras", new Vector2(960f, 55f), new Vector2(300f, 70f), Locale.Get("common.back"), 32, UiTheme.Button);
         }

@@ -34,21 +34,21 @@ namespace Football.Game
         {
             Transform p = Panel;
             UiTheme.Frame(p, "Fondo", new Vector2(960f, 565f), new Vector2(1840f, 810f));
-            UiTheme.Heading(p, "Titulo", new Vector2(480f, 932f), new Vector2(600f, 50f), Locale.Get("training.title"), 34, UiTheme.Accent);
-            UiKit.Label(p, "Enfoque", new Vector2(480f, 860f), new Vector2(600f, 36f), Locale.Get("training.focus"), 24, UiTheme.Gold, TextAnchor.MiddleLeft);
+            UiTheme.Heading(p, "Titulo", new Vector2(420f, 926f), new Vector2(600f, 50f), Locale.Get("training.title"), 34, UiTheme.Accent);
+            UiKit.Label(p, "Enfoque", new Vector2(420f, 860f), new Vector2(600f, 36f), Locale.Get("training.focus"), 24, UiTheme.Gold, TextAnchor.MiddleLeft);
             for (int i = 0; i < _focus.Length; i++)
             {
                 _focus[i] = UiKit.Button(p, "Foco" + i, new Vector2(290f + (i % 2) * 360f, 790f - (i / 2) * 80f), new Vector2(340f, 66f), Locale.Get("training.focus." + i), 24, UiTheme.Button);
             }
 
-            UiKit.Label(p, "Intensidad", new Vector2(480f, 530f), new Vector2(600f, 36f), Locale.Get("training.intensity"), 24, UiTheme.Gold, TextAnchor.MiddleLeft);
+            UiKit.Label(p, "Intensidad", new Vector2(420f, 530f), new Vector2(600f, 36f), Locale.Get("training.intensity"), 24, UiTheme.Gold, TextAnchor.MiddleLeft);
             for (int i = 0; i < _intensity.Length; i++)
             {
-                _intensity[i] = UiKit.Button(p, "Intensidad" + i, new Vector2(220f + i * 250f, 465f), new Vector2(236f, 66f), Locale.Get("training.intensity." + i), 24, UiTheme.Button);
+                _intensity[i] = UiKit.Button(p, "Intensidad" + i, new Vector2(233f + i * 240f, 465f), new Vector2(226f, 66f), Locale.Get("training.intensity." + i), 24, UiTheme.Button);
             }
 
-            _effects = UiKit.Label(p, "Efectos", new Vector2(480f, 330f), new Vector2(760f, 150f), string.Empty, 22, UiTheme.Text, TextAnchor.UpperLeft);
-            _individualTitle = UiKit.Label(p, "TituloIndividual", new Vector2(1380f, 900f), new Vector2(760f, 36f), string.Empty, 24, UiTheme.Gold, TextAnchor.MiddleLeft);
+            _effects = UiKit.Label(p, "Efectos", new Vector2(500f, 330f), new Vector2(760f, 150f), string.Empty, 22, UiTheme.Text, TextAnchor.UpperLeft);
+            _individualTitle = UiKit.Label(p, "TituloIndividual", new Vector2(1270f, 900f), new Vector2(760f, 36f), string.Empty, 24, UiTheme.Gold, TextAnchor.MiddleLeft);
             for (int i = 0; i < Rows; i++)
             {
                 float y = 835f - i * 72f;
@@ -61,7 +61,7 @@ namespace Football.Game
             _next = UiKit.Button(p, "Siguiente", new Vector2(1210f, 240f), new Vector2(110f, 56f), ">", 28, UiTheme.Button);
             _suggest = UiKit.Button(p, "Sugerir", new Vector2(1440f, 240f), new Vector2(260f, 56f), Locale.Get("training.suggest"), 22, UiTheme.AccentDark);
             _clearAll = UiKit.Button(p, "QuitarTodos", new Vector2(1720f, 240f), new Vector2(260f, 56f), Locale.Get("training.clear_all"), 22, UiTheme.Button);
-            _hint = UiKit.Label(p, "Ayuda", new Vector2(480f, 190f), new Vector2(760f, 150f), Locale.Get("training.hint"), 18, UiTheme.TextDim, TextAnchor.UpperLeft);
+            _hint = UiKit.Label(p, "Ayuda", new Vector2(500f, 198f), new Vector2(760f, 150f), Locale.Get("training.hint"), 18, UiTheme.TextDim, TextAnchor.UpperLeft);
             _back = UiKit.Button(p, "Volver", new Vector2(250f, 120f), new Vector2(240f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
         }
 
@@ -112,7 +112,7 @@ namespace Football.Game
                 bool on = plan.Individual.TryGetValue(pl.Id, out IndividualTraining t);
                 _player[i].Background.color = on ? UiTheme.Selected : UiTheme.Button;
                 _player[i].Label.color = on ? UiTheme.AccentStrong : UiTheme.TextDim;
-                _player[i].Label.text = (on ? "[x] " : "[  ] ") + CareerText.Fit((pl.FirstName.Length > 0 ? pl.FirstName.Substring(0, 1) + ". " : string.Empty) + pl.LastName, 16) + "  ·  " + pl.AgeOn(Data.Today) + "  ·  " + Mathf.RoundToInt(PlayerRatings.Overall(pl.Attributes, pl.Position));
+                _player[i].Label.text = (on ? "[x] " : "[  ] ") + CareerText.Fit((pl.FirstName.Length > 0 ? pl.FirstName.Substring(0, 1) + ". " : string.Empty) + pl.LastName, 16) + "  ·  " + pl.AgeOn(Data.Today) + "  ·  " + Session.VisibleRating(pl);
                 _attribute[i].SetVisible(on);
                 if (on)
                 {

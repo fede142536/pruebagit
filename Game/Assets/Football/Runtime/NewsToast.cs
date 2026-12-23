@@ -18,8 +18,8 @@ namespace Football.Game
         {
             Transform g = CareerPage.CreateGroup(parent, "AvisoNoticia");
             _root = g.gameObject;
-            UiKit.Panel(g, "Borde", new Vector2(CenterX, CenterY), new Vector2(Width + 6f, Height + 6f), UiTheme.AccentStrong);
-            UiKit.Panel(g, "Fondo", new Vector2(CenterX, CenterY), new Vector2(Width, Height), new Color(0.05f, 0.09f, 0.08f, 0.97f));
+            UiArt.Shape(UiKit.Panel(g, "Borde", new Vector2(CenterX, CenterY), new Vector2(Width + 6f, Height + 6f), UiTheme.AccentStrong), UiArt.Chamfer);
+            UiArt.Shape(UiKit.Panel(g, "Fondo", new Vector2(CenterX, CenterY), new Vector2(Width, Height), UiTheme.Card), UiArt.Chamfer);
             _bell = new IconView(g, "Campana", new Vector2(CenterX - Width * 0.5f + 60f, CenterY), IconSize);
             _tag = UiKit.Label(g, "Tema", new Vector2(CenterX + 40f, CenterY + 32f), new Vector2(Width - 180f, 30f), string.Empty, 20, UiTheme.Accent, TextAnchor.MiddleLeft);
             _text = UiKit.Label(g, "Texto", new Vector2(CenterX + 40f, CenterY - 14f), new Vector2(Width - 180f, 70f), string.Empty, 22, UiTheme.Text, TextAnchor.UpperLeft);
@@ -34,7 +34,7 @@ namespace Football.Game
         {
             _tag.text = Locale.Get("news.toast.new") + " · " + category;
             _text.text = text;
-            _bell.Set(TileIconKind.Bell, UiTheme.AccentStrong, new Color(0.05f, 0.09f, 0.08f, 1f));
+            _bell.Set(TileIconKind.Bell, UiTheme.AccentStrong, UiTheme.Card);
             _timer = Seconds;
             _root.SetActive(true);
         }

@@ -50,9 +50,9 @@ namespace Football.Game
             _reserves = _board.Reserves;
             _board.Auto.Label.text = Locale.Get("lineup.auto");
             _board.Done.Label.text = Locale.Get("career.back");
-            _prev = UiKit.Button(p, "Anterior", new Vector2(1675f - 170f, 285f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
-            _next = UiKit.Button(p, "Siguiente", new Vector2(1675f + 170f, 285f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
-            _page = UiKit.Label(p, "Pagina", new Vector2(1675f, 285f), new Vector2(240f, 50f), string.Empty, 22, UiTheme.TextDim);
+            _prev = UiKit.Button(p, "Anterior", new Vector2(1675f - 130f, 285f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
+            _next = UiKit.Button(p, "Siguiente", new Vector2(1675f + 130f, 285f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
+            _page = UiKit.Label(p, "Pagina", new Vector2(1675f, 285f), new Vector2(140f, 50f), string.Empty, 22, UiTheme.TextDim);
             _penalties = UiKit.Button(p, "Penales", new Vector2(1265f, 215f), new Vector2(390f, 56f), Locale.Get("penalties.open"), 22, UiTheme.Button);
             _mode = UiKit.Label(p, "Modo", new Vector2(1265f, 285f), new Vector2(390f, 40f), string.Empty, 22, UiTheme.Amber);
             _board.BenchHeader.text = Locale.Get("lineup.bench").ToUpperInvariant();
