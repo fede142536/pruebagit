@@ -1629,7 +1629,7 @@ namespace Football.Game
             { "news.board_checkpoint", new[] { 0, 1, 2 } }, { "news.board_checkpoint_risk", new[] { 1 } }, { "news.board_review", new[] { 0 } },
             { "news.board_warning", new[] { 0 } }, { "news.board_reward", new[] { 0 } }, { "news.callup", new[] { 1 } }, { "news.callup_injury", new[] { 1 } },
             { "news.relapse", new[] { 1 } }, { "news.last_season", new[] { 1 } }, { "news.reserve_ageout", new[] { 1 } }, { "news.job_offers", new[] { 0 } },
-            { "news.renewal_counter", new[] { 2 } }, { "news.leave_request", new[] { 1 } }, { "news.recruit_report", new[] { 2 } }
+            { "news.renewal_counter", new[] { 2 } }, { "news.leave_request", new[] { 1 } }, { "news.recruit_report", new[] { 2 } }, { "news.recruiter_improved", new[] { 1 } }
         };
 
         private static Dictionary<string, string> LoadNews()

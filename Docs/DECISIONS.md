@@ -1595,3 +1595,12 @@ Pedido del usuario: reclutar juveniles de las provincias de Argentina con hasta 
 - **Comodidad:** `SortedProspects` (potencial, media, edad, posición, vencimiento, siempre con datos del informe), destino y fecha de regreso de cada viaje (`TripOf`) y despido con doble toque, que avisa si se pierden los viáticos.
 - **Diseño:** título, solapas y botones dentro del marco; la provincia elegida se ve entre las flechas.
 - **Verificación:** la capa `Runtime` compila contra los ensamblados de referencia de Unity 2021.3 (NuGet `UnityEngine.Modules` y `Unity3D.UnityEngine.UI`), sin la rama del Input System. No equivale a ejecutarla en Unity 6.6.
+
+## D-192 — Reclutamiento: profundidad
+
+- **Puesto pedido** (`RecruitTrip.Focus`): el viaje trae menos candidatos (`FocusCandidatesScale` 0,75), pero al menos el 60 % (`FocusShare`) juega en ese puesto.
+- **Provincia de origen** (`Recruiter.Home`): ahí trae 25 % más de candidatos y +3 de potencial medio. **Experiencia:** cada 18 meses de viaje completados suma una estrella de Experiencia (tope 5), y con ella sube el sueldo. La Opinión no cambia.
+- **Competencia** (`RivalChance`): pasados 14 días del informe, cada semana otro club puede fichar a un candidato. Se calcula con el potencial del informe, no con el real, para no revelarlo: 0,6 % por punto sobre 60, máximo 15 %. Si se espera hasta el vencimiento se pierde cerca de 1 de cada 3 con estimación 66 y de 2 de cada 3 con 77. El fichado sigue su carrera en la reserva del otro club. La pantalla muestra el interés (nadie, bajo, alto).
+- **Compensación** (`YouthCompensation`): el juvenil que se va (lo dejan ir, rechaza el contrato o vence el plazo) ficha por un club que pueda pagar el 20 % de su valor más 1.000.000 por año de formación. El dinero sale de la caja de ese club. Si ninguno puede, queda libre.
+- Las partidas guardadas con el formato de D-190/D-191 cargan igual: la provincia de origen se asigna por identificador.
+- Pantalla compilada contra las referencias de Unity 2021.3; sin ejecutar en Unity.

@@ -110,5 +110,8 @@
   "news.recruit_lost": "{0}'s report expired: the candidate is gone.",
   "news.leave_request": "{0} turned {1} and asks to leave to play elsewhere. Offer a contract or let him go.",
   "news.leave_refused": "{0} refused the contract and left the club.",
-  "news.leave_gone": "{0} left the club when the deadline passed."
+  "news.leave_gone": "{0} left the club when the deadline passed.",
+  "news.recruit_rival": "{1} moved first and signed {0}, one of your candidates.",
+  "news.recruiter_improved": "{0} gained experience on the road and now has {1} stars. Wages go up too.",
+  "news.leave_transfer": "{0} joined {1}. The club receives {2} in training compensation."
 }

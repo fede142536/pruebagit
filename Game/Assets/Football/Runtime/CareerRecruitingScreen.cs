@@ -23,9 +23,9 @@ namespace Football.Game
 
         private readonly TextGrid _grid;
         private readonly UiButton[] _modes = new UiButton[ModeCount];
-        private readonly UiButton _prev, _next, _back, _action, _action2, _provincePrev, _provinceNext, _monthsButton, _send, _sort;
-        private readonly Text _page, _detail, _province, _sendInfo;
-        private int _mode, _offset, _selected = -1, _provinceIndex, _monthsIndex, _sortMode;
+        private readonly UiButton _prev, _next, _back, _action, _action2, _provincePrev, _provinceNext, _monthsButton, _send, _sort, _focusPrev, _focusNext;
+        private readonly Text _page, _detail, _province, _focus, _sendInfo;
+        private int _mode, _offset, _selected = -1, _provinceIndex, _monthsIndex, _sortMode, _focusIndex;
         private int _armedFire = -1; // reclutador que espera el segundo toque para ser despedido
         private List<Recruiter> _recruiters = new List<Recruiter>();
         private List<RecruitProspect> _prospects = new List<RecruitProspect>();
@@ -50,15 +50,18 @@ namespace Football.Game
             _page = UiKit.Label(p, "Pagina", new Vector2(890f, 120f), new Vector2(240f, 56f), string.Empty, 22, UiTheme.TextDim);
             _back = UiKit.Button(p, "Volver", new Vector2(250f, 120f), new Vector2(240f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
             _sort = UiKit.Button(p, "Orden", new Vector2(1330f, 120f), new Vector2(320f, 56f), string.Empty, 22, UiTheme.Button);
-            _detail = UiKit.Label(p, "Detalle", new Vector2(SideX, 800f), new Vector2(SideWidth, 260f), string.Empty, 20, UiTheme.Text, TextAnchor.UpperLeft);
-            _provincePrev = UiKit.Button(p, "ProvinciaMenos", new Vector2(1550f, 625f), new Vector2(60f, 56f), "<", 26, UiTheme.Button);
-            _provinceNext = UiKit.Button(p, "ProvinciaMas", new Vector2(1830f, 625f), new Vector2(60f, 56f), ">", 26, UiTheme.Button);
-            _province = UiKit.Label(p, "Provincia", new Vector2(SideX, 625f), new Vector2(210f, 56f), string.Empty, 20, UiTheme.Text);
-            _monthsButton = UiKit.Button(p, "Meses", new Vector2(SideX, 555f), new Vector2(SideWidth, 56f), string.Empty, 22, UiTheme.Button);
-            _sendInfo = UiKit.Label(p, "InfoViaje", new Vector2(SideX, 480f), new Vector2(SideWidth, 76f), string.Empty, 18, UiTheme.Gold, TextAnchor.UpperLeft);
-            _send = UiKit.Button(p, "Enviar", new Vector2(SideX, 400f), new Vector2(SideWidth, 60f), Locale.Get("recruit.send"), 22, UiTheme.Accent);
-            _action = UiKit.Button(p, "Accion", new Vector2(SideX, 320f), new Vector2(SideWidth, 60f), string.Empty, 22, UiTheme.Accent);
-            _action2 = UiKit.Button(p, "Accion2", new Vector2(SideX, 240f), new Vector2(SideWidth, 60f), string.Empty, 22, UiTheme.AccentDark);
+            _detail = UiKit.Label(p, "Detalle", new Vector2(SideX, 815f), new Vector2(SideWidth, 230f), string.Empty, 20, UiTheme.Text, TextAnchor.UpperLeft);
+            _provincePrev = UiKit.Button(p, "ProvinciaMenos", new Vector2(1550f, 660f), new Vector2(60f, 56f), "<", 26, UiTheme.Button);
+            _provinceNext = UiKit.Button(p, "ProvinciaMas", new Vector2(1830f, 660f), new Vector2(60f, 56f), ">", 26, UiTheme.Button);
+            _province = UiKit.Label(p, "Provincia", new Vector2(SideX, 660f), new Vector2(210f, 56f), string.Empty, 20, UiTheme.Text);
+            _focusPrev = UiKit.Button(p, "PuestoMenos", new Vector2(1550f, 594f), new Vector2(60f, 56f), "<", 26, UiTheme.Button);
+            _focusNext = UiKit.Button(p, "PuestoMas", new Vector2(1830f, 594f), new Vector2(60f, 56f), ">", 26, UiTheme.Button);
+            _focus = UiKit.Label(p, "Puesto", new Vector2(SideX, 594f), new Vector2(210f, 56f), string.Empty, 20, UiTheme.Text);
+            _monthsButton = UiKit.Button(p, "Meses", new Vector2(SideX, 528f), new Vector2(SideWidth, 56f), string.Empty, 22, UiTheme.Button);
+            _sendInfo = UiKit.Label(p, "InfoViaje", new Vector2(SideX, 445f), new Vector2(SideWidth, 96f), string.Empty, 18, UiTheme.Gold, TextAnchor.UpperLeft);
+            _send = UiKit.Button(p, "Enviar", new Vector2(SideX, 360f), new Vector2(SideWidth, 60f), Locale.Get("recruit.send"), 22, UiTheme.Accent);
+            _action = UiKit.Button(p, "Accion", new Vector2(SideX, 285f), new Vector2(SideWidth, 60f), string.Empty, 22, UiTheme.Accent);
+            _action2 = UiKit.Button(p, "Accion2", new Vector2(SideX, 210f), new Vector2(SideWidth, 60f), string.Empty, 22, UiTheme.AccentDark);
         }
 
         /// <inheritdoc />
@@ -75,6 +78,13 @@ namespace Football.Game
         }
 
         private static string Stars(int n) => new string('*', Mathf.Clamp(n, 0, 5)) + new string('-', 5 - Mathf.Clamp(n, 0, 5));
+
+        private static readonly Position[] Positions = (Position[])Enum.GetValues(typeof(Position));
+
+        /// <summary>Puesto elegido para el viaje: el 0 es «cualquiera».</summary>
+        private Position? Focus => _focusIndex == 0 ? (Position?)null : Positions[_focusIndex - 1];
+
+        private static string FocusText(Position? focus) => Locale.Get(focus.HasValue ? "pos." + focus.Value : "recruit.focus_any");
 
         private static string DateText(DateTime date) => date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
@@ -113,7 +123,7 @@ namespace Football.Game
             }
             else if (_mode == 1)
             {
-                _grid.SetRow(0, Locale.Get("agents.col.player"), Locale.Get("recruit.col.age"), Locale.Get("medical.col.pos"), Locale.Get("recruit.col.potential"), Locale.Get("recruit.col.province"), Locale.Get("recruit.col.rating"), Locale.Get("recruit.col.valid"));
+                _grid.SetRow(0, Locale.Get("agents.col.player"), Locale.Get("recruit.col.age"), Locale.Get("medical.col.pos"), Locale.Get("recruit.col.potential"), Locale.Get("recruit.col.interest"), Locale.Get("recruit.col.rating"), Locale.Get("recruit.col.valid"));
             }
             else
             {
@@ -137,9 +147,11 @@ namespace Football.Game
                 {
                     RecruitProspect pr = _prospects[index];
                     Player p = pr.Player;
+                    RivalInterest interest = Session.InterestIn(pr);
                     _grid.SetRow(row, CareerText.Fit(p.FirstName.Substring(0, Mathf.Min(1, p.FirstName.Length)) + ". " + p.LastName, 22), p.AgeOn(Data.Today).ToString(), Locale.Get("pos." + p.Position),
-                        pr.PotentialLow + "-" + pr.PotentialHigh, Locale.Get("province." + pr.Province), pr.EstimatedOverall.ToString(),
+                        pr.PotentialLow + "-" + pr.PotentialHigh, Locale.Get("recruit.interest." + interest), pr.EstimatedOverall.ToString(),
                         Mathf.Max(0, (int)(pr.ValidUntil - Data.Today).TotalDays) + " " + Locale.Get("recruit.days"));
+                    _grid.SetColor(row, 4, interest == RivalInterest.High ? UiTheme.Danger : interest == RivalInterest.Low ? Warn : UiTheme.TextDim);
                 }
                 else
                 {
@@ -168,6 +180,9 @@ namespace Football.Game
             _provincePrev.SetVisible(false);
             _provinceNext.SetVisible(false);
             _monthsButton.SetVisible(false);
+            _focusPrev.SetVisible(false);
+            _focusNext.SetVisible(false);
+            _focus.text = string.Empty;
             _send.SetVisible(false);
             _sendInfo.text = string.Empty;
             _province.text = string.Empty;
@@ -184,14 +199,15 @@ namespace Football.Game
             if (_mode == 0)
             {
                 Recruiter r = _recruiters[_selected];
-                _detail.text = CareerText.Format("recruit.detail.recruiter", r.Name, Stars(r.Experience), Stars(r.Opinion), CareerText.Money(Session.RecruiterWage(r)), Session.ReportHalfWidth(r));
+                _detail.text = CareerText.Format("recruit.detail.recruiter", r.Name, Stars(r.Experience), Stars(r.Opinion), CareerText.Money(Session.RecruiterWage(r)), Session.ReportHalfWidth(r), Locale.Get("province." + r.Home));
                 RecruitTrip trip = Session.TripOf(r.Id);
                 bool armed = r.Hired && _armedFire == r.Id;
                 _action.Label.text = Locale.Get(armed ? "recruit.fire_confirm" : r.Hired ? "recruit.fire" : "recruit.hire");
                 _action.Background.color = armed ? UiTheme.Danger : r.Hired ? UiTheme.AccentDark : UiTheme.Accent;
                 if (trip != null)
                 {
-                    _sendInfo.text = armed ? Locale.Get("recruit.fire_warning") : CareerText.Format("recruit.trip_info", Locale.Get("province." + trip.Province), DateText(trip.End));
+                    _sendInfo.text = armed ? Locale.Get("recruit.fire_warning") : CareerText.Format("recruit.trip_info", Locale.Get("province." + trip.Province), DateText(trip.End))
+                        + "\n" + CareerText.Format("recruit.trip_focus", FocusText(trip.Focus));
                 }
                 else if (r.Hired)
                 {
@@ -199,18 +215,25 @@ namespace Football.Game
                     _provincePrev.SetVisible(true);
                     _provinceNext.SetVisible(true);
                     _monthsButton.SetVisible(true);
+                    _focusPrev.SetVisible(true);
+                    _focusNext.SetVisible(true);
+                    _focus.text = CareerText.Format("recruit.focus", FocusText(Focus));
                     _send.SetVisible(true);
                     string province = Provinces[Mathf.Clamp(_provinceIndex, 0, Provinces.Length - 1)];
                     _province.text = Locale.Get("province." + province);
                     _monthsButton.Label.text = CareerText.Format("recruit.months", months);
-                    _sendInfo.text = CareerText.Format("recruit.send_info", CareerText.Money(Session.TripCost(months)), Session.ExpectedCandidates(r, months));
+                    int expected = Session.ExpectedCandidates(r, months, province, Focus);
+                    _sendInfo.text = CareerText.Format("recruit.send_info", CareerText.Money(Session.TripCost(months)), expected)
+                        + (Focus.HasValue ? "\n" + CareerText.Format("recruit.info_focus", Session.FocusedCandidates(expected)) : string.Empty)
+                        + (r.Home == province ? "\n" + Locale.Get("recruit.info_home") : string.Empty);
                 }
             }
             else if (_mode == 1)
             {
                 RecruitProspect pr = _prospects[_selected];
                 _detail.text = CareerText.Format("recruit.detail.prospect", pr.Player.FirstName + " " + pr.Player.LastName, pr.Player.AgeOn(Data.Today), Locale.Get("province." + pr.Province),
-                    pr.PotentialLow, pr.PotentialHigh, pr.EstimatedOverall, Session.ReserveSquad(Data.UserClubId).Count, Session.MaxReserveSize);
+                    pr.PotentialLow, pr.PotentialHigh, pr.EstimatedOverall, Session.ReserveSquad(Data.UserClubId).Count, Session.MaxReserveSize,
+                    Locale.Get("recruit.interest." + Session.InterestIn(pr)));
                 _action.Label.text = Locale.Get("recruit.sign");
                 _action2.SetVisible(true);
                 _action2.Label.text = Locale.Get("recruit.dismiss");
@@ -219,7 +242,7 @@ namespace Football.Game
             {
                 Player p = Data.Players[_requests[_selected].PlayerId];
                 (int low, int high) = Session.VisiblePotentialRange(p);
-                _detail.text = CareerText.Format("recruit.detail.leave", p.FirstName + " " + p.LastName, p.AgeOn(Data.Today), Session.VisibleRating(p), low, high);
+                _detail.text = CareerText.Format("recruit.detail.leave", p.FirstName + " " + p.LastName, p.AgeOn(Data.Today), Session.VisibleRating(p), low, high, CareerText.Money(Session.YouthCompensation(p)));
                 _action.Label.text = Locale.Get("recruit.offer");
                 _action2.SetVisible(true);
                 _action2.Label.text = Locale.Get("recruit.letgo");
@@ -272,13 +295,21 @@ namespace Football.Game
             {
                 _provinceIndex = (_provinceIndex + 1) % Provinces.Length;
             }
+            else if (_focusPrev.Contains(p))
+            {
+                _focusIndex = (_focusIndex + Positions.Length) % (Positions.Length + 1);
+            }
+            else if (_focusNext.Contains(p))
+            {
+                _focusIndex = (_focusIndex + 1) % (Positions.Length + 1);
+            }
             else if (_monthsButton.Root.activeSelf && _monthsButton.Contains(p))
             {
                 _monthsIndex = (_monthsIndex + 1) % Months.Length;
             }
             else if (has && _send.Root.activeSelf && _send.Contains(p))
             {
-                Report(Session.StartRecruitTrip(_recruiters[_selected].Id, Provinces[_provinceIndex], Months[_monthsIndex]));
+                Report(Session.StartRecruitTrip(_recruiters[_selected].Id, Provinces[_provinceIndex], Months[_monthsIndex], Focus));
             }
             else if (has && _action.Root.activeSelf && _action.Contains(p))
             {

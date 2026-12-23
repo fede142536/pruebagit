@@ -58,13 +58,14 @@ namespace Football.Core.Management
         /// <param name="age">Edad en años cumplidos (15–17).</param>
         /// <param name="today">Fecha.</param>
         /// <param name="rng">Azar.</param>
-        public Player CreateProspect(int potential, int age, DateTime today, IRandom rng)
+        /// <param name="position">Puesto (null = al azar).</param>
+        public Player CreateProspect(int potential, int age, DateTime today, IRandom rng, Position? position = null)
         {
             var player = new Player
             {
                 Id = _nextId++, ClubId = null, FirstName = FirstNames[rng.NextInt(0, FirstNames.Length)],
                 LastName = LastNames[rng.NextInt(0, LastNames.Length)], BirthDate = today.AddYears(-age).AddDays(-rng.NextInt(0, 365)),
-                Position = Positions[rng.NextInt(0, Positions.Length)], Potential = potential, JoinedOn = today,
+                Position = position ?? Positions[rng.NextInt(0, Positions.Length)], Potential = potential, JoinedOn = today,
                 Personality = (PersonalityTrait)rng.NextInt(0, Enum.GetValues(typeof(PersonalityTrait)).Length)
             };
             float ageFactor = 1f - 0.04f * (17 - Math.Max(15, Math.Min(17, age)));

@@ -645,6 +645,22 @@ namespace Football.Core.Career
         public long TripExpensePerMonth = 400_000;
         /// <summary>Días que quedan disponibles los candidatos de un informe antes de que los fiche otro club.</summary>
         public int ProspectValidDays = 90;
+        /// <summary>Pedido de una posición: parte de los candidatos que juegan en ella y multiplicador de la cantidad total (buscar algo puntual trae menos gente).</summary>
+        public float FocusShare = 0.6f, FocusCandidatesScale = 0.75f;
+        /// <summary>En su provincia de origen un reclutador trae más candidatos (multiplicador) y mejores (puntos de potencial).</summary>
+        public float HomeCandidatesScale = 1.25f, HomePotentialBonus = 3f;
+        /// <summary>Meses de viaje completados que le dan a un reclutador una estrella más de experiencia.</summary>
+        public int MonthsPerExperienceStar = 18;
+        /// <summary>Días desde el informe en los que ningún otro club ficha a los candidatos.</summary>
+        public int RivalGraceDays = 14;
+        /// <summary>Probabilidad semanal de que otro club fiche a un candidato: lo que suma cada punto de potencial estimado sobre el umbral, y el máximo.</summary>
+        public float RivalPotentialThreshold = 60f, RivalChancePerPoint = 0.006f, RivalChanceMax = 0.15f;
+        /// <summary>Probabilidad semanal desde la que el interés de otros clubes se muestra como alto.</summary>
+        public float RivalHighInterest = 0.05f;
+        /// <summary>Compensación por un juvenil que se va a otro club: parte de su valor de mercado y monto por cada año completo en el club.</summary>
+        public float CompensationValueShare = 0.2f;
+        /// <summary>Monto de la compensación por cada año completo de formación en el club.</summary>
+        public long CompensationPerYear = 1_000_000;
         /// <summary>Edad desde la que un juvenil de la reserva puede pedir la salida.</summary>
         public int LeaveRequestAge = 18;
         /// <summary>Días que tiene el club para ofrecerle contrato antes de que se vaya, probabilidad semanal de un pedido nuevo y pedidos abiertos como máximo.</summary>

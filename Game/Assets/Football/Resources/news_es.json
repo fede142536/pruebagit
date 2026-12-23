@@ -110,5 +110,8 @@
   "news.recruit_lost": "El informe de {0} venció: se perdió el candidato.",
   "news.leave_request": "{0} cumplió {1} años y pide salir para jugar en otro club. Ofrécele contrato o déjalo ir.",
   "news.leave_refused": "{0} rechazó el contrato y se fue del club.",
-  "news.leave_gone": "{0} se fue del club al vencer el plazo."
+  "news.leave_gone": "{0} se fue del club al vencer el plazo.",
+  "news.recruit_rival": "{1} se adelantó y fichó a {0}, uno de tus candidatos.",
+  "news.recruiter_improved": "{0} ganó experiencia en sus viajes: ahora tiene {1} estrellas. También sube su sueldo.",
+  "news.leave_transfer": "{0} fichó por {1}. El club cobra {2} de compensación por su formación."
 }

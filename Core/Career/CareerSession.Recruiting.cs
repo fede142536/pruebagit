@@ -19,6 +19,10 @@ namespace Football.Core.Career
         public int Experience;
         /// <summary>Opinión (0–5 estrellas): la calidad de los candidatos y lo preciso del informe.</summary>
         public int Opinion;
+        /// <summary>Provincia de origen: ahí trae más y mejores candidatos.</summary>
+        public string Home;
+        /// <summary>Meses de viaje acumulados para la próxima estrella de experiencia.</summary>
+        public int MonthsTravelled;
         /// <summary>Está contratado por el club del usuario (si no, está disponible para contratar).</summary>
         public bool Hired;
     }
@@ -32,6 +36,8 @@ namespace Football.Core.Career
         public string Province;
         /// <summary>Duración elegida (meses).</summary>
         public int Months;
+        /// <summary>Puesto que se le pidió buscar (null = cualquiera).</summary>
+        public Position? Focus;
         /// <summary>Salida.</summary>
         public DateTime Start;
         /// <summary>Regreso con el informe.</summary>
@@ -62,6 +68,17 @@ namespace Football.Core.Career
         public int PlayerId;
         /// <summary>Hasta cuándo se le puede ofrecer contrato; pasada la fecha se va libre.</summary>
         public DateTime Deadline;
+    }
+
+    /// <summary>Cuánto interesa un candidato a otros clubes (cuanto más, antes se lo llevan).</summary>
+    public enum RivalInterest
+    {
+        /// <summary>Nadie lo sigue.</summary>
+        None,
+        /// <summary>Algún club lo mira.</summary>
+        Low,
+        /// <summary>Se lo pueden llevar en cualquier momento.</summary>
+        High
     }
 
     /// <summary>Criterio para ordenar los candidatos de los informes.</summary>
@@ -115,6 +132,7 @@ namespace Football.Core.Career
         private readonly List<RecruitProspect> _prospects = new List<RecruitProspect>();
         private readonly List<LeaveRequest> _leaveRequests = new List<LeaveRequest>();
         private readonly Dictionary<int, string> _origins = new Dictionary<int, string>();
+        private const int MaxStars = 5;
         private DateTime _poolDate = DateTime.MinValue;
         private int _nextRecruiterId = 1;
 
@@ -210,6 +228,53 @@ namespace Football.Core.Career
             return Math.Max(1, (int)Math.Round(Recruiting.CandidatesByMonths[i] * scale));
         }
 
+        /// <summary>Candidatos que se esperan de un viaje concreto: cuenta también si es la provincia del reclutador y si busca un puesto puntual.</summary>
+        /// <param name="r">Reclutador.</param>
+        /// <param name="months">Meses.</param>
+        /// <param name="province">Provincia de destino.</param>
+        /// <param name="focus">Puesto pedido (null = cualquiera).</param>
+        public int ExpectedCandidates(Recruiter r, int months, string province, Position? focus)
+        {
+            float scale = (r.Home == province ? Recruiting.HomeCandidatesScale : 1f) * (focus.HasValue ? Recruiting.FocusCandidatesScale : 1f);
+            int general = ExpectedCandidates(r, months);
+            return general == 0 ? 0 : Math.Max(1, (int)Math.Round(general * scale));
+        }
+
+        /// <summary>Cuántos de los candidatos de un viaje con puesto pedido juegan en él, como mínimo.</summary>
+        /// <param name="candidates">Candidatos del viaje.</param>
+        public int FocusedCandidates(int candidates) => Math.Min(candidates, Math.Max(1, (int)Math.Round(candidates * Recruiting.FocusShare)));
+
+        /// <summary>Probabilidad semanal de que otro club fiche a un candidato: crece con el potencial del informe y es cero los primeros días.</summary>
+        /// <param name="prospect">Candidato.</param>
+        public float RivalChance(RecruitProspect prospect)
+        {
+            RecruitingConfig rc = Recruiting;
+            DateTime reported = prospect.ValidUntil.AddDays(-rc.ProspectValidDays);
+            return (Data.Today - reported).TotalDays < rc.RivalGraceDays ? 0f : RivalChanceAfterGrace(prospect);
+        }
+
+        private float RivalChanceAfterGrace(RecruitProspect prospect)
+        {
+            float estimated = (prospect.PotentialLow + prospect.PotentialHigh) * 0.5f;
+            return Math.Max(0f, Math.Min(Recruiting.RivalChanceMax, (estimated - Recruiting.RivalPotentialThreshold) * Recruiting.RivalChancePerPoint));
+        }
+
+        /// <summary>Interés de otros clubes por un candidato (se muestra desde el primer día, aunque todavía no puedan ficharlo).</summary>
+        /// <param name="prospect">Candidato.</param>
+        public RivalInterest InterestIn(RecruitProspect prospect)
+        {
+            float chance = RivalChanceAfterGrace(prospect);
+            return chance <= 0f ? RivalInterest.None : chance < Recruiting.RivalHighInterest ? RivalInterest.Low : RivalInterest.High;
+        }
+
+        /// <summary>Compensación que paga otro club por llevarse a un juvenil de la reserva: parte de su valor más un monto por año de formación.</summary>
+        /// <param name="p">Jugador.</param>
+        public long YouthCompensation(Player p)
+        {
+            int years = Math.Max(0, (int)((Data.Today - p.JoinedOn).TotalDays / 365.25));
+            return (long)(_market.Value(p, Data.Today) * (double)Recruiting.CompensationValueShare) + Recruiting.CompensationPerYear * years;
+        }
+
         private static int Clamp(int value, int min, int max) => Math.Max(min, Math.Min(max, value));
 
         /// <summary>Contrata a un reclutador disponible (cobra su sueldo cada semana).</summary>
@@ -250,7 +315,8 @@ namespace Football.Core.Career
         /// <param name="recruiterId">Reclutador.</param>
         /// <param name="province">Clave de la provincia.</param>
         /// <param name="months">Meses (uno de <see cref="RecruitingConfig.TripMonths"/>).</param>
-        public RecruitResult StartRecruitTrip(int recruiterId, string province, int months)
+        /// <param name="focus">Puesto a buscar (null = cualquiera).</param>
+        public RecruitResult StartRecruitTrip(int recruiterId, string province, int months, Position? focus = null)
         {
             Recruiter r = _recruiters.Find(x => x.Id == recruiterId && x.Hired);
             if (r == null)
@@ -276,7 +342,7 @@ namespace Football.Core.Career
             }
 
             money.Record(Data.Today, FinanceCategory.Wages, -cost);
-            _trips.Add(new RecruitTrip { RecruiterId = recruiterId, Province = province, Months = months, Start = Data.Today, End = Data.Today.AddMonths(months) });
+            _trips.Add(new RecruitTrip { RecruiterId = recruiterId, Province = province, Months = months, Focus = focus, Start = Data.Today, End = Data.Today.AddMonths(months) });
             return RecruitResult.Done;
         }
 
@@ -298,7 +364,7 @@ namespace Football.Core.Career
             Player p = prospect.Player;
             p.ClubId = Data.UserClubId;
             p.JoinedOn = Data.Today;
-            p.Contract = new Contract { WeeklyWage = (long)(_market.WageDemand(p, PlayingTimePromise.Youngster) * (double)_cfg.Career.YouthWageFactor), ExpiresOn = ContractEnd(_cfg.Career.YouthContractYears) };
+            p.Contract = YouthContract(p);
             Data.Players[p.Id] = p;
             Data.Conditions[p.Id] = new PlayerCondition { PlayerId = p.Id, InReserve = true, Debuted = false };
             _origins[p.Id] = prospect.Province;
@@ -341,7 +407,7 @@ namespace Football.Core.Career
             return RecruitResult.Refused;
         }
 
-        /// <summary>Lo deja ir: el juvenil se va libre al mercado.</summary>
+        /// <summary>Lo deja ir: ficha por otro club, que paga la compensación, o queda libre si ninguno puede pagarla.</summary>
         /// <param name="playerId">Jugador.</param>
         public RecruitResult LetYouthGo(int playerId)
         {
@@ -359,12 +425,105 @@ namespace Football.Core.Career
         private void ReleaseYouth(int playerId, string newsKey)
         {
             Player p = Data.Players[playerId];
-            p.ClubId = null;
-            p.Contract = null;
-            Data.Conditions[playerId].InReserve = false;
             if (newsKey != null)
             {
                 _inbox.Post(newsKey, FullName(p));
+            }
+
+            _offers.RemoveAll(o => o.Offer.PlayerId == playerId);
+            Data.Listings.Remove(playerId);
+            long fee = YouthCompensation(p);
+            Club buyer = PickRivalClub(_dayRng.Fork("destino" + playerId + "-" + Data.Today.Ticks), fee);
+            if (buyer == null)
+            {
+                p.ClubId = null;
+                p.Contract = null;
+                Data.Conditions[playerId].InReserve = false;
+                return;
+            }
+
+            ClubFinances mine = Data.Finances[Data.UserClubId];
+            Data.Finances[buyer.Id].Record(Data.Today, FinanceCategory.Transfers, -fee);
+            mine.Record(Data.Today, FinanceCategory.Transfers, fee);
+            mine.TransferBudget += fee;
+            JoinRivalReserve(p, buyer);
+            _inbox.Post("news.leave_transfer", FullName(p), buyer.Name, FormatMoney(fee));
+        }
+
+        /// <summary>Elige al azar un club de la computadora que pueda pagar el monto; los de más prestigio tienen más chances.</summary>
+        private Club PickRivalClub(IRandom rng, long fee)
+        {
+            List<Club> able = Data.Clubs.Where(c => c.Id != Data.UserClubId && Data.Finances.TryGetValue(c.Id, out ClubFinances f) && f.Cash >= fee).OrderBy(c => c.Id).ToList();
+            float roll = rng.NextFloat() * able.Sum(c => Math.Max(1, Data.Finances[c.Id].Reputation));
+            foreach (Club c in able)
+            {
+                roll -= Math.Max(1, Data.Finances[c.Id].Reputation);
+                if (roll < 0f)
+                {
+                    return c;
+                }
+            }
+
+            return able.LastOrDefault();
+        }
+
+        /// <summary>Suma un juvenil a la reserva de un club de la computadora, con contrato de juvenil.</summary>
+        private void JoinRivalReserve(Player p, Club club)
+        {
+            p.ClubId = club.Id;
+            p.JoinedOn = Data.Today;
+            p.ShirtNumber = 0;
+            p.Contract = YouthContract(p);
+            Data.Players[p.Id] = p;
+            if (!Data.Conditions.TryGetValue(p.Id, out PlayerCondition condition))
+            {
+                Data.Conditions[p.Id] = condition = new PlayerCondition { PlayerId = p.Id, Debuted = false };
+            }
+
+            condition.InReserve = true;
+            FixShirtNumbers(Data, club.Id);
+        }
+
+        private Contract YouthContract(Player p) => new Contract
+        {
+            WeeklyWage = (long)(_market.WageDemand(p, PlayingTimePromise.Youngster) * (double)_cfg.Career.YouthWageFactor), ExpiresOn = ContractEnd(_cfg.Career.YouthContractYears)
+        };
+
+        /// <summary>Otros clubes se llevan a los candidatos que nadie fichó: cuanto mejor pinta el informe, antes.</summary>
+        private void RivalsWeek()
+        {
+            IRandom rng = _dayRng.Fork("rivales" + Data.Today.Ticks);
+            foreach (RecruitProspect prospect in _prospects.OrderBy(x => x.Player.Id).ToList())
+            {
+                if (rng.NextFloat() >= RivalChance(prospect))
+                {
+                    continue;
+                }
+
+                Club club = PickRivalClub(rng, 0L);
+                if (club != null)
+                {
+                    _prospects.Remove(prospect);
+                    JoinRivalReserve(prospect.Player, club);
+                    _inbox.Post("news.recruit_rival", FullName(prospect.Player), club.Name);
+                }
+            }
+        }
+
+        /// <summary>Suma los meses de un viaje completo a la experiencia del reclutador; al juntar los necesarios gana una estrella.</summary>
+        private void GainExperience(Recruiter r, int months)
+        {
+            if (r.Experience >= MaxStars)
+            {
+                return;
+            }
+
+            r.MonthsTravelled += months;
+            if (r.MonthsTravelled >= Recruiting.MonthsPerExperienceStar)
+            {
+                r.MonthsTravelled -= Recruiting.MonthsPerExperienceStar;
+                r.Experience++;
+                _inbox.Post("news.recruiter_improved", r.Name, Num(r.Experience));
             }
         }
 
@@ -388,6 +547,7 @@ namespace Football.Core.Career
                 {
                     int found = DeliverReport(r, trip);
                     _inbox.Post("news.recruit_report", r.Name, "province." + trip.Province, Num(found));
+                    GainExperience(r, trip.Months);
                 }
             }
 
@@ -397,6 +557,7 @@ namespace Football.Core.Career
                 _inbox.Post("news.recruit_lost", FullName(gone.Player));
             }
 
+            RivalsWeek();
             LeaveRequestsWeek(rc);
         }
 
@@ -410,12 +571,12 @@ namespace Football.Core.Career
 
             _poolDate = Data.Today;
             _recruiters.RemoveAll(r => !r.Hired);
-            IRandom rng = _dayRng.Fork("pool" + Data.Today.Ticks);
+            IRandom rng = _dayRng.Fork("pool" + Data.Today.Ticks), homes = _dayRng.Fork("origen" + Data.Today.Ticks);
             for (int i = 0; i < rc.PoolSize; i++)
             {
                 _recruiters.Add(new Recruiter
                 {
-                    Id = _nextRecruiterId++, Hired = false,
+                    Id = _nextRecruiterId++, Hired = false, Home = rc.ProvinceKeys[homes.NextInt(0, rc.ProvinceKeys.Length)],
                     Name = RecruiterFirstNames[rng.NextInt(0, RecruiterFirstNames.Length)] + " " + RecruiterLastNames[rng.NextInt(0, RecruiterLastNames.Length)],
                     Experience = Clamp((int)Math.Round(rng.NextGaussian(2.4f, 1.4f)), 0, 5), Opinion = Clamp((int)Math.Round(rng.NextGaussian(2.4f, 1.4f)), 0, 5)
                 });
@@ -431,17 +592,19 @@ namespace Football.Core.Career
         {
             RecruitingConfig rc = Recruiting;
             IRandom rng = _dayRng.Fork("informe" + r.Id + "-" + trip.Start.Ticks);
-            int count = ExpectedCandidates(r, trip.Months);
+            int count = ExpectedCandidates(r, trip.Months, trip.Province, trip.Focus);
+            int focused = trip.Focus.HasValue ? FocusedCandidates(count) : 0;
             int step = Math.Max(0, Array.IndexOf(rc.TripMonths, trip.Months));
             int academy = Data.Facilities[Data.UserClubId][FacilityKind.YouthAcademy].Level;
             float mean = rc.BasePotential + rc.PotentialPerOpinionStar * r.Opinion + rc.PotentialPerMonthStep * step
-                         + rc.ProvinceTalentScale * (ProvinceTalent(trip.Province) - 1f) + rc.AcademyPotentialPerLevel * (academy - 1);
+                         + rc.ProvinceTalentScale * (ProvinceTalent(trip.Province) - 1f) + rc.AcademyPotentialPerLevel * (academy - 1)
+                         + (r.Home == trip.Province ? rc.HomePotentialBonus : 0f);
             int half = ReportHalfWidth(r);
             for (int i = 0; i < count; i++)
             {
                 int potential = (int)Math.Round(Math.Max(35f, Math.Min(95f, rng.NextGaussian(mean, rc.PotentialSpread))));
                 int age = rng.NextInt(rc.MinProspectAge, rc.MaxProspectAge + 1);
-                Player p = _youth.CreateProspect(potential, age, Data.Today, rng);
+                Player p = _youth.CreateProspect(potential, age, Data.Today, rng, i < focused ? trip.Focus : null);
                 int center = potential + rng.NextInt(-half / 2, half / 2 + 1); // el informe se equivoca, pero el real siempre cae dentro del rango
                 int overall = (int)Math.Round(PlayerRatings.Overall(p.Attributes, p.Position)) + rng.NextInt(-half / 2, half / 2 + 1);
                 _prospects.Add(new RecruitProspect
@@ -504,8 +667,8 @@ namespace Football.Core.Career
 
         private void SyncRecruiting()
         {
-            Data.Ops.Blobs[RecruitersKey] = string.Join(";", _recruiters.Select(r => string.Join("|", r.Id.ToString(Inv), Clean(r.Name), r.Experience.ToString(Inv), r.Opinion.ToString(Inv), r.Hired ? "1" : "0")));
-            Data.Ops.Blobs[TripsKey] = string.Join(";", _trips.Select(t => string.Join("|", t.RecruiterId.ToString(Inv), t.Province, t.Months.ToString(Inv), t.Start.Ticks.ToString(Inv), t.End.Ticks.ToString(Inv))));
+            Data.Ops.Blobs[RecruitersKey] = string.Join(";", _recruiters.Select(r => string.Join("|", r.Id.ToString(Inv), Clean(r.Name), r.Experience.ToString(Inv), r.Opinion.ToString(Inv), r.Hired ? "1" : "0", r.Home, r.MonthsTravelled.ToString(Inv))));
+            Data.Ops.Blobs[TripsKey] = string.Join(";", _trips.Select(t => string.Join("|", t.RecruiterId.ToString(Inv), t.Province, t.Months.ToString(Inv), t.Start.Ticks.ToString(Inv), t.End.Ticks.ToString(Inv), t.Focus.HasValue ? ((int)t.Focus.Value).ToString(Inv) : string.Empty)));
             Data.Ops.Blobs[ProspectsKey] = string.Join(";", _prospects.Select(s => string.Join("|",
                 s.Player.Id.ToString(Inv), Clean(s.Player.FirstName), Clean(s.Player.LastName), s.Player.BirthDate.Ticks.ToString(Inv), ((int)s.Player.Position).ToString(Inv),
                 s.Player.Potential.ToString(Inv), ((int)s.Player.Personality).ToString(Inv), s.Province, s.PotentialLow.ToString(Inv), s.PotentialHigh.ToString(Inv),
@@ -525,14 +688,16 @@ namespace Football.Core.Career
             _origins.Clear();
             _poolDate = DateTime.MinValue;
             _nextRecruiterId = 1;
-            foreach (string[] f in Records(RecruitersKey, 5))
+            foreach (string[] f in Records(RecruitersKey, 5).Concat(Records(RecruitersKey, 7))) // 5 campos: partidas de antes de la provincia de origen
             {
-                _recruiters.Add(new Recruiter { Id = int.Parse(f[0], Inv), Name = f[1], Experience = int.Parse(f[2], Inv), Opinion = int.Parse(f[3], Inv), Hired = f[4] == "1" });
+                _recruiters.Add(new Recruiter { Id = int.Parse(f[0], Inv), Name = f[1], Experience = int.Parse(f[2], Inv), Opinion = int.Parse(f[3], Inv), Hired = f[4] == "1",
+                    Home = f.Length > 5 ? f[5] : Recruiting.ProvinceKeys[int.Parse(f[0], Inv) % Recruiting.ProvinceKeys.Length], MonthsTravelled = f.Length > 6 ? int.Parse(f[6], Inv) : 0 });
             }
 
-            foreach (string[] f in Records(TripsKey, 5))
+            foreach (string[] f in Records(TripsKey, 5).Concat(Records(TripsKey, 6))) // 5 campos: partidas de antes de poder pedir un puesto
             {
-                _trips.Add(new RecruitTrip { RecruiterId = int.Parse(f[0], Inv), Province = f[1], Months = int.Parse(f[2], Inv), Start = new DateTime(long.Parse(f[3], Inv)), End = new DateTime(long.Parse(f[4], Inv)) });
+                _trips.Add(new RecruitTrip { RecruiterId = int.Parse(f[0], Inv), Province = f[1], Months = int.Parse(f[2], Inv), Start = new DateTime(long.Parse(f[3], Inv)), End = new DateTime(long.Parse(f[4], Inv)),
+                    Focus = f.Length > 5 && f[5].Length > 0 ? (Position)int.Parse(f[5], Inv) : (Position?)null });
             }
 
             foreach (string[] f in Records(ProspectsKey, 14))
