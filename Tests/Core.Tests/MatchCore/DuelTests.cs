@@ -221,6 +221,7 @@ namespace Football.Core.Tests.MatchCore
                     e.TestPlace(e.Players[i], new Vec2(i < 11 ? -30f : 30f, -30f + 6f * (i % 11)));
                 }
 
+                e.TestPlace(e.Teams[0].Players[0], new Vec2(-51f, 0f)); // el arquero en su arco: a un arco vacío la IA patea de lejos (D-211)
                 MatchPlayer carrier = e.Teams[1].Players[6];
                 e.TestPlace(carrier, Vec2.Zero);
                 e.TestPlace(e.Teams[0].Players[6], new Vec2(-6f, 2f));

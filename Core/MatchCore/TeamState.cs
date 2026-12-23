@@ -86,6 +86,8 @@ namespace Football.Core.MatchCore
         /// <summary>Segundos que quedan de contrapresión: el equipo acaba de perder el balón y lo presiona de inmediato, con más jugadores y desde más lejos.</summary>
         public float CounterPressTimer;
 
+        /// <summary>Empuje de la hinchada propia (0 = visitante o sin público, 1 = estadio lleno).</summary>
+        public readonly float HomeSupport;
         /// <summary>Rivalidad con el rival de este partido.</summary>
         public RivalryLevel Rivalry;
         /// <summary>Marcaje en las pelotas paradas en contra.</summary>
@@ -156,6 +158,7 @@ namespace Football.Core.MatchCore
             Corners = setup.Corners;
             FreeKicks = setup.FreeKicks;
             Rivalry = setup.Rivalry;
+            HomeSupport = MathUtil.Clamp01(setup.HomeSupport);
             Marking = setup.Marking;
             SetPieceSpecialist = setup.SetPieceSpecialist;
             if (setup.Duties != null)

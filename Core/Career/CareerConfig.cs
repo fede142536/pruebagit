@@ -195,6 +195,12 @@ namespace Football.Core.Career
         public int PlayoffDelayDays = 10, PlayoffLegSpacingDays = 7;
         /// <summary>Días antes de un partido de local en que los socios revisan el precio.</summary>
         public int SupporterReviewDaysBefore = 3;
+        /// <summary>Localía: espectadores con los que la hinchada aprieta al máximo.</summary>
+        public int FullSupportSpectators = 40000;
+        /// <summary>Localía: empuje de una cancha llena por chica que sea (0–1); el resto depende de cuánta gente va.</summary>
+        public float SmallGroundSupport = 0.55f;
+        /// <summary>Localía en las copas continentales (0–1); la final es en cancha neutral.</summary>
+        public float ContinentalHomeSupport = 0.9f;
         /// <summary>Probabilidad de lluvia de cada mes (enero a diciembre; otoño e invierno más lluviosos).</summary>
         public float[] RainChanceByMonth = { 0.25f, 0.25f, 0.3f, 0.3f, 0.25f, 0.2f, 0.2f, 0.2f, 0.25f, 0.3f, 0.3f, 0.25f };
         /// <summary>Probabilidad de cielo nublado cuando no llueve.</summary>

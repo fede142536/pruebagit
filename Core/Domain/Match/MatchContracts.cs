@@ -108,6 +108,8 @@ namespace Football.Core.Domain
         public bool Goal;
         /// <summary>Lo tapó un jugador de campo rival.</summary>
         public bool Blocked;
+        /// <summary>Fue una volea.</summary>
+        public bool Volley;
         /// <summary>
         /// Lugar del remate mirando al arco rival: avance (0 = su línea de fondo, 1 = la rival). En los partidos simulados rápido no hay posiciones y queda en 0
         /// (ver <see cref="Located"/>).
@@ -167,5 +169,7 @@ namespace Football.Core.Domain
         public bool SetPieceSpecialist;
         /// <summary>Rivalidad con el rival de este partido (más faltas, más tarjetas y más presión en los clásicos).</summary>
         public RivalryLevel Rivalry;
+        /// <summary>Empuje de la hinchada (0 = visitante, cancha neutral o sin público; 1 = estadio grande y lleno).</summary>
+        public float HomeSupport;
     }
 }

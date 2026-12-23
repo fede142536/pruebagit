@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Football.Core.Common;
 using Football.Core.Domain;
 
@@ -23,8 +24,10 @@ namespace Football.Core.MatchSim
         /// <param name="rng">Azar con semilla.</param>
         /// <param name="config">Parámetros.</param>
         /// <param name="report">Pesos de las notas (los mismos que usa el motor en tiempo real).</param>
+        /// <param name="weather">Clima: con lluvia hay menos goles, menos acierto de pase y más cansancio.</param>
         /// <returns>Informe del partido (<see cref="MatchReport.Simulated"/> verdadero).</returns>
-        public static MatchReport Play(MatchTeamSetup home, MatchTeamSetup away, IRandom rng, MatchSimConfig config, ReportConfig report)
+        public static MatchReport Play(MatchTeamSetup home, MatchTeamSetup away, IRandom rng, MatchSimConfig config, ReportConfig report,
+            MatchWeather weather = MatchWeather.Sunny)
         {
             if (home == null || away == null || rng == null || config == null || report == null)
             {
@@ -48,7 +51,8 @@ namespace Football.Core.MatchSim
                 }
 
                 float goals = config.BaseGoals * openness * MathF.Exp(config.StrengthSensitivity * diff)
-                              * config.StyleFactor(side.Style.Name, true) * config.StyleFactor(sides[1 - t].Style.Name, false);
+                              * config.StyleFactor(side.Style.Name, true) * config.StyleFactor(sides[1 - t].Style.Name, false)
+                              * CrowdFactor(side.Setup, sides[1 - t].Setup, config) * (weather == MatchWeather.Rain ? config.RainGoals : 1f);
                 float shots = config.BaseShots * MathF.Exp(config.StrengthSensitivity * config.ShotShare * diff)
                               * (1f + config.DirectnessShots * (side.Style.Directness - 0.5f));
                 float xgPerShot = MathF.Min(config.MaxShotXg, goals / MathF.Max(shots, 0.1f));
@@ -59,7 +63,15 @@ namespace Football.Core.MatchSim
                 side.Build(team, rng, config);
                 Discipline(side, team, rng, config); // antes de los remates: un expulsado o lesionado ya no juega los minutos que le faltan
                 PlayShots(side, team, Poisson(rng, shots), xgPerShot, t, rng, config, result.Shots);
-                Passing(side, team, rng, config);
+                Passing(side, team, rng, config, weather);
+            }
+
+            if (weather == MatchWeather.Rain)
+            {
+                foreach (PlayerReport p in result.Teams[0].Players.Concat(result.Teams[1].Players))
+                {
+                    p.StaminaLeft = MathUtil.Clamp01(p.StaminaLeft - config.RainStaminaLoss); // cancha pesada
+                }
             }
 
             result.Shots.Sort((a, b) => a.Minute.CompareTo(b.Minute));
@@ -80,6 +92,13 @@ namespace Football.Core.MatchSim
             }
 
             return result;
+        }
+
+        /// <summary>Factor de goles por la hinchada: más para el que juega en su cancha, menos para el que la visita.</summary>
+        private static float CrowdFactor(MatchTeamSetup own, MatchTeamSetup rival, MatchSimConfig c)
+        {
+            float rivalry = 1f + c.HomeRivalryStep * (int)own.Rivalry;
+            return (1f + c.HomeGoalBoost * MathUtil.Clamp01(own.HomeSupport) * rivalry) * (1f - c.AwayGoalLoss * MathUtil.Clamp01(rival.HomeSupport) * rivalry);
         }
 
         private static void PlayShots(Side side, TeamReport team, int shots, float xgPerShot, int teamIndex, IRandom rng, MatchSimConfig c,
@@ -174,10 +193,10 @@ namespace Football.Core.MatchSim
             }
         }
 
-        private static void Passing(Side side, TeamReport team, IRandom rng, MatchSimConfig c)
+        private static void Passing(Side side, TeamReport team, IRandom rng, MatchSimConfig c, MatchWeather weather)
         {
             int passes = Poisson(rng, c.BasePasses * 2f * team.Possession);
-            float accuracy = MathUtil.Clamp(c.PassAccuracy + c.PassAccuracyPerPoint * (side.Passing - ReferenceAttribute), 0.6f, 0.97f);
+            float accuracy = MathUtil.Clamp(c.PassAccuracy - (weather == MatchWeather.Rain ? c.RainPassLoss : 0f) + c.PassAccuracyPerPoint * (side.Passing - ReferenceAttribute), 0.6f, 0.97f);
             for (int i = 0; i < passes; i++)
             {
                 PlayerReport passer = side.Pick(rng, c.PassWeights, AttributeId.Passing);

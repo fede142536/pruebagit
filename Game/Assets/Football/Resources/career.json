@@ -170,6 +170,9 @@
   "PlayoffDelayDays": 10,
   "PlayoffLegSpacingDays": 7,
   "SupporterReviewDaysBefore": 3,
+  "FullSupportSpectators": 40000,
+  "SmallGroundSupport": 0.55,
+  "ContinentalHomeSupport": 0.9,
   "RainChanceByMonth": [
     0.25,
     0.25,

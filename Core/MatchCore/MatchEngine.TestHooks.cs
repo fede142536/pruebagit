@@ -177,6 +177,15 @@ namespace Football.Core.MatchCore
 
         internal void TestForceFinished() => Phase = MatchPhase.Finished;
 
+        internal float TestCrowdError(MatchPlayer p) => CrowdError(p);
+
+        /// <summary>Pone el reloj en un minuto de una parte.</summary>
+        internal void TestSetClock(int half, float minute)
+        {
+            Half = half;
+            HalfElapsed = (minute - (half - 1) * HalfMinutes) / HalfMinutes * HalfLength;
+        }
+
         internal float TestTimeWasteFactor(int team) => TimeWasteFactor(Teams[team]);
 
         internal float TestRightSide(int team, Vec2 point) => RightSide(Teams[team], point);

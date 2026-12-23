@@ -383,13 +383,28 @@ namespace Football.Core.MatchCore
 
             Vec2 goal = Pitch.GoalCenter(dir);
             float goalDistance = Vec2.Distance(pos, goal);
-            if (MustShoot(p, pos, goal, goalDistance, opponentDistance))
+            bool clockDown = RunsDownTheClock(p, pos, goalDistance);
+            bool driveOn = false;
+            if (EmptyNetShot(p, pos, goal, goalDistance))
+            {
+                KickShot(p, 1f, false);
+                return;
+            }
+
+            bool mustShoot = MustShoot(p, pos, goal, goalDistance, opponentDistance); // siempre: también lleva la cuenta del tiempo en el área
+            if (!clockDown)
+            {
+                driveOn = ShouldDriveOn(p, pos, goal, goalDistance, opponentDistance);
+                mustShoot = !driveOn && (mustShoot || TriesLongShot(p, pos, goal, goalDistance, opponentDistance));
+            }
+
+            if (mustShoot && !clockDown)
             {
                 KickShot(p, ShotPower(goalDistance), false);
                 return;
             }
 
-            if (goalDistance <= ai.ShootMaxRange)
+            if (goalDistance <= ai.ShootMaxRange && !driveOn && !clockDown)
             {
                 float xg = ExpectedGoal(p, pos, goalDistance, opponentDistance) * (0.75f + 0.5f * team.Style.Risk) * ai.ShotEagerness;
                 float utility = xg + (1f - xg) * ai.ShotMissValue + _rng.NextGaussian(0f, noise);
@@ -397,13 +412,23 @@ namespace Football.Core.MatchCore
             }
 
             AddPassOptions(p, pos, ai.PassMaxDistance, noise);
-            AddCrossOption(p, pos, noise);
+            AddCutbackBonus(p, pos);
+            if (!clockDown)
+            {
+                AddCrossOption(p, pos, noise);
+            }
+
             if (_boxOwner != p || _boxTime < ai.MaxBoxSeconds)
             {
                 AddDribbleOptions(p, pos, noise);
                 AddHoldOption(p, pos, opponentDistance, noise);
             }
             // Con demasiado tiempo en el área sin un tiro posible, ya no gambetea ni espera: solo queda pasar o centrar.
+
+            if (clockDown && _optionCount < MaxOptions)
+            {
+                _options[_optionCount++] = new Option { Kind = OptionKind.Dribble, Point = CornerFlag(team, pos), Cautious = true, Utility = 1f + _rng.NextGaussian(0f, noise) };
+            }
 
             ApplyTempo(team);
             PenalizeTurns(p, pos);
@@ -496,7 +521,7 @@ namespace Football.Core.MatchCore
             float success = (ai.DribbleBase + ai.DribbleSkillSpread * skill) * (0.35f + 0.65f * safety);
             float patience = ai.HoldStyleWeight * (0.5f - EffectiveDirectness(team)) * 2f;
             float utility = success * Threat(dir, pos) - (1f - success) * ai.LossWeight * Threat(-dir, pos)
-                            + ai.HoldBias + patience + _rng.NextGaussian(0f, noiseSigma);
+                            + ai.HoldBias + (AiProtecting(team) ? Config.Endgame.ProtectHoldBonus : 0f) + patience + _rng.NextGaussian(0f, noiseSigma);
 
             Vec2 away = pos - NearestOpponentPos(pos, p.Team);
             Vec2 step = away.LengthSquared > 0.0001f ? away.Normalized * ai.HoldStep : Vec2.Zero;
@@ -664,7 +689,7 @@ namespace Football.Core.MatchCore
             float pressure = 1f + 0.6f * (1f - MathUtil.Clamp01(NearestOpponentDistance(origin, p.Team) / Config.Tuning.PressureRange));
             float errorScale = human ? diff.PlayerErrorScale : diff.PassErrorScale;
             float sigma = ai.PassAngleErrorDeg * MathUtil.Deg2Rad * (1f - 0.8f * skill) * (1f + distance / 40f) * pressure * errorScale
-                          * FatigueError(p) * TalkError(p) * RivalryPressure(p);
+                          * FatigueError(p) * TalkError(p) * RivalryPressure(p) * CrowdError(p);
             sigma *= TurnedAwayFactor(p, delta.Angle) * WeakFootFactor(p, delta.Angle);
             if (driven)
             {
@@ -749,7 +774,7 @@ namespace Football.Core.MatchCore
             }
 
             float sigma = ai.ShotAngleErrorDeg * MathUtil.Deg2Rad * (1f - 0.7f * finishing) * pressure * errorScale * (1f + distance / 40f)
-                          * FatigueError(p) * TalkError(p) * RivalryPressure(p);
+                          * FatigueError(p) * TalkError(p) * RivalryPressure(p) * CrowdError(p);
             sigma *= TurnedAwayFactor(p, delta.Angle) * WeakFootFactor(p, delta.Angle);
             if (style == ShotStyle.Finesse)
             {
@@ -823,7 +848,7 @@ namespace Football.Core.MatchCore
             DifficultyProfile diff = Teams[p.Team].Difficulty;
             float errorScale = human ? diff.PlayerErrorScale : diff.PassErrorScale;
             float sigma = ai.PassAngleErrorDeg * MathUtil.Deg2Rad * (1f - Config.Tuning.CrossErrorSkill * skill) * (1f + distance / 30f) * errorScale
-                          * FatigueError(p) * TalkError(p) * RivalryPressure(p);
+                          * FatigueError(p) * TalkError(p) * RivalryPressure(p) * CrowdError(p);
             sigma *= TurnedAwayFactor(p, delta.Angle) * WeakFootFactor(p, delta.Angle);
             float angle = delta.Angle + _rng.NextGaussian(0f, sigma);
             if (!_restartKick)
@@ -890,6 +915,8 @@ namespace Football.Core.MatchCore
             p.FeetOnly = false;
             _backpassTeam = kind == KickKind.Pass && !p.IsKeeper ? p.Team : -1;
             _shotLive = kind == KickKind.Shot;
+            _volleyRolled = false;
+            _reboundTimer = kind == KickKind.Shot ? Config.Finishing.ReboundSeconds : 0f;
             _crossLive = kind == KickKind.Cross;
             _crossFromSetPiece = false;
             _passActive = kind == KickKind.Pass || kind == KickKind.Cross;

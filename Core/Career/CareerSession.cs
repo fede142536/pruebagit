@@ -666,6 +666,7 @@ namespace Football.Core.Career
 
             home = Setup(f.HomeClubId, true);
             away = Setup(f.AwayClubId, false);
+            home.HomeSupport = HomeSupport(f);
         }
 
         /// <summary>Carga el resultado del partido que el usuario jugó en 3D (el informe del motor en tiempo real).</summary>
@@ -711,7 +712,8 @@ namespace Football.Core.Career
             if (report == null)
             {
                 MatchTeamSetup home = Setup(f.HomeClubId, true), away = Setup(f.AwayClubId, false);
-                report = QuickMatchSimulator.Play(home, away, _dayRng.Fork("f" + f.Id), _cfg.Sim, _cfg.Report);
+                home.HomeSupport = HomeSupport(f);
+                report = QuickMatchSimulator.Play(home, away, _dayRng.Fork("f" + f.Id), _cfg.Sim, _cfg.Report, ForecastOf(f).Weather);
             }
 
             if (IsCup(f) && report.HomeGoals == report.AwayGoals && !report.ExtraTime)
@@ -895,6 +897,18 @@ namespace Football.Core.Career
             style.StrikerDuty = Data.Tactics.StrikerDuty;
             ApplyInstructions(style);
             return style;
+        }
+
+        /// <summary>
+        /// Empuje de la hinchada local en un partido (0–1): cuánto se llena la cancha y cuánta gente entra. Una cancha chica repleta también se siente,
+        /// pero menos que un estadio grande lleno.
+        /// </summary>
+        /// <param name="f">Partido entre clubes de la carrera.</param>
+        public float HomeSupport(Fixture f)
+        {
+            AttendanceResult crowd = MatchAttendanceCalculator.Compute(AttendanceInputFor(f, ImportanceOf(f), TicketPriceFor(f)), _cfg.Career.Attendance);
+            float size = MathUtil.Clamp01(crowd.Spectators / (float)Math.Max(1, _cfg.Career.FullSupportSpectators));
+            return MathUtil.Clamp01(crowd.Ratio * (_cfg.Career.SmallGroundSupport + (1f - _cfg.Career.SmallGroundSupport) * size));
         }
 
         private int PendingOrNextOpponent(int clubId)

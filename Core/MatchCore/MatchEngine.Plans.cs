@@ -77,6 +77,7 @@ namespace Football.Core.MatchCore
             float x = slot.X + (ballProgress - 0.5f) * ai.BallShiftX;
             x += state == PlayState.Attacking ? ai.PossessionAdvance : (state == PlayState.Defending ? -ai.DefendRetreat : 0f);
             x += (style.LineHeight - 0.5f) * ai.LineHeightEffect;
+            x += AiChasing(team) ? Config.Endgame.ChaseAdvance : 0f; // sobre la hora se van todos arriba
             x += (ballProgress - x) * style.Compactness * ai.CompactnessEffect;
             PlayerDuty duty = Tactics.Effective(p.Role, team.Duties[p.Spot], style);
             x += DutyAdvance(duty, state);
@@ -636,6 +637,11 @@ namespace Football.Core.MatchCore
 
             if (ownerTeam == p.Team)
             {
+                if (AttackBox(p, team, true))
+                {
+                    return;
+                }
+
                 if (IsInSupport(team, p))
                 {
                     target = SupportPosition(p, team);
@@ -693,6 +699,10 @@ namespace Football.Core.MatchCore
                 {
                     target = AlignToDefensiveLine(p, team, target);
                 }
+            }
+            else if (AttackBox(p, team, false))
+            {
+                return;
             }
             else if (p == team.Chaser)
             {
@@ -802,6 +812,12 @@ namespace Football.Core.MatchCore
             Vec2 toBall = Ball.Pos.Horizontal - goal;
             float depth = MathUtil.Clamp(ai.KeeperMinDepth + ai.KeeperDepthPerMeter * toBall.Length, ai.KeeperMinDepth, ai.KeeperMaxDepth);
             depth *= KeeperStyle(keeper, ai.KeeperDepthStyle);
+            if (AiChasing(team) && LateGame(Config.Endgame.SweeperMinutes) && (Owner != null ? Owner.Team == team.Index : _restart.Team == team.Index && Phase == MatchPhase.SetPiece)
+                && Pitch.Progress(team.AttackDirection, Ball.Pos.X) > Config.Endgame.KeeperUpMinProgress)
+            {
+                depth = Config.Endgame.SweeperDepth; // su equipo ataca con todos: espera adelantado, listo para subir
+            }
+
             return goal + toBall.Normalized * depth;
         }
 
@@ -847,6 +863,17 @@ namespace Football.Core.MatchCore
             PlayerConfig pc = Config.Player;
             float end = team.DefendedEnd;
             keeper.Diving = false;
+            UpdateKeeperUp(team);
+            if (_keeperUp[team.Index])
+            {
+                if (!AttackCross(keeper, team))
+                {
+                    keeper.Target = Owner == null && team.Chaser == keeper ? team.InterceptPoint : KeeperUpSpot(team);
+                    keeper.SpeedFactor = 1f;
+                }
+
+                return;
+            }
 
             bool opponentBall = Owner == null && LastToucher != null && LastToucher.Team != team.Index;
             if (opponentBall && Ball.Vel.X * end > pc.ShotMinSpeed * 0.3f && Ball.Vel.HorizontalLength >= pc.ShotMinSpeed * 0.7f)
@@ -912,7 +939,7 @@ namespace Football.Core.MatchCore
             }
 
             keeper.Target = KeeperAnchor(keeper, team);
-            keeper.SpeedFactor = Config.Tuning.KeeperRunFraction;
+            keeper.SpeedFactor = KeeperAway(keeper) ? 1f : Config.Tuning.KeeperRunFraction;
         }
 
         /// <summary>Posiciones de todos los jugadores durante un saque (o la pausa tras un gol).</summary>
@@ -1235,8 +1262,16 @@ namespace Football.Core.MatchCore
                     continue;
                 }
 
+                if (p.IsKeeper && _keeperUp[p.Team])
+                {
+                    p.Target = KeeperUpSpot(team);
+                    p.SpeedFactor = 1f;
+                    continue;
+                }
+
                 if (p.IsKeeper)
                 {
+                    p.SpeedFactor = KeeperAway(p) ? 1f : p.SpeedFactor;
                     p.Target = r.Kind == RestartKind.Penalty && !taking
                         ? Pitch.GoalCenter(team.DefendedEnd) + new Vec2(-team.DefendedEnd * Config.Tuning.KeeperGoalInset * 0.5f, 0f)
                         : KeeperAnchor(p, team);

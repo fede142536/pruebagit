@@ -110,7 +110,9 @@ namespace Football.Core.MatchCore
         /// <summary>El árbitro deja seguir por la ley de la ventaja tras una falta (Team = equipo beneficiado).</summary>
         Advantage,
         /// <summary>La IA carga la marca hacia la banda por la que más la atacan (Team = el que defiende; el lado está en <see cref="TeamState.WingGuard"/>).</summary>
-        WingReinforced
+        WingReinforced,
+        /// <summary>El arquero sube a buscar el empate en la última pelota parada.</summary>
+        KeeperUp
     }
 
     /// <summary>Por qué terminó una parte (para el informe y las pruebas).</summary>

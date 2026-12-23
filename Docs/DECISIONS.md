@@ -1761,3 +1761,16 @@ Pedido del usuario: que al armar la formación esté todo ahí. Estaba repartido
 - **Traspasos**: el mercado abre con resultados, sus filtros muestran cada valor entre los botones, nada se sale de los marcos, los precontratos se ordenan por la media que se ve y los clubes se leen más completos.
 
 **Sin ejecutar en Unity.** Los toques de la pantalla nueva se probaron con el código real de los menús, fuera de Unity.
+
+## D-211 · Partidos: remates más variados, localía, más roce, finales con tensión y lluvia que se nota
+
+Pedido del usuario (mejoras 1, 2, 3 y 5 de la lista, y que la lluvia no haga ruido pero influya). Solo cancha de once: el 3 contra 3 y la práctica conservan sus valores.
+
+- **Remates** (`FinishingConfig`): con espacio la IA se mete más antes de patear, los buenos rematadores prueban de lejos, el que desborda busca el centro atrás con compañeros llegando al área, dos van al rebote y hay **voleas**. Un jugador de la persona solo hace una volea si se pide TIRO. La volea usa la animación de remate que ya existe.
+- **Localía** (`CrowdConfig`, `MatchTeamSetup.HomeSupport`): con la cancha llena el local falla menos y gana más entradas, y al visitante le pesa según su serenidad; en los clásicos, más. En la carrera depende de la ocupación y de cuánta gente entra; la final continental es neutral. Vale también en los partidos simulados.
+- **Roce**: casi el doble de faltas, con menos tarjetas por falta. Las entradas del jugador que maneja la persona conservan la probabilidad de falta de antes (`HumanFoulScale`). El fuera de juego subió poco: 0,26 → 0,31 por equipo.
+- **Finales** (`EndgameConfig`): perdiendo por poco, la IA adelanta el equipo y saca rápido; perdiendo por uno en los últimos 4 minutos manda al **arquero** a cabecear los córners y tiros libres cercanos (el de la persona, solo con la mentalidad más ofensiva). Ganando, demora los saques y lleva la pelota al banderín. Con el arco vacío la IA patea de lejos.
+- **Lluvia**: se borró el código del ruido (ya estaba apagado). La pelota patina y pica menos, al arquero se le escapa más, se resbala, la barrida llega más lejos, cansa más y la IA prueba de lejos. Un aviso lo cuenta al empezar. También cuenta en los partidos simulados de la carrera.
+- El simulador rápido se recalibró contra el motor nuevo.
+
+**Sin ejecutar en Unity.** Mediciones en `BALANCE.md`.

@@ -6,7 +6,7 @@ Documentos de referencia: `Docs/GDD.md`, `Docs/ARCHITECTURE.md`, `Docs/ROADMAP.m
 
 ## Estado actual
 
-**Fase 0 completada. Fase 1 (corte vertical jugable): núcleo hecho y probado; la capa Unity está escrita pero sin ejecutar en Unity** (D-03 aprobada; el usuario tiene PC con Windows y un Galaxy A13). Falta que el usuario la pruebe y reporte mediciones y sensaciones. **Por pedido explícito del usuario (D-16, D-20), el núcleo de las Fases 2–4 (gestión, `MatchSim`, competiciones, migraciones, orquestador `Career`) ya existe en `Core/` con pruebas, y las pantallas de Modo Carrera y Torneo están escritas en Unity sin probar.** **Modo Carrera ampliado estilo Football Manager (D-131 a D-148, D-196 a D-198, D-202 a D-204): entrenamiento, directiva, informes, médico, vestuario, agentes, selección, ojeo, asistente, centro de datos, instrucciones, IA con vida propia, prensa y clásicos; núcleo probado (929 pruebas), pantallas Unity sin ejecutar.** El juego se llama **POTRERO** (D-17). **No se avanza de fase sin confirmación explícita del usuario.** Al terminar cada fase: ejecutar pruebas, resumir qué funciona y qué no, y detenerse.
+**Fase 0 completada. Fase 1 (corte vertical jugable): núcleo hecho y probado; la capa Unity está escrita pero sin ejecutar en Unity** (D-03 aprobada; el usuario tiene PC con Windows y un Galaxy A13). Falta que el usuario la pruebe y reporte mediciones y sensaciones. **Por pedido explícito del usuario (D-16, D-20), el núcleo de las Fases 2–4 (gestión, `MatchSim`, competiciones, migraciones, orquestador `Career`) ya existe en `Core/` con pruebas, y las pantallas de Modo Carrera y Torneo están escritas en Unity sin probar.** **Modo Carrera ampliado estilo Football Manager (D-131 a D-148, D-196 a D-198, D-202 a D-204): entrenamiento, directiva, informes, médico, vestuario, agentes, selección, ojeo, asistente, centro de datos, instrucciones, IA con vida propia, prensa y clásicos; núcleo probado (942 pruebas), pantallas Unity sin ejecutar.** El juego se llama **POTRERO** (D-17). **No se avanza de fase sin confirmación explícita del usuario.** Al terminar cada fase: ejecutar pruebas, resumir qué funciona y qué no, y detenerse.
 
 ## Comandos
 
@@ -15,7 +15,7 @@ Documentos de referencia: `Docs/GDD.md`, `Docs/ARCHITECTURE.md`, `Docs/ROADMAP.m
 | Compilar el núcleo | `dotnet build Core/Core.sln` | Fase 0 ✅ |
 | Pruebas del núcleo | `dotnet test Core/Core.sln` | Fase 0 ✅ |
 | DLL del núcleo para Unity | `Tools/build-core.sh` (copia a `Game/Assets/Plugins/Core/`) | Fase 0 ✅ |
-| Simulación masiva headless | `dotnet run -c Release --project Tools/HeadlessSim -- --matches 1000 --seed 1` (opciones: `--difficulty`, `--away-difficulty`, `--rating`, `--ascii 12`, `--dump-config ruta`, `--config ruta`) | Fase 1 ✅ |
+| Simulación masiva headless | `dotnet run -c Release --project Tools/HeadlessSim -- --matches 1000 --seed 1` (opciones: `--difficulty`, `--away-difficulty`, `--rating`, `--home-support 1`, `--rain`, `--ascii 12`, `--dump-config ruta`, `--config ruta`) | Fase 1 ✅ |
 | Simulador rápido (`MatchSim`) con las mismas métricas | `dotnet run -c Release --project Tools/HeadlessSim -- --sim --matches 1000 --seed 1` | Fase 2 ✅ |
 | Regenerar archivos de balance | `--dump-config`, `--indoor --dump-config`, `--dump-sim-config`, `--dump-finance-config`, `--dump-management-config`, `--dump-career-config` (cada uno con la ruta en `Data/balance/`) | ✅ |
 | Alineaciones y torneo entre equipos de un archivo | `dotnet run -c Release --project Tools/HeadlessSim -- --teams Data/teams/argentina.json --matches 10` | Fase 1 ✅ |

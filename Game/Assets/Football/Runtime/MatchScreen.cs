@@ -480,10 +480,17 @@ namespace Football.Game
                 look.Weather = PickWeather(rng.Fork("weather")); // los amistosos usan el clima elegido (o al azar); la carrera, el del pronóstico
             }
 
-            config.ApplyWeather(look.Weather); // césped mojado: el balón rueda más y los controles fallan más
+            config.ApplyWeather(look.Weather); // cancha mojada: patina la pelota, se escapa al arquero, se resbala y cansa más
+            _rainy = look.Weather == MatchWeather.Rain;
+            if (!benchmark && !IsPractice && prebuiltHome == null && prebuiltAway == null)
+            {
+                (hostIsSecondTeam ? away : home).HomeSupport = look.Attendance; // en la carrera, la localía ya viene calculada
+            }
+
             _engine = new MatchEngine(config, rng.Fork("engine"), home, away, difficulty, difficulty);
             _engine.ExtraTimeAllowed = _knockout && !benchmark;
             _identityShown = false;
+            _rainShown = false;
             _engine.ManualHalfTime = !benchmark; // en el descanso el partido espera a que salgas del menú (el benchmark sigue solo)
             _engine.SetHuman(0, !benchmark && !_spectator);
             if (IsPractice)
@@ -524,7 +531,6 @@ namespace Football.Game
             _matchupCard.Hide();
             _introLineup.Hide();
             _weatherTint.color = look.Weather == MatchWeather.Rain ? RainTint : look.Weather == MatchWeather.Cloudy ? CloudyTint : look.Weather == MatchWeather.Night ? NightTint : Color.clear;
-            _audio.SetRain(look.Weather == MatchWeather.Rain);
             _homeSetup = home;
             _awaySetup = away;
             bool presentation = !benchmark && _engine.PlayersPerTeam == FullTeam;
@@ -1287,7 +1293,16 @@ namespace Football.Game
                     case MatchEventType.Shot: _audio.React(ReactMild, false); break;
                     case MatchEventType.KickOff:
                         _audio.Whistle();
-                        AnnounceRivalIdentity();
+                        if (_rainy && !_rainShown && !_benchmark && !IsPractice)
+                        {
+                            _rainShown = true;
+                            ShowCoach(Locale.Get("mx.wet_pitch")); // el dibujo del rival se anuncia en el próximo saque del medio
+                        }
+                        else
+                        {
+                            AnnounceRivalIdentity();
+                        }
+
                         break;
                     case MatchEventType.YellowCard: ShowPlate(Locale.Get("mx.yellow"), new Color(1f, 0.85f, 0.1f), e); _audio.React(ReactMedium, true); _view.ShowCard(e.PlayerIndex, false); break;
                     case MatchEventType.RedCard: ShowPlate(Locale.Get("mx.red"), new Color(0.9f, 0.15f, 0.15f), e); _audio.React(ReactStrong, true); _view.ShowCard(e.PlayerIndex, true); break;
@@ -1344,6 +1359,10 @@ namespace Football.Game
                         // Lesión leve: el árbitro para el juego para que se pueda hacer el cambio.
                         _plate.Show(Locale.Get("mx.injury_plate"), new Color(1f, 0.55f, 0.2f), _engine.Players[e.PlayerIndex].Name.ToUpperInvariant()
                             + (e.Team == 0 ? "  ·  " + Locale.Get("mx.injury_help") : string.Empty), e.Team == 0 ? _homeKit.Shirt : _awayKit.Shirt);
+                        break;
+                    case MatchEventType.KeeperUp:
+                        ShowCoach(string.Format(Locale.Get("mx.keeper_up"), (e.Team == 0 ? _homeTeam : _awayTeam).Name.ToUpperInvariant()));
+                        _audio.React(ReactStrong, false);
                         break;
                     case MatchEventType.WingReinforced:
                         if (e.Team == 1)
@@ -1500,6 +1519,7 @@ namespace Football.Game
         private const int FullTeam = 11;
         private TacticalPresentation _presentation;
         private bool _identityShown;
+        private bool _rainy, _rainShown;
         private MatchTeamSetup _homeSetup, _awaySetup;
         private const float CelebrationLead = 0.4f;   // el festejo con cámara termina un poco antes de que acabe la pausa del gol
         private const float PostShake = 0.25f;

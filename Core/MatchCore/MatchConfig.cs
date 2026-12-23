@@ -46,11 +46,27 @@ namespace Football.Core.MatchCore
     public sealed class WeatherConfig
     {
         /// <summary>Con lluvia el césped mojado frena menos: la fricción del balón se multiplica por esto (menor que 1: rueda más lejos).</summary>
-        public float RainRollScale = 0.8f;
+        public float RainRollScale = 0.84f;
         /// <summary>Con lluvia los malos controles y toques son más probables (multiplica <see cref="PlayerConfig.MiscontrolChance"/> y <see cref="PlayerConfig.HeavyTouchRate"/>).</summary>
-        public float RainMiscontrolScale = 1.3f;
+        public float RainMiscontrolScale = 1.4f;
         /// <summary>Con lluvia el error de puntería de pases y remates se multiplica por esto (césped mojado: un poco más difícil).</summary>
         public float RainKickErrorScale = 1.12f;
+        /// <summary>Con lluvia el pique patina: conserva más velocidad (acerca <see cref="BallConfig.BounceFriction"/> a 1 en esta fracción).</summary>
+        public float RainSkid = 0.5f;
+        /// <summary>Con lluvia el balón pica menos (multiplica <see cref="BallConfig.Restitution"/>).</summary>
+        public float RainBounceScale = 0.8f;
+        /// <summary>Con lluvia al arquero se le escapa más: multiplica la velocidad máxima que puede embolsar (más rebotes).</summary>
+        public float RainCatchScale = 0.75f;
+        /// <summary>Con lluvia el balón resbala en las manos: lo que resta a la atajada base.</summary>
+        public float RainSavePenalty = 0.06f;
+        /// <summary>Con lluvia los jugadores resbalan: multiplica el giro, el arranque y la frenada.</summary>
+        public float RainGripScale = 0.92f;
+        /// <summary>Con lluvia la barrida se desliza más (multiplica la frenada de la barrida).</summary>
+        public float RainSlideScale = 0.7f;
+        /// <summary>Con lluvia la cancha pesada cansa más.</summary>
+        public float RainStaminaScale = 1.12f;
+        /// <summary>Con lluvia la IA prueba más de lejos (multiplica <see cref="FinishingConfig.LongShotChance"/>).</summary>
+        public float RainLongShotScale = 1.8f;
     }
 
     /// <summary>Jugadas que elige la persona: regates, variantes de pase y tiro, contención, protección del balón, choque de hombro y desmarque.</summary>
@@ -508,7 +524,7 @@ namespace Football.Core.MatchCore
         /// <summary>Altura del centro de la esfera de alcance del portero (m).</summary>
         public float KeeperReachHeight = 1.0f;
         /// <summary>Probabilidad base de parada cuando el balón entra en el alcance.</summary>
-        public float KeeperSaveBase = 0.83f;
+        public float KeeperSaveBase = 0.86f;
         /// <summary>Variación de la parada según la habilidad del portero (±).</summary>
         public float KeeperSaveSkillSpread = 0.30f;
         /// <summary>Velocidad de tiro a partir de la cual la parada se vuelve más difícil (m/s).</summary>
@@ -845,10 +861,12 @@ namespace Football.Core.MatchCore
         public float FrontTackleFoulMultiplier = 0.5f;
         /// <summary>Multiplicador de falta de una entrada de pie por detrás.</summary>
         public float StandingBehindFoulMultiplier = 1.3f;
+        /// <summary>Multiplicador de falta en las entradas de la persona: con el joystick cuesta más medirlas.</summary>
+        public float HumanFoulScale = 0.53f;
         /// <summary>Probabilidad base de falta en una entrada.</summary>
-        public float FoulBase = 0.16f;
+        public float FoulBase = 0.3f;
         /// <summary>Probabilidad base de tarjeta amarilla en una falta.</summary>
-        public float YellowBase = 0.14f;
+        public float YellowBase = 0.09f;
         /// <summary>Aumento de la amarilla según la agresividad (±).</summary>
         public float YellowAggressionSpread = 0.25f;
         /// <summary>Probabilidad de roja directa en una falta.</summary>
@@ -1035,7 +1053,7 @@ namespace Football.Core.MatchCore
         /// <summary>Radio de los puntos candidatos alrededor del ancla (m).</summary>
         public float SupportSearchRadius = 8f;
         /// <summary>Distancia de la línea de fuera de juego a la que se queda el delantero (m).</summary>
-        public float OffsideMargin = -3f;
+        public float OffsideMargin = -6f;
         /// <summary>Distancia a la que un delantero se adelanta a su ancla para desmarcarse (m).</summary>
         public float RunAhead = 10f;
 
@@ -1052,7 +1070,7 @@ namespace Football.Core.MatchCore
         /// <summary>Línea defensiva: metros que se retrasa el lado contrario al balón (coberturas escalonadas).</summary>
         public float DefLineStagger = 4f;
         /// <summary>Línea defensiva: metros que sube la línea cuando el poseedor está presionado.</summary>
-        public float DefLineStepUp = 3f;
+        public float DefLineStepUp = 5f;
         /// <summary>Instrucción «trampa del offside»: metros extra que sube la línea defensiva.</summary>
         public float OffsideTrapStep = 4f;
         /// <summary>Ritmo: cuánto cambia el intervalo de decisión del poseedor entre el ritmo mínimo y el máximo (fracción).</summary>
@@ -1263,6 +1281,148 @@ namespace Football.Core.MatchCore
         public float HalfLifeSeconds = 45f;
     }
 
+    /// <summary>Variedad de remates en cancha de once: cuándo la IA se mete más, patea de lejos, busca el centro atrás, el rebote o la volea.</summary>
+    [Serializable]
+    public sealed class FinishingConfig
+    {
+        /// <summary>Jugadores por equipo desde los que valen estas reglas (el 3 contra 3 conserva las suyas).</summary>
+        public int MinPlayers = 8;
+        /// <summary>Desde esta distancia al arco o menos ya no se mete más: define (m).</summary>
+        public float CloseRange = 10f;
+        /// <summary>Metros libres hacia el arco que necesita para seguir en lugar de patear.</summary>
+        public float DriveSpace = 5f;
+        /// <summary>Ancho libre (m a cada lado) de ese camino.</summary>
+        public float DriveLane = 1.4f;
+        /// <summary>Probabilidad de seguir, en cada decisión con el camino libre.</summary>
+        public float DriveChance = 0.9f;
+        /// <summary>Media distancia: desde dónde (m).</summary>
+        public float LongShotFrom = 18f;
+        /// <summary>Media distancia: hasta dónde (m).</summary>
+        public float LongShotTo = 30f;
+        /// <summary>Media distancia: qué tan lejos del centro de la cancha se anima (m).</summary>
+        public float LongShotHalfWidth = 14f;
+        /// <summary>Media distancia: probabilidad por decisión de un jugador con Remate = 100 (baja con el cuadrado del atributo).</summary>
+        public float LongShotChance = 0.16f;
+        /// <summary>Desborde: distancia (m) a la línea de fondo desde la que se busca el centro atrás.</summary>
+        public float CutbackDepth = 14f;
+        /// <summary>Desborde: metros por afuera del palo.</summary>
+        public float CutbackSide = 4f;
+        /// <summary>Centro atrás: distancia máxima (m) al arco del que lo recibe.</summary>
+        public float CutbackTargetRange = 16f;
+        /// <summary>Centro atrás: metros por afuera de los palos en los que todavía vale el receptor.</summary>
+        public float CutbackTargetMargin = 4f;
+        /// <summary>Centro atrás: utilidad que suma el pase a un receptor libre.</summary>
+        public float CutbackBonus = 0.45f;
+        /// <summary>Centro atrás: distancia (m) del rival más cercano con la que el receptor está libre del todo.</summary>
+        public float CutbackFreeRange = 3f;
+        /// <summary>Avance del balón (0–1) desde el que los delanteros atacan el área cuando un compañero desborda.</summary>
+        public float BoxRunProgress = 0.74f;
+        /// <summary>Distancia (m) al arco desde la que un jugador llega al área.</summary>
+        public float BoxRunRange = 30f;
+        /// <summary>Cuántos llegan al área en un desborde.</summary>
+        public int BoxRunners = 3;
+        /// <summary>Cuántos van a buscar un rebote (además del que persigue el balón).</summary>
+        public int ReboundRunners = 2;
+        /// <summary>Segundos tras un remate en que se busca el rebote.</summary>
+        public float ReboundSeconds = 2.5f;
+        /// <summary>Llegada al primer palo: distancia a la línea (m).</summary>
+        public float NearPostDepth = 6f;
+        /// <summary>Llegada al segundo palo: distancia a la línea (m).</summary>
+        public float FarPostDepth = 8f;
+        /// <summary>Metros al costado del centro del arco de las llegadas a los palos.</summary>
+        public float PostOffset = 3.5f;
+        /// <summary>Metros por detrás del balón o de la línea a los que se frena el que llega, para no quedar en fuera de juego.</summary>
+        public float OnsideMargin = 0.5f;
+        /// <summary>Distancia (m) al arco desde la que la IA puede definir de primera.</summary>
+        public float FirstTimeRange = 14f;
+        /// <summary>Probabilidad de definir de primera al recibir ahí.</summary>
+        public float FirstTimeChance = 0.6f;
+        /// <summary>Volea: altura mínima del balón (m).</summary>
+        public float VolleyMinHeight = 0.3f;
+        /// <summary>Volea: altura máxima (más arriba se cabecea).</summary>
+        public float VolleyMaxHeight = 1.2f;
+        /// <summary>Volea: distancia (m) a la que se llega al balón.</summary>
+        public float VolleyReach = 1.6f;
+        /// <summary>Volea: distancia máxima al arco (m).</summary>
+        public float VolleyRange = 22f;
+        /// <summary>Volea: distancia máxima al centro de la cancha (m).</summary>
+        public float VolleyHalfWidth = 14f;
+        /// <summary>Volea: probabilidad de que la IA la intente con técnica media.</summary>
+        public float VolleyChance = 0.9f;
+        /// <summary>Volea: velocidad con Remate = 1 (m/s).</summary>
+        public float VolleySpeedMin = 18f;
+        /// <summary>Volea: velocidad con Remate = 100 (m/s).</summary>
+        public float VolleySpeedMax = 30f;
+        /// <summary>Volea: error de dirección (grados).</summary>
+        public float VolleyAngleErrorDeg = 11f;
+        /// <summary>Volea: error de la velocidad vertical (m/s).</summary>
+        public float VolleyVerticalError = 2.2f;
+        /// <summary>Volea: parte del error que quita una técnica perfecta.</summary>
+        public float VolleyErrorSkill = 0.65f;
+    }
+
+    /// <summary>Localía: cuánto pesa la hinchada (con el estadio lleno; se escala con <see cref="MatchTeamSetup.HomeSupport"/>).</summary>
+    [Serializable]
+    public sealed class CrowdConfig
+    {
+        /// <summary>Parte del error de golpeo que le quita al local.</summary>
+        public float HomeErrorStep = 0.14f;
+        /// <summary>Error de golpeo que le suma al visitante (con serenidad media).</summary>
+        public float AwayErrorStep = 0.2f;
+        /// <summary>Probabilidad que suma en las entradas del local y resta en las del visitante.</summary>
+        public float TackleStep = 0.05f;
+        /// <summary>Cuánto más aprieta por cada nivel de rivalidad.</summary>
+        public float RivalryStep = 0.15f;
+    }
+
+    /// <summary>Últimos minutos: el que pierde manda a todos arriba y el que gana hace correr el reloj.</summary>
+    [Serializable]
+    public sealed class EndgameConfig
+    {
+        /// <summary>Minuto en que termina el tiempo reglamentario.</summary>
+        public float RegularEnd = 90f;
+        /// <summary>Minuto en que termina la prórroga.</summary>
+        public float ExtraEnd = 120f;
+        /// <summary>Minutos finales en los que el que pierde se vuelca del todo.</summary>
+        public float ChaseMinutes = 8f;
+        /// <summary>Goles de desventaja hasta los que todavía lo intenta.</summary>
+        public int ChaseMaxDeficit = 2;
+        /// <summary>Metros que adelanta todo el equipo que se vuelca (fracción del largo).</summary>
+        public float ChaseAdvance = 0.08f;
+        /// <summary>El que pierde saca más rápido: factor de la espera de cada saque.</summary>
+        public float ChaseRestartFactor = 0.5f;
+        /// <summary>Minutos finales en los que el que gana cuida el resultado.</summary>
+        public float ProtectMinutes = 10f;
+        /// <summary>Goles de ventaja hasta los que lo cuida.</summary>
+        public int ProtectMaxLead = 2;
+        /// <summary>Cuánto demora los saques el que cuida el resultado (0 = nada, 1 = como «perder tiempo»).</summary>
+        public float ProtectTimeWasting = 0.8f;
+        /// <summary>Utilidad extra de retener el balón cuidando el resultado.</summary>
+        public float ProtectHoldBonus = 0.05f;
+        /// <summary>Minutos finales en los que lleva el balón al banderín.</summary>
+        public float CornerFlagMinutes = 4f;
+        /// <summary>Avance del balón (0–1) desde el que busca el banderín.</summary>
+        public float CornerFlagProgress = 0.72f;
+        /// <summary>A esta distancia del arco o menos igual define (m).</summary>
+        public float CornerFlagShootInside = 14f;
+        /// <summary>Metros desde las líneas al lugar del banderín donde protege el balón.</summary>
+        public float CornerFlagInset = 2.5f;
+        /// <summary>Minutos finales en los que el arquero sube si pierde por uno.</summary>
+        public float KeeperUpMinutes = 4f;
+        /// <summary>Tope de espera (s) para que llegue el arquero antes de cobrar.</summary>
+        public float KeeperUpMaxWait = 9f;
+        /// <summary>Avance del balón (0–1) por debajo del cual el arquero que subió vuelve.</summary>
+        public float KeeperUpMinProgress = 0.6f;
+        /// <summary>Distancia (m) a su arco desde la que el arquero cuenta como un jugador de campo.</summary>
+        public float KeeperAwayDistance = 28f;
+        /// <summary>Distancia máxima (m) desde la que la IA patea a un arco vacío.</summary>
+        public float EmptyNetRange = 55f;
+        /// <summary>Minutos finales en los que el arquero que pierde espera más adelantado cuando su equipo ataca.</summary>
+        public float SweeperMinutes = 5f;
+        /// <summary>Metros desde su arco hasta donde se adelanta.</summary>
+        public float SweeperDepth = 32f;
+    }
+
     /// <summary>Configuración completa del motor de partido.</summary>
     [Serializable]
     public sealed class MatchConfig
@@ -1295,6 +1455,12 @@ namespace Football.Core.MatchCore
         public MovesConfig Moves = new MovesConfig();
         /// <summary>Juego aéreo en el área.</summary>
         public AerialConfig Aerial = new AerialConfig();
+        /// <summary>Variedad de remates.</summary>
+        public FinishingConfig Finishing = new FinishingConfig();
+        /// <summary>Localía.</summary>
+        public CrowdConfig Crowd = new CrowdConfig();
+        /// <summary>Últimos minutos.</summary>
+        public EndgameConfig Endgame = new EndgameConfig();
         /// <summary>Modo Entrenamiento (cancha cerrada).</summary>
         public PracticeConfig Practice = new PracticeConfig();
 
@@ -1316,6 +1482,18 @@ namespace Football.Core.MatchCore
             Player.HeavyTouchRate *= Weather.RainMiscontrolScale;
             Ai.PassAngleErrorDeg *= Weather.RainKickErrorScale; // el césped mojado también se nota en la puntería: pases y remates un poco menos precisos
             Ai.ShotAngleErrorDeg *= Weather.RainKickErrorScale;
+            Ball.BounceFriction += (1f - Ball.BounceFriction) * Weather.RainSkid;
+            Ball.Restitution *= Weather.RainBounceScale;
+            Player.KeeperCatchMaxSpeed *= Weather.RainCatchScale;
+            Player.KeeperSaveBase -= Weather.RainSavePenalty;
+            Player.TurnRate *= Weather.RainGripScale;
+            Player.MinAcceleration *= Weather.RainGripScale;
+            Player.MaxAcceleration *= Weather.RainGripScale;
+            Player.Deceleration *= Weather.RainGripScale;
+            Player.StaminaDrainJog *= Weather.RainStaminaScale;
+            Player.StaminaDrainSprint *= Weather.RainStaminaScale;
+            Rules.SlideDeceleration *= Weather.RainSlideScale;
+            Finishing.LongShotChance *= Weather.RainLongShotScale;
         }
 
         /// <summary>Niveles de dificultad: Principiante, Amateur, Profesional, Mundial, Leyenda.</summary>
@@ -1364,6 +1542,8 @@ namespace Football.Core.MatchCore
 
         /// <summary>Fracción del gasto de resistencia de la cancha grande que se usa en la cancha cerrada.</summary>
         public const float IndoorStaminaDrainFactor = 0.4f;
+        /// <summary>Probabilidad base de falta en la cancha chica.</summary>
+        public const float SmallPitchFoulBase = 0.16f;
 
         /// <summary>Pasa la cancha cerrada a modo Entrenamiento: arco más grande porque hay arquero, y barrera corta para los tiros libres.</summary>
         public void ApplyPractice()
@@ -1372,6 +1552,8 @@ namespace Football.Core.MatchCore
             Pitch.GoalHeight = Practice.GoalHeight;
             Tuning.WallMinDistance = Tuning.DirectFreeKickMinDistance = Practice.WallMinDistance;
             Player.KeeperSaveBase = Practice.KeeperSaveBase;
+            Rules.FoulBase = SmallPitchFoulBase;
+            Rules.HumanFoulScale = 1f;
             Ai.ShotAngleErrorDeg = Practice.ShotAngleErrorDeg;
         }
 
@@ -1413,6 +1595,9 @@ namespace Football.Core.MatchCore
             c.Rules.HumanTackleRange = 1.3f;
             RulesConfig r = c.Rules;
             r.Offside = false;
+            r.FoulBase = SmallPitchFoulBase; // el potrero y la práctica conservan sus faltas y tarjetas (D-211)
+            r.YellowBase = 0.14f;
+            r.HumanFoulScale = 1f;
             r.SetPieceDistance = 5f;
             r.FreeKickDirectMaxDistance = 14f;
 
@@ -1443,6 +1628,7 @@ namespace Football.Core.MatchCore
             a.DribbleSafeDistance = 4f;
             a.ClearancePressure = 2.5f;
             a.OffsideMargin = 0f;
+            a.DefLineStepUp = 3f;
             a.RunAhead = 5f;
             a.MarkRadius = 9f;
             a.MarkBlend = 0.65f; // el 3 contra 3 conserva su marcaje, su giro y su choque de siempre
@@ -1571,9 +1757,9 @@ namespace Football.Core.MatchCore
         /// <summary>Constante de ajuste del motor (Owner).</summary>
         public float NoLaneThreat = -10f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>
-        public float OffsideAwarenessBase = 0.1f;
+        public float OffsideAwarenessBase = 0.0f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>
-        public float OffsideAwarenessSkill = 0.25f;
+        public float OffsideAwarenessSkill = 0.1f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>
         public float OppositeThreatRange = 1f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>

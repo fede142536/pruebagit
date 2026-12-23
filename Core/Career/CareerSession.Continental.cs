@@ -434,6 +434,7 @@ namespace Football.Core.Career
             MatchTeamSetup foreign = ForeignSetup(_pendingCup, userHome ? _pendingMatch.Away : _pendingMatch.Home);
             home = userHome ? user : foreign;
             away = userHome ? foreign : user;
+            home.HomeSupport = _pendingMatch.Stage == ContinentalStage.Final ? 0f : _cfg.Career.ContinentalHomeSupport;
         }
 
         /// <summary>
@@ -452,7 +453,7 @@ namespace Football.Core.Career
             {
                 EnsurePlayableSquad();
                 PrepareContinentalMatch(out MatchTeamSetup home, out MatchTeamSetup away);
-                report = QuickMatchSimulator.Play(home, away, rng, _cfg.Sim, _cfg.Report);
+                report = QuickMatchSimulator.Play(home, away, rng, _cfg.Sim, _cfg.Report, ForecastOf(f).Weather);
                 if (cup.TieStillOpen(m, report.HomeGoals, report.AwayGoals))
                 {
                     SimulateExtraTime(f, report); // global igualado: prórroga de dos tiempos de 15 minutos

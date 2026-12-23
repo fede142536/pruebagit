@@ -122,12 +122,12 @@ namespace Football.Core.MatchCore
             {
                 MatchPlayer p = Players[i];
                 float distance = Vec2.Distance(p.Pos, at);
-                if (p.SentOff || p.KickTimer > 0f || p.SlideTimer > 0f || p.RecoverTimer > 0f || distance > (p.IsKeeper ? c.KeeperReach : c.Reach))
+                if (p.SentOff || p.KickTimer > 0f || p.SlideTimer > 0f || p.RecoverTimer > 0f || distance > (p.IsKeeper && p.Team != attacking ? c.KeeperReach : c.Reach))
                 {
                     continue;
                 }
 
-                if (p.Team == attacking && p.IsKeeper)
+                if (p.Team == attacking && p.IsKeeper && !_keeperUp[p.Team])
                 {
                     continue;
                 }
@@ -146,7 +146,7 @@ namespace Football.Core.MatchCore
             }
 
             _crossLive = false;
-            if (winner.IsKeeper || !WantsHeader(winner, attacking))
+            if ((winner.IsKeeper && winner.Team != attacking) || !WantsHeader(winner, attacking))
             {
                 GainPossession(winner);
                 return true;
@@ -183,7 +183,7 @@ namespace Football.Core.MatchCore
         private float AerialStrength(MatchPlayer p, int attacking)
         {
             AerialConfig c = Config.Aerial;
-            if (p.IsKeeper)
+            if (p.IsKeeper && p.Team != attacking)
             {
                 return c.KeeperBase + c.KeeperSkill * 0.5f * (p.Skill(AttributeId.Handling) + p.Skill(AttributeId.GoalkeeperPositioning));
             }

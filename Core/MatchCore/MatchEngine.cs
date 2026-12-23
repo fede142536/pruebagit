@@ -463,6 +463,7 @@ namespace Football.Core.MatchCore
 
         private void TickTimers(float dt)
         {
+            _reboundTimer -= dt;
             Teams[0].CounterTimer -= dt;
             Teams[1].CounterTimer -= dt;
             Teams[0].CounterPressTimer -= dt;

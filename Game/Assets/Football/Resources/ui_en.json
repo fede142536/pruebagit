@@ -1915,6 +1915,8 @@
   "result.shot_legend": "bigger dot = better chance · faded = off target · gold ring = goal",
   "result.zones": "{0} attacked: left {1}% · centre {2}% · right {3}%",
   "result.zones_none": "{0} hardly reached the final third",
+  "mx.wet_pitch": "Wet pitch: the ball skids and keepers spill it. Try from distance",
+  "mx.keeper_up": "{0} send their keeper up!",
   "mx.rival_identity": "{0} plays: {1}",
   "mx.identity_set_pieces": "Set pieces",
   "mx.rival_wing_left": "{0} is closing your left wing: try the other side",

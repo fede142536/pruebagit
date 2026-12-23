@@ -132,4 +132,4 @@ con pruebas, **sin interfaz todavía**:
 
 FM1–FM12 (entrenamiento, directiva, informes, cuerpo médico, personalidad, agentes, selección, ojeo, asistente, centro de datos, instrucciones tácticas, IA con vida propia) y N1–N3
 (prensa, objetivos de temporada, clásicos) están hechos en el núcleo con pruebas; las pantallas Unity compilan contra stubs y **no se ejecutaron en Unity**.
-Pendiente: botones táctiles de las jugadas e instrucciones nuevas (esperan un APK), pase de pared, marcas individuales, barrera ajustable, acumulación de tarjetas y balón mojado.
+Pendiente: barrera ajustable. Hechos después: pase de pared, marcas individuales y botones táctiles (D-194, D-195), acumulación de tarjetas (sanciones de la carrera) y balón mojado (D-211).

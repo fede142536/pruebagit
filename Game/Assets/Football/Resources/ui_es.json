@@ -1915,6 +1915,8 @@
   "result.shot_legend": "punto más grande = mejor ocasión · apagado = desviado · borde dorado = gol",
   "result.zones": "{0} atacó por: izquierda {1} % · centro {2} % · derecha {3} %",
   "result.zones_none": "{0} casi no llegó al último tramo",
+  "mx.wet_pitch": "Cancha mojada: la pelota patina y se le escapa al arquero. Prueba de lejos",
+  "mx.keeper_up": "¡El arquero de {0} sube a cabecear!",
   "mx.rival_identity": "{0} juega a: {1}",
   "mx.identity_set_pieces": "Pelota parada",
   "mx.rival_wing_left": "{0} te cierra la izquierda: prueba por el otro lado",

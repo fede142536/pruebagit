@@ -170,6 +170,7 @@ namespace Football.Core.MatchCore
             }
 
             _taker = ChooseTaker(restart);
+            DecideKeeperUp(restart);
             PickCornerRoutine(restart);
             PickThrowSupport(restart);
             PickWall(restart);
@@ -291,7 +292,7 @@ namespace Football.Core.MatchCore
                 _takerTimeout = 0f;
             }
 
-            if (!skip && _phaseTimer <= dt && _setUpWait < Config.Rules.SetUpMaxWait && !SetPieceReady())
+            if (!skip && _phaseTimer <= dt && _setUpWait < SetUpWaitLimit && !(SetPieceReady() && KeeperUpReady()))
             {
                 _setUpWait += dt; // tiro libre: la barrera todavía se está armando o hay alguien pisando el balón
                 _phaseTimer = dt * 2f;

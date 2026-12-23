@@ -44,7 +44,7 @@ namespace Football.Tools.HeadlessSim
             string careerDumpPath = null;
             for (int i = 0; i < args.Length; i++)
             {
-                bool needsValue = args[i] != "--verbose" && args[i] != "--indoor" && args[i] != "--report" && args[i] != "--sim";
+                bool needsValue = args[i] != "--verbose" && args[i] != "--indoor" && args[i] != "--report" && args[i] != "--sim" && args[i] != "--rain";
                 if (needsValue && i + 1 >= args.Length)
                 {
                     Console.Error.WriteLine($"Falta el valor de {args[i]}.");
@@ -64,6 +64,8 @@ namespace Football.Tools.HeadlessSim
                     case "--indoor": indoor = true; break;
                     case "--report": printReport = true; break;
                     case "--sim": quick = true; break;
+                    case "--home-support": s_homeSupport = float.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture); break;
+                    case "--rain": s_rain = true; break;
                     case "--dump-sim-config": simDumpPath = args[++i]; break;
                     case "--dump-finance-config": financeDumpPath = args[++i]; break;
                     case "--dump-management-config": managementDumpPath = args[++i]; break;
@@ -79,6 +81,11 @@ namespace Football.Tools.HeadlessSim
             MatchConfig config = configPath != null
                 ? JsonSerializer.Deserialize<MatchConfig>(File.ReadAllText(configPath), Json)
                 : indoor ? MatchConfig.CreateIndoor() : new MatchConfig();
+            if (s_rain)
+            {
+                config.ApplyWeather(MatchWeather.Rain);
+            }
+
             s_formations = indoor ? Formations.Indoor : Formations.All;
 
             int levels = config.Difficulties.Length;
@@ -137,6 +144,10 @@ namespace Football.Tools.HeadlessSim
             return Run(config, matches, seed, difficulty, awayDifficulty < 0 ? difficulty : awayDifficulty, rating, verbose, printReport, quick);
         }
 
+        private static float s_homeSupport; // empuje de la hinchada local (0–1)
+        private static bool s_rain;
+        private static int s_volleys, s_volleyGoals, s_keepersUp, s_keeperUpGoals, s_emptyNetGoals, s_lateGoals;
+
         private static int Run(MatchConfig config, int matches, ulong seed, int difficulty, int awayDifficulty, float rating, bool verbose,
             bool printReport, bool quick = false)
         {
@@ -161,6 +172,7 @@ namespace Football.Tools.HeadlessSim
                 Formation awayFormation = s_formations[teams.NextInt(0, s_formations.Length)];
                 MatchTeamSetup home = RosterFactory.CreateTeam(teams, "H", rating + teams.NextGaussian(0, 5), homeFormation, homeStyle);
                 MatchTeamSetup away = RosterFactory.CreateTeam(teams, "A", rating + teams.NextGaussian(0, 5), awayFormation, awayStyle);
+                home.HomeSupport = s_homeSupport;
 
                 try
                 {
@@ -169,7 +181,7 @@ namespace Football.Tools.HeadlessSim
                         // Simulador rápido (MatchSim): mismas métricas, para compararlo con el motor en tiempo real.
                         timer.Restart();
                         MatchReport simReport = Football.Core.MatchSim.QuickMatchSimulator.Play(home, away, rng.Fork("sim"),
-                            new Football.Core.MatchSim.MatchSimConfig(), config.Report);
+                            new Football.Core.MatchSim.MatchSimConfig(), config.Report, s_rain ? MatchWeather.Rain : MatchWeather.Sunny);
                         timer.Stop();
                         totalMs += timer.Elapsed.TotalMilliseconds;
                         Accumulate(total, simReport);
@@ -203,6 +215,7 @@ namespace Football.Tools.HeadlessSim
                     MatchReport report = engine.BuildReport();
                     Accumulate(total, report);
                     last = report;
+                    CountEndgame(engine);
                     for (int t = 0; t < 2; t++)
                     {
                         staminaMin += engine.Teams[t].Players.Min(p => p.Stamina);
@@ -212,6 +225,12 @@ namespace Football.Tools.HeadlessSim
                     {
                         int b = shot.Distance < 11f ? 0 : shot.Distance < 18f ? 1 : 2;
                         bucketShots[b]++;
+                        if (shot.Volley)
+                        {
+                            s_volleys++;
+                            s_volleyGoals += shot.Goal ? 1 : 0;
+                        }
+
                         blocked += shot.Blocked ? 1 : 0;
                         bucketGoals[b] += shot.Goal ? 1 : 0;
                         bucketOnTarget[b] += shot.OnTarget ? 1 : 0;
@@ -293,6 +312,9 @@ namespace Football.Tools.HeadlessSim
             }
 
             Console.WriteLine($"  Cambios por equipo             {subsUsed / (2.0 * ok),6:F2}");
+            Console.WriteLine($"  Voleas por equipo              {s_volleys / (2.0 * ok),6:F2} ({100.0 * s_volleyGoals / Math.Max(1, s_volleys):F0}% gol)");
+            Console.WriteLine($"  Goles desde el minuto 80       {s_lateGoals / (double)ok,6:F2} por partido");
+            Console.WriteLine($"  Arqueros que suben             {s_keepersUp / (double)ok,6:F2} por partido; empates así: {s_keeperUpGoals}; goles a arco vacío: {s_emptyNetGoals}");
             if (printReport && last != null)
             {
                 PrintReport(last);
@@ -482,6 +504,29 @@ namespace Football.Tools.HeadlessSim
                 case Football.Core.Domain.Position.LeftWinger: return "EI";
                 case Football.Core.Domain.Position.RightWinger: return "ED";
                 default: return "DC";
+            }
+        }
+
+        /// <summary>Cuenta los arqueros que subieron, los empates que consiguieron así y los goles desde el minuto 80.</summary>
+        private static void CountEndgame(MatchEngine e)
+        {
+            int up = -1;
+            float upAt = 0f;
+            for (int i = 0; i < e.Events.Count; i++)
+            {
+                MatchEvent ev = e.Events[i];
+                if (ev.Type == MatchEventType.KeeperUp)
+                {
+                    s_keepersUp++;
+                    up = ev.Team;
+                    upAt = ev.Minute;
+                }
+                else if (ev.Type == MatchEventType.Goal && ev.Half == 2)
+                {
+                    s_lateGoals += ev.Minute >= 80f ? 1 : 0;
+                    s_keeperUpGoals += up == ev.Team && ev.Minute - upAt < 3f ? 1 : 0;
+                    s_emptyNetGoals += up == 1 - ev.Team && ev.Minute - upAt < 3f ? 1 : 0;
+                }
             }
         }
 

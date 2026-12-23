@@ -40,6 +40,16 @@ namespace Football.Core.MatchCore
                 waste = Math.Max(waste, team.Style.TimeWasting);
             }
 
+            if (AiChasing(team))
+            {
+                return Config.Endgame.ChaseRestartFactor; // pierde y se acaba: va corriendo a sacar
+            }
+
+            if (AiProtecting(team))
+            {
+                waste = Math.Max(waste, Config.Endgame.ProtectTimeWasting);
+            }
+
             return 1f + (Config.Coach.WasteTimeDelayFactor - 1f) * waste;
         }
     }

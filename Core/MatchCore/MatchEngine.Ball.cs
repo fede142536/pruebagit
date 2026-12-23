@@ -106,7 +106,7 @@ namespace Football.Core.MatchCore
             PlayerConfig c = Config.Player;
             Vec2 from = _prevBallPos.Horizontal;
             Vec2 to = Ball.Pos.Horizontal;
-            if (TryAerialDuel())
+            if (TryAerialDuel() || TryVolley())
             {
                 return;
             }
@@ -133,7 +133,7 @@ namespace Football.Core.MatchCore
 
                 float distance = MathUtil.DistancePointSegment(p.Pos, from, to, out float along);
                 float firstTouch = p.Skill(AttributeId.FirstTouch);
-                float radius = p.IsKeeper ? c.ControlRadius + Config.Tuning.KeeperHandReach : c.ControlRadius;
+                float radius = p.IsKeeper && !KeeperAway(p) ? c.ControlRadius + Config.Tuning.KeeperHandReach : c.ControlRadius;
                 if (distance > radius)
                 {
                     continue;
@@ -279,6 +279,11 @@ namespace Football.Core.MatchCore
                 }
             }
 
+            if (FinishesFirstTime(p))
+            {
+                p.ActionTimer = Config.Player.FirstTimeControlDelay; // frente al arco: define de primera
+            }
+
             if (p == _oneTwoPartner)
             {
                 p.ActionTimer = Config.Player.FirstTimeControlDelay; // la pared se devuelve de primera
@@ -409,6 +414,7 @@ namespace Football.Core.MatchCore
             _backpassTeam = -1;
             _saveRolled = false;
             _shotLive = false;
+            _volleyRolled = false;
             _beatenKeeper = null;
             return false;
         }
@@ -419,7 +425,7 @@ namespace Football.Core.MatchCore
             for (int t = 0; t < 2; t++)
             {
                 MatchPlayer keeper = Teams[t].Players[0];
-                if (!keeper.IsKeeper || keeper.SentOff || _saveRolled || Owner != null || LastToucher == null || LastToucher.Team == t)
+                if (!keeper.IsKeeper || keeper.SentOff || _saveRolled || Owner != null || LastToucher == null || LastToucher.Team == t || KeeperAway(keeper))
                 {
                     continue;
                 }
@@ -696,10 +702,10 @@ namespace Football.Core.MatchCore
                 Teams[p.Team].Stats.Tackles++;
                 p.Stats.Tackles++;
                 float tackling = p.Skill(AttributeId.Tackling);
-                float winChance = ContextTackleChance(p, owner, out bool behind, out bool front) * OwnerEvasionScale(owner, p) + (human ? rules.HumanTackleBonus : 0f);
+                float winChance = ContextTackleChance(p, owner, out bool behind, out bool front) * OwnerEvasionScale(owner, p) + (human ? rules.HumanTackleBonus : 0f) + CrowdTackle(p);
                 // De frente y mirando al balón es una entrada limpia casi siempre; por detrás, falta fácil.
                 float foulChance = Rules.FoulChance(rules, tackling, p.Skill(AttributeId.Aggression)) * RivalryFouls(p)
-                                   * (behind ? rules.StandingBehindFoulMultiplier : front ? rules.FrontTackleFoulMultiplier : 1f);
+                                   * (behind ? rules.StandingBehindFoulMultiplier : front ? rules.FrontTackleFoulMultiplier : 1f) * HumanFouls(p);
                 TackleOutcome outcome = Rules.ResolveTackle(_rng.NextFloat(), _rng.NextFloat(), foulChance, winChance);
 
                 if (outcome == TackleOutcome.Foul)
@@ -765,7 +771,7 @@ namespace Football.Core.MatchCore
                     p.Stats.Tackles++;
                     float win = MathUtil.Clamp(ContextTackleChance(p, owner, out bool fromBehind) * OwnerEvasionScale(owner, p) + rules.SlideWinBonus, 0f, 0.95f);
                     float foul = Rules.FoulChance(rules, p.Skill(AttributeId.Tackling), p.Skill(AttributeId.Aggression)) * RivalryFouls(p)
-                                 * rules.SlideFoulMultiplier * (fromBehind ? rules.BehindFoulMultiplier : 1f);
+                                 * rules.SlideFoulMultiplier * (fromBehind ? rules.BehindFoulMultiplier : 1f) * HumanFouls(p);
                     TackleOutcome outcome = Rules.ResolveTackle(_rng.NextFloat(), _rng.NextFloat(), foul, win);
                     if (outcome == TackleOutcome.Foul)
                     {

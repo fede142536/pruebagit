@@ -553,3 +553,24 @@ Córners, 300 saques por jugada (remate / gol): mixto 20 / 3 %, primer palo 12 /
 | Caja de los 10 clubes grandes (millones de pesos) | 20.939 | 24.826 |
 | Caja de los 10 medianos | 7.662 | 8.667 |
 | Caja de los 10 chicos | 4.605 | 5.103 |
+
+## Partidos más variados, localía y lluvia (23/12/2026, D-211)
+
+Motor en tiempo real, IA contra IA. Antes: 300 partidos (semilla 1). Después: 250 por columna (semillas 43, 41–42 con `--home-support 1`, y 41 con `--rain`).
+
+| Métrica (por equipo) | Antes | Después | Cancha llena | Lluvia |
+|---|---|---|---|---|
+| Goles por partido (total) | 2,45 | 2,51 | 2,55 | 2,33 |
+| Local / empate / visitante | 37 / 24 / 39 | 34 / 28 / 38 | **46 / 24 / 30** | 34 / 26 / 40 |
+| Remates a menos de 11 m | 0,24 (6 %) | **0,64 (15 %)** | 0,67 | 0,60 |
+| Remates de 11 a 18 m | 3,41 (79 %) | **2,15 (51 %)** | 2,23 | 1,83 |
+| Remates de más de 18 m | 0,67 (15 %) | **1,42 (34 %)** | 1,45 | 1,68 |
+| Voleas | 0 | 0,15 | 0,15 | 0,10 |
+| Pases completados | 83,8 % | 83,3 % | 83,0 % | **78,8 %** |
+| Faltas | 1,38 | **2,68** | 2,63 | 2,57 |
+| Amarillas | 0,23 | 0,34 | 0,35 | 0,32 |
+| Fueras de juego | 0,26 | 0,31 | 0,31 | 0,21 |
+
+- Sin público no hay sesgo entre los lados: 500 partidos entre equipos iguales dieron 32 / 38 / 30.
+- El arquero sube en 1 de cada 20 partidos, más o menos; el empate así es raro (1 en los 750 partidos sin lluvia).
+- Referencia nueva para el simulador rápido (diferencia de fuerza → victorias del fuerte, goles): 0 → 33 %, 1,26–1,26; 5 → 51 %, 1,61–1,05; 10 → 73 %, 1,96–0,67; 20 → 95 %, 3,01–0,39. Los equipos quedaron algo más parejos que antes.

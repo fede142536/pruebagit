@@ -12,7 +12,7 @@ using NUnit.Framework;
 namespace Football.Core.Tests.MatchSim
 {
     /// <summary>
-    /// Simulador rápido: calibración contra el motor en tiempo real (referencia medida con MatchCore, 200 partidos por caso,
+    /// Simulador rápido: calibración contra el motor en tiempo real (referencia medida con MatchCore, 250 a 500 partidos por caso,
     /// equipos de 65 ± la mitad de la diferencia; BALANCE.md §7), coherencia del informe, determinismo y velocidad.
     /// </summary>
     public sealed class MatchSimTests
@@ -20,7 +20,7 @@ namespace Football.Core.Tests.MatchSim
         // Referencia de MatchCore: diferencia → (victorias del fuerte, goles del fuerte, goles del débil).
         private static readonly (float gap, double wins, double strongGoals, double weakGoals)[] Reference =
         {
-            (0f, 0.36, 1.35, 1.35), (5f, 0.58, 1.94, 1.05), (10f, 0.80, 2.59, 0.67), (20f, 0.97, 4.15, 0.29)
+            (0f, 0.33, 1.26, 1.26), (5f, 0.51, 1.61, 1.05), (10f, 0.73, 1.96, 0.67), (20f, 0.95, 3.01, 0.39)
         };
 
         private const int Matches = 500;
@@ -58,6 +58,31 @@ namespace Football.Core.Tests.MatchSim
                 Assert.That(sim.strong, Is.EqualTo(reference.strongGoals).Within(0.25 + 0.08 * reference.strongGoals), label);
                 Assert.That(sim.weak, Is.EqualTo(reference.weakGoals).Within(0.2), label);
             }
+        }
+
+        [Test]
+        public void HomeCrowd_AndRain_CountInTheQuickSimulator()
+        {
+            var config = new MatchConfig();
+            var sim = new MatchSimConfig();
+            int homeWins = 0, awayWins = 0, dryGoals = 0, wetGoals = 0;
+            for (ulong s = 0; s < 3000; s++)
+            {
+                IRandom teams = new SeededRandom(500 + s);
+                MatchTeamSetup home = RosterFactory.CreateTeam(teams, "H", 65f, Formations.F442, config.Styles[0]);
+                MatchTeamSetup away = RosterFactory.CreateTeam(teams, "A", 65f, Formations.F442, config.Styles[0]);
+                MatchReport dry = QuickMatchSimulator.Play(home, away, new SeededRandom(s), sim, config.Report);
+                MatchReport wet = QuickMatchSimulator.Play(home, away, new SeededRandom(s), sim, config.Report, MatchWeather.Rain);
+                dryGoals += dry.HomeGoals + dry.AwayGoals;
+                wetGoals += wet.HomeGoals + wet.AwayGoals;
+                home.HomeSupport = 1f;
+                MatchReport full = QuickMatchSimulator.Play(home, away, new SeededRandom(s), sim, config.Report);
+                homeWins += full.HomeGoals > full.AwayGoals ? 1 : 0;
+                awayWins += full.HomeGoals < full.AwayGoals ? 1 : 0;
+            }
+
+            Assert.That((homeWins - awayWins) / 3000f, Is.InRange(0.07f, 0.24f), "la localía pesa, sin decidir sola");
+            Assert.That(wetGoals, Is.LessThan(dryGoals));
         }
 
         [Test]

@@ -9,10 +9,10 @@ namespace Football.Core.MatchSim
     [Serializable]
     public sealed class MatchSimConfig
     {
-        /// <summary>Goles esperados por equipo entre equipos iguales (MatchCore con HalfDuration 180 s: 1,2; auditoría del 29/11/2026).</summary>
-        public float BaseGoals = 1.32f;
+        /// <summary>Goles esperados por equipo entre equipos iguales (MatchCore con HalfDuration 180 s: 1,26; D-211).</summary>
+        public float BaseGoals = 1.26f;
         /// <summary>Cuánto multiplica los goles cada punto de diferencia de fuerza: goles × e^(esto × diferencia).</summary>
-        public float StrengthSensitivity = 0.072f;
+        public float StrengthSensitivity = 0.06f;
         /// <summary>
         /// Variación del «tono» del partido, común a los dos equipos (desviación del logaritmo): hay partidos cerrados y
         /// abiertos. Con goles independientes salen menos empates que en el motor en tiempo real.
@@ -20,9 +20,9 @@ namespace Football.Core.MatchSim
         public float Openness = 0.25f;
         /// <summary>
         /// Saturación del favorito: con mucha diferencia, el equipo fuerte no sigue sumando goles al mismo ritmo (en el motor
-        /// en tiempo real, con diferencia 20 marca 4,2 y no 5). Se usa diferencia / (1 + diferencia / este valor).
+        /// en tiempo real, con diferencia 20 marca 3,0 y no 4,2). Se usa diferencia / (1 + diferencia / este valor).
         /// </summary>
-        public float StrengthSaturation = 75f;
+        public float StrengthSaturation = 53f;
         /// <summary>Tiros por equipo entre equipos iguales (MatchCore: 6,6).</summary>
         public float BaseShots = 6.6f;
         /// <summary>Parte de la diferencia de fuerza que se traduce en más tiros (el resto, en mejores ocasiones).</summary>
@@ -43,14 +43,26 @@ namespace Football.Core.MatchSim
         public float PassAccuracy = 0.857f;
         /// <summary>Acierto de pase extra por cada punto de pase medio por encima de 65.</summary>
         public float PassAccuracyPerPoint = 0.003f;
-        /// <summary>Faltas por equipo (MatchCore: 1,75).</summary>
-        public float Fouls = 1.75f;
-        /// <summary>Amarillas por equipo (MatchCore: 0,32).</summary>
-        public float Yellows = 0.32f;
+        /// <summary>Faltas por equipo (MatchCore: 2,6).</summary>
+        public float Fouls = 2.6f;
+        /// <summary>Amarillas por equipo (MatchCore: 0,35).</summary>
+        public float Yellows = 0.35f;
         /// <summary>Rojas por equipo (MatchCore: 0,02).</summary>
         public float Reds = 0.02f;
         /// <summary>Más faltas y tarjetas por cada nivel de rivalidad (igual que en el motor en tiempo real).</summary>
         public float RivalryFoulStep = 0.15f;
+        /// <summary>Goles de más del local con la hinchada al máximo (fracción; medido con MatchCore).</summary>
+        public float HomeGoalBoost = 0.16f;
+        /// <summary>Goles de menos del visitante con la hinchada al máximo (fracción).</summary>
+        public float AwayGoalLoss = 0.14f;
+        /// <summary>Cuánto más aprieta la hinchada por cada nivel de rivalidad (igual que en el motor en tiempo real).</summary>
+        public float HomeRivalryStep = 0.15f;
+        /// <summary>Con lluvia: multiplicador de los goles (medido con MatchCore).</summary>
+        public float RainGoals = 0.88f;
+        /// <summary>Con lluvia: acierto de pase que se pierde.</summary>
+        public float RainPassLoss = 0.04f;
+        /// <summary>Con lluvia: resistencia final que se pierde.</summary>
+        public float RainStaminaLoss = 0.02f;
         /// <summary>Córners por equipo (MatchCore: 0,4).</summary>
         public float Corners = 0.4f;
         /// <summary>Lesiones leves por equipo (MatchCore: 0,13).</summary>
