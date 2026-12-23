@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Football.Core.Career;
 using Football.Core.Management;
 using UnityEngine;
 using UnityEngine.UI;
@@ -11,7 +12,10 @@ namespace Football.Game
         private const int Lines = 6;
         private readonly Text[] _tips = new Text[Lines];
         private readonly Text[] _marks = new Text[Lines];
-        private readonly UiButton _back;
+        private readonly UiButton[] _go = new UiButton[CareerSession.GuideSteps];
+        private readonly UiButton _back, _hide;
+        private readonly Text _title;
+        private static readonly CareerSection[] StepSections = { CareerSection.Lineup, CareerSection.Training, CareerSection.Office, CareerSection.Market, CareerSection.Calendar };
 
         /// <summary>Crea la pantalla (oculta).</summary>
         /// <param name="root">Área de diseño del contenedor.</param>
@@ -20,7 +24,7 @@ namespace Football.Game
         {
             Transform p = Panel;
             UiTheme.Frame(p, "Fondo", new Vector2(960f, 565f), new Vector2(1840f, 810f));
-            UiKit.Label(p, "Titulo", new Vector2(480f, 932f), new Vector2(900f, 50f), Locale.Get("assistant.title"), 34, UiTheme.Accent, TextAnchor.MiddleLeft);
+            _title = UiKit.Label(p, "Titulo", new Vector2(480f, 932f), new Vector2(900f, 50f), Locale.Get("assistant.title"), 34, UiTheme.Accent, TextAnchor.MiddleLeft);
             for (int i = 0; i < Lines; i++)
             {
                 float y = 810f - i * 118f;
@@ -28,6 +32,12 @@ namespace Football.Game
                 _tips[i] = UiKit.Label(p, "Consejo" + i, new Vector2(1010f, y), new Vector2(1560f, 100f), string.Empty, 26, UiTheme.Text, TextAnchor.MiddleLeft);
             }
 
+            for (int i = 0; i < _go.Length; i++)
+            {
+                _go[i] = UiKit.Button(p, "Ir" + i, new Vector2(1740f, 810f - i * 118f), new Vector2(170f, 72f), string.Empty, 28, UiTheme.AccentDark);
+            }
+
+            _hide = UiKit.Button(p, "EsconderGuia", new Vector2(1640f, 120f), new Vector2(400f, 64f), Locale.Get("guide.hide"), 26, UiTheme.Button);
             _back = UiKit.Button(p, "Volver", new Vector2(250f, 120f), new Vector2(240f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
         }
 
@@ -41,12 +51,28 @@ namespace Football.Game
                 return;
             }
 
+            bool guide = Session.GuideActive;
+            _hide.SetVisible(guide);
+            _title.text = Locale.Get(guide ? "guide.title" : "assistant.title");
+            for (int i = 0; i < _go.Length; i++)
+            {
+                _go[i].SetVisible(guide);
+            }
+
+            if (guide)
+            {
+                ShowGuide();
+                return;
+            }
+
             List<Insight> tips = Session.AssistantAdvice();
             for (int i = 0; i < Lines; i++)
             {
                 bool show = i < tips.Count;
                 _marks[i].gameObject.SetActive(show);
                 _tips[i].gameObject.SetActive(show);
+                _marks[i].text = (i + 1).ToString();
+                _tips[i].color = UiTheme.Text;
                 if (show)
                 {
                     object[] args = new object[tips[i].Args.Length];
@@ -60,9 +86,45 @@ namespace Football.Game
             }
         }
 
+        /// <summary>Primer día de la carrera: cinco pasos con un botón para ir a cada pantalla; los hechos quedan tildados.</summary>
+        private void ShowGuide()
+        {
+            for (int i = 0; i < Lines; i++)
+            {
+                bool step = i < CareerSession.GuideSteps, done = step && Session.GuideDone((GuideStep)i);
+                _marks[i].gameObject.SetActive(step);
+                _tips[i].gameObject.SetActive(true);
+                _tips[i].text = Locale.Get(step ? "guide.step." + i : "guide.end");
+                _tips[i].color = done || !step ? UiTheme.TextDim : UiTheme.Text;
+                if (step)
+                {
+                    _marks[i].text = (i + 1).ToString();
+                    _go[i].Label.text = Locale.Get(done ? "guide.done" : "guide.go");
+                    _go[i].Background.color = done ? UiTheme.Button : UiTheme.AccentDark;
+                }
+            }
+        }
+
         /// <inheritdoc />
         public override void Tap(Vector2 p)
         {
+            for (int i = 0; Session != null && Session.GuideActive && i < _go.Length; i++)
+            {
+                if (_go[i].Contains(p))
+                {
+                    Session.CompleteGuideStep((GuideStep)i);
+                    Host.OpenFrom(StepSections[i], CareerSection.Assistant); // atrás vuelve a la guía
+                    return;
+                }
+            }
+
+            if (_hide.Contains(p))
+            {
+                Session.HideGuide();
+                Refresh();
+                return;
+            }
+
             if (_back.Contains(p))
             {
                 Host.Open(CareerSection.Menu);

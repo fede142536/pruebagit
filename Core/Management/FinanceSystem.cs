@@ -189,7 +189,19 @@ namespace Football.Core.Management
                 f.Record(e.Date, FinanceCategory.Members, f.Members * _config.MembershipFee);
                 f.Record(e.Date, FinanceCategory.Television, f.Reputation * _config.TelevisionPerReputation);
                 f.Record(e.Date, FinanceCategory.Sponsors, f.Reputation * _config.SponsorPerReputation);
+                f.Record(e.Date, FinanceCategory.Operations, -OperatingCost(f, e.Date));
             }
         }
+
+        /// <summary>Gastos de funcionamiento de un mes: una parte de los ingresos corrientes que crece con la reputación del club.</summary>
+        /// <param name="f">Finanzas del club.</param>
+        /// <param name="date">Cierre del mes.</param>
+        /// <returns>Importe positivo a pagar.</returns>
+        public long OperatingCost(ClubFinances f, DateTime date) => (long)(f.CurrentIncome(date.AddMonths(-1)) * (double)OperatingShare(f));
+
+        /// <summary>Parte de los ingresos corrientes (0 a 1) que un club gasta en funcionamiento.</summary>
+        /// <param name="f">Finanzas del club.</param>
+        public float OperatingShare(ClubFinances f) => _config.OperatingMaxShare
+            * MathUtil.Clamp01((f.Reputation - _config.OperatingFloorReputation) / (float)(_config.OperatingTopReputation - _config.OperatingFloorReputation));
     }
 }

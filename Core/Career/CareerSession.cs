@@ -342,6 +342,7 @@ namespace Football.Core.Career
             session.SetForeignTeams(foreign);
             session.SeedContinental(data.Clubs.Where(c => data.PrimeraSize == 0 || c.Division == 1).OrderByDescending(c => strength[c.Id]).Select(c => c.Id).ToList());
             session.StartSeason();
+            session.StartGuide();
             return session;
         }
 
@@ -1064,6 +1065,7 @@ namespace Football.Core.Career
             TrimReserves();
             ReleaseSurplusPlayers();
             RefillAiSquads();
+            BalanceAiBudgets();
 
             foreach (PlayerCondition c in Data.Conditions.Values)
             {

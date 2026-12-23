@@ -10,7 +10,8 @@ namespace Football.Core.Tests.Career
     {
         private const int Seasons = 5;
         private const long FloorCash = -5_000_000_000;   // ~1,5 veces la caja inicial del club más rico: más abajo sería una quiebra descontrolada
-        private const int MaxClubsInDebt = 10;           // de 30
+        private const int MaxClubsInDebt = 8;            // de 30
+        private const float MaxCashGrowth = 2f;          // caja media de la computadora frente a la primera temporada: el dinero no se acumula sin sentido
 
         /// <summary>Un DT que renueva a los que vencen (lo que hace una persona); si no, el plantel se vacía en pocas temporadas.</summary>
         private static void RenewTheExpiring(CareerSession s)
@@ -43,6 +44,7 @@ namespace Football.Core.Tests.Career
         {
             CareerSession s = CareerSessionTests.NewCareer(21);
             int cap = new CareerConfig().MaxAiSquadSize;
+            double firstAverage = 0;
             for (int season = 1; season <= Seasons; season++)
             {
                 RenewTheExpiring(s);
@@ -50,6 +52,9 @@ namespace Football.Core.Tests.Career
                 long[] cash = s.Data.Clubs.Select(c => s.Data.Finances[c.Id].Cash).ToArray();
                 TestContext.Out.WriteLine($"temporada {season}: caja min/mediana/max {cash.Min():N0}/{cash.OrderBy(x => x).ElementAt(15):N0}/{cash.Max():N0}, " +
                                           $"clubes en deuda {cash.Count(x => x < 0)}, jugadores {s.Data.Players.Count}");
+                double average = s.Data.Clubs.Where(c => c.Id != s.Data.UserClubId).Average(c => (double)s.Data.Finances[c.Id].Cash);
+                firstAverage = season == 1 ? average : firstAverage;
+                Assert.That(average / firstAverage, Is.InRange(1f / MaxCashGrowth, MaxCashGrowth), "temporada " + season + ": la caja media ni se funde ni se infla");
                 // El usuario es quien repone a sus arqueros (antes la cantera se los reponía sola).
                 while (s.FullRoster(s.Data.UserClubId).Count(p => p.Position == Position.Goalkeeper) < 2)
                 {
@@ -69,6 +74,32 @@ namespace Football.Core.Tests.Career
 
                 Assert.That(cash.Min(), Is.GreaterThan(FloorCash), "temporada " + season + ": ningún club se funde sin control");
                 Assert.That(cash.Count(x => x < 0), Is.LessThanOrEqualTo(MaxClubsInDebt), "temporada " + season + ": clubes en deuda");
+            }
+        }
+
+        [Explicit("Informe de medición para BALANCE.md: no comprueba nada")]
+        [TestCase(21)]
+        [TestCase(22)]
+        [TestCase(23)]
+        [TestCase(24)]
+        public void EconomyReport(int seed)
+        {
+            const int seasons = 8, clubsPerTier = 10;
+            CareerSession s = CareerSessionTests.NewCareer(seed);
+            int[][] tiers = s.Data.Clubs.Select(c => c.Id).OrderByDescending(id => s.Data.Finances[id].Reputation).Select((id, i) => (id, i)).GroupBy(x => x.i / clubsPerTier).Select(g => g.Select(x => x.id).ToArray()).ToArray();
+            for (int season = 1; season <= seasons; season++)
+            {
+                RenewTheExpiring(s);
+                System.DateTime from = s.Data.Today;
+                PlaySeason(s);
+                long[] cash = s.Data.Clubs.Select(c => s.Data.Finances[c.Id].Cash).ToArray();
+                TestContext.Out.WriteLine($"E {seed} t{season} clubes en deuda {cash.Count(x => x < 0)}, caja mínima {cash.Min() / 1e6:0} M ({s.Data.Clubs.OrderBy(c => s.Data.Finances[c.Id].Cash).First().Name}), club del usuario {s.Data.Finances[s.Data.UserClubId].Cash / 1e6:0} M");
+                for (int t = 0; t < tiers.Length; t++)
+                {
+                    var byCategory = tiers[t].SelectMany(id => s.Data.Finances[id].Ledger).Where(e => e.Date > from).GroupBy(e => e.Category).OrderBy(g => g.Key)
+                        .Select(g => $"{g.Key} {g.Sum(e => e.Amount) / 1e6 / clubsPerTier:0}");
+                    TestContext.Out.WriteLine($"E {seed} t{season}   grupo {t}: rep {tiers[t].Average(id => s.Data.Finances[id].Reputation):0}, caja {tiers[t].Average(id => s.Data.Finances[id].Cash) / 1e6:0} M; " + string.Join(", ", byCategory));
+                }
             }
         }
 

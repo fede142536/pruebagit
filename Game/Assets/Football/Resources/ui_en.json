@@ -442,6 +442,7 @@
   "finance.category.9": "Prizes",
   "finance.category.10": "Matchday extras",
   "finance.category.11": "Merchandise",
+  "finance.category.12": "Running costs",
   "finance.col.amount": "AMOUNT",
   "finance.col.category": "ITEM",
   "finance.col.date": "DATE",
@@ -1731,5 +1732,15 @@
   "touch.call": "CALL",
   "touch.contain": "CONTAIN",
   "touch.charge": "CHARGE",
-  "touch.coach": "BOSS"
+  "touch.coach": "BOSS",
+  "guide.title": "YOUR FIRST DAY: FIVE THINGS TO GET STARTED",
+  "guide.go": "GO",
+  "guide.done": "DONE",
+  "guide.hide": "HIDE THE GUIDE",
+  "guide.step.0": "Set up the team. Pick the formation and the starting eleven, or let it fill itself in.",
+  "guide.step.1": "Choose this week's training. Higher intensity improves players sooner but tires them.",
+  "guide.step.2": "See what the board wants. Keeping your job depends on those objectives.",
+  "guide.step.3": "Look for a signing where the squad is thin. You spend the transfer budget, not all the cash.",
+  "guide.step.4": "Check the calendar and advance to the first match.",
+  "guide.end": "Everything else can wait. Afterwards, this screen shows your assistant's advice."
 }

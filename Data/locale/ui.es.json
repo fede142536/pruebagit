@@ -442,6 +442,7 @@
   "finance.category.9": "Premios",
   "finance.category.10": "Consumos del estadio",
   "finance.category.11": "Merchandising",
+  "finance.category.12": "Funcionamiento",
   "finance.col.amount": "IMPORTE",
   "finance.col.category": "CONCEPTO",
   "finance.col.date": "FECHA",
@@ -1731,5 +1732,15 @@
   "touch.call": "PEDIR",
   "touch.contain": "CONTENER",
   "touch.charge": "CHOQUE",
-  "touch.coach": "DT"
+  "touch.coach": "DT",
+  "guide.title": "TU PRIMER DÍA: CINCO COSAS PARA EMPEZAR",
+  "guide.go": "IR",
+  "guide.done": "HECHO",
+  "guide.hide": "ESCONDER LA GUÍA",
+  "guide.step.0": "Arma el equipo. Elige la formación y los once titulares, o deja que se armen solos.",
+  "guide.step.1": "Elige el entrenamiento de la semana. Más intensidad mejora antes a los jugadores, pero los cansa.",
+  "guide.step.2": "Mira qué te pide la directiva. De esos objetivos depende que conserves el puesto.",
+  "guide.step.3": "Busca un refuerzo donde el plantel esté corto. Gastas el presupuesto de fichajes, no toda la caja.",
+  "guide.step.4": "Revisa el calendario y avanza hasta el primer partido.",
+  "guide.end": "El resto puede esperar. Después, esta pantalla te muestra los consejos del asistente."
 }

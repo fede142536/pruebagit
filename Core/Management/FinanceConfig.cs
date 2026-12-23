@@ -10,6 +10,12 @@ namespace Football.Core.Management
         public float BudgetTransferCommission = 0.1f;
         /// <summary>Semanas de la temporada (para convertir sueldo semanal en dinero de fichajes y al revés).</summary>
         public int WeeksPerSeason = 52;
+        /// <summary>Gastos de funcionamiento: reputación hasta la que el club no los paga aparte (los clubes chicos se arreglan con lo justo).</summary>
+        public int OperatingFloorReputation = 45;
+        /// <summary>Reputación desde la que se paga la parte máxima.</summary>
+        public int OperatingTopReputation = 90;
+        /// <summary>Parte máxima de los ingresos corrientes del mes que se va en funcionamiento.</summary>
+        public float OperatingMaxShare = 0.4f;
         /// <summary>Precio de referencia de la entrada.</summary>
         public long ReferenceTicketPrice = 8000;
         /// <summary>Ocupación del estadio con prestigio 50, rival medio y precio de referencia.</summary>

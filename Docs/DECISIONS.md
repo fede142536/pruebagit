@@ -1629,3 +1629,24 @@ Pedido del usuario: reclutar juveniles de las provincias de Argentina con hasta 
 - **PARED:** tecla T; en el mando no tiene botón por defecto (están todos ocupados) y se asigna en Ajustes.
 - **Marca personal y córners nuevos** en Pausa → PLANTEL Y TÁCTICA.
 - La capa compila contra las referencias de Unity 2021.3; **sin ejecutar en Unity**: tamaño, posición y comodidad de los botones hay que probarlos en el teléfono.
+
+## D-196 — Rivales reales en la Libertadores y la Sudamericana
+
+- `Data/teams/continental.json`: 50 de los 52 clubes extranjeros que ya usaba la carrera, con jugadores, dorsales, nacionalidad y línea tomados de Wikipedia en inglés (diciembre de 2026). **Cobresal y O'Higgins** no tienen una tabla de plantel utilizable y siguen con el plantel genérico.
+- **Son estimaciones nuestras:** las medias (ajustadas a la fuerza que cada club ya tenía en `career.json`), el puesto exacto dentro de la línea y los colores de las camisetas. No se agregó ningún escudo.
+- Los genera `Tools/DataGen/continental_teams.py` a partir de las páginas descargadas; `Tools/build-core.sh` copia el resultado a Unity. Sin el archivo, el juego vuelve a los planteles genéricos.
+- Estos clubes son solo rivales de copa: no aparecen en el selector de equipos. Un Excel importado por el usuario tiene prioridad.
+- Afecta también a las partidas ya empezadas, porque los planteles extranjeros se leen al cargar.
+
+## D-197 — Economía estable en varias temporadas
+
+- **Problema medido** (4 carreras de 8 temporadas): el dinero se acumulaba. Los diez clubes grandes pasaban de 29.400 M a 76.000 M de caja media y el club del usuario, de unos 23.000 M a 84.000–113.000 M.
+- **Gastos de funcionamiento** (`FinanceCategory.Operations`): cada mes, una parte de los ingresos corrientes, de 0 % con reputación 45 a 40 % con 90. También los paga el club del usuario y se ven en Finanzas.
+- **Fin de temporada de la IA** (`BalanceAiBudgets`): ajusta sueldos a lo que ingresó (los clubes en deuda los bajan) y renueva su presupuesto de fichajes, que antes se gastaba una vez y no volvía.
+- `CareerLongRunTests` exige que la caja media de la IA no se duplique ni caiga a la mitad en 5 temporadas y baja de 10 a 8 los clubes en deuda tolerados. Medición en `BALANCE.md` §12.
+
+## D-198 — Guía del primer día
+
+- Una carrera nueva abre una sola vez la pantalla del Asistente con cinco pasos: equipo, entrenamiento, directiva, mercado y calendario. Cada uno tiene un botón IR y queda tildado; «atrás» vuelve a la guía.
+- Se puede esconder. Al completarla o esconderla, la pantalla vuelve a mostrar los consejos del asistente. El avance se guarda con la partida; las carreras anteriores y el Torneo no la muestran.
+- **Sin ejecutar en Unity.**

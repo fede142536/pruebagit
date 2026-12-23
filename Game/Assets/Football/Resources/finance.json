@@ -1,6 +1,9 @@
 {
   "BudgetTransferCommission": 0.1,
   "WeeksPerSeason": 52,
+  "OperatingFloorReputation": 45,
+  "OperatingTopReputation": 90,
+  "OperatingMaxShare": 0.4,
   "ReferenceTicketPrice": 8000,
   "BaseOccupancy": 0.55,
   "OccupancyPerReputation": 0.006,

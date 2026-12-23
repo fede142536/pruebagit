@@ -413,7 +413,17 @@ Con los dos en el mismo nivel: nivel 0 → 2,01 goles; nivel 1 → 2,59; nivel 2
 **Carrera** (`CareerLongRunTests`, 5 temporadas, 30 clubes, semilla 21): antes los contratos nunca vencían y los planteles crecían hasta 43 jugadores; y todos los clubes pagaban sueldos parecidos
 mientras la facturación iba de ≈ 4.000 M (Riestra) a ≈ 21.000 M por año (River): 9 clubes quedaban en deuda permanente (hasta −15.000 M, 4 veces la caja inicial). Ahora la masa salarial inicial se ajusta a
 `RevenuePerReputation × (reputación − 30) × 0,8` (límites 0,4–1,5) y los clubes de la computadora sueltan el excedente sobre 32 jugadores. Resultado a 5 temporadas: plantel 25–34, caja mínima −1.900 M, 4 clubes en deuda.
-Pendiente: los fichajes y juveniles de la computadora siguen cobrando sueldos de mercado, así que los clubes chicos se deterioran despacio (por eso el test tolera hasta 10 clubes en deuda).
+**Actualización (23/12/2026, D-197):** al medir 8 temporadas con 4 semillas apareció lo contrario de lo que se suponía aquí: los clubes no se deterioraban, acumulaban dinero.
+
+| Caja al final de la temporada 8 | Antes | Ahora |
+|---|---|---|
+| 10 clubes grandes (media) | 76.000 M | 16.300–19.200 M |
+| 10 medianos (media) | 34.000 M | 6.500–8.900 M |
+| 10 chicos (media) | 20.500 M | 6.900–8.600 M |
+| Club del usuario simulado (Rosario Central) | 84.000–113.000 M | 34.000–49.000 M |
+| Clubes en deuda | 0–5 | 0–1 |
+
+El club del usuario todavía crece porque en la medición nadie gasta ese dinero. En las temporadas 2 a 4 hay hasta 7 clubes en deuda (peor caja −3.400 M) y se recuperan. Para repetirla: prueba explícita `EconomyReport`.
 **Rendimiento del núcleo** (`AllocationTests`): 0 bytes por tick en el motor y 0 al copiar el estado para la vista (regla 7).
 
 ### 1.3 Distribución de los remates y pruebas de sensibilidad (1/12/2026)

@@ -29,7 +29,9 @@ namespace Football.Core.Domain
         /// <summary>Ingresos del día de partido: gastronomía, estacionamiento y palcos.</summary>
         Matchday,
         /// <summary>Ventas de la tienda oficial.</summary>
-        Merchandise
+        Merchandise,
+        /// <summary>Gastos de funcionamiento: viajes, seguridad, empleados, inferiores. Crecen con el tamaño del club.</summary>
+        Operations
     }
 
     /// <summary>Un movimiento de dinero (positivo = ingreso).</summary>
@@ -74,6 +76,29 @@ namespace Football.Core.Domain
         {
             Cash += amount;
             Ledger.Add(new LedgerEntry { Date = date, Category = category, Amount = amount });
+        }
+
+        /// <summary>Ingresos corrientes (taquilla, socios, televisión, patrocinadores, día de partido y tienda) después de una fecha; sin fichajes ni premios.</summary>
+        /// <param name="after">Fecha (no incluida).</param>
+        public long CurrentIncome(DateTime after)
+        {
+            long sum = 0;
+            for (int i = Ledger.Count - 1; i >= 0 && Ledger[i].Date > after; i--) // los movimientos están en orden de fecha
+            {
+                switch (Ledger[i].Category)
+                {
+                    case FinanceCategory.Gate:
+                    case FinanceCategory.Members:
+                    case FinanceCategory.Television:
+                    case FinanceCategory.Sponsors:
+                    case FinanceCategory.Matchday:
+                    case FinanceCategory.Merchandise:
+                        sum += Math.Max(0L, Ledger[i].Amount);
+                        break;
+                }
+            }
+
+            return sum;
         }
 
         /// <summary>Suma de los movimientos de un concepto.</summary>

@@ -91,6 +91,16 @@ namespace Football.Core.Career
         public float ReputationPivotRating = 66f;
         /// <summary>Puntos de reputación por punto de media del plantel.</summary>
         public float ReputationPerRating = 4f;
+        /// <summary>Fin de temporada, clubes de la computadora: parte de los ingresos corrientes, ya pagado el funcionamiento, que destinan a sueldos.</summary>
+        public float AiWageShare = 0.82f;
+        /// <summary>Lo mismo si la caja está en rojo: ajustan para salir de la deuda.</summary>
+        public float AiDebtWageShare = 0.65f;
+        /// <summary>Lo mismo cuando la caja supera un año de ingresos: gastan lo que sobra en el plantel.</summary>
+        public float AiRichWageShare = 1.05f;
+        /// <summary>Cuánto pueden subir los sueldos de una temporada a otra (1,3 = 30 %).</summary>
+        public float AiMaxWageRise = 1.3f;
+        /// <summary>Cuánto pueden bajarlos los clubes en deuda (renegocian contratos).</summary>
+        public float AiMaxWageCut = 0.6f;
         /// <summary>Dinero en caja inicial por punto de reputación.</summary>
         public long CashPerReputation = 40_000_000;
         /// <summary>Fracción de la caja que se reserva para fichajes al empezar.</summary>

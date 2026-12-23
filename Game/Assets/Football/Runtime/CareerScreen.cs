@@ -561,6 +561,11 @@ namespace Football.Game
         /// <inheritdoc />
         public void Open(CareerSection section)
         {
+            if (section == CareerSection.Hub && _session != null && _session.TakeGuideIntro())
+            {
+                section = CareerSection.Assistant; // primer día de una carrera nueva: la guía, una sola vez
+            }
+
             _section = section;
             _squadPanel.gameObject.SetActive(section == CareerSection.Squad);
             _lineup.SetVisible(section == CareerSection.Lineup);
