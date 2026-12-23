@@ -1907,5 +1907,17 @@
   "recap.row.7": "Income",
   "recap.row.8": "Invested in signings and works",
   "recap.row.9": "Result of the year",
-  "recap.row.10": "Cash at the end"
+  "recap.row.10": "Cash at the end",
+  "result.shot_map": "SHOT MAP · you attack to the right · gold = goal",
+  "result.zones": "{0} attacked: left {1}% · centre {2}% · right {3}%",
+  "result.zones_none": "{0} hardly reached the final third",
+  "mx.rival_identity": "{0} plays: {1}",
+  "mx.identity_set_pieces": "Set pieces",
+  "mx.rival_wing_left": "{0} is closing your left wing: try the other side",
+  "mx.rival_wing_right": "{0} is closing your right wing: try the other side",
+  "rival.advice.style_possession": "Plays possession: press their midfielders and break quickly.",
+  "rival.advice.style_counterattack": "Plays on the counter: do not commit everyone and protect the space behind.",
+  "rival.advice.style_highpress": "Presses very high: release the ball early and play in behind.",
+  "rival.advice.style_defensive": "Sits deep: use the width and be patient.",
+  "rival.advice.set_pieces": "Strong at set pieces: avoid fouls near the box and needless corners."
 }

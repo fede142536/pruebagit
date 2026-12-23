@@ -1,3 +1,4 @@
+using Football.Core.Domain;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -296,7 +297,9 @@ namespace Football.Game
     public sealed class ResultScreen : MenuScreenBase
     {
         private readonly Text _score;
-        private readonly Text _body;
+        private readonly GameObject _wide, _narrow;
+        private readonly Text _wideBody, _narrowBody;
+        private readonly ShotMapView _map;
         private readonly UiButton _again;
         private readonly UiButton _menu;
 
@@ -311,28 +314,41 @@ namespace Football.Game
         {
             Title(Locale.Get("result.title"));
             _score = UiKit.Label(Root, "Marcador", new Vector2(960f, 840f), new Vector2(1700f, 110f), string.Empty, 68, UiTheme.Text);
-            Image panel = UiTheme.Frame(Root, "Estadisticas", new Vector2(960f, 480f), new Vector2(1300f, 520f));
-            _body = UiKit.Label(panel.transform, "Texto", new Vector2(650f, 260f), new Vector2(1240f, 500f), string.Empty, 34, UiTheme.Text);
+            _wide = StatsPanel("EstadisticasAncho", new Vector2(960f, 480f), new Vector2(1300f, 520f), 34, out _wideBody); // sin mapa: prueba de rendimiento
+            _narrow = StatsPanel("Estadisticas", new Vector2(500f, 480f), new Vector2(780f, 520f), 32, out _narrowBody);
+            _map = new ShotMapView(Root, new Vector2(1360f, 510f), new Vector2(680f, 440f));
             _again = UiKit.Button(Root, "Otra", new Vector2(640f, 110f), new Vector2(520f, 110f), Locale.Get("result.rematch"), 44, UiTheme.AccentDark);
             _menu = UiKit.Button(Root, "Menu", new Vector2(1280f, 110f), new Vector2(520f, 110f), MenuLabel, 44, UiTheme.Button);
+        }
+
+        private GameObject StatsPanel(string name, Vector2 center, Vector2 size, int fontSize, out Text body)
+        {
+            Image holder = UiKit.Panel(Root, name + "Grupo", UiKit.Reference * 0.5f, UiKit.Reference, Color.clear);
+            Image panel = UiTheme.Frame(holder.transform, name, center, size);
+            body = UiKit.Label(panel.transform, "Texto", size * 0.5f, size - new Vector2(60f, 20f), string.Empty, fontSize, UiTheme.Text);
+            return holder.gameObject;
         }
 
         /// <summary>Muestra el resultado.</summary>
         public void Show(string result, string summary)
         {
-            Show(result, summary, false);
+            Show(result, summary, false, null);
         }
 
         /// <summary>Muestra el resultado; en el modo carrera no hay revancha y el botón vuelve a la carrera.</summary>
         /// <param name="result">Marcador.</param>
         /// <param name="summary">Estadísticas.</param>
         /// <param name="career">Partido del modo carrera o del torneo.</param>
-        public void Show(string result, string summary, bool career)
+        /// <param name="report">Informe para el mapa de tiros, o null si no se muestra (el texto ocupa todo el ancho).</param>
+        public void Show(string result, string summary, bool career, MatchReport report)
         {
             AgainRequested = false;
             MenuRequested = false;
             _score.text = result;
-            _body.text = summary;
+            _wide.SetActive(report == null);
+            _narrow.SetActive(report != null);
+            _wideBody.text = _narrowBody.text = summary;
+            _map.Show(report);
             _again.SetVisible(!career);
             _menu.Label.text = career ? Locale.Get("career.continue_button") : MenuLabel;
             Show();

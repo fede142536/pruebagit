@@ -287,6 +287,18 @@ Cinco estilos en `MatchConfig.Styles`: Equilibrado, Posesión, Contraataque, Pre
 línea, intensidad de la presión, amplitud, juego directo, riesgo y compactación. Comprobado por prueba automática: los equipos de
 presión alta juegan en promedio más adelantados que los defensivos (`HighPressTeams_PlayHigherThanDefensiveTeams`).
 
+**Emparejados (23/12/2026, D-204).** Cada estilo contra uno equilibrado, calidad 65, puntos por partido (equilibrado contra sí mismo ≈ 1,37):
+
+| Estilo | Antes (300 partidos) | Ahora | Goles a favor / en contra, ahora |
+|---|---|---|---|
+| Presión alta | 1,64 | 1,52 (600) | 1,72 / 1,51 |
+| Posesión | 1,48 | 1,48 (600, sin cambios) | 1,49 / 1,36 |
+| Contraataque | 1,13 | 1,29 (450) | 1,12 / 1,20 |
+| Defensivo | 1,16 | 1,27 (600) | 0,94 / 1,01 |
+
+Los factores del simulador rápido (`StyleAttack`, `StyleDefense`) se recalcularon con estas medidas. Control general (4 × 350 partidos, estilos
+al azar): 2,45–2,63 goles por partido, sin excepciones. Con estas muestras, diferencias de menos de ~0,1 puntos son ruido.
+
 ## 4. Historial de ajustes
 
 | Cambio | Antes → después | Motivo / efecto |

@@ -44,6 +44,14 @@ namespace Football.Core.MatchCore
         public float AttackDirection;
         /// <summary>Mapa de calor del equipo (ver <see cref="TeamReport.Heat"/>).</summary>
         public readonly int[] Heat = new int[TeamReport.HeatColumns * TeamReport.HeatRows];
+        /// <summary>Por dónde ataca (ver <see cref="TeamReport.AttackZones"/>).</summary>
+        public readonly int[] AttackZones = new int[3];
+        /// <summary>Segundos recientes de ataque por la izquierda, el centro y la derecha; lo viejo se va olvidando.</summary>
+        public readonly float[] RecentAttack = new float[3];
+        /// <summary>Banda reforzada al defender: −1 la izquierda del rival, +1 la derecha del rival, 0 ninguna.</summary>
+        public int WingGuard;
+        /// <summary>Trabaja la pelota parada (ver <see cref="MatchTeamSetup.SetPieceSpecialist"/>).</summary>
+        public readonly bool SetPieceSpecialist;
         /// <summary>Táctica rápida elegida por la persona (posición en <see cref="MovesConfig.TacticPresetMentality"/>), o −1 si no eligió ninguna.</summary>
         public int TacticPreset = -1;
 
@@ -149,6 +157,7 @@ namespace Football.Core.MatchCore
             FreeKicks = setup.FreeKicks;
             Rivalry = setup.Rivalry;
             Marking = setup.Marking;
+            SetPieceSpecialist = setup.SetPieceSpecialist;
             if (setup.Duties != null)
             {
                 System.Array.Copy(setup.Duties, Duties, System.Math.Min(setup.Duties.Length, Duties.Length));

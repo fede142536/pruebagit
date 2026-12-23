@@ -9,7 +9,7 @@ namespace Football.Core.Tests
     /// <summary>Textos de interfaz (es/en): lector de JSON plano y archivos completos y copiados a Unity.</summary>
     public class StringTableTests
     {
-        private static string Find(params string[] parts)
+        internal static string Find(params string[] parts)
         {
             string dir = AppContext.BaseDirectory;
             while (dir != null)

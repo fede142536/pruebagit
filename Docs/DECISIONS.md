@@ -1691,3 +1691,23 @@ Pedido del usuario: reclutar juveniles de las provincias de Argentina con hasta 
 - Al terminar el año se abre solo: goleador, mejor jugador, mejor fichaje (mínimo 8 partidos) y once datos comparados con la temporada anterior. Después se elige el sponsor. Queda en Temporada → Resumen de temporadas.
 - Se guarda con la partida. Las temporadas jugadas antes de esta versión no tienen resumen.
 - **Sin ejecutar en Unity.**
+
+## D-204 — Rivales con identidad
+
+- Antes, en la carrera, todos los clubes de la computadora jugaban con el mismo estilo neutro. Ahora cada uno usa el estilo de su archivo o, si figura «Equilibrado», el que mejor le queda a su plantel: posesión, contraataque, presión alta o defensivo. Dura hasta que cambia el DT; el nuevo lo decide con el plantel que encuentra. Las partidas guardadas la reciben al cargarlas.
+- Algunos clubes son además **especialistas en pelota parada**: ganan más por arriba en sus córners y tiros libres. Sus remates tras córner suben de 17 % a cerca de 25 % (400 partidos por valor). Como hay pocos córners por partido, casi no cambia el resultado final.
+- Se ve en Informes → Rival, con un consejo por estilo, y en un aviso al empezar el partido.
+- **Estilos emparejados**, porque si no la tabla la decidía el estilo: presión alta baja y contraataque y defensivo suben (medidas en `BALANCE.md`, sección 3). También cambia lo que rinde el estilo que elige el usuario. El 3 contra 3 conserva los suyos.
+- **Sin ejecutar en Unity.**
+
+## D-205 — La IA cierra la banda por la que más la atacan
+
+- Si el 55 % de los ataques recientes de la persona va por una misma banda, el rival corre su bloque hacia ese lado al defender y se avisa en pantalla; la otra banda queda más libre. Repartir el juego lo deshace. Solo reacciona a la persona, nunca entre equipos de la computadora.
+- Es suave a propósito: medido con 3,5 m, el bloque se movía poco más de 1 m de promedio; quedó en 5 m. No se midió cuánto le complica el partido a una persona: hay que probarlo en el teléfono.
+- **Sin ejecutar en Unity.**
+
+## D-206 — Mapa de tiros y zonas de ataque
+
+- La pantalla final muestra desde dónde remató cada equipo (tamaño = calidad de la ocasión, dorado = gol, apagado = desviado) y qué parte de sus ataques fue por izquierda, centro y derecha. No aparece en los partidos simulados rápido, que no tienen posiciones.
+- **Error corregido:** el mapa de calor de Informes estaba espejado: la banda derecha se dibujaba arriba, donde va la izquierda.
+- **Sin ejecutar en Unity.**

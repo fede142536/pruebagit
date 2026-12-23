@@ -788,6 +788,7 @@ namespace Football.Core.MatchCore
                     }
 
                     KickCross(t, target, false, at.Y > 0f ? -Config.Tuning.CornerSpin : Config.Tuning.CornerSpin);
+                    _crossFromSetPiece = true;
                     break;
                 }
 
@@ -804,6 +805,7 @@ namespace Football.Core.MatchCore
                     {
                         var box = new Vec2(team.AttackDirection * (Pitch.HalfLength - Config.Pitch.PenaltySpotDistance), _rng.NextGaussian(0f, Config.Ai.CrossTargetSpread));
                         KickCross(t, box, false, at.Y > 0f ? -tune.CornerSpin : tune.CornerSpin);
+                        _crossFromSetPiece = true;
                     }
                     else if (routine == FreeKickRoutine.Shoot && !_restart.Indirect && dg <= tune.FreeKickShootMaxDistance && dg >= tune.DirectFreeKickMinDistance)
                     {

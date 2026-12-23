@@ -252,8 +252,8 @@ namespace Football.Game
 
             for (int i = 0; i < _heat.Length; i++)
             {
-                float t = a.Heat[i] / (float)max;
-                // La fila 0 del mapa es la banda izquierda mirando al arco rival; se dibuja de arriba hacia abajo.
+                // La fila 0 del mapa es la banda derecha mirando al arco rival: va abajo (la izquierda queda arriba).
+                float t = a.Heat[(HeatRows - 1 - i / HeatColumns) * HeatColumns + i % HeatColumns] / (float)max;
                 _heat[i].color = new Color(0.1f + 0.9f * t, 0.28f + 0.4f * (1f - Mathf.Abs(t - 0.5f) * 2f), 0.3f * (1f - t) + 0.1f, 0.25f + 0.7f * t);
             }
         }

@@ -218,6 +218,7 @@ namespace Football.Core.MatchCore
                 int difference = team.Stats.Goals - Teams[1 - t].Stats.Goals;
                 Mentality mentality = Tactics.Adaptive(difference, Minute, Config.Ai, out PressLevel pressing);
                 SetTactics(t, mentality, pressing);
+                AdaptWing(t);
             }
         }
 
@@ -422,6 +423,7 @@ namespace Football.Core.MatchCore
             Momentum.Update(dt, Owner != null ? Owner.Team : -1, Owner != null ? Pitch.Progress(Teams[Owner.Team].AttackDirection, Ball.Pos.X) : 0f);
             UpdateMoveTimers(dt);
             SampleHeat();
+            SampleAttackZone(dt);
             UpdateAdvantage(dt);
             UpdateHumanControl(dt);
             _planTimer -= dt;

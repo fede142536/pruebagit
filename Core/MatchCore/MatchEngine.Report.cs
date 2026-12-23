@@ -73,7 +73,8 @@ namespace Football.Core.MatchCore
                 _shots[_shotCount++] = new ShotRecord
                 {
                     Team = p.Team, PlayerIndex = p.Index, PlayerId = p.PlayerId, Minute = Minute, Distance = distance, Xg = xg,
-                    OnTarget = onTarget
+                    OnTarget = onTarget, Located = true, Along = MathUtil.Clamp01(Pitch.Progress(team.AttackDirection, origin.X)),
+                    Side = MathUtil.Clamp(RightSide(team, origin), -1f, 1f)
                 };
             }
 
@@ -198,6 +199,7 @@ namespace Football.Core.MatchCore
                 tr.Stats = team.Stats;
                 tr.Possession = (float)team.Stats.PossessionTicks / totalTicks;
                 tr.Heat = (int[])team.Heat.Clone();
+                tr.AttackZones = (int[])team.AttackZones.Clone();
                 for (int i = 0; i < team.Players.Length; i++)
                 {
                     tr.Players.Add(PlayerEntry(team.Players[i]));

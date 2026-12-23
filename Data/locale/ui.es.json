@@ -1907,5 +1907,17 @@
   "recap.row.7": "Ingresos",
   "recap.row.8": "Invertido en fichajes y obras",
   "recap.row.9": "Resultado del año",
-  "recap.row.10": "Caja al cierre"
+  "recap.row.10": "Caja al cierre",
+  "result.shot_map": "MAPA DE TIROS · tú atacas hacia la derecha · dorado = gol",
+  "result.zones": "{0} atacó por: izquierda {1} % · centro {2} % · derecha {3} %",
+  "result.zones_none": "{0} casi no llegó al último tramo",
+  "mx.rival_identity": "{0} juega a: {1}",
+  "mx.identity_set_pieces": "Pelota parada",
+  "mx.rival_wing_left": "{0} te cierra la izquierda: prueba por el otro lado",
+  "mx.rival_wing_right": "{0} te cierra la derecha: prueba por el otro lado",
+  "rival.advice.style_possession": "Juega a la posesión: presiona a sus volantes y sal rápido al recuperar.",
+  "rival.advice.style_counterattack": "Juega al contraataque: no adelantes a todos y cuida la espalda de tu defensa.",
+  "rival.advice.style_highpress": "Presiona muy arriba: suelta rápido el balón y busca pases a la espalda de su defensa.",
+  "rival.advice.style_defensive": "Se encierra atrás: abre la cancha y ten paciencia.",
+  "rival.advice.set_pieces": "Es fuerte en la pelota parada: evita faltas cerca del área y córners tontos."
 }

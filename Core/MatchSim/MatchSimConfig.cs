@@ -71,10 +71,10 @@ namespace Football.Core.MatchSim
         public float SubstitutionTo = 82f;
         /// <summary>Estilos con efecto medido en el motor en tiempo real (mismo orden que los factores).</summary>
         public string[] StyleNames = { "Balanced", "Possession", "Counter Attack", "High Press", "Defensive" };
-        /// <summary>Goles a favor de cada estilo frente a uno equilibrado (medido con MatchCore, 150 partidos).</summary>
-        public float[] StyleAttack = { 1f, 0.8f, 0.87f, 1.3f, 0.75f };
+        /// <summary>Goles a favor de cada estilo frente a uno equilibrado (medido con MatchCore, 600 partidos).</summary>
+        public float[] StyleAttack = { 1f, 1.15f, 0.89f, 1.36f, 0.75f };
         /// <summary>Goles en contra de cada estilo frente a uno equilibrado.</summary>
-        public float[] StyleDefense = { 1f, 1f, 0.9f, 1.1f, 0.7f };
+        public float[] StyleDefense = { 1f, 1.04f, 0.95f, 1.1f, 0.83f };
 
         /// <summary>Factor de goles a favor (o en contra) de un estilo por su nombre (1 si no se conoce).</summary>
         /// <param name="style">Nombre del estilo.</param>

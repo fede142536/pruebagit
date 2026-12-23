@@ -1,7 +1,7 @@
 # Cómo probar el juego en tu PC y en tu Galaxy A13
 
 > **Aviso importante.** La capa de Unity (pantallas, cámara, controles táctiles) está escrita pero **todavía no se ha ejecutado
-> dentro de Unity**: yo no puedo abrir Unity en mi entorno. El motor del partido sí está probado con 879 pruebas automáticas.
+> dentro de Unity**: yo no puedo abrir Unity en mi entorno. El motor del partido sí está probado con 908 pruebas automáticas.
 > Es probable que en tu primera prueba aparezca algún error o algo se vea raro. Es normal: copia el mensaje o haz una captura y
 > mándamelo, y lo corrijo.
 
@@ -114,7 +114,11 @@ estimaciones mías**, no oficiales.
 
 ### Novedades para revisar
 
-- **Entrenamiento** (menú principal): práctica libre, tiros libres y penales. Mira si la barrera y el arquero quedan bien parados, y si los tiros libres se sienten justos.
+- **Mapa de tiros** (pantalla final): el texto y la cancha no se pisan, y los puntos coinciden con lo que viste en el partido.
+- **Rivales con identidad** (Carrera): mira el aviso al empezar y Oficina → Informes. ¿Se nota la diferencia entre uno que presiona y uno que se encierra?
+- **Banda reforzada**: ataca un rato siempre por la misma banda. Debería salir «te cierra la derecha/izquierda». Dime si aparece demasiado o nunca.
+- **Proyectos y resumen de temporada** (Carrera): empieza una obra en Oficina → Proyectos; al terminar el año el resumen se abre solo.
+- **Entrenamiento** (menú principal): tutorial, práctica libre y desafíos con medallas (tiros libres, penales, mano a mano y defensa). Mira si la barrera y el arquero quedan bien parados, y si las medallas son alcanzables.
 - **Carrera nueva:** al terminar de crearla se abre la guía de cinco pasos. Cada IR lleva a una pantalla y «atrás» vuelve a la guía.
 - **Copas:** en la Libertadores y la Sudamericana, los rivales tienen jugadores reales.
 - **Finanzas:** hay un gasto mensual nuevo, «Funcionamiento».

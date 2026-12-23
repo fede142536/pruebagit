@@ -108,7 +108,9 @@ namespace Football.Core.MatchCore
         /// <summary>Penal atajado o errado en la tanda.</summary>
         ShootoutMiss,
         /// <summary>El árbitro deja seguir por la ley de la ventaja tras una falta (Team = equipo beneficiado).</summary>
-        Advantage
+        Advantage,
+        /// <summary>La IA carga la marca hacia la banda por la que más la atacan (Team = el que defiende; el lado está en <see cref="TeamState.WingGuard"/>).</summary>
+        WingReinforced
     }
 
     /// <summary>Por qué terminó una parte (para el informe y las pruebas).</summary>

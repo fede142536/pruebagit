@@ -341,6 +341,7 @@ namespace Football.Core.Career
             var session = new CareerSession(data, configs);
             session.SetForeignTeams(foreign);
             session.SeedContinental(data.Clubs.Where(c => data.PrimeraSize == 0 || c.Division == 1).OrderByDescending(c => strength[c.Id]).Select(c => c.Id).ToList());
+            session.AssignIdentities(data.Clubs.Select(c => c.Id).ToList(), data.Clubs.ToDictionary(c => c.Id, c => db.Teams[c.Id - 1].Style ?? BalancedStyle));
             session.StartSeason();
             session.StartGuide();
             return session;
@@ -814,7 +815,8 @@ namespace Football.Core.Career
             List<Player> squad = MatchSquad(clubId);
             bool user = clubId == Data.UserClubId;
             Formation formation = user ? UserFormation() : _aiFormation;
-            MatchTeamSetup setup = MatchPreparation.Prepare(club.Name, squad, Data.Conditions, formation, user ? UserStyle() : new TeamStyle(), home,
+            ClubIdentity identity = user ? null : IdentityOf(clubId);
+            MatchTeamSetup setup = MatchPreparation.Prepare(club.Name, squad, Data.Conditions, formation, user ? UserStyle() : StyleOf(identity), home,
                 _cfg.Management, user ? Data.Tactics.Lineup : null, _cfg.Career.MaxForeignersPerMatch, _cfg.Career.HomeNationality);
             if (user && !string.IsNullOrEmpty(Data.Tactics.DefensiveFormation))
             {
@@ -825,6 +827,7 @@ namespace Football.Core.Career
             if (!user)
             {
                 ApplyAiManager(setup, clubId);
+                ApplySetPieces(setup, identity.SetPieces);
             }
 
             int other = PendingOrNextOpponent(clubId);

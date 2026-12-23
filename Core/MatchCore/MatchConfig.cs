@@ -261,6 +261,8 @@ namespace Football.Core.MatchCore
         public float DefenderBonus = 0.1f;
         /// <summary>Lo que resta cada metro de distancia al balón.</summary>
         public float DistanceWeight = 0.2f;
+        /// <summary>Ventaja del que ataca en los córners y tiros libres si su equipo trabaja la pelota parada.</summary>
+        public float SetPieceSpecialistBonus = 0.5f;
         /// <summary>Azar de la disputa (desvío típico).</summary>
         public float Luck = 0.22f;
         /// <summary>Arquero: base de su disputa (usa las manos).</summary>
@@ -1130,6 +1132,22 @@ namespace Football.Core.MatchCore
         public float AdaptLateMinute = 80f;
         /// <summary>Cada cuántos segundos reales revisa la IA su táctica.</summary>
         public float AdaptInterval = 3f;
+        /// <summary>Avance del balón (0..1) desde el que un ataque cuenta para saber por dónde ataca un equipo.</summary>
+        public float AttackZoneFrom = 0.62f;
+        /// <summary>Qué tan abierta (0 = centro, 1 = línea de banda) empieza una banda para esa cuenta.</summary>
+        public float AttackZoneWing = 0.33f;
+        /// <summary>Parte de los ataques recientes de la persona por una misma banda con la que la IA la refuerza.</summary>
+        public float WingGuardOn = 0.55f;
+        /// <summary>Parte con la que deja de reforzarla.</summary>
+        public float WingGuardOff = 0.35f;
+        /// <summary>Segundos reales de ataque recientes que necesita para sacar conclusiones.</summary>
+        public float WingGuardMinSeconds = 14f;
+        /// <summary>Cuánto pesan los ataques anteriores en cada revisión (1 = no olvida nada).</summary>
+        public float WingGuardMemory = 0.985f;
+        /// <summary>Metros que corre su bloque hacia esa banda al defender (la otra queda más libre).</summary>
+        public float WingGuardShift = 5f;
+        /// <summary>Jugadores por equipo desde los que la IA se fija en las bandas (en el 3 contra 3 no tiene sentido).</summary>
+        public int WingGuardMinPlayers = 8;
 
         /// <summary>Ventaja base de mantener el balón (esperar un desmarque) frente a jugarlo.</summary>
         public float HoldBias = 0.002f;
@@ -1316,11 +1334,11 @@ namespace Football.Core.MatchCore
             new TeamStyle { Name = "Balanced",       LineHeight = 0.50f, PressIntensity = 0.50f, Width = 0.50f, Directness = 0.50f, Risk = 0.50f, Compactness = 0.50f },
             new TeamStyle { Name = "Possession",     LineHeight = 0.60f, PressIntensity = 0.55f, Width = 0.75f, Directness = 0.20f, Risk = 0.30f, Compactness = 0.50f,
                             MidfieldDuty = PlayerDuty.Playmaker },
-            new TeamStyle { Name = "Counter Attack", LineHeight = 0.30f, PressIntensity = 0.30f, Width = 0.50f, Directness = 0.90f, Risk = 0.70f, Compactness = 0.60f,
-                            StrikerDuty = PlayerDuty.Runner },
-            new TeamStyle { Name = "High Press",     LineHeight = 0.80f, PressIntensity = 0.95f, Width = 0.60f, Directness = 0.60f, Risk = 0.60f, Compactness = 0.75f,
+            new TeamStyle { Name = "Counter Attack", LineHeight = 0.40f, PressIntensity = 0.45f, Width = 0.60f, Directness = 0.60f, Risk = 0.50f, Compactness = 0.70f,
+                            StrikerDuty = PlayerDuty.Runner, CounterAttack = true },
+            new TeamStyle { Name = "High Press",     LineHeight = 0.70f, PressIntensity = 0.85f, Width = 0.60f, Directness = 0.60f, Risk = 0.55f, Compactness = 0.75f,
                             MidfieldDuty = PlayerDuty.BallWinner, FullbackDuty = PlayerDuty.WingBack },
-            new TeamStyle { Name = "Defensive",      LineHeight = 0.20f, PressIntensity = 0.25f, Width = 0.40f, Directness = 0.70f, Risk = 0.30f, Compactness = 0.80f,
+            new TeamStyle { Name = "Defensive",      LineHeight = 0.25f, PressIntensity = 0.32f, Width = 0.40f, Directness = 0.70f, Risk = 0.30f, Compactness = 0.80f,
                             FullbackDuty = PlayerDuty.Defensive, StrikerDuty = PlayerDuty.TargetMan }
         };
 
@@ -1329,6 +1347,20 @@ namespace Football.Core.MatchCore
 
         /// <summary>Calibración del xG en el potrero (arco chico sin arquero).</summary>
         private const float IndoorXgCalibration = 2.05f;
+
+        /// <summary>Estilos de la cancha cerrada.</summary>
+        private static TeamStyle[] IndoorStyles() => new[]
+        {
+            new TeamStyle { Name = "Balanced",       LineHeight = 0.50f, PressIntensity = 0.50f, Width = 0.50f, Directness = 0.50f, Risk = 0.50f, Compactness = 0.50f },
+            new TeamStyle { Name = "Possession",     LineHeight = 0.60f, PressIntensity = 0.55f, Width = 0.75f, Directness = 0.20f, Risk = 0.30f, Compactness = 0.50f,
+                            MidfieldDuty = PlayerDuty.Playmaker },
+            new TeamStyle { Name = "Counter Attack", LineHeight = 0.30f, PressIntensity = 0.30f, Width = 0.50f, Directness = 0.90f, Risk = 0.70f, Compactness = 0.60f,
+                            StrikerDuty = PlayerDuty.Runner },
+            new TeamStyle { Name = "High Press",     LineHeight = 0.80f, PressIntensity = 0.95f, Width = 0.60f, Directness = 0.60f, Risk = 0.60f, Compactness = 0.75f,
+                            MidfieldDuty = PlayerDuty.BallWinner, FullbackDuty = PlayerDuty.WingBack },
+            new TeamStyle { Name = "Defensive",      LineHeight = 0.20f, PressIntensity = 0.25f, Width = 0.40f, Directness = 0.70f, Risk = 0.30f, Compactness = 0.80f,
+                            FullbackDuty = PlayerDuty.Defensive, StrikerDuty = PlayerDuty.TargetMan }
+        };
 
         /// <summary>Fracción del gasto de resistencia de la cancha grande que se usa en la cancha cerrada.</summary>
         public const float IndoorStaminaDrainFactor = 0.4f;
@@ -1372,6 +1404,7 @@ namespace Football.Core.MatchCore
             // Arco de 2,4 × 1,4 sin arquero: el modelo de xG de cancha grande sobrestima; se recalibra con 200 partidos.
             c.Report.XgCalibration = IndoorXgCalibration;
 
+            c.Styles = IndoorStyles(); // los estilos se emparejaron para el 11 contra 11 (D-204): el potrero conserva los suyos
             c.Player.MinTopSpeed = 5.2f; // el 3 contra 3 conserva las velocidades y el juego de antes (D-118)
             c.Player.MaxTopSpeed = 9.8f;
             c.Ai.DribbleBase = 0.35f;

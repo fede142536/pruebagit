@@ -546,9 +546,10 @@ namespace Football.Game
                     {
                         string line = _match.BuildResultLine();
                         string summary = _match.BuildSummary();
+                        MatchReport report = _match.BuildReport();
                         if (_careerMatch)
                         {
-                            _career.CompleteMatch(_match.BuildReport());
+                            _career.CompleteMatch(report);
                             string shootout = _career.ShootoutText();
                             if (shootout.Length > 0)
                             {
@@ -557,7 +558,7 @@ namespace Football.Game
                         }
 
                         Go(State.Result);
-                        _result.Show(line, summary, _careerMatch);
+                        _result.Show(line, summary, _careerMatch, _match.IsBenchmark ? null : report);
                     }
 
                     break;

@@ -891,6 +891,7 @@ namespace Football.Core.MatchCore
             _backpassTeam = kind == KickKind.Pass && !p.IsKeeper ? p.Team : -1;
             _shotLive = kind == KickKind.Shot;
             _crossLive = kind == KickKind.Cross;
+            _crossFromSetPiece = false;
             _passActive = kind == KickKind.Pass || kind == KickKind.Cross;
             _passTeam = p.Team;
             _passTarget = _passActive ? target : null;

@@ -42,6 +42,10 @@ namespace Football.Core.Management
         public string StrongestLine = string.Empty, WeakestLine = string.Empty;
         /// <summary>Valoración media de esas líneas.</summary>
         public float StrongestLineValue, WeakestLineValue;
+        /// <summary>A qué juega (nombre del estilo; clave de texto <c>style.*</c>).</summary>
+        public string Style = string.Empty;
+        /// <summary>Es peligroso en la pelota parada.</summary>
+        public bool SetPieces;
         /// <summary>Jugadores que no pueden jugar (lesionados o sancionados).</summary>
         public int Unavailable;
         /// <summary>Consejos (clave de texto <c>rival.advice.*</c> y datos).</summary>

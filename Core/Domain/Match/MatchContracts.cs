@@ -108,6 +108,15 @@ namespace Football.Core.Domain
         public bool Goal;
         /// <summary>Lo tapó un jugador de campo rival.</summary>
         public bool Blocked;
+        /// <summary>
+        /// Lugar del remate mirando al arco rival: avance (0 = su línea de fondo, 1 = la rival). En los partidos simulados rápido no hay posiciones y queda en 0
+        /// (ver <see cref="Located"/>).
+        /// </summary>
+        public float Along;
+        /// <summary>Lugar del remate mirando al arco rival: −1 = banda izquierda, +1 = banda derecha.</summary>
+        public float Side;
+        /// <summary>El remate tiene lugar en la cancha (falso en los partidos simulados rápido).</summary>
+        public bool Located;
     }
 
     /// <summary>Vista inmutable de un jugador para el partido, con los atributos efectivos ya modificados por forma, moral y fatiga.</summary>
@@ -154,6 +163,8 @@ namespace Football.Core.Domain
         public FreeKickRoutine FreeKicks;
         /// <summary>Marcaje en las pelotas paradas en contra.</summary>
         public SetPieceMarking Marking;
+        /// <summary>El equipo trabaja la pelota parada: gana más por arriba en sus córners y tiros libres.</summary>
+        public bool SetPieceSpecialist;
         /// <summary>Rivalidad con el rival de este partido (más faltas, más tarjetas y más presión en los clásicos).</summary>
         public RivalryLevel Rivalry;
     }

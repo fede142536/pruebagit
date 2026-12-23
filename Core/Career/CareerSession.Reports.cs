@@ -123,6 +123,9 @@ namespace Football.Core.Career
             }
 
             r.Unavailable = squad.Count(p => Data.Conditions.TryGetValue(p.Id, out PlayerCondition c) && !c.Available);
+            ClubIdentity identity = IdentityOf(clubId);
+            r.Style = identity.Style;
+            r.SetPieces = identity.SetPieces;
             BuildAdvice(r);
             return r;
         }
@@ -131,6 +134,16 @@ namespace Football.Core.Career
         {
             AnalysisConfig ac = _cfg.Career.Analysis;
             void Add(string key, params string[] args) => r.Advice.Add(new Insight { Key = "rival.advice." + key, Args = args });
+
+            if (r.Style != BalancedStyle && r.Style.Length > 0)
+            {
+                Add("style_" + r.Style.Replace(" ", string.Empty).ToLowerInvariant());
+            }
+
+            if (r.SetPieces)
+            {
+                Add("set_pieces");
+            }
 
             if (r.WeakestLine.Length > 0 && r.StrongestLineValue - r.WeakestLineValue >= ac.WeakLineGap)
             {

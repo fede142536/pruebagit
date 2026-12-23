@@ -135,6 +135,8 @@ namespace Football.Core.MatchCore
             return true;
         }
 
+        internal void TestAdaptWing(int team) => AdaptWing(team);
+
         internal Vec2 TestAnchor(MatchPlayer p, bool attacking) => ComputeAnchor(p, attacking ? PlayState.Attacking : PlayState.Defending);
 
         internal float TestFatigueError(MatchPlayer p) => FatigueError(p);

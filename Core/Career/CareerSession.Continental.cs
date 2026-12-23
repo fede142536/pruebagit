@@ -387,7 +387,8 @@ namespace Football.Core.Career
             }
 
             Formation formation = TeamBuilder.ParseFormation(_cfg.Career.Formation);
-            MatchTeamSetup setup = RosterFactory.CreateTeam(rng, t.Name, t.Strength, formation, new TeamStyle());
+            MatchTeamSetup setup = RosterFactory.CreateTeam(rng, t.Name, t.Strength, formation, StyleOf(ForeignIdentity(t.Name)));
+            ApplySetPieces(setup, ForeignIdentity(t.Name).SetPieces);
             for (int i = 0; i < setup.Players.Length; i++)
             {
                 setup.Players[i].Id = baseId - i;
@@ -409,6 +410,7 @@ namespace Football.Core.Career
         private MatchTeamSetup RealForeignSetup(TeamDefinition def, Common.IRandom rng, int baseId)
         {
             MatchTeamSetup setup = TeamBuilder.Build(def, _cfg.Match, rng);
+            ApplySetPieces(setup, ForeignIdentity(def.Name).SetPieces);
             int next = baseId;
             foreach (PlayerMatchView p in setup.Players)
             {

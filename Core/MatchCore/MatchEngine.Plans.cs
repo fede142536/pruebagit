@@ -89,6 +89,12 @@ namespace Football.Core.MatchCore
             y = MathUtil.Clamp(y, -Pitch.HalfWidth + Config.Tuning.SideMargin, Pitch.HalfWidth - Config.Tuning.SideMargin);
             y += (Ball.Pos.Y - y) * ai.BallShiftY * (state == PlayState.Loose ? Config.Tuning.LooseShiftFactor : 1f);
 
+            if (state == PlayState.Defending && team.WingGuard != 0)
+            {
+                // La derecha del rival, que ataca al revés que este equipo, está en +Y por su sentido (ver RightSide).
+                y = MathUtil.Clamp(y + team.WingGuard * dir * ai.WingGuardShift, -Pitch.HalfWidth + Config.Tuning.SideMargin, Pitch.HalfWidth - Config.Tuning.SideMargin);
+            }
+
             var anchor = new Vec2(dir * MathUtil.Lerp(-Pitch.HalfLength, Pitch.HalfLength, x), y);
             float pull = DutyBallPull(duty, state);
             return pull > 0f ? Vec2.Lerp(anchor, Ball.Pos.Horizontal, pull) : anchor;
@@ -1048,6 +1054,8 @@ namespace Football.Core.MatchCore
             CornerRoutine.NearPost, CornerRoutine.FarPost, CornerRoutine.PenaltySpot, CornerRoutine.EdgeOfBox, CornerRoutine.LateRuns
         };
 
+        private static readonly CornerRoutine[] SpecialistCorners = { CornerRoutine.NearPost, CornerRoutine.FarPost, CornerRoutine.PenaltySpot };
+
         private CornerRoutine _cornerRoutine = CornerRoutine.Mixed;
 
         /// <summary>Jugada del córner que empieza: la elegida por el DT humano; la IA sortea una distinta cada vez.</summary>
@@ -1062,6 +1070,12 @@ namespace Football.Core.MatchCore
 
             float roll = _rng.NextFloat();
             AiConfig ai = Config.Ai;
+            if (team.SetPieceSpecialist)
+            {
+                _cornerRoutine = SpecialistCorners[Math.Min((int)(roll * SpecialistCorners.Length), SpecialistCorners.Length - 1)]; // siempre al área
+                return;
+            }
+
             if (roll < ai.CornerShortChance)
             {
                 _cornerRoutine = CornerRoutine.Short;

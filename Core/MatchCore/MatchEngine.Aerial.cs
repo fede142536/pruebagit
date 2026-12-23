@@ -8,6 +8,7 @@ namespace Football.Core.MatchCore
     public sealed partial class MatchEngine
     {
         private bool _crossLive;
+        private bool _crossFromSetPiece; // el centro en vuelo salió de un córner o de un tiro libre
 
         /// <summary>
         /// Mientras un centro vuela hacia el área, los más cercanos a la caída de cada equipo van a disputarlo y los demás
@@ -189,7 +190,12 @@ namespace Football.Core.MatchCore
 
             float skill = c.HeadingWeight * p.Skill(AttributeId.Heading) + c.JumpingWeight * p.Skill(AttributeId.Jumping)
                           + c.StrengthWeight * p.Skill(AttributeId.Strength);
-            return p.Team == attacking ? skill : skill + c.DefenderBonus; // el que defiende está de frente al balón
+            if (p.Team == attacking)
+            {
+                return _crossFromSetPiece && Teams[attacking].SetPieceSpecialist ? skill + c.SetPieceSpecialistBonus : skill;
+            }
+
+            return skill + c.DefenderBonus; // el que defiende está de frente al balón
         }
 
         private void HeadAtGoal(MatchPlayer p)

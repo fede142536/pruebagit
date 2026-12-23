@@ -45,6 +45,11 @@ namespace Football.Core.Domain
         /// siempre hacia el arco rival (la columna 0 es su propio arco). Null en los partidos simulados rápido, que no tienen posiciones.
         /// </summary>
         public int[] Heat;
+        /// <summary>
+        /// Por dónde atacó: pasos de simulación con el balón en el último tramo del campo por la izquierda (0), el centro (1) y la derecha (2).
+        /// Null en los partidos simulados rápido.
+        /// </summary>
+        public int[] AttackZones;
         /// <summary>Jugadores que participaron (titulares y suplentes que entraron).</summary>
         public readonly List<PlayerReport> Players = new List<PlayerReport>();
     }

@@ -411,6 +411,9 @@ namespace Football.Game
         /// <summary>Informe completo del partido que terminó (para el modo carrera); null si no hay partido.</summary>
         public MatchReport BuildReport() => _engine?.BuildReport();
 
+        /// <summary>El partido es la prueba de rendimiento.</summary>
+        public bool IsBenchmark => _benchmark;
+
         private void BeginUnsafe(TeamDefinition homeTeam, TeamDefinition awayTeam, SquadSelection homeSquad, SquadSelection awaySquad,
             KitColors homeKit, KitColors awayKit, int difficulty, int halfMinutes, bool benchmark, bool indoor,
             MatchTeamSetup prebuiltHome = null, MatchTeamSetup prebuiltAway = null, StadiumLook? stadium = null, bool hostIsSecondTeam = false, PracticeDrill? drill = null)
@@ -472,6 +475,7 @@ namespace Football.Game
             config.ApplyWeather(look.Weather); // césped mojado: el balón rueda más y los controles fallan más
             _engine = new MatchEngine(config, rng.Fork("engine"), home, away, difficulty, difficulty);
             _engine.ExtraTimeAllowed = _knockout && !benchmark;
+            _identityShown = false;
             _engine.ManualHalfTime = !benchmark; // en el descanso el partido espera a que salgas del menú (el benchmark sigue solo)
             _engine.SetHuman(0, !benchmark && !_spectator);
             if (IsPractice)
@@ -1090,6 +1094,32 @@ namespace Football.Game
             ShowCoach(string.Format(Locale.Get("mx.shoutbanner"), ShoutLabels[(int)shout]));
         }
 
+        // Al empezar se avisa a qué juega el rival (solo si tiene algo que lo distinga).
+        private void AnnounceRivalIdentity()
+        {
+            if (_identityShown || IsPractice || _benchmark || _engine.PlayersPerTeam < _engine.Config.Ai.WingGuardMinPlayers)
+            {
+                return;
+            }
+
+            _identityShown = true;
+            TeamState rival = _engine.Teams[1];
+            string style = rival.BaseStyle.Name;
+            bool known = !string.IsNullOrEmpty(style) && style != _engine.Config.Styles[0].Name;
+            if (!known && !rival.SetPieceSpecialist)
+            {
+                return;
+            }
+
+            string plays = known ? Locale.Get("style." + style) : Locale.Get("mx.identity_set_pieces");
+            if (known && rival.SetPieceSpecialist)
+            {
+                plays += " · " + Locale.Get("mx.identity_set_pieces");
+            }
+
+            ShowCoach(string.Format(Locale.Get("mx.rival_identity"), _awayTeam.Name.ToUpperInvariant(), plays));
+        }
+
         private void ShowCoach(string text)
         {
             _coachText.text = text;
@@ -1246,7 +1276,10 @@ namespace Football.Game
                         text = Locale.Get("mx.foul"); _audio.Whistle(); _audio.React(ReactMedium, true);
                         break;
                     case MatchEventType.Shot: _audio.React(ReactMild, false); break;
-                    case MatchEventType.KickOff: _audio.Whistle(); break;
+                    case MatchEventType.KickOff:
+                        _audio.Whistle();
+                        AnnounceRivalIdentity();
+                        break;
                     case MatchEventType.YellowCard: ShowPlate(Locale.Get("mx.yellow"), new Color(1f, 0.85f, 0.1f), e); _audio.React(ReactMedium, true); _view.ShowCard(e.PlayerIndex, false); break;
                     case MatchEventType.RedCard: ShowPlate(Locale.Get("mx.red"), new Color(0.9f, 0.15f, 0.15f), e); _audio.React(ReactStrong, true); _view.ShowCard(e.PlayerIndex, true); break;
                     case MatchEventType.Penalty: text = Locale.Get("mx.penalty"); _audio.Whistle(); break;
@@ -1302,6 +1335,13 @@ namespace Football.Game
                         // Lesión leve: el árbitro para el juego para que se pueda hacer el cambio.
                         _plate.Show(Locale.Get("mx.injury_plate"), new Color(1f, 0.55f, 0.2f), _engine.Players[e.PlayerIndex].Name.ToUpperInvariant()
                             + (e.Team == 0 ? "  ·  " + Locale.Get("mx.injury_help") : string.Empty), e.Team == 0 ? _homeKit.Shirt : _awayKit.Shirt);
+                        break;
+                    case MatchEventType.WingReinforced:
+                        if (e.Team == 1)
+                        {
+                            ShowCoach(string.Format(Locale.Get(_engine.Teams[1].WingGuard > 0 ? "mx.rival_wing_right" : "mx.rival_wing_left"), _awayTeam.Name.ToUpperInvariant()));
+                        }
+
                         break;
                     case MatchEventType.TacticsChanged:
                         // Solo se anuncia el cambio del rival (el propio lo elige la persona en la pausa) y sin tapar otro aviso.
@@ -1441,6 +1481,7 @@ namespace Football.Game
         private const float AfterPresentationSeconds = 2f;
         private const int FullTeam = 11;
         private TacticalPresentation _presentation;
+        private bool _identityShown;
         private MatchTeamSetup _homeSetup, _awaySetup;
         private const float CelebrationLead = 0.4f;   // el festejo con cámara termina un poco antes de que acabe la pausa del gol
         private const float PostShake = 0.25f;

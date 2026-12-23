@@ -180,6 +180,8 @@ namespace Football.Core.Career
             }
 
             next.ClubId = club.Id;
+            EnsureIdentities();
+            AssignIdentities(new[] { club.Id }, null); // el DT nuevo arma el equipo según el plantel que encuentra
             _inbox.Post("news.ai_sacked", club.Name, old.Name, next.Name);
         }
 

@@ -451,6 +451,12 @@
     "PopularityPerMonth": 1.5,
     "PopularityFloor": 40
   },
+  "Identity": {
+    "SquadPlayers": 12,
+    "StyleEdge": 0.8,
+    "SetPieceEdge": 0.9,
+    "ForeignSetPieceChance": 0.2
+  },
   "RecapMinMatches": 8,
   "Checkpoint": {
     "Month": 7,

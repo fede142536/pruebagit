@@ -221,6 +221,8 @@ namespace Football.Core.Career
         public ProjectConfig Projects = new ProjectConfig();
         /// <summary>Presión de la directiva y los hinchas por el dinero sin invertir.</summary>
         public InvestmentConfig Investment = new InvestmentConfig();
+        /// <summary>Cómo se elige a qué juega cada club de la computadora.</summary>
+        public IdentityConfig Identity = new IdentityConfig();
         /// <summary>Partidos mínimos para ser «mejor jugador» o «mejor fichaje» en el resumen de temporada.</summary>
         public int RecapMinMatches = 8;
         /// <summary>Revisión de mitad de temporada con la directiva.</summary>
@@ -509,6 +511,20 @@ namespace Football.Core.Career
         public long MuseumMonthlyIncome = 60_000_000;
         /// <summary>Crecimiento extra del plantel por cada nivel del predio de entrenamiento sobre el primero.</summary>
         public float GrowthPerTrainingLevel = 0.04f;
+    }
+
+    /// <summary>Identidad de los clubes de la computadora (vive en <c>career.json</c>).</summary>
+    [System.Serializable]
+    public sealed class IdentityConfig
+    {
+        /// <summary>Jugadores de campo (los mejores) que definen a qué puede jugar un plantel.</summary>
+        public int SquadPlayers = 12;
+        /// <summary>Cuánto tiene que sobresalir el plantel en los rasgos de un estilo para adoptarlo (desvíos típicos sobre la liga).</summary>
+        public float StyleEdge = 0.8f;
+        /// <summary>Lo mismo para especializarse en la pelota parada.</summary>
+        public float SetPieceEdge = 0.9f;
+        /// <summary>Probabilidad de que un equipo extranjero de relleno sea especialista en pelota parada.</summary>
+        public float ForeignSetPieceChance = 0.2f;
     }
 
     /// <summary>Presión por invertir (vive en <c>career.json</c>): cuándo la directiva y los hinchas se quejan de la caja parada.</summary>
