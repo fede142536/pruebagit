@@ -33,7 +33,7 @@ namespace Football.Game
         private readonly UiButton _back, _pagePrev, _pageNext;
         private readonly UiButton _sale, _loan, _priceMinus, _pricePlus, _unlist;
         private readonly UiButton _accept, _reject, _talk, _keep, _buybackYears, _buybackFactor, _exercise;
-        private readonly Text _title, _page, _name, _info, _price, _result, _hint;
+        private readonly Text _window, _page, _name, _info, _price, _result, _hint;
         private List<Player> _players = new List<Player>();
         private readonly List<LoanLine> _lines = new List<LoanLine>();
         private int _tabIndex, _offset, _selected = -1;
@@ -52,10 +52,10 @@ namespace Football.Game
         {
             Transform p = Panel;
             UiTheme.Frame(p, "Fondo", new Vector2(960f, 565f), new Vector2(1840f, 810f));
-            _title = UiTheme.Heading(p, "Titulo", new Vector2(330f, 940f), new Vector2(520f, 50f), Locale.Get("transfers.title"), 36, UiTheme.Accent);
+            UiTheme.Heading(p, "Titulo", new Vector2(350f, 932f), new Vector2(520f, 50f), Locale.Get("transfers.title"), 36, UiTheme.Accent);
             for (int i = 0; i < Tabs; i++)
             {
-                _tab[i] = UiKit.Button(p, "Pestana" + i, new Vector2(880f + i * 300f, 940f), new Vector2(280f, 60f), Locale.Get("transfers.tab" + i), 24, UiTheme.Button);
+                _tab[i] = UiKit.Button(p, "Pestana" + i, new Vector2(1000f + i * 300f, 930f), new Vector2(280f, 54f), Locale.Get("transfers.tab" + i), 24, UiTheme.Button);
             }
 
             _squadGrid = new TextGrid(p, "Plantel", new Vector2(80f, 860f), 52f, ListCentres, ListWidths, Rows + 1, 22);
@@ -64,6 +64,7 @@ namespace Football.Game
             _pagePrev = UiKit.Button(p, "PaginaAnterior", new Vector2(420f, 120f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
             _pageNext = UiKit.Button(p, "PaginaSiguiente", new Vector2(800f, 120f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
             _page = UiKit.Label(p, "Pagina", new Vector2(610f, 120f), new Vector2(240f, 56f), string.Empty, 22, UiTheme.TextDim);
+            _window = UiKit.Label(p, "Libro", new Vector2(1130f, 120f), new Vector2(400f, 56f), string.Empty, 24, UiTheme.Gold);
             _back = UiKit.Button(p, "Volver", new Vector2(1550f, 120f), new Vector2(300f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
 
             UiKit.Panel(p, "Detalle", new Vector2(1545f, 540f), new Vector2(640f, 700f), new Color(0f, 0f, 0f, 0.28f));
@@ -136,7 +137,7 @@ namespace Football.Game
             _squadGrid.Clear();
             _offerGrid.Clear();
             _loanGrid.Clear();
-            _title.text = Locale.Get(Session.TransferWindowOpen ? "career.window_open" : "career.window_closed");
+            _window.text = Locale.Get(Session.TransferWindowOpen ? "career.window_open" : "career.window_closed");
             switch (_tabIndex)
             {
                 case 0: FillSquad(); break;
@@ -246,7 +247,7 @@ namespace Football.Game
             _hint.text = Locale.Get("transfers.hint" + _tabIndex);
             if (!has)
             {
-                _name.text = Locale.Get(_tabIndex == 1 && Offers.Count == 0 ? "transfers.no_offers" : "transfers.pick");
+                _name.text = Locale.Get(_tabIndex == 1 && Offers.Count == 0 ? "transfers.no_offers" : _tabIndex == 2 && _lines.Count == 0 ? "transfers.no_loans" : "transfers.pick");
                 _info.text = string.Empty;
                 return;
             }

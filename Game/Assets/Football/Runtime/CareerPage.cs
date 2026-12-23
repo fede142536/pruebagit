@@ -35,8 +35,6 @@ namespace Football.Game
         Reserve,
         /// <summary>Elección del sponsor de la temporada.</summary>
         Sponsor,
-        /// <summary>Orden de los pateadores de penales (se abre desde la alineación).</summary>
-        Penalties,
         /// <summary>Tabla de posiciones completa, con zonas de copa y goleadores (se abre desde la Central).</summary>
         Standings,
         /// <summary>Entrenamiento del plantel: enfoque, intensidad e individuales (se abre desde el menú del plantel).</summary>
@@ -53,8 +51,6 @@ namespace Football.Game
         Agents,
         /// <summary>Lista de ojeo y objetivos de fichaje (se abre desde el menú de mercado).</summary>
         Shortlist,
-        /// <summary>Instrucciones tácticas finas (se abre desde el menú del plantel).</summary>
-        Instructions,
         /// <summary>Consejos del asistente técnico (se abre desde el menú del plantel).</summary>
         Assistant,
         /// <summary>Centro de datos: la temporada del club y de sus jugadores en números (se abre desde el menú del plantel).</summary>

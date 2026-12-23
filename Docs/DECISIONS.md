@@ -1750,3 +1750,14 @@ Pedido del usuario. Había dos: `PesosPerUsd` (1.400, para leer los archivos) y 
 - También se corrigió el aviso «Contrato rescindido», con el texto encima del titular.
 
 **Sin ejecutar en Unity.**
+
+## D-210 · Todo lo de la formación en una sola pantalla, y repaso de Traspasos
+
+Pedido del usuario: que al armar la formación esté todo ahí. Estaba repartido en cuatro pantallas.
+
+- **Plantilla → Formación y táctica** (`CareerLineupScreen`): la cancha y el dibujo están siempre a la vista y a la derecha hay cuatro solapas: once y banco; táctica (sin balón, estilo y roles por línea); instrucciones; penales.
+- Se eliminaron `CareerInstructionsScreen` y `CareerPenaltiesScreen`, con sus baldosas. Las reglas y lo guardado no cambian. **Plantel** muestra la táctica como resumen, para que se edite en un solo lugar.
+- El amistoso no cambia: ahí el dibujo y el once ya estaban juntos, y el estilo es el del club.
+- **Traspasos**: el mercado abre con resultados, sus filtros muestran cada valor entre los botones, nada se sale de los marcos, los precontratos se ordenan por la media que se ve y los clubes se leen más completos.
+
+**Sin ejecutar en Unity.** Los toques de la pantalla nueva se probaron con el código real de los menús, fuera de Unity.

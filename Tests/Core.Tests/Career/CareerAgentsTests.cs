@@ -72,6 +72,7 @@ namespace Football.Core.Tests.Career
             s.Data.Finances[s.Data.UserClubId].Cash = 5_000_000_000;
             s.Data.Finances[s.Data.UserClubId].WeeklyWageBudget = 5_000_000_000;
             Assert.That(s.PreContractTargets().Any(p => p.Id == target.Id), Is.True);
+            Assert.That(s.PreContractTargets().Select(s.VisibleRating), Is.Ordered.Descending, "ordenados por la media que se ve");
             Assert.That(s.SignPreContract(target.Id), Is.EqualTo(PreContractResult.Done));
             Assert.That(s.SignPreContract(target.Id), Is.EqualTo(PreContractResult.AlreadySigned));
             Assert.That(s.PreContracts.Count, Is.EqualTo(1));

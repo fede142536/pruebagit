@@ -14,8 +14,8 @@ namespace Football.Game
     public sealed class CareerShortlistScreen : CareerPage
     {
         private const int Rows = 11;
-        private static readonly float[] Centres = { 290f, 590f, 700f, 790f, 900f, 1050f, 1210f };
-        private static readonly float[] Widths = { 400f, 190f, 80f, 80f, 150f, 160f, 190f };
+        private static readonly float[] Centres = { 225f, 520f, 700f, 790f, 900f, 1050f, 1210f };
+        private static readonly float[] Widths = { 290f, 280f, 80f, 80f, 150f, 160f, 190f };
         private static readonly Color Free = new Color(0.45f, 0.86f, 0.55f), Soon = new Color(0.97f, 0.8f, 0.3f);
 
         private readonly TextGrid _grid;
@@ -79,7 +79,7 @@ namespace Football.Game
                 int row = k + 1;
                 TargetState st = Session.StateOf(p);
                 _grid.SetRow(row, CareerText.Fit((p.FirstName.Length > 0 ? p.FirstName.Substring(0, 1) + ". " : string.Empty) + p.LastName, 20),
-                    p.ClubId.HasValue ? CareerText.Fit(Data.Club(p.ClubId.Value).Name, 14) : Locale.Get("career.free_agent"), Locale.Get("pos." + p.Position),
+                    p.ClubId.HasValue ? CareerText.Fit(Data.Club(p.ClubId.Value).Name, 22) : Locale.Get("career.free_agent"), Locale.Get("pos." + p.Position),
                     Mathf.RoundToInt(Session.VisibleRating(p)).ToString(), Locale.Get("shortlist.state." + st), CareerText.Money(Session.MarketValueOf(p)),
                     e.TargetPrice > 0 ? CareerText.Money(e.TargetPrice) : "—");
                 _grid.SetColor(row, 4, st == TargetState.FreeAgent ? Free : st == TargetState.Expiring ? Soon : UiTheme.Text);

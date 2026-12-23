@@ -78,7 +78,7 @@ namespace Football.Core.Career
         {
             int days = AgentCfg.PreContractDays;
             return Data.Players.Values.Where(p => p.ClubId.HasValue && p.ClubId != Data.UserClubId && p.Contract != null && IsExpiringSoon(p, days) && LoanOf(p.Id) == null)
-                .OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id).ToList();
+                .OrderByDescending(VisibleRating).ThenBy(p => p.Id).ToList();
         }
 
         private bool IsExpiringSoon(Player p, int days)

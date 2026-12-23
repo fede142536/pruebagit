@@ -14,8 +14,8 @@ namespace Football.Game
     public sealed class CareerAgentsScreen : CareerPage
     {
         private const int Rows = 11;
-        private static readonly float[] Centres = { 290f, 590f, 700f, 790f, 900f, 1040f, 1210f };
-        private static readonly float[] Widths = { 400f, 190f, 80f, 80f, 130f, 140f, 190f };
+        private static readonly float[] Centres = { 225f, 520f, 700f, 790f, 900f, 1040f, 1210f };
+        private static readonly float[] Widths = { 290f, 280f, 80f, 80f, 130f, 140f, 190f };
         private static readonly Color Fair = new Color(0.91f, 0.937f, 0.914f), Greedy = new Color(0.88f, 0.41f, 0.35f), Loyal = new Color(0.45f, 0.86f, 0.55f);
 
         private readonly TextGrid _grid;
@@ -79,7 +79,7 @@ namespace Football.Game
                 int row = k + 1;
                 AgentKind kind = Session.AgentOf(p);
                 long wage = Session.PreContractWage(p);
-                _grid.SetRow(row, CareerText.Fit((p.FirstName.Length > 0 ? p.FirstName.Substring(0, 1) + ". " : string.Empty) + p.LastName, 20), CareerText.Fit(Data.Club(p.ClubId.Value).Name, 14),
+                _grid.SetRow(row, CareerText.Fit((p.FirstName.Length > 0 ? p.FirstName.Substring(0, 1) + ". " : string.Empty) + p.LastName, 20), CareerText.Fit(Data.Club(p.ClubId.Value).Name, 22),
                     Locale.Get("pos." + p.Position), CareerText.Num(Session.VisibleRating(p)), CareerText.Format("agents.days", (int)(p.Contract.ExpiresOn - Data.Today).TotalDays),
                     Locale.Get("agent." + kind), CareerText.Money(Session.AgentCostOnContract(p, wage)));
                 _grid.SetColor(row, 5, AgentColor(kind));

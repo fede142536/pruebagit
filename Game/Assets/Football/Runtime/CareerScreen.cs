@@ -75,11 +75,6 @@ namespace Football.Game
         private const float SectionScale = 0.885f;
         private static readonly Vector2 SectionOffset = new Vector2(960f * (1f - SectionScale), 100f);
         private static readonly Vector2 Centre = new Vector2(960f, 540f);
-        private static readonly string[] FormationNames = { "4-4-2", "4-3-3", "4-2-3-1", "4-3-1-2" };
-        private static readonly string[] StyleNames = { "Balanced", "Possession", "Counter Attack", "High Press", "Defensive" };
-        private static readonly PlayerDuty[] FullbackDuties = { PlayerDuty.Auto, PlayerDuty.Defensive, PlayerDuty.WingBack };
-        private static readonly PlayerDuty[] MidfieldDuties = { PlayerDuty.Auto, PlayerDuty.BallWinner, PlayerDuty.Playmaker, PlayerDuty.BoxToBox };
-        private static readonly PlayerDuty[] StrikerDuties = { PlayerDuty.Auto, PlayerDuty.TargetMan, PlayerDuty.Runner };
         private static readonly Position?[] PositionFilter =
             { null, Position.Goalkeeper, Position.CenterBack, Position.LeftBack, Position.RightBack, Position.DefensiveMidfielder,
               Position.CentralMidfielder, Position.AttackingMidfielder, Position.LeftWinger, Position.RightWinger, Position.Striker };
@@ -110,7 +105,6 @@ namespace Football.Game
         private readonly CareerAgentsScreen _agents;
         private readonly CareerShortlistScreen _shortlist;
         private readonly CareerRecruitingScreen _recruiting;
-        private readonly CareerInstructionsScreen _instructions;
         private readonly CareerAssistantScreen _assistant;
         private readonly CareerProjectsScreen _projects;
         private readonly CareerRecapScreen _recap;
@@ -124,7 +118,6 @@ namespace Football.Game
         private readonly CareerContractsScreen _contracts;
         private readonly CareerTransfersScreen _transfers;
         private readonly CareerReserveScreen _reserve;
-        private readonly CareerPenaltiesScreen _penalties;
         private readonly SponsorSelectionUI _sponsor;
         private readonly EventPopupUI _popup;
         private CareerSession _session;
@@ -170,12 +163,14 @@ namespace Football.Game
         private bool _sortDescending;
         private List<Player> _squadView = new List<Player>();
         private static readonly string[] PositionGroups = { "all", "gk", "def", "mid", "att" };
-        private readonly UiButton[] _tactic = new UiButton[6];
+        private readonly Text[] _tactic = new Text[6];
         private UiButton _openLineup, _openContracts, _openTransfers, _openReserve, _loanRequest, _loanBuyRequest;
 
         // mercado
         private UiButton _filterPos, _ageMinus, _agePlus, _ageMaxMinus, _ageMaxPlus, _rateMinus, _ratePlus, _rateMaxMinus, _rateMaxPlus, _search;
-        private Text _filterText, _windowText;
+        private Text _windowText;
+        private static readonly float[] FilterValueX = { 520f, 730f, 1030f, 1240f }; // edad mínima y máxima, media mínima y máxima
+        private readonly Text[] _filterValue = new Text[4];
         private TextGrid _results;
         private Image _resultMark;
         private readonly List<Player> _found = new List<Player>();
@@ -234,7 +229,6 @@ namespace Football.Game
             _agents = new CareerAgentsScreen(Root, this);
             _shortlist = new CareerShortlistScreen(Root, this);
             _recruiting = new CareerRecruitingScreen(Root, this);
-            _instructions = new CareerInstructionsScreen(Root, this);
             _assistant = new CareerAssistantScreen(Root, this);
             _projects = new CareerProjectsScreen(Root, this);
             _recap = new CareerRecapScreen(Root, this);
@@ -244,7 +238,6 @@ namespace Football.Game
             _contracts = new CareerContractsScreen(Root, this);
             _transfers = new CareerTransfersScreen(Root, this);
             _reserve = new CareerReserveScreen(Root, this);
-            _penalties = new CareerPenaltiesScreen(Root, this);
             _sponsor = new SponsorSelectionUI(Root, this);
             for (int i = 0; i < Sections; i++)
             {
@@ -534,7 +527,7 @@ namespace Football.Game
         {
             switch (section)
             {
-                case CareerSection.Squad: case CareerSection.Lineup: case CareerSection.Contracts: case CareerSection.Reserve: case CareerSection.Recruiting: case CareerSection.Penalties: case CareerSection.Training: case CareerSection.Medical: case CareerSection.Dressing: case CareerSection.Instructions: case CareerSection.Assistant: case CareerSection.DataCenter: return 1;
+                case CareerSection.Squad: case CareerSection.Lineup: case CareerSection.Contracts: case CareerSection.Reserve: case CareerSection.Recruiting: case CareerSection.Training: case CareerSection.Medical: case CareerSection.Dressing: case CareerSection.Assistant: case CareerSection.DataCenter: return 1;
                 case CareerSection.Market: case CareerSection.Transfers: case CareerSection.Agents: case CareerSection.Shortlist: return 2;
                 case CareerSection.Office: case CareerSection.Finance: case CareerSection.Stadium: case CareerSection.Projects: case CareerSection.Notifications: case CareerSection.JobOffers: return 3;
                 case CareerSection.Calendar: case CareerSection.History: case CareerSection.Recap: return 4;
@@ -597,7 +590,6 @@ namespace Football.Game
             _agents.SetVisible(section == CareerSection.Agents);
             _shortlist.SetVisible(section == CareerSection.Shortlist);
             _recruiting.SetVisible(section == CareerSection.Recruiting);
-            _instructions.SetVisible(section == CareerSection.Instructions);
             _assistant.SetVisible(section == CareerSection.Assistant);
             _projects.SetVisible(section == CareerSection.Projects);
             _recap.SetVisible(section == CareerSection.Recap);
@@ -607,9 +599,13 @@ namespace Football.Game
             _contracts.SetVisible(section == CareerSection.Contracts);
             _transfers.SetVisible(section == CareerSection.Transfers);
             _reserve.SetVisible(section == CareerSection.Reserve);
-            _penalties.SetVisible(section == CareerSection.Penalties);
             _sponsor.SetVisible(section == CareerSection.Sponsor);
             _marketPanel.gameObject.SetActive(section == CareerSection.Market);
+            if (section == CareerSection.Market)
+            {
+                RunSearch(); // se entra con los resultados de los filtros ya a la vista
+            }
+
             _hub.SetVisible(section == CareerSection.Hub);
             _office.SetVisible(section == CareerSection.Office);
             _finance.SetVisible(section == CareerSection.Finance);
@@ -787,7 +783,6 @@ namespace Football.Game
                     case CareerSection.Agents: _agents.Tap(p); break;
                     case CareerSection.Shortlist: _shortlist.Tap(p); break;
                     case CareerSection.Recruiting: _recruiting.Tap(p); break;
-                    case CareerSection.Instructions: _instructions.Tap(p); break;
                     case CareerSection.Assistant: _assistant.Tap(p); break;
                     case CareerSection.Projects: _projects.Tap(p); break;
                     case CareerSection.Recap: _recap.Tap(p); break;
@@ -795,7 +790,6 @@ namespace Football.Game
                     case CareerSection.Contracts: _contracts.Tap(p); break;
                     case CareerSection.Transfers: _transfers.Tap(p); break;
                     case CareerSection.Reserve: _reserve.Tap(p); break;
-                    case CareerSection.Penalties: _penalties.Tap(p); break;
                     case CareerSection.Menu: _menu.Tap(p); break;
                     case CareerSection.Notifications: _notifications.Tap(p); break;
                     case CareerSection.Sponsor: _sponsor.Tap(p); break;
@@ -834,7 +828,6 @@ namespace Football.Game
                 case CareerSection.Agents: _agents.Refresh(); break;
                 case CareerSection.Shortlist: _shortlist.Refresh(); break;
                 case CareerSection.Recruiting: _recruiting.Refresh(); break;
-                case CareerSection.Instructions: _instructions.Refresh(); break;
                 case CareerSection.Assistant: _assistant.Refresh(); break;
                 case CareerSection.Projects: _projects.Refresh(); break;
                 case CareerSection.Recap: _recap.Refresh(); break;
@@ -842,7 +835,6 @@ namespace Football.Game
                 case CareerSection.Contracts: _contracts.Refresh(); break;
                 case CareerSection.Transfers: _transfers.Refresh(); break;
                 case CareerSection.Reserve: _reserve.Refresh(); break;
-                case CareerSection.Penalties: _penalties.Refresh(); break;
                 case CareerSection.Menu: _menu.Refresh(); break;
                 case CareerSection.Notifications: _notifications.Refresh(); break;
                 case CareerSection.Sponsor: _sponsor.Refresh(); break;
@@ -880,7 +872,6 @@ namespace Football.Game
             _agents.SetVisible(false);
             _shortlist.SetVisible(false);
             _recruiting.SetVisible(false);
-            _instructions.SetVisible(false);
             _assistant.SetVisible(false);
             _projects.SetVisible(false);
             _recap.SetVisible(false);
@@ -890,7 +881,6 @@ namespace Football.Game
             _contracts.SetVisible(false);
             _transfers.SetVisible(false);
             _reserve.SetVisible(false);
-            _penalties.SetVisible(false);
             _sponsor.SetVisible(false);
             _popup.SetVisible(false);
             _slotsPage.SetVisible(false);
@@ -958,14 +948,14 @@ namespace Football.Game
             {
                 float y = 830f - i * 125f;
                 UiKit.Label(p, "TacticaNombre" + i, new Vector2(1580f, y + 40f), new Vector2(560f, 40f), Locale.Get(keys[i]), 24, UiTheme.TextDim);
-                _tactic[i] = UiKit.Button(p, "Tactica" + i, new Vector2(1580f, y - 10f), new Vector2(520f, 64f), string.Empty, 28, UiTheme.Button);
+                _tactic[i] = UiKit.Label(p, "Tactica" + i, new Vector2(1580f, y - 6f), new Vector2(520f, 50f), string.Empty, 32, UiTheme.Text);
             }
 
             _filterPosition = UiKit.Button(p, "FiltroPuesto", new Vector2(245f, 176f), new Vector2(380f, 54f), string.Empty, 20, UiTheme.Button);
             _filterNation = UiKit.Button(p, "FiltroNacion", new Vector2(640f, 176f), new Vector2(380f, 54f), string.Empty, 20, UiTheme.Button);
-            _openLineup = UiKit.Button(p, "ArmarOnce", new Vector2(1450f, 118f), new Vector2(255f, 68f), Locale.Get("lineup.open"), 19, UiTheme.AccentDark);
+            _openLineup = UiKit.Button(p, "ArmarOnce", new Vector2(1490f, 118f), new Vector2(340f, 68f), Locale.Get("lineup.open"), 22, UiTheme.AccentDark);
             _openReserve = UiKit.Button(p, "Reserva", new Vector2(1035f, 176f), new Vector2(380f, 54f), Locale.Get("reserve.open"), 20, UiTheme.AccentDark);
-            _openContracts = UiKit.Button(p, "Contratos", new Vector2(1710f, 118f), new Vector2(255f, 68f), Locale.Get("contracts.open"), 22, UiTheme.AccentDark);
+            _openContracts = UiKit.Button(p, "Contratos", new Vector2(1765f, 118f), new Vector2(190f, 68f), Locale.Get("contracts.open"), 22, UiTheme.AccentDark);
         }
 
         private static string Arrow(bool on, bool descending) => on ? (descending ? " ▼" : " ▲") : string.Empty;
@@ -1098,12 +1088,12 @@ namespace Football.Game
             int pages = Math.Max(1, (squad.Count + SquadRows - 1) / SquadRows);
             _squadPage.text = Format("career.page", _squadOffset / SquadRows + 1, pages);
             UserTactics t = d.Tactics;
-            _tactic[0].Label.text = t.Formation;
-            _tactic[1].Label.text = string.IsNullOrEmpty(t.DefensiveFormation) ? Locale.Get("career.same") : t.DefensiveFormation;
-            _tactic[2].Label.text = Locale.Get("style." + t.Style);
-            _tactic[3].Label.text = Locale.Get("career.duty." + (int)t.FullbackDuty);
-            _tactic[4].Label.text = Locale.Get("career.duty." + (int)t.MidfieldDuty);
-            _tactic[5].Label.text = Locale.Get("career.duty." + (int)t.StrikerDuty);
+            _tactic[0].text = t.Formation;
+            _tactic[1].text = string.IsNullOrEmpty(t.DefensiveFormation) ? Locale.Get("career.same") : t.DefensiveFormation;
+            _tactic[2].text = Locale.Get("style." + t.Style);
+            _tactic[3].text = Locale.Get("career.duty." + (int)t.FullbackDuty);
+            _tactic[4].text = Locale.Get("career.duty." + (int)t.MidfieldDuty);
+            _tactic[5].text = Locale.Get("career.duty." + (int)t.StrikerDuty);
         }
 
         private void TapSquad(Vector2 p)
@@ -1187,19 +1177,6 @@ namespace Football.Game
                 return;
             }
 
-            UserTactics t = _session.Data.Tactics;
-            if (_tactic[0].Contains(p)) { t.Formation = Next(FormationNames, t.Formation); }
-            else if (_tactic[1].Contains(p))
-            {
-                // Sin balón: «igual» y después cada dibujo (todos tienen once puestos).
-                int i = string.IsNullOrEmpty(t.DefensiveFormation) ? -1 : Array.IndexOf(FormationNames, t.DefensiveFormation);
-                t.DefensiveFormation = i + 1 >= FormationNames.Length ? string.Empty : FormationNames[i + 1];
-            }
-            else if (_tactic[2].Contains(p)) { t.Style = Next(StyleNames, t.Style); }
-            else if (_tactic[3].Contains(p)) { t.FullbackDuty = Next(FullbackDuties, t.FullbackDuty); }
-            else if (_tactic[4].Contains(p)) { t.MidfieldDuty = Next(MidfieldDuties, t.MidfieldDuty); }
-            else if (_tactic[5].Contains(p)) { t.StrikerDuty = Next(StrikerDuties, t.StrikerDuty); }
-
             RefreshSquad();
         }
 
@@ -1207,26 +1184,31 @@ namespace Football.Game
 
         private void BuildMarket(Transform p)
         {
-            UiTheme.Frame(p, "Filtros", new Vector2(960f, 905f), new Vector2(1800f, 160f));
+            UiTheme.Frame(p, "Filtros", new Vector2(980f, 905f), new Vector2(1840f, 160f));
             _filterPos = UiKit.Button(p, "Puesto", new Vector2(200f, 945f), new Vector2(260f, 70f), string.Empty, 24, UiTheme.Button);
-            _ageMinus = UiKit.Button(p, "EdadMin-", new Vector2(390f, 945f), new Vector2(70f, 70f), "-", 32, UiTheme.Button);
-            _agePlus = UiKit.Button(p, "EdadMin+", new Vector2(470f, 945f), new Vector2(70f, 70f), "+", 32, UiTheme.Button);
-            _ageMaxMinus = UiKit.Button(p, "EdadMax-", new Vector2(560f, 945f), new Vector2(70f, 70f), "-", 32, UiTheme.Button);
-            _ageMaxPlus = UiKit.Button(p, "EdadMax+", new Vector2(640f, 945f), new Vector2(70f, 70f), "+", 32, UiTheme.Button);
-            _rateMinus = UiKit.Button(p, "MediaMin-", new Vector2(1060f, 945f), new Vector2(70f, 70f), "-", 32, UiTheme.Button);
-            _ratePlus = UiKit.Button(p, "MediaMin+", new Vector2(1140f, 945f), new Vector2(70f, 70f), "+", 32, UiTheme.Button);
-            _rateMaxMinus = UiKit.Button(p, "MediaMax-", new Vector2(1230f, 945f), new Vector2(70f, 70f), "-", 32, UiTheme.Button);
-            _rateMaxPlus = UiKit.Button(p, "MediaMax+", new Vector2(1310f, 945f), new Vector2(70f, 70f), "+", 32, UiTheme.Button);
-            _filterText = UiKit.Label(p, "FiltroTexto", new Vector2(850f, 945f), new Vector2(380f, 70f), string.Empty, 22, UiTheme.Text);
+            _ageMinus = UiKit.Button(p, "EdadMin-", new Vector2(465f, 945f), new Vector2(58f, 62f), "-", 32, UiTheme.Button);
+            _agePlus = UiKit.Button(p, "EdadMin+", new Vector2(575f, 945f), new Vector2(58f, 62f), "+", 32, UiTheme.Button);
+            _ageMaxMinus = UiKit.Button(p, "EdadMax-", new Vector2(675f, 945f), new Vector2(58f, 62f), "-", 32, UiTheme.Button);
+            _ageMaxPlus = UiKit.Button(p, "EdadMax+", new Vector2(785f, 945f), new Vector2(58f, 62f), "+", 32, UiTheme.Button);
+            _rateMinus = UiKit.Button(p, "MediaMin-", new Vector2(975f, 945f), new Vector2(58f, 62f), "-", 32, UiTheme.Button);
+            _ratePlus = UiKit.Button(p, "MediaMin+", new Vector2(1085f, 945f), new Vector2(58f, 62f), "+", 32, UiTheme.Button);
+            _rateMaxMinus = UiKit.Button(p, "MediaMax-", new Vector2(1185f, 945f), new Vector2(58f, 62f), "-", 32, UiTheme.Button);
+            _rateMaxPlus = UiKit.Button(p, "MediaMax+", new Vector2(1295f, 945f), new Vector2(58f, 62f), "+", 32, UiTheme.Button);
+            UiKit.Label(p, "EdadTitulo", new Vector2(385f, 945f), new Vector2(90f, 60f), Locale.Get("career.filter.age"), 24, UiTheme.TextDim);
+            UiKit.Label(p, "MediaTitulo", new Vector2(885f, 945f), new Vector2(110f, 60f), Locale.Get("career.filter.rating"), 24, UiTheme.TextDim);
+            for (int i = 0; i < _filterValue.Length; i++)
+            {
+                _filterValue[i] = UiKit.Label(p, "FiltroValor" + i, new Vector2(FilterValueX[i], 945f), new Vector2(50f, 60f), string.Empty, 26, UiTheme.Text);
+            }
             _search = UiKit.Button(p, "Buscar", new Vector2(1500f, 945f), new Vector2(200f, 70f), Locale.Get("career.search"), 28, UiTheme.AccentDark);
-            _windowText = UiKit.Label(p, "Libro", new Vector2(1740f, 945f), new Vector2(260f, 70f), string.Empty, 20, UiTheme.Gold);
+            _windowText = UiKit.Label(p, "Libro", new Vector2(1750f, 945f), new Vector2(260f, 70f), string.Empty, 20, UiTheme.Gold);
 
             // Segunda fila: buscador por nombre (se escribe con el teclado) y filtro de jugadores libres.
-            _nameField = UiKit.Button(p, "Nombre", new Vector2(460f, 868f), new Vector2(640f, 64f), string.Empty, 26, UiTheme.Button);
+            _nameField = UiKit.Button(p, "Nombre", new Vector2(390f, 868f), new Vector2(640f, 64f), string.Empty, 26, UiTheme.Button);
             _nameField.Label.alignment = TextAnchor.MiddleLeft;
-            _nameClear = UiKit.Button(p, "NombreBorrar", new Vector2(835f, 868f), new Vector2(64f, 64f), "X", 28, UiTheme.Button);
-            _freeToggle = UiKit.Button(p, "SoloLibres", new Vector2(1130f, 868f), new Vector2(400f, 64f), string.Empty, 24, UiTheme.Button);
-            _openTransfers = UiKit.Button(p, "Traspasos", new Vector2(1630f, 868f), new Vector2(330f, 64f), Locale.Get("transfers.open"), 24, UiTheme.AccentDark);
+            _nameClear = UiKit.Button(p, "NombreBorrar", new Vector2(752f, 868f), new Vector2(64f, 64f), "X", 28, UiTheme.Button);
+            _freeToggle = UiKit.Button(p, "SoloLibres", new Vector2(1124f, 868f), new Vector2(400f, 64f), string.Empty, 24, UiTheme.Button);
+            _openTransfers = UiKit.Button(p, "Traspasos", new Vector2(1640f, 868f), new Vector2(480f, 64f), Locale.Get("transfers.open"), 24, UiTheme.AccentDark);
 
             UiTheme.Frame(p, "Resultados", new Vector2(700f, 495f), new Vector2(1280f, 660f));
             _resultMark = UiKit.Panel(p, "Marca", new Vector2(700f, 0f), new Vector2(1260f, 58f), UiTheme.Selected);
@@ -1234,7 +1216,7 @@ namespace Football.Game
             _results = new TextGrid(p, "Lista", new Vector2(80f, 785f), 64f, new[] { 240f, 550f, 740f, 820f, 910f, 1045f, 1215f },
                 new[] { 320f, 300f, 80f, 80f, 100f, 170f, 170f }, MarketRows + 1, 24);
 
-            UiTheme.Frame(p, "Acciones", new Vector2(1660f, 620f), new Vector2(480f, 400f));
+            UiTheme.Frame(p, "Acciones", new Vector2(1660f, 608f), new Vector2(480f, 424f));
             _scout = UiKit.Button(p, "Ojear", new Vector2(1555f, 765f), new Vector2(205f, 70f), Locale.Get("career.scout"), 26, UiTheme.Button);
             _watch = UiKit.Button(p, "Seguir", new Vector2(1765f, 765f), new Vector2(205f, 70f), Locale.Get("shortlist.add"), 22, UiTheme.Button);
             _feeText = UiKit.Label(p, "Oferta", new Vector2(1660f, 685f), new Vector2(420f, 60f), string.Empty, 24, UiTheme.Text);
@@ -1250,11 +1232,11 @@ namespace Football.Game
             _loanBuyRequest = UiKit.Button(p, "PedirCesionCompra", new Vector2(1765f, 437f), new Vector2(200f, 40f), Locale.Get("transfers.request_loan_buy"), 18, UiTheme.Button);
             _signYears = UiKit.Button(p, "AniosLibre", new Vector2(1555f, 540f), new Vector2(200f, 56f), string.Empty, 20, UiTheme.Button);
 
-            UiTheme.Frame(p, "Recibidas", new Vector2(1660f, 240f), new Vector2(480f, 330f));
-            UiKit.Label(p, "RecibidasTitulo", new Vector2(1660f, 375f), new Vector2(440f, 40f), Locale.Get("career.offers_in"), 24, UiTheme.Accent);
+            UiTheme.Frame(p, "Recibidas", new Vector2(1660f, 212f), new Vector2(480f, 348f));
+            UiKit.Label(p, "RecibidasTitulo", new Vector2(1660f, 358f), new Vector2(440f, 40f), Locale.Get("career.offers_in"), 24, UiTheme.Accent);
             for (int i = 0; i < OfferRows; i++)
             {
-                float y = 320f - i * 95f;
+                float y = 315f - i * 95f;
                 _offerLines[i] = UiKit.Label(p, "Recibida" + i, new Vector2(1660f, y), new Vector2(460f, 40f), string.Empty, 20, UiTheme.Text);
                 _accept[i] = UiKit.Button(p, "Aceptar" + i, new Vector2(1550f, y - 40f), new Vector2(200f, 44f), Locale.Get("career.accept"), 20, UiTheme.AccentDark);
                 _reject[i] = UiKit.Button(p, "Rechazar" + i, new Vector2(1770f, y - 40f), new Vector2(200f, 44f), Locale.Get("career.reject"), 20, UiTheme.Button);
@@ -1266,7 +1248,10 @@ namespace Football.Game
             CareerData d = _session.Data;
             Position? pos = PositionFilter[_posFilter];
             _filterPos.Label.text = Locale.Get("career.filter.position") + ": " + (pos.HasValue ? PositionCode(pos.Value) : Locale.Get("career.filter.any"));
-            _filterText.text = Locale.Get("career.filter.age") + " " + _minAge + "-" + _maxAge + "   " + Locale.Get("career.filter.rating") + " " + _minRating + "-" + _maxRating;
+            _filterValue[0].text = Num(_minAge);
+            _filterValue[1].text = Num(_maxAge);
+            _filterValue[2].text = Num(_minRating);
+            _filterValue[3].text = Num(_maxRating);
             _windowText.text = Locale.Get(_session.TransferWindowOpen ? "career.window_open" : "career.window_closed");
             _nameField.Label.text = "  " + Locale.Get("career.name_search") + ": " + _nameQuery + (_nameEditing && _caretOn ? "|" : string.Empty);
             _nameField.Background.color = _nameEditing ? UiTheme.Selected : UiTheme.Button;

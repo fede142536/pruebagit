@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Football.Core.Domain;
+using Football.Core.Career;
 using Football.Core.Management;
 using Football.Core.MatchCore;
 using UnityEngine;
@@ -11,7 +12,8 @@ using UnityEngine.UI;
 namespace Football.Game
 {
     /// <summary>
-    /// Alineación del DT en el modo carrera: a la izquierda la cancha con el once inicial en los puestos de la formación, en el centro los
+    /// Formación y táctica del DT en el modo carrera, todo en una pantalla: la cancha y el dibujo están siempre a la vista y a la derecha hay cuatro solapas
+    /// (once y banco, táctica, instrucciones y pateadores de penales). En la primera, a la izquierda la cancha con el once inicial en los puestos de la formación, en el centro los
     /// suplentes (hasta nueve) y a la derecha los jugadores no convocados. Se toca un jugador y después otro para intercambiarlos
     /// (titular con titular cambia los puestos; titular con suplente o con no convocado, el que juega; suplente con no convocado, el banco).
     /// Cada cambio se guarda en la partida y es la alineación con la que sale el equipo; los lesionados y sancionados que se dejen en el once
@@ -27,16 +29,39 @@ namespace Football.Game
         private static readonly Vector2 BoardScale = new Vector2(1f, 0.84f), BoardOffset = new Vector2(0f, 40f);
         private const float BoardSize = 0.84f;
 
+        private static readonly string[] StyleNames = { "Balanced", "Possession", "Counter Attack", "High Press", "Defensive" };
+        private static readonly PlayerDuty[] FullbackDuties = { PlayerDuty.Auto, PlayerDuty.Defensive, PlayerDuty.WingBack };
+        private static readonly PlayerDuty[] MidfieldDuties = { PlayerDuty.Auto, PlayerDuty.BallWinner, PlayerDuty.Playmaker, PlayerDuty.BoxToBox };
+        private static readonly PlayerDuty[] StrikerDuties = { PlayerDuty.Auto, PlayerDuty.TargetMan, PlayerDuty.Runner };
+        private static readonly float[] Tempos = { 0f, 0.25f, 0.5f, 0.75f, 1f };
+        private static readonly float[] Focuses = { -1f, 0f, 1f };
+        private static readonly float[] Wastes = { 0f, 0.5f, 1f };
+        private static readonly string[] TacticKeys = { "career.defensive_formation", "career.style", "career.role.fullbacks", "career.role.midfield", "career.role.strikers" };
+
+        private const int Options = 5, PenaltyRows = 8, DesignatedTakers = 5;
+        private const float PanelLeft = 1101f, PanelWidth = 738f, TabStep = 187f;
+        private static readonly float[] TakerWidths = { 54f, 324f, 80f, 90f, 90f, 100f };
+        private static readonly float[] TakerCentres = CentresOf(PanelLeft, TakerWidths);
+
         private enum Group { Starter, Bench, Reserve }
 
+        /// <summary>Solapas de la derecha.</summary>
+        private enum Tab { Eleven, Tactics, Instructions, Penalties }
+
         private readonly LineupBoard _board;
-        private readonly UiButton _prev, _next, _penalties;
+        private readonly UiButton _prev, _next, _takerUp, _takerDown;
+        private readonly UiButton[] _tabs = new UiButton[4], _option = new UiButton[Options];
+        private readonly Text[] _optionName = new Text[Options], _optionHint = new Text[Options];
+        private readonly Transform _optionPanel, _takerPanel;
+        private readonly TextGrid _takers;
         private readonly UiButton[] _bench, _reserves;
         private readonly Text _mode, _page;
         private readonly List<int> _starterIds = new List<int>(), _benchIds = new List<int>(), _reserveIds = new List<int>();
         private Group _selectedGroup;
         private int _selectedIndex = -1;
-        private int _reserveOffset;
+        private int _reserveOffset, _takerOffset, _takerSelected = -1;
+        private List<int> _takerOrder = new List<int>();
+        private Tab _tab;
 
         /// <summary>Crea la pantalla (oculta).</summary>
         public CareerLineupScreen(Transform root, ICareerHost host) : base(root, "Alineacion", host)
@@ -44,7 +69,7 @@ namespace Football.Game
             Transform p = Panel;
             // Misma vista que la alineación del amistoso (cancha con fichas, suplentes y no convocados), ajustada al alto que deja la barra de la carrera.
             _board = new LineupBoard(p, MaxBench, ReserveRows, BoardScale, BoardOffset, BoardSize, true);
-            _board.Title.text = Locale.Get("lineup.title");
+            _board.Title.text = Locale.Get("lineup.title_career");
             _board.Hint.text = Locale.Get("lineup.hint");
             _bench = _board.Bench;
             _reserves = _board.Reserves;
@@ -53,10 +78,49 @@ namespace Football.Game
             _prev = UiKit.Button(p, "Anterior", new Vector2(1675f - 130f, 285f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
             _next = UiKit.Button(p, "Siguiente", new Vector2(1675f + 130f, 285f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
             _page = UiKit.Label(p, "Pagina", new Vector2(1675f, 285f), new Vector2(140f, 50f), string.Empty, 22, UiTheme.TextDim);
-            _penalties = UiKit.Button(p, "Penales", new Vector2(1265f, 215f), new Vector2(390f, 56f), Locale.Get("penalties.open"), 22, UiTheme.Button);
             _mode = UiKit.Label(p, "Modo", new Vector2(1265f, 285f), new Vector2(390f, 40f), string.Empty, 22, UiTheme.Amber);
             _board.BenchHeader.text = Locale.Get("lineup.bench").ToUpperInvariant();
             _board.ReservesHeader.text = Locale.Get("lineup.reserves").ToUpperInvariant();
+            for (int i = 0; i < _tabs.Length; i++)
+            {
+                _tabs[i] = UiKit.Button(p, "Solapa" + i, new Vector2(PanelLeft + 89f + i * TabStep, 950f), new Vector2(178f, 54f), Locale.Get("lineup.tab" + i), 22, UiTheme.Button);
+            }
+
+            // Táctica e instrucciones comparten las mismas cinco filas: nombre, para qué sirve y un botón que recorre las opciones.
+            _optionPanel = CreateGroup(p, "Opciones");
+            for (int i = 0; i < Options; i++)
+            {
+                float y = 780f - i * 104f;
+                _optionName[i] = UiKit.Label(_optionPanel, "Nombre" + i, new Vector2(PanelLeft + 210f, y + 20f), new Vector2(420f, 44f), string.Empty, 28, UiTheme.Text, TextAnchor.MiddleLeft);
+                _optionHint[i] = UiKit.Label(_optionPanel, "Ayuda" + i, new Vector2(PanelLeft + 210f, y - 24f), new Vector2(420f, 48f), string.Empty, 18, UiTheme.TextDim, TextAnchor.UpperLeft);
+                _option[i] = UiKit.Button(_optionPanel, "Opcion" + i, new Vector2(PanelLeft + PanelWidth - 145f, y), new Vector2(290f, 68f), string.Empty, 26, UiTheme.Button);
+            }
+
+            _takerPanel = CreateGroup(p, "Pateadores");
+            _takers = new TextGrid(_takerPanel, "Pateador", new Vector2(PanelLeft, 805f), 46f, TakerCentres, TakerWidths, PenaltyRows + 1, 21);
+            UiKit.Label(_takerPanel, "AyudaPenales", new Vector2(PanelLeft + PanelWidth * 0.5f, 371f), new Vector2(PanelWidth, 90f), Locale.Get("penalties.hint"), 18, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            _takerUp = UiKit.Button(_takerPanel, "Subir", new Vector2(PanelLeft + 82f, 285f), new Vector2(156f, 56f), Locale.Get("penalties.up"), 24, UiTheme.AccentDark);
+            _takerDown = UiKit.Button(_takerPanel, "Bajar", new Vector2(PanelLeft + 246f, 285f), new Vector2(156f, 56f), Locale.Get("penalties.down"), 24, UiTheme.AccentDark);
+        }
+
+        private static float[] CentresOf(float left, float[] widths)
+        {
+            var centres = new float[widths.Length];
+            for (int i = 0; i < widths.Length; i++)
+            {
+                centres[i] = left + widths[i] * 0.5f;
+                left += widths[i];
+            }
+
+            return centres;
+        }
+
+        private void ShowTab(Tab tab)
+        {
+            _tab = tab;
+            _selectedIndex = -1;
+            _takerSelected = -1;
+            _takerOffset = 0;
         }
 
         /// <inheritdoc />
@@ -66,6 +130,7 @@ namespace Football.Game
             {
                 _selectedIndex = -1;
                 _reserveOffset = 0;
+                ShowTab(Tab.Eleven);
                 LoadFromSession();
             }
 
@@ -109,7 +174,7 @@ namespace Football.Game
             Formation formation = Session.UserFormation();
             _board.Formation.text = formation.Name;
             Club club = Data.Club(Data.UserClubId);
-            _board.Title.text = Locale.Get("lineup.title").ToUpperInvariant() + " · " + club.Name.ToUpperInvariant();
+            _board.Title.text = Locale.Get("lineup.title_career") + " · " + club.Name.ToUpperInvariant();
             Color kit = KitColors.From(TeamOf(club).Home).Shirt;
             float sum = 0f;
             _board.HideTokensFrom(_starterIds.Count);
@@ -127,8 +192,105 @@ namespace Football.Game
             }
 
             _board.Rating.text = CareerText.Format("lineup.rating", (sum / Mathf.Max(1, _starterIds.Count)).ToString("0.0", NumberText.Format));
+            for (int i = 0; i < _tabs.Length; i++)
+            {
+                _tabs[i].Background.color = i == (int)_tab ? UiTheme.Selected : UiTheme.Button;
+            }
+
+            bool eleven = _tab == Tab.Eleven;
+            _board.BenchHeader.gameObject.SetActive(eleven);
+            _board.ReservesHeader.gameObject.SetActive(eleven);
+            _mode.gameObject.SetActive(eleven);
+            _optionPanel.gameObject.SetActive(_tab == Tab.Tactics || _tab == Tab.Instructions);
+            _takerPanel.gameObject.SetActive(_tab == Tab.Penalties);
+            _board.Auto.SetVisible(eleven || _tab == Tab.Penalties);
+            switch (_tab)
+            {
+                case Tab.Eleven: RefreshEleven(); break;
+                case Tab.Tactics: RefreshTactics(); break;
+                case Tab.Instructions: RefreshInstructions(); break;
+                default: RefreshTakers(); break;
+            }
+
+            if (!eleven)
+            {
+                foreach (UiButton row in _bench) { row.SetVisible(false); }
+                foreach (UiButton row in _reserves) { row.SetVisible(false); }
+            }
+        }
+
+        private void SetPages(int offset, int rows, int count)
+        {
+            int pages = Mathf.Max(1, (count + rows - 1) / rows);
+            _page.text = count == 0 ? string.Empty : CareerText.Format("career.page", offset / rows + 1, pages);
+            _prev.SetVisible(pages > 1);
+            _next.SetVisible(pages > 1);
+        }
+
+        private void SetOption(int i, string name, string hint, string value, bool active)
+        {
+            _optionName[i].text = name;
+            _optionHint[i].text = hint;
+            _option[i].Label.text = value;
+            _option[i].Background.color = active ? UiTheme.Selected : UiTheme.Button;
+        }
+
+        private void RefreshTactics()
+        {
+            SetPages(0, 1, 0);
+            UserTactics t = Data.Tactics;
+            string[] values =
+            {
+                string.IsNullOrEmpty(t.DefensiveFormation) ? Locale.Get("career.same") : t.DefensiveFormation, Locale.Get("style." + t.Style),
+                Locale.Get("career.duty." + (int)t.FullbackDuty), Locale.Get("career.duty." + (int)t.MidfieldDuty), Locale.Get("career.duty." + (int)t.StrikerDuty)
+            };
+            for (int i = 0; i < Options; i++)
+            {
+                SetOption(i, Locale.Get(TacticKeys[i]), Locale.Get(TacticKeys[i] + ".hint"), values[i], false);
+            }
+        }
+
+        private void RefreshInstructions()
+        {
+            SetPages(0, 1, 0);
+            TacticInstructions t = Session.Instructions;
+            string[] values =
+            {
+                Locale.Get("instr.tempo." + Nearest(Tempos, t.Tempo)), Locale.Get("instr.focus." + Nearest(Focuses, t.AttackFocus)), Locale.Get(t.CounterAttack ? "instr.on" : "instr.off"),
+                Locale.Get(t.OffsideTrap ? "instr.on" : "instr.off"), Locale.Get("instr.waste." + Nearest(Wastes, t.TimeWasting))
+            };
+            for (int i = 0; i < Options; i++)
+            {
+                SetOption(i, Locale.Get("instr." + i), Locale.Get("instr." + i + ".hint"), values[i], (i == 2 && t.CounterAttack) || (i == 3 && t.OffsideTrap));
+            }
+        }
+
+        private void RefreshTakers()
+        {
+            _takerOrder = Session.EffectivePenaltyOrder();
+            _takerSelected = _takerSelected >= _takerOrder.Count ? -1 : _takerSelected;
+            _takers.Clear();
+            _takers.SetRow(0, "#", Locale.Get("career.col.name"), Locale.Get("career.col.pos"), Locale.Get("penalties.col.finishing"), Locale.Get("penalties.col.composure"), Locale.Get("penalties.col.quality"));
+            for (int k = 0; k < PenaltyRows && _takerOffset + k < _takerOrder.Count; k++)
+            {
+                int index = _takerOffset + k;
+                Player pl = PlayerOf(_takerOrder[index]);
+                _takers.SetRow(k + 1, CareerText.Num(index + 1), CareerText.Fit((pl.FirstName + " " + pl.LastName).Trim(), 22), PlayerLabels.Code(pl.Position),
+                    CareerText.Num(pl.Attributes[AttributeId.Finishing]), CareerText.Num(pl.Attributes[AttributeId.Composure]), CareerText.Num(Mathf.RoundToInt(CareerSession.TakerQuality(pl) * 100f)));
+                _takers.SetColor(k + 1, 0, index < DesignatedTakers ? StatusColors.Good : UiTheme.TextDim);
+                _takers.Highlight(k + 1, index == _takerSelected);
+            }
+
+            SetPages(_takerOffset, PenaltyRows, _takerOrder.Count);
+            _takerUp.SetVisible(_takerSelected > 0);
+            _takerDown.SetVisible(_takerSelected >= 0 && _takerSelected < _takerOrder.Count - 1);
+        }
+
+        private void RefreshEleven()
+        {
             for (int i = 0; i < MaxBench; i++)
             {
+                _bench[i].SetVisible(true);
                 bool selected = _selectedGroup == Group.Bench && _selectedIndex == i;
                 if (i < _benchIds.Count)
                 {
@@ -159,8 +321,7 @@ namespace Football.Game
                 _reserves[i].Background.color = selected ? UiTheme.Selected : Available(pl.Id) ? UiTheme.Button : Unavailable;
             }
 
-            int pages = Mathf.Max(1, (_reserveIds.Count + ReserveRows - 1) / ReserveRows);
-            _page.text = CareerText.Format("career.page", _reserveOffset / ReserveRows + 1, pages);
+            SetPages(_reserveOffset, ReserveRows, _reserveIds.Count);
             _mode.text = Locale.Get(Session.HasCustomLineup ? "lineup.manual" : "lineup.automatic");
         }
 
@@ -175,13 +336,26 @@ namespace Football.Game
                 return;
             }
 
-            if (_penalties.Contains(p))
+            for (int i = 0; i < _tabs.Length; i++)
             {
-                Host.Open(CareerSection.Penalties);
+                if (_tabs[i].Contains(p))
+                {
+                    ShowTab((Tab)i);
+                    Refresh();
+                    return;
+                }
+            }
+
+            if (_tab == Tab.Penalties && _board.Auto.Contains(p))
+            {
+                Session.SetPenaltyOrder(new int[0]);
+                _takerSelected = -1;
+                Host.SetStatus(Locale.Get("penalties.auto_done"));
+                Refresh();
                 return;
             }
 
-            if (_board.Auto.Contains(p))
+            if (_tab == Tab.Eleven && _board.Auto.Contains(p))
             {
                 Session.ClearUserLineup();
                 _selectedIndex = -1;
@@ -199,11 +373,23 @@ namespace Football.Game
                 _selectedIndex = -1;
                 LoadFromSession();
             }
-            else if (_prev.Contains(p))
+            else if (_tab == Tab.Tactics && OptionAt(p) >= 0)
+            {
+                CycleTactic(OptionAt(p));
+            }
+            else if (_tab == Tab.Instructions && OptionAt(p) >= 0)
+            {
+                CycleInstruction(OptionAt(p));
+            }
+            else if (_tab == Tab.Penalties && TapTakers(p))
+            {
+                // el toque era de la lista de pateadores
+            }
+            else if (_tab == Tab.Eleven && _prev.Contains(p))
             {
                 _reserveOffset = Mathf.Max(0, _reserveOffset - ReserveRows);
             }
-            else if (_next.Contains(p) && _reserveOffset + ReserveRows < _reserveIds.Count)
+            else if (_tab == Tab.Eleven && _next.Contains(p) && _reserveOffset + ReserveRows < _reserveIds.Count)
             {
                 _reserveOffset += ReserveRows;
             }
@@ -213,6 +399,96 @@ namespace Football.Game
             }
 
             Refresh();
+        }
+
+        private int OptionAt(Vector2 p)
+        {
+            for (int i = 0; i < Options; i++)
+            {
+                if (_option[i].Contains(p))
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        private static T Next<T>(T[] values, T current) => values[(System.Array.IndexOf(values, current) + 1) % values.Length];
+
+        private static int Nearest(float[] values, float v)
+        {
+            int best = 0;
+            for (int i = 1; i < values.Length; i++)
+            {
+                if (Mathf.Abs(values[i] - v) < Mathf.Abs(values[best] - v))
+                {
+                    best = i;
+                }
+            }
+
+            return best;
+        }
+
+        private static float NextValue(float[] values, float v) => values[(Nearest(values, v) + 1) % values.Length];
+
+        private void CycleTactic(int option)
+        {
+            UserTactics t = Data.Tactics;
+            switch (option)
+            {
+                case 0:
+                    // Sin balón: «igual» y después cada dibujo (todos tienen once puestos).
+                    int i = string.IsNullOrEmpty(t.DefensiveFormation) ? -1 : System.Array.IndexOf(FormationNames, t.DefensiveFormation);
+                    t.DefensiveFormation = i + 1 >= FormationNames.Length ? string.Empty : FormationNames[i + 1];
+                    break;
+                case 1: t.Style = Next(StyleNames, t.Style); break;
+                case 2: t.FullbackDuty = Next(FullbackDuties, t.FullbackDuty); break;
+                case 3: t.MidfieldDuty = Next(MidfieldDuties, t.MidfieldDuty); break;
+                default: t.StrikerDuty = Next(StrikerDuties, t.StrikerDuty); break;
+            }
+        }
+
+        private void CycleInstruction(int option)
+        {
+            TacticInstructions t = Session.Instructions;
+            Session.SetInstructions(option == 0 ? NextValue(Tempos, t.Tempo) : t.Tempo, option == 1 ? NextValue(Focuses, t.AttackFocus) : t.AttackFocus,
+                option == 2 ? !t.CounterAttack : t.CounterAttack, option == 3 ? !t.OffsideTrap : t.OffsideTrap, option == 4 ? NextValue(Wastes, t.TimeWasting) : t.TimeWasting);
+        }
+
+        private bool TapTakers(Vector2 p)
+        {
+            if (_prev.Contains(p)) { _takerOffset = Mathf.Max(0, _takerOffset - PenaltyRows); _takerSelected = -1; return true; }
+            if (_next.Contains(p))
+            {
+                _takerOffset += _takerOffset + PenaltyRows < _takerOrder.Count ? PenaltyRows : 0;
+                _takerSelected = -1;
+                return true;
+            }
+
+            if (_takerSelected > 0 && _takerUp.Contains(p)) { MoveTaker(-1); return true; }
+            if (_takerSelected >= 0 && _takerSelected < _takerOrder.Count - 1 && _takerDown.Contains(p)) { MoveTaker(1); return true; }
+            int row = _takers.RowAt(p) - 1;
+            if (row < 0 || _takerOffset + row >= _takerOrder.Count)
+            {
+                return false;
+            }
+
+            _takerSelected = _takerOffset + row;
+            return true;
+        }
+
+        private void MoveTaker(int direction)
+        {
+            var order = new List<int>(_takerOrder);
+            int other = _takerSelected + direction;
+            int id = order[_takerSelected];
+            order[_takerSelected] = order[other];
+            order[other] = id;
+            Session.SetPenaltyOrder(order); // queda guardado el orden completo: lo elegido deja de ser automático
+            _takerSelected = other;
+            _takerOffset = other / PenaltyRows * PenaltyRows; // la lista sigue al jugador si cambia de página
+            Host.SetStatus(Locale.Get("penalties.saved"));
         }
 
         private bool TryHit(Vector2 p, out Group group, out int index)
@@ -227,7 +503,7 @@ namespace Football.Game
                 }
             }
 
-            for (int i = 0; i < MaxBench; i++)
+            for (int i = 0; i < MaxBench && _tab == Tab.Eleven; i++)
             {
                 if (_bench[i].Contains(p))
                 {
@@ -237,7 +513,7 @@ namespace Football.Game
                 }
             }
 
-            for (int i = 0; i < ReserveRows; i++)
+            for (int i = 0; i < ReserveRows && _tab == Tab.Eleven; i++)
             {
                 if (_reserves[i].Contains(p))
                 {
