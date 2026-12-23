@@ -52,7 +52,7 @@ namespace Football.Game
             _board.FormationNext.SetVisible(false);
             _board.ReservesHeader.gameObject.SetActive(false);
             _side2 = _board.Hint;
-            _skip = UiKit.Button(go.transform, "Saltar", new Vector2(1675f, 55f), new Vector2(380f, 80f), "SALTAR  ▶", 34, UiTheme.Accent);
+            _skip = UiKit.Button(go.transform, "Saltar", new Vector2(1675f, 55f), new Vector2(380f, 80f), Locale.Get("intro.skip_button"), 34, UiTheme.Accent);
             _skip.Label.color = UiTheme.OnAccent;
             _root.SetActive(false);
         }
@@ -132,8 +132,8 @@ namespace Football.Game
             MatchTeamSetup setup = _setups[side];
             Color shirt = _kits[side].Shirt;
             Color ink = LineupBoard.ReadableOn(shirt);
-            _board.Title.text = "ALINEACIÓN · " + _teams[side].Name.ToUpperInvariant();
-            _side2.text = (side == 0) != _hostIsSecondTeam ? "LOCAL" : "VISITANTE";
+            _board.Title.text = string.Format(Locale.Get("lineup.of"), _teams[side].Name.ToUpperInvariant());
+            _side2.text = (side == 0) != _hostIsSecondTeam ? Locale.Get("intro.home") : Locale.Get("intro.away");
             _board.Formation.text = team.Formation.Name;
 
             int count = Mathf.Min(Tokens, setup.Players.Length);
@@ -148,7 +148,7 @@ namespace Football.Game
             }
 
             _board.HideTokensFrom(count);
-            _board.Rating.text = "Media " + (sum / Mathf.Max(1, count)).ToString("F1", System.Globalization.CultureInfo.InvariantCulture);
+            _board.Rating.text = string.Format(Locale.Get("lineup.rating"), (sum / Mathf.Max(1, count)).ToString("F1", System.Globalization.CultureInfo.InvariantCulture));
             PlayerMatchView[] bench = setup.Bench ?? new PlayerMatchView[0];
             for (int i = 0; i < _board.Bench.Length; i++)
             {

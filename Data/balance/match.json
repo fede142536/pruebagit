@@ -736,7 +736,49 @@
     "AttemptSeconds": 4,
     "SavedSeconds": 1,
     "GoalPause": 1.8,
-    "MissPause": 0.8
+    "MissPause": 0.8,
+    "OneOnOneDistance": 15,
+    "OneOnOneSide": 5,
+    "OneOnOneSeconds": 7,
+    "DefenceMates": 1,
+    "DefenceRivalDistance": 18,
+    "DefenceOwnDistance": 10,
+    "DefenceWide": 7,
+    "DefenceHoldSeconds": 0.4,
+    "DefenceSeconds": 12,
+    "LessonRepeats": 2,
+    "LessonCooldown": 1.2,
+    "LessonHoldSeconds": 0.8,
+    "Challenges": [
+      {
+        "Drill": 1,
+        "Attempts": 10,
+        "Bronze": 2,
+        "Silver": 3,
+        "Gold": 4
+      },
+      {
+        "Drill": 2,
+        "Attempts": 10,
+        "Bronze": 6,
+        "Silver": 8,
+        "Gold": 10
+      },
+      {
+        "Drill": 3,
+        "Attempts": 10,
+        "Bronze": 5,
+        "Silver": 7,
+        "Gold": 9
+      },
+      {
+        "Drill": 4,
+        "Attempts": 10,
+        "Bronze": 5,
+        "Silver": 7,
+        "Gold": 9
+      }
+    ]
   },
   "Difficulties": [
     {

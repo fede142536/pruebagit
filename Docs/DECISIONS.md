@@ -1661,3 +1661,19 @@ Pedido del usuario: reclutar juveniles de las provincias de Argentina con hasta 
 - **Núcleo:** `MatchEngine.Practice.cs`, `PracticeConfig` y la formación `Formations.IndoorKeeper`. El arco pasa a 3 × 2 m porque hay arquero; los partidos de 3 contra 3 no cambian.
 - **Ajuste medido** (equipos de 70, apuntando a los costados): la persona convierte 15–19 % de los tiros libres y 65 % de los penales. Al principio los tiros libres daban 0,1 %: el error de tiro era el del 3 contra 3 sin arquero (12°, ahora 4°) y la barrera tapaba todo el arco (ahora cubre el palo más cercano).
 - **Sin ejecutar en Unity.**
+
+## D-200 — Correcciones: camiseta de arquero en 3 contra 3 y textos traducibles
+
+- En el 3 contra 3 un jugador por equipo vestía de arquero aunque no hay arquero. Ahora solo lo hace quien juega en ese puesto (`MatchView` recibe si cada equipo tiene arquero).
+- Pasan a `ui.es/en.json` los textos que estaban fijos en español: placas de cambio y lesión, ayuda de los saques, botones táctiles, plantel y táctica, elección de equipos, alineaciones y resumen del partido. Quedan en español solo los mensajes de error y el informe de rendimiento, que son para nosotros.
+- **Cobresal y O'Higgins** siguen con plantel genérico: Wikipedia en español tampoco publica la tabla de su plantel.
+- **Sin ejecutar en Unity.**
+
+## D-201 — Entrenamiento: desafíos, tutorial, mano a mano y defensa
+
+- **Ejercicios nuevos:** mano a mano (arrancas con la pelota a 15 m y solo queda el arquero) y defensa (dos rivales contra ti y un compañero; sale bien si recuperas la pelota, sale de la cancha o pasan 12 s).
+- **Tutorial:** diez lecciones, seis con la pelota y cuatro sin ella. Cada una explica un botón y avanza cuando la jugada sale dos veces. Muestra los botones de jugadas aunque estén apagados en Ajustes.
+- **Desafíos:** 10 intentos con medalla de bronce, plata y oro (`PracticeConfig.Challenges`). El récord queda guardado en el dispositivo, no en la partida.
+- **Opciones:** quién patea (o por turnos) y, en los tiros libres, lado y distancia.
+- **Ajuste medido** con la IA jugando sola (equipos de 70): tiros libres 32 %, penales 77 %, mano a mano 68 %, defensa 80 %. Una persona simulada que apunta a los costados: tiros libres 17–18 %, penales 68 %. Falta medirlo con personas reales.
+- **Sin ejecutar en Unity.**

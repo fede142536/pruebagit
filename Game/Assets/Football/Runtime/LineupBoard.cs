@@ -86,8 +86,8 @@ namespace Football.Game
             FormationNext = UiKit.Button(parent, "FormacionSiguiente", At(new Vector2(1500f, 990f)), Sz(80f, 76f), ">", Font(40), UiTheme.Button);
             Rating = UiKit.Label(parent, "MediaEquipo", At(new Vector2(1740f, 990f)), Sz(300f, 76f), string.Empty, Font(30), UiTheme.TextDim);
 
-            BenchHeader = UiKit.Label(parent, "Suplentes", At(new Vector2(BenchX, 930f)), Sz(380f, 44f), "SUPLENTES", Font(30), UiTheme.AccentText);
-            ReservesHeader = UiKit.Label(parent, "Reservas", At(new Vector2(ReserveX, 930f)), Sz(380f, 44f), "NO CONVOCADOS", Font(30), UiTheme.AccentText);
+            BenchHeader = UiKit.Label(parent, "Suplentes", At(new Vector2(BenchX, 930f)), Sz(380f, 44f), Locale.Get("lineup.bench"), Font(30), UiTheme.AccentText);
+            ReservesHeader = UiKit.Label(parent, "Reservas", At(new Vector2(ReserveX, 930f)), Sz(380f, 44f), Locale.Get("lineup.reserves"), Font(30), UiTheme.AccentText);
             for (int i = 0; i < benchRows; i++)
             {
                 Bench[i] = Row("Suplente" + i, parent, BenchX, i);
@@ -111,8 +111,8 @@ namespace Football.Game
 
             if (withButtons)
             {
-                Auto = UiKit.Button(parent, "Automatica", At(new Vector2(BenchX, 55f)), Sz(380f, 80f), "AUTOMÁTICA", Font(32), UiTheme.Button);
-                Done = UiKit.Button(parent, "Listo", At(new Vector2(ReserveX, 55f)), Sz(380f, 80f), "LISTO", Font(36), UiTheme.AccentDark);
+                Auto = UiKit.Button(parent, "Automatica", At(new Vector2(BenchX, 55f)), Sz(380f, 80f), Locale.Get("lineup.auto"), Font(32), UiTheme.Button);
+                Done = UiKit.Button(parent, "Listo", At(new Vector2(ReserveX, 55f)), Sz(380f, 80f), Locale.Get("lineup.done"), Font(36), UiTheme.AccentDark);
             }
         }
 
@@ -139,7 +139,7 @@ namespace Football.Game
             UiKit.Panel(parent, "LineaMedia", center, new Vector2(size.x, 3f), line);
             UiKit.Panel(parent, "AreaPropia", center + new Vector2(0f, -size.y * 0.5f + 70f * _scale.y), new Vector2(380f * _scale.x, 3f), line);
             UiKit.Panel(parent, "AreaRival", center + new Vector2(0f, size.y * 0.5f - 70f * _scale.y), new Vector2(380f * _scale.x, 3f), line);
-            UiKit.Label(parent, "Ataque", center + new Vector2(0f, size.y * 0.5f - 22f * _scale.y), new Vector2(400f, 30f), "ATAQUE", Font(20), line);
+            UiKit.Label(parent, "Ataque", center + new Vector2(0f, size.y * 0.5f - 22f * _scale.y), new Vector2(400f, 30f), Locale.Get("lineup.attack"), Font(20), line);
         }
 
         /// <summary>Punto de la cancha de un puesto: avance 0–0,75 de la propia portería hacia arriba y lado positivo = izquierda del equipo.</summary>

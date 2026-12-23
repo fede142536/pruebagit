@@ -170,7 +170,7 @@ namespace Football.Game
                 case State.Controls: _controlsScreen.Show(); break;
                 case State.Rosters: _rostersScreen.Show(); break;
                 case State.Gallery: _gallery.Show(); break;
-                case State.Practice: _practice.Show(); break;
+                case State.Practice: _practice.Show(_friendly.Definition(0), _match.TakePracticeResult()); break;
             }
         }
 
@@ -214,13 +214,14 @@ namespace Football.Game
 
         /// <summary>Entrenamiento: tu equipo de los amistosos contra el arquero del rival elegido, en la cancha cerrada.</summary>
         /// <param name="drill">Ejercicio.</param>
-        private void StartPractice(PracticeDrill drill)
+        /// <param name="options">Pateador, lugar y desafío.</param>
+        private void StartPractice(PracticeDrill drill, PracticeOptions options)
         {
             _lastWasBenchmark = false;
             _careerMatch = false;
             KitColors awayKit = _friendly.KitsClash ? KitColors.From(_friendly.Kit(1) == 0 ? _friendly.Definition(1).Away : _friendly.Definition(1).Home) : _friendly.KitOf(1);
             Go(State.Match);
-            if (_match.BeginPractice(_friendly.Definition(0), _friendly.Definition(1), _friendly.KitOf(0), awayKit, _settings.Difficulty, drill))
+            if (_match.BeginPractice(_friendly.Definition(0), _friendly.Definition(1), _friendly.KitOf(0), awayKit, _settings.Difficulty, drill, options))
             {
                 _mainMenu.SetError(null);
                 return;
@@ -490,7 +491,7 @@ namespace Football.Game
                     }
                     else if (_practice.Choice.HasValue)
                     {
-                        StartPractice(_practice.Choice.Value);
+                        StartPractice(_practice.Choice.Value, _practice.Options);
                     }
 
                     break;

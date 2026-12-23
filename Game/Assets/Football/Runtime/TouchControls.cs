@@ -126,17 +126,17 @@ namespace Football.Game
         {
             _canvas = canvas;
             Transform t = canvas.transform;
-            _pass = Make(t, "Pase", "PASE", Tint(UiTheme.AccentStrong), SlotA, SizeA, Icon.Pass);
-            _shoot = Make(t, "Tiro", "TIRO", Tint(UiTheme.Accent), SlotB, SizeB, Icon.Shot);
-            _clear = Make(t, "Despejar", "DESPEJE", Tint(UiTheme.Danger), SlotB, SizeB, Icon.Clear);
-            _through = Make(t, "Filtrado", "FILTRADO", Tint(new Color(0.498f, 0.863f, 0.667f)), SlotC, SizeC, Icon.Through);
-            _cross = Make(t, "Centro", "CENTRO", Tint(UiTheme.TextDim), SlotD, SizeD, Icon.Cross);
-            _press = Make(t, "Presionar", "PRESIÓN", Tint(UiTheme.AccentStrong), SlotA, SizeA, Icon.Press);
-            _slide = Make(t, "Barrer", "BARRER", Tint(UiTheme.Danger), SlotB, SizeB, Icon.Slide);
-            _secondPress = Make(t, "SegundaMarca", "2ª MARCA", Tint(UiTheme.TextDim), SlotC, SizeC, Icon.SecondPress);
-            _switch = Make(t, "Cambiar", "CAMBIAR", Tint(UiTheme.TextDim), SlotD, SizeD, Icon.Switch);
-            _keeper = Make(t, "Arquero", "ARQUERO", Tint(UiTheme.Accent), SlotE, SizeE, Icon.None);
-            _sprint = Make(t, "Esprint", "ESPRINT", Tint(UiTheme.TextDim), SprintSlot, SizeSprint, Icon.Sprint);
+            _pass = Make(t, "Pase", Locale.Get("btn.pass"), Tint(UiTheme.AccentStrong), SlotA, SizeA, Icon.Pass);
+            _shoot = Make(t, "Tiro", Locale.Get("btn.shoot"), Tint(UiTheme.Accent), SlotB, SizeB, Icon.Shot);
+            _clear = Make(t, "Despejar", Locale.Get("btn.clear"), Tint(UiTheme.Danger), SlotB, SizeB, Icon.Clear);
+            _through = Make(t, "Filtrado", Locale.Get("btn.through"), Tint(new Color(0.498f, 0.863f, 0.667f)), SlotC, SizeC, Icon.Through);
+            _cross = Make(t, "Centro", Locale.Get("btn.cross"), Tint(UiTheme.TextDim), SlotD, SizeD, Icon.Cross);
+            _press = Make(t, "Presionar", Locale.Get("btn.press"), Tint(UiTheme.AccentStrong), SlotA, SizeA, Icon.Press);
+            _slide = Make(t, "Barrer", Locale.Get("btn.slide"), Tint(UiTheme.Danger), SlotB, SizeB, Icon.Slide);
+            _secondPress = Make(t, "SegundaMarca", Locale.Get("btn.second"), Tint(UiTheme.TextDim), SlotC, SizeC, Icon.SecondPress);
+            _switch = Make(t, "Cambiar", Locale.Get("btn.switch"), Tint(UiTheme.TextDim), SlotD, SizeD, Icon.Switch);
+            _keeper = Make(t, "Arquero", Locale.Get("btn.keeper"), Tint(UiTheme.Accent), SlotE, SizeE, Icon.None);
+            _sprint = Make(t, "Esprint", Locale.Get("btn.sprint"), Tint(UiTheme.TextDim), SprintSlot, SizeSprint, Icon.Sprint);
             _pause = Make(t, "Pausa", "II", new Color(1f, 1f, 1f, 0.7f), new Vector2(UiKit.Reference.x - PauseMargin, UiKit.Reference.y - PauseMargin), 84f, Icon.None);
             Color move = Tint(new Color(0.75f, 0.68f, 0.98f));
             _skill = Make(t, "Regate", string.Empty, move, MoveSlot1, SizeMove, Icon.None);
@@ -370,7 +370,7 @@ namespace Football.Game
             _hasBall = hasBall;
             _ownHalf = ownHalf;
             _keeperLocked = keeperLocked;
-            _keeper.Ui.Label.text = keeperLocked ? "JUGADOR" : "ARQUERO";
+            _keeper.Ui.Label.text = keeperLocked ? Locale.Get("btn.outfield") : Locale.Get("btn.keeper");
             ApplyVisibility();
         }
 

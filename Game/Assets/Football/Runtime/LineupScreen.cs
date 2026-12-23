@@ -73,7 +73,7 @@ namespace Football.Game
             TeamDefinition team = _setup.Definition(_side);
             SquadSelection squad = _setup.Squad(_side);
             KitColors kit = _setup.KitOf(_side);
-            _title.text = "ALINEACIÓN · " + team.Name.ToUpperInvariant();
+            _title.text = string.Format(Locale.Get("lineup.of"), team.Name.ToUpperInvariant());
             _formation.text = squad.Formation.Name;
 
             float sum = 0f;
@@ -90,10 +90,10 @@ namespace Football.Game
                 _board.SetToken(i, _board.SlotPosition(slot.X, slot.Y), UiTheme.Code(slot.Role), TeamBuilder.DisplayName(p), effective, kit.Shirt, LineupBoard.ReadableOn(kit.Shirt), ring);
             }
 
-            _rating.text = "Media " + (sum / starters).ToString("F1");
+            _rating.text = string.Format(Locale.Get("lineup.rating"), (sum / starters).ToString("F1", System.Globalization.CultureInfo.InvariantCulture));
             FillRows(_bench, squad.Bench, SquadGroup.Bench, team);
             FillRows(_reserves, squad.Reserves, SquadGroup.Reserve, team);
-            _reservesHeader.text = squad.Reserves.Count > MaxReserves ? "NO CONVOCADOS (" + squad.Reserves.Count + ")" : "NO CONVOCADOS";
+            _reservesHeader.text = squad.Reserves.Count > MaxReserves ? Locale.Get("lineup.reserves") + " (" + squad.Reserves.Count + ")" : Locale.Get("lineup.reserves");
         }
 
         private void FillRows(UiButton[] rows, System.Collections.Generic.List<int> players, SquadGroup group, TeamDefinition team)

@@ -66,7 +66,7 @@ namespace Football.Game
             _root = back.gameObject;
             Transform t = back.transform;
             UiKit.Panel(t, "Acento", new Vector2(68f, 1010f), new Vector2(8f, 64f), UiTheme.Accent);
-            UiKit.Label(t, "Titulo", new Vector2(600f, 1010f), new Vector2(1000f, 70f), "PLANTEL Y TÁCTICA", 48, UiTheme.Text, TextAnchor.MiddleLeft);
+            UiKit.Label(t, "Titulo", new Vector2(600f, 1010f), new Vector2(1000f, 70f), Locale.Get("tac.title"), 48, UiTheme.Text, TextAnchor.MiddleLeft);
             _formationPrevious = UiKit.Button(t, "FormacionAnterior", new Vector2(760f, 920f), new Vector2(90f, 70f), "‹", 48, UiTheme.Button);
             _formation = UiKit.Label(t, "Formacion", new Vector2(960f, 920f), new Vector2(300f, 70f), string.Empty, 40, UiTheme.AccentStrong);
             _formationNext = UiKit.Button(t, "FormacionSiguiente", new Vector2(1160f, 920f), new Vector2(90f, 70f), "›", 48, UiTheme.Button);
@@ -77,8 +77,8 @@ namespace Football.Game
             _marking = UiKit.Button(t, "Marca", new Vector2(1620f, 895f), new Vector2(440f, 52f), string.Empty, 22, UiTheme.Button);
             _manMark = UiKit.Button(t, "MarcaPersonal", new Vector2(1620f, 1015f), new Vector2(440f, 52f), string.Empty, 22, UiTheme.Button);
             _status = UiKit.Label(t, "Cupos", new Vector2(960f, 850f), new Vector2(1400f, 44f), string.Empty, 28, UiTheme.Text);
-            UiKit.Label(t, "EnCampo", new Vector2(FieldX, 805f), new Vector2(RowWidth, 36f), "EN EL CAMPO · toca uno y luego otro para cambiar puestos", 17, UiTheme.AccentText);
-            UiKit.Label(t, "Suplentes", new Vector2(BenchX, 805f), new Vector2(RowWidth, 36f), "SUPLENTES · toca uno del campo y luego un suplente", 17, UiTheme.AccentText);
+            UiKit.Label(t, "EnCampo", new Vector2(FieldX, 805f), new Vector2(RowWidth, 36f), Locale.Get("tac.field_header"), 17, UiTheme.AccentText);
+            UiKit.Label(t, "Suplentes", new Vector2(BenchX, 805f), new Vector2(RowWidth, 36f), Locale.Get("tac.bench_header"), 17, UiTheme.AccentText);
             BuildPitch(t);
             for (int i = 0; i < MaxRows; i++)
             {
@@ -98,7 +98,7 @@ namespace Football.Game
             }
 
             _message = UiKit.Label(t, "Aviso", new Vector2(960f, 75f), new Vector2(1300f, 40f), string.Empty, 26, UiTheme.Warning);
-            _back = UiKit.Button(t, "Volver", new Vector2(1700f, 75f), new Vector2(300f, 80f), "VOLVER", 34, UiTheme.AccentDark);
+            _back = UiKit.Button(t, "Volver", new Vector2(1700f, 75f), new Vector2(300f, 80f), Locale.Get("mx.back"), 34, UiTheme.AccentDark);
             _root.SetActive(false);
         }
 
@@ -402,12 +402,12 @@ namespace Football.Game
                 if (incoming != null)
                 {
                     // Cambio pedido: el que entra ya aparece en su puesto (entra en el próximo parón) y el que sale queda anotado.
-                    _field[i].Label.text = "  " + incoming.Number + "  " + incoming.Name + "  ·  " + UiTheme.Code(p.Role) + "  ·  ENTRA POR " + PlayerLabels.Surname(p.Name);
+                    _field[i].Label.text = "  " + incoming.Number + "  " + incoming.Name + "  ·  " + UiTheme.Code(p.Role) + "  ·  " + Locale.Get("tac.in_for") + " " + PlayerLabels.Surname(p.Name);
                 }
                 else
                 {
-                    _field[i].Label.text = "  " + p.Number + "  " + p.Name + "  ·  " + UiTheme.Code(p.Role) + "  ·  RES "
-                                           + Mathf.RoundToInt(p.Stamina * 100f) + "%" + (pending ? "  (SALE)" : string.Empty) + (p.SentOff ? "  (EXPULSADO)" : string.Empty) + (p.Injured ? "  (LESIONADO)" : string.Empty) + (p.ManMark != null ? "  › " + p.ManMark.Number : string.Empty);
+                    _field[i].Label.text = "  " + p.Number + "  " + p.Name + "  ·  " + UiTheme.Code(p.Role) + "  ·  " + Locale.Get("tac.stamina") + " "
+                                           + Mathf.RoundToInt(p.Stamina * 100f) + "%" + (pending ? "  " + Locale.Get("tac.tag.out") : string.Empty) + (p.SentOff ? "  " + Locale.Get("tac.tag.sentoff") : string.Empty) + (p.Injured ? "  " + Locale.Get("tac.tag.injured") : string.Empty) + (p.ManMark != null ? "  › " + p.ManMark.Number : string.Empty);
                 }
                 _field[i].Background.color = i == _selected ? Selected : pending ? Pending : p.SentOff ? Unavailable : RowColor;
                 PlaceDot(i, p, pending);
@@ -425,7 +425,7 @@ namespace Football.Game
                 PlayerMatchView b = team.Bench[i];
                 bool unavailable = team.BenchUsed[i];
                 bool entering = _engine.IsPendingIn(0, i);
-                _bench[i].Label.text = "  " + b.Number + "  " + b.Name + "   ·   " + UiTheme.Code(b.Role) + (entering ? "   (ENTRA)" : unavailable ? "   (USADO)" : string.Empty);
+                _bench[i].Label.text = "  " + b.Number + "  " + b.Name + "   ·   " + UiTheme.Code(b.Role) + (entering ? "   " + Locale.Get("tac.tag.in") : unavailable ? "   " + Locale.Get("tac.tag.used") : string.Empty);
                 _bench[i].Background.color = entering ? Pending : unavailable ? Unavailable : RowColor;
             }
         }

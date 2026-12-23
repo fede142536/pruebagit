@@ -156,6 +156,7 @@ namespace Football.Game
             Readable(_warning);
             Readable(_shootoutText);
 
+            _practiceHud = new PracticeHud(c);
             _plate = new LowerThird(_canvas.transform);
             BuildLineupCard(c);
             _presentation = new TacticalPresentation(c);
@@ -286,6 +287,16 @@ namespace Football.Game
         }
 
         private PracticeDrill? _drill; // ejercicio en curso; null = partido
+        private PracticeOptions _practiceOptions;
+        private readonly PracticeHud _practiceHud;
+
+        /// <summary>Resultado del último ejercicio terminado, o null. Se entrega una sola vez.</summary>
+        public string TakePracticeResult()
+        {
+            string result = _practiceHud.Result;
+            _practiceHud.Reset();
+            return result;
+        }
 
         /// <summary>Lo que se juega es un entrenamiento, no un partido.</summary>
         public bool IsPractice => _drill.HasValue;
@@ -297,13 +308,15 @@ namespace Football.Game
         /// <param name="rivalKit">Camiseta rival.</param>
         /// <param name="difficulty">Índice de dificultad.</param>
         /// <param name="drill">Ejercicio.</param>
+        /// <param name="options">Pateador, lugar y desafío.</param>
         /// <returns>Verdadero si arrancó; si no, el motivo queda en <see cref="LastError"/>.</returns>
-        public bool BeginPractice(TeamDefinition team, TeamDefinition rival, KitColors kit, KitColors rivalKit, int difficulty, PracticeDrill drill)
+        public bool BeginPractice(TeamDefinition team, TeamDefinition rival, KitColors kit, KitColors rivalKit, int difficulty, PracticeDrill drill, PracticeOptions options)
         {
             try
             {
                 _spectator = false;
                 _knockout = false;
+                _practiceOptions = options;
                 BeginUnsafe(team, rival, SquadSelection.Auto(team, Formations.Indoor3, 0), SquadSelection.Auto(rival, Formations.IndoorKeeper, 0),
                     kit, rivalKit, difficulty, 0, false, true, drill: drill);
                 LastError = null;
@@ -463,7 +476,7 @@ namespace Football.Game
             _engine.SetHuman(0, !benchmark && !_spectator);
             if (IsPractice)
             {
-                _engine.BeginPractice(drill.Value);
+                _engine.BeginPractice(drill.Value, _practiceOptions);
             }
 
             _view?.Destroy();
@@ -477,7 +490,8 @@ namespace Football.Game
                 names[home.Players.Length + n] = away.Players[n].Name;
             }
 
-            _view = new MatchView(_engine.Pitch, homeKit, awayKit, _engine.PlayersPerTeam, _engine.Config.TickRate, look, numbers, hostIsSecondTeam, HostKits(hostIsSecondTeam ? awayTeam : homeTeam), names, ShortName(hostIsSecondTeam ? awayTeam : homeTeam));
+            _view = new MatchView(_engine.Pitch, homeKit, awayKit, _engine.PlayersPerTeam, _engine.Config.TickRate, look, numbers, hostIsSecondTeam, HostKits(hostIsSecondTeam ? awayTeam : homeTeam), names, ShortName(hostIsSecondTeam ? awayTeam : homeTeam),
+                _engine.Teams[0].HasKeeper, _engine.Teams[1].HasKeeper);
             _nameTags.Setup(_engine);
             _nameTags.Hide(); // durante la presentación y las repeticiones no hay nombres flotando; reaparecen al jugar
             _radar.Setup(_engine, _engine.PlayersPerTeam == RadarTeamSize); // en 3 contra 3 no hace falta
@@ -549,6 +563,7 @@ namespace Football.Game
             _warning.text = _view.BuildErrors.Length > 0
                 ? "Algo no se pudo dibujar (manda una captura de esto):\n" + _view.BuildErrors
                 : string.Empty;
+            _practiceHud.Reset();
             // Sin texto permanente durante el juego: la guía de controles está en la pausa.
             _hintTimer = 0f;
             _hint.text = string.Empty;
@@ -578,14 +593,13 @@ namespace Football.Game
             TeamStats a = _engine.Teams[0].Stats, b = _engine.Teams[1].Stats;
             float possession = a.PossessionTicks + b.PossessionTicks > 0 ? 100f * a.PossessionTicks / (a.PossessionTicks + b.PossessionTicks) : 50f;
             var sb = new StringBuilder();
-            sb.Append("Tiros: ").Append(a.Shots).Append(" - ").Append(b.Shots).Append('\n');
-            sb.Append("Posesión: ").Append(possession.ToString("F0")).Append("% - ").Append((100f - possession).ToString("F0")).Append("%\n");
-            sb.Append("Pases completados: ").Append(a.PassesCompleted).Append('/').Append(a.Passes).Append(" - ")
-                .Append(b.PassesCompleted).Append('/').Append(b.Passes).Append('\n');
-            sb.Append("Faltas: ").Append(a.Fouls).Append(" - ").Append(b.Fouls).Append('\n');
-            sb.Append("Córners: ").Append(a.Corners).Append(" - ").Append(b.Corners).Append('\n');
-            sb.Append("Fueras de juego: ").Append(a.Offsides).Append(" - ").Append(b.Offsides).Append('\n');
-            sb.Append("Tarjetas: ").Append(a.Yellows).Append("A ").Append(a.Reds).Append("R - ").Append(b.Yellows).Append("A ").Append(b.Reds).Append('R');
+            sb.AppendFormat(Locale.Get("stat.shots"), a.Shots, b.Shots).Append('\n');
+            sb.AppendFormat(Locale.Get("stat.possession"), possession, 100f - possession).Append('\n');
+            sb.AppendFormat(Locale.Get("stat.passes"), a.PassesCompleted, a.Passes, b.PassesCompleted, b.Passes).Append('\n');
+            sb.AppendFormat(Locale.Get("stat.fouls"), a.Fouls, b.Fouls).Append('\n');
+            sb.AppendFormat(Locale.Get("stat.corners"), a.Corners, b.Corners).Append('\n');
+            sb.AppendFormat(Locale.Get("stat.offsides"), a.Offsides, b.Offsides).Append('\n');
+            sb.AppendFormat(Locale.Get("stat.cards"), a.Yellows, a.Reds, b.Yellows, b.Reds);
             if (_benchmark)
             {
                 sb.Append("\n\nBENCHMARK (partido IA contra IA, semilla fija)\n");
@@ -1281,13 +1295,13 @@ namespace Football.Game
                         TeamState subTeam = _engine.Teams[e.Team];
                         string left = subTeam.SubstitutedOut.Count > 0 ? subTeam.SubstitutedOut[subTeam.SubstitutedOut.Count - 1] : string.Empty;
                         _plate.Show(Locale.Get("mx.sub_plate"), new Color(0.3f, 0.75f, 1f),
-                            MinuteLabel(e) + "'   ENTRA " + _engine.Players[e.PlayerIndex].Name.ToUpperInvariant() + "  ·  SALE " + left.ToUpperInvariant(),
+                            string.Format(Locale.Get("mx.sub_detail"), MinuteLabel(e), _engine.Players[e.PlayerIndex].Name.ToUpperInvariant(), left.ToUpperInvariant()),
                             e.Team == 0 ? _homeKit.Shirt : _awayKit.Shirt);
                         break;
                     case MatchEventType.Injury:
                         // Lesión leve: el árbitro para el juego para que se pueda hacer el cambio.
                         _plate.Show(Locale.Get("mx.injury_plate"), new Color(1f, 0.55f, 0.2f), _engine.Players[e.PlayerIndex].Name.ToUpperInvariant()
-                            + (e.Team == 0 ? "  ·  CÁMBIALO DESDE PLANTEL Y TÁCTICA" : string.Empty), e.Team == 0 ? _homeKit.Shirt : _awayKit.Shirt);
+                            + (e.Team == 0 ? "  ·  " + Locale.Get("mx.injury_help") : string.Empty), e.Team == 0 ? _homeKit.Shirt : _awayKit.Shirt);
                         break;
                     case MatchEventType.TacticsChanged:
                         // Solo se anuncia el cambio del rival (el propio lo elige la persona en la pausa) y sin tapar otro aviso.
@@ -1349,6 +1363,13 @@ namespace Football.Game
             {
                 home = _engine.PracticeGoals;
                 away = _engine.PracticeAttempts;
+                _practiceHud.Update(_engine, Time.unscaledDeltaTime);
+                if (_practiceHud.Notice != null)
+                {
+                    ShowCoach(_practiceHud.Notice);
+                }
+
+                QuitRequested |= _practiceHud.ExitRequested; // desafío o tutorial terminado: vuelve a la pantalla de Entrenamiento
             }
 
             if (home != _shownHome || away != _shownAway)
@@ -1480,10 +1501,10 @@ namespace Football.Game
 
             _restartHelpShown = waiting;
             _hint.text = !waiting ? string.Empty
-                : kind == RestartKind.Corner ? "Apunta con el joystick: PASE (corto o al área) · CENTRO al área"
-                : kind == RestartKind.FreeKick ? "Apunta con el joystick: PASE · CENTRO · TIRO (mantén) al arco"
+                : kind == RestartKind.Corner ? Locale.Get("mx.help.corner")
+                : kind == RestartKind.FreeKick ? Locale.Get("mx.help.freekick")
                 : kind == RestartKind.Penalty ? Locale.Get("mx.shootout_help")
-                : "Apunta con el joystick y toca PASE (mantén para más fuerza)";
+                : Locale.Get("mx.help.restart");
         }
 
         /// <summary>Placa de TV con el minuto, el jugador y el equipo de un evento.</summary>
@@ -2140,7 +2161,7 @@ namespace Football.Game
                 ApplyLoadStep(0); // al apagar la calidad automática vuelve el perfil completo
             }
 
-            _controls.Layout(_settings.LeftHanded, _settings.BigButtons, _settings.ShowThrough, _settings.ShowCross, _settings.ShowMoves);
+            _controls.Layout(_settings.LeftHanded, _settings.BigButtons, _settings.ShowThrough, _settings.ShowCross, _settings.ShowMoves || _drill == PracticeDrill.Tutorial); // el tutorial enseña los botones de jugadas aunque estén apagados
             for (int i = 0; i < _settings.ShoutSlots.Length; i++)
             {
                 _controls.SetOrder(i, _settings.ShoutSlots[i] == 0 ? "—" : ShoutLabels[_settings.ShoutSlots[i]]);

@@ -147,12 +147,17 @@ namespace Football.Game
         /// <param name="look">Público (ocupación), anillos de tribuna y obras del estadio; sin indicar, estadio lleno.</param>
         /// <param name="shirtNumbers">Dorsales por jugador (opcional).</param>
         /// <param name="shirtNames">Nombres por jugador, en el mismo orden que los dorsales (opcional): en la espalda va el apellido.</param>
+        /// <param name="hostName">Nombre del dueño de casa (carteles).</param>
+        /// <param name="homeKeeper">El primer equipo tiene arquero (en el 3 contra 3 no: nadie viste de arquero).</param>
+        /// <param name="awayKeeper">El segundo equipo tiene arquero.</param>
         /// <param name="hostKits">Camisetas titular y suplente del dueño de casa (el público solo lleva esos colores); sin indicar, la que viste en el partido.</param>
         /// <param name="hostIsSecondTeam">El dueño de casa es el segundo equipo (el usuario juega de visitante en el modo carrera): la tribuna y los carteles llevan sus colores.</param>
         public MatchView(Pitch pitch, KitColors homeKit, KitColors awayKit, int playersPerTeam, int tickRate, StadiumLook? look = null, int[] shirtNumbers = null,
-            bool hostIsSecondTeam = false, KitColors[] hostKits = null, string[] shirtNames = null, string hostName = null)
+            bool hostIsSecondTeam = false, KitColors[] hostKits = null, string[] shirtNames = null, string hostName = null, bool homeKeeper = true, bool awayKeeper = true)
         {
             _hostName = hostName ?? string.Empty;
+            _homeKeeper = homeKeeper;
+            _awayKeeper = awayKeeper;
             _hostKits = hostKits != null && hostKits.Length > 0 ? hostKits : null;
             _hostIsSecondTeam = hostIsSecondTeam;
             _look = look ?? StadiumLook.Full;
@@ -2032,6 +2037,10 @@ namespace Football.Game
         private const float DirtFullMinute = 90f;
         private const float MaxDirt = 0.85f;
 
+        private readonly bool _homeKeeper, _awayKeeper;
+
+        private bool WearsGloves(int index) => index % _perTeam == 0 && (index < _perTeam ? _homeKeeper : _awayKeeper);
+
         private void BuildPlayers(KitColors homeKit, KitColors awayKit)
         {
             Materials.SetDirt(0f); // partido nuevo, ropa limpia
@@ -2040,7 +2049,7 @@ namespace Football.Game
             for (int i = 0; i < _players.Length; i++)
             {
                 bool home = i < _perTeam;
-                bool keeper = i % _perTeam == 0;
+                bool keeper = WearsGloves(i);
                 KitColors kit = home ? homeKit : awayKit;
                 if (keeper)
                 {
@@ -2730,7 +2739,7 @@ namespace Football.Game
 
                 // En el lateral, el que saca camina al balón con los brazos normales y solo cuando llega a la línea y se queda quieto levanta el balón.
                 bool holdingThrow = current.Phase == MatchPhase.SetPiece && current.TakerIndex == i && current.Restart == RestartKind.ThrowIn && speed < HoldThrowMaxSpeed;
-                bool holdingBall = current.OwnerIndex == i && i % _perTeam == 0 && current.BallZ > HoldBallHeight;
+                bool holdingBall = current.OwnerIndex == i && WearsGloves(i) && current.BallZ > HoldBallHeight;
                 float ballDistance = Mathf.Max(MinLookDistance, Mathf.Sqrt((bx - x) * (bx - x) + (by - y) * (by - y)));
                 float lookPitch = Mathf.Atan2(bz - EyeHeight, ballDistance) * Mathf.Rad2Deg;
                 UpdateDetail(model, ToUnity(x, y, 0f));

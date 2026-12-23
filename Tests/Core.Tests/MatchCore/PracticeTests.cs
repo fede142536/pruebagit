@@ -12,7 +12,7 @@ namespace Football.Core.Tests.MatchCore
     {
         private const int Minute = 60 * 60;
 
-        private static MatchEngine Practice(PracticeDrill drill, ulong seed = 1, bool human = false)
+        private static MatchEngine Practice(PracticeDrill drill, ulong seed = 1, bool human = false, PracticeOptions options = null)
         {
             MatchConfig config = MatchConfig.CreateIndoor();
             config.ApplyPractice();
@@ -21,7 +21,7 @@ namespace Football.Core.Tests.MatchCore
             var e = new MatchEngine(config, rng.Fork("engine"), RosterFactory.CreateTeam(teams, "H", 70f, Formations.Indoor3, config.Styles[0]),
                 RosterFactory.CreateTeam(teams, "A", 70f, Formations.IndoorKeeper, config.Styles[0]));
             e.SetHuman(0, human);
-            e.BeginPractice(drill);
+            e.BeginPractice(drill, options);
             return e;
         }
 
@@ -36,6 +36,8 @@ namespace Football.Core.Tests.MatchCore
 
         [TestCase(PracticeDrill.FreeKicks, 0.10f, 0.60f)]
         [TestCase(PracticeDrill.Penalties, 0.55f, 0.90f)]
+        [TestCase(PracticeDrill.OneOnOne, 0.25f, 0.75f)]
+        [TestCase(PracticeDrill.Defend, 0.25f, 0.80f)]
         public void Drills_RepeatByThemselves_WithReasonableScoring(PracticeDrill drill, float min, float max)
         {
             int goals = 0, attempts = 0;
@@ -137,7 +139,7 @@ namespace Football.Core.Tests.MatchCore
         [Test]
         public void RandomInputs_NeverBreakThePractice()
         {
-            foreach (PracticeDrill drill in Enum.GetValues(typeof(PracticeDrill)))
+            foreach (PracticeDrill drill in Enum.GetValues(typeof(PracticeDrill)).Cast<PracticeDrill>().Where(d => d != PracticeDrill.Tutorial))
             {
                 MatchEngine e = Practice(drill, 9, true);
                 var rng = new SeededRandom(77);
@@ -154,6 +156,116 @@ namespace Football.Core.Tests.MatchCore
                 });
                 Assert.That(e.PracticeAttempts, Is.GreaterThan(3), drill.ToString());
             }
+        }
+
+        [TestCase(PracticeDrill.FreeKicks)]
+        [TestCase(PracticeDrill.Penalties)]
+        [TestCase(PracticeDrill.OneOnOne)]
+        [TestCase(PracticeDrill.Defend)]
+        public void AChallenge_StopsAfterItsAttempts(PracticeDrill drill)
+        {
+            MatchEngine e = Practice(drill, 11, false, new PracticeOptions { Challenge = true });
+            Assert.That(e.Challenge, Is.Not.Null);
+            Run(e, 10 * Minute);
+            Assert.That(e.PracticeDone, Is.True);
+            Assert.That(e.PracticeAttempts, Is.EqualTo(e.Challenge.Attempts));
+            Assert.That(e.PracticeGoals, Is.InRange(0, e.Challenge.Attempts));
+        }
+
+        [Test]
+        public void Medals_FollowTheTargets()
+        {
+            var c = new PracticeChallenge { Bronze = 3, Silver = 5, Gold = 8 };
+            Assert.That(new[] { 2, 3, 5, 7, 8, 10 }.Select(c.MedalFor), Is.EqualTo(new[] { 0, 1, 2, 2, 3, 3 }));
+            foreach (PracticeChallenge x in new MatchConfig().Practice.Challenges)
+            {
+                Assert.That(0 < x.Bronze && x.Bronze < x.Silver && x.Silver < x.Gold && x.Gold <= x.Attempts, Is.True, x.Drill.ToString());
+            }
+        }
+
+        [Test]
+        public void TheChosenTaker_KicksEveryTime()
+        {
+            MatchEngine e = Practice(PracticeDrill.Penalties, 4, false, new PracticeOptions { Taker = 1 });
+            Run(e, 2 * Minute, () => Assert.That(e.Teams[0].Players.Single(p => !p.SentOff).Index, Is.EqualTo(1)));
+            Assert.That(e.PracticeAttempts, Is.GreaterThan(3));
+        }
+
+        [TestCase(PracticeSide.Left, PracticeRange.Near)]
+        [TestCase(PracticeSide.Center, PracticeRange.Far)]
+        [TestCase(PracticeSide.Right, PracticeRange.Any)]
+        public void FreeKicks_ComeFromTheChosenPlace(PracticeSide side, PracticeRange range)
+        {
+            MatchEngine e = Practice(PracticeDrill.FreeKicks, 6, false, new PracticeOptions { Side = side, Range = range });
+            PracticeConfig c = e.Config.Practice;
+            float middle = (c.FreeKickMinDistance + c.FreeKickMaxDistance) * 0.5f;
+            int seen = 0;
+            Run(e, 3 * Minute, () =>
+            {
+                if (e.Phase != MatchPhase.SetPiece)
+                {
+                    return;
+                }
+
+                seen++;
+                float dir = e.Teams[0].AttackDirection;
+                Vec2 at = e.CurrentRestart.Position, goal = e.Pitch.GoalCenter(dir);
+                float right = -at.Y * dir; // la derecha de quien ataca
+                float share = MathF.Atan2(right, MathF.Abs(goal.X - at.X)) * 180f / MathF.PI / c.FreeKickMaxAngleDeg;
+                Assert.That(share, side == PracticeSide.Left ? Is.LessThan(-0.32f) : side == PracticeSide.Right ? Is.GreaterThan(0.32f) : Is.InRange(-0.34f, 0.34f));
+                float distance = Vec2.Distance(at, goal);
+                Assert.That(distance, range == PracticeRange.Near ? Is.LessThan(middle + 0.01f) : range == PracticeRange.Far ? Is.GreaterThan(middle - 0.01f) : Is.LessThan(c.FreeKickMaxDistance + 0.01f));
+            });
+            Assert.That(seen, Is.GreaterThan(0));
+        }
+
+        [Test]
+        public void TheTutorial_TeachesEveryLesson_InOrder()
+        {
+            MatchEngine e = Practice(PracticeDrill.Tutorial, 12, true);
+            var seen = new System.Collections.Generic.List<PracticeLesson>();
+            for (int tick = 0; tick < 30 * Minute && !e.PracticeDone; tick++)
+            {
+                if (seen.Count == 0 || seen[seen.Count - 1] != e.Lesson)
+                {
+                    seen.Add(e.Lesson);
+                }
+
+                float dir = e.Teams[0].AttackDirection;
+                bool tap = tick % 30 == 0, near = e.Owner != null && e.Owner.Team == 1 && Vec2.Distance(e.Owner.Pos, e.Teams[0].Controlled.Pos) < 1.5f;
+                var i = new MatchInput { Move = new Vec2(0.3f * dir, 0f) };
+                MatchPlayer me = e.Teams[0].Controlled, mate = e.Teams[0].Players.First(p => p != me);
+                Vec2 toMate = (mate.Pos - me.Pos).Normalized; // apunta a un compañero, como haría una persona
+                switch (e.Lesson)
+                {
+                    case PracticeLesson.Pass: i.Pass = tap; i.Move = toMate; break;
+                    case PracticeLesson.Skill: i.Skill = tap; break;
+                    case PracticeLesson.Shield: i.Shield = true; break;
+                    case PracticeLesson.Call: i.Call = tap; i.Move = toMate; break;
+                    case PracticeLesson.OneTwo: i.OneTwo = tap; i.Move = toMate; break;
+                    case PracticeLesson.Shoot: 
+                        Vec2 toGoal = e.Pitch.GoalCenter(dir) - me.Pos;
+                        i.Move = toGoal.Normalized;
+                        i.Shoot = tap && toGoal.Length < 11f;
+                        i.ShootPower = 0.7f;
+                        break;
+                    case PracticeLesson.Contain: i.Contain = true; break;
+                    case PracticeLesson.Charge: i.Press = true; i.Charge = near && tap; break;
+                    case PracticeLesson.Slide: i.Press = true; i.Slide = near && tap; break;
+                    case PracticeLesson.Recover: i.Press = true; break;
+                }
+
+                if (e.Owner == null && e.Lesson < PracticeLesson.Contain)
+                {
+                    i = new MatchInput { Move = (e.Ball.Pos.Horizontal - me.Pos).Normalized, Sprint = true }; // pelota suelta: a buscarla
+                }
+
+                e.SetInput(0, i);
+                e.Tick();
+            }
+
+            Assert.That(e.PracticeDone, Is.True, "se quedó en " + e.Lesson);
+            Assert.That(seen, Is.EqualTo(Enum.GetValues(typeof(PracticeLesson)).Cast<PracticeLesson>()));
         }
     }
 }

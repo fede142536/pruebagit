@@ -124,7 +124,7 @@ namespace Football.Core.MatchCore
 
             if (_practiceOn && !_practicePlacing)
             {
-                MissPracticeAttempt(); // cualquier parada del juego termina el intento
+                StopPracticeAttempt(restart); // cualquier parada del juego termina el intento
                 return;
             }
 

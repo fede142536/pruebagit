@@ -624,6 +624,38 @@ namespace Football.Core.MatchCore
         public float GoalPause = 1.8f;
         /// <summary>Pausa tras un intento sin gol (s).</summary>
         public float MissPause = 0.8f;
+        /// <summary>Mano a mano: distancia al arco desde la que se arranca (m).</summary>
+        public float OneOnOneDistance = 15f;
+        /// <summary>Mano a mano: metros máximos hacia un costado.</summary>
+        public float OneOnOneSide = 5f;
+        /// <summary>Mano a mano: duración máxima (s).</summary>
+        public float OneOnOneSeconds = 7f;
+        /// <summary>Defensa: compañeros que te ayudan.</summary>
+        public int DefenceMates = 1;
+        /// <summary>Defensa: a cuántos metros de tu arco arrancan los rivales.</summary>
+        public float DefenceRivalDistance = 18f;
+        /// <summary>Defensa: a cuántos metros de tu arco arrancas tú (el compañero, a la mitad).</summary>
+        public float DefenceOwnDistance = 10f;
+        /// <summary>Defensa: metros entre los dos rivales.</summary>
+        public float DefenceWide = 7f;
+        /// <summary>Defensa: segundos que hay que retener la pelota para que cuente como recuperada.</summary>
+        public float DefenceHoldSeconds = 0.4f;
+        /// <summary>Defensa: si pasa este tiempo (s) sin gol, el ataque quedó controlado.</summary>
+        public float DefenceSeconds = 12f;
+        /// <summary>Tutorial: veces que tiene que salir cada lección.</summary>
+        public int LessonRepeats = 2;
+        /// <summary>Tutorial: segundos entre una vez y la siguiente.</summary>
+        public float LessonCooldown = 1.2f;
+        /// <summary>Tutorial: segundos que hay que mantener el botón (cubrir la pelota, contener).</summary>
+        public float LessonHoldSeconds = 0.8f;
+        /// <summary>Desafíos: intentos y aciertos de cada medalla.</summary>
+        public PracticeChallenge[] Challenges =
+        {
+            new PracticeChallenge { Drill = PracticeDrill.FreeKicks, Attempts = 10, Bronze = 2, Silver = 3, Gold = 4 },
+            new PracticeChallenge { Drill = PracticeDrill.Penalties, Attempts = 10, Bronze = 6, Silver = 8, Gold = 10 },
+            new PracticeChallenge { Drill = PracticeDrill.OneOnOne, Attempts = 10, Bronze = 5, Silver = 7, Gold = 9 },
+            new PracticeChallenge { Drill = PracticeDrill.Defend, Attempts = 10, Bronze = 5, Silver = 7, Gold = 9 }
+        };
     }
 
     /// <summary>Reglas, duración y árbitro.</summary>
