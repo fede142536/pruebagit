@@ -174,17 +174,7 @@ namespace Football.Core.MatchCore
                         ((row / 3) % 6 - 2.5f) * Config.Tuning.ShootoutWaitSpacing);
                 }
 
-                p.Pos = at;
-                p.Target = at;
-                p.Speed = 0f;
-                p.SpeedFactor = 0f;
-                p.Heading = p.Team == kickingTeam || p.IsKeeper ? (p.Team == kickingTeam ? 0f : MathF.PI) : (p.Team == 0 ? 0f : MathF.PI);
-                p.Action = PlayerAction.Idle;
-                p.ActionTimer = 0f;
-                p.KickTimer = 0f;
-                p.Diving = false;
-                p.WantsTackle = false;
-                p.DiveHeight = 0f;
+                StandAt(p, at, p.Team == kickingTeam || p.IsKeeper ? (p.Team == kickingTeam ? 0f : MathF.PI) : (p.Team == 0 ? 0f : MathF.PI));
             }
         }
 

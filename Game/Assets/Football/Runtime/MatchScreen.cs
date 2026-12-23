@@ -285,6 +285,40 @@ namespace Football.Game
             }
         }
 
+        private PracticeDrill? _drill; // ejercicio en curso; null = partido
+
+        /// <summary>Lo que se juega es un entrenamiento, no un partido.</summary>
+        public bool IsPractice => _drill.HasValue;
+
+        /// <summary>Empieza un ejercicio del modo Entrenamiento en la cancha cerrada.</summary>
+        /// <param name="team">Equipo de la persona.</param>
+        /// <param name="rival">Equipo que pone el arquero y la barrera.</param>
+        /// <param name="kit">Camiseta propia.</param>
+        /// <param name="rivalKit">Camiseta rival.</param>
+        /// <param name="difficulty">Índice de dificultad.</param>
+        /// <param name="drill">Ejercicio.</param>
+        /// <returns>Verdadero si arrancó; si no, el motivo queda en <see cref="LastError"/>.</returns>
+        public bool BeginPractice(TeamDefinition team, TeamDefinition rival, KitColors kit, KitColors rivalKit, int difficulty, PracticeDrill drill)
+        {
+            try
+            {
+                _spectator = false;
+                _knockout = false;
+                BeginUnsafe(team, rival, SquadSelection.Auto(team, Formations.Indoor3, 0), SquadSelection.Auto(rival, Formations.IndoorKeeper, 0),
+                    kit, rivalKit, difficulty, 0, false, true, drill: drill);
+                LastError = null;
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                LastError = e.GetType().Name + ": " + e.Message;
+                End();
+                _engine = null;
+                return false;
+            }
+        }
+
         /// <summary>Motivo por el que no arrancó el último partido, o null.</summary>
         public string LastError { get; private set; }
 
@@ -366,8 +400,9 @@ namespace Football.Game
 
         private void BeginUnsafe(TeamDefinition homeTeam, TeamDefinition awayTeam, SquadSelection homeSquad, SquadSelection awaySquad,
             KitColors homeKit, KitColors awayKit, int difficulty, int halfMinutes, bool benchmark, bool indoor,
-            MatchTeamSetup prebuiltHome = null, MatchTeamSetup prebuiltAway = null, StadiumLook? stadium = null, bool hostIsSecondTeam = false)
+            MatchTeamSetup prebuiltHome = null, MatchTeamSetup prebuiltAway = null, StadiumLook? stadium = null, bool hostIsSecondTeam = false, PracticeDrill? drill = null)
         {
+            _drill = drill;
             _controls.IgnoreHeldButtons(); // el ✕ con el que se tocó JUGAR no salta la presentación ni saca del medio al soltarlo
             _hostIsSecondTeam = hostIsSecondTeam;
             _homeTeam = homeTeam;
@@ -387,6 +422,11 @@ namespace Football.Game
             _canvas.gameObject.SetActive(true);
 
             MatchConfig config = BalanceConfig.Create(indoor);
+            if (IsPractice)
+            {
+                config.ApplyPractice();
+            }
+
             // La parte dura siempre lo que el motor tiene calibrado (HalfDuration): sus tasas de tiros, faltas y goles son por segundo de
             // simulación, así que acortarla o alargarla cambiaba los goles. La duración elegida se logra reproduciendo la simulación más
             // rápido o más lento (compresión), y la velocidad del juego la multiplica (más lenta = el partido dura más en tiempo real).
@@ -394,6 +434,10 @@ namespace Football.Game
             {
                 config.Rules.HalfDuration = BenchmarkHalfSeconds;
                 _speed = 1f;
+            }
+            else if (IsPractice)
+            {
+                _speed = _settings.SpeedFactor; // sin reloj que comprimir: la velocidad natural
             }
             else
             {
@@ -417,6 +461,10 @@ namespace Football.Game
             _engine.ExtraTimeAllowed = _knockout && !benchmark;
             _engine.ManualHalfTime = !benchmark; // en el descanso el partido espera a que salgas del menú (el benchmark sigue solo)
             _engine.SetHuman(0, !benchmark && !_spectator);
+            if (IsPractice)
+            {
+                _engine.BeginPractice(drill.Value);
+            }
 
             _view?.Destroy();
             var numbers = new int[home.Players.Length + away.Players.Length];
@@ -460,13 +508,17 @@ namespace Football.Game
                 // 11 contra 11: presentación táctica de TV (local y visitante) y después la bajada de cámara.
                 _presentation.Begin(_engine, _view, home, away, homeTeam, awayTeam, homeKit, awayKit, hostIsSecondTeam);
             }
+            else if (IsPractice)
+            {
+                _introTimer = 0f; // se empieza a practicar enseguida
+            }
             else if (!benchmark)
             {
                 FillLineupCard();
                 _view.PlayIntro(IntroSeconds);
             }
 
-            _lineupCard.SetActive(!benchmark && !presentation);
+            _lineupCard.SetActive(!benchmark && !presentation && !IsPractice);
             _lastBallSpeed = 0f;
             AudioListener.pause = false;
             _audio.StartCrowd(IsBoca(hostIsSecondTeam ? awayTeam : homeTeam)); // los cánticos de La 12 son de local: solo suenan si Boca es el dueño de casa
@@ -485,6 +537,13 @@ namespace Football.Game
             // El marcador pone primero al dueño de casa: con el usuario de visitante (modo carrera) el rival va a la izquierda.
             _homeName.text = ShortName(hostIsSecondTeam ? awayTeam : homeTeam);
             _awayName.text = ShortName(hostIsSecondTeam ? homeTeam : awayTeam);
+            if (IsPractice)
+            {
+                _homeName.text = Locale.Get("practice.goals"); // el marcador cuenta goles e intentos
+                _awayName.text = Locale.Get("practice.attempts");
+                _clock.text = string.Empty;
+            }
+
             _homeCrest.Set(hostIsSecondTeam ? awayTeam : homeTeam);
             _awayCrest.Set(hostIsSecondTeam ? homeTeam : awayTeam);
             _warning.text = _view.BuildErrors.Length > 0
@@ -676,7 +735,7 @@ namespace Football.Game
 
             MatchInput input = _controls.Read(_pointers, Time.realtimeSinceStartup);
             int order = _pointers.Keyboard.ShoutSlot > 0 ? _pointers.Keyboard.ShoutSlot : _controls.OrderSlot;
-            if (order > 0 && !_paused && !_engine.IsFinished)
+            if (order > 0 && !IsPractice && !_paused && !_engine.IsFinished)
             {
                 GiveLiveShout(order - 1); // orden del DT sin pausar: cruceta del mando, teclas 3 a 6 o botón DT
             }
@@ -966,7 +1025,7 @@ namespace Football.Game
         // La cruceta con las cuatro órdenes se ve solo con mando conectado y en juego; la orden que está dando el DT va resaltada.
         private void UpdateShoutCross()
         {
-            bool visible = _pointers.PadConnected && !_paused && !_replaying && _introTimer <= 0f && !_presentation.Running && !_view.TeamIntroRunning && !_benchmark && _engine != null;
+            bool visible = _pointers.PadConnected && !IsPractice && !_paused && !_replaying && _introTimer <= 0f && !_presentation.Running && !_view.TeamIntroRunning && !_benchmark && _engine != null;
             if (_shoutCross.activeSelf != visible)
             {
                 _shoutCross.SetActive(visible);
@@ -1148,7 +1207,7 @@ namespace Football.Game
                         _audio.Goal();
                         _view.BulgeNet(e.X >= 0f ? 1f : -1f);
                         _view.Cheer(GoalCheerSeconds); // la hinchada salta
-                        if (!_benchmark)
+                        if (!_benchmark && !IsPractice) // en el entrenamiento no hay festejo ni repetición: sigue el próximo intento
                         {
                             // Festejo con la cámara sobre el goleador y después la repetición (que termina en el gol).
                             _goalHead = _historyHead;
@@ -1286,6 +1345,12 @@ namespace Football.Game
         {
             int home = _engine.Teams[_hostIsSecondTeam ? 1 : 0].Stats.Goals;   // el marcador va con el dueño de casa a la izquierda
             int away = _engine.Teams[_hostIsSecondTeam ? 0 : 1].Stats.Goals;
+            if (IsPractice)
+            {
+                home = _engine.PracticeGoals;
+                away = _engine.PracticeAttempts;
+            }
+
             if (home != _shownHome || away != _shownAway)
             {
                 _shownHome = home;
@@ -1295,7 +1360,7 @@ namespace Football.Game
 
             // Reloj sin crear textos nuevos: se eligen de una tabla "00".."99" ya preparada.
             int second = Mathf.FloorToInt(_engine.Minute * 60f);
-            if (second != _shownSecond)
+            if (second != _shownSecond && !IsPractice)
             {
                 _shownSecond = second;
                 _clock.text = ClockText(second);
@@ -1822,6 +1887,12 @@ namespace Football.Game
                     _pauseBase[i].SetActive(visible);
                 }
             }
+
+            if (IsPractice)
+            {
+                _squadButton.SetVisible(false); // sin cambios ni órdenes en el entrenamiento
+                _shoutButton.SetVisible(false);
+            }
         }
 
         /// <summary>Guarda el informe del benchmark en el almacenamiento de la aplicación (para copiarlo desde el celular).</summary>
@@ -1973,7 +2044,7 @@ namespace Football.Game
                     SetPauseBaseVisible(false);
                     _quickList.Show(_settings, SettingCategory.Graphics, true);
                 }
-                else if (_shoutButton.Contains(point) && _engine != null)
+                else if (!IsPractice && _shoutButton.Contains(point) && _engine != null)
                 {
                     _engine.Shout(0, (TouchlineShout)_shoutChoice);
                     ShowCoach(string.Format(Locale.Get("mx.shoutbanner"), ShoutLabels[_shoutChoice]));
@@ -1987,7 +2058,7 @@ namespace Football.Game
                         Locale.Get(reaction == TalkReaction.Positive ? "mx.talk.pos" : reaction == TalkReaction.Negative ? "mx.talk.neg" : "mx.talk.none")));
                     RefreshPauseLabels();
                 }
-                else if (_squadButton.Contains(point) && _engine != null)
+                else if (!IsPractice && _squadButton.Contains(point) && _engine != null)
                 {
                     _tacticsPanel.Show(_engine, _homeKit.Shirt);
                     SetPauseBaseVisible(false);

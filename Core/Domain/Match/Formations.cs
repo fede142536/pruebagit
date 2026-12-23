@@ -47,6 +47,14 @@ namespace Football.Core.Domain
             new FormationSlot(Position.Striker, 0.62f, -0.30f)
         });
 
+        /// <summary>Cancha cerrada con arquero: el rival del modo Entrenamiento (arquero y dos para la barrera). No se ofrece para jugar partidos.</summary>
+        public static readonly Formation IndoorKeeper = new Formation("1-2", new[]
+        {
+            new FormationSlot(Position.Goalkeeper, 0.03f, 0f),
+            new FormationSlot(Position.CenterBack, 0.25f, 0.30f),
+            new FormationSlot(Position.CenterBack, 0.25f, -0.30f)
+        });
+
         /// <summary>Formaciones de la cancha cerrada.</summary>
         public static readonly Formation[] Indoor = { Indoor3 };
 

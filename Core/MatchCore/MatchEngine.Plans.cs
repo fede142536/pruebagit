@@ -1129,6 +1129,11 @@ namespace Football.Core.MatchCore
             Vec2 toGoal = (Pitch.GoalCenter(Teams[p.Team].DefendedEnd) - r.Position).Normalized;
             var across = new Vec2(-toGoal.Y, toGoal.X);
             float offset = (index - (_wallSize - 1) * 0.5f) * Config.Tuning.WallSpacing;
+            if (_practiceOn)
+            {
+                offset += (across.Y * r.Position.Y >= 0f ? 1f : -1f) * Config.Practice.WallShift; // cubre el palo más cercano
+            }
+
             spot = r.Position + toGoal * (Config.Rules.SetPieceDistance + Config.Tuning.SetPieceMargin) + across * offset;
             return true;
         }
@@ -1184,7 +1189,7 @@ namespace Football.Core.MatchCore
                 TeamState team = Teams[p.Team];
                 bool taking = p.Team == r.Team;
                 float dir = team.AttackDirection;
-                if (_shootout != null && p != _taker)
+                if ((_shootout != null && p != _taker) || (_practiceOn && Phase == MatchPhase.GoalPause))
                 {
                     p.Target = p.Pos; // en la tanda nadie se mueve salvo el pateador (y el arquero cuando patean)
                     p.SpeedFactor = 0f;

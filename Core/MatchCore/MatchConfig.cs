@@ -586,6 +586,46 @@ namespace Football.Core.MatchCore
         public float TalkPressStep = 0.1f;
     }
 
+    /// <summary>Modo Entrenamiento: cancha, ejercicios y pausas.</summary>
+    [Serializable]
+    public sealed class PracticeConfig
+    {
+        /// <summary>Ancho del arco (m), de fútbol sala.</summary>
+        public float GoalWidth = 3f;
+        /// <summary>Alto del arco (m).</summary>
+        public float GoalHeight = 2f;
+        /// <summary>Atajada base del arquero.</summary>
+        public float KeeperSaveBase = 0.6f;
+        /// <summary>Distancia al arco desde la que hay barrera (m).</summary>
+        public float WallMinDistance = 7f;
+        /// <summary>Metros que la barrera se corre hacia el palo más cercano: el otro lado queda para el arquero.</summary>
+        public float WallShift = 0.9f;
+        /// <summary>Error de dirección de los tiros (grados); el de los partidos de 3 contra 3 es mucho mayor porque ahí no hay arquero.</summary>
+        public float ShotAngleErrorDeg = 4f;
+        /// <summary>Tiros libres: distancia mínima al arco (m).</summary>
+        public float FreeKickMinDistance = 9f;
+        /// <summary>Tiros libres: distancia máxima al arco (m).</summary>
+        public float FreeKickMaxDistance = 13f;
+        /// <summary>Tiros libres: apertura máxima hacia los costados (grados).</summary>
+        public float FreeKickMaxAngleDeg = 40f;
+        /// <summary>Práctica libre: metros detrás del medio donde empieza el que tiene la pelota.</summary>
+        public float FreeStartBack = 3f;
+        /// <summary>Práctica libre: metros que los compañeros empiezan más adelante.</summary>
+        public float FreeMateAhead = 5f;
+        /// <summary>Práctica libre: metros hacia cada costado de los compañeros.</summary>
+        public float FreeMateWide = 5f;
+        /// <summary>Práctica libre: segundos que el arquero retiene la pelota antes de devolverla.</summary>
+        public float KeeperHoldSeconds = 0.8f;
+        /// <summary>Tiros libres y penales: duración máxima de un intento desde la patada (s).</summary>
+        public float AttemptSeconds = 4f;
+        /// <summary>Segundos que sigue la jugada después de que la toca el arquero o la barrera.</summary>
+        public float SavedSeconds = 1f;
+        /// <summary>Pausa tras un gol (s).</summary>
+        public float GoalPause = 1.8f;
+        /// <summary>Pausa tras un intento sin gol (s).</summary>
+        public float MissPause = 0.8f;
+    }
+
     /// <summary>Reglas, duración y árbitro.</summary>
     [Serializable]
     public sealed class RulesConfig
@@ -1205,6 +1245,8 @@ namespace Football.Core.MatchCore
         public MovesConfig Moves = new MovesConfig();
         /// <summary>Juego aéreo en el área.</summary>
         public AerialConfig Aerial = new AerialConfig();
+        /// <summary>Modo Entrenamiento (cancha cerrada).</summary>
+        public PracticeConfig Practice = new PracticeConfig();
 
         /// <summary>
         /// Ajusta esta configuración al clima del partido (césped mojado: el balón rueda más y los controles fallan más). Se llama una vez,
@@ -1258,6 +1300,16 @@ namespace Football.Core.MatchCore
 
         /// <summary>Fracción del gasto de resistencia de la cancha grande que se usa en la cancha cerrada.</summary>
         public const float IndoorStaminaDrainFactor = 0.4f;
+
+        /// <summary>Pasa la cancha cerrada a modo Entrenamiento: arco más grande porque hay arquero, y barrera corta para los tiros libres.</summary>
+        public void ApplyPractice()
+        {
+            Pitch.GoalWidth = Practice.GoalWidth;
+            Pitch.GoalHeight = Practice.GoalHeight;
+            Tuning.WallMinDistance = Tuning.DirectFreeKickMinDistance = Practice.WallMinDistance;
+            Player.KeeperSaveBase = Practice.KeeperSaveBase;
+            Ai.ShotAngleErrorDeg = Practice.ShotAngleErrorDeg;
+        }
 
         /// <summary>
         /// Configuración del modo cancha cerrada (3 contra 3): campo de 40 × 20 m con paredes, porterías de fútbol sala

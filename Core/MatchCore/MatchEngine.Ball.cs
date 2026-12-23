@@ -841,6 +841,11 @@ namespace Football.Core.MatchCore
 
         private void CommitFoul(MatchPlayer fouler, MatchPlayer victim)
         {
+            if (_practiceOn)
+            {
+                return; // en la práctica no se cobran faltas
+            }
+
             TeamState team = Teams[fouler.Team];
             team.Stats.Fouls++;
             fouler.Stats.Fouls++;
@@ -1092,6 +1097,12 @@ namespace Football.Core.MatchCore
             }
 
             int scoring = Teams[0].AttackDirection == endSign ? 0 : 1;
+            if (_practiceOn && scoring != PracticeUserTeam)
+            {
+                MissPracticeAttempt(); // la metió en el arco vacío de atrás: no cuenta
+                return;
+            }
+
             Teams[scoring].Stats.Goals++;
             if (_shotLive)
             {
@@ -1117,6 +1128,10 @@ namespace Football.Core.MatchCore
             _taker = null;
             _restart = new Restart(RestartKind.KickOff, _kickoffTeam, Vec2.Zero);
             _planTimer = 0f;
+            if (_practiceOn)
+            {
+                CountPracticeGoal();
+            }
         }
 
         private MatchPlayer _celebrator, _dejected;
@@ -1152,6 +1167,12 @@ namespace Football.Core.MatchCore
                 if (_shootout != null)
                 {
                     AdvanceShootout();
+                    return;
+                }
+
+                if (_practiceOn)
+                {
+                    StartPracticeAttempt();
                     return;
                 }
 

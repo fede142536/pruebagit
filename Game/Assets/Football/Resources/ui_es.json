@@ -1742,5 +1742,16 @@
   "guide.step.2": "Mira qué te pide la directiva. De esos objetivos depende que conserves el puesto.",
   "guide.step.3": "Busca un refuerzo donde el plantel esté corto. Gastas el presupuesto de fichajes, no toda la caja.",
   "guide.step.4": "Revisa el calendario y avanza hasta el primer partido.",
-  "guide.end": "El resto puede esperar. Después, esta pantalla te muestra los consejos del asistente."
+  "guide.end": "El resto puede esperar. Después, esta pantalla te muestra los consejos del asistente.",
+  "menu.practice": "ENTRENAMIENTO",
+  "menu.practice.desc": "Práctica libre, tiros libres y penales\ncontra un arquero, sin reloj.",
+  "practice.subtitle": "Con tu equipo de los amistosos",
+  "practice.free": "PRÁCTICA LIBRE",
+  "practice.free.desc": "Tus tres jugadores contra un arquero.\nPrueba pases, regates y remates.",
+  "practice.freekicks": "TIROS LIBRES",
+  "practice.freekicks.desc": "Con barrera y arquero, desde\nun lugar distinto cada vez.",
+  "practice.penalties": "PENALES",
+  "practice.penalties.desc": "Tú contra el arquero.\nTus jugadores patean por turno.",
+  "practice.goals": "GOL",
+  "practice.attempts": "INT"
 }

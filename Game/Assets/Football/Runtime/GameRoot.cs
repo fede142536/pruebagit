@@ -1,4 +1,5 @@
 using Football.Core.Data;
+using Football.Core.MatchCore;
 using Football.Core.Domain;
 using UnityEngine;
 
@@ -10,7 +11,7 @@ namespace Football.Game
     /// </summary>
     public sealed class GameRoot : MonoBehaviour
     {
-        private enum State { MainMenu, Teams, Lineup, KitEditor, MatchSetup, Settings, Controls, Rosters, Match, Result, Career, Gallery }
+        private enum State { MainMenu, Teams, Lineup, KitEditor, MatchSetup, Settings, Controls, Rosters, Match, Result, Career, Gallery, Practice }
 
         private readonly PointerInput _pointers = new PointerInput();
         private GameSettings _settings;
@@ -24,6 +25,7 @@ namespace Football.Game
         private ControlsScreen _controlsScreen;
         private RostersScreen _rostersScreen;
         private GalleryScreen _gallery;
+        private PracticeScreen _practice;
         private MatchScreen _match;
         private ResultScreen _result;
         private State _state;
@@ -62,6 +64,7 @@ namespace Football.Game
             _controlsScreen = new ControlsScreen(transform, _pointers);
             _rostersScreen = new RostersScreen(transform, _pointers);
             _gallery = new GalleryScreen(transform, _pointers);
+            _practice = new PracticeScreen(transform, _pointers);
             _audio = new GameAudio(gameObject, _settings);
             _match = new MatchScreen(transform, _pointers, _settings, _audio);
             _result = new ResultScreen(transform, _pointers);
@@ -144,6 +147,7 @@ namespace Football.Game
             _controlsScreen.Hide();
             _rostersScreen.Hide();
             _gallery.Hide();
+            _practice.Hide();
             _result.Hide();
             if (next != State.Career)
             {
@@ -166,6 +170,7 @@ namespace Football.Game
                 case State.Controls: _controlsScreen.Show(); break;
                 case State.Rosters: _rostersScreen.Show(); break;
                 case State.Gallery: _gallery.Show(); break;
+                case State.Practice: _practice.Show(); break;
             }
         }
 
@@ -203,6 +208,24 @@ namespace Football.Game
             }
 
             // Si el partido no puede arrancar se vuelve al menú mostrando el motivo.
+            Go(State.MainMenu);
+            _mainMenu.SetError(string.Format(Locale.Get("gr.startfail"), _match.LastError));
+        }
+
+        /// <summary>Entrenamiento: tu equipo de los amistosos contra el arquero del rival elegido, en la cancha cerrada.</summary>
+        /// <param name="drill">Ejercicio.</param>
+        private void StartPractice(PracticeDrill drill)
+        {
+            _lastWasBenchmark = false;
+            _careerMatch = false;
+            KitColors awayKit = _friendly.KitsClash ? KitColors.From(_friendly.Kit(1) == 0 ? _friendly.Definition(1).Away : _friendly.Definition(1).Home) : _friendly.KitOf(1);
+            Go(State.Match);
+            if (_match.BeginPractice(_friendly.Definition(0), _friendly.Definition(1), _friendly.KitOf(0), awayKit, _settings.Difficulty, drill))
+            {
+                _mainMenu.SetError(null);
+                return;
+            }
+
             Go(State.MainMenu);
             _mainMenu.SetError(string.Format(Locale.Get("gr.startfail"), _match.LastError));
         }
@@ -352,6 +375,10 @@ namespace Football.Game
                     {
                         StartMatch(true);
                     }
+                    else if (_mainMenu.Choice == MainMenuChoice.Practice)
+                    {
+                        Go(State.Practice);
+                    }
                     else if (_mainMenu.Choice == MainMenuChoice.Gallery)
                     {
                         Go(State.Gallery);
@@ -455,6 +482,19 @@ namespace Football.Game
 
                     break;
 
+                case State.Practice:
+                    _practice.Update();
+                    if (_practice.BackRequested)
+                    {
+                        Go(State.MainMenu);
+                    }
+                    else if (_practice.Choice.HasValue)
+                    {
+                        StartPractice(_practice.Choice.Value);
+                    }
+
+                    break;
+
                 case State.Gallery:
                     _gallery.Update(Time.unscaledDeltaTime);
                     if (_gallery.Action == GalleryAction.Back)
@@ -474,6 +514,10 @@ namespace Football.Game
                     {
                         _galleryMatch = false;
                         Go(State.Gallery); // de la vista del estadio se vuelve a la galería, sin pantalla de resultado
+                    }
+                    else if (_match.QuitRequested && _match.IsPractice)
+                    {
+                        Go(State.Practice); // del entrenamiento se vuelve a elegir ejercicio
                     }
                     else if (_match.QuitRequested)
                     {

@@ -23,7 +23,9 @@ namespace Football.Game
         /// <summary>Prueba de rendimiento.</summary>
         Benchmark,
         /// <summary>Galería de calidad (jugadores, escudos, camisetas, estadios y más).</summary>
-        Gallery
+        Gallery,
+        /// <summary>Entrenamiento en la cancha cerrada.</summary>
+        Practice
     }
 
     /// <summary>
@@ -46,6 +48,7 @@ namespace Football.Game
             new Entry { Key = "menu.potrero", Icon = TileIconKind.Goal, Choice = MainMenuChoice.Indoor, Available = true },
             new Entry { Key = "menu.career", Icon = TileIconKind.Trophy, Choice = MainMenuChoice.Career, Available = true },
             new Entry { Key = "menu.tournament", Icon = TileIconKind.Bracket, Choice = MainMenuChoice.Tournament, Available = true },
+            new Entry { Key = "menu.practice", Icon = TileIconKind.Pitch, Choice = MainMenuChoice.Practice, Available = true },
             new Entry { Key = "menu.settings", Icon = TileIconKind.Gear, Choice = MainMenuChoice.Settings, Available = true },
             new Entry { Key = "menu.benchmark", Icon = TileIconKind.Gauge, Choice = MainMenuChoice.Benchmark, Available = true },
             new Entry { Key = "menu.gallery", Icon = TileIconKind.Frame, Choice = MainMenuChoice.Gallery, Available = true }

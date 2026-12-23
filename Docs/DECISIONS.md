@@ -1650,3 +1650,14 @@ Pedido del usuario: reclutar juveniles de las provincias de Argentina con hasta 
 - Una carrera nueva abre una sola vez la pantalla del Asistente con cinco pasos: equipo, entrenamiento, directiva, mercado y calendario. Cada uno tiene un botón IR y queda tildado; «atrás» vuelve a la guía.
 - Se puede esconder. Al completarla o esconderla, la pantalla vuelve a mostrar los consejos del asistente. El avance se guarda con la partida; las carreras anteriores y el Torneo no la muestran.
 - **Sin ejecutar en Unity.**
+
+## D-199 — Modo Entrenamiento
+
+- **Menú principal → ENTRENAMIENTO**, en la cancha cerrada y con el equipo de los amistosos. Cierra lo pendiente de D-183. Tres ejercicios:
+  - **Práctica libre:** tus tres jugadores contra un arquero, que devuelve la pelota cuando la atrapa.
+  - **Tiros libres:** barrera de dos y arquero, desde un lugar distinto cada vez.
+  - **Penales:** tus jugadores patean por turno.
+- Sin reloj, faltas, cansancio, cambios ni repeticiones. El marcador cuenta goles e intentos, y no hay límite de tiempo para patear.
+- **Núcleo:** `MatchEngine.Practice.cs`, `PracticeConfig` y la formación `Formations.IndoorKeeper`. El arco pasa a 3 × 2 m porque hay arquero; los partidos de 3 contra 3 no cambian.
+- **Ajuste medido** (equipos de 70, apuntando a los costados): la persona convierte 15–19 % de los tiros libres y 65 % de los penales. Al principio los tiros libres daban 0,1 %: el error de tiro era el del 3 contra 3 sin arquero (12°, ahora 4°) y la barrera tapaba todo el arco (ahora cubre el palo más cercano).
+- **Sin ejecutar en Unity.**

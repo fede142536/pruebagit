@@ -291,7 +291,8 @@ namespace Football.Core.MatchCore
             }
 
             TickShootoutKick(_dt);
-            if (Phase != MatchPhase.Finished && _shootout == null)
+            TickPractice(_dt);
+            if (Phase != MatchPhase.Finished && _shootout == null && !_practiceOn)
             {
                 // El reloj no corre mientras se espera el saque del medio (inicio de cada parte y después de cada gol): arranca con el puntapié.
                 bool waitingKickoff = Phase == MatchPhase.SetPiece && _restart.Kind == RestartKind.KickOff;
@@ -405,10 +406,14 @@ namespace Football.Core.MatchCore
         private void TickPlaying(float dt)
         {
             TickTimers(dt);
-            AdaptTactics(dt);
-            AiSubstitutions(dt);
-            CheckInjuries();
-            StopForInjury();
+            if (!_practiceOn)
+            {
+                AdaptTactics(dt);
+                AiSubstitutions(dt);
+                CheckInjuries();
+                StopForInjury();
+            }
+
             if (Phase != MatchPhase.Playing)
             {
                 return;

@@ -1,7 +1,7 @@
 # Cómo probar el juego en tu PC y en tu Galaxy A13
 
 > **Aviso importante.** La capa de Unity (pantallas, cámara, controles táctiles) está escrita pero **todavía no se ha ejecutado
-> dentro de Unity**: yo no puedo abrir Unity en mi entorno. El motor del partido sí está probado con 865 pruebas automáticas.
+> dentro de Unity**: yo no puedo abrir Unity en mi entorno. El motor del partido sí está probado con 879 pruebas automáticas.
 > Es probable que en tu primera prueba aparezca algún error o algo se vea raro. Es normal: copia el mensaje o haz una captura y
 > mándamelo, y lo corrijo.
 
@@ -111,6 +111,13 @@ solo copia las carpetas del juego; puedes abrirlo con el Bloc de notas para verl
 Los planteles están en `Data/teams/argentina.json` (en Unity, `Assets/Football/Resources/teams.json`); puedes abrirlo con el Bloc
 de notas para corregir jugadores, posiciones (POR, DFC, LI, LD, MCD, MC, MCO, MI, MD, EI, ED, DC) o medias. **Las medias son
 estimaciones mías**, no oficiales.
+
+### Novedades para revisar
+
+- **Entrenamiento** (menú principal): práctica libre, tiros libres y penales. Mira si la barrera y el arquero quedan bien parados, y si los tiros libres se sienten justos.
+- **Carrera nueva:** al terminar de crearla se abre la guía de cinco pasos. Cada IR lleva a una pantalla y «atrás» vuelve a la guía.
+- **Copas:** en la Libertadores y la Sudamericana, los rivales tienen jugadores reales.
+- **Finanzas:** hay un gasto mensual nuevo, «Funcionamiento».
 
 ## 5. Generar la aplicación para el móvil
 

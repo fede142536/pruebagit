@@ -1742,5 +1742,16 @@
   "guide.step.2": "See what the board wants. Keeping your job depends on those objectives.",
   "guide.step.3": "Look for a signing where the squad is thin. You spend the transfer budget, not all the cash.",
   "guide.step.4": "Check the calendar and advance to the first match.",
-  "guide.end": "Everything else can wait. Afterwards, this screen shows your assistant's advice."
+  "guide.end": "Everything else can wait. Afterwards, this screen shows your assistant's advice.",
+  "menu.practice": "TRAINING",
+  "menu.practice.desc": "Free play, free kicks and penalties\nagainst a goalkeeper, with no clock.",
+  "practice.subtitle": "With your friendly-match team",
+  "practice.free": "FREE PLAY",
+  "practice.free.desc": "Your three players against a goalkeeper.\nTry passes, dribbles and shots.",
+  "practice.freekicks": "FREE KICKS",
+  "practice.freekicks.desc": "With a wall and a goalkeeper,\nfrom a different spot each time.",
+  "practice.penalties": "PENALTIES",
+  "practice.penalties.desc": "You against the goalkeeper.\nYour players take turns.",
+  "practice.goals": "GLS",
+  "practice.attempts": "ATT"
 }

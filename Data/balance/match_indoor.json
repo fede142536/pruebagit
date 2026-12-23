@@ -719,6 +719,25 @@
     "ClearSide": 0.8,
     "ClearErrorDeg": 45
   },
+  "Practice": {
+    "GoalWidth": 3,
+    "GoalHeight": 2,
+    "KeeperSaveBase": 0.6,
+    "WallMinDistance": 7,
+    "WallShift": 0.9,
+    "ShotAngleErrorDeg": 4,
+    "FreeKickMinDistance": 9,
+    "FreeKickMaxDistance": 13,
+    "FreeKickMaxAngleDeg": 40,
+    "FreeStartBack": 3,
+    "FreeMateAhead": 5,
+    "FreeMateWide": 5,
+    "KeeperHoldSeconds": 0.8,
+    "AttemptSeconds": 4,
+    "SavedSeconds": 1,
+    "GoalPause": 1.8,
+    "MissPause": 0.8
+  },
   "Difficulties": [
     {
       "Name": "Beginner",

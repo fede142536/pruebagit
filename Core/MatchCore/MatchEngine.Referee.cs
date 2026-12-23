@@ -122,6 +122,12 @@ namespace Football.Core.MatchCore
                 return;
             }
 
+            if (_practiceOn && !_practicePlacing)
+            {
+                MissPracticeAttempt(); // cualquier parada del juego termina el intento
+                return;
+            }
+
             _advantageTeam = -1; // cualquier parada del juego anula una ventaja pendiente
             Owner = null;
             _backpassTeam = -1;
@@ -208,6 +214,11 @@ namespace Football.Core.MatchCore
             if (_shootout != null && r.Kind == RestartKind.Penalty && _shootoutTaker != null)
             {
                 return _shootoutTaker; // en la tanda patea el designado
+            }
+
+            if (_practiceOn)
+            {
+                return _practiceTaker;
             }
 
             TeamState team = Teams[r.Team];
@@ -322,7 +333,7 @@ namespace Football.Core.MatchCore
                             _pendingInput = input;
                             ConsumeKick(team);
                         }
-                        else if (_humanRestartTimer >= Config.Rules.HumanRestartTimeout)
+                        else if (!_practiceOn && _humanRestartTimer >= Config.Rules.HumanRestartTimeout)
                         {
                             _pendingExec = true;
                             _pendingHuman = false;
@@ -537,7 +548,7 @@ namespace Football.Core.MatchCore
             Phase == MatchPhase.SetPiece && _taker != null && HumanTakes(Teams[_taker.Team]) && _phaseTimer <= 0f
             && Vec2.Distance(_taker.Pos, _restart.Position) <= TakerReachDistance;
 
-        private bool HumanTakes(TeamState team) => team.IsHuman && (_restart.Kind != RestartKind.Penalty || _shootout != null); // los penales del partido los patea la IA; los de la tanda, la persona
+        private bool HumanTakes(TeamState team) => team.IsHuman && (_restart.Kind != RestartKind.Penalty || _shootout != null || _practiceOn); // los penales del partido los patea la IA; los de la tanda y la práctica, la persona
 
         private float RestartDelayFor(RestartKind kind)
         {
