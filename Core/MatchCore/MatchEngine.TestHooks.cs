@@ -98,6 +98,16 @@ namespace Football.Core.MatchCore
             AfterKick(p, KickKind.Pass, null);
         }
 
+        /// <summary>Centro de un jugador que ya está en el aire en la posición dada.</summary>
+        internal void TestCross(MatchPlayer p, Vec3 ball, Vec3 velocity)
+        {
+            AfterKick(p, KickKind.Cross, null);
+            Ball.Pos = ball;
+            _prevBallPos = ball;
+            Ball.Vel = velocity;
+            Ball.Spin = 0f;
+        }
+
         internal bool TestParryOverTheBar(MatchPlayer keeper)
         {
             if (!TryParryOverTheBar(Teams[keeper.Team].DefendedEnd, out Vec3 velocity))
@@ -107,6 +117,19 @@ namespace Football.Core.MatchCore
 
             Ball.Vel = velocity;
             Ball.Spin = 0f;
+            OnTouch(keeper, false);
+            keeper.KickTimer = 1f;
+            return true;
+        }
+
+        internal bool TestParryAroundThePost(MatchPlayer keeper, float speed)
+        {
+            if (!TryParryAroundThePost(Teams[keeper.Team].DefendedEnd, speed, out Vec3 velocity))
+            {
+                return false;
+            }
+
+            Ball.Vel = velocity;
             OnTouch(keeper, false);
             keeper.KickTimer = 1f;
             return true;

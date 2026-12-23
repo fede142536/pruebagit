@@ -362,6 +362,11 @@ namespace Football.Core.MatchCore
 
         private void OwnerDecide(MatchPlayer p)
         {
+            if (TryReturnOneTwo(p))
+            {
+                return;
+            }
+
             AiConfig ai = Config.Ai;
             TeamState team = Teams[p.Team];
             float dir = team.AttackDirection;
@@ -400,6 +405,7 @@ namespace Football.Core.MatchCore
             }
             // Con demasiado tiempo en el área sin un tiro posible, ya no gambetea ni espera: solo queda pasar o centrar.
 
+            ApplyTempo(team);
             PenalizeTurns(p, pos);
             int chosen = BestOption();
             if (chosen < 0)
@@ -435,6 +441,7 @@ namespace Football.Core.MatchCore
                     break;
                 case OptionKind.Pass:
                     KickPass(p, o.Point, o.Target, true, false, float.MaxValue);
+                    MaybeAiOneTwo(p, o.Target);
                     break;
                 case OptionKind.Cross:
                     KickCross(p, o.Point, false, (pos.Y > 0f ? -1f : 1f) * Config.Tuning.CrossSpin * dir, KickKind.Cross);
@@ -883,6 +890,7 @@ namespace Football.Core.MatchCore
             p.FeetOnly = false;
             _backpassTeam = kind == KickKind.Pass && !p.IsKeeper ? p.Team : -1;
             _shotLive = kind == KickKind.Shot;
+            _crossLive = kind == KickKind.Cross;
             _passActive = kind == KickKind.Pass || kind == KickKind.Cross;
             _passTeam = p.Team;
             _passTarget = _passActive ? target : null;

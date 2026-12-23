@@ -57,7 +57,7 @@ namespace Football.Game
         {
             GameAction.Pass, GameAction.Shoot, GameAction.Through, GameAction.Cross, GameAction.Sprint, GameAction.Switch, GameAction.Keeper,
             GameAction.Lob, GameAction.Finesse, GameAction.Skill, GameAction.Shield, GameAction.Call, GameAction.TacticDown, GameAction.TacticUp,
-            GameAction.Shout1, GameAction.Shout2, GameAction.Shout3, GameAction.Shout4
+            GameAction.Shout1, GameAction.Shout2, GameAction.Shout3, GameAction.Shout4, GameAction.OneTwo
         };
 
         /// <summary>Acciones del perfil de defensa, en el orden en que se muestran.</summary>
@@ -73,7 +73,7 @@ namespace Football.Game
         {
             PadButton.Cross, PadButton.Circle, PadButton.Square, PadButton.Triangle, PadButton.R1, PadButton.L1, PadButton.Share,
             PadButton.L2, PadButton.R2, PadButton.R3, PadButton.L3, PadButton.None, PadButton.None, PadButton.None,
-            PadButton.DpadUp, PadButton.DpadDown, PadButton.DpadLeft, PadButton.DpadRight
+            PadButton.DpadUp, PadButton.DpadDown, PadButton.DpadLeft, PadButton.DpadRight, PadButton.None
         };
         private static readonly PadButton[] DefenseDefaults =
         {

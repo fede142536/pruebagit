@@ -106,6 +106,11 @@ namespace Football.Core.MatchCore
             PlayerConfig c = Config.Player;
             Vec2 from = _prevBallPos.Horizontal;
             Vec2 to = Ball.Pos.Horizontal;
+            if (TryAerialDuel())
+            {
+                return;
+            }
+
             if (Ball.Pos.Z > c.ControlMaxHeight)
             {
                 return;
@@ -274,6 +279,11 @@ namespace Football.Core.MatchCore
                 }
             }
 
+            if (p == _oneTwoPartner)
+            {
+                p.ActionTimer = Config.Player.FirstTimeControlDelay; // la pared se devuelve de primera
+            }
+
             p.OwnerTimer = 0f;
             if (!p.IsKeeper)
             {
@@ -342,6 +352,11 @@ namespace Football.Core.MatchCore
                 return false;
             }
 
+            if (_shotLive && _shotCount > 0 && _lastKicker != null && p.Team != _lastKicker.Team && !p.IsKeeper)
+            {
+                _shots[_shotCount - 1].Blocked = true;
+            }
+
             if (_shotLive && _shotOnTargetCounted && _lastKicker != null && p.Team != _lastKicker.Team && !p.IsKeeper)
             {
                 // Un defensor de campo bloquea el remate: no fue al arco (ese es el criterio de las estadísticas oficiales).
@@ -390,6 +405,7 @@ namespace Football.Core.MatchCore
             }
 
             LastToucher = p;
+            _crossLive = false;
             _backpassTeam = -1;
             _saveRolled = false;
             _shotLive = false;
@@ -516,6 +532,16 @@ namespace Football.Core.MatchCore
                 return;
             }
 
+            if (_rng.NextFloat() < c.ParryAroundPostChance && TryParryAroundThePost(end, speed, out Vec3 aroundThePost))
+            {
+                // Remate esquinado: lo saca junto al palo y es córner.
+                Ball.Vel = aroundThePost;
+                Ball.Spin = 0f;
+                OnTouch(keeper, false);
+                keeper.KickTimer = Config.Tuning.BlockLockout;
+                return;
+            }
+
             float lateral = _rng.NextGaussian(0f, Config.Tuning.ParryLateralSpeed);
             Ball.Vel = new Vec3(-end * speed * Config.Tuning.ParryRetainFactor, lateral, Config.Tuning.ParryLift * _rng.NextFloat());
             Ball.Spin = 0f;
@@ -559,6 +585,28 @@ namespace Football.Core.MatchCore
 
             velocity = Vec3.Zero;
             return false;
+        }
+
+        /// <summary>
+        /// Busca un manotazo que saque el balón por fuera del palo más cercano. Solo vale para remates esquinados: si habría
+        /// que torcer demasiado la trayectoria (balón al medio o pegado a la línea) devuelve false.
+        /// </summary>
+        private bool TryParryAroundThePost(float end, float speed, out Vec3 velocity)
+        {
+            PlayerConfig c = Config.Player;
+            velocity = Vec3.Zero;
+            float toLine = Pitch.HalfLength - end * Ball.Pos.X;
+            float side = Ball.Pos.Y >= 0f ? 1f : -1f;
+            float toPost = Pitch.GoalHalfWidth + Config.Ball.Radius + Config.Pitch.PostRadius + c.ParryPostMargin - MathF.Abs(Ball.Pos.Y);
+            if (toLine <= 0f || toPost > toLine * c.ParryPostMaxSlope)
+            {
+                return false;
+            }
+
+            var direction = new Vec2(end * toLine, side * MathF.Max(toPost, 0f)).Normalized;
+            float pace = speed * c.ParryPostRetain;
+            velocity = new Vec3(direction.X * pace, direction.Y * pace, 0f);
+            return true;
         }
 
         private MatchPlayer _cutTracked;

@@ -95,6 +95,20 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void ShotOnTarget_DoesNotMarkThePreviousWideShot()
+        {
+            MatchEngine e = MatchEngineTests.NewEngine(12);
+            e.TestBeginOpenPlay();
+            MatchPlayer shooter = e.Teams[0].Players[9];
+            float dir = e.Teams[0].AttackDirection;
+            e.TestPlace(shooter, new Vec2(dir * 35f, 0f));
+            e.TestKick(shooter, new Vec3(dir * 25f, 9f, 1.5f), true);  // desviado
+            e.TestKick(shooter, new Vec3(dir * 25f, 0f, 1.5f), true);  // al arco
+            Assert.That(e.Shot(0).OnTarget, Is.False, "el desviado sigue siendo desviado");
+            Assert.That(e.Shot(1).OnTarget, Is.True);
+        }
+
+        [Test]
         public void XgOverManyMatches_MatchesTheGoals()
         {
             double goals = 0, xg = 0;

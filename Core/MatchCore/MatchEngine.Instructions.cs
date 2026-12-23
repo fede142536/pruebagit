@@ -18,6 +18,19 @@ namespace Football.Core.MatchCore
         private float TempoScale(TeamState team) =>
             Math.Max(0.5f, 1f - Config.Ai.TempoSpan * (team.Style.Tempo - 0.5f) * 2f);
 
+        /// <summary>A más ritmo, conducir y retener el balón valen menos frente a soltarlo (y al revés con ritmo bajo).</summary>
+        private void ApplyTempo(TeamState team)
+        {
+            float cost = Config.Ai.TempoCarryCost * (team.Style.Tempo - 0.5f) * 2f;
+            for (int i = 0; i < _optionCount; i++)
+            {
+                if (_options[i].Kind == OptionKind.Dribble || _options[i].Kind == OptionKind.Hold)
+                {
+                    _options[i].Utility -= cost;
+                }
+            }
+        }
+
         /// <summary>Factor del tiempo que se demora un saque: más de 1 si el equipo gana y pierde tiempo (por instrucción o por grito).</summary>
         private float TimeWasteFactor(TeamState team)
         {

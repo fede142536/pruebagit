@@ -77,6 +77,8 @@ namespace Football.Game
         public bool ChargeDown;
         /// <summary>Pedir desmarque pulsado en este fotograma.</summary>
         public bool CallDown;
+        /// <summary>Pared pedida en este fotograma.</summary>
+        public bool OneTwoDown;
         /// <summary>Orden del DT pedida en este fotograma: 0 ninguna, 1 a 4 el número de la orden.</summary>
         public int ShoutSlot;
         /// <summary>Táctica más defensiva pulsada en este fotograma.</summary>
@@ -396,6 +398,7 @@ namespace Football.Game
             Keyboard.ShieldHeld = Held(kb, GameAction.Shield);
             Keyboard.ChargeDown = Pressed(kb, GameAction.Charge);
             Keyboard.CallDown = Pressed(kb, GameAction.Call);
+            Keyboard.OneTwoDown = Pressed(kb, GameAction.OneTwo);
             Keyboard.TacticDownPressed = Pressed(kb, GameAction.TacticDown);
             Keyboard.TacticUpPressed = Pressed(kb, GameAction.TacticUp);
             Keyboard.ShoutSlot = Pressed(kb, GameAction.Shout1) ? 1 : Pressed(kb, GameAction.Shout2) ? 2 : Pressed(kb, GameAction.Shout3) ? 3 : Pressed(kb, GameAction.Shout4) ? 4 : 0;
@@ -474,6 +477,7 @@ namespace Football.Game
                     case GameAction.Shield: Keyboard.ShieldHeld |= held; break;
                     case GameAction.Charge: Keyboard.ChargeDown |= down; break;
                     case GameAction.Call: Keyboard.CallDown |= down; break;
+                    case GameAction.OneTwo: Keyboard.OneTwoDown |= down; break;
                     case GameAction.TacticDown: Keyboard.TacticDownPressed |= down; break;
                     case GameAction.TacticUp: Keyboard.TacticUpPressed |= down; break;
                     case GameAction.Shout1: if (down) { Keyboard.ShoutSlot = 1; } break;
@@ -675,6 +679,7 @@ namespace Football.Game
             Keyboard.ShieldHeld = Held(GameAction.Shield);
             Keyboard.ChargeDown = Pressed(GameAction.Charge);
             Keyboard.CallDown = Pressed(GameAction.Call);
+            Keyboard.OneTwoDown = Pressed(GameAction.OneTwo);
             Keyboard.TacticDownPressed = Pressed(GameAction.TacticDown);
             Keyboard.TacticUpPressed = Pressed(GameAction.TacticUp);
             Keyboard.ShoutSlot = Pressed(GameAction.Shout1) ? 1 : Pressed(GameAction.Shout2) ? 2 : Pressed(GameAction.Shout3) ? 3 : Pressed(GameAction.Shout4) ? 4 : 0;

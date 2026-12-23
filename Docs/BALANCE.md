@@ -505,3 +505,18 @@ Nueva opción de la táctica **TIROS LIBRES**: MIXTO (como antes), AL ARCO (rema
   cede puntería a cambio de efecto: de 120 tiros desde el borde, 25 a puerta frente a 34 del normal (la prueba exige al menos 60 %).
 - `career.json` → `Training`, `Medical` (incluye `AgeRiskFrom/AgeRiskSpan`), `Agents`, `International`, `Shortlist`, `Instructions`, `AiWorld`, `Assistant`, `Derbies`, `Checkpoint`, `Press`
   y `Analysis` (umbrales del análisis del partido y del informe del rival). Se regeneran con `--dump-career-config`; todo número de juego vive ahí, no en el código.
+
+### 1.10 Atajadas, córners y juego aéreo (23/12/2026, D-193 y D-194)
+
+Cuatro tandas de 350 partidos (semillas 1 a 4), `HeadlessSim`. Valores por equipo salvo los goles.
+
+| Métrica | Antes | Ahora |
+|---|---|---|
+| Goles por partido | 2,54 | 2,39–2,55 |
+| Atajadas (de los tiros al arco) | 14 % | 45–48 % |
+| Córners | 0,34 | 1,30–1,38 |
+| Tiros | 3,8 | 4,15–4,34 |
+| Pases completados | 87,5 % | 83–84 % |
+| Goles / xG | — | 1,00–1,02 |
+
+Córners, 300 saques por jugada (remate / gol): mixto 20 / 3 %, primer palo 12 / 2 %, punto penal 23 / 5 %, segundo palo 18 / 5 %, corto 14 / 1 %, borde del área 34 / 7 %, llegada desde atrás 20 / 4 %. Cada porcentaje de gol tiene un margen de unos 2–3 puntos.

@@ -12,6 +12,7 @@ namespace Football.Core.MatchCore
         /// <summary>Descuenta los tiempos de las jugadas (regate, choque, carrera pedida).</summary>
         private void UpdateMoveTimers(float dt)
         {
+            UpdateOneTwo(dt);
             for (int i = 0; i < Players.Length; i++)
             {
                 MatchPlayer p = Players[i];

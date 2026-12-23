@@ -68,11 +68,6 @@ namespace Football.Core.MatchCore
             p.Stats.Xg += xg;
             team.Stats.Xg += xg;
             _shotOnTargetCounted = false;
-            if (onTarget)
-            {
-                CountShotOnTarget();
-            }
-
             if (_shotCount < MaxShots)
             {
                 _shots[_shotCount++] = new ShotRecord
@@ -80,6 +75,11 @@ namespace Football.Core.MatchCore
                     Team = p.Team, PlayerIndex = p.Index, PlayerId = p.PlayerId, Minute = Minute, Distance = distance, Xg = xg,
                     OnTarget = onTarget
                 };
+            }
+
+            if (onTarget)
+            {
+                CountShotOnTarget(); // después de guardar el remate: también marca el último de la lista
             }
         }
 

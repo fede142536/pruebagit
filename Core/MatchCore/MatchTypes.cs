@@ -241,6 +241,8 @@ namespace Football.Core.MatchCore
         public int TacticStep;
         /// <summary>Pedir desmarque (impulso, con balón): el compañero más alineado con el joystick sale corriendo a la espalda de la defensa.</summary>
         public bool Call;
+        /// <summary>Pared (impulso, con balón): toca al compañero apuntado y pica a buscar la devolución.</summary>
+        public bool OneTwo;
     }
 
     /// <summary>Acción visible de un jugador, para elegir animación.</summary>

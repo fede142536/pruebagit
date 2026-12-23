@@ -675,9 +675,10 @@ namespace Football.Game
             }
 
             MatchInput input = _controls.Read(_pointers, Time.realtimeSinceStartup);
-            if (_pointers.Keyboard.ShoutSlot > 0 && !_paused && !_engine.IsFinished)
+            int order = _pointers.Keyboard.ShoutSlot > 0 ? _pointers.Keyboard.ShoutSlot : _controls.OrderSlot;
+            if (order > 0 && !_paused && !_engine.IsFinished)
             {
-                GiveLiveShout(_pointers.Keyboard.ShoutSlot - 1); // orden del DT sin pausar: cruceta del mando o teclas 3 a 6
+                GiveLiveShout(order - 1); // orden del DT sin pausar: cruceta del mando, teclas 3 a 6 o botón DT
             }
 
             AllocProbe.Mark(AllocProbe.Part.Controls);
@@ -2068,7 +2069,12 @@ namespace Football.Game
                 ApplyLoadStep(0); // al apagar la calidad automática vuelve el perfil completo
             }
 
-            _controls.Layout(_settings.LeftHanded, _settings.BigButtons, _settings.ShowThrough, _settings.ShowCross);
+            _controls.Layout(_settings.LeftHanded, _settings.BigButtons, _settings.ShowThrough, _settings.ShowCross, _settings.ShowMoves);
+            for (int i = 0; i < _settings.ShoutSlots.Length; i++)
+            {
+                _controls.SetOrder(i, _settings.ShoutSlots[i] == 0 ? "—" : ShoutLabels[_settings.ShoutSlots[i]]);
+            }
+
             _controls.SetStyle(GameSettings.Opacities[_settings.ButtonOpacity], _settings.FixedJoystick);
             float[] deadZones = ViewTuning.Current.Controls.DeadZones;
             _controls.SetDeadZone(deadZones[Mathf.Clamp(_settings.DeadZone, 0, deadZones.Length - 1)]);

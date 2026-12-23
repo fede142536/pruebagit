@@ -200,10 +200,91 @@ namespace Football.Core.MatchCore
         /// <summary>Desmarque pedido: ángulo máximo (grados) entre el joystick y el compañero.</summary>
         public float CallMaxAngleDeg = 70f;
 
+        /// <summary>Pared: distancia máxima (m) al compañero que la devuelve.</summary>
+        public float OneTwoMaxDistance = 16f;
+        /// <summary>Pared: distancia máxima (m) del pase de devolución.</summary>
+        public float OneTwoReturnDistance = 24f;
+        /// <summary>Pared: metros que pica hacia adelante el que la pide.</summary>
+        public float OneTwoRun = 16f;
+        /// <summary>Pared: segundos que dura la jugada antes de cancelarse.</summary>
+        public float OneTwoSeconds = 3.2f;
+        /// <summary>Pared: segundos que el que pica sigue corriendo a buscar la devolución.</summary>
+        public float OneTwoReturnSeconds = 2f;
+        /// <summary>Pared: segundos que el compañero aguanta el balón esperando que se abra el carril.</summary>
+        public float OneTwoMaxHold = 0.9f;
+        /// <summary>Pared de la IA: probabilidad (con Passing = 100) de pedirla en un pase corto con un rival encima.</summary>
+        public float AiOneTwoRate = 0.45f;
+        /// <summary>Pared de la IA: avance mínimo en la cancha (0 a 1).</summary>
+        public float AiOneTwoMinProgress = 0.45f;
+        /// <summary>Pared de la IA: distancia (m) al rival más cercano por debajo de la cual la busca.</summary>
+        public float AiOneTwoPressure = 6f;
+        /// <summary>Córner con llegada desde atrás: segundos que dura la carrera.</summary>
+        public float CornerRunSeconds = 2.2f;
+
         /// <summary>Pie hábil: cuánto peor patea hacia su lado débil un jugador sin técnica (1 = el error se duplica).</summary>
         public float WeakFootError = 0.3f;
         /// <summary>Pie hábil: fracción de jugadores zurdos.</summary>
         public float LeftFootedShare = 0.22f;
+    }
+
+    /// <summary>Juego aéreo en el área: disputa de los centros y cabezazos.</summary>
+    [Serializable]
+    public sealed class AerialConfig
+    {
+        /// <summary>Altura máxima (m) a la que un jugador de campo cabecea saltando.</summary>
+        public float MaxHeight = 2.4f;
+        /// <summary>Altura mínima (m): más abajo se controla o se patea.</summary>
+        public float MinHeight = 1.2f;
+        /// <summary>Altura (m) a la que se calcula el encuentro con el centro.</summary>
+        public float ContactHeight = 2f;
+        /// <summary>Distancia (m) a la caída desde la que un jugador va a disputar el centro.</summary>
+        public float AttackRadius = 9f;
+        /// <summary>Córner: a cuántos metros de su lugar un atacante ya cuenta como listo.</summary>
+        public float CornerInPlace = 3f;
+        /// <summary>Córner: atacantes listos que se esperan antes de sacar (con el tope de espera de la pelota parada).</summary>
+        public int CornerMinAttackers = 5;
+        /// <summary>Cuántos de cada equipo van a disputarlo.</summary>
+        public int Challengers = 2;
+        /// <summary>Metros más allá de la caída que cubre el segundo.</summary>
+        public float SecondOffset = 1.5f;
+        /// <summary>Distancia (m) al balón desde la que un jugador llega a disputarlo.</summary>
+        public float Reach = 1.6f;
+        /// <summary>Distancia (m) desde la que el arquero llega a descolgarlo.</summary>
+        public float KeeperReach = 1.8f;
+        /// <summary>Peso del cabeceo en la disputa.</summary>
+        public float HeadingWeight = 0.5f;
+        /// <summary>Peso del salto.</summary>
+        public float JumpingWeight = 0.3f;
+        /// <summary>Peso de la fuerza.</summary>
+        public float StrengthWeight = 0.2f;
+        /// <summary>Ventaja del que defiende (ve venir el balón de frente).</summary>
+        public float DefenderBonus = 0.1f;
+        /// <summary>Lo que resta cada metro de distancia al balón.</summary>
+        public float DistanceWeight = 0.2f;
+        /// <summary>Azar de la disputa (desvío típico).</summary>
+        public float Luck = 0.22f;
+        /// <summary>Arquero: base de su disputa (usa las manos).</summary>
+        public float KeeperBase = 0.35f;
+        /// <summary>Arquero: lo que suman sus manos y su colocación.</summary>
+        public float KeeperSkill = 0.5f;
+        /// <summary>Cabezazo al arco: velocidad con Cabeceo = 1 (m/s).</summary>
+        public float ShotSpeedMin = 12f;
+        /// <summary>Cabezazo al arco: velocidad con Cabeceo = 100 (m/s).</summary>
+        public float ShotSpeedMax = 20f;
+        /// <summary>Cabezazo al arco: error de dirección (grados).</summary>
+        public float AngleErrorDeg = 14f;
+        /// <summary>Cabezazo al arco: error de la velocidad vertical (m/s).</summary>
+        public float VerticalError = 1.8f;
+        /// <summary>Parte del error que quita un cabeceo perfecto.</summary>
+        public float ErrorSkill = 0.6f;
+        /// <summary>Rechazo de cabeza: velocidad (m/s).</summary>
+        public float ClearSpeed = 10f;
+        /// <summary>Rechazo de cabeza: velocidad vertical (m/s).</summary>
+        public float ClearLift = 5f;
+        /// <summary>Rechazo de cabeza: cuánto se abre hacia la banda (1 = 45°).</summary>
+        public float ClearSide = 0.8f;
+        /// <summary>Rechazo de cabeza: error de dirección (grados).</summary>
+        public float ClearErrorDeg = 45f;
     }
 
     /// <summary>Física del balón.</summary>
@@ -360,6 +441,14 @@ namespace Football.Core.MatchCore
         public float ParryOverBarMaxLift = 14f;
         /// <summary>Distancia más allá de la línea de gol a la que debe pasar ese manotazo (m).</summary>
         public float ParryLineMargin = 0.4f;
+        /// <summary>Probabilidad de que el arquero intente sacar junto al palo un remate esquinado que no puede atrapar.</summary>
+        public float ParryAroundPostChance = 0.7f;
+        /// <summary>Distancia por fuera del palo a la que pasa ese manotazo (m).</summary>
+        public float ParryPostMargin = 0.4f;
+        /// <summary>Cuánto puede torcer el balón: metros hacia el costado por cada metro que falta hasta la línea.</summary>
+        public float ParryPostMaxSlope = 2.5f;
+        /// <summary>Parte de la velocidad del remate que conserva el balón desviado junto al palo.</summary>
+        public float ParryPostRetain = 0.6f;
         /// <summary>Velocidad de un pase de la persona con potencia mínima, respecto de la que calcula la asistencia.</summary>
         public float HumanPassPowerMin = 0.8f;
         /// <summary>Velocidad de un pase de la persona con potencia máxima, respecto de la que calcula la asistencia.</summary>
@@ -417,7 +506,7 @@ namespace Football.Core.MatchCore
         /// <summary>Altura del centro de la esfera de alcance del portero (m).</summary>
         public float KeeperReachHeight = 1.0f;
         /// <summary>Probabilidad base de parada cuando el balón entra en el alcance.</summary>
-        public float KeeperSaveBase = 0.42f;
+        public float KeeperSaveBase = 0.83f;
         /// <summary>Variación de la parada según la habilidad del portero (±).</summary>
         public float KeeperSaveSkillSpread = 0.30f;
         /// <summary>Velocidad de tiro a partir de la cual la parada se vuelve más difícil (m/s).</summary>
@@ -436,7 +525,7 @@ namespace Football.Core.MatchCore
         /// <summary>Parte de esa pérdida que sufre también un remate directo al cuerpo (el resto crece hacia el palo).</summary>
         public float KeeperUrgencyBodyShare = 0.25f;
         /// <summary>Tiempo a partir del cual el arquero va cómodo (s): remates lejanos o lentos.</summary>
-        public float KeeperComfortTime = 0.8f;
+        public float KeeperComfortTime = 0.6f;
         /// <summary>Segundos más allá de ese tiempo en los que la comodidad llega al máximo.</summary>
         public float KeeperComfortRange = 0.8f;
         /// <summary>Atajada extra con comodidad máxima.</summary>
@@ -736,7 +825,7 @@ namespace Football.Core.MatchCore
         /// <summary>Tiempo máximo con el balón dentro del área rival antes de forzar el disparo (s).</summary>
         public float MaxBoxSeconds = 1.5f;
         /// <summary>Probabilidad de gol mínima para patear por las reglas de la zona (evita tirar desde un ángulo imposible).</summary>
-        public float ZoneShotMinXg = 0.025f;
+        public float ZoneShotMinXg = 0.02f;
         /// <summary>Probabilidad de gol mínima para el disparo forzado por tiempo en el área (solo descarta ángulos nulos).</summary>
         public float StallShotMinXg = 0.004f;
         /// <summary>Fuerza del tiro de la IA a quemarropa; crece hasta 1 en el límite de la zona de disparo.</summary>
@@ -756,7 +845,7 @@ namespace Football.Core.MatchCore
         /// <summary>Valor mínimo de tener el balón en cualquier punto.</summary>
         public float ThreatBase = 0.04f;
         /// <summary>Valor adicional de tener el balón junto a la portería rival.</summary>
-        public float ThreatScale = 0.60f;
+        public float ThreatScale = 1.1f;
         /// <summary>Exponente del avance hacia la portería rival.</summary>
         public float ThreatExponent = 3f;
         /// <summary>Pérdida de valor por estar en las bandas.</summary>
@@ -789,7 +878,7 @@ namespace Football.Core.MatchCore
         /// <summary>Distancia máxima de un pase (m).</summary>
         public float PassMaxDistance = 45f;
         /// <summary>Velocidad con la que el balón llega al receptor (m/s).</summary>
-        public float PassArrivalSpeed = 7f;
+        public float PassArrivalSpeed = 8.3f;
         /// <summary>Velocidad mínima de un pase raso (m/s).</summary>
         public float PassMinSpeed = 8f;
         /// <summary>Velocidad máxima de un pase raso (m/s).</summary>
@@ -816,7 +905,7 @@ namespace Football.Core.MatchCore
         /// <summary>Velocidad máxima de un tiro (m/s).</summary>
         public float ShotSpeedMax = 31f;
         /// <summary>Error angular típico de un tiro con Shooting = 1 (grados).</summary>
-        public float ShotAngleErrorDeg = 7f;
+        public float ShotAngleErrorDeg = 3.5f;
         /// <summary>Cuánto empeora la puntería de un pase o remate si el jugador mira para otro lado (fracción extra de error con el cuerpo de espaldas al destino).</summary>
         public float KickTurnError = 0.6f;
         /// <summary>Error típico de la elevación (grados).</summary>
@@ -894,6 +983,8 @@ namespace Football.Core.MatchCore
         public float OffsideTrapStep = 4f;
         /// <summary>Ritmo: cuánto cambia el intervalo de decisión del poseedor entre el ritmo mínimo y el máximo (fracción).</summary>
         public float TempoSpan = 0.35f;
+        /// <summary>Utilidad que pierden conducir y retener el balón con ritmo máximo (y ganan con ritmo mínimo): a más ritmo, antes se suelta.</summary>
+        public float TempoCarryCost = 0.03f;
         /// <summary>Lado de ataque: premio de utilidad de un pase por el lado preferido (por cada unidad de foco).</summary>
         public float FocusWeight = 0.05f;
         /// <summary>Contraataque: segundos que dura tras recuperar el balón.</summary>
@@ -913,6 +1004,12 @@ namespace Football.Core.MatchCore
         public float MarkDistance = 2f;
         /// <summary>Peso del marcaje frente a la posición de formación.</summary>
         public float MarkBlend = 0.45f;
+        /// <summary>Lo mismo para una marca personal pedida por el DT: casi pegado al rival.</summary>
+        public float ManMarkBlend = 0.9f;
+        /// <summary>Distancia (m) a la que el de la marca personal sale a presionar a su hombre cuando recibe.</summary>
+        public float ManMarkPressDistance = 14f;
+        /// <summary>Distancia (m) a su marca personal por encima de la cual vuelve a ella a toda velocidad.</summary>
+        public float ManMarkSprintDistance = 6f;
         /// <summary>Marcaje: cuánto se arrima el marcador a la línea de pase entre su rival y el poseedor (0 = solo del lado del arco, 1 = justo en la línea de pase) cuando su rival está pegado al balón.</summary>
         public float MarkLaneShare = 0.5f;
         /// <summary>Marcaje: distancia (m) del rival al balón a partir de la cual el marcador ya no cierra la línea de pase (el efecto baja linealmente hasta ahí).</summary>
@@ -1106,6 +1203,8 @@ namespace Football.Core.MatchCore
         public TuningConfig Tuning = new TuningConfig();
         /// <summary>Regates, variantes de pase y tiro, contención, contacto y órdenes sin balón.</summary>
         public MovesConfig Moves = new MovesConfig();
+        /// <summary>Juego aéreo en el área.</summary>
+        public AerialConfig Aerial = new AerialConfig();
 
         /// <summary>
         /// Ajusta esta configuración al clima del partido (césped mojado: el balón rueda más y los controles fallan más). Se llama una vez,
@@ -1206,6 +1305,10 @@ namespace Football.Core.MatchCore
             a.ThreatExponent = 4f;
             c.Player.KeeperSaveBase = 0.40f; // y la atajada de antes
             a.ShotAngleErrorDeg = 12f; // el 3 contra 3 no cambia con el ajuste de goles del 11 contra 11
+            c.Aerial.Reach = c.Aerial.KeeperReach = 0f; // en la cancha chica no hay centros que cabecear
+            c.Tuning.HumanAimOverflow = -0.3f; // arco más chico
+            a.PassArrivalSpeed = 7f; // ni con el de atajadas, llegadas y córners (D-193)
+            a.ZoneShotMinXg = 0.025f;
             a.ShootMaxRange = 12f;
             a.ShootZoneDistance = 10f;
             a.XgDecay = 5f;
@@ -1303,6 +1406,12 @@ namespace Football.Core.MatchCore
         public float ShortCornerBack = 4f;
         /// <summary>Constante de ajuste del motor (Coach).</summary>
         public float ShortCornerInward = 6f;
+        /// <summary>Córner al borde del área: distancia (m) a la línea de fondo del que espera el rebote o el pase.</summary>
+        public float EdgeCornerDepth = 18f;
+        /// <summary>Córner al borde del área: a cuántos metros de su lugar ya puede recibir.</summary>
+        public float EdgeCornerArrive = 2f;
+        /// <summary>Córner al borde del área: metros hacia el lado del córner.</summary>
+        public float EdgeCornerSide = 7f;
         /// <summary>Constante de ajuste del motor (Coach).</summary>
         public float ManMarkDistance = 1f;
         /// <summary>Constante de ajuste del motor (Human).</summary>
@@ -1319,8 +1428,11 @@ namespace Football.Core.MatchCore
         public float HumanAimDeadZone = 0.3f;
         /// <summary>Constante de ajuste del motor (Human).</summary>
         public float HumanAimForward = 0.2f;
-        /// <summary>Constante de ajuste del motor (Human).</summary>
-        public float HumanAimOverflow = 1f;
+        /// <summary>
+        /// Cuánto más allá del palo puede apuntar la persona (m). Negativo: el punto de mira queda siempre adentro del arco, a esa
+        /// distancia del palo; antes, tirar en diagonal corriendo recto apuntaba un metro afuera (D-193).
+        /// </summary>
+        public float HumanAimOverflow = -0.6f;
         /// <summary>Constante de ajuste del motor (Human).</summary>
         public float HumanAssistBaseAngle = 40f;
         /// <summary>Constante de ajuste del motor (Human).</summary>

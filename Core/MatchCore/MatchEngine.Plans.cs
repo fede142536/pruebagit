@@ -287,11 +287,13 @@ namespace Football.Core.MatchCore
                 _claimed[i] = false;
             }
 
+            ApplyManMarks(team);
+
             TeamState attackers = Teams[1 - team.Index];
             for (int i = team.FirstOutfield; i < team.Players.Length; i++)
             {
                 MatchPlayer p = team.Players[i];
-                if (p.SentOff || p == team.Presser || p == team.Presser2 || p == team.Cover)
+                if (p.SentOff || p == team.Presser || p == team.Presser2 || p == team.Cover || p.MarkTarget != null)
                 {
                     continue;
                 }
@@ -607,7 +609,12 @@ namespace Football.Core.MatchCore
                 return;
             }
 
-            if (p.RunOrderTimer > 0f && Owner != null && Owner.Team == p.Team)
+            if (AttackCross(p, team))
+            {
+                return;
+            }
+
+            if (p.RunOrderTimer > 0f && (Owner != null ? Owner.Team == p.Team : p != team.Chaser && LastToucher != null && LastToucher.Team == p.Team))
             {
                 p.Target = p.RunOrderTarget; // carrera pedida por la persona (desmarque): va a la espalda de la defensa a toda velocidad
                 p.SpeedFactor = 1f;
@@ -669,10 +676,14 @@ namespace Football.Core.MatchCore
                     float laneWeight = ai.MarkLaneShare * (1f - MathUtil.Clamp01(Vec2.Distance(mark, Owner.Pos) / ai.MarkLaneRange));
                     Vec2 markDirection = Vec2.Lerp((goal - mark).Normalized, (Owner.Pos - mark).Normalized, laneWeight).Normalized;
                     Vec2 goalSide = mark + markDirection * ai.MarkDistance;
-                    target = Vec2.Lerp(p.Anchor, goalSide, ai.MarkBlend);
+                    target = Vec2.Lerp(p.Anchor, goalSide, p.MarkTarget == p.ManMark ? ai.ManMarkBlend : ai.MarkBlend);
+                    if (p.MarkTarget == p.ManMark)
+                    {
+                        speed = Vec2.Distance(p.Pos, mark) > ai.ManMarkSprintDistance ? 1f : run; // marca personal: no lo pierde de vista
+                    }
                 }
 
-                if (team.DefLineActive && positional && IsLineDefender(p))
+                if (team.DefLineActive && positional && p.ManMark == null && IsLineDefender(p))
                 {
                     target = AlignToDefensiveLine(p, team, target);
                 }
@@ -681,6 +692,12 @@ namespace Football.Core.MatchCore
             {
                 target = team.InterceptPoint;
                 speed = 1f;
+                positional = false;
+            }
+            else if (ownerTeam < 0 && p.ManMark != null && LastToucher != null && LastToucher.Team != p.Team)
+            {
+                target = ManMarkSpot(p); // el rival está moviendo la pelota: sigue a su hombre
+                speed = Vec2.Distance(p.Pos, target) > ai.ManMarkSprintDistance ? 1f : run;
                 positional = false;
             }
             else if (ownerTeam < 0 && !team.HasKeeper && team.DefendedEnd * Ball.Pos.X > 0f && p == PickGoalGuard(team))
@@ -1025,6 +1042,12 @@ namespace Football.Core.MatchCore
 
             return best;
         }
+
+        private static readonly CornerRoutine[] AiCorners =
+        {
+            CornerRoutine.NearPost, CornerRoutine.FarPost, CornerRoutine.PenaltySpot, CornerRoutine.EdgeOfBox, CornerRoutine.LateRuns
+        };
+
         private CornerRoutine _cornerRoutine = CornerRoutine.Mixed;
 
         /// <summary>Jugada del córner que empieza: la elegida por el DT humano; la IA sortea una distinta cada vez.</summary>
@@ -1045,9 +1068,8 @@ namespace Football.Core.MatchCore
             }
             else
             {
-                float third = (1f - ai.CornerShortChance) / 3f;
-                float rest = roll - ai.CornerShortChance;
-                _cornerRoutine = rest < third ? CornerRoutine.NearPost : rest < 2f * third ? CornerRoutine.FarPost : CornerRoutine.PenaltySpot;
+                int pick = (int)((roll - ai.CornerShortChance) / (1f - ai.CornerShortChance) * AiCorners.Length);
+                _cornerRoutine = AiCorners[Math.Min(pick, AiCorners.Length - 1)];
             }
         }
 
@@ -1171,7 +1193,7 @@ namespace Football.Core.MatchCore
 
                 p.WantsTackle = false;
                 p.Diving = false;
-                p.SpeedFactor = r.Kind == RestartKind.Corner && taking && p == ShortCornerPlayer(team) && _cornerRoutine == CornerRoutine.Short ? 1f : Config.Tuning.SetPieceWalk;
+                p.SpeedFactor = r.Kind == RestartKind.Corner && taking && p == CornerReceiver(team) ? 1f : Config.Tuning.SetPieceWalk;
 
                 if (p == _taker)
                 {
@@ -1259,6 +1281,14 @@ namespace Football.Core.MatchCore
                     {
                         Vec2 outward = (p.Pos - r.Position).Normalized;
                         target = r.Position + (outward.LengthSquared < MathUtil.Epsilon ? new Vec2(-dir, 0f) : outward) * clear;
+                    }
+                    else if (MathUtil.DistancePointSegment(r.Position, p.Pos, target, out _) < clear)
+                    {
+                        // Su camino pasa por encima del balón: lo rodea por el lado en el que ya está.
+                        Vec2 path = (target - p.Pos).Normalized;
+                        Vec2 across = new Vec2(-path.Y, path.X);
+                        float side = Vec2.Dot(p.Pos - r.Position, across) >= 0f ? 1f : -1f;
+                        target = r.Position + (across * side + path * 0.5f).Normalized * (clear + 1f);
                     }
                 }
 

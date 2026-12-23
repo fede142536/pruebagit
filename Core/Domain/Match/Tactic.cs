@@ -101,7 +101,11 @@ namespace Football.Core.Domain
         /// <summary>Jugada corta con un compañero que se acerca.</summary>
         Short = 3,
         /// <summary>Todos al segundo palo: el centro va al palo lejano y los atacantes se juntan ahí.</summary>
-        FarPost = 4
+        FarPost = 4,
+        /// <summary>Al borde del área: pase atrás para el mejor pateador.</summary>
+        EdgeOfBox = 5,
+        /// <summary>Llegada desde atrás: esperan fuera del área y entran corriendo cuando sale el centro.</summary>
+        LateRuns = 6
     }
 
     /// <summary>Qué hace el equipo con un tiro libre a favor.</summary>

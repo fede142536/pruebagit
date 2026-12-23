@@ -106,6 +106,8 @@ namespace Football.Core.Domain
         public bool OnTarget;
         /// <summary>Terminó en gol.</summary>
         public bool Goal;
+        /// <summary>Lo tapó un jugador de campo rival.</summary>
+        public bool Blocked;
     }
 
     /// <summary>Vista inmutable de un jugador para el partido, con los atributos efectivos ya modificados por forma, moral y fatiga.</summary>

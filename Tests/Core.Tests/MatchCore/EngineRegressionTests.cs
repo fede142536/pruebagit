@@ -161,6 +161,40 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(e.CurrentRestart.Kind, Is.EqualTo(RestartKind.Corner), "sale por encima del larguero: córner");
         }
 
+        [TestCase(1.5f, 2.5f)]
+        [TestCase(1.5f, -2.5f)]
+        [TestCase(3f, 1f)]
+        [TestCase(0.5f, 3.4f)]
+        public void ParryAroundThePost_WhenPossible_AlwaysEndsInACorner(float fromLine, float y)
+        {
+            foreach (int side in new[] { 0, 1 })
+            {
+                MatchEngine e = Isolated(1);
+                MatchPlayer keeper = e.Teams[side].Players[0];
+                float end = e.Teams[side].DefendedEnd;
+                e.TestPlace(keeper, new Vec2(end * (e.Pitch.HalfLength - fromLine), y));
+                e.TestPlaceBall(new Vec3(keeper.Pos.X, y, 0.8f), Vec3.Zero, e.Teams[1 - side].Players[9]);
+                Assert.That(e.TestParryAroundThePost(keeper, 24f), Is.True, "hay lugar para sacarla");
+                for (int i = 0; i < 240 && e.Phase == MatchPhase.Playing; i++)
+                {
+                    e.Tick();
+                }
+
+                Assert.That(e.Teams[1 - side].Stats.Goals, Is.Zero, "no entra");
+                Assert.That(e.CurrentRestart.Kind, Is.EqualTo(RestartKind.Corner), "sale junto al palo: córner");
+            }
+        }
+
+        [Test]
+        public void ParryAroundThePost_IsNotAttempted_ForACentralShotNearTheLine()
+        {
+            MatchEngine e = Isolated(1);
+            MatchPlayer keeper = e.Teams[1].Players[0];
+            e.TestPlace(keeper, new Vec2(e.Pitch.HalfLength - 0.5f, 0f));
+            e.TestPlaceBall(new Vec3(keeper.Pos.X, 0.2f, 1f), Vec3.Zero, e.Teams[0].Players[9]);
+            Assert.That(e.TestParryAroundThePost(keeper, 24f), Is.False);
+        }
+
         [Test]
         public void ParryOverTheBar_IsNotAttempted_WhenTheBallIsLowRightOnTheLine()
         {

@@ -59,6 +59,7 @@ namespace Football.Core.MatchCore
             current.Skill |= input.Skill;
             current.Charge |= input.Charge;
             current.Call |= input.Call;
+            current.OneTwo |= input.OneTwo;
             current.TacticStep += input.TacticStep;
             if (input.Tackle || input.Slide)
             {
@@ -68,7 +69,7 @@ namespace Football.Core.MatchCore
             if (input.Pass || input.Through || input.Cross || input.Shoot || input.Clear)
             {
                 // Con un pase de un compañero en camino, la orden espera hasta que llegue el balón (pase de primera).
-                Teams[team].KickBufferTimer = IsPassComingTo(team) ? Config.Player.HumanFirstTimeBuffer : Config.Player.HumanInputBuffer;
+                Teams[team].KickBufferTimer = IsPassComingTo(team) || (_crossLive && Owner == null) ? Config.Player.HumanFirstTimeBuffer : Config.Player.HumanInputBuffer;
             }
 
             Teams[team].Input = current;
@@ -128,7 +129,7 @@ namespace Football.Core.MatchCore
             {
                 TeamState team = Teams[t];
                 MatchInput i = team.Input;
-                i.Switch = i.Keeper = i.Skill = i.Charge = i.Call = false;
+                i.Switch = i.Keeper = i.Skill = i.Charge = i.Call = i.OneTwo = false;
                 i.TacticStep = 0;
                 team.DefendBufferTimer -= _dt;
                 if (team.DefendBufferTimer <= 0f)
@@ -210,7 +211,11 @@ namespace Football.Core.MatchCore
                     team.KeeperLock = !team.KeeperLock && !keeper.SentOff && keeper.IsKeeper; // sin arquero no hay a quién tomar
                 }
 
-                if (Owner != null && Owner.Team == t)
+                if (_oneTwoRunner != null && _oneTwoRunner.Team == t)
+                {
+                    team.Controlled = _oneTwoRunner; // en una pared la persona maneja al que pica, no al que devuelve
+                }
+                else if (Owner != null && Owner.Team == t)
                 {
                     team.Controlled = Owner;
                     if (Owner != keeper)
@@ -326,6 +331,11 @@ namespace Football.Core.MatchCore
                         p.ActionDisplayTimer = Config.Tuning.ActionDisplay;
                     }
                 }
+                else if (p == _oneTwoRunner)
+                {
+                    p.Target = p.RunOrderTarget; // sin joystick, pica solo hacia adelante
+                    p.SpeedFactor = 1f;
+                }
                 else
                 {
                     p.Target = p.Pos;
@@ -350,6 +360,12 @@ namespace Football.Core.MatchCore
                     if (input.Call)
                     {
                         HumanCall(p, team, input);
+                        ConsumeMove(team);
+                    }
+
+                    if (input.OneTwo && Owner == p && p.ActionTimer <= 0f && !p.IsKeeper)
+                    {
+                        HumanOneTwo(p, team, input);
                         ConsumeMove(team);
                     }
 
@@ -406,7 +422,7 @@ namespace Football.Core.MatchCore
         private static void ConsumeMove(TeamState team)
         {
             MatchInput i = team.Input;
-            i.Skill = i.Charge = i.Call = false;
+            i.Skill = i.Charge = i.Call = i.OneTwo = false;
             team.Input = i;
         }
 

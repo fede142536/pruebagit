@@ -61,6 +61,8 @@ namespace Football.Core.MatchCore
         public float DiveHeight;
         /// <summary>Rival al que marca.</summary>
         public MatchPlayer MarkTarget;
+        /// <summary>Rival que le asignó el DT como marca personal (null: marca en zona).</summary>
+        public MatchPlayer ManMark;
         /// <summary>Posición base que le corresponde según formación, balón y estilo del equipo.</summary>
         public Vec2 Anchor;
         /// <summary>Segundos que el arquero lleva con el balón en las manos (se reinicia al soltarlo).</summary>

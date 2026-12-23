@@ -167,7 +167,7 @@ namespace Football.Core.Tests.MatchCore
         [Test]
         public void HundredMatches_FinishWithPlausibleGoalsAndStats()
         {
-            double goals = 0, shots = 0, passes = 0, completed = 0;
+            double goals = 0, shots = 0, passes = 0, completed = 0, saves = 0, onTarget = 0, corners = 0;
             const int n = 100;
             for (ulong seed = 1000; seed < 1000 + n; seed++)
             {
@@ -178,6 +178,9 @@ namespace Football.Core.Tests.MatchCore
                 {
                     goals += e.Teams[t].Stats.Goals;
                     shots += e.Teams[t].Stats.Shots;
+                    saves += e.Teams[t].Stats.Saves;
+                    onTarget += e.Teams[t].Stats.ShotsOnTarget;
+                    corners += e.Teams[t].Stats.Corners;
                     passes += e.Teams[t].Stats.Passes;
                     completed += e.Teams[t].Stats.PassesCompleted;
                 }
@@ -188,6 +191,8 @@ namespace Football.Core.Tests.MatchCore
             // equilibrio de verdad hace fallar la prueba, y el ruido de la semilla no.
             Assert.That(goals / n, Is.InRange(TargetGoals - 3 * GoalsStandardError, TargetGoals + 3 * GoalsStandardError), "goles por partido (A4)");
             Assert.That(shots / n, Is.InRange(5.5, 14.0), "tiros por partido (ambos equipos; menos y más cerca del arco desde D-121)");
+            Assert.That(saves / onTarget, Is.InRange(0.38, 0.60), "atajadas sobre tiros al arco (D-193: ≈47 %; antes 14 %)");
+            Assert.That(corners / n, Is.InRange(2.0, 4.5), "córners por partido (ambos equipos; D-193: ≈3)");
             Assert.That(completed / passes, Is.InRange(0.82, 0.89), "acierto de pase (BALANCE.md §1.1: 82–87 % real)");
         }
 

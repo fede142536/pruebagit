@@ -1604,3 +1604,28 @@ Pedido del usuario: reclutar juveniles de las provincias de Argentina con hasta 
 - **Compensación** (`YouthCompensation`): el juvenil que se va (lo dejan ir, rechaza el contrato o vence el plazo) ficha por un club que pueda pagar el 20 % de su valor más 1.000.000 por año de formación. El dinero sale de la caja de ese club. Si ninguno puede, queda libre.
 - Las partidas guardadas con el formato de D-190/D-191 cargan igual: la provincia de origen se asigna por identificador.
 - Pantalla compilada contra las referencias de Unity 2021.3; sin ejecutar en Unity.
+
+## D-193 — Arqueros que atajan, más llegadas y córners
+
+- **Error corregido:** `RecordShot` contaba «al arco» sobre el remate anterior, no sobre el que acababa de salir. Las cifras viejas de tiros al arco del informe estaban mal.
+- **Arqueros:** `KeeperSaveBase` 0,42 → 0,83 y `KeeperComfortTime` 0,8 → 0,6 s; además desvían al costado los tiros cruzados (`TryParryAroundThePost`), lo que da córner.
+- **Más llegadas:** pases algo más rápidos (`PassArrivalSpeed` 7 → 8,3), más peso al avance (`ThreatScale` 1,1) y remates mejor dirigidos (`ShotAngleErrorDeg` 7 → 3,5). El ritmo alto ahora le resta valor a conducir (`TempoCarryCost`).
+- **Tiro de la persona:** apuntar a un costado mandaba el tiro 1 m afuera del palo; ahora apunta 0,6 m adentro (`HumanAimOverflow` −0,6; en la cancha chica −0,3).
+- Resultado en `BALANCE.md` §1.10: los goles por partido quedan iguales.
+
+## D-194 — Paredes, juego aéreo, córners ensayados y marca personal
+
+- **Pared** (`MatchEngine.OneTwo.cs`): pase corto y pique al espacio; el compañero la devuelve de primera si hay lugar. La usa también la IA (`AiOneTwoRate`).
+- **Juego aéreo** (`MatchEngine.Aerial.cs`, `AerialConfig`): antes un centro caía y lo controlaba el más cercano. Ahora los que llegan lo disputan de cabeza según Cabeceo, Salto y Fuerza; el atacante remata, el defensor rechaza y el arquero puede descolgarlo. Los jugadores de la persona solo cabecean si se pide con TIRO (o DESPEJE al defender); si no, la bajan. En la cancha de 3 contra 3 no se aplica.
+- **Córners:** el sacador pateaba antes de que los atacantes llegaran al área, y solo del 1 al 3 % de los centros terminaba en remate. Ahora la IA espera (con tope de `SetUpMaxWait`) a tener cinco en su lugar. La persona saca cuando quiere. Dos jugadas nuevas: **al borde del área** y **llegada desde atrás**.
+- **Marca personal** (`SetManMark`): un jugador sigue a un rival elegido.
+- En la espera de un tiro libre, los compañeros rodean el balón en vez de cruzarle por encima.
+
+## D-195 — Botones táctiles de jugadas y órdenes del DT
+
+- **Con balón:** REGATE, PARED, CUERPO (mantener) y PEDIR. **Sin balón:** CONTENER (mantener) y CHOQUE. Se esconden con Ajustes → Controles → BOTONES DE JUGADAS.
+- **Gesto en lugar de más botones:** deslizar el dedo al soltar PASE, TIRO o CENTRO; hacia arriba sale alto, hacia abajo sale fino.
+- **DT:** botón junto a la pausa con las cuatro órdenes elegidas en Ajustes y la táctica más ofensiva o más defensiva, sin pausar.
+- **PARED:** tecla T; en el mando no tiene botón por defecto (están todos ocupados) y se asigna en Ajustes.
+- **Marca personal y córners nuevos** en Pausa → PLANTEL Y TÁCTICA.
+- La capa compila contra las referencias de Unity 2021.3; **sin ejecutar en Unity**: tamaño, posición y comodidad de los botones hay que probarlos en el teléfono.

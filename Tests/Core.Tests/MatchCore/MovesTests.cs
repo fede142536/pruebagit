@@ -196,6 +196,28 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(fine.Ball.Vel.Length, Is.LessThan(normalSpeed));
         }
 
+        [TestCase(33f, 14f)]
+        [TestCase(40f, -10f)]
+        public void HumanShot_FromTheSide_RunningStraight_AimsInsideTheGoal(float x, float y)
+        {
+            int inside = 0;
+            for (int seed = 1; seed <= 40; seed++)
+            {
+                MatchEngine e = Isolated((ulong)seed);
+                Carrier(e, new Vec2(Dir(e) * x, y));
+                e.Players[11].Pos = new Vec2(-500f, 0f);
+                e.SetInput(0, new MatchInput { Shoot = true, ShootPower = 0.8f, Move = new Vec2(Dir(e), 0f) });
+                for (int i = 0; i < 120 && e.Phase == MatchPhase.Playing; i++)
+                {
+                    e.Tick();
+                }
+
+                inside += e.Teams[0].Stats.Goals;
+            }
+
+            Assert.That(inside, Is.GreaterThan(18), "sin arquero, la mayoría de los tiros va adentro");
+        }
+
         [Test]
         public void FinesseShot_FromTheEdge_KeepsMostOfTheShotsOnTargetOfTheNormalOne()
         {

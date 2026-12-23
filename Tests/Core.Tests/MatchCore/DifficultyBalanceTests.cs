@@ -1,4 +1,6 @@
 using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
 using Football.Core.Common;
 using Football.Core.Data;
 using Football.Core.Domain;
@@ -12,6 +14,7 @@ namespace Football.Core.Tests.MatchCore
     {
         private const int MatchesPerLevel = 300;
         private const int HomeLevel = 1;
+        private const int MaxParallel = 3;
         private const float MinGoals = 1.5f, MaxGoals = 4.8f;
         private const float MinWinRateGap = 0.08f;  // cada nivel más fácil del rival debe subir al menos esto las victorias del local
 
@@ -19,7 +22,8 @@ namespace Football.Core.Tests.MatchCore
         {
             var config = new MatchConfig();
             int wins = 0, goals = 0;
-            for (int m = 0; m < MatchesPerLevel; m++)
+            // Partidos independientes, cada uno con su semilla: en paralelo dan exactamente el mismo resultado.
+            Parallel.For(0, MatchesPerLevel, new ParallelOptions { MaxDegreeOfParallelism = MaxParallel }, m =>
             {
                 ulong seed = 900 + (ulong)m;
                 TeamDefinition Team(string name) => new TeamDefinition
@@ -41,9 +45,9 @@ namespace Football.Core.Tests.MatchCore
                     e.Tick();
                 }
 
-                wins += e.Teams[0].Stats.Goals > e.Teams[1].Stats.Goals ? 1 : 0;
-                goals += e.Teams[0].Stats.Goals + e.Teams[1].Stats.Goals;
-            }
+                Interlocked.Add(ref wins, e.Teams[0].Stats.Goals > e.Teams[1].Stats.Goals ? 1 : 0);
+                Interlocked.Add(ref goals, e.Teams[0].Stats.Goals + e.Teams[1].Stats.Goals);
+            });
 
             return (wins / (float)MatchesPerLevel, goals / (float)MatchesPerLevel);
         }

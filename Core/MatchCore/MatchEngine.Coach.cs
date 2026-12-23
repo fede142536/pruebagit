@@ -195,6 +195,10 @@ namespace Football.Core.MatchCore
             return null;
         }
 
+        /// <summary>El que recibe un córner jugado en corto o al borde del área; null si el córner va al área.</summary>
+        private MatchPlayer CornerReceiver(TeamState team) =>
+            _cornerRoutine == CornerRoutine.Short ? ShortCornerPlayer(team) : _cornerRoutine == CornerRoutine.EdgeOfBox ? EdgeCornerPlayer(team) : null;
+
         /// <summary>Lugar de un atacante en el área según la jugada de córner (o tiro libre cercano) de su equipo.</summary>
         private Vec2 AttackingBoxSpot(TeamState team, MatchPlayer p, Restart r, float goalSign)
         {
@@ -215,6 +219,11 @@ namespace Football.Core.MatchCore
                         ((p.Slot * 7) % 5 - 2) * Config.Tuning.SpotSpread);
                 case CornerRoutine.Short when p == ShortCornerPlayer(team):
                     return Pitch.Clamp(r.Position + new Vec2(-goalSign * Config.Tuning.ShortCornerBack, -postSide * Config.Tuning.ShortCornerInward), Config.Tuning.TargetMargin);
+                case CornerRoutine.EdgeOfBox when p == EdgeCornerPlayer(team):
+                    return EdgeCornerSpot(goalSign, postSide);
+                case CornerRoutine.LateRuns:
+                    return new Vec2(goalSign * (Pitch.HalfLength - Config.Tuning.EdgeCornerDepth - Config.Tuning.BoxStep * (p.Slot % 2)),
+                        -postSide * ((p.Slot % 5) - 1) * Config.Tuning.SpotSpread);
                 default:
                     return new Vec2(goalSign * (Pitch.HalfLength - Config.Tuning.BoxAttackDepth - Config.Tuning.BoxStep * (p.Slot % 3)), ((p.Slot * 7) % 9 - 4) * 3.2f);
             }
@@ -229,6 +238,11 @@ namespace Football.Core.MatchCore
                 float cornerSide = _restart.Position.Y >= 0f ? 1f : -1f;
                 float side = p.Slot == Config.Tuning.PostGuardNearSlot ? cornerSide : -cornerSide;
                 return new Vec2(goalSign * (Pitch.HalfLength - Config.Tuning.PostGuardInset), side * (Pitch.GoalHalfWidth - Config.Tuning.PostGuardInset));
+            }
+
+            if (p.ManMark != null && p.ManMark != _taker && !p.ManMark.SentOff)
+            {
+                return ManMarkSpot(p);
             }
 
             if (team.Marking == SetPieceMarking.ManToMan && p.Slot < attackers.Players.Length)

@@ -308,8 +308,14 @@ namespace Football.Core.MatchCore
             if (t.Chaser == old) t.Chaser = null;
             if (_taker == old) _taker = incoming;
             if (Owner == old) Owner = null;
+            if (_oneTwoRunner == old || _oneTwoPartner == old) ClearOneTwo();
             for (int i = 0; i < Players.Length; i++)
             {
+                if (Players[i].ManMark == old)
+                {
+                    Players[i].ManMark = null;
+                }
+
                 if (Players[i].MarkTarget == old)
                 {
                     Players[i].MarkTarget = null;

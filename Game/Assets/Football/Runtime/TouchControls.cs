@@ -45,6 +45,16 @@ namespace Football.Game
         private static readonly Vector2 SlotD = new Vector2(1835f, 470f);     // CENTRO / CAMBIAR
         private static readonly Vector2 SprintSlot = new Vector2(1430f, 110f); // ESPRINT
         private static readonly Vector2 SlotE = new Vector2(1840f, 590f);     // ARQUERO
+        // Jugadas (Ajustes → Controles → BOTONES DE JUGADAS): arco exterior de botones chicos.
+        private static readonly Vector2 MoveSlot1 = new Vector2(1465f, 250f);  // REGATE / CONTENER
+        private static readonly Vector2 MoveSlot2 = new Vector2(1510f, 380f);  // PARED / CHOQUE
+        private static readonly Vector2 MoveSlot3 = new Vector2(1590f, 515f);  // CUERPO
+        private static readonly Vector2 MoveSlot4 = new Vector2(1715f, 550f);  // PEDIR
+        private const float SizeMove = 92f;
+        private const float SwipeDistance = 70f;      // deslizar el dedo desde PASE, TIRO o CENTRO: hacia arriba, alto; hacia abajo, fino
+        private const int OrderSlots = 4;             // órdenes del DT; debajo van las dos de táctica (más ofensiva y más defensiva)
+        private const int OrderRows = OrderSlots + 2;
+        private const float OrderWidth = 330f, OrderHeight = 58f, OrderStep = 66f, OrderButtonGap = 105f;
         private const float SizeA = 150f, SizeB = 150f, SizeC = 122f, SizeD = 96f, SizeSprint = 116f, SizeE = 86f;
         private const float ButtonAlpha = 0.85f;      // opacidad del borde luminoso (el interior es translúcido)
         private const float InnerAlpha = 0.32f;
@@ -60,6 +70,8 @@ namespace Football.Game
             public float Held;
             public Vector2 Slot;
             public float Size;
+            public Vector2 Start;
+            public float Slide;
             public Color BaseColor;
         }
 
@@ -67,6 +79,11 @@ namespace Football.Game
         private readonly Control _pass, _shoot, _clear, _through, _cross;
         private readonly Control _slide, _press, _secondPress, _switch, _keeper;
         private readonly Control _sprint, _pause;
+        private readonly Control _skill, _oneTwo, _shield, _call, _contain, _charge, _coach;
+        private readonly Control[] _orders = new Control[OrderRows];
+        private readonly string[] _orderTexts = new string[OrderSlots];
+        private bool _ordersOpen;
+        private bool _showMoves = true;
         private readonly Control[] _controls;
         private readonly GameObject _joystickBase;
         private readonly RectTransform _joystickBaseRect;
@@ -121,7 +138,22 @@ namespace Football.Game
             _keeper = Make(t, "Arquero", "ARQUERO", Tint(UiTheme.Accent), SlotE, SizeE, Icon.None);
             _sprint = Make(t, "Esprint", "ESPRINT", Tint(UiTheme.TextDim), SprintSlot, SizeSprint, Icon.Sprint);
             _pause = Make(t, "Pausa", "II", new Color(1f, 1f, 1f, 0.7f), new Vector2(UiKit.Reference.x - PauseMargin, UiKit.Reference.y - PauseMargin), 84f, Icon.None);
-            _controls = new[] { _pass, _shoot, _clear, _through, _cross, _slide, _press, _secondPress, _switch, _keeper, _sprint, _pause };
+            Color move = Tint(new Color(0.75f, 0.68f, 0.98f));
+            _skill = Make(t, "Regate", string.Empty, move, MoveSlot1, SizeMove, Icon.None);
+            _oneTwo = Make(t, "Pared", string.Empty, move, MoveSlot2, SizeMove, Icon.None);
+            _shield = Make(t, "Cuerpo", string.Empty, move, MoveSlot3, SizeMove, Icon.None);
+            _call = Make(t, "Pedir", string.Empty, move, MoveSlot4, SizeMove, Icon.None);
+            _contain = Make(t, "Contener", string.Empty, move, MoveSlot1, SizeMove, Icon.None);
+            _charge = Make(t, "Choque", string.Empty, move, MoveSlot2, SizeMove, Icon.None);
+            _coach = Make(t, "DT", string.Empty, new Color(1f, 1f, 1f, 0.7f), Vector2.zero, 84f, Icon.None);
+            for (int i = 0; i < OrderRows; i++)
+            {
+                UiButton row = UiKit.Button(t, "OrdenTactil" + i, Vector2.zero, new Vector2(OrderWidth, OrderHeight), string.Empty, 22, UiTheme.Button);
+                _orders[i] = new Control { Ui = row, Size = OrderHeight, BaseColor = UiTheme.Button };
+            }
+
+            _controls = new[] { _orders[0], _orders[1], _orders[2], _orders[3], _orders[4], _orders[5], _coach,
+                _skill, _oneTwo, _shield, _call, _contain, _charge, _pass, _shoot, _clear, _through, _cross, _slide, _press, _secondPress, _switch, _keeper, _sprint, _pause };
             _passBar = ChargeBar(_pass);
             _shootBar = ChargeBar(_shoot);
 
@@ -266,8 +298,11 @@ namespace Football.Game
         /// <param name="big">Botones más grandes.</param>
         /// <param name="showThrough">Mostrar el botón de pase filtrado.</param>
         /// <param name="showCross">Mostrar el botón de centro.</param>
-        public void Layout(bool leftHanded, bool big, bool showThrough, bool showCross)
+        /// <param name="showMoves">Mostrar los botones de jugadas (regate, pared, cuerpo, pedir, contener y choque).</param>
+        public void Layout(bool leftHanded, bool big, bool showThrough, bool showCross, bool showMoves = true)
         {
+            _showMoves = showMoves;
+            RefreshTexts();
             _leftHanded = leftHanded;
             _big = big;
             _showThrough = showThrough;
@@ -279,12 +314,22 @@ namespace Football.Game
             float safeLeft = UiKit.SafeLeft, safeRight = UiKit.SafeRight, safeBottom = UiKit.SafeBottom;
             float pauseX = leftHanded ? safeLeft + PauseMargin : _width - safeRight - PauseMargin;
             _pause.Ui.Place(new Vector2(pauseX, UiKit.CanvasHeight - UiKit.SafeTop - PauseMargin), new Vector2(_pause.Size, _pause.Size));
+            // DT al lado de la pausa (hacia el centro) y sus órdenes en columna debajo.
+            float inward = leftHanded ? 1f : -1f;
+            float topY = UiKit.CanvasHeight - UiKit.SafeTop - PauseMargin;
+            _coach.Ui.Place(new Vector2(pauseX + inward * OrderButtonGap, topY), new Vector2(_coach.Size, _coach.Size));
+            for (int i = 0; i < OrderRows; i++)
+            {
+                float rowX = pauseX + inward * (OrderWidth * 0.5f - _pause.Size * 0.5f);
+                _orders[i].Ui.Place(new Vector2(rowX, topY - OrderButtonGap - i * OrderStep), new Vector2(OrderWidth, OrderHeight));
+            }
+
             for (int i = 0; i < _controls.Length; i++)
             {
                 Control c = _controls[i];
-                if (c == _pause)
+                if (c == _pause || c == _coach || System.Array.IndexOf(_orders, c) >= 0)
                 {
-                    continue;
+                    continue; // tienen su propio lugar, arriba
                 }
 
                 float size = c.Size * (big ? BigScale : 1f);
@@ -345,6 +390,20 @@ namespace Football.Game
             _switch.Ui.SetVisible(defense);
             _keeper.Ui.SetVisible(defense);
             _sprint.Ui.SetVisible(_enabled);
+            // Con las órdenes del DT abiertas se esconden las jugadas: comparten el lado de la pantalla.
+            bool moves = _showMoves && !_ordersOpen;
+            _skill.Ui.SetVisible(attack && moves);
+            _oneTwo.Ui.SetVisible(attack && moves);
+            _shield.Ui.SetVisible(attack && moves);
+            _call.Ui.SetVisible(attack && moves);
+            _contain.Ui.SetVisible(defense && moves);
+            _charge.Ui.SetVisible(defense && moves);
+            _coach.Ui.SetVisible(_enabled);
+            for (int i = 0; i < OrderRows; i++)
+            {
+                _orders[i].Ui.SetVisible(_enabled && _ordersOpen);
+            }
+
             for (int i = 0; i < _controls.Length; i++)
             {
                 if (!_controls[i].Ui.Root.activeSelf)
@@ -401,9 +460,73 @@ namespace Football.Game
             }
         }
 
+        /// <summary>Orden del DT tocada en este fotograma: 0 ninguna, 1 a 4 el número de la orden (igual que la cruceta del mando).</summary>
+        public int OrderSlot { get; private set; }
+
+        /// <summary>Nombres de las cuatro órdenes elegidas en Ajustes (vacío: la casilla no tiene orden).</summary>
+        /// <param name="slot">Casilla, de 0 a 3.</param>
+        /// <param name="text">Texto ya traducido.</param>
+        public void SetOrder(int slot, string text)
+        {
+            _orderTexts[slot] = text;
+            _orders[slot].Ui.Label.text = text;
+        }
+
+        private void RefreshTexts()
+        {
+            _skill.Ui.Label.text = Locale.Get("touch.skill");
+            _oneTwo.Ui.Label.text = Locale.Get("touch.onetwo");
+            _shield.Ui.Label.text = Locale.Get("touch.shield");
+            _call.Ui.Label.text = Locale.Get("touch.call");
+            _contain.Ui.Label.text = Locale.Get("touch.contain");
+            _charge.Ui.Label.text = Locale.Get("touch.charge");
+            _coach.Ui.Label.text = Locale.Get("touch.coach");
+            _orders[OrderSlots].Ui.Label.text = Locale.Get("key.action." + (int)GameAction.TacticUp);
+            _orders[OrderSlots + 1].Ui.Label.text = Locale.Get("key.action." + (int)GameAction.TacticDown);
+        }
+
+        // Abre o cierra la lista del DT y devuelve el paso de táctica pedido (+1 más ofensiva, −1 más defensiva).
+        private int ReadCoach()
+        {
+            OrderSlot = 0;
+            int step = 0;
+            for (int i = 0; i < OrderRows; i++)
+            {
+                if (!_orders[i].JustDown)
+                {
+                    continue;
+                }
+
+                if (i < OrderSlots)
+                {
+                    OrderSlot = i + 1;
+                }
+                else
+                {
+                    step = i == OrderSlots ? 1 : -1;
+                }
+
+                _ordersOpen = false;
+                ApplyVisibility();
+            }
+
+            if (_coach.JustDown)
+            {
+                _ordersOpen = !_ordersOpen;
+                ApplyVisibility();
+            }
+
+            return step;
+        }
+
+        private static bool SlidUp(Control c) => c.JustUp && c.Slide > SwipeDistance;
+
+        private static bool SlidDown(Control c) => c.JustUp && c.Slide < -SwipeDistance;
+
         /// <summary>Muestra u oculta todos los controles (por ejemplo durante la pausa).</summary>
         public void SetActive(bool active)
         {
+            _ordersOpen = false;
             _enabled = active;
             ApplyVisibility();
             _pause.Ui.SetVisible(active);
@@ -443,7 +566,7 @@ namespace Football.Game
 
             if (Screen.width != _layoutScreenWidth || Screen.safeArea != _layoutSafeArea)
             {
-                Layout(_leftHanded, _big, _showThrough, _showCross); // cambió la pantalla (giro o ventana)
+                Layout(_leftHanded, _big, _showThrough, _showCross, _showMoves); // cambió la pantalla (giro o ventana)
             }
 
             ReleaseVanishedPointers(pointers);
@@ -538,6 +661,8 @@ namespace Football.Game
                     c.Down = true;
                     c.JustDown = true;
                     c.Held = 0f;
+                    c.Start = canvasPoint;
+                    c.Slide = 0f;
                     return;
                 }
             }
@@ -571,6 +696,14 @@ namespace Football.Game
         {
             if (id != _joystickPointer)
             {
+                for (int i = 0; i < _controls.Length; i++)
+                {
+                    if (_controls[i].PointerId == id)
+                    {
+                        _controls[i].Slide = canvasPoint.y - _controls[i].Start.y;
+                    }
+                }
+
                 return;
             }
 
@@ -653,6 +786,7 @@ namespace Football.Game
             }
 
             Stick = stick;
+            int tacticStep = ReadCoach();
             var input = new MatchInput
             {
                 Move = new Vec2(stick.x, stick.y),
@@ -668,14 +802,15 @@ namespace Football.Game
                 SecondPress = _secondPress.Down || kb.SecondPressHeld,
                 Switch = _switch.JustDown || kb.SwitchDown,
                 Keeper = _keeper.JustDown || kb.KeeperDown,
-                Lob = kb.LobHeld,
-                Finesse = kb.FinesseHeld,
-                Skill = kb.SkillDown,
-                Contain = kb.ContainHeld,
-                Shield = kb.ShieldHeld,
-                Charge = kb.ChargeDown,
-                Call = kb.CallDown,
-                TacticStep = (kb.TacticUpPressed ? 1 : 0) - (kb.TacticDownPressed ? 1 : 0)
+                Lob = kb.LobHeld || SlidUp(_pass) || SlidUp(_shoot) || SlidUp(_cross),
+                Finesse = kb.FinesseHeld || SlidDown(_pass) || SlidDown(_shoot) || SlidDown(_cross),
+                Skill = _skill.JustDown || kb.SkillDown,
+                Contain = _contain.Down || kb.ContainHeld,
+                Shield = _shield.Down || kb.ShieldHeld,
+                Charge = _charge.JustDown || kb.ChargeDown,
+                Call = _call.JustDown || kb.CallDown,
+                OneTwo = _oneTwo.JustDown || kb.OneTwoDown,
+                TacticStep = tacticStep + (kb.TacticUpPressed ? 1 : 0) - (kb.TacticDownPressed ? 1 : 0)
             };
 
             // Tiro: se carga mientras se mantiene pulsado y se dispara al soltar.

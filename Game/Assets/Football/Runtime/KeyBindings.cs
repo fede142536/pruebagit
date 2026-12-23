@@ -64,7 +64,9 @@ namespace Football.Game
         /// <summary>Orden del DT número 3 (cruceta izquierda).</summary>
         Shout3,
         /// <summary>Orden del DT número 4 (cruceta derecha).</summary>
-        Shout4
+        Shout4,
+        /// <summary>Pared: pase al compañero y pique al espacio para que la devuelva.</summary>
+        OneTwo
     }
 
     /// <summary>
@@ -86,7 +88,7 @@ namespace Football.Game
         {
             KeyCode.W, KeyCode.S, KeyCode.A, KeyCode.D, KeyCode.LeftShift, KeyCode.J, KeyCode.K, KeyCode.L, KeyCode.I, KeyCode.R,
             KeyCode.Q, KeyCode.E, KeyCode.Tab, KeyCode.G, KeyCode.Escape, KeyCode.F,
-            KeyCode.U, KeyCode.O, KeyCode.Space, KeyCode.Z, KeyCode.X, KeyCode.C, KeyCode.V, KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.Alpha5, KeyCode.Alpha6
+            KeyCode.U, KeyCode.O, KeyCode.Space, KeyCode.Z, KeyCode.X, KeyCode.C, KeyCode.V, KeyCode.Alpha1, KeyCode.Alpha2, KeyCode.Alpha3, KeyCode.Alpha4, KeyCode.Alpha5, KeyCode.Alpha6, KeyCode.T
         };
 
         private static readonly KeyCode[] Current = new KeyCode[Defaults.Length];

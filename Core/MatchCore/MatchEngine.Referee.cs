@@ -345,14 +345,20 @@ namespace Football.Core.MatchCore
                     return;
                 }
 
-                if (_restart.Kind == RestartKind.Corner && _cornerRoutine == CornerRoutine.Short && !_pendingHuman)
+                if (_restart.Kind == RestartKind.Corner && !_pendingHuman)
                 {
-                    // Córner corto: se espera (poco) a que el compañero llegue cerca del banderín; si no, el pase saldría a cualquier lado.
-                    MatchPlayer mate = ShortCornerPlayer(team);
-                    _shortWait += dt;
-                    if (mate != null && Vec2.Distance(mate.Pos, _restart.Position) > Config.Tuning.ShortCornerArrive && _shortWait < Config.Rules.ShortCornerMaxWait)
+                    // Córner corto o al borde del área: se espera (poco) a que el receptor llegue a su lugar; si no, el pase saldría a cualquier lado.
+                    MatchPlayer mate = CornerReceiver(team);
+                    if (mate != null)
                     {
-                        return;
+                        _shortWait += dt;
+                        float away = _cornerRoutine == CornerRoutine.Short
+                            ? Vec2.Distance(mate.Pos, _restart.Position) - Config.Tuning.ShortCornerArrive
+                            : Vec2.Distance(mate.Pos, mate.Target) - Config.Tuning.EdgeCornerArrive;
+                        if (away > 0f && _shortWait < Config.Rules.ShortCornerMaxWait)
+                        {
+                            return;
+                        }
                     }
                 }
 
@@ -399,6 +405,11 @@ namespace Football.Core.MatchCore
         /// </summary>
         private bool SetPieceReady()
         {
+            if (_restart.Kind == RestartKind.Corner)
+            {
+                return CornerAttackersReady();
+            }
+
             if (_restart.Kind != RestartKind.FreeKick || _shootout != null)
             {
                 return true;
@@ -553,6 +564,7 @@ namespace Football.Core.MatchCore
             _planTimer = 0f;
             t.ActionTimer = 0f;
             t.SpeedFactor = 0f;
+            StartCornerRuns(t);
             _offsideExempt = _restart.Kind != RestartKind.FreeKick && _restart.Kind != RestartKind.Penalty;
         }
 
@@ -738,6 +750,14 @@ namespace Football.Core.MatchCore
                     {
                         // Córner corto: pase al compañero que se acercó.
                         KickPass(t, shortOption.Pos, shortOption, false, false, Config.Ai.PassMaxSpeed);
+                        break;
+                    }
+
+                    MatchPlayer edge = _cornerRoutine == CornerRoutine.EdgeOfBox ? EdgeCornerPlayer(team) : null;
+                    if (edge != null)
+                    {
+                        // Al borde del área: pase bombeado atrás, por encima de los del primer palo, para el que remata de frente.
+                        KickPass(t, edge.Pos, edge, false, false, float.MaxValue, 1f, true);
                         break;
                     }
 

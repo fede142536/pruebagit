@@ -32,6 +32,7 @@ namespace Football.Game
         private const string SpeedKey = "football.speed";
         private const string ThroughKey = "football.through";
         private const string CrossKey = "football.cross";
+        private const string MovesKey = "football.showmoves";
         private const string BigButtonsKey = "football.bigbuttons";
         private const string QualityKey = "football.quality";
         private const string MasterKey = "football.vol.master";
@@ -99,6 +100,8 @@ namespace Football.Game
         public bool ShowThrough;
         /// <summary>Mostrar el botón de centro.</summary>
         public bool ShowCross;
+        /// <summary>Mostrar los botones táctiles de jugadas (regate, pared, cuerpo, pedir, contener y choque).</summary>
+        public bool ShowMoves = true;
         /// <summary>Botones grandes.</summary>
         public bool BigButtons;
         /// <summary>Perfil gráfico: 0 bajo, 1 medio, 2 alto (ver <see cref="GraphicsQuality"/>).</summary>
@@ -196,6 +199,7 @@ namespace Football.Game
                 Names = (NameMode)Mathf.Clamp(PlayerPrefs.GetInt(NamesKey, (int)NameMode.Controlled), 0, 2),
                 Speed = Mathf.Clamp(PlayerPrefs.GetInt(SpeedKey, 1), 0, Speeds.Length - 1),
                 ShowThrough = PlayerPrefs.GetInt(ThroughKey, 0) == 1,
+                ShowMoves = PlayerPrefs.GetInt(MovesKey, 1) == 1,
                 ShowCross = PlayerPrefs.GetInt(CrossKey, 0) == 1,
                 BigButtons = PlayerPrefs.GetInt(BigButtonsKey, 0) == 1,
                 Quality = Mathf.Clamp(PlayerPrefs.GetInt(QualityKey, DefaultQuality()), 0, QualityLabels.Length - 1),
@@ -265,6 +269,7 @@ namespace Football.Game
             PlayerPrefs.SetInt(NamesKey, (int)Names);
             PlayerPrefs.SetInt(SpeedKey, Speed);
             PlayerPrefs.SetInt(ThroughKey, ShowThrough ? 1 : 0);
+            PlayerPrefs.SetInt(MovesKey, ShowMoves ? 1 : 0);
             PlayerPrefs.SetInt(CrossKey, ShowCross ? 1 : 0);
             PlayerPrefs.SetInt(BigButtonsKey, BigButtons ? 1 : 0);
             PlayerPrefs.SetInt(QualityKey, Quality);
