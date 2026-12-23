@@ -21,6 +21,14 @@ namespace Football.Game
         public float FollowSpeed = 3f;
         /// <summary>Distancia al fondo donde la cámara deja de avanzar (m, cancha grande).</summary>
         public float EdgeMargin = 18.5f;
+        /// <summary>Césped que se ve siempre más allá de la línea de banda de este lado (m).</summary>
+        public float TouchlineMargin = 3.5f;
+        /// <summary>Césped que se ve siempre más allá de la línea de fondo con la pelota cerca (m).</summary>
+        public float CornerMargin = 2.5f;
+        /// <summary>Cuánto por delante de la pelota, hacia el fondo, tiene que verse (m).</summary>
+        public float BallMargin = 9f;
+        /// <summary>Ese margen se mide un poco más cerca de la cámara que la pelota (m), donde está el córner de este lado.</summary>
+        public float CornerRowLead = 10f;
         /// <summary>Alejamiento con el balón largo o en el medio (× distancia).</summary>
         public float ZoomOut = 1.15f;
         /// <summary>Acercamiento en el último tercio (× distancia).</summary>

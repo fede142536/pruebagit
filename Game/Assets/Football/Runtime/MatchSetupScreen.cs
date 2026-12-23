@@ -167,7 +167,7 @@ namespace Football.Game
     }
 
     /// <summary>
-    /// Ajustes completos del menú principal, por secciones (gráficos, audio, controles y cámara, reglas), con acceso a las
+    /// Ajustes completos del menú principal, por secciones (gráficos, audio, controles, reglas y cámara), con acceso a las
     /// teclas del ordenador. Durante el partido, la pausa ofrece solo los ajustes que se pueden cambiar en vivo.
     /// </summary>
     public sealed class SettingsScreen : MenuScreenBase
@@ -198,7 +198,7 @@ namespace Football.Game
             Title(Locale.Get("settings.title"));
             for (int i = 0; i < _tabs.Length; i++)
             {
-                _tabs[i] = UiKit.Button(Root, "Seccion" + i, new Vector2(330f + i * 420f, 900f), new Vector2(400f, 64f),
+                _tabs[i] = UiKit.Button(Root, "Seccion" + i, new Vector2(240f + i * 360f, 900f), new Vector2(344f, 64f),
                     SettingsCatalog.CategoryLabels[i], 28, UiTheme.Button);
             }
 

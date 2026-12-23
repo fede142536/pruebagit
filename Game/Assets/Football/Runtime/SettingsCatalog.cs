@@ -10,10 +10,12 @@ namespace Football.Game
         Graphics,
         /// <summary>Audio.</summary>
         Audio,
-        /// <summary>Controles y cámara.</summary>
+        /// <summary>Controles.</summary>
         Controls,
         /// <summary>Reglas del partido.</summary>
-        Rules
+        Rules,
+        /// <summary>Cámara del partido (en juego se cambia con su propio panel).</summary>
+        Camera
     }
 
     /// <summary>Un ajuste: texto a mostrar, cómo pasa al siguiente valor, sección y si se puede cambiar durante el partido.</summary>
@@ -33,13 +35,13 @@ namespace Football.Game
 
     /// <summary>
     /// Catálogo único de ajustes. El menú principal muestra todos por secciones; la pausa del partido, solo los que se pueden
-    /// cambiar en vivo (audio, cámara, controles táctiles y calidad gráfica); las reglas del partido quedan bloqueadas.
+    /// cambiar en vivo (audio, controles táctiles y calidad gráfica); las reglas del partido quedan bloqueadas.
     /// Los delegados se crean una sola vez al arrancar.
     /// </summary>
     public static class SettingsCatalog
     {
         /// <summary>Nombres de las secciones.</summary>
-        public static string[] CategoryLabels => _CategoryLabels ?? (_CategoryLabels = Locale.Many("lbl.category", 4));
+        public static string[] CategoryLabels => _CategoryLabels ?? (_CategoryLabels = Locale.Many("lbl.category", 5));
         private static string[] _CategoryLabels;
 
         /// <summary>Todos los ajustes.</summary>
@@ -67,7 +69,9 @@ namespace Football.Game
             Item(SettingCategory.Audio, true, s => Locale.Get("set.vibration") + ": " + YesNo(s.Vibration), s => s.Vibration = !s.Vibration),
 
             Item(SettingCategory.Controls, false, s => Locale.Get("set.screenbuttons") + ": " + YesNo(s.ScreenButtons), s => s.ScreenButtons = !s.ScreenButtons, true),
-            Item(SettingCategory.Controls, true, s => Locale.Get("set.camera") + ": " + GameSettings.CameraLabel(s.CameraMode), s => s.CameraMode = (s.CameraMode + 1) % GameSettings.CameraLabelKeys.Length),
+            // No van en los ajustes rápidos de la pausa: la cámara tiene su propio botón y su panel (CameraPanel).
+            Item(SettingCategory.Camera, false, s => Locale.Get("set.camera") + ": " + GameSettings.CameraLabel(s.CameraMode), s => s.CameraMode = (s.CameraMode + 1) % GameSettings.CameraLabelKeys.Length),
+            Item(SettingCategory.Camera, false, s => Locale.Get("cam.distance") + ": " + GameSettings.CameraDistanceLabel(s.CameraDistance), s => s.CameraDistance = (s.CameraDistance + 1) % GameSettings.CameraDistances.Length),
             Item(SettingCategory.Controls, true, s => Locale.Get("set.joystick") + ": " + Locale.Get(s.FixedJoystick ? "lbl.fixed" : "lbl.floating"), s => s.FixedJoystick = !s.FixedJoystick),
             Item(SettingCategory.Controls, true, s => Locale.Get("set.deadzone") + ": " + GameSettings.DeadZoneLabels[s.DeadZone],
                 s => s.DeadZone = (s.DeadZone + 1) % GameSettings.DeadZoneLabels.Length),

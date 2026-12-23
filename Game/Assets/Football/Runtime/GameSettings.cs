@@ -44,7 +44,7 @@ namespace Football.Game
         private const string FixedJoystickKey = "football.fixedjoystick";
         private const string OpacityKey = "football.opacity";
         private const string AssistKey = "football.assist";
-        private const string CameraKey = "football.camera";
+        private const string CameraKey = "football.camera", CameraDistanceKey = "football.camera.distance";
         private const string DeadZoneKey = "football.deadzone";
         private const string VibrationKey = "football.vibration";
         private const string ShoutKeyPrefix = "football.shout.";
@@ -127,6 +127,16 @@ namespace Football.Game
         public int PassAssist;
         /// <summary>Cámara: 0 transmisión de TV, 1 táctica panorámica, 2 lateral baja, 3 profesional (detrás del controlado).</summary>
         public int CameraMode;
+        /// <summary>Distancia de la cámara (índice en <see cref="CameraDistances"/>).</summary>
+        public int CameraDistance = DefaultCameraDistance;
+        /// <summary>Distancias que se pueden elegir, en porcentaje de la original.</summary>
+        public static readonly int[] CameraDistances = { 80, 90, 100, 110, 120, 130, 140, 150, 160, 170 };
+        private const int DefaultCameraDistance = 3;
+        /// <summary>Multiplicador de distancia elegido.</summary>
+        public float CameraDistanceFactor => CameraDistances[Mathf.Clamp(CameraDistance, 0, CameraDistances.Length - 1)] / 100f;
+        /// <summary>Texto de una distancia.</summary>
+        /// <param name="index">Índice en <see cref="CameraDistances"/>.</param>
+        public static string CameraDistanceLabel(int index) => CameraDistances[index] + "%";
         /// <summary>Zona muerta del joystick: índice de <c>ViewTuning.Controls.DeadZones</c> (0 sensible, 1 normal, 2 firme).</summary>
         public int DeadZone = 1;
         /// <summary>Nombres de las zonas muertas.</summary>
@@ -213,6 +223,7 @@ namespace Football.Game
                 ButtonOpacity = Mathf.Clamp(PlayerPrefs.GetInt(OpacityKey, 1), 0, 2),
                 PassAssist = Mathf.Clamp(PlayerPrefs.GetInt(AssistKey, 0), 0, 3),
                 CameraMode = Mathf.Clamp(PlayerPrefs.GetInt(CameraKey, 0), 0, CameraLabelKeys.Length - 1),
+                CameraDistance = Mathf.Clamp(PlayerPrefs.GetInt(CameraDistanceKey, DefaultCameraDistance), 0, CameraDistances.Length - 1),
                 DeadZone = Mathf.Clamp(PlayerPrefs.GetInt(DeadZoneKey, 1), 0, DeadZoneLabels.Length - 1),
                 Vibration = PlayerPrefs.GetInt(VibrationKey, 1) == 1
             };
@@ -283,6 +294,7 @@ namespace Football.Game
             PlayerPrefs.SetInt(OpacityKey, ButtonOpacity);
             PlayerPrefs.SetInt(AssistKey, PassAssist);
             PlayerPrefs.SetInt(CameraKey, CameraMode);
+            PlayerPrefs.SetInt(CameraDistanceKey, CameraDistance);
             PlayerPrefs.SetInt(DeadZoneKey, DeadZone);
             PlayerPrefs.SetInt(VibrationKey, Vibration ? 1 : 0);
             for (int i = 0; i < ShoutSlots.Length; i++)

@@ -40,7 +40,9 @@ namespace Football.Game
         private readonly GameObject[] _pauseBase;
         private bool _stallShown;
         private readonly GameObject _pausePanel;
-        private readonly UiButton _resume, _quit, _quick, _quickBack, _reviewButton;
+        private readonly UiButton _resume, _quit, _quick, _quickBack, _reviewButton, _pauseCamera;
+        private readonly CameraPanel _cameraPanel;
+        private bool _cameraFromPause;
         private readonly MatchReview _review;
         private string[] _reviewLabels;
         private readonly UiButton[] _mentalityOptions = new UiButton[5], _pressingOptions = new UiButton[3]; // selectores segmentados de la pausa
@@ -181,9 +183,11 @@ namespace Football.Game
             Text pauseTitle = UiKit.Label(dim.transform, "Titulo", new Vector2(330f, 920f), new Vector2(520f, 120f), Locale.Get("mx.pause"), 80, UiTheme.Text, TextAnchor.MiddleLeft);
             _resume = UiKit.Button(dim.transform, "Reanudar", new Vector2(330f, 770f), new Vector2(520f, 100f), Locale.Get("mx.resume"), 44, UiTheme.Accent);
             _resume.Label.color = UiTheme.OnAccent;
-            _quick = UiKit.Button(dim.transform, "AjustesRapidos", new Vector2(330f, 650f), new Vector2(520f, 92f), Locale.Get("mx.quick_open"), 30, UiTheme.Button);
+            _pauseCamera = UiKit.Button(dim.transform, "CamaraPausa", new Vector2(330f, 650f), new Vector2(520f, 92f), Locale.Get("mx.camera_open"), 30, UiTheme.Button);
+            _pauseCamera.Label.color = UiTheme.AccentStrong;
+            _quick = UiKit.Button(dim.transform, "AjustesRapidos", new Vector2(330f, 530f), new Vector2(520f, 92f), Locale.Get("mx.quick_open"), 30, UiTheme.Button);
             _quick.Label.color = UiTheme.AccentStrong;
-            // Ajustes rápidos: solo lo que se puede cambiar en vivo (audio, cámara, controles, calidad); las reglas, no.
+            // Ajustes rápidos: solo lo que se puede cambiar en vivo (audio, controles, calidad); las reglas, no. La cámara tiene su propio panel.
             Image quick = UiKit.Panel(dim.transform, "PanelAjustes", UiKit.Reference * 0.5f, UiKit.Reference, new Color(0.055f, 0.059f, 0.078f, 0.97f));
             _quickPanel = quick.gameObject;
             UiKit.Label(quick.transform, "Titulo", new Vector2(960f, 1000f), new Vector2(1200f, 70f), Locale.Get("mx.quick_title"), 46, UiTheme.Text);
@@ -193,9 +197,9 @@ namespace Football.Game
             _quickBack = UiKit.Button(quick.transform, "Volver", new Vector2(1700f, 70f), new Vector2(300f, 80f), Locale.Get("mx.back"), 34, UiTheme.Accent);
             _quickBack.Label.color = UiTheme.OnAccent;
             _quickPanel.SetActive(false);
-            _reviewButton = UiKit.Button(dim.transform, "Revision", new Vector2(330f, 530f), new Vector2(520f, 92f), Locale.Get("mx.review"), 30, UiTheme.Button);
+            _reviewButton = UiKit.Button(dim.transform, "Revision", new Vector2(330f, 410f), new Vector2(520f, 92f), Locale.Get("mx.review"), 30, UiTheme.Button);
             _reviewButton.Label.color = UiTheme.AccentStrong;
-            _quit = UiKit.Button(dim.transform, "Salir", new Vector2(330f, 410f), new Vector2(520f, 92f), Locale.Get("mx.quit"), 30, UiTheme.Button);
+            _quit = UiKit.Button(dim.transform, "Salir", new Vector2(330f, 290f), new Vector2(520f, 92f), Locale.Get("mx.quit"), 30, UiTheme.Button);
             _quit.Label.color = UiTheme.Danger;
             Image tacticBack = UiKit.Panel(dim.transform, "FondoTactica", new Vector2(1560f, 560f), new Vector2(700f, 740f), UiTheme.Panel);
             Text tacticTitle = UiKit.Label(dim.transform, "TituloTactica", new Vector2(1560f, 880f), new Vector2(620f, 50f), Locale.Get("mx.tactic"), 34, UiTheme.AccentStrong, TextAnchor.MiddleLeft);
@@ -230,12 +234,13 @@ namespace Football.Game
             // (La guía de controles ya no está aquí: vive en Ajustes → Controles.)
             var pauseBase = new System.Collections.Generic.List<GameObject>
             {
-                pauseTitle.gameObject, _resume.Root, _quick.Root, _reviewButton.Root, _quit.Root, tacticTitle.gameObject, tacticBack.gameObject, mentalityLabel.gameObject, pressingLabel.gameObject,
+                pauseTitle.gameObject, _resume.Root, _pauseCamera.Root, _quick.Root, _reviewButton.Root, _quit.Root, tacticTitle.gameObject, tacticBack.gameObject, mentalityLabel.gameObject, pressingLabel.gameObject,
                 _squadButton.Root, tacticHelp.gameObject, _shoutButton.Root
             };
             foreach (UiButton b in _mentalityOptions) { pauseBase.Add(b.Root); }
             foreach (UiButton b in _pressingOptions) { pauseBase.Add(b.Root); }
             _pauseBase = pauseBase.ToArray();
+            _cameraPanel = new CameraPanel(c); // fuera de la pausa: no oscurece la cancha
             _review = new MatchReview(c); // va después de la pausa: se dibuja encima y la reemplaza mientras está abierta
             _pausePanel.SetActive(false);
             _canvas.gameObject.SetActive(false);
@@ -776,7 +781,11 @@ namespace Football.Game
             AllocProbe.Mark(AllocProbe.Part.Controls);
             if (_controls.PauseDown || _pointers.Keyboard.PauseDown)
             {
-                if (_paused && _review.Active)
+                if (_paused && _cameraPanel.Visible)
+                {
+                    CloseCameraPanel();
+                }
+                else if (_paused && _review.Active)
                 {
                     CloseReview(); // atrás desde la revisión vuelve a la pausa
                 }
@@ -799,7 +808,11 @@ namespace Football.Game
 
             if (_paused)
             {
-                if (_review.Active)
+                if (_cameraPanel.Visible)
+                {
+                    UpdateCameraPanel();
+                }
+                else if (_review.Active)
                 {
                     _review.Update(_pointers, Time.unscaledDeltaTime);
                     if (_review.ExitRequested)
@@ -1711,7 +1724,7 @@ namespace Football.Game
             }
         }
 
-        // Botón de cámara arriba a la derecha: aparece en juego (no en la presentación, la repetición ni la pausa) y pasa a la siguiente cámara al tocarlo.
+        // Botón de cámara arriba a la derecha: aparece en juego (no en la presentación, la repetición ni la pausa) y abre el panel de cámara.
         private void UpdateCameraButton()
         {
             bool visible = !_paused && !_replaying && _introTimer <= 0f && !_presentation.Running && !_view.TeamIntroRunning && !_benchmark;
@@ -1724,10 +1737,7 @@ namespace Football.Game
             Vector2? tap = FirstTap();
             if (tap.HasValue && _cameraButton.Contains(tap.Value))
             {
-                _settings.CameraMode = (_settings.CameraMode + 1) % GameSettings.CameraLabelKeys.Length;
-                _settings.Save();
-                _view.SetCameraMode(_settings.CameraMode);
-                RefreshCameraButton();
+                OpenCameraPanel(false);
             }
         }
 
@@ -1875,6 +1885,7 @@ namespace Football.Game
             {
                 _tacticsPanel.Hide();
                 _quickPanel.SetActive(false);
+                _cameraPanel.Hide();
             }
 
             _paused = paused;
@@ -1912,6 +1923,72 @@ namespace Football.Game
             }
 
             RefreshPauseLabels();
+        }
+
+        /// <summary>Abre el panel de cámara con el partido detenido y la cancha a la vista.</summary>
+        /// <param name="fromPause">Se abrió desde la pausa: al cerrarlo se vuelve a ella; si no, se sigue jugando.</param>
+        private void OpenCameraPanel(bool fromPause)
+        {
+            _cameraFromPause = fromPause;
+            if (!fromPause)
+            {
+                SetPaused(true);
+                _cameraButton.SetVisible(false);
+            }
+
+            _pausePanel.SetActive(false);
+            _nameTags.Hide();
+            _cameraPanel.Show(_settings);
+        }
+
+        private void UpdateCameraPanel()
+        {
+            bool closing = false;
+            for (int i = 0; i < _pointers.Count; i++)
+            {
+                PointerState p = _pointers.Pointers[i];
+                if (p.Phase == PointerPhase.Ended)
+                {
+                    _settings.Save(); // al soltar, no en cada paso del arrastre
+                    continue;
+                }
+
+                if (_cameraPanel.Touch(UiKit.ToArea(p.Position), p.Phase == PointerPhase.Began, _settings, out bool done))
+                {
+                    ApplyCamera();
+                }
+
+                closing |= done;
+            }
+
+            _view.PreviewCamera(Time.unscaledDeltaTime);
+            if (closing)
+            {
+                CloseCameraPanel();
+            }
+        }
+
+        private void CloseCameraPanel()
+        {
+            _settings.Save();
+            _cameraPanel.Hide();
+            if (!_cameraFromPause)
+            {
+                SetPaused(false);
+                return;
+            }
+
+            _pausePanel.SetActive(true);
+            SetPauseBaseVisible(true);
+            RefreshPauseLabels();
+        }
+
+        /// <summary>Lleva a la vista el tipo y la distancia de cámara elegidos (la prueba de rendimiento usa siempre la distancia original, para poder comparar).</summary>
+        private void ApplyCamera()
+        {
+            _view?.SetCameraMode(_settings.CameraMode);
+            _view?.SetCameraDistance(_benchmark ? 1f : _settings.CameraDistanceFactor);
+            RefreshCameraButton();
         }
 
         /// <summary>Abre la revisión de la jugada sobre lo guardado en la historia (el partido sigue en pausa).</summary>
@@ -2140,6 +2217,12 @@ namespace Football.Game
                     continue;
                 }
 
+                if (_pauseCamera.Contains(point) && _engine != null)
+                {
+                    OpenCameraPanel(true);
+                    return; // el mismo toque no debe seguir en la pausa ya oculta
+                }
+
                 if (_quick.Contains(point))
                 {
                     _quickPanel.SetActive(true);
@@ -2257,8 +2340,7 @@ namespace Football.Game
                 _engine.Teams[0].HumanPassAssist = GameSettings.AssistValues[_settings.PassAssist];
             }
 
-            _view?.SetCameraMode(_settings.CameraMode); // la vista táctica usa la cámara elegida (antes quedaba fija desde arriba)
-            RefreshCameraButton();
+            ApplyCamera(); // la vista táctica usa la cámara elegida (antes quedaba fija desde arriba)
         }
 
         /// <summary>Sin persona al mando (benchmark o vista táctica): no hay controles, apuntado ni indicadores de jugador.</summary>

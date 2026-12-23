@@ -1785,3 +1785,16 @@ Pedido del usuario, con una captura de Formación donde costaba leerlos. Las fil
 - Los avisos de la carrera pasaron al pie, a la derecha: pisaban el botón «Automática».
 
 **Sin ejecutar en Unity.** Se revisó con capturas hechas con el código real de los menús, fuera de Unity.
+
+## D-213 · Cámara: bandas y córners siempre a la vista, distancia a elección y panel propio
+
+Pedido del usuario: con la cámara «Transmisión TV» se perdían las líneas de banda y los córners, y los ajustes de cámara costaban de encontrar en la pausa.
+
+- **Causa**: el tope de D-188 frenaba la cámara casi encima de la banda de abajo, así que la línea quedaba siempre fuera del cuadro. El tope ya no hacía falta durante el juego, porque la tribuna cercana se oculta. Queda solo para las tomas a baja altura.
+- **Encuadre** (`CameraFraming`, márgenes en `view_tuning.json`): la cámara deja de bajar antes de perder la banda de este lado y avanza lo necesario para mostrar la pelota, el fondo y el córner. Los bancos y el túnel se ocultan cuando la cámara está detrás de ellos.
+- **Distancia**: de 80 % a 170 % de la de D-189, 110 % por defecto. Vale para las cuatro cámaras al jugar; no cambia festejos, repeticiones ni la prueba de rendimiento.
+- **Panel propio** (`CameraPanel`): se abre con el botón «CÁMARA» de arriba a la derecha (antes pasaba a la cámara siguiente) o con «CÁMARA» en la pausa. Detiene el partido y deja ver la cancha mientras se ajusta. La cámara salió de Ajustes rápidos y tiene su sección en Ajustes.
+
+Medido con las cuentas del encuadre, cámara ya asentada, posiciones de la pelota cada 4 m, pantallas 16:9 y 20:9, cámara de TV al 110 %: la banda cercana, con la pelota de ese lado, pasa de verse en el 0 % de las posiciones al 92 % (100 % desde 140 %); el córner, con la pelota cerca, del 50 % al 100 %. En «Lateral baja», al 110 %: banda 58 %, córner 83 %.
+
+**Sin ejecutar en Unity.**

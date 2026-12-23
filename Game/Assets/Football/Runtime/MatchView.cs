@@ -1026,7 +1026,7 @@ namespace Football.Game
             }
         }
 
-        private const float CameraStandClearance = 0.5f;   // la cámara se queda al menos esto delante del primer escalón de la tribuna cercana
+        private const float CameraStandClearance = 0.5f;   // a baja altura, la cámara se queda al menos esto delante del primer escalón de la tribuna cercana
         private const float NearStandGap = 5f;   // los bancos y el túnel quedan delante de la tribuna cercana
         private Transform _nearStand;
 
@@ -1556,6 +1556,28 @@ namespace Football.Game
         /// </summary>
         private void BuildBenchesAndPhotographers(float halfL, float halfW)
         {
+            // Bancos y túnel van en su propio grupo: con la cámara detrás de ellos se ocultan, para que sus techos no tapen la banda.
+            _benches = new GameObject("BancosYTunel").transform;
+            _benches.SetParent(_root.transform, false);
+            Dictionary<Color, MeshMerge> outer = _static;
+            _static = new Dictionary<Color, MeshMerge>();
+            try
+            {
+                BuildBenches(halfW);
+                FlushStatic(_benches);
+            }
+            finally
+            {
+                _static = outer;
+            }
+
+            BuildPhotographers(halfL, halfW);
+        }
+
+        private Transform _benches;
+
+        private void BuildBenches(float halfW)
+        {
             float z = -(halfW + BoardDistance + 1.6f);
             Color roof = new Color(0.08f, 0.16f, 0.4f), back = new Color(0.12f, 0.13f, 0.16f), seat = new Color(0.75f, 0.75f, 0.78f);
             for (int side = -1; side <= 1; side += 2)
@@ -1580,7 +1602,10 @@ namespace Football.Game
             StaticShape("Tunel", MeshKit.Box, roof, new Vector3(0f, 2.7f, z - 0.5f), new Vector3(TunnelHalfWidth * 2f + 0.6f, 0.25f, 1.8f));
             StaticShape("Tunel", MeshKit.Box, back, new Vector3(-TunnelHalfWidth - 0.2f, 1.3f, z - 0.5f), new Vector3(0.25f, 2.6f, 1.8f));
             StaticShape("Tunel", MeshKit.Box, back, new Vector3(TunnelHalfWidth + 0.2f, 1.3f, z - 0.5f), new Vector3(0.25f, 2.6f, 1.8f));
+        }
 
+        private void BuildPhotographers(float halfL, float halfW)
+        {
             Color vest = new Color(0.95f, 0.75f, 0.1f), camera = new Color(0.05f, 0.05f, 0.06f);
             for (int end = -1; end <= 1; end += 2)
             {
@@ -2812,6 +2837,8 @@ namespace Football.Game
                 }
 
                 UpdateLookAhead(current, deltaTime);
+                _cameraBallX = bx;
+                _cameraBallY = by;
                 UpdateCamera(bx, by, deltaTime);
             }
         }
@@ -2868,6 +2895,7 @@ namespace Football.Game
                 ballY = ToEngineY(_heads[_focusPlayer]);
             }
 
+            float playX = ballX, playY = ballY; // lo que nunca puede quedar fuera de cuadro
             if (_setPieceView)
             {
                 // Saque de la persona: la cámara mira entre el balón y hacia donde apunta, un poco más abierta.
@@ -2878,17 +2906,28 @@ namespace Football.Game
             if (_review)
             {
                 ReviewFocus(ref ballX, ref ballY);
+                playX = ballX;
+                playY = ballY;
             }
 
+            CameraTuning c = ViewTuning.Current.Camera;
             float maxX = Mathf.Max(0f, _pitch.HalfLength - CameraEdgeMargin * _cameraScale);
             bool broadcastLike = _cameraMode != CameraTactical || _replayAngle != NoReplay;
             float aheadX = broadcastLike ? _lookAheadX : 0f; // la panorámica táctica no se adelanta: muestra el bloque entero
             float aheadZ = broadcastLike ? _lookAheadZ : 0f;
-            _cameraX = Mathf.Lerp(_cameraX, Mathf.Clamp((ballX + aheadX) * CameraFollowX, -maxX, maxX), follow);
-            _cameraZ = Mathf.Lerp(_cameraZ, (ballY + aheadZ) * CameraFollowZ, follow);
             float zoom = _focusPlayer >= 0 ? FocusZoom : _setPieceView ? SetPieceZoom : broadcastLike ? _zoom : 1f;
-            float scale = _cameraScale * zoom;
-            CameraTuning c = ViewTuning.Current.Camera;
+            bool live = !_review && _replayAngle == NoReplay && _focusPlayer < 0;
+            float scale = _cameraScale * zoom * (live ? _userDistance : 1f); // la distancia elegida vale para jugar, no para festejos ni repeticiones
+            SideCamera(c, scale, out float height, out float distance);
+            float targetX = Mathf.Clamp((ballX + aheadX) * CameraFollowX, -maxX, maxX), targetZ = (ballY + aheadZ) * CameraFollowZ;
+            // Las bandas y los córners siempre a la vista: la cámara deja de bajar antes de perder la línea de este lado y avanza hasta mostrar el fondo.
+            targetZ = Mathf.Max(targetZ, CameraFraming.NearestFollow(_pitch.HalfWidth + c.TouchlineMargin * _cameraScale, height, distance, CameraFov));
+            float row = Mathf.Max(playY - c.CornerRowLead * _cameraScale, -_pitch.HalfWidth); // algo más acá de la pelota: ahí el cuadro es más angosto
+            float ahead = row - (targetZ - distance);
+            float endX = Mathf.Sign(playX) * Mathf.Min(Mathf.Abs(playX) + c.BallMargin * _cameraScale, _pitch.HalfLength + c.CornerMargin * _cameraScale);
+            targetX = CameraFraming.Include(targetX, endX, CameraFraming.HalfWidthAt(ahead, height, distance, CameraFov, _camera.aspect));
+            _cameraX = Mathf.Lerp(_cameraX, targetX, follow);
+            _cameraZ = Mathf.Lerp(_cameraZ, targetZ, follow);
             Transform t = _camera.transform;
             Vector3 position, lookAt;
             if (_teamIntro)
@@ -2979,6 +3018,16 @@ namespace Football.Game
             {
                 _shake *= Mathf.Exp(-ShakeDecay * deltaTime);
                 position += new Vector3(Mathf.Sin(_clock * ShakeFrequency), Mathf.Sin(_clock * ShakeFrequency * 1.3f + 1f), 0f) * _shake;
+            }
+
+            if (_benches != null)
+            {
+                // Se cambia justo cuando la cámara pasa por encima: en ese momento quedan debajo de ella, fuera del cuadro.
+                bool wantBenches = _teamIntro || position.z > -(_pitch.HalfWidth + BoardDistance);
+                if (_benches.gameObject.activeSelf != wantBenches)
+                {
+                    _benches.gameObject.SetActive(wantBenches);
+                }
             }
 
             t.localPosition = position;
@@ -3307,27 +3356,46 @@ namespace Football.Game
                 }
 
                 Vector3 forward = Quaternion.Euler(0f, _proYaw, 0f) * Vector3.forward;
-                position = player - forward * c.ProBehind + Vector3.up * c.ProHeight;
+                position = player - forward * (c.ProBehind * _userDistance) + Vector3.up * (c.ProHeight * _userDistance);
                 lookAt = player + forward * c.ProLookAhead;
                 return;
             }
 
-            float height = CameraHeight, distance = CameraDistance;
-            if (mode == CameraTactical)
-            {
-                height = c.TacticalHeight;
-                distance = c.TacticalDistance;
-            }
-            else if (mode == CameraLowSideline)
-            {
-                height = c.LowHeight;
-                distance = c.LowDistance;
-            }
+            SideCamera(c, scale, out float height, out float distance);
+            // A baja altura (festejos) la cámara se queda delante de los bancos y del túnel: detrás, sus techos tapaban media pantalla. Más arriba pasa por encima.
+            float nearLimit = height < NearClearHeight ? -(_pitch.HalfWidth + NearStandGap - CameraStandClearance) : float.MinValue;
+            position = new Vector3(_cameraX, height, Mathf.Max(_cameraZ - distance, nearLimit));
+            lookAt = new Vector3(_cameraX, 0f, _cameraZ + CameraFraming.LookBeyond);
+        }
 
-            // La cámara nunca entra en la tribuna cercana (con la pelota pegada a la línea de enfrente quedaba detrás de los escalones y el muro azul tapaba media pantalla).
-            float nearLimit = -(_pitch.HalfWidth + NearStandGap - CameraStandClearance);
-            position = new Vector3(_cameraX, height * scale, Mathf.Max(_cameraZ - distance * scale, nearLimit));
-            lookAt = new Vector3(_cameraX, 0f, _cameraZ + 2f);
+        private const float NearClearHeight = 4.5f; // metro y medio por encima del techo del túnel
+        private float _userDistance = 1f;
+
+        /// <summary>Distancia elegida por la persona (1 = la original): aleja o acerca la cámara de juego.</summary>
+        /// <param name="factor">Multiplicador.</param>
+        public void SetCameraDistance(float factor)
+        {
+            _userDistance = Mathf.Max(0.1f, factor);
+        }
+
+        /// <summary>Mueve solo la cámara, con el partido detenido, para ver el efecto de un ajuste.</summary>
+        /// <param name="deltaTime">Segundos.</param>
+        public void PreviewCamera(float deltaTime)
+        {
+            if (_camera != null)
+            {
+                UpdateCamera(_cameraBallX, _cameraBallY, deltaTime);
+            }
+        }
+
+        private float _cameraBallX, _cameraBallY;
+
+        /// <summary>Altura y distancia, ya escaladas, de la cámara lateral del modo actual (en la cámara PRO, las de transmisión, que la reemplaza en saques y festejos).</summary>
+        private void SideCamera(CameraTuning c, float scale, out float height, out float distance)
+        {
+            int mode = _replayAngle != NoReplay ? CameraBroadcast : _cameraMode;
+            height = scale * (mode == CameraTactical ? c.TacticalHeight : mode == CameraLowSideline ? c.LowHeight : CameraHeight);
+            distance = scale * (mode == CameraTactical ? c.TacticalDistance : mode == CameraLowSideline ? c.LowDistance : CameraDistance);
         }
 
         /// <summary>Empieza la presentación: plano aéreo del estadio que baja hasta la cámara de transmisión.</summary>
