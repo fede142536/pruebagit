@@ -411,6 +411,47 @@
     "RumorMaxAge": 31,
     "RumorMorale": 1
   },
+  "Projects": {
+    "Stages": [
+      3,
+      3,
+      4,
+      2
+    ],
+    "StageWeeks": [
+      30,
+      30,
+      32,
+      26
+    ],
+    "StageCost": [
+      4000000000,
+      4500000000,
+      9000000000,
+      4000000000
+    ],
+    "YouthPotentialPerStage": 1.5,
+    "GrowthPerStage": 0.06,
+    "InjuryCutPerStage": 0.1,
+    "SeatsPerStage": 5000,
+    "ReputationPerStage": 1,
+    "MuseumMonthlyIncome": 60000000,
+    "GrowthPerTrainingLevel": 0.04
+  },
+  "Investment": {
+    "GraceMonths": 10,
+    "CushionShare": 0.75,
+    "ExpectedShare": 0.3,
+    "PressurePerMonth": 9,
+    "ReliefPerMonth": 20,
+    "BoardLevel": 30,
+    "FansLevel": 60,
+    "UltimatumLevel": 90,
+    "FansRelationPerMonth": 2,
+    "PopularityPerMonth": 1.5,
+    "PopularityFloor": 40
+  },
+  "RecapMinMatches": 8,
   "Checkpoint": {
     "Month": 7,
     "Day": 1,

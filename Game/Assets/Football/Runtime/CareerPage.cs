@@ -59,6 +59,10 @@ namespace Football.Game
         Assistant,
         /// <summary>Centro de datos: la temporada del club y de sus jugadores en números (se abre desde el menú del plantel).</summary>
         DataCenter,
+        /// <summary>Proyectos plurianuales del club (se abre desde el menú de oficina).</summary>
+        Projects,
+        /// <summary>Resumen de cada temporada terminada (se abre solo al terminar y desde el menú de temporada).</summary>
+        Recap,
         /// <summary>Reclutamiento de juveniles: reclutadores, informes y pedidos de salida (se abre desde el menú del plantel).</summary>
         Recruiting,
         /// <summary>Menú de baldosas de una pestaña de la barra (plantilla, traspasos, oficina o temporada).</summary>

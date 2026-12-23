@@ -46,8 +46,8 @@ namespace Football.Core.Management
             Put(NewsCategory.Transfers, "agent_paid", "precontract_joined", "precontract_failed", "deadline_day", "transfer_in", "transfer_out", "scout_report", "ai_deal", "target_sold", "target_free", "target_expiring", "target_price", "offer_received", "loan_offer", "loan_offer_obligation", "loan_out", "loan_in", "loan_bought", "loan_returned", "free_agent_signed");
             Put(NewsCategory.Contracts, "renewal_counter", "renewal_refused", "contract_renewed", "contract_expired", "contracts_expiring");
             Put(NewsCategory.Board, "press_streak_win", "press_streak_loss", "press_unbeaten", "press_leader", "press_crisis", "press_leak", "press_rumor_in", "press_link", "board_checkpoint", "board_checkpoint_risk", "board_review", "board_reward", "board_warning", "job_offers", "job_accepted", "manager_sacked", "supporters_request", "supporters_thanks", "supporters_ignored", "supporters_repudiation", "supporters_demand_exit",
-                "sponsor_completed", "sponsor_expired", "sponsor_rescinded");
-            Put(NewsCategory.Club, "facility_upgraded", "stadium_work_done");
+                "invest_board", "invest_fans", "invest_ultimatum", "invest_thanks", "sponsor_completed", "sponsor_expired", "sponsor_rescinded");
+            Put(NewsCategory.Club, "facility_upgraded", "stadium_work_done", "project_stage", "project_done", "project_waiting");
             Put(NewsCategory.Competition, "ai_sacked", "derby_won", "derby_lost", "derby_drawn", "derby_week", "result", "record", "relegated", "user_relegated", "qualified", "season_end", "champion", "cup_champion", "user_champion", "competition_champion", "promoted", "user_promoted",
                 "last_season", "playoff_qualified", "playoff_missed", "libertadores", "user_libertadores", "sudamericana", "user_sudamericana", "cont_draw", "cont_out", "cont.group", "cont.roundof16", "cont.quarter", "cont.semi", "cont.final", "cont_advance.roundof16", "cont_advance.quarter", "cont_advance.semi", "cont_advance.final", "cont_champion", "user_cont_champion", "cont_runner_up");
             return map;

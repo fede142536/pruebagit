@@ -1121,9 +1121,10 @@ namespace Football.Game
                 return;
             }
 
-            if (outcome == DayOutcome.SeasonFinished && Session.Sponsors.NeedsChoice)
+            if (outcome == DayOutcome.SeasonFinished && !Data.TournamentOnly)
             {
-                Host.Open(CareerSection.Sponsor); // temporada nueva: hay que elegir sponsor
+                Host.Open(Session.Sponsors.NeedsChoice ? CareerSection.Sponsor : CareerSection.Hub); // antes se muestra el resumen de la temporada
+                Host.Request(CareerAction.AutoSave);
                 return;
             }
 

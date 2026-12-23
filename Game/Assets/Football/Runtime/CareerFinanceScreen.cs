@@ -267,7 +267,13 @@ namespace Football.Game
                 Facility fac = facilities.All[i];
                 _facilityText[i].text = Locale.Get("career.facility." + i) + "  ·  " + CareerText.Format("career.level", fac.Level)
                                         + (fac.WeeksToFinish > 0 ? "  ·  " + CareerText.Format("career.building", fac.WeeksToFinish) : string.Empty);
-                _upgrade[i].Label.text = CareerText.Format("career.upgrade", CareerText.Money(Session.Finance.UpgradeCost(fac.Level + 1)));
+                bool top = fac.Level >= Session.Finance.MaxFacilityLevel;
+                _upgrade[i].Label.text = top ? Locale.Get("career.upgrade_max") : CareerText.Format("career.upgrade", CareerText.Money(Session.Finance.UpgradeCost(fac.Level + 1)));
+                if (i == (int)FacilityKind.Stadium)
+                {
+                    _facilityText[i].text = Locale.Get("career.facility.0") + "  ·  " + CareerText.Count(Session.UserStadium.Capacity);
+                    _upgrade[i].Label.text = Locale.Get("career.remodel"); // el estadio se amplía en su pantalla
+                }
             }
 
             for (int i = 0; i < ShownStaff.Length; i++)
@@ -296,6 +302,12 @@ namespace Football.Game
 
             for (int i = 0; i < 4; i++)
             {
+                if (_upgrade[i].Contains(p) && i == (int)FacilityKind.Stadium)
+                {
+                    Host.Open(CareerSection.Stadium);
+                    return;
+                }
+
                 if (_upgrade[i].Contains(p))
                 {
                     Host.SetStatus(Locale.Get(Session.Finance.StartUpgrade(d.UserClubId, (FacilityKind)i, d.Today) ? "career.upgrade_started" : "career.upgrade_failed"));

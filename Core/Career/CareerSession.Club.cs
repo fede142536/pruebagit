@@ -450,6 +450,7 @@ namespace Football.Core.Career
 
         private void OnWeekPassed(WeekPassed e)
         {
+            ProjectsWeek();
             foreach (KeyValuePair<int, StadiumState> pair in Data.Stadiums)
             {
                 StadiumRemodelingSystem.AdvanceWeek(pair.Value, _cfg.Career.Stadium, _completedWorks);
@@ -488,9 +489,17 @@ namespace Football.Core.Career
             {
                 Position = table.All(s => s.Played == 0) ? 0 : table.FindIndex(s => s.ClubId == Data.UserClubId) + 1, Clubs = table.Count,
                 QualifyingPlaces = _cfg.Career.CupQualifiers, YouthMinutesShare = total > 0f ? youth / total : 0f,
-                CashRatio = (float)Data.Finances[Data.UserClubId].Cash / Math.Max(1L, Data.SeasonStartCash),
+                CashRatio = BoardCashRatio(),
                 AverageAttendance = tickets.Count == 0 ? -1f : tickets.Average(t => t.Attendance)
             };
+        }
+
+        /// <summary>Caja sobre la del comienzo de la temporada. Las obras cuentan como dinero del club: invertir en ellas no es malgastar.</summary>
+        private float BoardCashRatio()
+        {
+            ClubFinances f = Data.Finances[Data.UserClubId];
+            long works = -f.Ledger.Where(e => e.Date >= SeasonStartDate && e.Category == FinanceCategory.Construction).Sum(e => e.Amount);
+            return (float)(f.Cash + works) / Math.Max(1L, Data.SeasonStartCash);
         }
 
         private List<TicketRecord> SeasonTickets() => Data.TicketHistory.Where(t => t.Date >= SeasonStartDate).ToList();
@@ -554,8 +563,10 @@ namespace Football.Core.Career
                 return;
             }
 
-            float ratio = (float)Data.Finances[Data.UserClubId].Cash / Math.Max(1L, Data.SeasonStartCash);
-            Data.Manager.Popularity = BoardExpectations.AfterMonth(Data.Manager.Popularity, ratio, _cfg.Career.Board);
+            float ratio = BoardCashRatio();
+            ProjectsMonth(date);
+            bool idle = InvestmentMonth();
+            Data.Manager.Popularity = BoardExpectations.AfterMonth(Data.Manager.Popularity, idle ? Math.Min(1f, ratio) : ratio, _cfg.Career.Board); // acumular sin invertir ya no suma popularidad
             CheckSack();
         }
 

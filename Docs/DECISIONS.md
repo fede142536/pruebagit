@@ -1677,3 +1677,17 @@ Pedido del usuario: reclutar juveniles de las provincias de Argentina con hasta 
 - **Opciones:** quién patea (o por turnos) y, en los tiros libres, lado y distancia.
 - **Ajuste medido** con la IA jugando sola (equipos de 70): tiros libres 32 %, penales 77 %, mano a mano 68 %, defensa 80 %. Una persona simulada que apunta a los costados: tiros libres 17–18 %, penales 68 %. Falta medirlo con personas reales.
 - **Sin ejecutar en Unity.**
+
+## D-202 — Carrera: el dinero parado se reclama y hay en qué gastarlo
+
+- **Reclamo por la caja** (`InvestmentConfig`): se espera que el club invierta por año, en fichajes u obras, el 30 % de lo que le sobra por encima de nueve meses de ingresos. Si no lo hace, la presión sube de a poco: primero pregunta la directiva, después protestan los hinchas (baja la relación con los socios) y al final baja la popularidad, nunca por debajo de 40. Por esto solo no despiden a nadie. Los primeros diez meses en un club no cuentan.
+- Acumular caja sin invertir ya no suma popularidad, y las obras cuentan como dinero del club en el objetivo de finanzas; si no, invertir habría sido un castigo.
+- **Proyectos** (Oficina → Proyectos, `ProjectConfig`): complejo de inferiores, centro de alto rendimiento, nueva bandeja del estadio y museo. De 2 a 4 etapas de 26 a 32 semanas; cada etapa se paga al empezar y da su mejora al terminar. Uno por vez. Si no alcanza el dinero, la obra espera: nunca deja deuda. En total cuestan 69.500 M.
+- **Dos mejoras que no hacían nada:** subir de nivel el predio de entrenamiento ahora hace crecer más al plantel (+4 % por nivel). Ampliar el «Estadio» desde Finanzas cobraba y no agregaba lugares; ese botón ahora lleva a la pantalla de remodelación.
+- **Sin ejecutar en Unity.**
+
+## D-203 — Resumen de fin de temporada
+
+- Al terminar el año se abre solo: goleador, mejor jugador, mejor fichaje (mínimo 8 partidos) y once datos comparados con la temporada anterior. Después se elige el sponsor. Queda en Temporada → Resumen de temporadas.
+- Se guarda con la partida. Las temporadas jugadas antes de esta versión no tienen resumen.
+- **Sin ejecutar en Unity.**

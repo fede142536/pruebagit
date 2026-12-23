@@ -56,6 +56,9 @@ namespace Football.Core.Management
         /// <summary>Instalaciones de un club.</summary>
         public ClubFacilities Facilities(int clubId) => _facilities[clubId];
 
+        /// <summary>Nivel máximo de una instalación.</summary>
+        public int MaxFacilityLevel => _config.MaxFacilityLevel;
+
         /// <summary>Capacidad actual del estadio.</summary>
         public int Capacity(int clubId) => _config.StadiumCapacity[Math.Min(_facilities[clubId][FacilityKind.Stadium].Level, _config.StadiumCapacity.Length) - 1];
 

@@ -113,5 +113,12 @@
   "news.leave_gone": "{0} left the club when the deadline passed.",
   "news.recruit_rival": "{1} moved first and signed {0}, one of your candidates.",
   "news.recruiter_improved": "{0} gained experience on the road and now has {1} stars. Wages go up too.",
-  "news.leave_transfer": "{0} joined {1}. The club receives {2} in training compensation."
+  "news.leave_transfer": "{0} joined {1}. The club receives {2} in training compensation.",
+  "news.project_stage": "{0}: stage {1} of {2} finished. The improvement already shows.",
+  "news.project_done": "Project complete! {0}: the club now enjoys the whole build.",
+  "news.project_waiting": "{0}: the next stage costs {1} and there is not enough cash. Work waits until the money is there.",
+  "news.invest_board": "The board asks why so much money sits idle. It expects you to invest about {0} more in signings or building works.",
+  "news.invest_fans": "Fans protest: \"The club piles up money and the team gets no better\". Relations with members start to drop.",
+  "news.invest_ultimatum": "The board demands an investment plan. While the cash sits idle, your popularity will drop every month.",
+  "news.invest_thanks": "The board sees the club money being put to use and drops its complaint."
 }

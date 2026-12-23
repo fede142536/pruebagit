@@ -24,6 +24,11 @@ namespace Football.Core.Career
             List<Player> key = roster.OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id).Take(ac.KeyPlayers).ToList();
             List<Player> healthy = roster.Where(p => Data.Conditions[p.Id].Available).ToList();
 
+            if (InvestmentPressure >= _cfg.Career.Investment.BoardLevel)
+            {
+                Add(60, "invest", FormatMoney(Math.Max(0L, ExpectedInvestment() - InvestedLastYear())));
+            }
+
             // Líneas cortas: contando solo a los que están disponibles.
             if (healthy.Count(p => p.Position == Position.Goalkeeper) < ac.MinGoalkeepers)
             {

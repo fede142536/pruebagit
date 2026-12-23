@@ -349,7 +349,7 @@ namespace Football.Core.Career
                     bool mine = club.Id == Data.UserClubId;
                     if (mine)
                     {
-                        points *= _training.GrowthScale(cc.Training) * MentoringScale(p.Id); // el plan de entrenamiento del usuario (intensidad y enfoque) y su mentor
+                        points *= _training.GrowthScale(cc.Training) * MentoringScale(p.Id) * FacilityGrowth(); // el plan de entrenamiento del usuario (intensidad y enfoque) y su mentor
                     }
 
                     YouthDevelopment.Apply(p, cond, points, rng, 0f, mine ? TrainingPlan.PoolOf(_training.Focus) : null, cc.Training.PoolShare);
@@ -587,7 +587,7 @@ namespace Football.Core.Career
             StaffMember coach = Data.Staff.Find(s => s.ClubId == club.Id && s.Role == StaffRole.YouthCoach);
             int ability = fixedRng != null ? cc.StaffAbilityPivot : coach?.Ability ?? cc.StaffAbilityPivot;
             foreach (Player p in _youth.Generate(club.Id, Data.Facilities[club.Id][FacilityKind.YouthAcademy].Level,
-                         ability, Data.Today, fixedRng ?? _dayRng.Fork(rngKey)))
+                         ability, Data.Today, fixedRng ?? _dayRng.Fork(rngKey), YouthProjectBonus(club.Id)))
             {
                 p.BirthDate = p.BirthDate.AddYears(-extraYears);
                 p.Contract = new Contract { WeeklyWage = _market.WageDemand(p, PlayingTimePromise.Youngster), ExpiresOn = contractEnd };

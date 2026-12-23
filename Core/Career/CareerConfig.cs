@@ -217,6 +217,12 @@ namespace Football.Core.Career
         public InternationalConfig International = new InternationalConfig();
         /// <summary>Prensa y rumores: titulares semanales.</summary>
         public PressConfig Press = new PressConfig();
+        /// <summary>Proyectos plurianuales del club.</summary>
+        public ProjectConfig Projects = new ProjectConfig();
+        /// <summary>Presión de la directiva y los hinchas por el dinero sin invertir.</summary>
+        public InvestmentConfig Investment = new InvestmentConfig();
+        /// <summary>Partidos mínimos para ser «mejor jugador» o «mejor fichaje» en el resumen de temporada.</summary>
+        public int RecapMinMatches = 8;
         /// <summary>Revisión de mitad de temporada con la directiva.</summary>
         public CheckpointConfig Checkpoint = new CheckpointConfig();
         /// <summary>Rivalidades y clásicos: efectos del resultado y aviso previo.</summary>
@@ -477,6 +483,60 @@ namespace Football.Core.Career
         public int[] RelapseDays = { 14, 28 };
         /// <summary>Cuánto baja la probabilidad de recaída por punto de capacidad del fisioterapeuta.</summary>
         public float PhysioRelapseSaving = 0.02f;
+    }
+
+    /// <summary>Proyectos plurianuales (vive en <c>career.json</c>). Índices: complejo de inferiores, alto rendimiento, bandeja del estadio, museo.</summary>
+    [System.Serializable]
+    public sealed class ProjectConfig
+    {
+        /// <summary>Etapas de cada proyecto.</summary>
+        public int[] Stages = { 3, 3, 4, 2 };
+        /// <summary>Semanas de cada etapa.</summary>
+        public int[] StageWeeks = { 30, 30, 32, 26 };
+        /// <summary>Costo de cada etapa (se paga al empezarla).</summary>
+        public long[] StageCost = { 4_000_000_000, 4_500_000_000, 9_000_000_000, 4_000_000_000 };
+        /// <summary>Potencial medio que suma a cada camada de juveniles una etapa del complejo.</summary>
+        public float YouthPotentialPerStage = 1.5f;
+        /// <summary>Crecimiento extra del plantel por etapa del centro de alto rendimiento.</summary>
+        public float GrowthPerStage = 0.06f;
+        /// <summary>Baja del riesgo de lesión al entrenar por etapa del centro de alto rendimiento.</summary>
+        public float InjuryCutPerStage = 0.1f;
+        /// <summary>Lugares que suma cada etapa de la bandeja nueva.</summary>
+        public int SeatsPerStage = 5000;
+        /// <summary>Prestigio que suma cada etapa del museo.</summary>
+        public int ReputationPerStage = 1;
+        /// <summary>Ingreso mensual por cada etapa del museo.</summary>
+        public long MuseumMonthlyIncome = 60_000_000;
+        /// <summary>Crecimiento extra del plantel por cada nivel del predio de entrenamiento sobre el primero.</summary>
+        public float GrowthPerTrainingLevel = 0.04f;
+    }
+
+    /// <summary>Presión por invertir (vive en <c>career.json</c>): cuándo la directiva y los hinchas se quejan de la caja parada.</summary>
+    [System.Serializable]
+    public sealed class InvestmentConfig
+    {
+        /// <summary>Meses en el club antes de que empiecen a reclamar.</summary>
+        public int GraceMonths = 10;
+        /// <summary>Reserva razonable: parte de los ingresos corrientes de un año que se puede guardar sin quejas.</summary>
+        public float CushionShare = 0.75f;
+        /// <summary>Parte de lo que sobra sobre la reserva que se espera invertir por año en fichajes u obras.</summary>
+        public float ExpectedShare = 0.3f;
+        /// <summary>Presión que suma un mes sin invertir nada (menos, si se invirtió una parte).</summary>
+        public float PressurePerMonth = 9f;
+        /// <summary>Presión que baja un mes con la inversión al día.</summary>
+        public float ReliefPerMonth = 20f;
+        /// <summary>Presión a la que avisa la directiva.</summary>
+        public float BoardLevel = 30f;
+        /// <summary>Presión a la que protestan los hinchas.</summary>
+        public float FansLevel = 60f;
+        /// <summary>Presión a la que la directiva exige un plan.</summary>
+        public float UltimatumLevel = 90f;
+        /// <summary>Relación con los socios que se pierde por mes de protesta.</summary>
+        public float FansRelationPerMonth = 2f;
+        /// <summary>Popularidad que se pierde por mes desde el reclamo final.</summary>
+        public float PopularityPerMonth = 1.5f;
+        /// <summary>La popularidad no baja de aquí por este motivo (queda por encima del despido).</summary>
+        public float PopularityFloor = 40f;
     }
 
     /// <summary>Prensa y rumores (vive en <c>career.json</c>): qué titulares salen y cuánto pesan.</summary>

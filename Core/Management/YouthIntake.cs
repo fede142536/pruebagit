@@ -84,11 +84,12 @@ namespace Football.Core.Management
         /// <param name="youthCoachAbility">Capacidad del entrenador de juveniles (1–20).</param>
         /// <param name="today">Fecha.</param>
         /// <param name="rng">Azar.</param>
-        public List<Player> Generate(int clubId, int academyLevel, int youthCoachAbility, DateTime today, IRandom rng)
+        /// <param name="potentialBonus">Potencial medio extra (complejo de inferiores).</param>
+        public List<Player> Generate(int clubId, int academyLevel, int youthCoachAbility, DateTime today, IRandom rng, float potentialBonus = 0f)
         {
             ManagementConfig c = _config;
             int count = rng.NextInt(c.YouthIntakeSize[0], c.YouthIntakeSize[1] + 1);
-            float mean = c.YouthPotentialBase + c.YouthPotentialPerLevel * (academyLevel - 1) + c.YouthPotentialPerCoach * (youthCoachAbility - 10);
+            float mean = c.YouthPotentialBase + c.YouthPotentialPerLevel * (academyLevel - 1) + c.YouthPotentialPerCoach * (youthCoachAbility - 10) + potentialBonus;
             var intake = new List<Player>();
             int best = 0;
             for (int i = 0; i < count; i++)

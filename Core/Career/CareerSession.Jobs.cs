@@ -175,11 +175,12 @@ namespace Football.Core.Career
             _rushed.Clear();
             _mentors.Clear();
             _preContracts.Clear();
-            foreach (string stale in new[] { "h2h", "analysis", "press", "derbywarn" })
+            foreach (string stale in new[] { "h2h", "analysis", "press", "derbywarn", InvestKey })
             {
                 Data.Ops.Blobs.Remove(stale); // historial y análisis del club anterior no valen para el nuevo
             }
 
+            TakeRecap(); // el resumen del club anterior ya no se presenta (queda en el historial)
             _lastAnalysis = null;
             SyncAgents();
             SyncMedical();

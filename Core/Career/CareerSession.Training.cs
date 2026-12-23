@@ -129,7 +129,7 @@ namespace Football.Core.Career
         public (float Growth, float Recovery, float Injury) TrainingEffects()
         {
             TrainingConfig cfg = _cfg.Career.Training;
-            return (_training.GrowthScale(cfg), _training.RecoveryScale(cfg), _training.InjuryChance(cfg));
+            return (_training.GrowthScale(cfg) * FacilityGrowth(), _training.RecoveryScale(cfg), _training.InjuryChance(cfg) * ProjectInjuryFactor());
         }
 
         /// <summary>Jugadores del plantel que pueden tener entrenamiento individual: los jóvenes primero y, entre ellos, los que más margen de mejora tienen.</summary>
@@ -177,7 +177,7 @@ namespace Football.Core.Career
             Common.IRandom rng = _dayRng.Fork("entrenamiento" + Data.Today.Ticks);
             int medical = Data.Facilities[Data.UserClubId][FacilityKind.Medical].Level;
             float saving = 1f - _cfg.Management.MedicalLevelSaving * (Math.Max(1, medical) - 1);
-            float chance = _training.InjuryChance(cfg);
+            float chance = _training.InjuryChance(cfg) * ProjectInjuryFactor();
             float morale = cfg.WeeklyMorale[(int)_training.Intensity];
             foreach (Player p in FullRoster(Data.UserClubId))
             {
@@ -209,7 +209,7 @@ namespace Football.Core.Career
                 }
 
                 float byAge = Math.Max(cfg.IndividualMinShare, 1f - Math.Max(0, age - cfg.IndividualSlowAge) * cfg.IndividualAgeDrop);
-                t.Progress += cfg.IndividualPointsPerWeek * byAge * cfg.GrowthScale[(int)_training.Intensity];
+                t.Progress += cfg.IndividualPointsPerWeek * byAge * cfg.GrowthScale[(int)_training.Intensity] * FacilityGrowth();
                 while (t.Progress >= 1f)
                 {
                     t.Progress -= 1f;
