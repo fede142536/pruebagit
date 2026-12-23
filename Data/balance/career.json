@@ -49,7 +49,6 @@
   "MaxAiSquadSize": 32,
   "MinAiGoalkeepers": 3,
   "CupQualifiers": 4,
-  "PesosPerUsd": 1400,
   "MinClubValuePesos": 1000000000,
   "AveragesSeasons": 3,
   "ScoutDays": 14,
@@ -1282,7 +1281,7 @@
   "EventMinDaysBetween": 6,
   "EventChancePerDay": 0.4,
   "DefaultCurrency": "USD",
-  "PesosPerDollar": 1000,
+  "PesosPerDollar": 1650,
   "OpsMoneyScale": 100000,
   "EventInjuryDays": [
     7,

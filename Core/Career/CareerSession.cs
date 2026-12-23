@@ -256,7 +256,7 @@ namespace Football.Core.Career
                 wages = data.Players.Values.Where(p => p.ClubId == club.Id).Sum(p => p.Contract.WeeklyWage);
                 // Presupuestos del archivo (estimaciones propias por club) o, si faltan, fórmulas por reputación.
                 ClubInfo info = def.Club ?? new ClubInfo();
-                long transfer = info.TransferBudget > 0 ? info.TransferBudget * cc.PesosPerUsd : (long)(reputation * cc.CashPerReputation * (double)cc.TransferBudgetShare);
+                long transfer = info.TransferBudget > 0 ? info.TransferBudget * cc.PesosPerDollar : (long)(reputation * cc.CashPerReputation * (double)cc.TransferBudgetShare);
                 long cash = Math.Max(reputation * cc.CashPerReputation, transfer); // la caja nunca es menos que lo que se puede gastar en fichajes
                 long weeklyWages = Math.Max(info.AnnualWageBudget / WeeksPerYear, (long)(wages * (double)cc.WageBudgetMargin));
                 data.Finances[club.Id] = new ClubFinances
@@ -269,7 +269,7 @@ namespace Football.Core.Career
                 data.ClubInfos[club.Id] = new ClubInfo
                 {
                     Founded = info.Founded, Stadium = info.Stadium, Capacity = info.Capacity, TransferBudget = transfer,
-                    AnnualWageBudget = weeklyWages * WeeksPerYear, ClubValue = info.ClubValue > 0 ? info.ClubValue * cc.PesosPerUsd : cash * ClubValueFromCash,
+                    AnnualWageBudget = weeklyWages * WeeksPerYear, ClubValue = info.ClubValue > 0 ? info.ClubValue * cc.PesosPerDollar : cash * ClubValueFromCash,
                     Tier = tier.ToString(), History = info.History
                 };
                 data.Stadiums[club.Id] = new StadiumState
@@ -817,7 +817,7 @@ namespace Football.Core.Career
             {
                 if (info.ClubValue > 0 && info.ClubValue < _cfg.Career.MinClubValuePesos)
                 {
-                    info.ClubValue *= _cfg.Career.PesosPerUsd;
+                    info.ClubValue *= _cfg.Career.PesosPerDollar;
                 }
             }
         }

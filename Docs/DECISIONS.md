@@ -1736,6 +1736,17 @@ Se dibujaron 40 pantallas con el código real de los menús, sin Unity, y se cor
 3. **Una sola media**: el jugador destacado, el informe del rival, el entrenamiento, los precontratos, la reserva y los informes de reclutamiento usan `VisibleRating` o `DisplayRating`, la misma de la plantilla y la ficha. `PlayerRatings.Overall` queda para cálculos internos. La línea más fuerte y la más débil del rival se muestran sin número, porque se comparan en esa escala interna.
 4. **Pantallas reacomodadas**: Central, partido amistoso, editor de camiseta, ajustes, alineación, sponsor, finanzas, reserva, oficina, crear entrenador, entrenamiento, plantilla, notificaciones, posiciones, baldosas, ficha del jugador, eventos y avisos. Las tablas vacías ya no dejan rayas y las siglas de los escudos dibujados llevan una placa oscura.
 
-**Queda a la vista un detalle anterior:** los montos del archivo se convierten a 1.400 pesos por dólar (`PesosPerUsd`) y la pantalla los muestra a 1.000 (`PesosPerDollar`), así que se ven 40 % más altos que en el archivo. Unificarlos cambiaría todos los precios que se muestran.
+La diferencia entre el tipo de cambio de los archivos (1.400) y el de la pantalla (1.000) se resolvió en D-209.
 
 **Sin ejecutar en Unity.** La figura 3D y la pantalla del partido no se pueden dibujar así.
+
+## D-209 · Un solo tipo de cambio: 1.650 pesos por dólar
+
+Pedido del usuario. Había dos: `PesosPerUsd` (1.400, para leer los archivos) y `PesosPerDollar` (1.000, para mostrar), y por eso todo lo que venía del archivo se veía 40 % más alto. Queda solo `PesosPerDollar` = 1.650: el presupuesto y el valor de un club se ven iguales que en el archivo.
+
+- **Lo que nace en pesos** (sueldos, obras, sponsors, precios de jugadores) no cambia por dentro; en dólares se ve 39 % más bajo.
+- **Lo que nace en dólares** (presupuesto y valor de los clubes, premios de copas) vale 18 % más en pesos, así que los clubes compran un poco más. Medido en `BALANCE.md`: la economía sigue estable.
+- **Partidas guardadas**: conservan sus pesos, sin retocarlas; en dólares se ven más bajas que antes.
+- También se corrigió el aviso «Contrato rescindido», con el texto encima del titular.
+
+**Sin ejecutar en Unity.**

@@ -17,7 +17,7 @@ namespace Football.Game
         private const float BackdropAlpha = 0.88f;
         private static readonly Vector2 Centre = new Vector2(960f, 540f), CardSize = new Vector2(1500f, 820f);
         private static readonly Color CardColor = UiTheme.Card;   // el fondo de la ilustración se funde con este color
-        private const float HeroHeight = 470f, TextWidth = 700f;
+        private const float HeroHeight = 470f, TextWidth = 700f, TextBottom = 340f, EventBodyHeight = 130f, NoticeBodyHeight = 330f;
         private const float OptionWidth = 470f, OptionHeight = 170f, OptionStep = 480f, OptionY = 375f;
         private const int Rows = 3;
 
@@ -67,9 +67,9 @@ namespace Football.Game
             _who.fontStyle = FontStyle.Bold;
             _title = UiKit.Label(p, "Titular", new Vector2(textX, top - 245f), new Vector2(TextWidth, 190f), string.Empty, 76, UiTheme.Text, TextAnchor.MiddleLeft);
             _title.fontStyle = FontStyle.Bold;
-            _body = UiKit.Label(p, "Descripcion", new Vector2(textX, top - 405f), new Vector2(TextWidth, 130f), string.Empty, 28, UiTheme.Body, TextAnchor.UpperLeft);
+            _body = UiKit.Label(p, "Descripcion", new Vector2(textX, top - TextBottom - EventBodyHeight * 0.5f), new Vector2(TextWidth, EventBodyHeight), string.Empty, 28, UiTheme.Body, TextAnchor.UpperLeft);
             _body.supportRichText = true;
-            _shirt = new SponsorShirt(p, new Vector2(Centre.x + 450f, top - 235f), 2.4f);
+            _shirt = new SponsorShirt(p, new Vector2(Centre.x + 450f, top - 330f), 2.2f);
 
             for (int i = 0; i < Rows; i++)
             {
@@ -89,6 +89,14 @@ namespace Football.Game
             _resolve = UiKit.Button(p, "Resolver", new Vector2(Centre.x + CardSize.x * 0.5f - 60f - 200f, 215f), new Vector2(400f, 86f), Locale.Get("event.resolve"), 36, UiTheme.Gold);
             _resolve.Label.color = UiTheme.OnAccent;
             _resolve.Label.fontStyle = FontStyle.Bold;
+        }
+
+        // Alto de la descripción: crece hacia abajo desde el pie del titular, sin subir encima de él.
+        private void SetBodyHeight(float height)
+        {
+            RectTransform rect = _body.rectTransform;
+            rect.sizeDelta = new Vector2(TextWidth, height);
+            rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, Centre.y + CardSize.y * 0.5f - TextBottom - height * 0.5f);
         }
 
         private static string NameOf(Player pl) => pl == null ? string.Empty : (pl.FirstName + " " + pl.LastName).Trim();
@@ -154,7 +162,7 @@ namespace Football.Game
             _who.text = who;
             _title.text = Locale.Get("event." + id + ".title");
             _body.text = Locale.Get("event." + id + ".desc").Replace("{PLAYER_NAME}", Highlight(NameOf(pending.Player1))).Replace("{PLAYER_2_NAME}", Highlight(NameOf(pending.Player2)));
-            _body.rectTransform.sizeDelta = new Vector2(TextWidth, 130f);
+            SetBodyHeight(EventBodyHeight);
             _shirt.Root.SetActive(false);
             for (int i = 0; i < Rows; i++)
             {
@@ -198,7 +206,7 @@ namespace Football.Game
             _title.text = Locale.Get("sponsor.rescinded.title");
             _body.text = string.Format(System.Globalization.CultureInfo.InvariantCulture, Locale.Get("sponsor.rescinded.body"), notice.SponsorName,
                 Locale.Get("sponsor.challenge." + notice.ChallengeId), CareerText.Money(notice.LostBonus), notice.Penalty);
-            _body.rectTransform.sizeDelta = new Vector2(TextWidth, 330f);
+            SetBodyHeight(NoticeBodyHeight);
             for (int i = 0; i < Rows; i++)
             {
                 SetRow(i, false);

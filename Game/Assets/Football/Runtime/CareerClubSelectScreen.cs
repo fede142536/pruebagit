@@ -191,8 +191,8 @@ namespace Football.Game
             _capacity.text = CareerText.Format("career.capacity", CareerText.Count(info.Capacity));
             _founded.text = info.Founded > 0 ? CareerText.Format("career.founded", info.Founded) : team.Name;
             _history.text = info.History;
-            _budget.text = Locale.Get("career.transfer_budget") + ": " + CareerText.Money(info.TransferBudget * _config.PesosPerUsd);
-            _value.text = Locale.Get("career.club_value") + ": " + CareerText.Money(info.ClubValue * _config.PesosPerUsd);
+            _budget.text = Locale.Get("career.transfer_budget") + ": " + CareerText.Money(info.TransferBudget * _config.PesosPerDollar);
+            _value.text = Locale.Get("career.club_value") + ": " + CareerText.Money(info.ClubValue * _config.PesosPerDollar);
             _home.Set(team, false); // la foto real de la camiseta si está en Assets/MisCamisetas; si no, la plana con los colores del club
             _away.Set(team, true);
 

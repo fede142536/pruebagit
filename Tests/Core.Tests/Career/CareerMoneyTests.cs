@@ -34,7 +34,7 @@ namespace Football.Core.Tests.Career
         {
             CareerSession s = CareerSessionTests.NewCareer(5);
             Assert.That(s.Currency, Is.EqualTo(CareerMoney.Dollars), "de fábrica son dólares");
-            Assert.That(s.FormatMoney(2_500_000_000L), Is.EqualTo("US$2.5 M"));
+            Assert.That(s.FormatMoney(2_500_000L * new CareerConfigs().Career.PesosPerDollar), Is.EqualTo("US$2.5 M"));
 
             s.Currency = "ars";
             Assert.That(s.Currency, Is.EqualTo(CareerMoney.Pesos));

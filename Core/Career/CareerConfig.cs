@@ -79,8 +79,6 @@ namespace Football.Core.Career
         public int MinAiGoalkeepers = 3;
         /// <summary>Clubes que se clasifican a la copa internacional por la tabla anual.</summary>
         public int CupQualifiers = 4;
-        /// <summary>Pesos por dólar: los presupuestos de fichajes del archivo de datos están en dólares y el juego (valores, sueldos, caja) en pesos.</summary>
-        public int PesosPerUsd = 1400;
         /// <summary>Por debajo de este valor (en pesos), el valor de un club guardado está en dólares (partidas anteriores a D-208) y se convierte al abrirla.</summary>
         public long MinClubValuePesos = 1_000_000_000L;
         /// <summary>Temporadas que cuenta la tabla de promedios.</summary>
@@ -411,8 +409,8 @@ namespace Football.Core.Career
         public float EventChancePerDay = 0.4f;
         /// <summary>Moneda con la que se muestra el dinero en una carrera nueva: «USD» (dólares) o «ARS» (pesos). Los montos del juego están guardados en pesos y se convierten al mostrarlos.</summary>
         public string DefaultCurrency = "USD";
-        /// <summary>Pesos que vale un dólar al mostrar el dinero en dólares.</summary>
-        public long PesosPerDollar = 1000L;
+        /// <summary>Pesos que vale un dólar. Es el único tipo de cambio: pasa a pesos lo que los archivos traen en dólares (presupuesto y valor de los clubes, premios de copas) y muestra el dinero en dólares.</summary>
+        public long PesosPerDollar = 1650L;
         /// <summary>Dinero que vale una unidad de los archivos de eventos y sponsors («$4.000» = 4000 unidades).</summary>
         public long OpsMoneyScale = 100000L;
         /// <summary>Días de baja de un jugador lesionado por un evento.</summary>

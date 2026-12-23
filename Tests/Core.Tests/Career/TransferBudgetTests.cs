@@ -14,7 +14,7 @@ namespace Football.Core.Tests.Career
         {
             CareerSession s = CareerSession.NewGame(CareerSessionTests.Argentina(), "Boca Juniors", 2027, 9, new CareerConfigs(), false, null, 30);
             long budget = s.Data.Finances[s.Data.UserClubId].TransferBudget;
-            Assert.That(budget, Is.EqualTo(35_000_000L * new CareerConfigs().Career.PesosPerUsd), "el archivo trae dólares: se pasan a pesos");
+            Assert.That(budget, Is.EqualTo(35_000_000L * new CareerConfigs().Career.PesosPerDollar), "el archivo trae dólares: se pasan a pesos");
 
             Player star = s.Data.Players.Values.Where(p => p.ClubId.HasValue && p.ClubId != s.Data.UserClubId)
                 .OrderByDescending(p => s.Market.Value(p, s.Data.Today)).First();
@@ -29,9 +29,10 @@ namespace Football.Core.Tests.Career
             var configs = new CareerConfigs();
             CareerSession s = CareerSession.NewGame(CareerSessionTests.Argentina(), "Boca Juniors", 2027, 9, configs, false, null, 30);
             const long dollars = 336_000_000L;
-            long pesos = dollars * configs.Career.PesosPerUsd;
+            long pesos = dollars * configs.Career.PesosPerDollar;
             ClubInfo info = s.Data.ClubInfos[s.Data.UserClubId];
             Assert.That(info.ClubValue, Is.EqualTo(pesos));
+            Assert.That(s.FormatMoney(info.ClubValue), Is.EqualTo(CareerMoney.Compact(dollars, CareerMoney.Dollars, 1L)), "en pantalla se ve lo mismo que en el archivo");
             Assert.That(s.Data.ClubInfos.Values.All(c => c.ClubValue >= configs.Career.MinClubValuePesos), Is.True, "ningún valor en pesos se confunde con dólares");
 
             info.ClubValue = dollars; // como lo guardaban las partidas anteriores

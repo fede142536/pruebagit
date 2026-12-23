@@ -281,6 +281,7 @@ namespace Football.Game
         /// <summary>Parámetros de la carrera (directiva, precios), para las pantallas que los describen.</summary>
         public void Configure(CareerConfig config)
         {
+            CareerText.UseCurrency(config.DefaultCurrency, config.PesosPerDollar); // antes de abrir una carrera también se muestran montos
             _clubPage.Configure(config);
             _office.Configure(config);
             _projects.Configure(config);

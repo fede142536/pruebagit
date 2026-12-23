@@ -17,7 +17,7 @@ namespace Football.Game
         private const long Thousand = 1_000;
 
         private static string _currency = Football.Core.Career.CareerMoney.Dollars;
-        private static long _pesosPerDollar = 1000L;
+        private static long _pesosPerDollar = new Football.Core.Career.CareerConfig().PesosPerDollar;
 
         /// <summary>Moneda con la que se muestra el dinero (la de la carrera abierta).</summary>
         /// <param name="currency">«USD» o «ARS».</param>

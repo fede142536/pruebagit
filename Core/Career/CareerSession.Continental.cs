@@ -519,7 +519,7 @@ namespace Football.Core.Career
             }
 
             double factor = cup.Kind == ContinentalKind.Sudamericana ? _cfg.Career.Continental.Rules.SudamericanaPrizeFactor : 1.0;
-            long amount = (long)(usd * factor * _cfg.Career.PesosPerUsd);
+            long amount = (long)(usd * factor * _cfg.Career.PesosPerDollar);
             Data.Finances[Data.UserClubId].Record(Data.Today, FinanceCategory.Prizes, amount);
         }
 

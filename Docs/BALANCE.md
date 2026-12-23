@@ -542,3 +542,14 @@ Cuatro tandas de 350 partidos (semillas 1 a 4), `HeadlessSim`. Valores por equip
 | Goles / xG | — | 1,00–1,02 |
 
 Córners, 300 saques por jugada (remate / gol): mixto 20 / 3 %, primer palo 12 / 2 %, punto penal 23 / 5 %, segundo palo 18 / 5 %, corto 14 / 1 %, borde del área 34 / 7 %, llegada desde atrás 20 / 4 %. Cada porcentaje de gol tiene un margen de unos 2–3 puntos.
+
+## Tipo de cambio de 1.400 a 1.650 (D-209)
+
+`EconomyReport`, semillas 21 a 24, 8 temporadas cada una (promedio de los 32 cierres de temporada; con 4 semillas es orientativo):
+
+| Medida | 1.400 | 1.650 |
+|---|---|---|
+| Clubes en deuda (de 30) | 2,2 | 1,9 |
+| Caja de los 10 clubes grandes (millones de pesos) | 20.939 | 24.826 |
+| Caja de los 10 medianos | 7.662 | 8.667 |
+| Caja de los 10 chicos | 4.605 | 5.103 |
