@@ -1,3 +1,4 @@
+using Football.Core.Common;
 using System.Globalization;
 using UnityEngine;
 using UnityEngine.UI;
@@ -37,7 +38,7 @@ namespace Football.Game
         public static string Price(long amount) => Football.Core.Career.CareerMoney.Price(amount, _currency, _pesosPerDollar);
 
         /// <summary>Cantidad entera con separador de miles.</summary>
-        public static string Count(int value) => value.ToString("N0", CultureInfo.InvariantCulture);
+        public static string Count(int value) => value.ToString("N0", NumberText.Format);
 
         /// <summary>Entero sin separadores.</summary>
         public static string Num(int value) => value.ToString(CultureInfo.InvariantCulture);
@@ -46,7 +47,7 @@ namespace Football.Game
         public static string Percent(float share) => Mathf.RoundToInt(share * 100f).ToString(CultureInfo.InvariantCulture) + "%";
 
         /// <summary>Texto de la tabla de idioma con argumentos.</summary>
-        public static string Format(string key, params object[] args) => string.Format(CultureInfo.InvariantCulture, Locale.Get(key), args);
+        public static string Format(string key, params object[] args) => string.Format(NumberText.Format, Locale.Get(key), args);
 
         /// <summary>Nombre de una ronda de la copa según cuántos cruces tiene (1 = final, 2 = semifinales, 4 = cuartos…).</summary>
         /// <param name="ties">Cruces de la ronda.</param>
@@ -85,7 +86,7 @@ namespace Football.Game
         }
 
         /// <summary>Miles como texto corto («57,2k»).</summary>
-        public static string Thousands(int value) => (value / (float)Thousand).ToString("0.#", CultureInfo.InvariantCulture) + "k";
+        public static string Thousands(int value) => (value / (float)Thousand).ToString("0.#", NumberText.Format) + "k";
     }
 
     /// <summary>Colores de estado compartidos (verde, amarillo, rojo).</summary>
@@ -108,7 +109,7 @@ namespace Football.Game
     /// <summary>Barra de progreso horizontal (fondo y relleno) que se llena de izquierda a derecha.</summary>
     public sealed class UiBar
     {
-        private static readonly Color Track = new Color(0.165f, 0.231f, 0.204f); // pista gris del manual (neutro 300)
+        private static readonly Color Track = new Color(0.118f, 0.173f, 0.290f); // azul apagado: se distingue del panel sin competir con el relleno
         private readonly Image _track, _fill;
         private readonly Vector2 _center, _size;
 

@@ -95,6 +95,20 @@ namespace Football.Core.Career
         /// <param name="kind">Proyecto.</param>
         public (int Stages, int WeeksPerStage) ProjectPlan(ClubProjectKind kind) => (ProjectCfg.Stages[(int)kind], ProjectCfg.StageWeeks[(int)kind]);
 
+        /// <summary>Fecha estimada en que termina un proyecto en obra, si nunca falta plata para la etapa siguiente (null si no está en obra).</summary>
+        /// <param name="kind">Proyecto.</param>
+        public DateTime? ProjectEnd(ClubProjectKind kind)
+        {
+            ClubProject p = ProjectOf(kind);
+            if (p == null || p.WeeksLeft == 0)
+            {
+                return null;
+            }
+
+            int after = ProjectCfg.Stages[(int)kind] - p.StagesDone - 1;
+            return Data.Today.AddDays(DaysPerWeek * (p.WeeksLeft + after * ProjectCfg.StageWeeks[(int)kind]));
+        }
+
         /// <summary>Empieza un proyecto: paga la primera etapa.</summary>
         /// <param name="kind">Proyecto.</param>
         public ProjectResult StartProject(ClubProjectKind kind)

@@ -31,7 +31,7 @@ namespace Football.Game
         {
             Transform p = Panel;
             UiTheme.Frame(p, "Fondo", new Vector2(960f, 565f), new Vector2(1840f, 810f));
-            UiKit.Label(p, "Titulo", new Vector2(480f, 932f), new Vector2(700f, 50f), Locale.Get("agents.title"), 34, UiTheme.Accent, TextAnchor.MiddleLeft);
+            UiTheme.Heading(p, "Titulo", new Vector2(480f, 932f), new Vector2(700f, 50f), Locale.Get("agents.title"), 34, UiTheme.Accent);
             _deadline = UiKit.Label(p, "Cierre", new Vector2(1350f, 932f), new Vector2(900f, 50f), string.Empty, 24, UiTheme.Warning);
             _grid = new TextGrid(p, "Objetivos", new Vector2(80f, 868f), 58f, Centres, Widths, Rows + 1, 21);
             _prev = UiKit.Button(p, "Anterior", new Vector2(700f, 120f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);

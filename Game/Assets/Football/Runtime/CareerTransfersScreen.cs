@@ -52,7 +52,7 @@ namespace Football.Game
         {
             Transform p = Panel;
             UiTheme.Frame(p, "Fondo", new Vector2(960f, 565f), new Vector2(1840f, 810f));
-            _title = UiKit.Label(p, "Titulo", new Vector2(330f, 940f), new Vector2(520f, 50f), Locale.Get("transfers.title"), 36, UiTheme.Accent, TextAnchor.MiddleLeft);
+            _title = UiTheme.Heading(p, "Titulo", new Vector2(330f, 940f), new Vector2(520f, 50f), Locale.Get("transfers.title"), 36, UiTheme.Accent);
             for (int i = 0; i < Tabs; i++)
             {
                 _tab[i] = UiKit.Button(p, "Pestana" + i, new Vector2(880f + i * 300f, 940f), new Vector2(280f, 60f), Locale.Get("transfers.tab" + i), 24, UiTheme.Button);

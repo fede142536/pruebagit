@@ -90,13 +90,13 @@ namespace Football.Game
     {
         private const float SameColor = 0.02f;
         private Image _background;
-        private Image[] _edges;
+        private Image _edge;
 
-        /// <summary>Asocia el fondo del botón con los cuatro lados de su contorno.</summary>
-        public void Setup(Image background, Image[] edges)
+        /// <summary>Asocia el fondo del botón con los contorno.</summary>
+        public void Setup(Image background, Image edge)
         {
             _background = background;
-            _edges = edges;
+            _edge = edge;
         }
 
         private void LateUpdate()
@@ -109,12 +109,9 @@ namespace Football.Game
             Color b = _background.color, s = UiTheme.Selected;
             bool selected = Mathf.Abs(b.r - s.r) + Mathf.Abs(b.g - s.g) + Mathf.Abs(b.b - s.b) < SameColor;
             Color target = selected ? UiTheme.AccentStrong : UiTheme.Line;
-            if (_edges[0].color != target)
+            if (_edge.color != target)
             {
-                for (int i = 0; i < _edges.Length; i++)
-                {
-                    _edges[i].color = target;
-                }
+                _edge.color = target;
             }
         }
     }
@@ -126,7 +123,6 @@ namespace Football.Game
         public static readonly Vector2 Reference = new Vector2(1920f, 1080f);
 
         private static Sprite _circle;
-        private static Font _font;
 
         /// <summary>Crea un lienzo a pantalla completa que escala con el alto de la pantalla.</summary>
         public static Canvas CreateCanvas(string name, Transform parent, int sortingOrder)
@@ -210,19 +206,8 @@ namespace Football.Game
         /// <summary>Tamaño de un fondo que cubre cualquier proporción de pantalla, centrado en el área de diseño.</summary>
         public static Vector2 FullScreenSize => new Vector2(Reference.x * 2f, Reference.y * 2f);
 
-        /// <summary>Fuente integrada de Unity.</summary>
-        public static Font DefaultFont
-        {
-            get
-            {
-                if (_font == null)
-                {
-                    _font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                }
-
-                return _font;
-            }
-        }
+        /// <summary>Tipografía de los textos y los datos.</summary>
+        public static Font DefaultFont => UiArt.Body;
 
         /// <summary>Sprite de un círculo blanco generado al vuelo.</summary>
         public static Sprite CircleSprite
@@ -323,20 +308,15 @@ namespace Football.Game
             return inside;
         }
 
-        /// <summary>Contorno de 1,5 unidades en el borde de un elemento (dentro de su rectángulo).</summary>
-        private static void Outline(Image background, Vector2 size)
+        /// <summary>Contorno de esquinas cortadas en el borde de un elemento (dentro de su rectángulo).</summary>
+        private static void Outline(Image background)
         {
-            const float t = 2f;
-            Transform parent = background.transform;
-            Color line = UiTheme.Line;
-            var edges = new[]
-            {
-                Panel(parent, "BordeN", new Vector2(size.x * 0.5f, size.y - t * 0.5f), new Vector2(size.x, t), line),
-                Panel(parent, "BordeS", new Vector2(size.x * 0.5f, t * 0.5f), new Vector2(size.x, t), line),
-                Panel(parent, "BordeO", new Vector2(t * 0.5f, size.y * 0.5f), new Vector2(t, size.y), line),
-                Panel(parent, "BordeE", new Vector2(size.x - t * 0.5f, size.y * 0.5f), new Vector2(t, size.y), line)
-            };
-            background.gameObject.AddComponent<OutlineSkin>().Setup(background, edges);
+            Image edge = UiArt.Shape(Panel(background.transform, "Borde", Vector2.zero, Vector2.zero, UiTheme.Line), UiArt.ChamferLine);
+            RectTransform rect = edge.rectTransform; // sigue el tamaño del botón
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+            background.gameObject.AddComponent<OutlineSkin>().Setup(background, edge);
         }
 
         /// <summary>Crea un panel o círculo coloreado anclado abajo a la izquierda.</summary>
@@ -375,8 +355,9 @@ namespace Football.Game
             rect.anchoredPosition = center;
             rect.sizeDelta = size;
             var label = go.AddComponent<Text>();
-            label.font = DefaultFont;
-            label.fontSize = fontSize;
+            bool title = fontSize >= UiArt.TitleFrom; // los textos grandes son títulos: letra deportiva
+            label.font = title ? UiArt.Title : UiArt.Body;
+            label.fontSize = title ? Mathf.RoundToInt(fontSize * UiArt.NarrowScale) : fontSize;
             label.color = color;
             label.alignment = alignment;
             label.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -429,10 +410,17 @@ namespace Football.Game
         {
             Image background = Panel(parent, name, center, size, color, circle);
             Text label = Label(background.transform, "Label", size * 0.5f, size, text, fontSize, Color.white);
+            label.font = UiArt.Button;
+            label.fontSize = Mathf.RoundToInt(fontSize * UiArt.NarrowScale);
             FitToBox(label); // la etiqueta de un botón nunca se sale del botón
+            if (!circle)
+            {
+                UiArt.Shape(background, UiArt.Chamfer);
+            }
+
             if (!circle && color == UiTheme.Button)
             {
-                Outline(background, size); // los botones secundarios del manual: contorno fino, fondo casi vacío
+                Outline(background); // los botones secundarios del manual: contorno fino, fondo casi vacío
             }
 
             var button = new UiButton(background.gameObject, background, label, circle);

@@ -1,3 +1,4 @@
+using Football.Core.Common;
 using System.Collections.Generic;
 using System.Globalization;
 using Football.Core.Career;
@@ -120,7 +121,7 @@ namespace Football.Game
             _heroDetail[i].text = has ? detail : string.Empty;
         }
 
-        private static string Rating(float v) => v.ToString("0.0", CultureInfo.InvariantCulture);
+        private static string Rating(float v) => v.ToString("0.0", NumberText.Format);
 
         private void Number(int i, int now, int? before, bool lowerIsBetter = false) =>
             Row(i, CareerText.Num(now), before.HasValue ? CareerText.Num(before.Value) : null, before.HasValue ? now - before.Value : 0, lowerIsBetter);

@@ -1207,7 +1207,15 @@ namespace Football.Core.Career
                 return OfferBlock.ForeignQuota;
             }
 
-            return fee + AgentCommissionOnFee(p, fee) > Data.Finances[Data.UserClubId].TransferBudget ? OfferBlock.OverBudget : OfferBlock.None; // con la comisión del representante
+            return fee + AgentCommissionOnFee(p, fee) > SpendableOnTransfers(Data.UserClubId) ? OfferBlock.OverBudget : OfferBlock.None; // con la comisión del representante
+        }
+
+        /// <summary>Lo que un club puede gastar hoy en fichajes: su presupuesto, pero nunca más que la plata que tiene en la caja.</summary>
+        /// <param name="clubId">Club.</param>
+        public long SpendableOnTransfers(int clubId)
+        {
+            ClubFinances f = Data.Finances[clubId];
+            return Math.Max(0L, Math.Min(f.TransferBudget, f.Cash));
         }
 
         /// <summary>El jugador es extranjero: su nacionalidad no es la del campeonato (<see cref="CareerConfig.HomeNationality"/>).</summary>

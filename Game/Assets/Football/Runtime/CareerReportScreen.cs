@@ -1,3 +1,4 @@
+using Football.Core.Common;
 using System.Collections.Generic;
 using System.Globalization;
 using Football.Core.Career;
@@ -40,7 +41,7 @@ namespace Football.Game
             }
 
             _crest = new ClubCrest(p, new Vector2(230f, 780f), 110f);
-            _head = UiKit.Label(p, "Titulo", new Vector2(700f, 810f), new Vector2(800f, 56f), string.Empty, 36, UiTheme.Text, TextAnchor.MiddleLeft);
+            _head = UiTheme.Heading(p, "Titulo", new Vector2(700f, 810f), new Vector2(800f, 56f), string.Empty, 36, UiTheme.Text);
             _sub = UiKit.Label(p, "Subtitulo", new Vector2(700f, 755f), new Vector2(800f, 40f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
             _form = UiKit.Label(p, "Forma", new Vector2(1500f, 790f), new Vector2(500f, 56f), string.Empty, 36, UiTheme.Text);
             for (int i = 0; i < Lines; i++)
@@ -112,7 +113,7 @@ namespace Football.Game
             Place(_adviceTitle, matchTab ? new Vector2(660f, 570f) : new Vector2(1380f, 690f), matchTab ? new Vector2(980f, 44f) : new Vector2(860f, 44f));
         }
 
-        private static string Num(float v, string f = "0.0") => v.ToString(f, CultureInfo.InvariantCulture);
+        private static string Num(float v, string f = "0.0") => v.ToString(f, NumberText.Format);
 
         private void ClearAll()
         {

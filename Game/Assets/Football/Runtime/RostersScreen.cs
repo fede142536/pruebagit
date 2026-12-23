@@ -1,3 +1,4 @@
+using Football.Core.Common;
 using System;
 using System.Globalization;
 using System.IO;
@@ -42,7 +43,7 @@ namespace Football.Game
         public override void Show()
         {
             BackRequested = false;
-            _folder.text = string.Format(CultureInfo.InvariantCulture, Locale.Get("rosters.folder"), RosterFiles.Folder);
+            _folder.text = string.Format(NumberText.Format, Locale.Get("rosters.folder"), RosterFiles.Folder);
             _report.text = Locale.Get(RosterFiles.HasActive ? "rosters.active" : "rosters.note_new");
             base.Show();
         }
@@ -71,11 +72,11 @@ namespace Football.Game
             }
             catch (Exception e) when (e is IOException || e is InvalidDataException || e is UnauthorizedAccessException)
             {
-                _report.text = string.Format(CultureInfo.InvariantCulture, Locale.Get("rosters.error"), e.Message);
+                _report.text = string.Format(NumberText.Format, Locale.Get("rosters.error"), e.Message);
             }
         }
 
-        private static string DoExport() => string.Format(CultureInfo.InvariantCulture, Locale.Get("rosters.exported"), RosterFiles.Export());
+        private static string DoExport() => string.Format(NumberText.Format, Locale.Get("rosters.exported"), RosterFiles.Export());
 
         private static string DoRestore() => Locale.Get(RosterFiles.Restore() ? "rosters.restored" : "rosters.nothing");
 
@@ -84,13 +85,13 @@ namespace Football.Game
             TeamSheetResult r = RosterFiles.Import();
             if (r == null)
             {
-                return string.Format(CultureInfo.InvariantCulture, Locale.Get("rosters.no_file"), RosterFiles.SheetPath);
+                return string.Format(NumberText.Format, Locale.Get("rosters.no_file"), RosterFiles.SheetPath);
             }
 
-            var sb = new StringBuilder(string.Format(CultureInfo.InvariantCulture, Locale.Get("rosters.imported"), r.TeamsUpdated, r.TeamsAdded, r.PlayersRead));
+            var sb = new StringBuilder(string.Format(NumberText.Format, Locale.Get("rosters.imported"), r.TeamsUpdated, r.TeamsAdded, r.PlayersRead));
             if (r.Problems.Count > 0)
             {
-                sb.Append('\n').Append(string.Format(CultureInfo.InvariantCulture, Locale.Get("rosters.problems"), r.Problems.Count));
+                sb.Append('\n').Append(string.Format(NumberText.Format, Locale.Get("rosters.problems"), r.Problems.Count));
                 for (int i = 0; i < r.Problems.Count && i < MaxProblemLines; i++)
                 {
                     sb.Append("\n· ").Append(r.Problems[i]);
@@ -98,7 +99,7 @@ namespace Football.Game
 
                 if (r.Problems.Count > MaxProblemLines)
                 {
-                    sb.Append('\n').Append(string.Format(CultureInfo.InvariantCulture, Locale.Get("rosters.more"), r.Problems.Count - MaxProblemLines));
+                    sb.Append('\n').Append(string.Format(NumberText.Format, Locale.Get("rosters.more"), r.Problems.Count - MaxProblemLines));
                 }
             }
 

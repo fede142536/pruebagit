@@ -1,3 +1,4 @@
+using Football.Core.Common;
 using System;
 using System.Globalization;
 using System.IO;
@@ -329,7 +330,7 @@ namespace Football.Game
                 ShowSlots(0);
             }
 
-            _screen.SetStatus(string.Format(CultureInfo.InvariantCulture, Locale.Get("career.sacked_end"), club));
+            _screen.SetStatus(string.Format(NumberText.Format, Locale.Get("career.sacked_end"), club));
         }
 
         private void DeleteSlot(int slot)
@@ -338,12 +339,12 @@ namespace Football.Game
             {
                 CareerSlots.Delete(Application.persistentDataPath, slot);
                 ShowSlots(0);
-                _screen.SetStatus(string.Format(CultureInfo.InvariantCulture, Locale.Get("slots.deleted"), slot));
+                _screen.SetStatus(string.Format(NumberText.Format, Locale.Get("slots.deleted"), slot));
             }
             catch (IOException e)
             {
                 Debug.LogException(e);
-                _screen.SetStatus(string.Format(CultureInfo.InvariantCulture, Locale.Get("career.save_failed"), e.Message));
+                _screen.SetStatus(string.Format(NumberText.Format, Locale.Get("career.save_failed"), e.Message));
             }
         }
 
@@ -383,7 +384,7 @@ namespace Football.Game
             catch (Exception e)
             {
                 Debug.LogException(e);
-                _screen.SetStatus(string.Format(CultureInfo.InvariantCulture, Locale.Get("career.save_failed"), e.Message));
+                _screen.SetStatus(string.Format(NumberText.Format, Locale.Get("career.save_failed"), e.Message));
             }
         }
 
@@ -406,7 +407,7 @@ namespace Football.Game
             catch (Exception e)
             {
                 Debug.LogException(e);
-                _screen.SetStatus(string.Format(CultureInfo.InvariantCulture, Locale.Get("career.save_failed"), e.Message));
+                _screen.SetStatus(string.Format(NumberText.Format, Locale.Get("career.save_failed"), e.Message));
             }
         }
 

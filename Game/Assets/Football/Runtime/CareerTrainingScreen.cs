@@ -1,3 +1,4 @@
+using Football.Core.Common;
 using System.Collections.Generic;
 using Football.Core.Career;
 using Football.Core.Domain;
@@ -33,7 +34,7 @@ namespace Football.Game
         {
             Transform p = Panel;
             UiTheme.Frame(p, "Fondo", new Vector2(960f, 565f), new Vector2(1840f, 810f));
-            UiKit.Label(p, "Titulo", new Vector2(480f, 932f), new Vector2(600f, 50f), Locale.Get("training.title"), 34, UiTheme.Accent, TextAnchor.MiddleLeft);
+            UiTheme.Heading(p, "Titulo", new Vector2(480f, 932f), new Vector2(600f, 50f), Locale.Get("training.title"), 34, UiTheme.Accent);
             UiKit.Label(p, "Enfoque", new Vector2(480f, 860f), new Vector2(600f, 36f), Locale.Get("training.focus"), 24, UiTheme.Gold, TextAnchor.MiddleLeft);
             for (int i = 0; i < _focus.Length; i++)
             {
@@ -87,8 +88,8 @@ namespace Football.Game
             }
 
             (float growth, float recovery, float injury) = Session.TrainingEffects();
-            _effects.text = CareerText.Format("training.effects", growth.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture),
-                recovery.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture), (injury * 100f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
+            _effects.text = CareerText.Format("training.effects", growth.ToString("0.00", NumberText.Format),
+                recovery.ToString("0.00", NumberText.Format), (injury * 100f).ToString("0.0", NumberText.Format));
 
             _individualTitle.text = CareerText.Format("training.individual", Session.IndividualSlots + " (" + plan.Individual.Count + ")");
             _candidates.Clear();

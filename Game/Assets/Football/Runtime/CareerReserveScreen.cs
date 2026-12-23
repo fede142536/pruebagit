@@ -1,3 +1,4 @@
+using Football.Core.Common;
 using System.Collections.Generic;
 using System.Linq;
 using Football.Core.Career;
@@ -46,7 +47,7 @@ namespace Football.Game
         {
             Transform p = Panel;
             UiTheme.Frame(p, "Fondo", new Vector2(960f, 565f), new Vector2(1840f, 810f));
-            _title = UiKit.Label(p, "Titulo", new Vector2(330f, 940f), new Vector2(520f, 50f), Locale.Get("reserve.title"), 36, UiTheme.Accent, TextAnchor.MiddleLeft);
+            _title = UiTheme.Heading(p, "Titulo", new Vector2(330f, 940f), new Vector2(520f, 50f), Locale.Get("reserve.title"), 36, UiTheme.Accent);
             _tab[0] = UiKit.Button(p, "PestanaReserva", new Vector2(880f, 940f), new Vector2(300f, 60f), Locale.Get("reserve.tab0"), 24, UiTheme.Button);
             _tab[1] = UiKit.Button(p, "PestanaPrimera", new Vector2(1200f, 940f), new Vector2(300f, 60f), Locale.Get("reserve.tab1"), 24, UiTheme.Button);
             _grid = new TextGrid(p, "Juveniles", new Vector2(GridLeft, 860f), 52f, Centres, Widths, Rows + 1, 19);
@@ -103,7 +104,7 @@ namespace Football.Game
                 .OrderByDescending(SortKey).ThenBy(p => p.Id).ToList();
         }
 
-        private static string Rating(CardStats s) => s == null || s.Rated == 0 ? "-" : s.AverageRating.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture);
+        private static string Rating(CardStats s) => s == null || s.Rated == 0 ? "-" : s.AverageRating.ToString("0.0", NumberText.Format);
 
         /// <inheritdoc />
         public override void Refresh()

@@ -1,3 +1,4 @@
+using Football.Core.Common;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -62,7 +63,7 @@ namespace Football.Game
         /// <summary>Texto de un factor del medidor de gestión («Refuerzo Pérez: +4 pts»).</summary>
         public static string Factor(RatingFactor f) =>
             CareerText.Format(f.Key, f.Arg ?? string.Empty) + ": " + (f.Points >= 0f ? "+" : string.Empty)
-            + f.Points.ToString("0.#", CultureInfo.InvariantCulture) + " " + Locale.Get("rating.points");
+            + f.Points.ToString("0.#", NumberText.Format) + " " + Locale.Get("rating.points");
     }
 
     /// <summary>

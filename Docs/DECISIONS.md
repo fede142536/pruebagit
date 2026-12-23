@@ -1712,3 +1712,17 @@ Pedido del usuario: reclutar juveniles de las provincias de Argentina con hasta 
 - Tras ver la maqueta: solo se dibujan los dos tramos de ataque, más grandes; los goles van encima de todo; los puntos son más chicos y con borde; hay una leyenda, y las estadísticas usan letra más grande. Las líneas salen de las medidas de cada cancha, así que también sirve en el 3 contra 3.
 - **Error corregido:** el mapa de calor de Informes estaba espejado: la banda derecha se dibujaba arriba, donde va la izquierda.
 - **Sin ejecutar en Unity.**
+
+## D-207 · Tema «Noche de estadio», pantalla de Proyectos y presupuesto real de fichajes
+
+Pedido del usuario: darle diseño a los textos y al juego, con capturas de otros juegos como inspiración. **De esas imágenes se tomó solo el estilo** (letra inclinada, cortes diagonales, pinceladas, luces de estadio); no se copió ninguna, porque tienen dueño.
+
+1. **Tipografías** (`UiArt`): Barlow para textos, Barlow Condensed para botones y títulos (todo texto de 30 o más usa la inclinada, 15 % más grande porque es angosta). Licencia OFL. Si faltan los archivos se usa la integrada de Unity.
+2. **Piezas por código** (`UiArtPixels`, sin Unity): panel de esquinas cortadas, contorno, tinte, cinta inclinada, pincelada y fondo. Se generan una vez y se comparten. El contorno de cada botón pasó de 4 imágenes a 1.
+3. **Colores**: azul noche con acento azul y detalles dorados; siguen los colores propios de cada modo y sección.
+4. **Partido**: marcador y placa de TV con cintas inclinadas; el grito de gol va sobre una pincelada del color de la camiseta.
+5. **Proyectos**: la obra en marcha lleva borde y cartel dorados, fecha estimada, costo total, lo ya ganado y una barra por etapa; la barra de presión tiene título y marcas.
+6. **Números según el idioma** (`NumberText`): «5.000» y «4,5» en español. Lo que se guarda sigue en formato invariante.
+7. **Error corregido**: el premio de la directiva se sumaba cada año al presupuesto de fichajes sin mirar la caja, y al fichar solo se controlaba el presupuesto. Ahora `SpendableOnTransfers` es el menor entre presupuesto y caja, y el premio no lleva el presupuesto por encima de la caja.
+
+**Sin ver en Unity.** Se dibujaron maquetas del menú, Proyectos y el marcador; el resto de las pantallas hereda el tema y hay que revisarlo.

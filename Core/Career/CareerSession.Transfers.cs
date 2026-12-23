@@ -438,7 +438,7 @@ namespace Football.Core.Career
             }
 
             long fee = obligation ? _market.Value(p, Data.Today) : 0;
-            if (obligation && fee > Data.Finances[Data.UserClubId].TransferBudget)
+            if (obligation && fee > SpendableOnTransfers(Data.UserClubId))
             {
                 return DealOutcome.NoBudget;
             }
@@ -509,7 +509,7 @@ namespace Football.Core.Career
                 return DealOutcome.ForeignQuota;
             }
 
-            if (b.Fee > Data.Finances[Data.UserClubId].TransferBudget)
+            if (b.Fee > SpendableOnTransfers(Data.UserClubId))
             {
                 return DealOutcome.NoBudget;
             }

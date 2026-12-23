@@ -40,7 +40,7 @@ namespace Football.Game
         {
             Transform p = Panel;
             UiTheme.Frame(p, "Fondo", new Vector2(960f, 565f), new Vector2(1840f, 810f));
-            _title = UiKit.Label(p, "Titulo", new Vector2(330f, 932f), new Vector2(500f, 50f), Locale.Get("calendar.title"), 36, UiTheme.Accent, TextAnchor.MiddleLeft);
+            _title = UiTheme.Heading(p, "Titulo", new Vector2(330f, 932f), new Vector2(500f, 50f), Locale.Get("calendar.title"), 36, UiTheme.Accent);
             _seasonPrev = UiKit.Button(p, "TemporadaAnterior", new Vector2(1300f, 932f), new Vector2(90f, 54f), "<", 30, UiTheme.Button);
             _season = UiKit.Label(p, "Temporada", new Vector2(1480f, 932f), new Vector2(260f, 54f), string.Empty, 28, UiTheme.Text);
             _seasonNext = UiKit.Button(p, "TemporadaSiguiente", new Vector2(1660f, 932f), new Vector2(90f, 54f), ">", 30, UiTheme.Button);

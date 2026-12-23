@@ -1862,7 +1862,7 @@
   "projects.pressure.1": "La directiva pide que inviertas",
   "projects.pressure.2": "Los hinchas protestan por el dinero parado",
   "projects.pressure.3": "Reclamo final: tu popularidad baja cada mes",
-  "projects.cost": "{0} etapas de {1}\n{2} semanas cada una",
+  "projects.cost": "{0} etapas de {1} y {2} semanas\nTotal: {3}",
   "projects.start": "EMPEZAR",
   "projects.ready": "Se paga una etapa por vez",
   "projects.busy": "Hay otro proyecto en marcha",
@@ -1920,5 +1920,18 @@
   "rival.advice.style_counterattack": "Juega al contraataque: no adelantes a todos y cuida la espalda de tu defensa.",
   "rival.advice.style_highpress": "Presiona muy arriba: suelta rápido el balón y busca pases a la espalda de su defensa.",
   "rival.advice.style_defensive": "Se encierra atrás: abre la cancha y ten paciencia.",
-  "rival.advice.set_pieces": "Es fuerte en la pelota parada: evita faltas cerca del área y córners tontos."
+  "rival.advice.set_pieces": "Es fuerte en la pelota parada: evita faltas cerca del área y córners tontos.",
+  "projects.pressure.title": "PRESIÓN POR INVERTIR",
+  "projects.mark.0": "Directiva",
+  "projects.mark.1": "Hinchas",
+  "projects.mark.2": "Reclamo final",
+  "projects.in_progress": "EN OBRA",
+  "projects.on_hold": "EN ESPERA",
+  "projects.completed": "TERMINADO",
+  "projects.end": "Final estimado: {0}",
+  "project.earned.none": "Todavía sin beneficios",
+  "project.earned.0": "Ya ganaste: +{0} de potencial",
+  "project.earned.1": "Ya ganaste: +{0} de crecimiento, -{1} de lesiones",
+  "project.earned.2": "Ya sumaste {0} lugares",
+  "project.earned.3": "Ya ganaste: {0} por mes y +{1} de prestigio"
 }

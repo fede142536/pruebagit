@@ -72,6 +72,7 @@ namespace Football.Game
         private bool _paused;
         private float _accumulator;
         private float _bannerTimer;
+        private readonly Image _goalBrush; // pincelada con el color del equipo detrás del grito de gol
         private const float CoachSeconds = 3.5f;
         private float _coachTimer;
         private Image _coachBox;
@@ -127,19 +128,23 @@ namespace Football.Game
             _scoreboard = board;
             board.gameObject.AddComponent<Canvas>(); // lienzo propio: el reloj cambia seguido y no debe reconstruir el resto
             Color dark = new Color(0.059f, 0.063f, 0.086f, 0.88f);
-            UiKit.Panel(board, "Fondo", new Vector2(ScoreboardWidth * 0.5f, ScoreboardHeight * 0.5f), new Vector2(ScoreboardWidth, ScoreboardHeight), dark);
-            UiKit.Panel(board, "FondoReloj", new Vector2(ScoreboardWidth - 60f, ScoreboardHeight * 0.5f), new Vector2(120f, ScoreboardHeight), UiTheme.Accent); // reloj verde con texto oscuro, como el diseño
+            UiArt.Ribbon(board, "Fondo", new Vector2(ScoreboardWidth * 0.5f, ScoreboardHeight * 0.5f), new Vector2(ScoreboardWidth + 24f, ScoreboardHeight), dark);
+            UiArt.Ribbon(board, "FondoGoles", new Vector2(240f, ScoreboardHeight * 0.5f), new Vector2(134f, ScoreboardHeight), UiTheme.AccentDark); // los goles, resaltados
+            UiArt.Ribbon(board, "FondoReloj", new Vector2(ScoreboardWidth - 54f, ScoreboardHeight * 0.5f), new Vector2(132f, ScoreboardHeight), UiTheme.Gold);
             // Marcador compacto: escudo, sigla, goles, sigla, escudo y reloj.
             _homeCrest = new ClubCrest(board, new Vector2(30f, ScoreboardHeight * 0.5f), ScoreboardHeight - 8f);
             _homeName = UiKit.Label(board, "Local", new Vector2(115f, ScoreboardHeight * 0.5f), new Vector2(110f, 50f), string.Empty, 30, Color.white);
             _score = UiKit.Label(board, "Goles", new Vector2(240f, ScoreboardHeight * 0.5f), new Vector2(120f, 50f), "0 - 0", 34, Color.white);
             _awayName = UiKit.Label(board, "Visitante", new Vector2(365f, ScoreboardHeight * 0.5f), new Vector2(110f, 50f), string.Empty, 30, Color.white);
             _awayCrest = new ClubCrest(board, new Vector2(450f, ScoreboardHeight * 0.5f), ScoreboardHeight - 8f);
-            _clock = UiKit.Label(board, "Reloj", new Vector2(ScoreboardWidth - 60f, ScoreboardHeight * 0.5f), new Vector2(120f, 50f), "00:00", 28, UiTheme.OnAccent);
-            _addedPanel = UiKit.Panel(board, "FondoAgregado", new Vector2(ScoreboardWidth + 34f, ScoreboardHeight * 0.5f), new Vector2(68f, ScoreboardHeight), new Color(0.05f, 0.06f, 0.09f, 0.9f));
-            _addedLabel = UiKit.Label(board, "Agregado", new Vector2(ScoreboardWidth + 34f, ScoreboardHeight * 0.5f), new Vector2(68f, 50f), string.Empty, 28, new Color(1f, 0.85f, 0.2f));
+            _clock = UiKit.Label(board, "Reloj", new Vector2(ScoreboardWidth - 60f, ScoreboardHeight * 0.5f), new Vector2(120f, 50f), "00:00", 30, UiTheme.OnAccent);
+            _addedPanel = UiArt.Ribbon(board, "FondoAgregado", new Vector2(ScoreboardWidth + 44f, ScoreboardHeight * 0.5f), new Vector2(84f, ScoreboardHeight), new Color(0.05f, 0.06f, 0.09f, 0.9f));
+            _addedLabel = UiKit.Label(board, "Agregado", new Vector2(ScoreboardWidth + 44f, ScoreboardHeight * 0.5f), new Vector2(68f, 50f), string.Empty, 28, new Color(1f, 0.85f, 0.2f));
             _addedPanel.gameObject.SetActive(false);
-            _banner = UiKit.Label(c, "Aviso", new Vector2(960f, 800f), new Vector2(1200f, 120f), string.Empty, 72, Color.white);
+            _goalBrush = UiKit.Panel(c, "PinceladaGol", new Vector2(1010f, 800f), new Vector2(1250f, 230f), Color.white); // el trazo es más macizo a la izquierda: se corre para centrar el texto en él
+            _goalBrush.sprite = UiArt.Brush;
+            _goalBrush.gameObject.SetActive(false);
+            _banner = UiKit.Label(c, "Aviso", new Vector2(960f, 800f), new Vector2(1200f, 190f), string.Empty, BannerFont, Color.white);
             _cameraButton = UiKit.Button(c, "Camara", new Vector2(CameraButtonX, CameraButtonY), new Vector2(CameraButtonWidth, CameraButtonHeight), string.Empty, 20, new Color(0f, 0f, 0f, 0.45f));
             _cameraButton.SetVisible(false);
             BuildShoutCross(c);
@@ -544,6 +549,7 @@ namespace Football.Game
             AudioListener.pause = false;
             _audio.StartCrowd(IsBoca(hostIsSecondTeam ? awayTeam : homeTeam)); // los cánticos de La 12 son de local: solo suenan si Boca es el dueño de casa
             _bannerTimer = 0f;
+            _goalBrush.gameObject.SetActive(false);
             _shootoutShownKicks = -1; // la tanda del partido anterior no se queda en pantalla
             _shootoutText.text = string.Empty;
             _coachTimer = 0f;
@@ -1367,6 +1373,14 @@ namespace Football.Game
                 {
                     _banner.text = text;
                     _bannerTimer = BannerSeconds;
+                    bool goal = e.Type == MatchEventType.Goal;
+                    _goalBrush.gameObject.SetActive(goal);
+                    UiKit.SetFontSize(_banner, goal ? GoalFont : Mathf.RoundToInt(BannerFont * UiArt.NarrowScale));
+                    if (goal)
+                    {
+                        // Un poco más oscuro que la camiseta: el texto blanco se lee también con equipos de colores claros.
+                        _goalBrush.color = Color.Lerp(e.Team == 0 ? _homeKit.Shirt : _awayKit.Shirt, Color.black, GoalBrushShade);
+                    }
                 }
             }
 
@@ -1386,6 +1400,7 @@ namespace Football.Game
                 if (_bannerTimer <= 0f)
                 {
                     _banner.text = string.Empty;
+                    _goalBrush.gameObject.SetActive(false);
                 }
             }
         }
@@ -1503,6 +1518,8 @@ namespace Football.Game
         private KitColors _homeKit, _awayKit;
         private bool _hostIsSecondTeam;
         private const float ReplaySeconds = 4f;
+        private const float GoalBrushShade = 0.25f;
+        private const int BannerFont = 72, GoalFont = 150;
         private const float GoalCheerSeconds = 3.5f;
         private const float ReplaySpeed = 0.5f;
         private const int HistoryLength = 2400; // 40 s a 60 pasos por segundo: alcanza para la repetición del gol (4 s) y para revisar la jugada a mano

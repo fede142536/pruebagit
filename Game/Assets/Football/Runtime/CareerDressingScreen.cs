@@ -30,7 +30,7 @@ namespace Football.Game
         {
             Transform p = Panel;
             UiTheme.Frame(p, "Fondo", new Vector2(960f, 565f), new Vector2(1840f, 810f));
-            UiKit.Label(p, "Titulo", new Vector2(480f, 932f), new Vector2(700f, 50f), Locale.Get("dressing.title"), 34, UiTheme.Accent, TextAnchor.MiddleLeft);
+            UiTheme.Heading(p, "Titulo", new Vector2(480f, 932f), new Vector2(700f, 50f), Locale.Get("dressing.title"), 34, UiTheme.Accent);
             _grid = new TextGrid(p, "Vestuario", new Vector2(80f, 868f), 56f, Centres, Widths, Rows + 1, 22);
             _prev = UiKit.Button(p, "Anterior", new Vector2(700f, 120f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
             _next = UiKit.Button(p, "Siguiente", new Vector2(1080f, 120f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);

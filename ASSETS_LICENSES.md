@@ -76,3 +76,9 @@ Las texturas del pack no se usan (el juego pinta por vértice con los colores de
 | `Data/teams/continental.json` (y su copia en `Resources/`) | Tablas de plantel de los artículos de cada club en Wikipedia en inglés (https://en.wikipedia.org), descargadas en diciembre de 2026 | CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) | Nombres, dorsales, nacionalidad y línea de 50 clubes. Medias, puesto exacto y colores: estimación propia |
 
 **Crédito:** colaboradores de Wikipedia.
+
+## Tipografías
+
+| Archivo | Origen | Licencia | Uso |
+|---|---|---|---|
+| `Game/Assets/Football/Resources/Fonts/Barlow-Medium.ttf`, `BarlowCondensed-Bold.ttf`, `BarlowCondensed-ExtraBoldItalic.ttf` | «Barlow», Copyright 2017 The Barlow Project Authors (Jeremy Tribby), https://github.com/google/fonts/tree/main/ofl/barlow y `ofl/barlowcondensed` (descargadas el 23/12/2026) | SIL Open Font License 1.1 (texto en `Barlow_OFL.txt`, junto a los archivos) | Textos, botones y títulos |

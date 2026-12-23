@@ -1,3 +1,4 @@
+using Football.Core.Common;
 using System.Collections.Generic;
 using System.Globalization;
 using Football.Core.Domain;
@@ -139,8 +140,8 @@ namespace Football.Game
             SetBar(_morale, _moraleText, "card.morale", card.Morale, 100f);
             CardStats s = card.Stats;
             _stats.text = s == null ? Locale.Get("card.no_stats")
-                : string.Format(CultureInfo.InvariantCulture, Locale.Get("card.stats_line"), s.Matches, s.Goals, s.Assists,
-                    s.Rated > 0 ? s.AverageRating.ToString("0.0", CultureInfo.InvariantCulture) : "-");
+                : string.Format(NumberText.Format, Locale.Get("card.stats_line"), s.Matches, s.Goals, s.Assists,
+                    s.Rated > 0 ? s.AverageRating.ToString("0.0", NumberText.Format) : "-");
             _canvas.gameObject.SetActive(true);
         }
 

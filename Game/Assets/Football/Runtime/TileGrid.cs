@@ -22,23 +22,23 @@ namespace Football.Game
     }
 
     /// <summary>
-    /// Cuadrícula de baldosas del estilo de los menús de los juegos de fútbol de consola: cada baldosa tiene el título arriba a la izquierda, un texto chico debajo,
+    /// Cuadrícula de baldosas del estilo de los menús de los juegos de fútbol de consola: cada baldosa tiene el título arriba a la izquierda, un texto chico debajo, su color en una cinta inclinada,
     /// un dato abajo a la derecha y un número de orden de fondo; la elegida se resalta con el color de acento. Se crea una vez (con un máximo de baldosas) y se
     /// vuelve a llenar con <see cref="SetTiles"/>; no crea nada por fotograma.
     /// </summary>
     public sealed class TileGrid
     {
-        private static readonly Color Idle = new Color(0.157f, 0.169f, 0.220f, 0.97f);
-        private static readonly Color IdleEdge = new Color(0.243f, 0.259f, 0.322f);
-        private static readonly Color Disabled = new Color(0.110f, 0.118f, 0.150f, 0.92f);
+        private static readonly Color Idle = new Color(0.059f, 0.098f, 0.180f, 0.97f);
+        private static readonly Color IdleEdge = UiTheme.Line;
+        private static readonly Color Disabled = new Color(0.043f, 0.067f, 0.118f, 0.92f);
         private static readonly Color Ink = new Color(0.961f, 0.965f, 0.980f);
         private static readonly Color InkDim = new Color(0.745f, 0.765f, 0.824f);
         private static readonly Color InkOnSelected = new Color(0.039f, 0.055f, 0.094f);
-        private const float RibbonHeight = 12f;
-        private const float Border = 3f, Pad = 22f, TitleHeight = 96f, SubtitleHeight = 84f, BadgeHeight = 40f, TitleNumberRoom = 100f, IconSize = 80f; // el título deja lugar al número de fondo de la esquina
-        private const int TitleSize = 34, TitleSizeSelected = 38, SubtitleSize = 22, BadgeSize = 26;
+        private const float RibbonHeight = 14f, RibbonWidth = 96f, TintAlpha = 0.38f;
+        private const float Border = 3f, Pad = 22f, TitleHeight = 96f, SubtitleHeight = 104f, BadgeHeight = 40f, TitleNumberRoom = 100f, IconSize = 80f; // el título deja lugar al número de fondo de la esquina
+        private const int TitleSize = 42, TitleSizeSelected = 46, SubtitleSize = 23, BadgeSize = 28;
 
-        private readonly Image[] _edge, _fill, _ribbon;
+        private readonly Image[] _edge, _fill, _glow, _ribbon;
         private readonly Color[] _tint;
         private readonly Text[] _title, _subtitle, _badge;
         private readonly Image[][] _icon;       // por baldosa, las piezas del icono (se reutilizan)
@@ -74,6 +74,7 @@ namespace Football.Game
             _gap = gap;
             _edge = new Image[maxTiles];
             _fill = new Image[maxTiles];
+            _glow = new Image[maxTiles];
             _ribbon = new Image[maxTiles];
             _tint = new Color[maxTiles];
             _title = new Text[maxTiles];
@@ -88,9 +89,12 @@ namespace Football.Game
                 int row = i / _columns, col = i % _columns;
                 _center[i] = new Vector2(topLeft.x + tileSize.x * 0.5f + col * (tileSize.x + gap), topLeft.y - tileSize.y * 0.5f - row * (tileSize.y + gap));
                 Vector2 c = _center[i];
-                _edge[i] = UiKit.Panel(parent, name + "Borde" + i, c, tileSize, IdleEdge);
-                _fill[i] = UiKit.Panel(parent, name + "Fondo" + i, c, tileSize - new Vector2(2f * Border, 2f * Border), Idle);
-                _ribbon[i] = UiKit.Panel(parent, name + "Cinta" + i, c + new Vector2(0f, tileSize.y * 0.5f - Border - RibbonHeight * 0.5f), new Vector2(tileSize.x - 2f * Border, RibbonHeight), InkDim);
+                _edge[i] = UiArt.Shape(UiKit.Panel(parent, name + "Borde" + i, c, tileSize, IdleEdge), UiArt.Chamfer);
+                Vector2 inner = tileSize - new Vector2(2f * Border, 2f * Border);
+                _fill[i] = UiArt.Shape(UiKit.Panel(parent, name + "Fondo" + i, c, inner, Idle), UiArt.Chamfer);
+                _glow[i] = UiArt.Shape(UiKit.Panel(parent, name + "Tinte" + i, c, inner, Color.clear), UiArt.ChamferFade);
+                _ribbon[i] = UiArt.Ribbon(parent, name + "Cinta" + i, c + new Vector2(-tileSize.x * 0.5f + Pad + RibbonWidth * 0.5f, -tileSize.y * 0.5f + Pad + BadgeHeight * 0.5f),
+                    new Vector2(RibbonWidth, RibbonHeight), InkDim);
                 _icon[i] = new Image[TileIcons.MaxShapes];
                 _shapes[i] = new IconShape[0];
                 for (int k = 0; k < TileIcons.MaxShapes; k++)
@@ -108,6 +112,7 @@ namespace Football.Game
                 _subtitle[i].horizontalOverflow = HorizontalWrapMode.Wrap;
                 _badge[i] = UiKit.Label(parent, name + "Dato" + i, new Vector2(left + width * 0.5f, c.y - tileSize.y * 0.5f + Pad + BadgeHeight * 0.5f), new Vector2(width, BadgeHeight),
                     string.Empty, BadgeSize, InkDim, TextAnchor.MiddleRight);
+                _badge[i].font = UiArt.Button;
                 SetActive(i, false);
             }
         }
@@ -131,7 +136,7 @@ namespace Football.Game
                 _enabled.Add(t.Enabled);
                 _tint[i] = t.Tint.a > 0f ? t.Tint : UiTheme.Accent;
                 _title[i].text = (t.Title ?? string.Empty).ToUpperInvariant();
-                _subtitle[i].text = t.Subtitle ?? string.Empty;
+                _subtitle[i].text = (t.Subtitle ?? string.Empty).Replace('\n', ' '); // los renglones los corta el ancho de la baldosa
                 _badge[i].text = t.Badge ?? string.Empty;
                 SetIcon(i, t.Icon);
             }
@@ -149,7 +154,8 @@ namespace Football.Game
                 bool on = i == Selected, enabled = _enabled[i];
                 Color tint = _tint[i];
                 _edge[i].color = on ? Color.Lerp(tint, Color.white, 0.35f) : IdleEdge;
-                _ribbon[i].color = enabled ? tint : IdleEdge; // la cinta de color queda siempre; el relleno entero solo en la elegida
+                _ribbon[i].color = on ? InkOnSelected : enabled ? tint : IdleEdge;
+                _glow[i].color = enabled && !on ? new Color(tint.r, tint.g, tint.b, TintAlpha) : Color.clear; // las demás se tiñen desde abajo; el relleno entero, solo en la elegida
                 _fillNow[i] = on ? tint : enabled ? Idle : Disabled;
                 _fill[i].color = _fillNow[i];
                 PaintIcon(i, on);
@@ -229,6 +235,7 @@ namespace Football.Game
         {
             _edge[i].gameObject.SetActive(active);
             _fill[i].gameObject.SetActive(active);
+            _glow[i].gameObject.SetActive(active);
             _ribbon[i].gameObject.SetActive(active);
             _title[i].gameObject.SetActive(active);
             _subtitle[i].gameObject.SetActive(active);

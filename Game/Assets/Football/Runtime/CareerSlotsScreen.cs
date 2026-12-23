@@ -1,3 +1,4 @@
+using Football.Core.Common;
 using System;
 using System.Globalization;
 using Football.Core.Career;
@@ -86,7 +87,7 @@ namespace Football.Game
                 else
                 {
                     _title[i].text = s.ClubName;
-                    _detail[i].text = string.Format(CultureInfo.InvariantCulture, Locale.Get("slots.detail"), s.ManagerName, s.Season,
+                    _detail[i].text = string.Format(NumberText.Format, Locale.Get("slots.detail"), s.ManagerName, s.Season,
                         s.Today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
                     _main[i].Label.text = Locale.Get("slots.continue");
                     _main[i].Background.color = UiTheme.AccentDark;

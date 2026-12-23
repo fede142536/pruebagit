@@ -1,3 +1,4 @@
+using Football.Core.Common;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -125,7 +126,7 @@ namespace Football.Game
                 _board.SetToken(i, _board.SlotPosition(slot.X, slot.Y), PlayerLabels.Code(slot.Role), PlayerLabels.Surname(pl.LastName), shown, kit, LineupBoard.ReadableOn(kit), ring);
             }
 
-            _board.Rating.text = CareerText.Format("lineup.rating", (sum / Mathf.Max(1, _starterIds.Count)).ToString("0.0", CultureInfo.InvariantCulture));
+            _board.Rating.text = CareerText.Format("lineup.rating", (sum / Mathf.Max(1, _starterIds.Count)).ToString("0.0", NumberText.Format));
             for (int i = 0; i < MaxBench; i++)
             {
                 bool selected = _selectedGroup == Group.Bench && _selectedIndex == i;

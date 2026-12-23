@@ -1,3 +1,4 @@
+using Football.Core.Common;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -855,7 +856,7 @@ namespace Football.Game
             string manager = d.TournamentOnly || d.Manager.FullName.Length == 0 ? string.Empty : "   ·   " + Locale.Get("manager.dt") + " " + d.Manager.FullName;
             _header.text = d.Club(d.UserClubId).Name.ToUpperInvariant() + "   ·   " + d.Today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
                            + "   ·   " + CareerText.Money(d.Finances[d.UserClubId].Cash)
-                           + "   ·   " + Locale.Get("career.header.transfers") + " " + CareerText.Money(d.Finances[d.UserClubId].TransferBudget) + manager;
+                           + "   ·   " + Locale.Get("career.header.transfers") + " " + CareerText.Money(_session.SpendableOnTransfers(d.UserClubId)) + manager;
         }
 
         private void HideSections()
@@ -1060,7 +1061,7 @@ namespace Football.Game
                 string status = c.InjuryDays > 0 ? Format("career.status.injured", c.InjuryDays)
                     : c.SuspendedMatches > 0 ? Format("career.status.banned", c.SuspendedMatches) : Locale.Get("career.status.ok");
                 _squad.SetRow(i + 1, Num(pl.ShirtNumber) + "  " + FullName(pl), PositionCode(pl.Position), pl.Nationality, Num(pl.AgeOn(d.Today)), Num(_session.VisibleRating(pl)),
-                    c.Form.ToString("0.0", CultureInfo.InvariantCulture), Num((int)c.Morale), Num((int)(c.Fitness * 100f)) + "%",
+                    c.Form.ToString("0.0", NumberText.Format), Num((int)c.Morale), Num((int)(c.Fitness * 100f)) + "%",
                     pl.Contract != null ? pl.Contract.ExpiresOn.Year.ToString(CultureInfo.InvariantCulture) : "-", status);
                 int yearsLeft = _session.ContractYearsLeft(pl);
                 _squad.SetColor(i + 1, 8, yearsLeft <= 1 ? StatusColors.Bad : yearsLeft == 2 ? StatusColors.Fair : UiTheme.Text); // los que vencen este año, en rojo
@@ -1561,7 +1562,7 @@ namespace Football.Game
                 OfferBlock block = _session.CheckOffer(pl.Id, _fee);
                 if (block != OfferBlock.None)
                 {
-                    long budget = _session.Data.Finances[_session.Data.UserClubId].TransferBudget;
+                    long budget = _session.SpendableOnTransfers(_session.Data.UserClubId);
                     if (block == OfferBlock.ForeignQuota)
                     {
                         ShowAlert(Format("alert.foreign_quota", _session.MaxForeigners));

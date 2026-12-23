@@ -5,7 +5,7 @@ using Football.Core.Domain;
 
 namespace Football.Game
 {
-    /// <summary>Colores y piezas visuales comunes de los menús (tema «Mosaico de colores»: fondo gris oscuro neutro, acento azul y un color propio por modo y sección).</summary>
+    /// <summary>Colores y piezas visuales comunes de los menús (tema «Noche de estadio»: azul noche, acento azul, detalles dorados y un color propio por modo y sección).</summary>
     public static class UiTheme
     {
         /// <summary>Color de acento.</summary>
@@ -19,15 +19,15 @@ namespace Football.Game
         /// <summary>Texto apagado (opciones no disponibles).</summary>
         public static readonly Color TextMuted = new Color(0.451f, 0.471f, 0.549f);
         /// <summary>Panel translúcido.</summary>
-        public static readonly Color Panel = new Color(0.118f, 0.125f, 0.165f, 0.9f);
+        public static readonly Color Panel = new Color(0.047f, 0.078f, 0.145f, 0.92f);
         /// <summary>Botón normal.</summary>
-        public static readonly Color Button = new Color(0.165f, 0.176f, 0.227f, 0.95f);
+        public static readonly Color Button = new Color(0.082f, 0.129f, 0.224f, 0.95f);
         /// <summary>Elemento seleccionado.</summary>
-        public static readonly Color Selected = new Color(0.220f, 0.235f, 0.314f, 0.97f);
+        public static readonly Color Selected = new Color(0.118f, 0.212f, 0.392f, 0.97f);
         /// <summary>Texto sobre los botones de acento (verde claro): casi negro, como en el diseño.</summary>
         public static readonly Color OnAccent = new Color(0.039f, 0.055f, 0.094f);
         /// <summary>Borde de los elementos inactivos (líneas del diseño).</summary>
-        public static readonly Color Line = new Color(0.243f, 0.259f, 0.322f);
+        public static readonly Color Line = new Color(0.180f, 0.267f, 0.420f);
         /// <summary>Acento claro para elementos activos y títulos.</summary>
         public static readonly Color AccentStrong = new Color(0.667f, 0.824f, 1.000f);
         /// <summary>Ámbar del manual: alerta, prioridad alta o media, contrato por vencer.</summary>
@@ -63,84 +63,58 @@ namespace Football.Game
         /// <param name="index">Posición.</param>
         public static Color MosaicColor(int index) => Mosaic[((index % Mosaic.Length) + Mosaic.Length) % Mosaic.Length];
 
-        private const float FrameBorder = 2f, CornerSize = 10f;
+        private const float FrameBorder = 2f;
+        private const float WideFrame = 600f;                             // desde este ancho el panel lleva la cinta de color
+        private static readonly Vector2 FrameRibbon = new Vector2(130f, 8f);
 
-        /// <summary>
-        /// Panel «plano técnico» del diseño: fondo translúcido, borde fino y una marca en cada esquina. Devuelve la imagen de relleno (se usa como cualquier panel).
-        /// </summary>
+        /// <summary>Panel del tema: esquinas cortadas, borde fino y, en los paneles anchos, una cinta de color arriba. Devuelve la imagen de relleno.</summary>
         /// <param name="parent">Padre.</param>
         /// <param name="name">Nombre.</param>
         /// <param name="center">Centro.</param>
         /// <param name="size">Tamaño.</param>
         public static Image Frame(Transform parent, string name, Vector2 center, Vector2 size)
         {
-            UiKit.Panel(parent, name + "Borde", center, size, Line);
-            Image fill = UiKit.Panel(parent, name, center, size - new Vector2(2f * FrameBorder, 2f * FrameBorder), Panel);
-            Vector2 half = size * 0.5f;
-            var mark = new Color(AccentText.r, AccentText.g, AccentText.b, 0.85f);
-            for (int i = 0; i < 4; i++)
+            UiArt.Shape(UiKit.Panel(parent, name + "Borde", center, size, Line), UiArt.ChamferLine); // solo el contorno: el relleno es translúcido y no debe teñirse
+            Image fill = UiArt.Shape(UiKit.Panel(parent, name, center, size - new Vector2(2f * FrameBorder, 2f * FrameBorder), Panel), UiArt.Chamfer);
+            if (size.x >= WideFrame)
             {
-                // Marca «+» en cada esquina, como en el manual de diseño.
-                var corner = center + new Vector2(i % 2 == 0 ? -half.x : half.x, i < 2 ? half.y : -half.y);
-                UiKit.Panel(parent, name + "MarcaH" + i, corner, new Vector2(CornerSize * 1.6f, 2f), mark);
-                UiKit.Panel(parent, name + "MarcaV" + i, corner, new Vector2(2f, CornerSize * 1.6f), mark);
+                UiArt.Ribbon(parent, name + "Cinta", center + new Vector2(size.x * 0.5f - FrameRibbon.x * 0.5f - 24f, size.y * 0.5f), FrameRibbon, Accent);
             }
 
             return fill;
+        }
+
+        private const float HeadingMark = 10f, HeadingIndent = 26f;
+
+        /// <summary>Título de un panel alineado a la izquierda, con una marca dorada inclinada delante. Mismos parámetros que <see cref="UiKit.Label"/>.</summary>
+        /// <param name="parent">Padre.</param>
+        /// <param name="name">Nombre.</param>
+        /// <param name="center">Centro del recuadro (incluye la marca).</param>
+        /// <param name="size">Tamaño del recuadro.</param>
+        /// <param name="text">Texto.</param>
+        /// <param name="fontSize">Tamaño de letra.</param>
+        /// <param name="color">Color.</param>
+        public static Text Heading(Transform parent, string name, Vector2 center, Vector2 size, string text, int fontSize, Color color)
+        {
+            Image mark = UiKit.Panel(parent, name + "Marca", new Vector2(center.x - size.x * 0.5f + HeadingMark, center.y), new Vector2(HeadingMark, fontSize), Gold);
+            mark.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -12f); // la misma inclinación que la letra
+            return UiKit.Label(parent, name, center + new Vector2(HeadingIndent * 0.5f, 0f), size - new Vector2(HeadingIndent, 0f), text, fontSize, color, TextAnchor.MiddleLeft);
         }
 
         /// <summary>Borde de un panel creado con <see cref="Frame"/> (para cambiarle el color, por ejemplo al elegirlo).</summary>
         /// <param name="fill">Imagen devuelta por <see cref="Frame"/>.</param>
         public static Image FrameEdge(Image fill) => fill.transform.parent.Find(fill.name + "Borde").GetComponent<Image>();
 
-        private static Sprite _gradient;
-        private const float BackgroundAlpha = 1f; // opaco: no se transparentan las figuras 3D de la portada
+        private static readonly Color Night = new Color(0.024f, 0.043f, 0.094f);
+        private static readonly Vector2 BackdropSize = new Vector2(2560f, 1440f); // cubre de 4:3 a 21:9; más allá queda el color liso
 
-        /// <summary>Fondo a pantalla completa con degradado vertical.</summary>
+        /// <summary>Fondo opaco a pantalla completa: noche azul con luces de estadio y bandas diagonales.</summary>
+        /// <param name="parent">Padre.</param>
         public static void Background(Transform parent)
         {
-            // Opaco: detrás no debe verse la portada 3D (TitleStage); el menú principal tiene su propio fondo.
-            Image image = UiKit.Panel(parent, "Fondo", UiKit.Reference * 0.5f, UiKit.FullScreenSize, new Color(1f, 1f, 1f, BackgroundAlpha));
-            image.sprite = Gradient();
-            // Líneas de cancha muy tenues como decoración (marco, línea media, círculo y áreas), como en el diseño.
-            Color line = new Color(1f, 1f, 1f, 0.05f);
-            const float t = 3f, inset = 40f;
-            float w = UiKit.Reference.x - 2f * inset, h = UiKit.Reference.y - 2f * inset;
-            var centre = UiKit.Reference * 0.5f;
-            UiKit.Panel(parent, "MarcoN", centre + new Vector2(0f, h / 2f), new Vector2(w, t), line);
-            UiKit.Panel(parent, "MarcoS", centre - new Vector2(0f, h / 2f), new Vector2(w, t), line);
-            UiKit.Panel(parent, "MarcoO", centre - new Vector2(w / 2f, 0f), new Vector2(t, h), line);
-            UiKit.Panel(parent, "MarcoE", centre + new Vector2(w / 2f, 0f), new Vector2(t, h), line);
-            UiKit.Panel(parent, "LineaCentral", centre, new Vector2(t, h), line);
-            UiKit.Panel(parent, "Circulo", centre, new Vector2(300f, 300f), line, true);
-            UiKit.Panel(parent, "CirculoInterior", centre, new Vector2(294f, 294f), new Color(0.075f, 0.082f, 0.105f, 0.95f), true);
-        }
-
-        private static Sprite Gradient()
-        {
-            if (_gradient != null)
-            {
-                return _gradient;
-            }
-
-            const int height = 64;
-            var texture = new Texture2D(2, height, TextureFormat.RGBA32, false);
-            var top = new Color(0.102f, 0.110f, 0.141f);
-            var bottom = new Color(0.055f, 0.059f, 0.078f);
-            var pixels = new Color32[2 * height];
-            for (int y = 0; y < height; y++)
-            {
-                Color c = Color.Lerp(bottom, top, y / (float)(height - 1));
-                pixels[y * 2] = c;
-                pixels[y * 2 + 1] = c;
-            }
-
-            texture.SetPixels32(pixels);
-            texture.Apply();
-            texture.filterMode = FilterMode.Bilinear;
-            texture.wrapMode = TextureWrapMode.Clamp;
-            _gradient = Sprite.Create(texture, new Rect(0, 0, 2, height), new Vector2(0.5f, 0.5f), 100f);
-            return _gradient;
+            // Opaco: detrás no debe verse la portada 3D (TitleStage).
+            UiKit.Panel(parent, "FondoLiso", UiKit.Reference * 0.5f, UiKit.FullScreenSize, Night);
+            UiKit.Panel(parent, "FondoEstadio", UiKit.Reference * 0.5f, BackdropSize, Color.white).sprite = UiArt.Backdrop;
         }
 
         /// <summary>Botón de texto alineado a la izquierda sin fondo (estilo menú principal).</summary>
@@ -288,8 +262,9 @@ namespace Football.Game
         /// <summary>Crea el título de la pantalla arriba a la izquierda.</summary>
         protected Text Title(string text, string subtitle = null)
         {
-            Text title = UiKit.Label(Root, "Titulo", new Vector2(600f, 1005f), new Vector2(1000f, 80f), text, 54, UiTheme.Text, TextAnchor.MiddleLeft);
-            UiKit.Panel(Root, "Acento", new Vector2(68f, 1005f), new Vector2(8f, 64f), UiTheme.Accent);
+            Image brush = UiKit.Panel(Root, "Pincelada", new Vector2(400f, 1003f), new Vector2(760f, 100f), UiTheme.AccentDark);
+            brush.sprite = UiArt.Brush;
+            Text title = UiKit.Label(Root, "Titulo", new Vector2(600f, 1005f), new Vector2(1000f, 80f), text.ToUpperInvariant(), 54, UiTheme.Text, TextAnchor.MiddleLeft);
             if (subtitle != null)
             {
                 UiKit.Label(Root, "Subtitulo", new Vector2(600f, 950f), new Vector2(1000f, 40f), subtitle, 26, UiTheme.TextDim, TextAnchor.MiddleLeft);

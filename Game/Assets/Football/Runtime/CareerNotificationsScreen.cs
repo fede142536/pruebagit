@@ -21,7 +21,7 @@ namespace Football.Game
         {
             Transform p = Panel;
             UiTheme.Frame(p, "Fondo", new Vector2(960f, 540f), new Vector2(1500f, 860f));
-            UiKit.Label(p, "Titulo", new Vector2(960f, 945f), new Vector2(1300f, 60f), Locale.Get("career.menu.notifications"), 44, UiTheme.Accent, TextAnchor.MiddleLeft);
+            UiTheme.Heading(p, "Titulo", new Vector2(960f, 945f), new Vector2(1300f, 60f), Locale.Get("career.menu.notifications"), 44, UiTheme.Accent);
             _note = UiKit.Label(p, "Nota", new Vector2(960f, 885f), new Vector2(1380f, 40f), Locale.Get("career.notif.note"), 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
             for (int i = 0; i < _toggle.Length; i++)
             {

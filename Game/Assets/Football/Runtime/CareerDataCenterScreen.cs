@@ -1,3 +1,4 @@
+using Football.Core.Common;
 using System.Collections.Generic;
 using Football.Core.Career;
 using Football.Core.Domain;
@@ -27,7 +28,7 @@ namespace Football.Game
         {
             Transform p = Panel;
             UiTheme.Frame(p, "Fondo", new Vector2(960f, 565f), new Vector2(1840f, 810f));
-            UiKit.Label(p, "Titulo", new Vector2(480f, 932f), new Vector2(700f, 50f), Locale.Get("data.title"), 34, UiTheme.Accent, TextAnchor.MiddleLeft);
+            UiTheme.Heading(p, "Titulo", new Vector2(480f, 932f), new Vector2(700f, 50f), Locale.Get("data.title"), 34, UiTheme.Accent);
             _summary = UiKit.Label(p, "Resumen", new Vector2(420f, 520f), new Vector2(660f, 700f), string.Empty, 25, UiTheme.Text, TextAnchor.UpperLeft);
             _sort = UiKit.Button(p, "Orden", new Vector2(1560f, 932f), new Vector2(520f, 56f), string.Empty, 22, UiTheme.Button);
             _grid = new TextGrid(p, "Jugadores", new Vector2(930f, 868f), 58f, Centres, Widths, Rows + 1, 21);
@@ -70,7 +71,7 @@ namespace Football.Game
                 PlayerSeasonRow r = _rows[_offset + k];
                 Player p = Data.Players[r.PlayerId];
                 _grid.SetRow(k + 1, CareerText.Fit((p.FirstName.Length > 0 ? p.FirstName.Substring(0, 1) + ". " : string.Empty) + p.LastName, 20), Locale.Get("pos." + p.Position),
-                    r.Matches.ToString(), r.Goals.ToString(), r.Assists.ToString(), r.Rating > 0f ? r.Rating.ToString("0.0") : "—");
+                    r.Matches.ToString(), r.Goals.ToString(), r.Assists.ToString(), r.Rating > 0f ? r.Rating.ToString("0.0", NumberText.Format) : "—");
             }
 
             int pages = Mathf.Max(1, (_rows.Count + Rows - 1) / Rows);

@@ -1862,7 +1862,7 @@
   "projects.pressure.1": "The board asks you to invest",
   "projects.pressure.2": "Fans protest about the idle money",
   "projects.pressure.3": "Final demand: your popularity drops every month",
-  "projects.cost": "{0} stages of {1}\n{2} weeks each",
+  "projects.cost": "{0} stages of {1} and {2} weeks\nTotal: {3}",
   "projects.start": "START",
   "projects.ready": "You pay one stage at a time",
   "projects.busy": "Another project is under way",
@@ -1920,5 +1920,18 @@
   "rival.advice.style_counterattack": "Plays on the counter: do not commit everyone and protect the space behind.",
   "rival.advice.style_highpress": "Presses very high: release the ball early and play in behind.",
   "rival.advice.style_defensive": "Sits deep: use the width and be patient.",
-  "rival.advice.set_pieces": "Strong at set pieces: avoid fouls near the box and needless corners."
+  "rival.advice.set_pieces": "Strong at set pieces: avoid fouls near the box and needless corners.",
+  "projects.pressure.title": "PRESSURE TO INVEST",
+  "projects.mark.0": "Board",
+  "projects.mark.1": "Fans",
+  "projects.mark.2": "Final demand",
+  "projects.in_progress": "UNDER WAY",
+  "projects.on_hold": "ON HOLD",
+  "projects.completed": "FINISHED",
+  "projects.end": "Estimated finish: {0}",
+  "project.earned.none": "No benefits yet",
+  "project.earned.0": "Gained so far: +{0} potential",
+  "project.earned.1": "Gained so far: +{0} growth, -{1} injuries",
+  "project.earned.2": "Gained so far: {0} seats",
+  "project.earned.3": "Gained so far: {0} a month and +{1} reputation"
 }

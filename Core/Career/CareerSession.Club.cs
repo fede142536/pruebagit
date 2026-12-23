@@ -579,6 +579,8 @@ namespace Football.Core.Career
             long reward = BoardExpectations.Reward(objectives, snapshot, _cfg.Career.Board, finances.TransferBudget, out int met);
             if (reward > 0)
             {
+                // El premio se suma cada año sobre el presupuesto anterior: sin este tope crecía sin plata que lo respaldara.
+                reward = Math.Max(0L, Math.Min(reward, finances.Cash - finances.TransferBudget));
                 finances.TransferBudget += reward;
                 Data.Club(Data.UserClubId).TransferBudget = finances.TransferBudget;
             }

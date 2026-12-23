@@ -1,3 +1,4 @@
+using Football.Core.Common;
 using System;
 using Football.Core.MatchCore;
 using UnityEngine;
@@ -486,7 +487,7 @@ namespace Football.Game
             if (tenths != _shownTenths)
             {
                 _shownTenths = tenths;
-                _timeLabel.text = tenths == 0 ? Locale.Get("rv.now") : (tenths / 10f).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + " s";
+                _timeLabel.text = tenths == 0 ? Locale.Get("rv.now") : (tenths / 10f).ToString("0.0", NumberText.Format) + " s";
             }
         }
     }

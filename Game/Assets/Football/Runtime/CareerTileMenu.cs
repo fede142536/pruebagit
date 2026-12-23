@@ -62,7 +62,7 @@ namespace Football.Game
         /// <summary>Crea el menú (oculto).</summary>
         public CareerTileMenu(Transform root, ICareerHost host) : base(root, "MenuBaldosas", host)
         {
-            _title = UiKit.Label(Panel, "Titulo", new Vector2(GridLeft + 400f, 945f), new Vector2(800f, 70f), string.Empty, 52, UiTheme.Text, TextAnchor.MiddleLeft);
+            _title = UiTheme.Heading(Panel, "Titulo", new Vector2(GridLeft + 400f, 945f), new Vector2(800f, 70f), string.Empty, 52, UiTheme.Text);
             _crumb = UiKit.Label(Panel, "Migas", new Vector2(1920f - GridLeft - 400f, 945f), new Vector2(800f, 40f), string.Empty, 24, UiTheme.TextDim, TextAnchor.MiddleRight);
             _grid = new TileGrid(Panel, "Baldosa", MaxTiles, Columns, new Vector2(GridLeft, GridTop), new Vector2(TileWidth, TileHeight), TileGap);
         }

@@ -1,3 +1,4 @@
+using Football.Core.Common;
 using System.Collections.Generic;
 using System.Globalization;
 using Football.Core.Domain;
@@ -192,7 +193,7 @@ namespace Football.Game
             float total = z == null ? 0f : z[0] + z[1] + z[2];
             return total <= 0f
                 ? string.Format(Locale.Get("result.zones_none"), team.Name)
-                : string.Format(CultureInfo.InvariantCulture, Locale.Get("result.zones"), team.Name, Mathf.RoundToInt(100f * z[0] / total), Mathf.RoundToInt(100f * z[1] / total), Mathf.RoundToInt(100f * z[2] / total));
+                : string.Format(NumberText.Format, Locale.Get("result.zones"), team.Name, Mathf.RoundToInt(100f * z[0] / total), Mathf.RoundToInt(100f * z[1] / total), Mathf.RoundToInt(100f * z[2] / total));
         }
     }
 }

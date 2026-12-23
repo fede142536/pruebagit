@@ -1,5 +1,5 @@
 using System;
-using System.Globalization;
+using Football.Core.Common;
 
 namespace Football.Core.Career
 {
@@ -35,21 +35,21 @@ namespace Football.Core.Career
             long abs = Math.Abs(pesos);
             if (!string.Equals(currency, Dollars, StringComparison.OrdinalIgnoreCase))
             {
-                return sign + "$" + (abs / Million).ToString("N0", CultureInfo.InvariantCulture) + " M";
+                return sign + "$" + (abs / Million).ToString("N0", NumberText.Format) + " M";
             }
 
             double dollars = abs / (double)Math.Max(1L, pesosPerDollar);
             if (dollars >= Million)
             {
-                return sign + "US$" + (dollars / Million).ToString("0.0", CultureInfo.InvariantCulture) + " M";
+                return sign + "US$" + (dollars / Million).ToString("0.0", NumberText.Format) + " M";
             }
 
             if (dollars >= Thousand)
             {
-                return sign + "US$" + Math.Round(dollars / Thousand).ToString("N0", CultureInfo.InvariantCulture) + " K";
+                return sign + "US$" + Math.Round(dollars / Thousand).ToString("N0", NumberText.Format) + " K";
             }
 
-            return sign + "US$" + Math.Round(dollars).ToString("N0", CultureInfo.InvariantCulture);
+            return sign + "US$" + Math.Round(dollars).ToString("N0", NumberText.Format);
         }
 
         /// <summary>Monto exacto con separador de miles, para precios (entradas): «US$8», «US$12,5» o «$8.000».</summary>
@@ -60,11 +60,11 @@ namespace Football.Core.Career
         {
             if (!string.Equals(currency, Dollars, StringComparison.OrdinalIgnoreCase))
             {
-                return "$" + pesos.ToString("N0", CultureInfo.InvariantCulture);
+                return "$" + pesos.ToString("N0", NumberText.Format);
             }
 
             double dollars = pesos / (double)Math.Max(1L, pesosPerDollar);
-            return "US$" + dollars.ToString(dollars < 100 ? "0.##" : "N0", CultureInfo.InvariantCulture);
+            return "US$" + dollars.ToString(dollars < 100 ? "0.##" : "N0", NumberText.Format);
         }
     }
 }

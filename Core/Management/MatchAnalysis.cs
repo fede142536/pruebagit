@@ -1,3 +1,4 @@
+using Football.Core.Common;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -149,7 +150,7 @@ namespace Football.Core.Management
     {
         private static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
 
-        private static string N1(float v) => v.ToString("0.0", Inv);
+        private static string N1(float v) => v.ToString("0.0", NumberText.Format);
 
         private static string Pct(float v) => Math.Round(v * 100f).ToString(Inv);
 

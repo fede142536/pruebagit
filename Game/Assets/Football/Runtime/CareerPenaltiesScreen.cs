@@ -44,7 +44,7 @@ namespace Football.Game
         {
             Transform p = Panel;
             UiTheme.Frame(p, "Fondo", new Vector2(960f, 565f), new Vector2(1840f, 810f));
-            _title = UiKit.Label(p, "Titulo", new Vector2(520f, 940f), new Vector2(880f, 50f), Locale.Get("penalties.title"), 36, UiTheme.Accent, TextAnchor.MiddleLeft);
+            _title = UiTheme.Heading(p, "Titulo", new Vector2(520f, 940f), new Vector2(880f, 50f), Locale.Get("penalties.title"), 36, UiTheme.Accent);
             _grid = new TextGrid(p, "Pateadores", new Vector2(GridLeft, 860f), 56f, Centres, Widths, Rows + 1, 21);
             _pagePrev = UiKit.Button(p, "PaginaAnterior", new Vector2(220f, 120f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
             _pageNext = UiKit.Button(p, "PaginaSiguiente", new Vector2(600f, 120f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);

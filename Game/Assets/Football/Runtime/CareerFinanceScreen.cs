@@ -256,7 +256,7 @@ namespace Football.Game
             ClubFinances f = d.Finances[d.UserClubId];
             _money.Clear();
             _money.SetRow(0, Locale.Get("career.cash"), CareerText.Money(f.Cash));
-            _money.SetRow(1, Locale.Get("career.transfer_budget"), CareerText.Money(f.TransferBudget));
+            _money.SetRow(1, Locale.Get("career.transfer_budget"), CareerText.Money(Session.SpendableOnTransfers(d.UserClubId)));
             _money.SetRow(2, Locale.Get("career.wage_budget"), CareerText.Money(f.WeeklyWageBudget));
             _money.SetRow(3, Locale.Get("career.wage_bill"), CareerText.Money(Session.WeeklyWages(d.UserClubId)));
             _money.SetRow(4, Locale.Get("career.reputation"), CareerText.Num(f.Reputation));

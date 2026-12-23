@@ -38,7 +38,7 @@ namespace Football.Game
         {
             Transform p = Panel;
             UiTheme.Frame(p, "Fondo", new Vector2(960f, 565f), new Vector2(1840f, 810f));
-            UiKit.Label(p, "Titulo", new Vector2(380f, 925f), new Vector2(500f, 50f), Locale.Get("recruit.title"), 34, UiTheme.Accent, TextAnchor.MiddleLeft);
+            UiTheme.Heading(p, "Titulo", new Vector2(380f, 925f), new Vector2(500f, 50f), Locale.Get("recruit.title"), 34, UiTheme.Accent);
             for (int i = 0; i < ModeCount; i++)
             {
                 _modes[i] = UiKit.Button(p, "Solapa" + i, new Vector2(790f + 280f * i, 925f), new Vector2(260f, 52f), Locale.Get("recruit.mode." + i), 22, UiTheme.Button);

@@ -35,11 +35,11 @@ namespace Football.Game
             _root.sizeDelta = new Vector2(Width, Height);
             go.AddComponent<Canvas>(); // se mueve sola: no reconstruye el resto de la interfaz
 
-            UiKit.Panel(_root, "Fondo", new Vector2(Width * 0.5f, Height * 0.5f), new Vector2(Width, Height), new Color(0.05f, 0.06f, 0.09f, 0.88f));
-            _stripe = UiKit.Panel(_root, "Color", new Vector2(6f, Height * 0.5f), new Vector2(12f, Height), Color.white);
-            _tag = UiKit.Panel(_root, "Etiqueta", new Vector2(85f, Height * 0.5f), new Vector2(130f, Height - 14f), Color.white);
-            _tagText = UiKit.Label(_tag.transform, "Texto", new Vector2(65f, (Height - 14f) * 0.5f), new Vector2(130f, 40f), string.Empty, 26, Color.black);
-            _text = UiKit.Label(_root, "Detalle", new Vector2(165f + (Width - 175f) * 0.5f, Height * 0.5f), new Vector2(Width - 175f, 46f),
+            UiArt.Ribbon(_root, "Fondo", new Vector2(Width * 0.5f, Height * 0.5f), new Vector2(Width, Height), new Color(0.05f, 0.06f, 0.09f, 0.88f));
+            _stripe = UiArt.Ribbon(_root, "Color", new Vector2(15f, Height * 0.5f), new Vector2(50f, Height), Color.white);
+            _tag = UiArt.Ribbon(_root, "Etiqueta", new Vector2(98f, Height * 0.5f), new Vector2(156f, Height), Color.white);
+            _tagText = UiKit.Label(_tag.transform, "Texto", new Vector2(78f, Height * 0.5f), new Vector2(116f, 44f), string.Empty, 30, Color.black);
+            _text = UiKit.Label(_root, "Detalle", new Vector2(190f + (Width - 215f) * 0.5f, Height * 0.5f), new Vector2(Width - 215f, 46f),
                 string.Empty, 26, Color.white, TextAnchor.MiddleLeft);
             go.SetActive(false);
         }

@@ -21,8 +21,9 @@ namespace Football.Game
         {
             if (_table == null)
             {
-                _table = Load(Application.systemLanguage == SystemLanguage.English ? "en" : Fallback) ?? Load(Fallback)
-                         ?? new Dictionary<string, string>();
+                string language = Application.systemLanguage == SystemLanguage.English ? "en" : Fallback;
+                NumberText.UseLanguage(language); // «5.000» en español, «5,000» en inglés
+                _table = Load(language) ?? Load(Fallback) ?? new Dictionary<string, string>();
             }
 
             return StringTable.Get(_table, key);

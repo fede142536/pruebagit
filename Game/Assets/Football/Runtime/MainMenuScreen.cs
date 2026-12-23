@@ -29,7 +29,7 @@ namespace Football.Game
     }
 
     /// <summary>
-    /// Menú principal (diseño «Noche + verde cancha» con baldosas, como los menús de los juegos de fútbol de consola): una cuadrícula de baldosas con el título,
+    /// Menú principal (diseño «Noche de estadio» con baldosas, como los menús de los juegos de fútbol de consola): una cuadrícula de baldosas con el título,
     /// una descripción corta y qué hace al entrar. Tocar una baldosa la abre.
     /// </summary>
     public sealed class MainMenuScreen : MenuScreenBase
@@ -54,13 +54,11 @@ namespace Football.Game
             new Entry { Key = "menu.gallery", Icon = TileIconKind.Frame, Choice = MainMenuChoice.Gallery, Available = true }
         };
 
-        // Paleta «Mosaico de colores»: fondo gris oscuro y un color propio por modo (UiTheme.Mosaic).
-        private static readonly Color Bg = new Color(0.086f, 0.094f, 0.122f);
-        private static readonly Color Accent = new Color(1f, 1f, 1f);
+        // Cada modo tiene su color (UiTheme.Mosaic) sobre el fondo de estadio común.
         private static readonly Color AccentStrong = new Color(0.961f, 0.965f, 0.980f);
         private static readonly Color Dim = new Color(0.745f, 0.765f, 0.824f);
 
-        private const float MarginX = 90f, GridTop = 800f, TileWidth = 410f, TileHeight = 300f, TileGap = 16f;
+        private const float MarginX = 90f, GridTop = 805f, TileWidth = 410f, TileHeight = 300f, TileGap = 16f;
         private const int Columns = 4;
         private readonly TileGrid _grid;
         private readonly Text _error;
@@ -74,11 +72,9 @@ namespace Football.Game
         /// <summary>Crea el menú.</summary>
         public MainMenuScreen(Transform parent, PointerInput pointers) : base(parent, pointers, "MenuPrincipalUI")
         {
-            UiKit.Panel(Root, "FondoNoche", new Vector2(960f, 540f), UiKit.FullScreenSize, Bg); // cubre toda la pantalla, sea cual sea la proporción
-            DrawPitch();
-
-            UiKit.Label(Root, "Logo", new Vector2(MarginX + 350f, 960f), new Vector2(700f, 100f), Locale.Get("app.title"), 84, AccentStrong, TextAnchor.MiddleLeft);
-            UiKit.Label(Root, "Lema", new Vector2(MarginX + 380f, 890f), new Vector2(760f, 36f), Locale.Get("app.tagline"), 22, Dim, TextAnchor.MiddleLeft);
+            UiKit.Panel(Root, "Pincelada", new Vector2(MarginX + 330f, 965f), new Vector2(760f, 150f), UiTheme.AccentDark).sprite = UiArt.Brush;
+            UiKit.Label(Root, "Logo", new Vector2(MarginX + 400f, 965f), new Vector2(700f, 140f), Locale.Get("app.title"), 104, AccentStrong, TextAnchor.MiddleLeft);
+            UiKit.Label(Root, "Lema", new Vector2(MarginX + 380f, 868f), new Vector2(760f, 36f), Locale.Get("app.tagline"), 24, UiTheme.Gold, TextAnchor.MiddleLeft);
             UiKit.Label(Root, "Migas", new Vector2(1920f - MarginX - 300f, 960f), new Vector2(600f, 40f), Locale.Get("menu.crumb"), 24, Dim, TextAnchor.MiddleRight);
 
             float gridWidth = Columns * TileWidth + (Columns - 1) * TileGap;
@@ -121,25 +117,6 @@ namespace Football.Game
             _quitUntil = Time.unscaledTime + QuitConfirmSeconds;
             _quitHint.gameObject.SetActive(true);
             return false;
-        }
-
-        /// <summary>Dibuja las líneas de una cancha, tenues, de fondo (marco, línea media y áreas).</summary>
-        private void DrawPitch()
-        {
-            var c = new Color(Accent.r, Accent.g, Accent.b, 0.07f);
-            void Rect(string name, float cx, float cy, float w, float h)
-            {
-                const float t = 3f;
-                UiKit.Panel(Root, name + "N", new Vector2(cx, cy + h / 2f), new Vector2(w, t), c);
-                UiKit.Panel(Root, name + "S", new Vector2(cx, cy - h / 2f), new Vector2(w, t), c);
-                UiKit.Panel(Root, name + "O", new Vector2(cx - w / 2f, cy), new Vector2(t, h), c);
-                UiKit.Panel(Root, name + "E", new Vector2(cx + w / 2f, cy), new Vector2(t, h), c);
-            }
-
-            Rect("Cancha", 960f, 540f, 1920f - 2f * 40f, 1080f - 2f * 40f);
-            UiKit.Panel(Root, "LineaMedia", new Vector2(960f, 540f), new Vector2(3f, 1080f - 2f * 40f), c);
-            UiKit.Panel(Root, "Circulo", new Vector2(960f, 540f), new Vector2(260f, 260f), c, true);
-            UiKit.Panel(Root, "CirculoCentro", new Vector2(960f, 540f), new Vector2(254f, 254f), Bg, true);
         }
 
         /// <summary>Ya no se muestran los clubes de la portada en el menú (se quitó «TU CLUB»); se conserva para no cambiar a quien la llama.</summary>
