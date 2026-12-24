@@ -1,6 +1,5 @@
 #if UNITY_EDITOR
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using UnityEditor;
 using UnityEditor.Build;
@@ -49,7 +48,7 @@ namespace Football.Game.Editor
         }
 
         /// <summary>
-        /// Deja los ajustes de Android que necesita el teléfono de pruebas (Galaxy A13): IL2CPP, 32 y 64 bits, API 24 y solo OpenGL ES 3. Se llama al construir con el menú y
+        /// Deja los ajustes de Android que necesita el teléfono de pruebas (Galaxy A13): IL2CPP, 32 y 64 bits, API 26 y solo OpenGL ES 3. Se llama al construir con el menú y
         /// también cada vez que se abre el proyecto (<see cref="AndroidSettingsEnforcer"/>), para que construir con File &gt; Build Profiles dé el mismo APK compatible.
         /// </summary>
         public static void ApplyAndroidSettings()
@@ -60,14 +59,24 @@ namespace Football.Game.Editor
             PlayerSettings.SetScriptingBackend(NamedBuildTarget.Android, ScriptingImplementation.IL2CPP);
             // Los dos: algunos Samsung de gama baja (Exynos 850) corren Android en 32 bits y rechazan un APK solo ARM64
             // con «la app no es compatible con el teléfono».
-            PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARMv7 | AndroidArchitecture.ARM64;
-            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel24;
+            PlayerSettings.Android.targetArchitectures = PhoneArchitectures;
+            // API 26 (Android 8) es el mínimo de Unity 6.6: con 24 daba un error en cada apertura, y en la versión siguiente no compilaría este archivo.
+            PlayerSettings.Android.minSdkVersion = AndroidSdkVersions.AndroidApiLevel26;
             PlayerSettings.defaultInterfaceOrientation = UIOrientation.LandscapeLeft;
             EditorUserBuildSettings.buildAppBundle = false;
             // Solo OpenGL ES 3: evita el requisito de Vulkan en el manifiesto y los controladores Vulkan problemáticos de las Mali de gama baja (Exynos 850 / Mali-G52).
             PlayerSettings.SetUseDefaultGraphicsAPIs(BuildTarget.Android, false);
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });
         }
+
+        private const AndroidArchitecture PhoneArchitectures = AndroidArchitecture.ARMv7 | AndroidArchitecture.ARM64;
+
+        /// <summary>Los ajustes que deciden si el teléfono acepta la APK ya son los correctos.</summary>
+        public static bool SettingsReady() =>
+            PlayerSettings.GetScriptingBackend(NamedBuildTarget.Android) == ScriptingImplementation.IL2CPP
+            && (PlayerSettings.Android.targetArchitectures & PhoneArchitectures) == PhoneArchitectures
+            && PlayerSettings.Android.minSdkVersion <= AndroidSdkVersions.AndroidApiLevel26
+            && !EditorUserBuildSettings.buildAppBundle;
 
         private static bool RunBuild()
         {
@@ -95,9 +104,10 @@ namespace Football.Game.Editor
                 options = BuildOptions.None
             });
 
-            if (report.summary.result == BuildResult.Succeeded)
+            string[] found = File.Exists(ApkPath) ? AndroidApkGuard.Architectures(ApkPath) : new string[0];
+            if (report.summary.result == BuildResult.Succeeded && found.Contains(AndroidApkGuard.PhoneAbi))
             {
-                string abis = ListAbis(ApkPath);
+                string abis = string.Join(", ", found);
                 File.WriteAllText("Builds/INFO_APK.txt", "Arquitecturas dentro del APK: " + abis + "\nAndroid mínimo (API): " + (int)PlayerSettings.Android.minSdkVersion
                     + "\nAndroid objetivo (API): " + (int)PlayerSettings.Android.targetSdkVersion + "\nGráficos: " + string.Join(", ", PlayerSettings.GetGraphicsAPIs(BuildTarget.Android)) + "\nUnity: " + Application.unityVersion + "\n");
                 Debug.Log("Football: APK generado en " + Path.GetFullPath(ApkPath) + " (" + (report.summary.totalSize / 1048576) + " MB). Arquitecturas dentro del APK: " + abis
@@ -113,26 +123,14 @@ namespace Football.Game.Editor
                 return true;
             }
 
-            Debug.LogError("Football: falló la compilación (" + report.summary.result + "). Revisa los errores de la consola.");
-            return false;
-        }
+            string reason = File.Exists(ApkPath) ? " " + AndroidApkGuard.Describe(found) + "." : string.Empty;
+            Debug.LogError("Football: no hay una APK que sirva para el teléfono (" + report.summary.result + ")." + reason + " Revisa los errores de la consola.");
+            if (!Application.isBatchMode)
+            {
+                EditorUtility.DisplayDialog("Football", "No se generó una APK que sirva para el teléfono." + reason + "\n\nMándame una captura de los errores rojos de la pestaña Console.", "Entendido");
+            }
 
-        /// <summary>Carpetas de arquitectura (<c>lib/&lt;abi&gt;</c>) que trae el APK, para comprobar que lleva 32 y 64 bits.</summary>
-        private static string ListAbis(string apk)
-        {
-            try
-            {
-                using (ZipArchive zip = ZipFile.OpenRead(apk))
-                {
-                    string[] abis = zip.Entries.Select(e => e.FullName).Where(n => n.StartsWith("lib/")).Select(n => n.Split('/')).Where(p => p.Length > 2)
-                        .Select(p => p[1]).Distinct().OrderBy(a => a).ToArray();
-                    return abis.Length == 0 ? "ninguna (no se pudo leer)" : string.Join(", ", abis);
-                }
-            }
-            catch (IOException e)
-            {
-                return "no se pudo leer el APK (" + e.Message + ")";
-            }
+            return false;
         }
 
         internal static string CreateEmptyScene()

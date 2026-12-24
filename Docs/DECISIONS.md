@@ -1798,3 +1798,14 @@ Pedido del usuario: con la cámara «Transmisión TV» se perdían las líneas d
 Medido con las cuentas del encuadre, cámara ya asentada, posiciones de la pelota cada 4 m, pantallas 16:9 y 20:9, cámara de TV al 110 %: la banda cercana, con la pelota de ese lado, pasa de verse en el 0 % de las posiciones al 92 % (100 % desde 140 %); el córner, con la pelota cerca, del 50 % al 100 %. En «Lateral baja», al 110 %: banda 58 %, córner 83 %.
 
 **Sin ejecutar en Unity.**
+
+## D-214 · APK «no es compatible»: control de la APK terminada y API mínima 26
+
+Pedido del usuario: encontrar la causa. D-71 y D-82 cambiaron ajustes sin poder comprobar la APK que salía.
+
+- **Causa más probable**: la APK instalada no trae `lib/armeabi-v7a`. Los usuarios del Galaxy A13 con Exynos (SM-A135) informan que su Android es de 32 bits aunque el chip sea de 64. **Falta confirmarlo** mirando la carpeta `lib` de la APK del usuario. El código no lo causa: no hay plugins nativos y Unity 6.6 conserva ARMv7 (visto en UnityCsReference 6000.6.12f1).
+- **Por qué pudo seguir pasando**: los ajustes se aplicaban, pero nada revisaba el resultado. Una APK vieja, o una hecha por otro camino con otros ajustes, salía sin aviso.
+- **Error propio encontrado**: se pedía API mínima 24 y Unity 6.6 exige 26. Daba un error en cada apertura del proyecto, y Unity avisa que en una versión próxima no compilará; ahí se perderían el menú Football y los ajustes automáticos. Ahora es 26 (Android 8); el A13 salió con Android 12.
+- **`AndroidApkGuard`**: vale para el menú Football, Build Profiles y Build And Run. Antes de construir corrige los ajustes y pide repetir si no servían; al terminar abre la APK y falla si no trae el código del juego para 32 bits.
+
+Probado fuera de Unity, con piezas simuladas y APK falsas. **Sin ejecutar en Unity ni en el teléfono.**
