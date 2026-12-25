@@ -52,6 +52,11 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     if (!l) { if (must) throw new Error('no se ve ' + re + ' entre: ' + (await labels()).map(l => l.t).join(' | ').slice(0, 900)); return false; }
     await page.evaluate(([x, y]) => touch(x, y), [l.x, l.y]); return true;
   };
+  // Apoya el dedo en un botón y lo desliza hacia arriba (1) o hacia abajo (−1): la segunda y la tercera función de cada uno.
+  const slide = async (re, way) => {
+    const l = (await labels()).find(l => re.test(l.t)); if (!l) throw new Error('no se ve ' + re);
+    await page.evaluate(([x, y, way]) => { const d = document.getElementById('c').height * .16 * way; __E.Touch(1, 0, x, y); step(2); __E.Touch(1, 1, x, y + d); step(4); __E.Touch(1, 2, x, y + d); step(3); }, [l.x, l.y, way]);
+  };
   const left = () => limit - Date.now();
   const seen = new Set();
   // Toca textos al azar: recorre pantallas que nadie pensó en listar.
@@ -78,7 +83,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     for (let i = 0; i < frames; i += 12) {
       const a = rnd() * 6.283, r = H * .12; __E.Touch(1, 1, W * .15 + Math.cos(a) * r, H * .25 + Math.sin(a) * r);
       const b = rnd() < .5 && buttons.length ? buttons[Math.floor(rnd() * buttons.length)] : null;
-      if (b) { __E.Touch(2, 0, b.x, b.y); step(2 + Math.floor(rnd() * 8), 1 / 60); __E.Touch(2, 2, b.x, b.y); }
+      if (b) { __E.Touch(2, 0, b.x, b.y); step(2 + Math.floor(rnd() * 8), 1 / 60); const d = rnd() < .4 ? H * .16 * (rnd() < .5 ? -1 : 1) : 0; if (d) { __E.Touch(2, 1, b.x, b.y + d); step(2, 1 / 60); } __E.Touch(2, 2, b.x, b.y + d); }
       step(6, 1 / 30);
     }
     __E.Touch(1, 2, W * .15, H * .25); step(2);
@@ -129,7 +134,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
           const wait = (taken.at - out.at) / 60, lost = taken.minute - out.minute; console.log('córner ' + (team ? 'rival' : 'propio') + ': ' + wait.toFixed(2) + ' s, ' + lost.toFixed(2) + ' min');
           if (wait > (team ? 3 : 1.8) || lost > .1) throw new Error('el córner volvió a hacer esperar');
           await shot('corner-' + team + side);
-          if (!team) { await tap(/^CENTRO$/); await step(30); }
+          if (!team) { await slide(/^PASE$/, 1); await step(30); } // el centro es deslizar PASE hacia arriba
         }
         await force(0, 1); await step(200); const won = await page.evaluate(() => { let r = ''; for (let i = 0; i < 9000 && !r; i++) { r = __E.ForceShootout(); step(1); if (i % 60 === 59) touch(400, 200); } return r; });
         if (!/^[01]$/.test(won)) throw new Error('la tanda no terminó: ' + won + ' ' + (await labels()).map(l => l.t).join('|'));

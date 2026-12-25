@@ -2057,6 +2057,8 @@ Pedido del usuario: «Necesito que le des más realismo a los jugadores».
 - `Resources/crowd_words.json` tiene los apodos y el nombre de la hinchada de los diez clubes que pasó el usuario. Se busca por nombre exacto (Independiente no es Independiente Rivadavia). Los demás clubes usan su nombre y frases inventadas.
 - No se sacó público ni se tocó el shader.
 
-**Costo** (en la nube, por software: sirve para comparar versiones, no como FPS): con la cámara de TV se dibujan los mismos triángulos (80.400) y casi las mismas llamadas (119 contra 122); dibujar, 39 contra 36 ms, y el cuadro más largo al empezar, 1,2–1,3 contra 1,1–1,2 s: dentro de lo que varía la medición. En el festejo se suman los cinco suplentes. La página pesa 15,5 MB.
+**Costo** (en la nube, por software: sirve para comparar versiones, no como FPS): con la cámara de TV, 82.800 triángulos contra 80.400 y las mismas 119 llamadas; dibujar, 38 contra 34–36 ms; el cuadro más largo al empezar un partido, 1,24–1,26 contra 1,14–1,20 s (la imagen de las telas tiene el doble de tamaño). En el festejo se suman los cinco suplentes. La página pasa de 15,5 a 15,6 MB (el tope es 16).
+
+**La página que se juega sola** (`Web/sesion.js`) buscaba el botón CENTRO, que ya no existe: fallaba y cortaba el armado de la página nueva. Ahora desliza el dedo como una persona, también en los toques al azar.
 
 **Pruebas**: 983 en el núcleo (una nueva: los que quedan lejos también festejan), SkinCheck con los dos cuerpos, la página jugada sola y su núcleo en 32 bits. **Sin probar en el A13 ni en Unity.**
