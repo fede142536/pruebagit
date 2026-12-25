@@ -13,6 +13,9 @@
     if (s.dataset.k === 't') text.set(n, s.textContent); else files.set(n, Uint8Array.from(atob(s.textContent), c => c.charCodeAt(0)));
     s.remove();
   }
+  // Los temas de las hinchadas van al lado de la página (carpeta «cantos») y se bajan de a uno, cuando van a sonar.
+  const SONG_RATE = 24000;         // muestras por segundo: alcanza para una tribuna y ocupa la mitad de memoria
+  const songs = new Map(JSON.parse($('songs').textContent).map(n => [n, 'cantos/' + n.split('/').pop() + '.mp3']));
   const bytes = n => files.get(n) || (text.has(n) ? (files.set(n, encoder.encode(text.get(n))), files.get(n)) : null);
   const spanish = true; // la página es para jugar en castellano, aunque el navegador o la app de Claude estén en inglés
   const words = {};
@@ -191,7 +194,7 @@
     log: (level, t) => console[level > 1 ? 'error' : level ? 'warn' : 'log'](t),
     meshUpload: Gfx.meshUpload, meshFree: Gfx.meshFree, textureUpload: Gfx.textureUpload, textureFree: Gfx.textureFree, targetCreate: Gfx.targetCreate, targetSeal: Gfx.targetSeal, glyph: Gfx.glyph, advance: Gfx.advance, present: Gfx.present,
     textureFile: (id, path, filter, clamp) => Gfx.textureImage(id, images.get(path), filter, clamp),
-    resourceSize: p => { const b = bytes(p); return b ? b.length : -1; },
+    resourceSize: p => { const b = bytes(p); return b ? b.length : songs.has(p) ? 0 : -1; },
     resourceRead: (p, into) => { heap.u8().set(bytes(p), into); },
     storePut: (n, v) => store.put(n, v), storeDelete: n => store.remove(n),
     profile: (p, n) => { globalThis.__profile = heap.u8().slice(p, p + n); },
@@ -203,9 +206,11 @@
     audioMaster: (v, p) => { volume = v; paused = !!p; audioState(); },
     clipSamples: (id, p, n, rate) => { const b = makeBuffer(n, rate); b.copyToChannel(heap.f32().slice(p >> 2, (p >> 2) + n), 0); clips.set(id, { buffer: b }); },
     clipFile: (id, path) => {
-      const c = { buffer: null }; clips.set(id, c);
-      new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes(path).slice().buffer).then(b => { c.buffer = b; sources.forEach(r => { if (r.clip === id) play(r); }); }, e => console.warn('Sonido ' + path, e));
+      const c = { buffer: null, failed: false }, far = songs.get(path); clips.set(id, c);
+      const data = far ? fetch(far).then(r => { if (!r.ok) throw new Error('respuesta ' + r.status); return r.arrayBuffer(); }) : Promise.resolve(bytes(path).slice().buffer);
+      data.then(d => new OfflineAudioContext(1, 1, far ? SONG_RATE : 44100).decodeAudioData(d)).then(b => { c.buffer = b; sources.forEach(r => { if (r.clip === id) play(r); }); }, e => { c.failed = true; console.warn('Sonido ' + path + ': ' + (e?.message || e)); });
     },
+    clipState: id => { const c = clips.get(id); return !c ? 0 : c.buffer ? 2 : c.failed ? 3 : 1; },
     clipFree: id => clips.delete(id), clipLength: id => clips.get(id)?.buffer?.duration || 0,
     sourcePlay: (id, clip, at, pitch, v, loop) => { stop(id); const r = { clip, at, pitch, volume: v, loop: !!loop, node: null }; sources.set(id, r); play(r); },
     sourceVolume: (id, v) => { const r = sources.get(id); if (r) { r.volume = v; r.gain?.gain.setTargetAtTime(v, ac.currentTime, .02); } },

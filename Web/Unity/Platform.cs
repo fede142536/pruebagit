@@ -255,6 +255,9 @@ namespace UnityEngine
         public static float volume { get => s_volume; set { if (s_volume != value) { s_volume = value; Js.AudioMaster(s_volume, s_pause ? 1 : 0); } } }
     }
 
+    /// <summary>Si el sonido ya se puede tocar (mismos valores que Unity).</summary>
+    public enum AudioDataLoadState { Unloaded, Loading, Loaded, Failed }
+
     /// <summary>Sonido: muestras calculadas por el juego o un archivo del paquete.</summary>
     public sealed class AudioClip : Object
     {
@@ -262,6 +265,7 @@ namespace UnityEngine
         internal readonly int Id = ++s_ids;
         private float _length;
         public float length => _length > 0f ? _length : _length = Js.ClipLength(Id);
+        public AudioDataLoadState loadState => _length > 0f ? AudioDataLoadState.Loaded : (AudioDataLoadState)Js.ClipState(Id);
         internal static AudioClip FromFile(string path) { var c = new AudioClip { name = path }; Js.ClipFile(c.Id, path); return c; }
         public static AudioClip Create(string name, int samples, int channels, int rate, bool stream) => new AudioClip { name = name, _length = samples / (float)rate, _rate = rate };
         private int _rate;
@@ -292,6 +296,7 @@ namespace UnityEngine
         {
             get
             {
+                if (_playing && clip != null && clip.length <= 0f) _started = Time.unscaledTime; // todavía no llegó: empieza a contar cuando suene
                 if (_playing && !loop && clip != null && clip.length > 0f && time >= clip.length) { _playing = false; _at = 0f; }
                 return _playing;
             }

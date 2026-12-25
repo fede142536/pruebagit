@@ -2079,3 +2079,13 @@ Medido en la nube, sin dibujar: 0,6 ms de procesador por cuadro contra 1,4–1,9
 - El murmullo subió 15,5 dB en el archivo.
 
 Grabando lo que sale por el parlante en Chromium, un amistoso pasó de −31,5 a −21 dB, con canto continuo. Nadie los escuchó todavía: se controló la señal, no el gusto.
+
+## D-226 · Los temas de las hinchadas del repositorio también suenan en la página — Aceptada (pedido del usuario, 25/12/2026)
+«Respecto a los cánticos me refería a las canciones que están cargadas en el repo, para boca y para los demás equipos». Cambia lo que D-215 dejaba afuera y corrige el alcance de D-225.
+
+- Los 17 temas (4 de La 12 y 13 del repertorio general, 13 MB) van **al lado** de la página, en `cantos/`: no caben adentro (tope de 16 MB). `Web/bundle.py` los copia a `Builds/cantos/` y anota la lista. El juego baja el que suena y el siguiente; los demás, cuando toquen. Se decodifican a 24 kHz para ocupar la mitad de memoria.
+- Mismas reglas que en Unity: con Boca de local, tres de cada cuatro son de La 12; con otro club, solo el repertorio general.
+- Mientras un tema baja, el fundido lo espera. Si no llega (sin internet), los cantos propios de D-225 cubren el resto del partido.
+- **Privacidad**: son grabaciones de terceros que aportó el usuario, algunas comerciales. Se suben solo porque la página es privada y de uso personal: no se comparte ni se hace pública.
+
+Probado en Chromium grabando la salida: el tema suena, el siguiente entra sin silencio, y con Vélez de local no aparece ninguno de La 12. `Web/sesion.js cantos` lo controla con y sin internet. Los archivos en la página de claude.ai y el A13 solo los puede confirmar el usuario.

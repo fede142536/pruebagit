@@ -2,7 +2,7 @@
 """Junta la publicación de WebAssembly y la página en UN solo archivo HTML, sin nada que cargar de afuera.
 Uso: bundle.py <AppBundle> <carpeta Web> <carpeta Resources> <salida.html> [--perfil]   (--perfil: graba qué métodos usa el juego)
 La página marca con <!--ENGINE--> dónde va el motor y con <!--RESOURCES--> los datos; el motor queda como loadCore(funciones) -> { exports, heap }."""
-import base64, json, re, sys
+import base64, json, shutil, re, sys
 from pathlib import Path
 
 
@@ -23,7 +23,8 @@ def module(src: str, name: str) -> str:
     return "(()=>{" + src + "\nreturn{" + ",".join(json.dumps(k) + ":" + v for k, v in exports) + "}})()"
 
 
-# Lo que va en la página. Quedan afuera a propósito los escudos, las fotos de camisetas y las canciones comerciales.
+# Lo que va en la página. Quedan afuera a propósito los escudos y las fotos de camisetas.
+# Los temas de las hinchadas van al lado (carpeta «cantos»): la página es privada, para uso personal de quien los aportó (D-226).
 TEXTS = "career continental crowd_words events finance management match match_indoor matchsim news_en news_es sponsors teams ui_en ui_es view_tuning".split()
 BINARIES = ["Anim/clips.bytes", "Athlete/athlete.bytes", "Athlete/detail.jpg", "MiniStadium/court_grass.jpg", "MiniStadium/court_tile.jpg",
             "Fonts/Barlow-Medium.ttf", "Fonts/BarlowCondensed-Bold.ttf", "Fonts/BarlowCondensed-ExtraBoldItalic.ttf",
@@ -73,8 +74,13 @@ dispatchEvent(new Event('core-ready'));
     profile = ".withConfig({aotProfilerOptions:{writeAt:'Football.Web.WebHost::StopProfile',sendTo:'Football.Web.WebHost::DumpProfile'}})" if "--perfil" in sys.argv else ""
     parts[-1] = parts[-1].replace("PROFILE.create()", profile + ".create()")
     html = (web / "page.html").read_text(encoding="utf-8")
+    songs = sorted(assets.glob("Audio/boca_song_*.mp3")) + sorted(assets.glob("Audio/songs/*.mp3"))
+    (out.parent / "cantos").mkdir(exist_ok=True)
+    for s in songs:
+        shutil.copyfile(s, out.parent / "cantos" / s.name)
+    listed = '<script type="application/json" id="songs">%s</script>\n' % json.dumps([str(s.relative_to(assets).with_suffix("")) for s in songs])
     for mark, text in (("/*DATA:gl*/", (web / "gl.js").read_text(encoding="utf-8")), ("/*DATA:host*/", (web / "host.js").read_text(encoding="utf-8")),
-                       ("<!--RESOURCES-->", resources(assets)), ("<!--ENGINE-->", "\n".join(parts))):
+                       ("<!--RESOURCES-->", listed + resources(assets)), ("<!--ENGINE-->", "\n".join(parts))):
         assert html.count(mark) == 1, mark
         html = html.replace(mark, text)
     out.write_text(html, encoding="utf-8")

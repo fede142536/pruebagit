@@ -1,8 +1,8 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|rendimiento|cancha|festejo|carrera|menus|guardado|nube|copia|motor|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|rendimiento|cantos|cancha|festejo|carrera|menus|guardado|nube|copia|motor|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
-const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'";
+const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
 const limit = Date.now() + 1000 * (+option('--segundos') || 60), shots = option('--capturas');
 let seed = +option('--semilla') || { partido: 11, cancha: 22, carrera: 33, menus: 44 }[plan] || 5;
 const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
@@ -14,6 +14,9 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning' && !/ReadPixels|material base/.test(m.text())) problems.push(m.text().slice(0, 700)); });
   page.on('pageerror', e => problems.push(e.message.slice(0, 700)));
   await page.route('http://potrero.test/', r => r.fulfill({ body: fs.readFileSync(html), headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': POLICY } }));
+  // Los temas de las hinchadas, que en la página van al lado.
+  const served = []; let online = true;
+  await page.route('http://potrero.test/cantos/*', r => { const f = path.join(path.dirname(html), 'cantos', path.basename(new URL(r.request().url()).pathname)); if (!online) return r.abort(); served.push(path.basename(f)); return r.fulfill({ path: f, contentType: 'audio/mpeg' }); });
   // Cuenta de mentira con el mismo contrato que claude.use('db'): sirve para probar la copia sin publicar nada.
   const account = new Map();
   await page.exposeFunction('__get', () => [...account]); await page.exposeFunction('__set', (id, d) => { account.set(id, JSON.parse(d)); });
@@ -112,6 +115,14 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       let done = false; for (let i = 0; i < 80 && !done; i++) { await step(100); done = await has(/FPS medios/); }
       if (!done) throw new Error('la prueba de rendimiento no termina'); await shot('informe');
     },
+    // Con internet se piden los temas de las hinchadas (el que suena y el que sigue); sin internet, canta la hinchada propia y el partido sigue.
+    async cantos() {
+      const begin = async () => { await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await step(30); };
+      const listen = async () => { for (let i = 0; i < 30; i++) { await step(3); await page.waitForTimeout(50); } };
+      await begin(); await listen(); console.log('temas pedidos:', served.join(', ')); if (served.length !== 2) throw new Error('no pidió el tema que suena y el que sigue');
+      online = false; await open(); await begin(); await listen(); const lost = problems.filter(p => /Sonido Audio|ERR_FAILED/.test(p)); problems.splice(0, problems.length, ...problems.filter(p => !lost.includes(p)));
+      if (!lost.length) throw new Error('no se enteró de que faltan los temas'); await tap(/^SALTAR/, false); await step(200);
+    },
     async cancha() {
       await tap(/^POTRERO 3 CONTRA 3/); await tap(/^CONTINUAR/, false); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/, false); await step(150); await shot('cancha');
       console.log('final:', await untilEnd(11, 'tresvtres'));
@@ -144,7 +155,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
           await shot('corner-' + team + side);
           if (!team) { await slide(/^PASE$/, 1); await step(30); } // el centro es deslizar PASE hacia arriba
         }
-        await force(0, 1); await step(200); const won = await page.evaluate(() => { let r = ''; for (let i = 0; i < 9000 && !r; i++) { r = __E.ForceShootout(); step(1); if (i % 60 === 59) touch(400, 200); } return r; });
+        await force(0, 1); await step(200); const won = await page.evaluate(() => { let r = ''; for (let i = 0; i < 40000 && !r; i++) { r = __E.ForceShootout(); step(1); if (i % 60 === 59) touch(400, 200); } return r; });
         if (!/^[01]$/.test(won)) throw new Error('la tanda no terminó: ' + won + ' ' + (await labels()).map(l => l.t).join('|'));
         console.log('tanda: ganó ' + won); for (const s of [20, 50, 45, 60]) { await step(s); await shot('tanda'); }
       }

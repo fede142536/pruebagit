@@ -33,6 +33,7 @@ namespace Football.Web
         [JSImport("clipSamples", "potrero")] internal static partial void ClipSamples(int id, int samples, int count, int rate);
         [JSImport("clipFile", "potrero")] internal static partial void ClipFile(int id, string path);
         [JSImport("clipFree", "potrero")] internal static partial void ClipFree(int id);
+        [JSImport("clipState", "potrero")] internal static partial int ClipState(int id);
         [JSImport("clipLength", "potrero")] internal static partial float ClipLength(int id);
         [JSImport("sourcePlay", "potrero")] internal static partial void SourcePlay(int source, int clip, float at, float pitch, float volume, int loop);
         [JSImport("sourceVolume", "potrero")] internal static partial void SourceVolume(int source, float volume);
@@ -71,6 +72,7 @@ namespace Football.Web
         internal static void KeyboardOpen(string text, string placeholder) { }
         internal static void KeyboardClose() { }
         internal static int HeapMegabytes() => 0;
+        internal static int ClipState(int id) => 2;
         internal static void AudioMaster(float volume, int paused) { }
         internal static void ClipSamples(int id, int samples, int count, int rate) { }
         internal static void ClipFile(int id, string path) { }

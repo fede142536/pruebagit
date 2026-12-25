@@ -15,10 +15,12 @@ El juego completo en una sola página: no hay que instalar nada ni tener la comp
 
 **Si va lento.** Ajustes → «Calidad gráfica» → BAJA (los jugadores pasan a un cuerpo más simple: el real se ve desde MEDIA). También ayuda cerrar otras pestañas.
 
-**Qué no trae.** Tus escudos y fotos de camisetas, las canciones, las grabaciones de La 12 (cantan tres cantos propios del juego) y la importación de Excel.
+**Qué no trae.** Tus escudos y fotos de camisetas, las canciones de los menús (suena una) y la importación de Excel.
 
-**Privada.** La página tiene nombres reales de jugadores y es para uso personal: no la compartas.
+**Los cánticos.** Suenan los temas del repositorio: con Boca de local, casi siempre los de La 12; con los demás, el repertorio general. Se bajan de a uno durante el partido (menos de 1,5 MB cada uno). Sin internet cantan tres cantos propios del juego.
+
+**Privada.** La página tiene nombres reales de jugadores y grabaciones de terceros, y es para uso personal: no la compartas.
 
 ## Volver a armarla (para quien desarrolla)
 
-`Tools/build-web.sh` deja `Builds/potrero.html`; `Tools/build-web.sh --probar` la juega sola y avisa si algo falla, y `--arm` la corre en un procesador de 32 bits emulado, como el del Galaxy A13. Las demás opciones están al principio del script. Detalle técnico: D-215 en `DECISIONS.md`.
+`Tools/build-web.sh` deja `Builds/potrero.html` y los temas en `Builds/cantos/` (se publican juntos, con esa misma carpeta); `Tools/build-web.sh --probar` la juega sola y avisa si algo falla, y `--arm` la corre en un procesador de 32 bits emulado, como el del Galaxy A13. Las demás opciones están al principio del script. Detalle técnico: D-215 en `DECISIONS.md`.

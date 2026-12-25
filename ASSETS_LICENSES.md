@@ -7,7 +7,7 @@ nombres de archivo y no están verificados** contra la página de cada sonido: c
 |---|---|---|---|
 | `music_menu.mp3` | `substancial-latin-loop-brazil-154637.mp3` | Pixabay (autor «substancial») | Música de los menús; nunca en el partido ni en la pausa |
 | `crowd_ambient.mp3` | `freesound_community-football-crowd-3-69245.mp3` | Pixabay / Freesound (comunidad) | Hinchada de fondo del partido (subida 15,5 dB el 25/12/2026: casi no se oía) |
-| `canto_1.ogg`, `canto_2.ogg`, `canto_3.ogg` | Hechos para el juego con `Tools/ChantMaker/cantar.py` (25/12/2026) | **Propios**: voces sintetizadas y melodías nuevas, sin grabaciones de terceros | Cánticos de la tribuna cuando faltan las grabaciones de hinchadas (la página web) |
+| `canto_1.ogg`, `canto_2.ogg`, `canto_3.ogg` | Hechos para el juego con `Tools/ChantMaker/cantar.py` (25/12/2026) | **Propios**: voces sintetizadas y melodías nuevas, sin grabaciones de terceros | Cánticos de la tribuna cuando no se pueden cargar las grabaciones (la página web sin internet) |
 | `crowd_cheer.mp3` | `vishiv-crowd-cheering-in-stadium-435357_1.mp3` | Pixabay (autor «vishiv») | Grito de gol |
 | `boca_song_1.mp3` | `La12_QUIERO_QUEMAR_EL_GALLINERO.mp3` (aportado por el usuario) | Grabación de la hinchada «La 12»; **licencia desconocida, uso personal** | Ambiente de los partidos de Boca Juniors (se recortó el silencio inicial y final) |
 | `boca_song_2.mp3` | `La12_Se_ores_soy_de_Boca_y_lo_sigo_a_todos_lados.mp3` (aportado por el usuario) | ídem | ídem |

@@ -129,9 +129,10 @@ namespace Football.Game
             _bocaLevel[0] = _bocaLevel[1] = 0f;
             _lastPath = null;
             _nextRequest = null;
+            _ownChants = false;
             string first = PickSong(_bocaFans);
             _voiceClip[0] = Resources.Load<AudioClip>(first); // el primero se carga ya (en la pantalla de carga); los demás, en segundo plano
-            if (_voiceClip[0] == null && !_ownChants)
+            if (_voiceClip[0] == null)
             {
                 _ownChants = true; // esta versión no trae las grabaciones: canta la hinchada propia
                 first = PickSong(_bocaFans);
@@ -347,6 +348,17 @@ namespace Football.Game
 
             AudioSource active = _bocaSources[_bocaActive];
             int other = 1 - _bocaActive;
+            if (Failed(active.clip) || (_nextRequest != null && _nextRequest.isDone && Failed(_nextRequest.asset as AudioClip)))
+            {
+                SwitchToOwnChants();
+                return;
+            }
+
+            if (active.clip != null && active.clip.loadState == AudioDataLoadState.Loading)
+            {
+                return; // la página web baja cada tema cuando hace falta: el fundido espera a que haya llegado
+            }
+
             _songTime += deltaTime;
             bool ending = active.clip == null || !active.isPlaying || (_ownChants ? _songTime >= ChantSeconds : active.clip.length - active.time <= BocaFadeSeconds);
             if (!_bocaCrossing && ending && _nextRequest != null && _nextRequest.isDone)
@@ -381,6 +393,31 @@ namespace Football.Game
                 _bocaCrossing = false;
                 PrefetchNext();
             }
+        }
+
+        private static bool Failed(AudioClip clip) => clip != null && clip.loadState == AudioDataLoadState.Failed;
+
+        /// <summary>Un tema no se pudo cargar (en la página web, sin internet): el resto del partido canta la hinchada propia, que viene adentro.</summary>
+        private void SwitchToOwnChants()
+        {
+            _ownChants = true;
+            _bocaCrossing = false;
+            for (int i = 0; i < _bocaSources.Length; i++)
+            {
+                _bocaSources[i].Stop();
+                _bocaLevel[i] = 0f;
+                UnloadVoice(i);
+            }
+
+            if (_nextRequest != null && _nextRequest.asset != null)
+            {
+                Resources.UnloadAsset(_nextRequest.asset);
+            }
+
+            string path = PickSong(_bocaFans);
+            _voiceClip[_bocaActive] = Resources.Load<AudioClip>(path);
+            StartSong(_bocaActive, path, _bocaFans);
+            PrefetchNext();
         }
 
         /// <summary>Volumen de la hinchada según lo cerca que está el balón de un arco (0 en el medio, 1 en la línea).</summary>
