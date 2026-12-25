@@ -2294,7 +2294,7 @@ namespace Football.Game
         private const float IntroAerialSeconds = 2f;      // plano aéreo antes de que salga el primero
         private const float IntroHostDelay = 0f;          // los dos equipos salen juntos, de a pares (como en las transmisiones); con un valor mayor el local sale después
         private const float IntroTunnelSeconds = 3.4f;     // la toma de la boca del túnel dura esto, a partir de que sale el trío arbitral
-        private const float IntroTunnelSide = 1.5f, IntroTunnelHeight = 1.3f, IntroTunnelDistance = 7f, IntroTunnelLook = 1.2f;
+        private const float IntroTunnelSide = 1.5f, IntroTunnelHeight = 2.6f, IntroTunnelDistance = 7f, IntroTunnelLook = 1.3f; // por encima de las cabezas: los jugadores pasan por debajo, no a través de la cámara
         private const float IntroOfficialsLead = 1.2f;   // el trío arbitral sale este tiempo antes que el primer jugador
         private const float IntroGap = 0.28f;             // entre un jugador y el siguiente al salir del túnel
         private const float IntroWalkSpeed = 3.1f;        // m/s al salir del túnel (trote suave)
@@ -2428,6 +2428,7 @@ namespace Football.Game
         /// <param name="awayFormation">Formación del segundo equipo del motor.</param>
         public void BeginTeamIntro(MatchSnapshot kickoff, bool hostIsSecondTeam, string homeFormation = null, string awayFormation = null)
         {
+            ShowMarks(false);
             _tiLines = new[] { IntroLinesFor(homeFormation, _perTeam), IntroLinesFor(awayFormation, _perTeam) };
             int n = _players.Length;
             _tiSlotX = new float[n]; _tiSlotY = new float[n]; _tiStart = new float[n]; _tiArrive = new float[n];
@@ -2479,6 +2480,7 @@ namespace Football.Game
         /// <summary>Corta la introducción (la persona la saltó o terminó): los jugadores quedan donde dice el motor.</summary>
         public void EndTeamIntro()
         {
+            ShowMarks(true);
             _teamIntro = false;
             TeamIntroDone = false;
             IntroTeamShown = -1;
@@ -2548,7 +2550,7 @@ namespace Football.Game
             }
             else if (t < IntroAerialSeconds + IntroTunnelSeconds)
             {
-                // Toma de la boca del túnel: a ras del suelo, cerca, mientras salen el trío arbitral y los primeros pares.
+                // Toma de la boca del túnel: cerca y apenas por encima de las cabezas, mientras salen el trío arbitral y los primeros pares.
                 Vector2 mouth = TunnelMouth;
                 targetPos = new Vector3(mouth.x + IntroTunnelSide, IntroTunnelHeight, mouth.y + IntroTunnelDistance * s);
                 targetLook = new Vector3(mouth.x, IntroTunnelLook, mouth.y);

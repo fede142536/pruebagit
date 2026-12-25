@@ -6,7 +6,7 @@ namespace Football.Game
 {
     /// <summary>
     /// Cartel del partido de las transmisiones (escudo, nombre, «V», nombre, escudo) que aparece mientras los equipos salen del túnel. Se crea una vez y se muestra o
-    /// se oculta; solo presenta, no toca el motor.
+    /// se oculta; solo presenta, no toca el motor. Va abajo, donde no tapa las caras.
     /// </summary>
     public sealed class MatchupCard
     {
@@ -14,7 +14,7 @@ namespace Football.Game
         private static readonly Color Accent = new Color(0.3f, 0.75f, 1f);
         private const float IconSmall = 44f, IconCorner = 54f, RoleIconY = 100f, RoleTextWidth = 150f, VenueIconX = 190f, VenueTextX = 150f;
         private static readonly Color CutColor = new Color(0.06f, 0.09f, 0.12f, 1f);
-        private const float CenterX = 960f, CenterY = 800f, Width = 1180f, Height = 290f, CrestSize = 150f, CrestOffset = 470f, NameOffset = 215f, NameWidth = 330f;
+        private const float CenterX = 960f, CenterY = 215f, Width = 1180f, Height = 290f, CrestSize = 150f, CrestOffset = 470f, NameOffset = 215f, NameWidth = 330f;
 
         private readonly GameObject _root;
         private readonly ClubCrest _left, _right;

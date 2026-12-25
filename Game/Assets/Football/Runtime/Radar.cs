@@ -162,6 +162,11 @@ namespace Football.Game
         /// <param name="ownTeamHasBall">Tu equipo tiene el balón (solo entonces se muestran las fichas).</param>
         public void Update(MatchSnapshot s, MatchView view, int controlled, bool ownTeamHasBall)
         {
+            if (!_canvas.gameObject.activeSelf)
+            {
+                _canvas.gameObject.SetActive(true); // vuelve solo al reanudarse el juego: la presentación y el festejo lo ocultan
+            }
+
             // El radar y las flechas se redibujan 20 veces por segundo: a 60 fotogramas por segundo cada actualización marca el lienzo como sucio y lo reconstruye.
             if (Time.unscaledTime - _lastUpdate < UpdateInterval)
             {

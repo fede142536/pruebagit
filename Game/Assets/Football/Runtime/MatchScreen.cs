@@ -852,6 +852,8 @@ namespace Football.Game
                     {
                         // Introducción de TV: salen del túnel, posan y corren a sus puestos (un toque la salta).
                         _view.BeginTeamIntro(_current, _hostIsSecondTeam, _engine.Teams[0].Formation.Name, _engine.Teams[1].Formation.Name);
+                        ApplyControlsVisibility();
+                        _radar.Hide();
                         _introShownTeam = -2;
                         _hint.text = Locale.Get("intro.skip");
                         _hintTimer = 0f;
@@ -892,6 +894,7 @@ namespace Football.Game
                 if (TappedThisFrame() || input.Pass || input.Shoot || _view.TeamIntroDone)
                 {
                     _view.EndTeamIntro();
+                    ApplyControlsVisibility();
                     _hint.text = string.Empty;
                     _plate.Hide();
                     _introTimer = 0f;
@@ -2209,8 +2212,9 @@ namespace Football.Game
 
         private void ApplyControlsVisibility()
         {
-            _scoreboard.gameObject.SetActive(!_presentation.Running);
-            if (Automatic || !_settings.ScreenButtons || _presentation.Running)
+            bool presenting = _presentation.Running || _view != null && _view.TeamIntroRunning; // las presentaciones van limpias, como en la televisión
+            _scoreboard.gameObject.SetActive(!presenting);
+            if (Automatic || !_settings.ScreenButtons || presenting)
             {
                 _controls.ShowPauseOnly(); // en el ordenador se juega con el teclado: solo queda el botón de pausa (Ajustes → Controles lo vuelve a mostrar todo)
             }
