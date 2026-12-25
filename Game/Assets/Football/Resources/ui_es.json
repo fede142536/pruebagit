@@ -1,5 +1,5 @@
 {
-  "app.title": "POTRERO",
+  "app.title": "FÚTBOL DE PRIMERA",
   "app.tagline": "Fútbol de barrio · Liga argentina",
   "app.version": "Versión de prueba · Datos de planteles de noviembre de 2026 (editables)",
   "menu.crumb": "INICIO",
@@ -1971,7 +1971,7 @@
   "web.copy_none": "Todavía no hay nada guardado para descargar.",
   "web.copy_app": "Desde acá no se pueden guardar archivos. Abrí esta misma página en Chrome y probá de nuevo.",
   "web.copy_wait": "Esperá unos segundos y volvé a tocar DESCARGAR PROGRESO.",
-  "web.copy_bad": "Ese archivo no es una copia de POTRERO o está dañado. Tu progreso quedó como estaba.",
+  "web.copy_bad": "Ese archivo no es una copia de Fútbol de Primera o está dañado. Tu progreso quedó como estaba.",
   "web.copy_ask": "Vas a reemplazar tu progreso actual por el del archivo, del {0}. Lo que jugaste después de esa fecha se pierde.",
   "web.copy_kept": "No se cambió nada.",
   "web.copy_back": "Listo: volvió tu progreso del {0}. Ya podés jugar.",

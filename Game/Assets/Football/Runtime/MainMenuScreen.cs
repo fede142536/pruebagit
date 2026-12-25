@@ -58,7 +58,7 @@ namespace Football.Game
         private static readonly Color AccentStrong = new Color(0.961f, 0.965f, 0.980f);
         private static readonly Color Dim = new Color(0.745f, 0.765f, 0.824f);
 
-        private const float MarginX = 90f, GridTop = 805f, TileWidth = 410f, TileHeight = 300f, TileGap = 16f;
+        private const float CenterX = 960f, BrushOffset = 40f, GridTop = 805f, TileWidth = 410f, TileHeight = 300f, TileGap = 16f;
         private const int Columns = 4;
         private readonly TileGrid _grid;
         private readonly Text _error;
@@ -72,13 +72,12 @@ namespace Football.Game
         /// <summary>Crea el menú.</summary>
         public MainMenuScreen(Transform parent, PointerInput pointers) : base(parent, pointers, "MenuPrincipalUI")
         {
-            UiKit.Panel(Root, "Pincelada", new Vector2(MarginX + 330f, 965f), new Vector2(760f, 150f), UiTheme.AccentDark).sprite = UiArt.Brush;
-            UiKit.Label(Root, "Logo", new Vector2(MarginX + 400f, 965f), new Vector2(700f, 140f), Locale.Get("app.title"), 104, AccentStrong, TextAnchor.MiddleLeft);
-            UiKit.Label(Root, "Lema", new Vector2(MarginX + 380f, 868f), new Vector2(760f, 36f), Locale.Get("app.tagline"), 24, UiTheme.Gold, TextAnchor.MiddleLeft);
-            UiKit.Label(Root, "Migas", new Vector2(1920f - MarginX - 300f, 960f), new Vector2(600f, 40f), Locale.Get("menu.crumb"), 24, Dim, TextAnchor.MiddleRight);
+            UiKit.Panel(Root, "Pincelada", new Vector2(CenterX + BrushOffset, 965f), new Vector2(1240f, 150f), UiTheme.AccentDark).sprite = UiArt.Brush;
+            UiKit.Label(Root, "Logo", new Vector2(CenterX, 965f), new Vector2(1200f, 140f), Locale.Get("app.title"), 104, AccentStrong);
+            UiKit.Label(Root, "Lema", new Vector2(CenterX, 864f), new Vector2(1200f, 36f), Locale.Get("app.tagline"), 24, UiTheme.Gold);
 
             float gridWidth = Columns * TileWidth + (Columns - 1) * TileGap;
-            _grid = new TileGrid(Root, "Menu", Entries.Length, Columns, new Vector2(960f - gridWidth * 0.5f, GridTop), new Vector2(TileWidth, TileHeight), TileGap);
+            _grid = new TileGrid(Root, "Menu", Entries.Length, Columns, new Vector2(CenterX - gridWidth * 0.5f, GridTop), new Vector2(TileWidth, TileHeight), TileGap);
             var tiles = new List<TileSpec>(Entries.Length);
             int index = 0;
             foreach (Entry e in Entries)

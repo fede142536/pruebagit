@@ -330,7 +330,7 @@ namespace Football.Core.Career
             {
                 if (r.ReadUInt32() != Magic)
                 {
-                    throw new InvalidDataException("El archivo no es una partida de POTRERO.");
+                    throw new InvalidDataException("El archivo no es una partida de Fútbol de Primera.");
                 }
 
                 int version = r.ReadInt32();

@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<title>POTRERO</title>
+<title>Fútbol de Primera</title>
 <meta name="claude:search" content="Juego de fútbol para el teléfono: Modo Carrera de gestión y partidos 3D con controles táctiles. Guarda la partida sola.">
 <!-- Cancha cerrada: texturas de «Mini Stadium» de sparshgupta (Sketchfab), CC Attribution. Letra Barlow (SIL OFL). -->
 <meta charset="utf-8">
@@ -12,16 +12,16 @@ html,body{margin:0;height:100%;background:#060b1c;color:var(--line);overflow:hid
 #stage{position:fixed;left:0;top:0;transform-origin:0 0;touch-action:none}
 canvas{display:block;width:100%;height:100%;touch-action:none}
 #probe{position:fixed;visibility:hidden;padding:var(--st) var(--sr) var(--sb) var(--sl)}
-#start{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 9%;box-sizing:border-box;cursor:pointer;
-background:linear-gradient(115deg,transparent 0 62%,rgba(47,107,214,.34) 62% 71%,transparent 71% 76%,rgba(47,107,214,.2) 76% 80%,transparent 80%),radial-gradient(90% 130% at 88% 0,#1c3f86 0,#0a1430 52%,#060b1c 100%)}
-#start h1{margin:0;font:italic 800 min(23vh,14vw)/.86 P2,Impact,sans-serif;letter-spacing:-.01em}
-#go{align-self:flex-start;margin-top:4vh;padding:2.2vh 4vh;min-height:44px;border:0;border-radius:2px;background:var(--accent);color:#060b1c;font:700 max(18px,4.6vh)/1 P1,sans-serif}
-#go[disabled]{background:none;color:var(--line);padding-left:0}
+#start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;container-type:size;text-align:center;padding:0 6%;box-sizing:border-box;cursor:pointer;
+background:linear-gradient(115deg,transparent 0 76%,rgba(47,107,214,.3) 76% 84%,transparent 84% 88%,rgba(47,107,214,.18) 88% 91%,transparent 91%),linear-gradient(245deg,transparent 0 76%,rgba(47,107,214,.3) 76% 84%,transparent 84% 88%,rgba(47,107,214,.18) 88% 91%,transparent 91%),radial-gradient(75% 130% at 50% 0,#1c3f86 0,#0a1430 58%,#060b1c 100%)}
+#start h1{margin:0;font:italic 800 min(24cqh,11cqw)/.86 P2,Impact,sans-serif;letter-spacing:-.01em}
+#go{margin-top:4cqh;padding:2.2cqh 4cqh;min-height:44px;border:0;border-radius:2px;background:var(--accent);color:#060b1c;font:700 max(18px,4.6cqh)/1 P1,sans-serif}
+#go[disabled]{background:none;color:var(--line)}
 #go:focus-visible{outline:3px solid var(--line);outline-offset:3px}
-#note{margin:3vh 0 0;max-width:34em;font-size:max(13px,2.6vh);line-height:1.4;color:#b7c1d8}
-#copy{display:flex;flex-wrap:wrap;gap:1.6vh 2.4vh;margin-top:3vh}
+#note{margin:3cqh 0 0;max-width:34em;font-size:max(13px,2.6cqh);line-height:1.4;color:#b7c1d8}
+#copy{display:flex;justify-content:center;flex-wrap:wrap;gap:1.6cqh 2.4cqh;margin-top:3cqh}
 #copy[hidden]{display:none}
-#copy button{padding:1.4vh 2.6vh;min-height:44px;border:2px solid #5b76b5;border-radius:2px;background:#0f1c3f;color:var(--line);font:700 max(14px,2.9vh)/1 P1,sans-serif}
+#copy button{padding:1.4cqh 2.6cqh;min-height:44px;border:2px solid #5b76b5;border-radius:2px;background:#0f1c3f;color:var(--line);font:700 max(14px,2.9cqh)/1 P1,sans-serif}
 #copy button.sure{border-color:var(--accent);background:var(--accent);color:#060b1c}
 #copy button:focus-visible{outline:3px solid var(--line);outline-offset:3px}
 #kb{position:fixed;z-index:3;left:0;right:0;top:0;display:none;gap:8px;padding:calc(10px + var(--st)) calc(12px + var(--sr)) 10px calc(12px + var(--sl));background:#0f1c3f}
@@ -32,7 +32,7 @@ background:linear-gradient(115deg,transparent 0 62%,rgba(47,107,214,.34) 62% 71%
 </head>
 <body>
 <div id="probe"></div>
-<div id="stage"><canvas id="c"></canvas><div id="start"><h1>POTRERO</h1><button id="go" disabled></button><p id="note"></p><div id="copy" hidden><button id="out"></button><button id="in"></button></div><input id="file" type="file" accept=".json,application/json" hidden></div></div>
+<div id="stage"><canvas id="c"></canvas><div id="start"><h1>FÚTBOL DE PRIMERA</h1><button id="go" disabled></button><p id="note"></p><div id="copy" hidden><button id="out"></button><button id="in"></button></div><input id="file" type="file" accept=".json,application/json" hidden></div></div>
 <form id="kb" autocomplete="off"><input id="kbt" type="text" maxlength="40" autocapitalize="words" autocorrect="off" spellcheck="false"><button id="kbok"></button></form>
 <!--RESOURCES-->
 <script>

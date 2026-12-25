@@ -70,12 +70,12 @@ namespace Football.Core.Tests
         }
 
         [Test]
-        public void SpanishAndEnglish_HaveTheSameKeys_AndTheGameIsCalledPotrero()
+        public void SpanishAndEnglish_HaveTheSameKeys_AndTheGameIsCalledFutbolDePrimera()
         {
             var es = StringTable.Parse(File.ReadAllText(Find("Data", "locale", "ui.es.json")));
             var en = StringTable.Parse(File.ReadAllText(Find("Data", "locale", "ui.en.json")));
             Assert.That(es.Keys, Is.EquivalentTo(en.Keys));
-            Assert.That(es["app.title"], Is.EqualTo("POTRERO"));
+            Assert.That(es["app.title"], Is.EqualTo("FÚTBOL DE PRIMERA"));
             Assert.That(es.Values.Concat(en.Values).All(v => !string.IsNullOrWhiteSpace(v)), Is.True);
         }
 

@@ -1,5 +1,5 @@
 {
-  "app.title": "POTRERO",
+  "app.title": "FÚTBOL DE PRIMERA",
   "app.tagline": "Street football · Argentine league",
   "app.version": "Test build · Squad data from November 2026 (editable)",
   "menu.crumb": "HOME",
@@ -1971,7 +1971,7 @@
   "web.copy_none": "There is nothing saved to download yet.",
   "web.copy_app": "Files cannot be saved from here. Open this same page in Chrome and try again.",
   "web.copy_wait": "Wait a few seconds and tap DOWNLOAD PROGRESS again.",
-  "web.copy_bad": "That file is not a POTRERO copy, or it is damaged. Your progress was left as it was.",
+  "web.copy_bad": "That file is not a Fútbol de Primera copy, or it is damaged. Your progress was left as it was.",
   "web.copy_ask": "You are about to replace your current progress with the file's, from {0}. Anything you played after that date is lost.",
   "web.copy_kept": "Nothing was changed.",
   "web.copy_back": "Done: your progress from {0} is back. You can play now.",
