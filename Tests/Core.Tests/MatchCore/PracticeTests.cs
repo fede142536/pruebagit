@@ -78,6 +78,61 @@ namespace Football.Core.Tests.MatchCore
             }
         }
 
+        [TestCase(PracticeDrill.Free)]
+        [TestCase(PracticeDrill.OneOnOne)]
+        public void TheKeeper_LetsGo_WhenTheStrikerTurnsBack(PracticeDrill drill)
+        {
+            for (ulong seed = 1; seed <= 6; seed++)
+            {
+                MatchEngine e = Practice(drill, seed, true);
+                MatchPlayer keeper = e.Teams[1].Players[0];
+                float end = e.Teams[1].DefendedEnd, furthest = 0f;
+                Vec2 goal = e.Pitch.GoalCenter(end);
+                bool back = false;
+                Run(e, Minute / 2, () =>
+                {
+                    MatchPlayer owner = e.Owner != null && e.Owner.Team == 0 ? e.Owner : null;
+                    back = owner != null && (back ? Vec2.Distance(owner.Pos, goal) < 19f : Vec2.Distance(owner.Pos, keeper.Pos) < 3.5f);
+                    e.SetInput(0, new MatchInput { Move = owner == null ? Vec2.Zero : back ? new Vec2(-end, 0.25f) : (goal - owner.Pos).Normalized });
+                    furthest = Math.Max(furthest, Vec2.Distance(keeper.Pos, goal));
+                });
+                Assert.That(furthest, Is.LessThan(10f), "no persigue al delantero hacia el medio (a 20 m)");
+            }
+        }
+
+        [Test]
+        public void AKeeperWhoDivesAtTheFeetAndMisses_StaysWhereHeFell()
+        {
+            int falls = 0;
+            for (ulong seed = 1; seed <= 6; seed++)
+            {
+                MatchEngine e = Practice(PracticeDrill.OneOnOne, seed, true);
+                MatchPlayer keeper = e.Teams[1].Players[0];
+                Vec2 goal = e.Pitch.GoalCenter(e.Teams[1].DefendedEnd), fell = keeper.Pos;
+                bool down = false;
+                Run(e, Minute, () =>
+                {
+                    MatchPlayer owner = e.Owner;
+                    e.SetInput(0, new MatchInput { Move = owner == null || owner.Team != 0 ? Vec2.Zero : (goal - owner.Pos).Normalized });
+                    bool now = keeper.Action == PlayerAction.Rush && e.Phase == MatchPhase.Playing;
+                    if (now && !down)
+                    {
+                        falls++;
+                        fell = keeper.Pos;
+                    }
+
+                    if (now)
+                    {
+                        Assert.That(Vec2.Distance(keeper.Pos, fell), Is.LessThan(0.8f), "tirado en el piso no se desliza detrás del delantero");
+                    }
+
+                    down = now;
+                });
+            }
+
+            Assert.That(falls, Is.GreaterThan(10), "se tira a los pies cuando lo encaran");
+        }
+
         [Test]
         public void FreePractice_GivesTheBallBack_AndNeverStops()
         {

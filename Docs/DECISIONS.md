@@ -2096,3 +2096,16 @@ Probado en Chromium grabando la salida: el tema suena, el siguiente entra sin si
 - **Nombre** nuevo en la portada de la página, el menú, los avisos, la pestaña y el ícono del teléfono (APK, sin probar en Unity). El modo «Potrero 3 contra 3» no cambia: ahí es el lugar donde se juega.
 - **Siguen diciendo POTRERO, a propósito**, los nombres internos, de archivos y de carpetas (el guardado del navegador, la marca de la copia de progreso, `Documentos\POTRERO`, `POTRERO.exe`). Cambiarlos podría dejar sin encontrar las partidas guardadas y las copias ya descargadas. Por lo mismo, el nombre del producto de Unity cambia solo mientras se arma la APK.
 - **Inicio**: título, botón, texto y botones de progreso centrados en la portada, con las bandas en espejo; en el menú, título y lema centrados sobre las baldosas y sin el rótulo «INICIO» de la derecha. Las medidas de la portada salen del recuadro del juego y no de la ventana, así con el teléfono parado queda igual.
+
+## D-228 · El arquero no persigue al delantero y se tira a los pies una sola vez — Aceptada (pedido del usuario, 25/12/2026)
+«En el entrenamiento, el arquero rival barre al delantero y lo persigue así hasta la mitad de la cancha». Reproducido: salía hasta 17,9 m de su arco (el medio está a 20) y pasaba hasta 12,7 s seguidos deslizándose acostado. Eran tres causas:
+
+- **Distancia**: la cancha cerrada usaba los 15 m de la grande. Ahora `KeeperRushDistance` es 9 m ahí; en cancha de 11 no cambia.
+- **No abandonaba**: si el rival se aleja del arco (`KeeperGiveUpSpeed`, `KeeperGiveUpFacing`) deja de salir y vuelve. Vale para todas las canchas.
+- **Pose**: el gesto de tirarse a los pies (`PlayerAction.Rush`) se mostraba durante toda la corrida. Ahora corre de pie y se tira solo al disputar la pelota: si falla, queda en el lugar `SmotherSeconds` (1,15 s) hasta levantarse, y el delantero no lo arrastra al pasar.
+
+Mano a mano jugado por una persona simulada (12 semillas, antes → ahora): derecho al arco 31 % → 35 % de gol; remate a 7 m 31 % → 24 %; remate a 4 m 19 % → 19 %; amagar al costado 0 % → 45 %. En cancha de 11 (400 partidos) los goles por partido casi no se mueven (ver `BALANCE.md`).
+
+La prueba de giros del poseedor medía solo 90 posesiones y tres casos la volteaban: ahora mide el triple con el mismo límite (con 2.900 posesiones: 1,37 % antes, 1,49 % ahora).
+
+La frase del menú pasa a «Liga argentina · Carrera y partidos».

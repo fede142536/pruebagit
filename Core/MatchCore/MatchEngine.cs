@@ -700,6 +700,11 @@ namespace Football.Core.MatchCore
                     // Choque entre rivales: el más fuerte desplaza más al otro y, si el golpe es fuerte, el débil trastabilla.
                     float sa = a.Skill(AttributeId.Strength), sb = b.Skill(AttributeId.Strength);
                     float shareA = MathUtil.Clamp(0.5f + 0.5f * (sb - sa), 0.2f, 0.8f);
+                    if (Fallen(a) != Fallen(b))
+                    {
+                        shareA = Fallen(a) ? 0f : 1f; // al arquero tirado en el piso no se lo lleva por delante: el otro lo esquiva
+                    }
+
                     a.Pos -= push * (overlap * shareA);
                     b.Pos += push * (overlap * (1f - shareA));
                     float impact = MathF.Abs(Vec2.Dot(a.Velocity - b.Velocity, push));
@@ -710,6 +715,8 @@ namespace Football.Core.MatchCore
                 }
             }
         }
+
+        private static bool Fallen(MatchPlayer p) => p.IsKeeper && p.RecoverTimer > 0f;
 
         /// <summary>Hombro con hombro: pierde el equilibrio el más débil (con algo de azar) y puede soltar el balón.</summary>
         /// <summary>Diagnóstico: choques entre rivales con trastabilleo en el partido.</summary>

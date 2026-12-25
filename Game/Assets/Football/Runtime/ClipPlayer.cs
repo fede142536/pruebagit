@@ -57,6 +57,7 @@ namespace Football.Game
         private const float KneelReachTime = 0.72f;     // al cuerpo y rasante: baja con el cuerpo detrás de la pelota
 
         private const float KneelRest = 0.2f;          // segundos abajo, abrazando la pelota, antes de empezar a levantarse
+        private const float SmotherRest = 0.85f;       // segundos que pasa tirado a los pies del rival antes de empezar a levantarse
         private float _kneltFor, _step;
         private bool _rose;                             // ya se levantó de esta atajada
 
@@ -193,8 +194,8 @@ namespace Football.Game
         {
             bool edge = action != _lastAction;
             _lastAction = action;
-            _rose &= action == PlayerAction.Save;
-            _kneltFor = action == PlayerAction.Save && Kneeling && DiveIn <= 0f ? _kneltFor + _step : 0f;
+            _rose &= action == PlayerAction.Save || (action == PlayerAction.Rush && !edge);
+            _kneltFor = action == PlayerAction.Rush || (action == PlayerAction.Save && Kneeling && DiveIn <= 0f) ? _kneltFor + _step : 0f;
 
             // Una pose sostenida sigue mientras siga vigente su estado.
             if (_clip != null && _clip.Hold && _time >= _clip.Length && !HoldStillValid(action, holdingThrow, holdingBall))
@@ -281,8 +282,16 @@ namespace Football.Game
                 return;
             }
 
-            if (action == PlayerAction.Rush && _rush != null)
+            if (action == PlayerAction.Rush && _rush != null && !_rose)
             {
+                // Se tiró a los pies: una sola vez y en el lugar; después se levanta como de una estirada.
+                if (_kneltFor > SmotherRest && _diveLeft != null)
+                {
+                    _rose = true;
+                    StartClip(_diveLeft, _diveLeft.Rate, 0, Hold.None, FallenTime);
+                    return;
+                }
+
                 KeepOrStart(_rush, Hold.Rush);
                 return;
             }

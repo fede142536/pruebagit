@@ -512,6 +512,11 @@ namespace Football.Core.MatchCore
 
                 if (outcome == TackleOutcome.Foul)
                 {
+                    if (p.IsKeeper)
+                    {
+                        MissSmother(p);
+                    }
+
                     CommitFoul(p, owner);
                     return;
                 }
@@ -523,7 +528,21 @@ namespace Football.Core.MatchCore
                     WinBall(p, owner);
                     return;
                 }
+
+                if (p.IsKeeper)
+                {
+                    MissSmother(p);
+                }
             }
+        }
+
+        /// <summary>El arquero se tiró a los pies y no la sacó: queda en el piso, en el lugar, hasta que se levanta.</summary>
+        private void MissSmother(MatchPlayer keeper)
+        {
+            keeper.Speed = 0f;
+            keeper.RecoverTimer = Config.Saves.SmotherSeconds;
+            keeper.Action = PlayerAction.Rush;
+            keeper.ActionDisplayTimer = Config.Saves.SmotherSeconds;
         }
 
         /// <summary>Empieza una barrida en la dirección en la que mira el jugador.</summary>

@@ -840,6 +840,11 @@ namespace Football.Core.MatchCore
                 return false;
             }
 
+            if (Owner.Speed > ai.KeeperGiveUpSpeed && Vec2.Dot(Vec2.FromAngle(Owner.Heading), (goal - Owner.Pos).Normalized) < ai.KeeperGiveUpFacing)
+            {
+                return false; // se vuelve hacia su campo: ya no hay a quién achicarle
+            }
+
             for (int i = team.FirstOutfield; i < team.Players.Length; i++)
             {
                 MatchPlayer d = team.Players[i];
@@ -899,14 +904,12 @@ namespace Football.Core.MatchCore
 
             if (OneOnOne(team))
             {
-                // Mano a mano: sale a achicar el ángulo y, si llega, le disputa el balón.
+                // Mano a mano: sale corriendo a achicar el ángulo y, si llega, se tira a los pies (ResolveTackles).
                 AiConfig ai = Config.Ai;
                 Vec2 goal = Pitch.GoalCenter(end);
                 keeper.Target = Owner.Pos + (goal - Owner.Pos).Normalized * ai.KeeperRushStop;
                 keeper.SpeedFactor = 1f;
                 keeper.WantsTackle = Vec2.Distance(keeper.Pos, Owner.Pos) <= Config.Rules.TackleRange * Config.Tuning.TackleReadyFactor;
-                keeper.Action = PlayerAction.Rush;
-                keeper.ActionDisplayTimer = Config.Ai.DecisionInterval;
                 return;
             }
 

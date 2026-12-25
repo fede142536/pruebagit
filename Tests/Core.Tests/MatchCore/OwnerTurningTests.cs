@@ -13,7 +13,7 @@ namespace Football.Core.Tests.MatchCore
         {
             double wasted = 0;
             int events = 0, spins = 0;
-            for (ulong seed = 1; seed <= 4; seed++)
+            for (ulong seed = 1; seed <= 12; seed++)
             {
                 MatchEngine e = MatchEngineTests.NewEngine(seed);
                 e.TestBeginOpenPlay();
@@ -55,9 +55,9 @@ namespace Football.Core.Tests.MatchCore
                 }
             }
 
-            Assert.That(events, Is.GreaterThan(50), "hubo posesiones para medir (más largas desde el juego asociado de D-118)");
+            Assert.That(events, Is.GreaterThan(150), "hubo posesiones para medir (más largas desde el juego asociado de D-118)");
             Assert.That(wasted / events * 180 / Math.PI, Is.LessThan(90.0), "giro de más por posesión, en grados (antes del arreglo: 179)");
-            Assert.That(spins / (double)events, Is.LessThan(0.03), "casi ninguna posesión da una vuelta entera (con ~100 posesiones, 2 vueltas ya son 0,02: el margen cubre el ruido del azar)");
+            Assert.That(spins / (double)events, Is.LessThan(0.03), "casi ninguna posesión da una vuelta entera (con ~280 posesiones; medido con 2.900: 0,015)");
         }
     }
 }

@@ -1284,6 +1284,10 @@ namespace Football.Core.MatchCore
         public float KeeperRushDistance = 15f;
         /// <summary>Distancia al poseedor a la que el arquero se planta al achicar (m).</summary>
         public float KeeperRushStop = 1.5f;
+        /// <summary>Velocidad del rival (m/s) desde la que cuenta hacia dónde corre: si se aleja del arco, el arquero deja de salir y vuelve.</summary>
+        public float KeeperGiveUpSpeed = 1.5f;
+        /// <summary>Coseno del ángulo entre la carrera del rival y el arco por debajo del cual «se aleja» (0 = corre de costado, −1 = de espaldas al arco).</summary>
+        public float KeeperGiveUpFacing = -0.2f;
         /// <summary>Margen con el que un defensor cuenta como "entre el poseedor y la portería" (m).</summary>
         public float KeeperRushLaneWidth = 2.5f;
 
@@ -1543,6 +1547,8 @@ namespace Football.Core.MatchCore
         public float LandSeconds = 0.22f;
         /// <summary>Segundos que tarda en levantarse después de caer.</summary>
         public float GetUpSeconds = 0.75f;
+        /// <summary>Segundos que tarda en levantarse el arquero que se tiró a los pies del rival y no se quedó con la pelota.</summary>
+        public float SmotherSeconds = 1.15f;
         /// <summary>Una pelota al cuerpo más baja que esto (m) la espera arrodillándose; más alta, parado.</summary>
         public float KneelHeight = 0.8f;
         /// <summary>Segundos que se queda abajo con la pelota que agarró arrodillado, hasta que se levanta.</summary>
@@ -1787,6 +1793,7 @@ namespace Football.Core.MatchCore
             a.CoverDepth = 4f;
             a.CoverRadius = 10f;
             a.KeeperMaxDepth = 3f;
+            a.KeeperRushDistance = 9f; // con los 15 m de la cancha grande salía casi hasta el medio
             a.InterceptHorizon = 2f;
             a.HoldSafeDistance = 4f;
             a.HoldRadius = 1.5f;
