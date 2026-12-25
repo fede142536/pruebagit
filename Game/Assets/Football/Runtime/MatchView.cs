@@ -2865,6 +2865,9 @@ namespace Football.Game
                 }
 
                 UpdateDetail(model, ToUnity(x, y, 0f));
+                LivingTuning living = ViewTuning.Current.Living;
+                model.OnBall = current.OwnerIndex == i && !holdingBall;
+                model.Alert = ballDistance < (model.Alert ? living.KeeperRelaxDistance : living.KeeperAlertDistance);
                 model.Injured = current.Injured[i];
                 model.Pose(ToUnity(x, y, 0f), heading, speed, ReferenceTopSpeed, action, -relative, diveRight, deltaTime,
                     current.DiveHeight[i], holdingThrow, holdingBall, lookPitch);

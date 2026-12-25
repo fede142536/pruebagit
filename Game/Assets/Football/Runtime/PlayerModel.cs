@@ -168,6 +168,7 @@ namespace Football.Game
         private readonly Transform _shadow;
         private readonly SkinnedMeshRenderer _near, _far;
         private readonly ClipPlayer _clips;
+        private readonly LivingPose _living;
         private readonly float[] _delta = new float[Channels];
         private readonly bool[] _pinned = new bool[2];
         private readonly bool[] _wasStance = new bool[2];
@@ -281,6 +282,7 @@ namespace Football.Game
             _personality = look.Number * 10 + look.FaceVariant;
             _isKeeper = look.Keeper;
             _clips = new ClipPlayer(_bones, look.Keeper, _personality);
+            _living = new LivingPose(Root, _bones, _personality);
             _thighLength = Vector3.Distance(SkinnedBodyGeometry.BindPositions[(int)BodyBone.HipL], SkinnedBodyGeometry.BindPositions[(int)BodyBone.KneeL]);
             _shinLength = Vector3.Distance(SkinnedBodyGeometry.BindPositions[(int)BodyBone.KneeL], SkinnedBodyGeometry.BindPositions[(int)BodyBone.AnkleL]);
             _ankleHeight = SkinnedBodyGeometry.BindPositions[(int)BodyBone.AnkleL].y;
@@ -864,6 +866,11 @@ namespace Football.Game
             // Animaciones de fútbol (Mixamo): si hay clip para lo que hace el jugador pisan la pose procedural, con fundido en los cambios.
             _clips.Suppress = Attention && speed < IdleSpeed;
             _clips.Update(deltaTime, action, speed, diveRight, diveHeight, holdingThrow, holdingBall);
+            _living.Apply(new LivingState
+            {
+                DeltaTime = deltaTime, Speed = speed, TurnRoll = _turnRoll, LookYaw = lookYaw, LookPitch = lookPitch, OnBall = OnBall,
+                Free = _clips.Moving && !holdingThrow && !holdingBall, Attention = _clips.Suppress
+            });
             FollowHalfTurns();
         }
 
@@ -876,6 +883,16 @@ namespace Football.Game
                 q.w += q.w < 0f ? -1f : 1f;
                 _skinBones[b].localRotation = q.normalized;
             }
+        }
+
+        /// <summary>Lleva la pelota en los pies: alterna la mirada entre ella y lo que tiene adelante (se pone antes de <see cref="Pose"/>).</summary>
+        public bool OnBall { get; set; }
+
+        /// <summary>El arquero tiene la jugada cerca y espera en guardia; si no, parado (se pone antes de <see cref="Pose"/>).</summary>
+        public bool Alert
+        {
+            get => _clips.Alert;
+            set => _clips.Alert = value;
         }
 
         /// <summary>El arquero espera arrodillado una pelota baja al cuerpo, o ya la tiene y sigue abajo (se pone antes de <see cref="Pose"/>).</summary>

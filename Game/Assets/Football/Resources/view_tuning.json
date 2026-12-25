@@ -140,5 +140,31 @@
     "SmokePlumes": [1, 3, 4, 6],
     "Flares": [3, 6, 8, 12],
     "CameraFlashes": [4, 8, 12, 18]
+  },
+  "Living": {
+    "LeanPerAcceleration": 1.6,
+    "MaxPushLean": 9.0,
+    "MaxBrakeLean": 8.0,
+    "TurnLeanShare": 0.75,
+    "LeanRate": 6.0,
+    "BreathsPerSecond": 0.32,
+    "BreathChest": 1.3,
+    "BreathArms": 0.9,
+    "StillBlend": 0.6,
+    "SwaysPerSecond": 0.14,
+    "SwayDegrees": 0.45,
+    "GazeBlend": 0.25,
+    "GazeRate": 7.0,
+    "GazeMaxYaw": 72.0,
+    "GazeMaxUp": 40.0,
+    "GazeMaxDown": 34.0,
+    "GazeBehind": 140.0,
+    "GazeNeckShare": 0.35,
+    "GazeHeadShare": 0.85,
+    "GlancesPerSecond": 0.17,
+    "GlanceDegrees": 6.0,
+    "HeadUpsPerSecond": 0.55,
+    "KeeperAlertDistance": 36.0,
+    "KeeperRelaxDistance": 44.0
   }
 }

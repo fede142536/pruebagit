@@ -33,6 +33,7 @@ namespace Football.Game
         private float _armShare;
         private Vector3 _fromPelvis, _lastPelvis;
         private bool _hasLast;
+        private readonly float _idlePhase;
         private float _blend = 1f;
         private AnimClip _clip;
         private float _time;
@@ -65,6 +66,12 @@ namespace Football.Game
         private float _kneltFor, _step;
         private bool _rose;                             // ya se levantó de esta atajada
 
+        /// <summary>El arquero tiene la jugada cerca: espera en guardia. Con la pelota lejos se incorpora y espera parado.</summary>
+        public bool Alert { get; set; } = true;
+
+        /// <summary>Está esperando, caminando o corriendo (o en guardia): no hay un gesto en curso que ya lleve la cabeza y el tronco.</summary>
+        public bool Moving => _clip != null && _clip.Loop && _hold == Hold.None;
+
         /// <summary>El arquero espera arrodillado una pelota baja al cuerpo, o ya la agarró y sigue abajo.</summary>
         public bool Kneeling { get; set; }
 
@@ -82,7 +89,9 @@ namespace Football.Game
             _pelvis = bones[(int)BodyBone.Pelvis];
             _pelvisBind = _pelvis.localPosition;
             _keeper = keeper;
-            _idle = AnimClips.Find("idle");
+            // La mitad de los jugadores espera con la animación espejada, y cada uno la empieza en otro momento: no se mecen todos juntos.
+            _idle = (personality & 1) != 0 ? AnimClips.Find("idle_mirror") ?? AnimClips.Find("idle") : AnimClips.Find("idle");
+            _idlePhase = LivingPose.PhaseOf(personality);
             _keeperIdle = AnimClips.Find("keeper_idle") ?? _idle;
             _walk = AnimClips.Find("walk");
             _jog = AnimClips.Find("jog");
@@ -312,7 +321,7 @@ namespace Football.Game
 
             // Desplazamiento: reposo, caminata, trote, carrera o esprint según la velocidad (con histéresis).
             int band = BandFor(speed);
-            AnimClip loco = band == 0 ? (_keeper ? _keeperIdle : _idle) : band == 1 ? _walk : band == 2 ? _jog : band == 3 ? _run : _sprint;
+            AnimClip loco = band == 0 ? (_keeper && Alert ? _keeperIdle : _idle) : band == 1 ? _walk : band == 2 ? _jog : band == 3 ? _run : _sprint;
             if (loco == null)
             {
                 loco = _idle;
@@ -320,7 +329,7 @@ namespace Football.Game
 
             if (_clip != loco || _hold != Hold.None)
             {
-                StartClip(loco, 1f, 0, Hold.None);
+                StartClip(loco, 1f, 0, Hold.None, band == 0 ? _idlePhase * loco.Length : 0f);
             }
         }
 

@@ -294,6 +294,60 @@ namespace Football.Game
         public float ScoreboardMargin = 20f;
     }
 
+    /// <summary>Vida de los jugadores sobre la animación: mirada, equilibrio y respiración (se leen de <c>Resources/view_tuning.json</c>).</summary>
+    [Serializable]
+    public sealed class LivingTuning
+    {
+        /// <summary>Grados que se echa hacia adelante (o hacia atrás al frenar) por cada m/s² de aceleración.</summary>
+        public float LeanPerAcceleration = 1.6f;
+        /// <summary>Inclinación máxima hacia adelante al arrancar (grados).</summary>
+        public float MaxPushLean = 9f;
+        /// <summary>Inclinación máxima hacia atrás al frenar (grados).</summary>
+        public float MaxBrakeLean = 8f;
+        /// <summary>Parte de la inclinación de la curva que se ve (fracción).</summary>
+        public float TurnLeanShare = 0.75f;
+        /// <summary>Rapidez con que entra y sale de esas inclinaciones (1/s).</summary>
+        public float LeanRate = 6f;
+        /// <summary>Respiraciones por segundo del que está parado.</summary>
+        public float BreathsPerSecond = 0.32f;
+        /// <summary>Cuánto levanta el pecho al respirar (grados).</summary>
+        public float BreathChest = 1.3f;
+        /// <summary>Cuánto se abren los brazos al respirar (grados).</summary>
+        public float BreathArms = 0.9f;
+        /// <summary>Segundos que tarda en empezar o dejar de respirar a la vista.</summary>
+        public float StillBlend = 0.6f;
+        /// <summary>Vaivenes por segundo del que está formado.</summary>
+        public float SwaysPerSecond = 0.14f;
+        /// <summary>Cuánto se mece el que está formado (grados).</summary>
+        public float SwayDegrees = 0.45f;
+        /// <summary>Segundos que tarda en poner los ojos en la pelota al terminar un gesto.</summary>
+        public float GazeBlend = 0.25f;
+        /// <summary>Rapidez con que la cabeza sigue a la pelota (1/s).</summary>
+        public float GazeRate = 7f;
+        /// <summary>Giro máximo de la cabeza a cada lado (grados).</summary>
+        public float GazeMaxYaw = 72f;
+        /// <summary>Lo más que mira hacia arriba (grados).</summary>
+        public float GazeMaxUp = 40f;
+        /// <summary>Lo más que mira hacia abajo (grados).</summary>
+        public float GazeMaxDown = 34f;
+        /// <summary>Con la pelota más atrás que esto (grados) no cambia de hombro.</summary>
+        public float GazeBehind = 140f;
+        /// <summary>Parte del giro que hace el cuello (fracción).</summary>
+        public float GazeNeckShare = 0.35f;
+        /// <summary>Parte de lo que falta que hace la cabeza (fracción; el resto lo pone la animación).</summary>
+        public float GazeHeadShare = 0.85f;
+        /// <summary>Miradas a los costados por segundo.</summary>
+        public float GlancesPerSecond = 0.17f;
+        /// <summary>Cuánto se corren esas miradas (grados).</summary>
+        public float GlanceDegrees = 6f;
+        /// <summary>Veces por segundo que levanta la cabeza el que lleva la pelota.</summary>
+        public float HeadUpsPerSecond = 0.55f;
+        /// <summary>El arquero se pone en guardia con la pelota a menos de estos metros…</summary>
+        public float KeeperAlertDistance = 36f;
+        /// <summary>…y se incorpora cuando se aleja a más de estos.</summary>
+        public float KeeperRelaxDistance = 44f;
+    }
+
     /// <summary>
     /// Valores de ajuste de la capa Unity (cámara, controles, interfaz) en datos, no en el código. Si el archivo falta o
     /// está roto, se usan los valores por defecto de estas clases (que coinciden con el archivo entregado).
@@ -316,6 +370,8 @@ namespace Football.Game
         public StadiumTuning Stadium = new StadiumTuning();
         /// <summary>Festejos de gol.</summary>
         public CelebrationTuning Celebration = new CelebrationTuning();
+        /// <summary>Vida de los jugadores sobre la animación.</summary>
+        public LivingTuning Living = new LivingTuning();
 
         /// <summary>Ajustes en uso (se cargan la primera vez).</summary>
         public static ViewTuning Current => _current ?? (_current = Load());
