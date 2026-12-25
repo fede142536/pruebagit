@@ -35,7 +35,7 @@ namespace Football.Game
     public static class StandDecor
     {
         /// <summary>Frases de los trapos (claves de texto <c>crowd.banner.N</c>): cuántas hay.</summary>
-        public const int PhraseCount = 4;
+        public const int PhraseCount = 10;
 
         private const float SlopeThickness = 0.08f, WallThickness = 0.06f, StreamerThickness = 0.05f;
         private const int TifoWidth = 72, TifoHeight = 18, TifoStripes = 8, TifoBorder = 2, TifoTextScale = 3;

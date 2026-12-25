@@ -19,7 +19,7 @@ namespace Football.Game
         private bool _partyOn, _partyCinematic, _partyHost, _partyHugging, _partyInward, _marksShown = true;
         private GameObject[] _teamMarks = new GameObject[0];
         private int _partyScorer = -1, _partyCount;
-        private float _partyTime, _partyEnd, _partySide = 1f, _partyClose, _partyCrowdFrom, _cheerLevel, _surge, _hushTimer;
+        private float _partyTime, _partyEnd, _partySide = 1f, _partyClose, _partyCrowdFrom, _cheerLevel, _surge, _hushTimer, _crowdShotAlong;
         private CelebrationShot _partyShot;
         private Vector3 _partyFocus;
         private Color _partyFirst, _partySecond;
@@ -54,6 +54,8 @@ namespace Football.Game
             _partyFirst = kit.Shirt;
             _partySecond = kit.Secondary;
             _partyCount++;
+            ShowCloseFans(false, 0f);
+            _bystanders?.Cheer(team, celebration.Seconds);
             if (!_partyHost)
             {
                 _hushTimer = celebration.Seconds;
@@ -88,6 +90,7 @@ namespace Football.Game
             _partyOn = false;
             _partyShot = CelebrationShot.Broadcast;
             ShowMarks(true);
+            ShowCloseFans(false, 0f);
         }
 
         /// <summary>Muestra u oculta los aros de equipo a los pies: de cerca ensucian el plano.</summary>
@@ -137,6 +140,8 @@ namespace Football.Game
         {
             CelebrationTuning t = ViewTuning.Current.Celebration;
             PlayerModel.CelebrationBeat = _clock;
+            _bystanders?.Update(deltaTime);
+            _closeFans?.Update(deltaTime, _surge);
             _partyTime += deltaTime;
             _hushTimer = Mathf.Max(0f, _hushTimer - deltaTime);
             if (_partyOn && _partyHost)
@@ -152,7 +157,7 @@ namespace Football.Game
                 _surge = Mathf.MoveTowards(_surge, 0f, deltaTime / CheerSettleSeconds);
             }
 
-            if (_gpuBounce)
+            if (_gpuBounce || _fans != null)
             {
                 float other = _surge * t.SurgeOther;
                 Shader.SetGlobalVector(CheerId, new Vector4(_partyEnd < 0f ? _surge : other, _partyEnd < 0f ? other : _surge, other, Mathf.Clamp01(_cheerLevel * ArmsPerCheer)));
@@ -194,8 +199,15 @@ namespace Football.Game
             }
 
             float crowdTo = _partyCrowdFrom + Mathf.Min(t.CrowdSeconds, (_party.Seconds - _partyCrowdFrom) * t.CrowdShareOfRest); // siempre queda tiempo para el abrazo
-            CelebrationShot shot = CelebrationCamera.Shot(t, _party.Style, _partyTime, _partyCrowdFrom, crowdTo, _partyHugging, _partyHost && _crowdParts.Count > 0);
+            CelebrationShot shot = CelebrationCamera.Shot(t, _party.Style, _partyTime, _partyCrowdFrom, crowdTo, _partyHugging, _partyHost && HasCrowd);
             bool cut = shot != _partyShot && !(shot == CelebrationShot.Hug && _partyShot == CelebrationShot.Scorer); // del goleador al abrazo la cámara se acerca sin cortar
+
+            float along = Mathf.Clamp(_heads[_partyScorer].z, -_pitch.HalfWidth * CrowdShotAlong, _pitch.HalfWidth * CrowdShotAlong);
+            if (cut)
+            {
+                ShowCloseFans(shot == CelebrationShot.Crowd, along);
+                _crowdShotAlong = along;
+            }
 
             _partyShot = shot;
             ShowMarks(shot == CelebrationShot.Broadcast);
@@ -206,8 +218,7 @@ namespace Football.Game
 
             if (shot == CelebrationShot.Crowd)
             {
-                float along = Mathf.Clamp(_heads[_partyScorer].z, -_pitch.HalfWidth * CrowdShotAlong, _pitch.HalfWidth * CrowdShotAlong);
-                CelebrationCamera.Crowd(t, _partyEnd, _pitch.HalfLength, along, _partyTime - _partyCrowdFrom, out position, out lookAt);
+                CelebrationCamera.Crowd(t, _partyEnd, _pitch.HalfLength, _crowdShotAlong, _partyTime - _partyCrowdFrom, out position, out lookAt);
                 _camPosition = position;
                 _camLook = lookAt;
                 return true;

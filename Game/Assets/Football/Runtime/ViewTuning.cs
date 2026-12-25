@@ -294,6 +294,58 @@ namespace Football.Game
         public float ScoreboardMargin = 20f;
     }
 
+    /// <summary>La hinchada: cuánta gente entra en cada fila, quiénes van a cada tribuna y a qué ritmo cantan (se lee de <c>Resources/view_tuning.json</c>).</summary>
+    [Serializable]
+    public sealed class CrowdTuning
+    {
+        /// <summary>Lugar de cada hincha a lo largo de la fila, por calidad BAJA, MEDIA y ALTA (m).</summary>
+        public float[] Spacing = { 0.72f, 0.6f, 0.55f };
+        /// <summary>Filas de gente por escalón detrás de los arcos, donde se mira parado.</summary>
+        public int EndFiles = 2;
+        /// <summary>Separación de esas filas (m).</summary>
+        public float FileGap = 0.5f;
+        /// <summary>Cuánto se corre cada uno de su lugar exacto, a lo largo y a lo ancho (m).</summary>
+        public float Scatter = 0.13f;
+        /// <summary>Parte de la platea que mira sentada los momentos tranquilos.</summary>
+        public float SeatedShare = 0.34f;
+        /// <summary>Parte de chicos.</summary>
+        public float ChildShare = 0.05f;
+        /// <summary>Popular: parte con la titular, con la suplente y con abrigos del club; el resto va de calle.</summary>
+        public Vector3 Popular = new Vector3(0.66f, 0.1f, 0.15f);
+        /// <summary>Cabecera de enfrente: lo mismo.</summary>
+        public Vector3 End = new Vector3(0.44f, 0.25f, 0.17f);
+        /// <summary>Plateas: lo mismo.</summary>
+        public Vector3 Side = new Vector3(0.4f, 0.16f, 0.2f);
+        /// <summary>Cuánto les cuesta sumarse al canto a los de la popular respecto de los demás (0–1).</summary>
+        public float PopularReserve = 0.72f;
+        /// <summary>Ritmo de los cantos: golpes por segundo con la tribuna tranquila y encendida.</summary>
+        public float BeatCalm = 0.8f, BeatLoud = 1.15f;
+        /// <summary>Rapidez con que se quedan mudos con un gol en contra, y con que se les pasa (1/s).</summary>
+        public float HushRate = 1.6f, HushRecovery = 0.35f;
+        /// <summary>Diferencia de luz entre una persona y otra (0–1).</summary>
+        public float ToneSpread = 0.2f;
+        /// <summary>Hinchas en tres dimensiones en el plano corto de la tribuna, según el perfil gráfico (BAJA, MEDIA, ALTA y PC).</summary>
+        public int[] CloseFans = { 0, 40, 44, 56 };
+        /// <summary>Luz que le llega al cemento de los escalones entre la gente (0–1).</summary>
+        public float StepShade = 0.42f;
+        /// <summary>Viento: rapidez con que ondean las telas con la tribuna tranquila y encendida (1/s).</summary>
+        public float WindCalm = 0.55f, WindLoud = 1.25f;
+        /// <summary>Telón: segundos que tarda en bajar por la tribuna, y en irse.</summary>
+        public float TifoUnfold = 4.5f, TifoFold = 3.5f;
+        /// <summary>Telón: segundos de juego que queda a la vista en cada tiempo antes de que la gente lo baje.</summary>
+        public float TifoStay = 7f;
+        /// <summary>Banderas de palo: separación a lo largo de la popular, de la platea y de la cabecera de enfrente (m).</summary>
+        public Vector3 FlagSpacing = new Vector3(8f, 16f, 13f);
+        /// <summary>Banderas de palo: largo del mástil, largo de la tela y alto de la tela (m).</summary>
+        public Vector3 FlagSize = new Vector3(2.5f, 1.95f, 1.15f);
+        /// <summary>Cintas que bajan por la popular, la platea y la cabecera de enfrente.</summary>
+        public int[] Ribbons = { 9, 6, 5 };
+        /// <summary>Alto de los trapos de la baranda y de los del muro del fondo (m).</summary>
+        public float RagOnRail = 0.92f, RagOnWall = 1.45f;
+        /// <summary>Separación entre los trapos de la baranda (m).</summary>
+        public float RagSpacing = 9.4f;
+    }
+
     /// <summary>Vida de los jugadores sobre la animación: mirada, equilibrio y respiración (se leen de <c>Resources/view_tuning.json</c>).</summary>
     [Serializable]
     public sealed class LivingTuning
@@ -372,6 +424,8 @@ namespace Football.Game
         public CelebrationTuning Celebration = new CelebrationTuning();
         /// <summary>Vida de los jugadores sobre la animación.</summary>
         public LivingTuning Living = new LivingTuning();
+        /// <summary>La gente de las tribunas.</summary>
+        public CrowdTuning Crowd = new CrowdTuning();
 
         /// <summary>Ajustes en uso (se cargan la primera vez).</summary>
         public static ViewTuning Current => _current ?? (_current = Load());

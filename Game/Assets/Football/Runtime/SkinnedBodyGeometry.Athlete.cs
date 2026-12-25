@@ -18,6 +18,9 @@ namespace Football.Game
         /// <summary>Lugar de cada vértice en la textura de detalle (<see cref="AthleteSkin"/>); (0, 0) = sin detalle.</summary>
         public readonly List<Vector2> DetailUv = new List<Vector2>();
 
+        /// <summary>Vértices de la camiseta: van primeros en la malla (0 con el cuerpo procedural).</summary>
+        public int ShirtCount { get; private set; }
+
         // El dorsal y el escudo se proyectan de forma plana sobre la camiseta; sobre este cuerpo van un poco más arriba que en el procedural.
         private const float AthleteDecalShift = 0.055f;
         // Tela con los pliegues en la textura: las ondas dibujadas por el shader (canal y) quedan apagadas (0 significaría «las de siempre»).
@@ -56,6 +59,7 @@ namespace Football.Game
             AthleteBody.Piece[] pieces = _athlete.Pieces[Lod];
             Color[] colors = RegionColors();
             Dress(pieces[(int)(_spec.LongSleeves ? AthletePart.LongShirt : AthletePart.Shirt)], false, colors);
+            ShirtCount = Vertices.Count;
             Dress(pieces[(int)AthletePart.Collar], false, colors);
             Dress(pieces[(int)(_spec.Trousers ? AthletePart.Trousers : AthletePart.Shorts)], false, colors);
             for (int side = 0; side < 2; side++)
@@ -76,6 +80,9 @@ namespace Football.Game
                 Dress(pieces[(int)(_spec.Keeper ? AthletePart.Glove : AthletePart.Hand)], mirror, colors);
             }
 
+            ShapeBody();
+            _clothCount = Vertices.Count;
+            BuildNeckwear();
             BuildAthleteHead();
         }
 
@@ -89,8 +96,8 @@ namespace Football.Game
             colors[(int)AthleteRegion.Sleeve] = Tag(_spec.Pattern == SleevesPattern ? _spec.Secondary : _spec.Shirt, FabricId);
             colors[(int)AthleteRegion.Collar] = Tag(_spec.Secondary, FabricId);
             colors[(int)AthleteRegion.Shorts] = Tag(_spec.Shorts, FabricId);
-            colors[(int)AthleteRegion.Sock] = Tag(_spec.Socks, FabricId);
-            colors[(int)AthleteRegion.Stripe] = Tag(SockStripe(), FabricId);
+            colors[(int)AthleteRegion.Sock] = _spec.BareLegs ? Tag(_spec.Skin, SkinId) : Tag(_spec.Socks, FabricId);
+            colors[(int)AthleteRegion.Stripe] = _spec.BareLegs ? Tag(_spec.Skin, SkinId) : Tag(SockStripe(), FabricId);
             colors[(int)AthleteRegion.Boot] = Tag(_spec.Boots, BootId);
             colors[(int)AthleteRegion.Sole] = Tag(new Color(sole, sole, sole), BootId);
             colors[(int)AthleteRegion.Heel] = Tag(ScaleRgb(_spec.Boots, HeelShade), BootId);

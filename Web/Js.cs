@@ -14,7 +14,8 @@ namespace Football.Web
         [JSImport("textureUpload", "potrero")] internal static partial void TextureUpload(int id, int pixels, int width, int height, int channels, int filter, int clamp);
         [JSImport("textureFile", "potrero")] internal static partial void TextureFile(int id, string path, int filter, int clamp);
         [JSImport("textureFree", "potrero")] internal static partial void TextureFree(int id);
-        [JSImport("targetCreate", "potrero")] internal static partial void TargetCreate(int id, int width, int height, int samples);
+        [JSImport("targetCreate", "potrero")] internal static partial void TargetCreate(int id, int width, int height, int samples, int mips);
+        [JSImport("targetSeal", "potrero")] internal static partial void TargetSeal(int id);
         [JSImport("glyph", "potrero")] internal static partial void Glyph(int face, int style, int pixels, int code, int result);
         [JSImport("advance", "potrero")] internal static partial double Advance(int face, int style, int code);
         [JSImport("present", "potrero")] internal static partial void Present(int commands, int count, int uiVertices, int uiBytes, int uiBatches, int batchInts, int uiChanged);
@@ -46,7 +47,8 @@ namespace Football.Web
         internal static void TextureUpload(int id, int pixels, int width, int height, int channels, int filter, int clamp) => Textures++;
         internal static void TextureFile(int id, string path, int filter, int clamp) => Textures++;
         internal static void TextureFree(int id) { }
-        internal static void TargetCreate(int id, int width, int height, int samples) { }
+        internal static void TargetCreate(int id, int width, int height, int samples, int mips) { }
+        internal static void TargetSeal(int id) { }
         internal static unsafe void Glyph(int face, int style, int pixels, int code, int result) { }
         internal static double Advance(int face, int style, int code) => 0.5;
         internal static void Present(int commands, int count, int uiVertices, int uiBytes, int uiBatches, int batchInts, int uiChanged) => Presents++;

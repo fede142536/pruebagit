@@ -104,6 +104,7 @@ namespace Football.Game
         private readonly StadiumLook _look;
         private Rain _rain;
         private readonly string _hostName;      // nombre corto del club local (banderones y carteles del estadio)
+        private readonly string _hostClub;      // nombre completo (telón y banderas pintadas)
         private readonly KitColors[] _hostKits;   // camiseta titular y suplente del dueño de casa: los colores de todo el público
         private readonly int[] _shirtNumbers;
         private readonly string[] _shirtNames;
@@ -153,12 +154,14 @@ namespace Football.Game
         /// <param name="hostName">Nombre del dueño de casa (carteles).</param>
         /// <param name="homeKeeper">El primer equipo tiene arquero (en el 3 contra 3 no: nadie viste de arquero).</param>
         /// <param name="awayKeeper">El segundo equipo tiene arquero.</param>
+        /// <param name="hostClub">Nombre completo del dueño de casa (telón y banderas); sin indicar, <paramref name="hostName"/>.</param>
         /// <param name="hostKits">Camisetas titular y suplente del dueño de casa (el público solo lleva esos colores); sin indicar, la que viste en el partido.</param>
         /// <param name="hostIsSecondTeam">El dueño de casa es el segundo equipo (el usuario juega de visitante en el modo carrera): la tribuna y los carteles llevan sus colores.</param>
         public MatchView(Pitch pitch, KitColors homeKit, KitColors awayKit, int playersPerTeam, int tickRate, StadiumLook? look = null, int[] shirtNumbers = null,
-            bool hostIsSecondTeam = false, KitColors[] hostKits = null, string[] shirtNames = null, string hostName = null, bool homeKeeper = true, bool awayKeeper = true)
+            bool hostIsSecondTeam = false, KitColors[] hostKits = null, string[] shirtNames = null, string hostName = null, bool homeKeeper = true, bool awayKeeper = true, string hostClub = null)
         {
             _hostName = hostName ?? string.Empty;
+            _hostClub = hostClub ?? _hostName;
             _homeKeeper = homeKeeper;
             _awayKeeper = awayKeeper;
             _hostKits = hostKits != null && hostKits.Length > 0 ? hostKits : null;
@@ -461,6 +464,11 @@ namespace Football.Game
             // Gradas escalonadas detrás de los carteles: cada anillo son escalones que suben (cemento en tonos por anillo), con pasillos oscuros,
             // un muro al fondo y, en los estadios de dos anillos o más, techo sobre los últimos escalones.
             Color[] tiers = { new Color(0.36f, 0.37f, 0.41f), new Color(0.3f, 0.32f, 0.38f), new Color(0.41f, 0.41f, 0.44f), new Color(0.33f, 0.34f, 0.4f) };
+            for (int i = 0; i < tiers.Length && CrowdAtlas.Available; i++)
+            {
+                tiers[i] = Color.Lerp(Color.black, tiers[i], Fans.StepShade); // entre tanta gente al cemento le llega poca luz
+            }
+
             int built = Mathf.Clamp(_look.Tiers, 1, tiers.Length);
             BuildStands(halfL, halfW, built, tiers);
             BuildFloodlights(halfL, halfW, StandFront + built * StepsPerTier * StepDepth + TowerGap);
@@ -927,7 +935,10 @@ namespace Football.Game
                 Color[] palette = sx < 0 ? homeEnd : awayEnd;
                 for (int k = 0; k < steps; k++)
                 {
-                    CrowdArc(block, k / StepsPerTier, c0, sx, sz, StepOffset(k), StepTop(k), spacing, palette, ref seed, _look.Attendance);
+                    for (int file = 0; file < FilesPerStep; file++)
+                    {
+                        CrowdArc(block, k / StepsPerTier, c0, sx, sz, StepOffset(k) + FileOffset(file), StepTop(k), spacing, palette, sx < 0 ? FanMix.Popular : FanMix.End, ref seed, _look.Attendance);
+                    }
                 }
 
                 FinishCrowd(block, parent, sx < 0 ? CrowdEnd.Left : CrowdEnd.Right, (sx < 0 ? 1f : 2f) * CrowdSections * CrowdSectionLag, Vector3.forward);
@@ -935,7 +946,7 @@ namespace Football.Game
         }
 
         /// <summary>Una fila de público en arco (la versión curva de <see cref="CrowdRow"/>).</summary>
-        private void CrowdArc(CrowdBlock block, int band, Vector3 c0, int sx, int sz, float radius, float top, float spacing, Color[] palette, ref int seed, float fill)
+        private void CrowdArc(CrowdBlock block, int band, Vector3 c0, int sx, int sz, float radius, float top, float spacing, Color[] palette, FanMix mix, ref int seed, float fill)
         {
             bool merged = Materials.PlayerShaderAvailable;
             int detail = CrowdDetailLevel;
@@ -965,6 +976,12 @@ namespace Football.Game
                 float c = Mathf.Cos(phi), sn = Mathf.Sin(phi);
                 Vector3 p = c0 + new Vector3(sx * c * radius, top, sz * sn * radius);
                 float yaw = Mathf.Atan2(-sz * c, -sx * sn) * Mathf.Rad2Deg;
+                if (_fans != null)
+                {
+                    PlaceFan(block, (k + 0.5f) / count, p, mix, seed);
+                    continue;
+                }
+
                 Color shirt = palette[(seed * 13) % palette.Length];
                 Color skin = SkinTones[(seed * 3) % SkinTones.Length];
                 if (merged)
@@ -1081,7 +1098,7 @@ namespace Football.Game
                 _static = outer; // si algo falla, el resto del estadio (ya anotado en outer) se sigue dibujando
             }
 
-            float spacing = CrowdSpacing[Mathf.Clamp(GraphicsQuality.Level, 0, CrowdSpacing.Length - 1)];
+            float spacing = SeatSpacing;
             KitColors host = _hostIsSecondTeam ? _awayKit : _homeKit;
             KitColors first = _hostKits != null ? _hostKits[0] : host, second = _hostKits != null && _hostKits.Length > 1 ? _hostKits[1] : first;
             Color[] mixed = { first.Shirt, first.Shirt, first.Shirt, second.Shirt, second.Shirt, first.Secondary, second.Secondary, first.Shirt };
@@ -1090,7 +1107,7 @@ namespace Football.Game
             float crowdLength = 2f * halfL + CrowdLateralExtra;
             for (int k = 0; k < steps; k++)
             {
-                CrowdRow(crowd, k / StepsPerTier, new Vector3(0f, StepTop(k), -(halfW + NearStandGap + StepOffset(k))), crowdLength, true, spacing, mixed, ref seed, _look.Attendance);
+                CrowdRow(crowd, k / StepsPerTier, new Vector3(0f, StepTop(k), -(halfW + NearStandGap + StepOffset(k))), crowdLength, true, spacing, mixed, FanMix.Side, ref seed, _look.Attendance);
             }
 
             FinishCrowd(crowd, _nearStand, CrowdEnd.Lateral, 3f * CrowdSections * CrowdSectionLag, Vector3.right);
@@ -1348,6 +1365,9 @@ namespace Football.Game
         // llenan la tribuna (el perfil cambia el detalle de cada figura, no cuánta gente hay) y, si el dispositivo no da más, el regulador de carga es quien adelgaza.
         private static readonly float[] CrowdSpacing = { 1.0f, 0.85f, 0.8f };
 
+        /// <summary>Lugar que ocupa cada hincha a lo largo de la fila (m): con las figuras de la foto van hombro con hombro, como en una tribuna llena de verdad.</summary>
+        private float SeatSpacing => (_fans != null ? FanSpacing : CrowdSpacing)[Mathf.Clamp(GraphicsQuality.Level, 0, CrowdSpacing.Length - 1)];
+
         /// <summary>
         /// Público en las gradas: una fila de figuras simples (torso y cabeza) sobre cada escalón, agrupadas en una malla por tribuna.
         /// Todos son del local: la cabecera de la izquierda es la «popular» (casi todos con la camiseta titular), la de la derecha lleva más la suplente
@@ -1364,10 +1384,11 @@ namespace Football.Game
             Shader.SetGlobalVector(CrowdId, Vector4.zero);
             bool night = _look.Weather == MatchWeather.Night;
             Materials.SetCrowdLight(night ? NightCrowdLight : Materials.DefaultCrowdGain, night ? NightCrowdAmbient : Materials.DefaultCrowdAmbient);
-            float spacing = CrowdSpacing[Mathf.Clamp(GraphicsQuality.Level, 0, CrowdSpacing.Length - 1)];
+            float spacing = SeatSpacing;
             // Todo el público es del local, con las camisetas titular y suplente de su club (más los detalles de cada una).
             KitColors host = _hostIsSecondTeam ? _awayKit : _homeKit;
             KitColors first = _hostKits != null ? _hostKits[0] : host, second = _hostKits != null && _hostKits.Length > 1 ? _hostKits[1] : first;
+            DressFans(first, second);
             Color[] mixed =
             {
                 first.Shirt, first.Shirt, first.Shirt, second.Shirt, second.Shirt, first.Secondary, second.Secondary, first.Shirt
@@ -1384,9 +1405,13 @@ namespace Football.Game
             {
                 float off = StepOffset(k), top = StepTop(k);
                 int band = k / StepsPerTier;
-                CrowdRow(lateral, band, new Vector3(0f, top, halfW + off), lateralLen, true, spacing, mixed, ref seed, _look.Attendance);
-                CrowdRow(left, band, new Vector3(-halfL - off, top, 0f), endLen, false, spacing, homeEnd, ref seed, _look.Attendance);
-                CrowdRow(right, band, new Vector3(halfL + off, top, 0f), endLen, false, spacing, awayEnd, ref seed, _look.Attendance);
+                CrowdRow(lateral, band, new Vector3(0f, top, halfW + off), lateralLen, true, spacing, mixed, FanMix.Side, ref seed, _look.Attendance);
+                for (int file = 0; file < FilesPerStep; file++)
+                {
+                    float deep = off + FileOffset(file);
+                    CrowdRow(left, band, new Vector3(-halfL - deep, top, 0f), endLen, false, spacing, homeEnd, FanMix.Popular, ref seed, _look.Attendance);
+                    CrowdRow(right, band, new Vector3(halfL + deep, top, 0f), endLen, false, spacing, awayEnd, FanMix.End, ref seed, _look.Attendance);
+                }
             }
 
             FinishCrowd(lateral, _crowd, CrowdEnd.Lateral, 0f, Vector3.right);
@@ -1413,6 +1438,11 @@ namespace Football.Game
         private void BuildFlagsAndBanners(float halfL, float halfW, int tiers, KitColors home, KitColors away)
         {
             int steps = tiers * StepsPerTier;
+            if (HangCloths(halfL, halfW, steps, home, away))
+            {
+                return;
+            }
+
             float endLen = 2f * halfW + CrowdEndExtra, lateralLen = 2f * halfL + CrowdLateralExtra;
             ShapeSink fixedSink = FixedSink("Bandera");
             int seed = FlagSeed;
@@ -1588,22 +1618,38 @@ namespace Football.Game
                 _static = outer;
             }
 
-            BuildPhotographers(halfL, halfW);
+            if (!Materials.PlayerShaderAvailable)
+            {
+                BuildPhotographers(halfL, halfW);
+                return;
+            }
+
+            Bystanders.Photographers(-1, halfL + PhotographerGap, halfW, _root.transform, _meshes);
+            Bystanders.Photographers(1, halfL + PhotographerGap, halfW, _root.transform, _meshes);
         }
 
         private Transform _benches;
+        private Bystanders _bystanders;
 
         private void BuildBenches(float halfW)
         {
             float z = -(halfW + BoardDistance + 1.6f);
             Color roof = new Color(0.08f, 0.16f, 0.4f), back = new Color(0.12f, 0.13f, 0.16f), seat = new Color(0.75f, 0.75f, 0.78f);
+            bool people = Materials.PlayerShaderAvailable;
+            _bystanders = people ? new Bystanders() : null;
             for (int side = -1; side <= 1; side += 2)
             {
                 float x = side * BenchOffset;
                 StaticShape("Banco", MeshKit.Box, back, new Vector3(x, 1f, z - 0.9f), new Vector3(BenchLength, 2f, 0.2f));
                 StaticShape("Banco", MeshKit.Box, roof, new Vector3(x, 2.05f, z - 0.2f), new Vector3(BenchLength + 0.4f, 0.12f, 1.8f));
                 StaticShape("Banco", MeshKit.Box, back, new Vector3(x - side * BenchLength * 0.5f, 1f, z - 0.2f), new Vector3(0.15f, 2f, 1.6f));
-                StaticShape("Banco", MeshKit.Box, seat, new Vector3(x, 0.45f, z - 0.55f), new Vector3(BenchLength - 0.4f, 0.12f, 0.5f));
+                StaticShape("Banco", MeshKit.Box, seat, new Vector3(x, people ? BenchSeat : 0.45f, z - 0.55f), new Vector3(BenchLength - 0.4f, 0.12f, 0.5f));
+                if (people)
+                {
+                    _bystanders.Seat(side < 0 ? 0 : 1, _benches, _meshes, new Vector3(x, 0f, z - 0.3f), side < 0 ? _homeKit : _awayKit);
+                    continue;
+                }
+
                 Color shirt = side < 0 ? _homeKit.Shirt : _awayKit.Shirt;
                 for (int k = 0; k < BenchPlayers; k++)
                 {
@@ -1629,7 +1675,7 @@ namespace Football.Game
                 for (int k = 0; k < PhotographersPerEnd; k++)
                 {
                     float pz = -halfW * (0.25f + 0.2f * k);
-                    float px = end * (halfL + 2.6f);
+                    float px = end * (halfL + PhotographerGap);
                     StaticShape("Fotografo", MeshKit.Capsule, vest, new Vector3(px, 0.45f, pz), new Vector3(0.45f, 0.7f, 0.4f));
                     StaticShape("Fotografo", MeshKit.Sphere, SkinTones[(k + 2) % SkinTones.Length], new Vector3(px, 0.95f, pz), new Vector3(0.22f, 0.25f, 0.22f));
                     StaticShape("Camara", MeshKit.Box, camera, new Vector3(px - end * 0.3f, 0.95f, pz), new Vector3(0.3f, 0.18f, 0.18f));
@@ -1643,11 +1689,12 @@ namespace Football.Game
         private const float BenchLength = 6f;
         private const int BenchPlayers = 5;
         private const int PhotographersPerEnd = 3;
+        private const float PhotographerGap = 2.6f, BenchSeat = 0.36f;
 
         private const uint SeatHash = 2654435761u;
         private const float SeatHashRange = 16777216f; // 2^24: los 24 bits altos del hash
 
-        private void CrowdRow(CrowdBlock block, int band, Vector3 center, float length, bool alongX, float spacing, Color[] palette, ref int seed, float fill)
+        private void CrowdRow(CrowdBlock block, int band, Vector3 center, float length, bool alongX, float spacing, Color[] palette, FanMix mix, ref int seed, float fill)
         {
             bool merged = Materials.PlayerShaderAvailable;
             // El detalle cuesta triángulos: baja = cajas; media = torso con hombros, cabeza y pelo; alta = también cabeza con mentón y brazos en alto.
@@ -1669,6 +1716,12 @@ namespace Football.Game
                 }
 
                 Vector3 p = alongX ? new Vector3(along, 0f, 0f) : new Vector3(0f, 0f, along);
+                if (_fans != null)
+                {
+                    PlaceFan(block, along / length + 0.5f, center + p, mix, seed);
+                    continue;
+                }
+
                 Color shirt = palette[(seed * 13) % palette.Length];
                 Color skin = SkinTones[(seed * 3) % SkinTones.Length];
                 if (merged)
@@ -1702,6 +1755,9 @@ namespace Football.Game
         private sealed class CrowdBlock
         {
             private readonly MeshMerge[] _cells;
+
+            /// <summary>Hinchas dibujados con su foto, por tramo a lo largo de la tribuna.</summary>
+            public readonly FanSheet[] Sheets = new FanSheet[FanSections];
 
             public CrowdBlock(int bands)
             {
@@ -1755,6 +1811,12 @@ namespace Football.Game
         /// <summary>Crea una malla por tramo y piso de la tribuna; cada una recuerda su desfase, su tribuna y su eje de balanceo para la ola.</summary>
         private void FinishCrowd(CrowdBlock block, Transform parent, CrowdEnd end, float basePhase, Vector3 swayAxis)
         {
+            if (_fans != null)
+            {
+                FinishFans(block, parent);
+                return;
+            }
+
             for (int band = 0; band < block.Bands; band++)
             {
                 for (int section = 0; section < CrowdSections; section++)
@@ -1790,8 +1852,11 @@ namespace Football.Game
         /// <summary>El público usa el shader con rebote en la GPU (si no, solo se mueve por tramos).</summary>
         public bool CrowdBounceOnGpu => _gpuBounce;
 
+        /// <summary>Hay tribunas con gente.</summary>
+        private bool HasCrowd => _fans != null || _crowdParts.Count > 0;
+
         /// <summary>Porcentaje del público que se está dibujando (100 con la carga completa).</summary>
-        public int CrowdVisiblePercent => _crowdParts.Count == 0 ? 100 : Mathf.RoundToInt(100f * _crowdVisible / _crowdParts.Count);
+        public int CrowdVisiblePercent => _crowdParts.Count == 0 || _fans != null ? 100 : Mathf.RoundToInt(100f * _crowdVisible / _crowdParts.Count);
 
         private int _crowdDetail, _crowdVisible;
 
@@ -1856,13 +1921,14 @@ namespace Football.Game
             _agitation[(int)CrowdEnd.Right] = Mathf.MoveTowards(_agitation[(int)CrowdEnd.Right], nearRight, step);
             _agitation[(int)CrowdEnd.Lateral] = Mathf.MoveTowards(_agitation[(int)CrowdEnd.Lateral], Mathf.Max(nearLeft, nearRight) * CrowdSideShare, step);
             bool cheering = _cheerTimer > 0f;
-            if (_gpuBounce)
+            UpdateFans(deltaTime);
+            if (_gpuBounce || _fans != null)
             {
                 Shader.SetGlobalVector(CrowdId, new Vector4(_agitation[(int)CrowdEnd.Left], _agitation[(int)CrowdEnd.Right], _agitation[(int)CrowdEnd.Lateral], _cheerLevel));
             }
 
             float cpuShare = _gpuBounce ? GpuBounceShare : 1f;
-            for (int i = 0; i < _crowdParts.Count; i++)
+            for (int i = 0; i < _crowdParts.Count && _fans == null; i++)
             {
                 float agitation = _agitation[(int)_crowdEnds[i]];
                 float phase = _crowdPhases[i];
@@ -2755,6 +2821,7 @@ namespace Football.Game
             _rain?.Update(deltaTime, new Vector2(Mathf.Lerp(previous.BallX, current.BallX, alpha), Mathf.Lerp(previous.BallY, current.BallY, alpha)),
                 _camera != null ? _camera.transform.position : Vector3.zero);
             UpdateLedBoards(deltaTime);
+            WatchMatch(current);
             UpdateCrowd(deltaTime, Mathf.Lerp(previous.BallX, current.BallX, alpha), (_hostIsSecondTeam ? -1f : 1f) * Mathf.Lerp(previous.MomentumBalance, current.MomentumBalance, alpha));
             UpdateCelebration(deltaTime);
             UpdateBigScreens(deltaTime);
@@ -3874,6 +3941,7 @@ namespace Football.Game
         public void Destroy()
         {
             HideFormationBoard();
+            FreeFans();
             Object.Destroy(_root);
             for (int i = 0; i < _meshes.Count; i++)
             {

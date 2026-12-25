@@ -28,7 +28,11 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     await page.evaluate(() => {
       // Sin tarjeta gráfica, dibujar es lo más lento: solo se dibuja el fotograma que se fotografía.
       const G = WebGL2RenderingContext.prototype; window.__draw = false;
-      for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'blitFramebuffer', 'clear']) { const f = G[n]; G[n] = function (...a) { if (window.__draw) f.apply(this, a); }; }
+      // Salvo las imágenes que se dibujan una sola vez y quedan guardadas (la foto de la hinchada): se reconocen porque llevan versiones reducidas que se arman al terminarlas.
+      const once = new Set(), store = G.texStorage2D, reduce = G.generateMipmap;
+      G.texStorage2D = function (t, levels, ...r) { if (levels > 1) once.add(this.getParameter(this.TEXTURE_BINDING_2D)); return store.call(this, t, levels, ...r); };
+      G.generateMipmap = function (t) { once.delete(this.getParameter(this.TEXTURE_BINDING_2D)); return reduce.call(this, t); };
+      for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'blitFramebuffer', 'clear']) { const f = G[n]; G[n] = function (...a) { if (window.__draw || once.size) f.apply(this, a); }; }
       document.getElementById('start').style.display = 'none';
       window.step = (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) __E.Frame(dt); };
       window.touch = (x, y, held = 2) => { __E.Touch(1, 0, x, y); step(held); __E.Touch(1, 2, x, y); step(3); };

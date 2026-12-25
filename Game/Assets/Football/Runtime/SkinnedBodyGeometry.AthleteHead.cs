@@ -26,17 +26,21 @@ namespace Football.Game
             public float Lump;                     // irregularidad de la superficie (mechones, rulos), como parte del espesor
             public float Lift;                     // cuánto se levanta el frente en lugar de seguir el cráneo (jopo)
             public float Paint, EdgePaint;         // cuánto tapa la piel: arriba y abajo de los costados (degradé)
-            public bool Curly, Flat, Long, Braids;
+            public bool Curly, Flat, Long, Braids, Band;
+            public float Drop;                     // cuánto más largo cuelga el pelo largo (0 = a la nuca, 1 = pasa los hombros)
         }
 
         private const int BraidedStyle = 6, BandStyle = 2;
+
+        /// <summary>Peinado largo y suelto, sin vincha: lo lleva gente de la hinchada, no los jugadores.</summary>
+        public const int LongStyle = 10;
 
         private static HairLook LookOf(int style)
         {
             switch (style)
             {
                 case 1: return new HairLook { Top = 0.014f, Front = 0.016f, Side = 0.0016f, Back = 0.0024f, Lump = 0.2f, Paint = 1f, EdgePaint = 0.35f };
-                case BandStyle: return new HairLook { Top = 0.013f, Front = 0.01f, Side = 0.014f, Back = 0.018f, Lump = 0.12f, Paint = 1f, EdgePaint = 1f, Long = true };
+                case BandStyle: return new HairLook { Top = 0.013f, Front = 0.01f, Side = 0.014f, Back = 0.018f, Lump = 0.12f, Paint = 1f, EdgePaint = 1f, Long = true, Band = true };
                 case 3: return new HairLook { Top = 0.027f, Front = 0.022f, Side = 0.019f, Back = 0.022f, Lump = 0.3f, Paint = 1f, EdgePaint = 1f, Curly = true };
                 case 4: return new HairLook { Top = 0.0014f, Front = 0.0014f, Side = 0.0012f, Back = 0.0012f, Paint = 0.74f, EdgePaint = 0.55f };
                 case 5: return new HairLook { Top = 0.017f, Front = 0.029f, Side = 0.0022f, Back = 0.0032f, Lump = 0.16f, Lift = 0.7f, Paint = 1f, EdgePaint = 0.45f };
@@ -44,6 +48,7 @@ namespace Football.Game
                 case 7: return new HairLook { Top = 0.011f, Front = 0.01f, Side = 0.006f, Back = 0.007f, Lump = 0.22f, Paint = 1f, EdgePaint = 0.92f, Curly = true };
                 case 8: return new HairLook { Top = 0.015f, Front = 0.014f, Side = 0.0018f, Back = 0.0026f, Lump = 0.08f, Paint = 1f, EdgePaint = 0.3f, Curly = true, Flat = true };
                 case 9: return new HairLook { Top = 0.022f, Front = 0.021f, Side = 0.0016f, Back = 0.0028f, Lump = 0.3f, Paint = 1f, EdgePaint = 0.3f, Curly = true };
+                case LongStyle: return new HairLook { Top = 0.013f, Front = 0.01f, Side = 0.015f, Back = 0.02f, Lump = 0.1f, Paint = 1f, EdgePaint = 1f, Long = true, Drop = 1f };
                 default: return new HairLook { Top = 0.01f, Front = 0.011f, Side = 0.0038f, Back = 0.005f, Lump = 0.2f, Paint = 1f, EdgePaint = 0.95f };
             }
         }
@@ -62,7 +67,7 @@ namespace Football.Game
             _crownY = _scalp[0].y;
             _eyeLine = _athlete.Eyes[face].y;
             _skinColor = Tag(_spec.Skin, SkinId);
-            HairLook look = LookOf(_spec.HairStyle);
+            HairLook look = UnderHat(LookOf(_spec.HairStyle));
             BuildFaceSkin(face, look);
             Vector3 eye = _athlete.Eyes[face];
             BuildEye(eye);
@@ -72,6 +77,8 @@ namespace Football.Game
             {
                 BuildBraids();
             }
+
+            BuildHat();
         }
 
         private const float FadeFrom = 6f, FadeTo = 42f;
@@ -212,6 +219,7 @@ namespace Football.Game
         private const float EdgeThickness = -0.0005f, EdgeDepth = 17f, EdgeRise = 0.0004f, EdgeRiseMost = 0.0012f, SweepBack = 0.012f, CurtainFromDegrees = 72f, CurtainFullDegrees = 92f;
         private const float FlatLift = 0.5f, FlatTop = 0.45f; // corte cuadrado: cuánto sube recto y cuánto se empareja arriba
         private const int CurtainRows = 3;
+        private const float LongExtra = 1.2f; // el pelo suelto cuelga hasta los hombros
         private const float LongShare = 0.7f; // parte del mechón largo que va sobre la cabeza; el resto cuelga
         private static readonly float[] CurtainDrop = { 0.028f, 0.056f, 0.08f }, CurtainFlare = { 0.004f, 0.003f, -0.004f };
 
@@ -235,7 +243,7 @@ namespace Football.Game
                     Vector3 root = points[(rows - 1) * columns + k];
                     float hang = Smooth01(CurtainFromDegrees, CurtainFullDegrees, Degrees(k));
                     Vector3 outward = new Vector3(root.x, 0f, root.z).normalized;
-                    points[r * columns + k] = root + (new Vector3(0f, -CurtainDrop[r - rows], 0f) + outward * CurtainFlare[r - rows]) * hang;
+                    points[r * columns + k] = root + (new Vector3(0f, -CurtainDrop[r - rows] * (1f + LongExtra * look.Drop), 0f) + outward * (CurtainFlare[r - rows] * (1f + look.Drop))) * hang;
                 }
             }
 
@@ -270,7 +278,7 @@ namespace Football.Game
                 }
             }
 
-            if (look.Long)
+            if (look.Band)
             {
                 BuildHeadband(points, columns, rows);
             }

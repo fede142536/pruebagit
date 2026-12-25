@@ -17,7 +17,7 @@ namespace Football.Web
         private readonly float[] _planes = new float[24];
         private static readonly int RimId = Shader.PropertyToID("_FootballRim"), DirtId = Shader.PropertyToID("_FootballDirt"), SweatId = Shader.PropertyToID("_FootballSweat"),
             ShadowId = Shader.PropertyToID("_FootballShadow"), LightId = Shader.PropertyToID("_FootballLightDir"), AmountId = Shader.PropertyToID("_FootballLightAmount"),
-            CrowdId = Shader.PropertyToID("_FootballCrowd"), CrowdPitchId = Shader.PropertyToID("_FootballCrowdPitch"), CheerId = Shader.PropertyToID("_FootballCheer"),
+            CrowdId = Shader.PropertyToID("_FootballCrowd"), CrowdPitchId = Shader.PropertyToID("_FootballCrowdPitch"), CheerId = Shader.PropertyToID("_FootballCheer"), MoodId = Shader.PropertyToID("_FootballCrowdMood"), GapId = Shader.PropertyToID("_FootballCrowdGap"),
             AtlasId = Shader.PropertyToID("_FootballAtlas"), FaceId = Shader.PropertyToID("_FootballFace"), NamesId = Shader.PropertyToID("_FootballNames"), DetailId = Shader.PropertyToID("_FootballDetail"),
             PrimaryId = Shader.PropertyToID("_PrimaryColor"), SecondaryId = Shader.PropertyToID("_SecondaryColor"), TrimId = Shader.PropertyToID("_TrimColor"),
             CellId = Shader.PropertyToID("_MaskCell"), GridId = Shader.PropertyToID("_GridEnabled");
@@ -40,7 +40,7 @@ namespace Football.Web
             Count = 0;
             I(GlobalsOp);
             F(Global(RimId)); F(Global(DirtId)); F(Global(SweatId)); F(Global(ShadowId)); F(Global(AmountId)); F(Time.time);
-            V(GlobalVector(LightId)); V(GlobalVector(CrowdId)); V(GlobalVector(CrowdPitchId)); V(GlobalVector(CheerId));
+            V(GlobalVector(LightId)); V(GlobalVector(CrowdId)); V(GlobalVector(CrowdPitchId)); V(GlobalVector(CheerId)); V(GlobalVector(MoodId)); V(GlobalVector(GapId));
             I(GlobalTexture(AtlasId)); I(GlobalTexture(FaceId)); I(GlobalTexture(NamesId)); I(GlobalTexture(DetailId));
             foreach (Renderer r in Renderer.All) { r.Seen = false; if (r is TrailRenderer trail) trail.Step(Time.time); }
             for (int pass = 0; pass < 2; pass++)
@@ -73,8 +73,8 @@ namespace Football.Web
                 {
                     case MeshRenderer solid: Solid(solid, false); break;
                     case SkinnedMeshRenderer skin:
-                        Vector3 p = skin.rootBone != null ? skin.rootBone.position : skin.transform.position;
-                        if (Visible(p + new Vector3(0f, 0.9f, 0f), SkinRadius)) { skin.Seen = true; _skins.Add(skin); }
+                        Transform root = skin.rootBone != null ? skin.rootBone : skin.transform;
+                        if (Visible(root.TransformPoint(skin.localBounds.center), Mathf.Max(SkinRadius, skin.localBounds.extents.magnitude))) { skin.Seen = true; _skins.Add(skin); }
                         break;
                     case TrailRenderer trail: Trail(trail); break;
                 }
@@ -130,6 +130,10 @@ namespace Football.Web
                     Dictionary<int, Vector4> k = r.Block?.Values;
                     Vector4 Of(int id) => k != null && k.TryGetValue(id, out Vector4 v) ? v : default;
                     V(Of(PrimaryId)); V(Of(SecondaryId)); V(Of(TrimId)); F(Of(CellId).x); F(Of(GridId).x);
+                }
+                else if (m.shader.Program == Shader.Kind.Fans)
+                {
+                    V(m.Grid); V(m.Cell);
                 }
             }
         }

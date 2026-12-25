@@ -190,7 +190,7 @@ namespace UnityEngine
     /// <summary>Programa de dibujo: cada nombre tiene su equivalente en <c>Web/gl.js</c>.</summary>
     public sealed class Shader : Object
     {
-        internal enum Kind { Unlit, Crowd, Sprite, Kit, Player }
+        internal enum Kind { Unlit, Crowd, Sprite, Kit, Player, Fans, Cloth }
         internal Kind Program;
         private static readonly Dictionary<string, int> s_ids = new Dictionary<string, int>();
         internal static readonly Dictionary<int, float> Floats = new Dictionary<int, float>();
@@ -209,8 +209,10 @@ namespace UnityEngine
     public sealed class Material : Object
     {
         private static readonly int ColorId = Shader.PropertyToID("_BaseColor"), MapId = Shader.PropertyToID("_BaseMap"), MainId = Shader.PropertyToID("_MainTex"),
-            GainId = Shader.PropertyToID("_LightGain"), AmbientId = Shader.PropertyToID("_Ambient"), MaskId = Shader.PropertyToID("_MaskAtlas");
+            GainId = Shader.PropertyToID("_LightGain"), AmbientId = Shader.PropertyToID("_Ambient"), MaskId = Shader.PropertyToID("_MaskAtlas"), GridId = Shader.PropertyToID("_CrowdGrid"),
+            CellId = Shader.PropertyToID("_CrowdCell");
         internal float Gain = 0.95f, Ambient = 0.3f;
+        internal Vector4 Grid, Cell; // hoja de figuras del público (columnas, medida de cada celda…)
         public Shader shader { get; set; }
         public Color color { get; set; } = Color.white;
         public Texture mainTexture { get; set; }
@@ -228,7 +230,7 @@ namespace UnityEngine
         public void SetTexture(int id, Texture t) { if (id == MapId || id == MainId || id == MaskId) mainTexture = t; }
         public void SetTextureScale(string n, Vector2 s) => mainTextureScale = s;
         public void SetTextureOffset(string n, Vector2 s) => mainTextureOffset = s;
-        public void SetVector(int id, Vector4 v) { }
+        public void SetVector(int id, Vector4 v) { if (id == GridId) Grid = v; else if (id == CellId) Cell = v; }
         public void EnableKeyword(string n) { }
         public void SetShaderPassEnabled(string pass, bool on) { }
     }
@@ -339,9 +341,16 @@ namespace UnityEngine
     public sealed class RenderTexture : Texture
     {
         public int antiAliasing { get; set; } = 1;
+        public bool useMipMap { get; set; }
+        public bool autoGenerateMips { get; set; } = true;
         public RenderTexture(int w, int h, int depth) { width = w; height = h; }
-        public bool Create() { Js.TargetCreate(Id, width, height, antiAliasing); return true; }
+        public bool Create() { Js.TargetCreate(Id, width, height, antiAliasing, useMipMap ? 1 : 0); return true; }
+        public bool IsCreated() => !Destroyed;
         public new void Release() { }
+        public void GenerateMips() { } // la página los arma sola al terminar de dibujar en ella
+
+        /// <summary>Avisa que ya no se dibuja más en ella: la página suelta la profundidad y las muestras del suavizado, y se queda con la imagen.</summary>
+        public void DiscardContents(bool color, bool depth) { if (depth && !color) Js.TargetSeal(Id); }
     }
 
     /// <summary>Recorte de una textura para la interfaz.</summary>
@@ -442,6 +451,8 @@ namespace UnityEngine
         public bool allowMSAA { get; set; } = true;
         public int targetDisplay { get; set; }
         public float fieldOfView { get; set; } = 60f;
+        public bool orthographic { get; set; }
+        public float orthographicSize { get; set; } = 5f;
         public float nearClipPlane { get; set; } = 0.3f;
         public float farClipPlane { get; set; } = 1000f;
         public float depth { get; set; }
@@ -457,7 +468,9 @@ namespace UnityEngine
         internal Matrix4x4 ViewProjection()
         {
             Matrix4x4 view = Matrix4x4.TRS(transform.position, transform.rotation, Vector3.one).inverse;
-            float f = 1f / MathF.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad), n = nearClipPlane, r = farClipPlane;
+            float n = nearClipPlane, r = farClipPlane;
+            if (orthographic) return new Matrix4x4 { m00 = 1f / (orthographicSize * aspect), m11 = 1f / orthographicSize, m22 = 2f / (r - n), m23 = -(r + n) / (r - n), m33 = 1f } * view;
+            float f = 1f / MathF.Tan(fieldOfView * 0.5f * Mathf.Deg2Rad);
             var p = new Matrix4x4 { m00 = f / aspect, m11 = f, m22 = (r + n) / (r - n), m23 = -2f * r * n / (r - n), m32 = 1f };
             return p * view;
         }

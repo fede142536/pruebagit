@@ -339,7 +339,8 @@ namespace UnityEngine
             if (type == typeof(Shader))
             {
                 return path == "FootballPlayer" ? Shader.Make(path, Shader.Kind.Player) : path == "FootballCrowd" ? Shader.Make(path, Shader.Kind.Crowd)
-                    : path == "FootballKit" ? Shader.Make(path, Shader.Kind.Kit) : null;
+                    : path == "FootballKit" ? Shader.Make(path, Shader.Kind.Kit) : path == "FootballCrowdSprite" ? Shader.Make(path, Shader.Kind.Fans)
+                    : path == "FootballCloth" ? Shader.Make(path, Shader.Kind.Cloth) : null;
             }
 
             int size = Js.ResourceSize(path);

@@ -348,7 +348,10 @@ namespace Football.Game
         /// Malla con huesos y poses de enlace (traslaciones, porque el reposo no tiene giros). Con el shader de jugadores, un
         /// solo material y el color por vértice; sin él, una submalla por color con el material plano.
         /// </summary>
-        private static Mesh BuildMesh(SkinnedBodyGeometry g, out Material[] materials)
+        /// <param name="g">Cuerpo vestido.</param>
+        /// <param name="materials">Recibe los materiales de la malla.</param>
+        /// <returns>La malla; la libera quien la pide.</returns>
+        internal static Mesh BuildMesh(SkinnedBodyGeometry g, out Material[] materials)
         {
             var mesh = new Mesh { name = "Jugador" };
             mesh.SetVertices(g.Vertices);

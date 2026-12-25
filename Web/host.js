@@ -189,7 +189,7 @@
   let heap = null;
   const imports = {
     log: (level, t) => console[level > 1 ? 'error' : level ? 'warn' : 'log'](t),
-    meshUpload: Gfx.meshUpload, meshFree: Gfx.meshFree, textureUpload: Gfx.textureUpload, textureFree: Gfx.textureFree, targetCreate: Gfx.targetCreate, glyph: Gfx.glyph, advance: Gfx.advance, present: Gfx.present,
+    meshUpload: Gfx.meshUpload, meshFree: Gfx.meshFree, textureUpload: Gfx.textureUpload, textureFree: Gfx.textureFree, targetCreate: Gfx.targetCreate, targetSeal: Gfx.targetSeal, glyph: Gfx.glyph, advance: Gfx.advance, present: Gfx.present,
     textureFile: (id, path, filter, clamp) => Gfx.textureImage(id, images.get(path), filter, clamp),
     resourceSize: p => { const b = bytes(p); return b ? b.length : -1; },
     resourceRead: (p, into) => { heap.u8().set(bytes(p), into); },

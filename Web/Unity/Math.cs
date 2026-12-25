@@ -286,19 +286,30 @@ namespace UnityEngine
         public Vector3 size { get => extents * 2f; set => extents = value * 0.5f; }
         public Vector3 min => center - extents;
         public Vector3 max => center + extents;
+        public void Expand(float amount) => extents += Vector3.one * (amount * 0.5f);
         public void Encapsulate(Vector3 p) { Vector3 a = Vector3.Min(min, p), b = Vector3.Max(max, p); center = (a + b) * 0.5f; extents = (b - a) * 0.5f; }
     }
 
     /// <summary>Rectángulo.</summary>
+    public struct RectInt
+    {
+        public int x, y, width, height;
+        public RectInt(int x, int y, int width, int height) { this.x = x; this.y = y; this.width = width; this.height = height; }
+        public int xMin => x;
+        public int yMin => y;
+        public int xMax => x + width;
+        public int yMax => y + height;
+    }
+
     public struct Rect
     {
         public float x, y, width, height;
         public Rect(float x, float y, float width, float height) { this.x = x; this.y = y; this.width = width; this.height = height; }
         public Rect(Vector2 position, Vector2 size) : this(position.x, position.y, size.x, size.y) { }
-        public float xMin => x;
-        public float yMin => y;
-        public float xMax => x + width;
-        public float yMax => y + height;
+        public float xMin { get => x; set { width += x - value; x = value; } }
+        public float yMin { get => y; set { height += y - value; y = value; } }
+        public float xMax { get => x + width; set => width = value - x; }
+        public float yMax { get => y + height; set => height = value - y; }
         public Vector2 center => new Vector2(x + width * 0.5f, y + height * 0.5f);
         public Vector2 size => new Vector2(width, height);
         public Vector2 position => new Vector2(x, y);

@@ -125,6 +125,35 @@ namespace Football.Game
         public int NameSlot;
         /// <summary>Rostro (0 a <see cref="FaceAtlas.Looks"/> − 1; con cabezas importadas elige cabeza y forma de cara, con la procedural las caras de la textura se repiten): cambia la forma de los ojos, las cejas, la boca y la barba incipiente.</summary>
         public int FaceVariant;
+        /// <summary>Sin medias de futbolista: con pantalón corto se ve la pierna (la gente de la tribuna).</summary>
+        public bool BareLegs;
+        /// <summary>Lo que lleva en la cabeza (solo con el cuerpo real).</summary>
+        public Headwear Hat;
+        /// <summary>Color de la gorra o el gorro.</summary>
+        public Color HatColor;
+        /// <summary>Capucha caída sobre la espalda (buzo de abrigo; solo con el cuerpo real).</summary>
+        public bool Hood;
+        /// <summary>Bufanda al cuello con franjas de estos dos colores; alfa 0 en el primero = sin bufanda (solo con el cuerpo real).</summary>
+        public Color ScarfA, ScarfB;
+        /// <summary>Contextura: ancho del tronco respecto del de un futbolista (0 = igual; 0,15 = 15 % más ancho).</summary>
+        public float Bulk;
+        /// <summary>Panza: cuánto sobresale el vientre (m).</summary>
+        public float Belly;
+    }
+
+    /// <summary>Lo que una persona lleva en la cabeza.</summary>
+    public enum Headwear
+    {
+        /// <summary>Nada.</summary>
+        None,
+        /// <summary>Gorra con la visera adelante.</summary>
+        Cap,
+        /// <summary>Gorra con la visera atrás.</summary>
+        CapBack,
+        /// <summary>Gorro de lana.</summary>
+        Beanie,
+        /// <summary>Piluso.</summary>
+        Bucket
     }
 
     /// <summary>

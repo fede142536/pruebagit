@@ -52,6 +52,21 @@ namespace Football.Game
                 return cached;
             }
 
+            Material material = CreateTextured(texture, tint);
+            if (material != null)
+            {
+                TexturedCache[key] = material;
+            }
+
+            return material;
+        }
+
+        /// <summary>Lo mismo que <see cref="GetTextured"/>, pero un material nuevo que libera quien lo pide (para una textura que dura poco).</summary>
+        /// <param name="texture">Textura.</param>
+        /// <param name="tint">Color que multiplica la textura.</param>
+        /// <returns>El material, o null si el shader base no admite textura.</returns>
+        public static Material CreateTextured(Texture2D texture, Color tint)
+        {
             var material = new Material(Template());
             material.color = tint;
             if (texture != null && material.HasProperty("_BaseMap"))
@@ -69,7 +84,6 @@ namespace Football.Game
             }
 
             material.SetFloat("_Cull", 0f);
-            TexturedCache[key] = material;
             return material;
         }
 
@@ -152,6 +166,66 @@ namespace Football.Game
         }
         private static Shader _crowdShader;
         private static bool _crowdShaderChecked;
+        private const string CrowdSpriteShaderName = "FootballCrowdSprite";
+        private static Shader _crowdSpriteShader;
+        private static bool _crowdSpriteChecked;
+
+        /// <summary>Verdadero si este dispositivo puede dibujar la hinchada con la foto de <see cref="CrowdAtlas"/>; si no, quedan los muñecos de <see cref="GetCrowd"/>.</summary>
+        public static bool CrowdSpriteAvailable
+        {
+            get
+            {
+                if (!_crowdSpriteChecked)
+                {
+                    _crowdSpriteChecked = true;
+                    Shader shader = Resources.Load<Shader>(CrowdSpriteShaderName);
+                    _crowdSpriteShader = shader != null && shader.isSupported ? shader : null;
+                }
+
+                return _crowdSpriteShader != null;
+            }
+        }
+
+        /// <summary>Material nuevo para una hinchada dibujada con su foto, con la luz del público que fijó <see cref="SetCrowdLight"/>. Lo libera quien lo pide.</summary>
+        /// <returns>El material, sin textura todavía.</returns>
+        public static Material CreateCrowdSprite()
+        {
+            var material = new Material(_crowdSpriteShader);
+            material.SetFloat(LightGainId, _crowdGain);
+            material.SetFloat(AmbientId, _crowdAmbient);
+            return material;
+        }
+
+        private const string ClothShaderName = "FootballCloth";
+        private static Shader _clothShader;
+        private static bool _clothChecked;
+
+        /// <summary>Verdadero si este dispositivo puede dibujar las telas de la hinchada (<see cref="StandBanners"/>); si no, quedan las tablas de colores de siempre.</summary>
+        public static bool ClothAvailable
+        {
+            get
+            {
+                if (!_clothChecked)
+                {
+                    _clothChecked = true;
+                    Shader shader = Resources.Load<Shader>(ClothShaderName);
+                    _clothShader = shader != null && shader.isSupported ? shader : null;
+                }
+
+                return _clothShader != null;
+            }
+        }
+
+        /// <summary>Material nuevo para las telas de la hinchada, con la luz del público. Lo libera quien lo pide.</summary>
+        /// <returns>El material, sin textura todavía.</returns>
+        public static Material CreateCloth()
+        {
+            var material = new Material(_clothShader);
+            material.SetFloat(LightGainId, _crowdGain);
+            material.SetFloat(AmbientId, _crowdAmbient);
+            return material;
+        }
+
         private static bool _planarShadows = true;
         private static readonly int ShadowId = Shader.PropertyToID("_FootballShadow");
         private static readonly Dictionary<int, Material> PlayerCache = new Dictionary<int, Material>();
