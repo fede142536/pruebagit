@@ -2044,6 +2044,8 @@ namespace Football.Core.MatchCore
         public float KickoffOwnHalfLimit = 1f;
         /// <summary>Constante de ajuste del motor (Referee).</summary>
         public float KickoffCircleClearance = 0.5f;
+        /// <summary>Metros que se dejan entre sí los compañeros que esperan el saque inicial.</summary>
+        public float KickoffMateGap = 3f;
         /// <summary>Constante de ajuste del motor (Referee).</summary>
         public float TakerOffset = 0.8f;
         /// <summary>Constante de ajuste del motor (Referee).</summary>

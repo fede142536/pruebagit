@@ -102,12 +102,14 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(started, Is.GreaterThan(8), "la IA también arma paredes");
         }
 
+        private const ulong MarkMatches = 24;
+
         /// <summary>Distancia media entre el marcador y el rival mientras el rival tiene el balón en otra parte.</summary>
         private static float MeanDistance(bool manMark)
         {
             float sum = 0f;
             int n = 0;
-            for (ulong seed = 1; seed <= 3; seed++)
+            for (ulong seed = 1; seed <= MarkMatches; seed++)
             {
                 MatchEngine e = MatchEngineTests.NewEngine(seed);
                 MatchPlayer marker = e.Teams[0].Players[2], star = e.Teams[1].Players[9];
@@ -133,8 +135,9 @@ namespace Football.Core.Tests.MatchCore
         [Test]
         public void ManMark_KeepsTheMarkerMuchCloserToHisRival()
         {
+            // Medido con 480 partidos: 6,0 m contra 13,1 m (0,46). Con 24 partidos la razón va de 0,42 a 0,52; con tres, como estaba antes, llegaba a 0,79 por azar.
             float zone = MeanDistance(false), man = MeanDistance(true);
-            Assert.That(man, Is.LessThan(zone * 0.5f), $"personal {man:0.0} m contra zona {zone:0.0} m");
+            Assert.That(man, Is.LessThan(zone * 0.55f), $"personal {man:0.0} m contra zona {zone:0.0} m");
         }
 
         [Test]

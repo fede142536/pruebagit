@@ -1,5 +1,6 @@
 using System.Linq;
 using Football.Core.Common;
+using Football.Core.Domain;
 using Football.Core.MatchCore;
 using NUnit.Framework;
 
@@ -115,6 +116,31 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(total, Is.GreaterThan(15));
             Assert.That(ready, Is.GreaterThanOrEqualTo(total - 1), "al patear, la barrera (al menos tres rivales a 7,5–11,5 m) ya está armada");
             Assert.That(cluttered, Is.EqualTo(0), "ningún compañero queda pegado al balón para desviar el tiro");
+        }
+
+        [Test]
+        public void KickOff_TeammatesWaitStillEachInTheirOwnSpot()
+        {
+            foreach (Formation formation in Formations.All)
+            {
+                var cfg = new MatchConfig();
+                var rng = new SeededRandom(77);
+                IRandom teams = rng.Fork("teams");
+                var e = new MatchEngine(cfg, rng.Fork("engine"), RosterFactory.CreateTeam(teams, "H", 65f, formation, cfg.Styles[0]),
+                    RosterFactory.CreateTeam(teams, "A", 65f, Formations.F442, cfg.Styles[0]));
+                e.SetHuman(0, true); // saca una persona que todavía no tocó nada
+                for (int i = 0; i < 60 * 8; i++)
+                {
+                    e.Tick();
+                }
+
+                Assert.That(e.Phase, Is.EqualTo(MatchPhase.SetPiece));
+                foreach (MatchPlayer p in e.Players.Where(p => p.Team == 0 && !p.IsKeeper))
+                {
+                    MatchPlayer mate = e.Players.Where(q => q.Team == 0 && q != p).OrderBy(q => Vec2.Distance(q.Pos, p.Pos)).First();
+                    Assert.That(p.Speed, Is.LessThan(0.05f), $"{formation.Name}: el {p.Slot} no se queda quieto; tiene al {mate.Slot} a {Vec2.Distance(p.Pos, mate.Pos):F1} m");
+                }
+            }
         }
     }
 }

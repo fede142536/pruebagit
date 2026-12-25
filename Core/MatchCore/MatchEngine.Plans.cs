@@ -1234,6 +1234,8 @@ namespace Football.Core.MatchCore
                     {
                         target = new Vec2(-dir * clear, target.Y);
                     }
+
+                    target = OwnKickoffSpot(p, target);
                 }
 
                 if (taking && r.Kind == RestartKind.FreeKick)
@@ -1273,6 +1275,25 @@ namespace Football.Core.MatchCore
 
                 p.Target = Pitch.Clamp(target, Config.Tuning.TargetMargin);
             }
+        }
+
+        /// <summary>
+        /// Al salir del círculo central, el delantero y el volante que esperan el saque podían quedar mandados al mismo punto y se lo disputaban dando vueltas hasta que se
+        /// sacaba. El que se ubica después se corre a un costado hasta tener su lugar.
+        /// </summary>
+        private Vec2 OwnKickoffSpot(MatchPlayer p, Vec2 target)
+        {
+            float gap = Config.Tuning.KickoffMateGap;
+            for (int i = 0; i < p.Index; i++)
+            {
+                MatchPlayer mate = Players[i];
+                if (mate.Team == p.Team && mate != _taker && !mate.SentOff && !mate.IsKeeper && Vec2.Distance(mate.Target, target) < gap)
+                {
+                    target.Y = mate.Target.Y + (target.Y < mate.Target.Y ? -gap : gap); // los anteriores ya tienen su lugar en este mismo paso
+                }
+            }
+
+            return target;
         }
     }
 }

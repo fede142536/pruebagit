@@ -625,6 +625,7 @@
     "PenaltyDelayFactor": 1.8,
     "KickoffOwnHalfLimit": 1,
     "KickoffCircleClearance": 0.5,
+    "KickoffMateGap": 3,
     "TakerOffset": 0.8,
     "ThrowInMaxSpeed": 14,
     "ThrowInMaxDistance": 25,
