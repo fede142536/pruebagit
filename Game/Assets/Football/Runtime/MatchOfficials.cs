@@ -50,6 +50,8 @@ namespace Football.Game
             public float Phase;
             public bool Follows, Facing; // sigue la jugada (árbitro y líneas) y ahora mismo lleva el cuerpo hacia la pelota
             public CoachActing Acting;   // gestos del director técnico
+            public BenchHuddle Huddle;   // el abrazo con los suplentes al que corre en un gol (null = festeja solo)
+            public float Height;         // cuánto está en el aire (m)
             public float Turn;           // cuánto se aparta el cuerpo de hacia dónde se mueve (grados)
         }
 
@@ -341,19 +343,55 @@ namespace Football.Game
             }
         }
 
+        /// <summary>El DT de un equipo corre a abrazarse con sus suplentes, en lugar de festejar solo.</summary>
+        /// <param name="side">Equipo (0 o 1).</param>
+        /// <param name="huddle">El abrazo del banco.</param>
+        /// <param name="seconds">Cuánto dura (s).</param>
+        public void JoinBench(int side, BenchHuddle huddle, float seconds)
+        {
+            if (_managers[side] != null)
+            {
+                _managers[side].Huddle = huddle;
+                _managers[side].Celebrate = seconds;
+            }
+        }
+
+        /// <summary>Corre hasta el banco y se abraza.</summary>
+        private void Embrace(Figure f, float deltaTime)
+        {
+            Vector3 spot = f.Huddle.CoachSpot;
+            var at = new Vector2(spot.x, spot.z);
+            Vector2 step = at - f.Position;
+            float distance = step.magnitude, act = f.Model.ActWeight;
+            if (distance > 0.02f)
+            {
+                f.Position += step / distance * Mathf.Min(distance, ManagerRunSpeed * deltaTime);
+            }
+
+            bool there = distance < EmbraceFrom;
+            f.Speed = there ? 0f : ManagerRunSpeed;
+            f.Heading = there ? Mathf.LerpAngle(f.Heading, f.Huddle.CoachHeading, 1f - Mathf.Exp(-EmbraceTurn * deltaTime)) : Mathf.Atan2(step.y, step.x) * Mathf.Rad2Deg;
+            f.Model.ActPose = f.Huddle.CoachPose;
+            f.Model.ActWeight = Mathf.MoveTowards(act, there ? 1f : 0f, EmbraceRate * deltaTime);
+            f.Height = there ? spot.y : 0f;
+            Pose(f, there ? PlayerAction.Idle : PlayerAction.CelebrateRun, f.Position + new Vector2(Mathf.Cos(f.Heading * Mathf.Deg2Rad), Mathf.Sin(f.Heading * Mathf.Deg2Rad)) * 5f, deltaTime);
+        }
+
+        private const float ManagerRunSpeed = 4.6f, EmbraceFrom = 0.35f, EmbraceTurn = 9f, EmbraceRate = 5f;
+
         private void DetectGoals(MatchSnapshot current)
         {
             if (_hasScore)
             {
                 if (current.HomeGoals > _lastHome && _managers[0] != null)
                 {
-                    _managers[0].Celebrate = CelebrateSeconds;
+                    _managers[0].Celebrate = Mathf.Max(_managers[0].Celebrate, CelebrateSeconds);
                     Suffer(_managers[1]);
                 }
 
                 if (current.AwayGoals > _lastAway && _managers[1] != null)
                 {
-                    _managers[1].Celebrate = CelebrateSeconds;
+                    _managers[1].Celebrate = Mathf.Max(_managers[1].Celebrate, CelebrateSeconds);
                     Suffer(_managers[0]);
                 }
             }
@@ -448,6 +486,20 @@ namespace Football.Game
 
         private void UpdateManager(Figure f, int side, Vector2 ball, float deltaTime)
         {
+            if (f.Huddle != null)
+            {
+                f.Celebrate -= deltaTime;
+                if (f.Celebrate > 0f)
+                {
+                    Embrace(f, deltaTime);
+                    return;
+                }
+
+                f.Huddle = null;
+                f.Height = 0f;
+                f.Target = new Vector2(Mathf.Clamp(f.Position.x, -_halfL, _halfL), -(_halfW + ManagerMargin)); // vuelve a su área técnica
+            }
+
             Act(f, f.Celebrate <= 0f && f.Suffer <= 0f && (f.Target - f.Position).sqrMagnitude < 0.05f, deltaTime);
             float benchX = (side == 0 ? -1f : 1f) * BenchOffset;
             float y = -(_halfW + ManagerMargin);
@@ -532,7 +584,7 @@ namespace Football.Game
 
         private void Pose(Figure f, PlayerAction action, Vector2 ball, float deltaTime)
         {
-            var spot = new Vector3(f.Position.x, 0f, f.Position.y);
+            var spot = new Vector3(f.Position.x, f.Height, f.Position.y);
             if (!f.Model.OnCamera && ((_frame + (int)(f.Phase * 10f)) & (int)OffscreenPoseMask) != 0)
             {
                 f.Model.MoveOnly(spot);

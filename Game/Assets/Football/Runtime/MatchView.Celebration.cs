@@ -16,11 +16,13 @@ namespace Football.Game
 
         private CrowdEffects _effects;
         private GoalCelebration _party;
-        private bool _partyOn, _partyCinematic, _partyHost, _partyHugging, _partyInward, _marksShown = true;
+        private bool _partyOn, _partyCinematic, _partyHost, _partyHugging, _partyPosing, _partyInward, _marksShown = true;
         private GameObject[] _teamMarks = new GameObject[0];
         private int _partyScorer = -1, _partyCount;
-        private float _partyTime, _partyEnd, _partySide = 1f, _partyClose, _partyCrowdFrom, _cheerLevel, _surge, _hushTimer, _crowdShotAlong;
+        private float _partyTime, _partyEnd, _partySide = 1f, _partyClose, _partyCutFrom, _cheerLevel, _surge, _hushTimer, _crowdShotAlong;
         private CelebrationShot _partyShot;
+        private readonly CelebrationCut[] _cuts = new CelebrationCut[CelebrationCamera.MaxCuts];
+        private int _cutCount, _partyTeam, _friendA = -1, _friendB = -1;
         private Vector3 _partyFocus;
         private Color _partyFirst, _partySecond;
 
@@ -34,7 +36,9 @@ namespace Football.Game
         /// <param name="cinematic">Verdadero para cortar a los planos del festejo.</param>
         /// <param name="side">Banda hacia la que se festeja (+1 la del fondo, −1 la de las cámaras).</param>
         /// <param name="inward">Se festeja hacia el medio y no hacia la tribuna.</param>
-        public void BeginCelebration(GoalCelebration celebration, int scorer, int team, bool cinematic, float side, bool inward)
+        /// <param name="friendA">Uno de los dos compañeros que se abrazan lejos del goleador (−1 si no hay).</param>
+        /// <param name="friendB">El otro.</param>
+        public void BeginCelebration(GoalCelebration celebration, int scorer, int team, bool cinematic, float side, bool inward, int friendA, int friendB)
         {
             CelebrationTuning t = ViewTuning.Current.Celebration;
             _party = celebration;
@@ -45,9 +49,12 @@ namespace Football.Game
             _partyCinematic = cinematic && scorer >= 0;
             _partySide = side;
             _partyInward = inward;
-            _partyHugging = false;
+            _partyHugging = _partyPosing = false;
+            _partyTeam = team;
+            _friendA = friendA;
+            _friendB = friendB;
+            _cutCount = 0;
             _partyClose = 0f;
-            _partyCrowdFrom = celebration.Seconds * t.CrowdAtShare;
             _partyShot = CelebrationShot.Broadcast;
             _partyEnd = scorer >= 0 ? Mathf.Sign(_heads[scorer].x) : Mathf.Sign(_cameraBallX);
             KitColors kit = team == 0 ? _homeKit : _awayKit;
@@ -56,6 +63,12 @@ namespace Football.Game
             _partyCount++;
             ShowCloseFans(false, 0f);
             _bystanders?.Cheer(team, celebration.Seconds);
+            BenchHuddle huddle = _bystanders?.Huddle(team);
+            if (huddle != null)
+            {
+                _officials?.JoinBench(team, huddle, celebration.Seconds);
+            }
+
             if (!_partyHost)
             {
                 _hushTimer = celebration.Seconds;
@@ -193,13 +206,19 @@ namespace Football.Game
             }
 
             CelebrationTuning t = ViewTuning.Current.Celebration;
-            if (_partyHugging && _partyTime < _partyCrowdFrom)
+            if (_cutCount == 0 && _party.Style != CelebrationStyle.Hurry && (_partyHugging || _partyTime > _party.Seconds * t.CutsAtShare))
             {
-                _partyCrowdFrom = _partyTime; // ya se vio el gesto del goleador: mientras llegan los compañeros, la tribuna
+                // Ya se vio el gesto del goleador: mientras llegan los compañeros, los otros festejos.
+                _cutCount = CelebrationCamera.Plan(t, _partyTime, _party.Seconds - CelebrationTail, _partyHost && HasCrowd && _party.Style != CelebrationStyle.Quiet,
+                    _bystanders?.Huddle(_partyTeam) != null, _friendA >= 0 && _friendB >= 0, _partyCount - 1, _cuts);
             }
 
-            float crowdTo = _partyCrowdFrom + Mathf.Min(t.CrowdSeconds, (_party.Seconds - _partyCrowdFrom) * t.CrowdShareOfRest); // siempre queda tiempo para el abrazo
-            CelebrationShot shot = CelebrationCamera.Shot(t, _party.Style, _partyTime, _partyCrowdFrom, crowdTo, _partyHugging, _partyHost && HasCrowd);
+            CelebrationShot shot = CelebrationCamera.Opening(t, _party.Style, _partyTime, _partyPosing);
+            for (int i = 0; i < _cutCount && _partyTime >= _cuts[i].From; i++)
+            {
+                shot = _cuts[i].Shot;
+            }
+
             bool cut = shot != _partyShot && !(shot == CelebrationShot.Hug && _partyShot == CelebrationShot.Scorer); // del goleador al abrazo la cámara se acerca sin cortar
 
             float along = Mathf.Clamp(_heads[_partyScorer].z, -_pitch.HalfWidth * CrowdShotAlong, _pitch.HalfWidth * CrowdShotAlong);
@@ -207,6 +226,7 @@ namespace Football.Game
             {
                 ShowCloseFans(shot == CelebrationShot.Crowd, along);
                 _crowdShotAlong = along;
+                _partyCutFrom = _partyTime;
             }
 
             _partyShot = shot;
@@ -216,33 +236,100 @@ namespace Football.Game
                 return false;
             }
 
-            if (shot == CelebrationShot.Crowd)
+            float into = _partyTime - _partyCutFrom;
+            if (shot == CelebrationShot.Crowd || shot == CelebrationShot.Bench)
             {
-                CelebrationCamera.Crowd(t, _partyEnd, _pitch.HalfLength, _crowdShotAlong, _partyTime - _partyCrowdFrom, out position, out lookAt);
+                if (shot == CelebrationShot.Crowd)
+                {
+                    CelebrationCamera.Crowd(t, _partyEnd, _pitch.HalfLength, _crowdShotAlong, into, out position, out lookAt);
+                }
+                else
+                {
+                    CelebrationCamera.Bench(t, _bystanders.Huddle(_partyTeam).Centre, into, out position, out lookAt);
+                }
+
                 _camPosition = position;
                 _camLook = lookAt;
                 return true;
             }
 
-            Vector3 focus = _heads[_partyScorer];
+            Vector3 focus = shot == CelebrationShot.Mates ? (_heads[_friendA] + _heads[_friendB]) * 0.5f : _heads[_partyScorer];
             focus.y = 0f;
             _partyFocus = cut ? focus : Vector3.Lerp(_partyFocus, focus, 1f - Mathf.Exp(-t.FollowSpeed * deltaTime));
+            if (shot == CelebrationShot.Mates || shot == CelebrationShot.Gesture)
+            {
+                if (shot == CelebrationShot.Mates)
+                {
+                    CelebrationCamera.Mates(t, _partyFocus, into, out position, out lookAt);
+                }
+                else
+                {
+                    CelebrationCamera.Gesture(t, _partyFocus, GestureFacing, into, out position, out lookAt);
+                }
+
+                KeepInsideWalls(ref position);
+                _camPosition = position;
+                _camLook = lookAt;
+                return true;
+            }
+
             _partyClose = Mathf.MoveTowards(_partyClose, shot == CelebrationShot.Hug ? 1f : 0f, cut ? 1f : deltaTime / HugBlendSeconds);
             CelebrationCamera.Close(t, CelebrationShot.Scorer, _partyFocus, _partySide, _partyInward, _partyTime, out Vector3 near, out Vector3 nearLook);
             CelebrationCamera.Close(t, CelebrationShot.Hug, _partyFocus, _partySide, _partyInward, _partyTime, out position, out lookAt);
             float hug = Mathf.SmoothStep(0f, 1f, _partyClose);
             position = Vector3.Lerp(near, position, hug);
             lookAt = Vector3.Lerp(nearLook, lookAt, hug);
-            if (_pitch.Config.Walls)
-            {
-                position.x = Mathf.Clamp(position.x, WallGap - _pitch.HalfLength, _pitch.HalfLength - WallGap); // nunca del otro lado de la pared
-                position.z = Mathf.Clamp(position.z, WallGap - _pitch.HalfWidth, _pitch.HalfWidth - WallGap);
-            }
-
+            KeepInsideWalls(ref position);
             _camPosition = position;
             _camLook = lookAt;
             return true;
         }
+
+        /// <summary>Los dos compañeros que se buscan lejos del goleador se abrazan de verdad, uno contra el otro. No reserva memoria.</summary>
+        private void EmbraceFriend(int player, PlayerModel model, PlayerAction action, float deltaTime)
+        {
+            bool friend = _partyOn && (player == _friendA || player == _friendB) && action == PlayerAction.Hug;
+            if (!friend && model.ActWeight <= 0f)
+            {
+                return;
+            }
+
+            float squeeze = FanPoses.Wave(_clock * FriendRate), hop = FriendHop * FanPoses.Hop(_clock * FriendRate * 2f);
+            FigurePose pose = FanPoses.Hugging(player == _friendA ? squeeze : 1f - squeeze);
+            FanPoses.Land(ref pose, hop);
+            FanPoses.StepIn(ref pose, FriendStep, hop);
+            model.ActPose = pose;
+            model.ActWeight = Mathf.MoveTowards(model.ActWeight, friend ? 1f : 0f, FriendBlend * deltaTime);
+        }
+
+        /// <summary>Alguien que cruza pegado a la cámara baja del goleador taparía su gesto: en ese plano no se lo dibuja.</summary>
+        private bool BlocksTheShot(int player, Vector3 at)
+        {
+            if (!_partyOn || _partyShot != CelebrationShot.Gesture || player == _partyScorer)
+            {
+                return false;
+            }
+
+            float dx = at.x - _camPosition.x, dz = at.z - _camPosition.z, clear = ViewTuning.Current.Celebration.GestureClear;
+            return dx * dx + dz * dz < clear * clear;
+        }
+
+        private const float FriendRate = 0.9f, FriendHop = 0.06f, FriendBlend = 5f, FriendStep = 0.17f; // el motor los deja a unos 0,6 m: cada uno se arrima un paso
+
+        /// <summary>En la cancha cerrada la cámara nunca queda del otro lado de la pared.</summary>
+        private void KeepInsideWalls(ref Vector3 position)
+        {
+            if (_pitch.Config.Walls)
+            {
+                position.x = Mathf.Clamp(position.x, WallGap - _pitch.HalfLength, _pitch.HalfLength - WallGap);
+                position.z = Mathf.Clamp(position.z, WallGap - _pitch.HalfWidth, _pitch.HalfWidth - WallGap);
+            }
+        }
+
+        private const float CelebrationTail = 0.4f; // el festejo con cámara termina un poco antes que la pausa (MatchScreen.CelebrationLead)
+
+        /// <summary>Hacia dónde mira el goleador en su gesto (unitario, sobre el piso). Lo informa el partido antes de cada cuadro del festejo.</summary>
+        public Vector3 GestureFacing { get; set; } = Vector3.right;
 
         /// <summary>La cámara está de cerca, al nivel del césped: hace falta la tribuna de este lado, que en el juego no se dibuja.</summary>
         private bool CelebrationCloseUp => _partyOn && _partyShot != CelebrationShot.Broadcast;

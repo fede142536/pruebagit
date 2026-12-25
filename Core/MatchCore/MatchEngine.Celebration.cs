@@ -12,6 +12,7 @@ namespace Football.Core.MatchCore
         private readonly MatchPlayer[] _celebrationMates = new MatchPlayer[MatchSnapshot.PlayerCount / 2];
         private readonly MatchPlayer[] _beaten = new MatchPlayer[MatchSnapshot.PlayerCount / 2];
         private readonly float[] _keptStamina = new float[MatchSnapshot.PlayerCount];
+        private readonly MatchPlayer[] _celebrationPair = new MatchPlayer[2];
         private int _mateCount, _beatenCount;
         private GoalCelebration _celebration;
         private float _celebrationSide = 1f;
@@ -19,13 +20,18 @@ namespace Football.Core.MatchCore
         private Vec2 _standFacing, _hugFacing;
         private float _celebrationClock, _poseClock, _slideSpeed;
         private bool _posing, _hugging, _carrying;
-        private Vec2 _celebrationSpot;
+        private Vec2 _celebrationSpot, _friendsSpot;
 
         /// <summary>Festejo en curso (o el del último gol): lo usan la cámara, el público y el sonido.</summary>
         public GoalCelebration Celebration => _celebration;
 
         /// <summary>Segundos desde el último gol, mientras dura la pausa.</summary>
         public float CelebrationClock => _celebrationClock;
+
+        /// <summary>Uno de los dos compañeros que, lejos del goleador, se buscan para abrazarse entre ellos (null si no quedaron dos).</summary>
+        /// <param name="which">0 o 1.</param>
+        /// <returns>El jugador.</returns>
+        public MatchPlayer CelebrationFriend(int which) => _celebrationPair[which];
 
         /// <summary>Saltea lo que queda del festejo (la persona tocó la pantalla): el partido sigue enseguida.</summary>
         public void SkipCelebration()
@@ -87,11 +93,15 @@ namespace Football.Core.MatchCore
         /// <summary>El festejo va hacia el medio, a buscar a los compañeros (cancha cerrada y tanda de penales), y no hacia la tribuna.</summary>
         public bool CelebrationInward => _celebrationInward;
 
+        /// <summary>Hacia dónde mira el goleador mientras hace su gesto (unitario): la tribuna o, si se desliza de rodillas, hacia donde iba.</summary>
+        public Vec2 CelebrationFacing => _posing && _celebration.Style == CelebrationStyle.KneeSlide && Celebrator != null ? Vec2.FromAngle(Celebrator.Heading) : _standFacing.Normalized;
+
         private void ResetCelebration()
         {
             _celebrationClock = _poseClock = _slideSpeed = 0f;
             _posing = _hugging = _carrying = false;
             _mateCount = _beatenCount = 0;
+            _celebrationPair[0] = _celebrationPair[1] = null;
             for (int i = 0; i < Players.Length; i++)
             {
                 Players[i].Celebrating = false;
@@ -123,7 +133,42 @@ namespace Football.Core.MatchCore
             {
                 _celebrationMates[k].Celebrating = true;
             }
+
+            PlanFriends(Teams[scorer.Team]);
         }
+
+        /// <summary>De los que no van al abrazo del goleador, los dos que están más cerca entre sí se abrazan.</summary>
+        private void PlanFriends(TeamState team)
+        {
+            float best = float.MaxValue;
+            for (int i = team.FirstOutfield; i < team.Players.Length; i++)
+            {
+                for (int k = i + 1; k < team.Players.Length; k++)
+                {
+                    MatchPlayer a = team.Players[i], b = team.Players[k];
+                    float apart = (a.Pos - b.Pos).LengthSquared;
+                    if (apart < best && !a.Celebrating && !b.Celebrating && !a.SentOff && !b.SentOff)
+                    {
+                        best = apart;
+                        _celebrationPair[0] = a.Pos.X <= b.Pos.X ? a : b;
+                        _celebrationPair[1] = a.Pos.X <= b.Pos.X ? b : a;
+                    }
+                }
+            }
+
+            if (_celebrationPair[0] != null)
+            {
+                _celebrationPair[0].Celebrating = _celebrationPair[1].Celebrating = true;
+                _friendsSpot = Pitch.Clamp((_celebrationPair[0].Pos + _celebrationPair[1].Pos) * 0.5f, Config.Pitch.PlayerMargin);
+            }
+        }
+
+        /// <summary>Los dos amigos se encuentran a mitad de camino.</summary>
+        private Vec2 FriendSpot(int which) => _friendsSpot + new Vec2((which == 0 ? -0.5f : 0.5f) * Config.Celebration.HugDistance, 0f);
+
+        /// <summary>Festeja lejos del goleador: no fue al abrazo y todavía no volvió a su lugar.</summary>
+        private bool CheersFromAfar(MatchPlayer p) =>
+            !p.Celebrating && !p.SentOff && p != Celebrator && _celebrationClock < Config.Celebration.FarSeconds;
 
         /// <summary>Anota los jugadores de campo más cercanos a un punto, del más cerca al más lejos.</summary>
         private static int Nearest(TeamState team, Vec2 point, MatchPlayer except, int wanted, MatchPlayer[] into)
@@ -194,6 +239,20 @@ namespace Football.Core.MatchCore
             }
 
             scorer.Target = _posing ? scorer.Pos : _celebrationSpot;
+            foreach (MatchPlayer p in Teams[scorer.Team].Players)
+            {
+                if (CheersFromAfar(p))
+                {
+                    p.Target = p.Pos;
+                }
+            }
+
+            for (int k = 0; k < _celebrationPair.Length && _celebrationPair[k] != null; k++)
+            {
+                _celebrationPair[k].Target = FriendSpot(k);
+                _celebrationPair[k].SpeedFactor = 1f;
+            }
+
             for (int k = 0; k < _mateCount; k++)
             {
                 MatchPlayer mate = _celebrationMates[k];
@@ -210,12 +269,13 @@ namespace Football.Core.MatchCore
             bool inner = k < c.HugMates;
             int slots = inner ? Math.Min(c.HugMates, _mateCount) : _mateCount - c.HugMates, slot = inner ? k : k - c.HugMates;
             float spread = slots <= 1 ? 0f : slot / (slots - 1f) - 0.5f;
-            float inward = (-scorer.Pos).Angle + spread * (inner ? InnerArc : OuterArc);
+            Vec2 back = _hugging ? -scorer.Pos : -CelebrationFacing;
+            float inward = back.Angle + spread * (_hugging ? inner ? InnerArc : OuterArc : WaitArc); // hasta que lo abrazan se quedan detrás: no le tapan el gesto
             float radius = (inner ? c.HugDistance : c.RingDistance) + (_hugging ? 0f : c.WaitDistance);
             return scorer.Pos + Vec2.FromAngle(inward) * radius;
         }
 
-        private const float InnerArc = 1.6f * MathF.PI, OuterArc = 1.1f * MathF.PI;
+        private const float InnerArc = 1.6f * MathF.PI, OuterArc = 1.1f * MathF.PI, WaitArc = 0.7f * MathF.PI;
 
         private void KeepStamina(bool save)
         {
@@ -281,6 +341,8 @@ namespace Football.Core.MatchCore
                 PoseScorer(scorer, dt);
             }
 
+            CheerFarAway(scorer, dt);
+
             for (int k = 0; k < _mateCount; k++)
             {
                 MatchPlayer mate = _celebrationMates[k];
@@ -289,6 +351,37 @@ namespace Football.Core.MatchCore
                 if (!running)
                 {
                     Turn(mate, scorer.Pos - mate.Pos, dt);
+                }
+            }
+        }
+
+        /// <summary>El abrazo de los dos amigos y los brazos en alto de los que quedaron lejos (el arquero, por ejemplo).</summary>
+        private void CheerFarAway(MatchPlayer scorer, float dt)
+        {
+            CelebrationConfig c = Config.Celebration;
+            foreach (MatchPlayer p in Teams[scorer.Team].Players)
+            {
+                if (CheersFromAfar(p) && p.Speed < c.StandSpeed)
+                {
+                    Show(p, PlayerAction.ArmsUp);
+                    Turn(p, scorer.Pos - p.Pos, dt);
+                }
+            }
+
+            MatchPlayer a = _celebrationPair[0], b = _celebrationPair[1];
+            if (a == null)
+            {
+                return;
+            }
+
+            bool together = Vec2.Distance(a.Pos, b.Pos) < c.RingDistance;
+            for (int k = 0; k < _celebrationPair.Length; k++)
+            {
+                MatchPlayer p = _celebrationPair[k], other = _celebrationPair[1 - k];
+                Show(p, together ? PlayerAction.Hug : p.Speed > c.StandSpeed ? PlayerAction.CelebrateRun : PlayerAction.ArmsUp);
+                if (p.Speed <= c.StandSpeed)
+                {
+                    Turn(p, other.Pos - p.Pos, dt);
                 }
             }
         }

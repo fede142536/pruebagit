@@ -1647,7 +1647,7 @@ namespace Football.Game
                 StaticShape("Banco", MeshKit.Box, seat, new Vector3(x, people ? BenchSeat : 0.45f, z - 0.55f), new Vector3(BenchLength - 0.4f, 0.12f, 0.5f));
                 if (people)
                 {
-                    _bystanders.Seat(side < 0 ? 0 : 1, _benches, _meshes, new Vector3(x, 0f, z - 0.3f), side < 0 ? _homeKit : _awayKit);
+                    _bystanders.Seat(side < 0 ? 0 : 1, _benches, _meshes, new Vector3(x, 0f, z - 0.3f), side < 0 ? _homeKit : _awayKit, ByQuality(Fans.CloseFans) > 0);
                     continue;
                 }
 
@@ -2939,7 +2939,10 @@ namespace Football.Game
                 if (i == _partyScorer)
                 {
                     _partyHugging = action == PlayerAction.Hug;
+                    _partyPosing = action != PlayerAction.CelebrateRun;
                 }
+
+                EmbraceFriend(i, model, action, deltaTime);
 
                 UpdateDetail(model, ToUnity(x, y, 0f));
                 LivingTuning living = ViewTuning.Current.Living;
@@ -2948,6 +2951,11 @@ namespace Football.Game
                 model.Injured = current.Injured[i];
                 model.Pose(ToUnity(x, y, 0f), heading, speed, ReferenceTopSpeed, action, -relative, diveRight, deltaTime,
                     current.DiveHeight[i], holdingThrow, holdingBall, lookPitch);
+                if (BlocksTheShot(i, ToUnity(x, y, 0f)))
+                {
+                    model.SetVisible(false);
+                }
+
                 if (WearsGloves(i))
                 {
                     ReachForBall(i, model, previous, current, saving, new Vector3(bx, bz, by), deltaTime);

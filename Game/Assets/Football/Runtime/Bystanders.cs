@@ -19,8 +19,14 @@ namespace Football.Game
 
         private readonly GameObject[] _seated = new GameObject[2];
         private readonly Transform[] _party = new Transform[4];
+        private readonly BenchHuddle[] _huddle = new BenchHuddle[2];
         private float _partyTime, _clock;
         private int _partyTeam = -1;
+
+        /// <summary>El abrazo de un banco con su DT (null si en esta calidad no hay).</summary>
+        /// <param name="team">Equipo (0 o 1).</param>
+        /// <returns>El grupo.</returns>
+        public BenchHuddle Huddle(int team) => _huddle[team];
 
         /// <summary>Sienta a los suplentes de un equipo.</summary>
         /// <param name="team">Equipo (0 o 1).</param>
@@ -28,7 +34,8 @@ namespace Football.Game
         /// <param name="meshes">Lista donde se anotan las mallas para liberarlas.</param>
         /// <param name="seat">Centro del borde de adelante del asiento, a la altura del césped.</param>
         /// <param name="kit">Equipación de los jugadores de campo.</param>
-        public void Seat(int team, Transform parent, List<Mesh> meshes, Vector3 seat, KitColors kit)
+        /// <param name="live">Festejan con movimiento propio, abrazados con el DT (<see cref="BenchHuddle"/>); si no, saltan en dos grupos quietos.</param>
+        public void Seat(int team, Transform parent, List<Mesh> meshes, Vector3 seat, KitColors kit, bool live)
         {
             var bodies = new SkinnedBodyGeometry[PerBench];
             var baker = new FigureBaker();
@@ -41,6 +48,12 @@ namespace Football.Game
             }
 
             _seated[team] = baker.Attach("Suplentes", parent, meshes, true).gameObject;
+            if (live)
+            {
+                _huddle[team] = new BenchHuddle(parent, meshes, bodies, seat);
+                return;
+            }
+
             for (int half = 0; half < 2; half++)
             {
                 for (int i = half; i < PerBench; i += 2)
@@ -142,6 +155,12 @@ namespace Football.Game
         private void Show(int team, bool party)
         {
             _seated[team].SetActive(!party);
+            if (_huddle[team] != null)
+            {
+                _huddle[team].Show(party);
+                return;
+            }
+
             _party[team * 2].gameObject.SetActive(party);
             _party[team * 2 + 1].gameObject.SetActive(party);
         }
@@ -160,6 +179,12 @@ namespace Football.Game
             if (_partyTime <= 0f)
             {
                 Sit();
+                return;
+            }
+
+            if (_huddle[_partyTeam] != null)
+            {
+                _huddle[_partyTeam].Update(deltaTime);
                 return;
             }
 

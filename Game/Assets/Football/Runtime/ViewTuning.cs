@@ -167,12 +167,32 @@ namespace Football.Game
         public float HugOrbitDegrees = -9f;
         /// <summary>Segundo del festejo en que ese giro pasa por el ángulo del goleador.</summary>
         public float HugOrbitFrom = 4f;
-        /// <summary>Corte a la hinchada: empieza cuando el goleador terminó su gesto o, a más tardar, en esta parte del festejo.</summary>
-        public float CrowdAtShare = 0.68f;
+        /// <summary>Gesto del goleador: distancia, altura de la cámara y altura a la que mira (m).</summary>
+        public float GestureDistance = 4.3f, GestureHeight = 0.75f, GestureLookHeight = 1.3f;
+        /// <summary>Gesto del goleador: cuánto se aparta la cámara de su frente (grados) y cuánto vuelve por segundo.</summary>
+        public float GestureAngle = 32f, GestureOrbit = 7f;
+        /// <summary>Gesto del goleador: a menos de esto de la cámara no se dibuja a los demás, para que no lo tapen (m).</summary>
+        public float GestureClear = 2.3f;
+        /// <summary>Los cortes empiezan cuando el goleador terminó su gesto o, a más tardar, en esta parte del festejo.</summary>
+        public float CutsAtShare = 0.62f;
+        /// <summary>Hasta cuánto se pueden apurar los planos para que entre uno más (1 = nada).</summary>
+        public float CutSqueeze = 0.72f;
+        /// <summary>Abrazo final: segundos que se le guardan.</summary>
+        public float HugSeconds = 1.3f;
+        /// <summary>Banco: cuánto dura el plano (s).</summary>
+        public float BenchSeconds = 1.6f;
+        /// <summary>Banco: distancia, altura de la cámara y altura a la que mira (m).</summary>
+        public float BenchDistance = 4.4f, BenchHeight = 1.7f, BenchLookHeight = 1.25f;
+        /// <summary>Banco: cuánto se corre la cámara hacia el medio de la cancha (m) y a qué velocidad pasa por delante (m/s).</summary>
+        public float BenchAside = 1.4f, BenchDrift = 0.5f;
+        /// <summary>Otros compañeros: cuánto dura el plano (s).</summary>
+        public float MatesSeconds = 1.2f;
+        /// <summary>Otros compañeros: distancia, altura de la cámara y altura a la que mira (m).</summary>
+        public float MatesDistance = 4.2f, MatesHeight = 1.5f, MatesLookHeight = 1.25f;
+        /// <summary>Otros compañeros: ángulo de la cámara (grados) y cuánto gira por segundo.</summary>
+        public float MatesAngle = 24f, MatesOrbit = 9f;
         /// <summary>Corte a la hinchada: cuánto dura (s).</summary>
-        public float CrowdSeconds = 1.4f;
-        /// <summary>Corte a la hinchada: a lo sumo esta parte de lo que queda del festejo; el resto es del abrazo.</summary>
-        public float CrowdShareOfRest = 0.45f;
+        public float CrowdSeconds = 1.3f;
         /// <summary>Corte a la hinchada: metros desde la línea de fondo hacia adentro de la cancha.</summary>
         public float CrowdDistance = 4.5f;
         /// <summary>Corte a la hinchada: altura de la cámara (m).</summary>

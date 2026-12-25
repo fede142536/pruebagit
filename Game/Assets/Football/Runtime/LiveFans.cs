@@ -178,29 +178,29 @@ namespace Football.Game
                 switch (fan.Gesture)
                 {
                     case Gesture.Fists:
-                        hop = Hop(beat * 2.1f) * 0.2f;
-                        swing = Wave(beat * 1.05f);
+                        hop = FanPoses.Hop(beat * 2.1f) * 0.2f;
+                        swing = FanPoses.Wave(beat * 1.05f);
                         pose = FigurePose.Lerp(FanPoses.ArmsUp(0.28f, 1.82f, 0.26f), FanPoses.ArmsUp(0.44f, 1.98f, 0.02f), swing);
                         break;
                     case Gesture.Point:
-                        hop = Hop(beat * 1.7f) * 0.13f;
-                        pose = FanPoses.Chant(0.35f + 0.65f * Wave(beat * 1.7f), 0.6f * (1f - Hop(beat * 1.7f)));
+                        hop = FanPoses.Hop(beat * 1.7f) * 0.13f;
+                        pose = FanPoses.Chant(0.35f + 0.65f * FanPoses.Wave(beat * 1.7f), 0.6f * (1f - FanPoses.Hop(beat * 1.7f)));
                         break;
                     case Gesture.ClapHigh:
-                        hop = Hop(beat * 1.9f) * 0.14f;
-                        pose = FanPoses.ArmsUp(Mathf.Lerp(0.075f, 0.34f, Wave(beat * 1.9f)), 1.99f, 0.12f);
+                        hop = FanPoses.Hop(beat * 1.9f) * 0.14f;
+                        pose = FanPoses.ArmsUp(Mathf.Lerp(0.075f, 0.34f, FanPoses.Wave(beat * 1.9f)), 1.99f, 0.12f);
                         break;
                     case Gesture.Embrace:
-                        hop = Hop(beat * 2f) * 0.19f;
-                        pose = FanPoses.Embraced(fan.Side, Wave(beat * 1f));
+                        hop = FanPoses.Hop(beat * 2f) * 0.19f;
+                        pose = FanPoses.Embraced(fan.Side, FanPoses.Wave(beat * 1f));
                         break;
                     default:
-                        hop = Hop(beat * 1.8f) * 0.12f;
+                        hop = FanPoses.Hop(beat * 1.8f) * 0.12f;
                         pose = FanPoses.Whirling(beat * 2.2f);
                         break;
                 }
 
-                Bend(ref pose, hop);
+                FanPoses.Land(ref pose, hop);
                 pose.Trunk.z += 5f * Mathf.Sin(beat * 5.1f);
                 pose.Head.y += 14f * Mathf.Sin(beat * 2.3f + fan.Phase * 9f);
                 fan.Figure.Show(pose);
@@ -214,19 +214,6 @@ namespace Football.Game
                     fan.Scarf.rotation = fan.Figure.Root.rotation * Quaternion.LookRotation(new Vector3(Mathf.Cos(turn), -ScarfDroop, Mathf.Sin(turn)));
                 }
             }
-        }
-
-        private static float Hop(float beat) => Mathf.Abs(Mathf.Sin(beat * Mathf.PI));
-
-        private static float Wave(float beat) => 0.5f - 0.5f * Mathf.Cos(beat * Mathf.PI * 2f);
-
-        /// <summary>En el aire estira los pies; al caer, dobla las rodillas.</summary>
-        private static void Bend(ref FigurePose pose, float hop)
-        {
-            float land = Mathf.Clamp01(1f - hop * 12f);
-            pose.Hips.y -= 0.07f * land;
-            pose.HeelL = pose.HeelR = Mathf.Lerp(34f, 0f, land);
-            pose.FootL.y = pose.FootR.y = 0.03f * (1f - land);
         }
     }
 }

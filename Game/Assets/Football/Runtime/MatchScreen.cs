@@ -958,6 +958,7 @@ namespace Football.Game
             if (_celebrationTimer > 0f)
             {
                 _celebrationTimer -= deltaTime;
+                _view.GestureFacing = new Vector3(_engine.CelebrationFacing.X, 0f, _engine.CelebrationFacing.Y);
                 _celebrationAge += deltaTime;
                 if (_celebrationTimer <= 0f || _celebrationAge > CelebrationTapGrace && TappedThisFrame()) // el toque del remate no se come el festejo
                 {
@@ -1347,7 +1348,8 @@ namespace Football.Game
         private void Celebrate(int team, bool cinematic, bool replay)
         {
             MatchPlayer celebrator = _engine.Celebrator;
-            _view.BeginCelebration(_engine.Celebration, celebrator != null ? celebrator.Index : -1, team, cinematic, _engine.CelebrationSide, _engine.CelebrationInward);
+            _view.BeginCelebration(_engine.Celebration, celebrator != null ? celebrator.Index : -1, team, cinematic, _engine.CelebrationSide, _engine.CelebrationInward,
+                _engine.CelebrationFriend(0) != null ? _engine.CelebrationFriend(0).Index : -1, _engine.CelebrationFriend(1) != null ? _engine.CelebrationFriend(1).Index : -1);
             if (cinematic)
             {
                 _celebrationAge = 0f;

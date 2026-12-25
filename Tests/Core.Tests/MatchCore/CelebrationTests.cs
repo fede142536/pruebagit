@@ -137,6 +137,25 @@ namespace Football.Core.Tests.MatchCore
             }
         }
 
+        [Test]
+        public void ThoseWhoStayFar_CelebrateToo_TwoOfThemInAHug()
+        {
+            MatchEngine e = Goal(CelebrationStyle.HandToEar);
+            MatchPlayer a = e.CelebrationFriend(0), b = e.CelebrationFriend(1), keeper = e.Teams[e.Celebrator.Team].Players[0];
+            Assert.That(a, Is.Not.Null);
+            Assert.That(new[] { a.Team, b.Team }, Is.All.EqualTo(e.Celebrator.Team));
+            Assert.That(new[] { a, b }, Has.None.EqualTo(e.Celebrator).And.None.EqualTo(keeper));
+            bool keeperCheered = false;
+            float hugged = 0f;
+            Run(e, e.Celebration.Seconds - 0.1f, () =>
+            {
+                keeperCheered |= keeper.Action == PlayerAction.ArmsUp;
+                hugged += a.Action == PlayerAction.Hug && b.Action == PlayerAction.Hug && Vec2.Distance(a.Pos, b.Pos) < C.RingDistance ? 1f / e.Config.TickRate : 0f;
+            });
+            Assert.That(keeperCheered, Is.True, "el arquero lo grita desde su área");
+            Assert.That(hugged, Is.GreaterThan(3f), "el abrazo dura lo suficiente para mostrarlo");
+        }
+
         [TestCase(CelebrationStyle.Corner, PlayerAction.Celebrate)]
         [TestCase(CelebrationStyle.KneeSlide, PlayerAction.KneeSlide)]
         [TestCase(CelebrationStyle.HandToEar, PlayerAction.HandToEar)]

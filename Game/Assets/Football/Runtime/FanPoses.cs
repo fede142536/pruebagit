@@ -181,6 +181,75 @@ namespace Football.Game
             return p;
         }
 
+        /// <summary>Abrazo de frente: un brazo por encima del hombro del otro y el otro por la espalda, con la cabeza al costado de la suya.</summary>
+        /// <param name="squeeze">Cuánto aprieta (0–1).</param>
+        /// <returns>La pose, para dos personas enfrentadas a <see cref="HugGap"/>.</returns>
+        public static FigurePose Hugging(float squeeze)
+        {
+            FigurePose p = ArmsUp(0.3f, 1.8f, 0.2f);
+            p.Hips = new Vector3(-0.11f, 0f, 0.02f);
+            p.Trunk = new Vector3(8f + 3f * squeeze, 0f, 11f);
+            p.Head = new Vector3(6f, 24f, 4f);
+            p.HandR = new Vector3(-0.1f, 1.44f - 0.03f * squeeze, 0.38f);
+            p.ElbowR = new Vector3(1f, 0.1f, -0.2f);
+            p.HandL = new Vector3(0.06f, 1.2f, 0.41f - 0.03f * squeeze);
+            p.ElbowL = new Vector3(-1f, -0.35f, 0f);
+            p.WristL = new Vector3(0f, -50f, 0f);
+            p.WristR = new Vector3(0f, 50f, 0f);
+            return p;
+        }
+
+        /// <summary>Separación (m) de dos personas que se abrazan de frente (<see cref="Hugging"/>).</summary>
+        public const float HugGap = 0.24f;
+
+        /// <summary>Corre toda la pose hacia delante y hacia arriba, sin mover a la persona de su lugar.</summary>
+        /// <param name="pose">Pose que se ajusta.</param>
+        /// <param name="ahead">Metros hacia delante.</param>
+        /// <param name="up">Metros hacia arriba.</param>
+        public static void StepIn(ref FigurePose pose, float ahead, float up)
+        {
+            var step = new Vector3(0f, up, ahead);
+            pose.Hips += step;
+            pose.HandL += step;
+            pose.HandR += step;
+            pose.FootL += step;
+            pose.FootR += step;
+        }
+
+        /// <summary>Se tira encima de un abrazo desde atrás: los dos brazos por encima de los hombros de los otros.</summary>
+        /// <param name="squeeze">Cuánto aprieta (0–1).</param>
+        /// <returns>La pose.</returns>
+        public static FigurePose PilingOn(float squeeze)
+        {
+            FigurePose p = ArmsUp(0.36f, 1.56f, 0.36f + 0.03f * squeeze);
+            p.Trunk = new Vector3(9f, 0f, 0f);
+            p.Head = new Vector3(-10f, 0f, 0f);
+            p.ElbowL = new Vector3(-1f, -0.6f, -0.2f);
+            p.ElbowR = new Vector3(1f, -0.6f, -0.2f);
+            return p;
+        }
+
+        /// <summary>Altura de un saltito (0–1).</summary>
+        /// <param name="beat">Saltos dados.</param>
+        /// <returns>0 en el piso, 1 en lo más alto.</returns>
+        public static float Hop(float beat) => Mathf.Abs(Mathf.Sin(beat * Mathf.PI));
+
+        /// <summary>Vaivén suave entre 0 y 1.</summary>
+        /// <param name="beat">Vueltas dadas.</param>
+        /// <returns>El valor.</returns>
+        public static float Wave(float beat) => 0.5f - 0.5f * Mathf.Cos(beat * Mathf.PI * 2f);
+
+        /// <summary>En el aire estira los pies; al caer, dobla las rodillas.</summary>
+        /// <param name="pose">Pose que se ajusta.</param>
+        /// <param name="hop">Altura del salto (m).</param>
+        public static void Land(ref FigurePose pose, float hop)
+        {
+            float land = Mathf.Clamp01(1f - hop * 12f);
+            pose.Hips.y -= 0.07f * land;
+            pose.HeelL = pose.HeelR = Mathf.Lerp(34f, 0f, land);
+            pose.FootL.y = pose.FootR.y = 0.03f * (1f - land);
+        }
+
         /// <summary>Revolea algo por encima de la cabeza con la mano derecha.</summary>
         /// <param name="turns">Vueltas dadas.</param>
         /// <returns>La pose.</returns>

@@ -681,9 +681,9 @@ namespace Football.Core.MatchCore
         /// <summary>Duración con el partido definido o apurados por empatar (s).</summary>
         public float ShortSeconds = 4.5f;
         /// <summary>Duración de un festejo común (s).</summary>
-        public float NormalSeconds = 6.5f;
+        public float NormalSeconds = 8f;
         /// <summary>Duración del gol más importante (s).</summary>
-        public float LongSeconds = 8.5f;
+        public float LongSeconds = 11.5f;
         /// <summary>Lo que falta de la pausa después de saltear el festejo (s).</summary>
         public float SkipSeconds = 0.4f;
         /// <summary>Desde este avance del partido, el que sigue perdiendo va a buscar el balón en lugar de festejar.</summary>
@@ -703,7 +703,9 @@ namespace Football.Core.MatchCore
         /// <summary>Compañeros que van al abrazo con la intensidad más baja.</summary>
         public int MinMates = 3;
         /// <summary>Compañeros que van al abrazo en el gol más importante.</summary>
-        public int MaxMates = 9;
+        public int MaxMates = 7;
+        /// <summary>Segundos que festejan en su lugar, con los brazos en alto, el arquero y los que no llegan al abrazo.</summary>
+        public float FarSeconds = 3.2f;
         /// <summary>Hasta dónde corre el goleador hacia el córner (m).</summary>
         public float RunMeters = 14f;
         /// <summary>Parte de esa carrera en un festejo corto.</summary>
