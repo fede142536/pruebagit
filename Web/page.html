@@ -28,11 +28,29 @@ background:linear-gradient(115deg,transparent 0 76%,rgba(47,107,214,.3) 76% 84%,
 #kb.on{display:flex}
 #kb input{flex:1;min-width:0;padding:10px 12px;border:2px solid var(--accent);border-radius:2px;background:#060b1c;color:var(--line);font:18px P0,sans-serif;user-select:text;-webkit-user-select:text}
 #kb button{padding:0 18px;min-height:44px;border:0;border-radius:2px;background:var(--accent);color:#060b1c;font:700 18px P1,sans-serif}
+/* Teclado propio: con el teléfono parado el juego va acostado, y el teclado de Android saldría en el otro sentido (D-229). */
+#keys{position:absolute;inset:0;display:none;container-type:size;background:rgba(6,11,28,.96);touch-action:none}
+#keys.on{display:block}
+#pad{position:absolute;inset:0;display:flex;flex-direction:column;gap:2cqh;padding:3cqh max(2cqw,16px);box-sizing:border-box}
+#pad>div{display:flex;flex:1;gap:1cqw;min-height:0}
+#kl{flex:0 0 auto;align-self:center;font:700 5.4cqh/1 P1,sans-serif;color:#b7c1d8;white-space:nowrap}
+#kv{flex:1;display:flex;align-items:center;min-width:0;overflow:hidden;padding:0 1.6cqw;border:2px solid var(--accent);border-radius:2px;background:#060b1c;font-size:7.4cqh;white-space:pre}
+#kv.all span{background:#2f6bd6}
+#kv::after{content:"";width:2px;height:58%;background:var(--accent);animation:caret 1s steps(2,start) infinite}
+@keyframes caret{to{visibility:hidden}}
+#pad button{flex:1;min-width:0;padding:0;border:0;border-radius:3px;background:#22376f;color:var(--line);font:7.4cqh/1 P0,sans-serif}
+#pad button:active,#pad button.held{background:#5b76b5}
+#pad button.sign{background:#16244c}
+#pad button.go{flex:0 0 17cqw;background:var(--accent);color:#060b1c;font:700 6.2cqh/1 P1,sans-serif}
+#pad button.space{flex:3.4;font:700 4.8cqh/1 P1,sans-serif;color:#b7c1d8}
+#pad button.wide{flex:1.55}
+#pad svg{height:7.6cqh;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round;vertical-align:middle}
+#pad .up svg{fill:currentColor}
 </style>
 </head>
 <body>
 <div id="probe"></div>
-<div id="stage"><canvas id="c"></canvas><div id="start"><h1>FÚTBOL DE PRIMERA</h1><button id="go" disabled></button><p id="note"></p><div id="copy" hidden><button id="out"></button><button id="in"></button></div><input id="file" type="file" accept=".json,application/json" hidden></div></div>
+<div id="stage"><canvas id="c"></canvas><div id="start"><h1>FÚTBOL DE PRIMERA</h1><button id="go" disabled></button><p id="note"></p><div id="copy" hidden><button id="out"></button><button id="in"></button></div><input id="file" type="file" accept=".json,application/json" hidden></div><div id="keys"><div id="pad"></div></div></div>
 <form id="kb" autocomplete="off"><input id="kbt" type="text" maxlength="40" autocapitalize="words" autocorrect="off" spellcheck="false"><button id="kbok"></button></form>
 <!--RESOURCES-->
 <script>

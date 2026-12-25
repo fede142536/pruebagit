@@ -2109,3 +2109,15 @@ Mano a mano jugado por una persona simulada (12 semillas, antes → ahora): dere
 La prueba de giros del poseedor medía solo 90 posesiones y tres casos la volteaban: ahora mide el triple con el mismo límite (con 2.900 posesiones: 1,37 % antes, 1,49 % ahora).
 
 La frase del menú pasa a «Liga argentina · Carrera y partidos».
+
+## D-229 · El partido entra en la memoria del teléfono y el teclado va en el mismo sentido que el juego — Aceptada (pedido del usuario, 25/12/2026)
+Dos errores vistos en el Galaxy A13, en la página. **«estadio: OutOfMemoryException»** al entrar a un partido de la carrera. Reproducido con una carrera nueva y la memoria limitada a 304 MB: faltaba en el primer partido, que pedía 396.
+
+- **Causa**: la foto de la hinchada viste a cada persona con el cuerpo real, y todas esas mallas (57 MB), más las del estadio y los jugadores, quedaban enteras en la memoria del programa además de en la placa gráfica (82 de los 118 MB en uso eran copias).
+- **Arreglo**: cada malla terminada llama a `Mesh.UploadMeshData(true)`: pasa a la placa y suelta la copia, antes de armar la siguiente. En la web, además, lo mismo con las texturas que el juego no vuelve a leer. Vale también para Unity (es lo que hacen los modelos importados con «Read/Write» apagado). Nada cambia a la vista.
+- **Máximo declarado**: 512 MB en vez de los 2 GB de fábrica, y 128 al abrir. Un V8 de 32 bits intenta reservar el máximo entero; en el emulador ARM, con el espacio de direcciones casi lleno, con 2 GB la memoria crecía hasta 304 MB y con 512 hasta 400 o más.
+- **Medido** (carrera nueva, dos partidos seguidos): 396 MB → 184, y el segundo partido no suma. No medido en el A13.
+
+**Teclado de costado**: la app de Claude deja el teléfono parado y el juego se dibuja acostado, pero el teclado de Android sale parado y tapaba el campo. En ese caso la página usa un teclado propio acostado como el juego (`keys` en `Web/host.js`): letras, eñe, acentos, guion y apóstrofe; lo que ya estaba escrito queda marcado y la primera letra lo reemplaza. Con el teléfono de costado sigue el teclado del teléfono.
+
+`Tools/build-web.sh --probar` suma los planes `memoria` y `teclado`, y corre todos con un límite de 256 MB.

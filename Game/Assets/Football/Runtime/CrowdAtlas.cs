@@ -241,6 +241,7 @@ namespace Football.Game
             b.Encapsulate(b.min - new Vector3(Elbowroom, 0f, Elbowroom));
             b.Encapsulate(b.max + new Vector3(Elbowroom, Headroom, Elbowroom));
             mesh.bounds = b;
+            mesh.UploadMeshData(true); // ya está completa: pasa a la placa gráfica y suelta la copia en memoria (D-229)
             return mesh;
         }
     }

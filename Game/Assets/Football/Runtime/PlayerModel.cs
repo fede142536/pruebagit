@@ -419,6 +419,7 @@ namespace Football.Game
 
             mesh.SetNormals(g.MeshNormals());
             mesh.RecalculateBounds();
+            mesh.UploadMeshData(true); // ya está completa: pasa a la placa gráfica y suelta la copia en memoria (D-229)
             return mesh;
         }
 

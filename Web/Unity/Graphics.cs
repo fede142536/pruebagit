@@ -91,7 +91,14 @@ namespace UnityEngine
         public void GetTriangles(List<int> into, int sub) { into.Clear(); into.AddRange(_tris[sub]); }
         public uint GetIndexCount(int sub) => (uint)(_uploaded && !_dirty ? _count[sub] : _tris[sub].Length);
         public void MarkDynamic() { }
-        public void UploadMeshData(bool noLongerReadable) { }
+
+        /// <summary>La manda ya mismo a la tarjeta gráfica y, si no se va a leer más, suelta la copia: armar un partido con todas las copias a la vez agotaba la memoria del teléfono (D-229).</summary>
+        public void UploadMeshData(bool noLongerReadable)
+        {
+            Upload();
+            if (noLongerReadable) Forget();
+        }
+
         public void Clear() { _v = Array.Empty<Vector3>(); _n = null; _c = null; _uv = _uv2 == null ? null : _uv; _tris.Clear(); _dirty = true; }
 
         public void RecalculateBounds()
@@ -165,12 +172,15 @@ namespace UnityEngine
             }
 
             _uploaded = true;
-            if (Skinned)
-            {
-                SwayPlace = _uv != null && _uv.Length > 0 ? (int)_uv[0].y : 0;
-                _v = Array.Empty<Vector3>(); _n = null; _c = null; _uv = null; _uv2 = _uv3 = _uv4 = null; _uv5 = null; _w = null; _t = null;
-                for (int s = 0; s < _tris.Count; s++) _tris[s] = Array.Empty<int>();
-            }
+            if (!Skinned) return;
+            SwayPlace = _uv != null && _uv.Length > 0 ? (int)_uv[0].y : 0;
+            Forget();
+        }
+
+        private void Forget()
+        {
+            _v = Array.Empty<Vector3>(); _n = null; _c = null; _uv = null; _uv2 = _uv3 = _uv4 = null; _uv5 = null; _w = null; _t = null;
+            for (int s = 0; s < _tris.Count; s++) _tris[s] = Array.Empty<int>();
         }
 
         private static byte[] s_vertexScratch = new byte[1 << 16], s_indexScratch = new byte[1 << 15];
@@ -284,7 +294,7 @@ namespace UnityEngine
         private readonly TextureFormat _format;
         private readonly bool _mips;
         internal string File;
-        private bool _loaded;
+        private bool _loaded, _release, _gone;
 
         public Texture2D(int w, int h, TextureFormat format = TextureFormat.RGBA32, bool mips = true, bool linear = false)
         {
@@ -326,7 +336,7 @@ namespace UnityEngine
         public Color GetPixel(int x, int y) { int i = (Mathf.Clamp(y, 0, height - 1) * width + Mathf.Clamp(x, 0, width - 1)) * 4; return Single ? Color.white : (Color)new Color32(Data[i], Data[i + 1], Data[i + 2], Data[i + 3]); }
         public void LoadRawTextureData(byte[] b) => _pixels = b;
         public byte[] GetRawTextureData() => Data;
-        public void Apply(bool mips = true, bool release = false) { Dirty = true; }
+        public void Apply(bool mips = true, bool release = false) { Dirty = true; _release = release; }
 
         internal override unsafe void Upload()
         {
@@ -340,7 +350,9 @@ namespace UnityEngine
                 return;
             }
 
+            if (_gone) return;
             fixed (byte* p = Data) Js.TextureUpload(Id, (int)p, width, height, Single ? 1 : 4, filter, wrap);
+            if (_release) { _pixels = null; _gone = true; } // el juego avisó que no la lee más
         }
     }
 

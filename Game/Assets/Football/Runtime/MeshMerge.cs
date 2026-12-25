@@ -74,6 +74,7 @@ namespace Football.Game
             mesh.SetColors(_colors);
             mesh.SetTriangles(_triangles, 0);
             mesh.RecalculateBounds();
+            mesh.UploadMeshData(true); // ya está completa: pasa a la placa gráfica y suelta la copia en memoria (D-229)
             return mesh;
         }
     }

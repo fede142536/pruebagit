@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|rendimiento|cantos|cancha|festejo|carrera|menus|guardado|nube|copia|motor|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|rendimiento|cantos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -25,6 +25,8 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     const db = { collection: () => ({ doc, get: async () => ({ metadata: { fromCache: false }, docs: (await __get()).map(([id, d]) => ({ id, data: () => d })) }) }) };
     window.claude = { use: async n => n === 'db' ? db : n === 'user' ? { id: async () => 'u1' } : null };
   });
+  // Memoria máxima, como en un teléfono de 32 bits: pasado el límite, no crece más.
+  if (option('--memoria')) await page.addInitScript(mb => { const grow = WebAssembly.Memory.prototype.grow; WebAssembly.Memory.prototype.grow = function (n) { if (this.buffer.byteLength + n * 65536 > mb * 1048576) throw new RangeError('sin memoria'); return grow.call(this, n); }; }, +option('--memoria'));
   const open = async () => {
     await page.goto('http://potrero.test/');
     await page.waitForFunction(() => !document.getElementById('go').disabled, null, { timeout: 60000 });
@@ -101,6 +103,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     return false;
   };
 
+  const GO = [/^SALIR AL MENÚ/, /^JUGAR$/, /^JUGAR PARTIDO/, /^AVANZAR/, /^CONTINUAR|^SEGUIR/];
   const PLANS = {
     async partido() {
       await tap(/^PARTIDO AMISTOSO/); await shot('equipos'); await tap(/^CONTINUAR/); await tap(/^2$/, false); await shot('ajustes'); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/);
@@ -163,6 +166,36 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     async carrera() {
       for (const [i, re] of [/^MODO CARRERA/, /^NUEVA CARRERA/, /^ELEGIR CLUB/, /^DIRIGIR ESTE CLUB/].entries()) { await tap(re); await step(20); await shot('nueva' + i); }
       await wander(600, /BORRAR|ELIMINAR|^SALIR$|RENUNCI|^JUGAR/); await shot('carrera-fin');
+    },
+    // El recorrido que dejó sin memoria al Galaxy A13 (D-229): carrera nueva, varias pantallas, días que pasan y, sin recargar, dos partidos con todo dibujado.
+    async memoria() {
+      const used = () => page.evaluate(() => __heapBytes() / 1048576 | 0), MOST = 260; let matches = 0;
+      for (const re of [/^MODO CARRERA/, /^NUEVA CARRERA/, /^ELEGIR CLUB/, /^DIRIGIR ESTE CLUB/]) { await tap(re); await step(20); }
+      await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20); console.log('carrera nueva:', await used(), 'MB');
+      for (const re of [/^ESCONDER LA GUÍA/, /^PLANTILLA$/, /^TRASPASOS$/, /^OFICINA$/, /^TEMPORADA$/, /^CENTRAL$/]) { await tap(re, false); await step(20); }
+      console.log('después de recorrerla:', await used(), 'MB');
+      for (let i = 0, same = 0; i < 400 && matches < 2; i++) {
+        const all = await labels(), go = GO.find(re => all.some(l => re.test(l.t))); if (option('--ver')) console.log(all.map(l => l.t).join(' | ').slice(0, 2500), '->', go);
+        const choice = all.some(l => l.t === 'RESOLVER') && all.filter(l => /^[1-3]$/.test(l.t)).pop(); // un problema del vestuario pide decidir
+        if (choice) { await page.evaluate(([x, y]) => touch(x, y), [choice.x, choice.y]); await step(5); await tap(/^RESOLVER/); }
+        else if (go) { await tap(go); same = 0; } else if (++same > 40) throw new Error('la carrera se quedó en: ' + all.map(l => l.t).join(' | ').slice(-900)); // los avisos se van solos
+        await step(20);
+        const broken = (await labels()).find(l => /^Algo no se pudo/.test(l.t)); if (broken) throw new Error(broken.t + ' (' + await used() + ' MB)');
+        if (await has(/^SALTAR|^Toca la pantalla/)) { await step(60); console.log('partido ' + ++matches + ':', await used(), 'MB'); await tap(/^SALTAR/, false); await step(90); await shot('partido'); await step(60); await key('Escape'); }
+      }
+      if (matches < 2) throw new Error('no llegó a jugar dos partidos'); if (await used() > MOST) throw new Error('usa más de ' + MOST + ' MB: en el teléfono no entra');
+    },
+    // Con el teléfono parado el juego va acostado: el teclado propio sale en el mismo sentido y escribe el nombre del DT con toques de verdad (D-229).
+    async teclado() {
+      await page.setViewportSize({ width: 412, height: 780 }); await step(5);
+      for (const re of [/^MODO CARRERA/, /^NUEVA CARRERA/]) { await tap(re); await step(20); }
+      await shot('dt'); const from = (await labels()).map(l => l.t);
+      await tap(/^Carlos$/); await step(5);
+      if (!await page.isVisible('#keys') || await page.isVisible('#kb')) throw new Error('no salió el teclado propio'); await shot('teclado');
+      const press = async k => { const b = page.locator('#pad button').filter({ hasText: new RegExp('^' + k + '$', 'i') }); const r = await b.boundingBox(); await page.touchscreen.tap(r.x + r.width / 2, r.y + r.height / 2); };
+      for (const k of 'juan') await press(k); await press('ESPACIO'); for (const k of 'íñx') await press(k); const e = await page.locator('#pad button[aria-label=Borrar]').boundingBox(); await page.touchscreen.tap(e.x + e.width / 2, e.y + e.height / 2);
+      const wrote = await page.inputValue('#kbt'); await shot('escrito'); if (wrote !== 'Juan Íñ') throw new Error('escribió «' + wrote + '»');
+      await press('LISTO'); await step(5); await shot('listo'); if (await page.isVisible('#keys')) throw new Error('el teclado no se cerró'); if (!await has(/^Juan Íñ/)) throw new Error('el nombre no llegó al juego: ' + (await labels()).map(l => l.t).filter(t => !from.includes(t)).join('|'));
     },
     // Crea una carrera, cierra la página, la vuelve a abrir y comprueba que siga ahí.
     async guardado() {

@@ -201,7 +201,7 @@
     heapMegabytes: () => heap.u8().buffer.byteLength / 1048576 | 0,
     vibrate: ms => { try { navigator.vibrate?.(ms); } catch (e) { } },
     keepAwake: on => { if (on) navigator.wakeLock?.request('screen').then(l => { lock = l; }, () => { }); else { lock?.release().catch(() => { }); lock = null; } },
-    keyboardOpen: (t, hint) => { $('kbt').value = t; $('kbt').placeholder = hint; $('kb').classList.add('on'); $('kbt').focus(); },
+    keyboardOpen: (t, hint) => { $('kbt').value = t; $('kbt').placeholder = hint; if (rotated) return keys.open(t, hint); $('kb').classList.add('on'); $('kbt').focus(); },
     keyboardClose: () => closeKeyboard(1),
     audioMaster: (v, p) => { volume = v; paused = !!p; audioState(); },
     clipSamples: (id, p, n, rate) => { const b = makeBuffer(n, rate); b.copyToChannel(heap.f32().slice(p >> 2, (p >> 2) + n), 0); clips.set(id, { buffer: b }); },
@@ -247,12 +247,51 @@
   canvas.addEventListener('pointerdown', pointer(0)); canvas.addEventListener('pointermove', pointer(1)); canvas.addEventListener('pointerup', pointer(2)); canvas.addEventListener('pointercancel', pointer(2));
   canvas.addEventListener('contextmenu', e => e.preventDefault());
   canvas.addEventListener('wheel', e => { if (running) { e.preventDefault(); E.Wheel(-Math.sign(e.deltaY)); } }, { passive: false });
-  const typing = () => $('kb').classList.contains('on');
+  const typing = () => $('kb').classList.contains('on') || keys.on;
   addEventListener('keydown', e => { if (!running || typing()) return; if (!e.repeat) E.Key(e.code, true); if (e.key.length === 1) E.Typed(e.key); if (/^(Arrow|Space|Tab|Backspace)/.test(e.code)) e.preventDefault(); });
   addEventListener('keyup', e => { if (running) E.Key(e.code, false); });
-  function closeKeyboard(state) { if (!typing()) return; $('kb').classList.remove('on'); $('kbt').blur(); E.Keyboard($('kbt').value, state); }
+  function closeKeyboard(state) { if (!typing()) return; $('kb').classList.remove('on'); $('kbt').blur(); keys.close(); E.Keyboard($('kbt').value, state); }
   $('kbt').addEventListener('input', () => E.Keyboard($('kbt').value, 0));
   $('kb').addEventListener('submit', e => { e.preventDefault(); closeKeyboard(1); });
+  // Teclado propio, acostado como el juego. El texto vive en el mismo recuadro que usa el teclado del teléfono.
+  const keys = (() => {
+    const ROWS = ['qwertyuiop', 'asdfghjklñ', '^zxcvbnm<', "áéíóúü_-'"], HOLD = 420, REPEAT = 70, letters = [];
+    const icon = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>', SHIFT = icon('M12 4 4 12h4v7h8v-7h4z'), ERASE = icon('M9 5h12v14H9l-6-7zM12 9l6 6M18 9l-6 6');
+    let on = false, upper = false, fresh = false, shift = null, label = null, value = null, timer = 0;
+    const text = () => $('kbt').value;
+    function show() { value.textContent = text(); value.parentNode.classList.toggle('all', fresh && !!text()); shift.classList.toggle('up', upper); for (const b of letters) b.textContent = upper ? b.dataset.k.toUpperCase() : b.dataset.k; }
+    function write(t) { $('kbt').value = t.slice(0, $('kbt').maxLength); fresh = false; upper = !t || /[\s\-']$/.test(t); show(); E.Keyboard(text(), 0); }
+    const add = c => write((fresh ? '' : text()) + (upper ? c.toUpperCase() : c)), erase = () => write(fresh ? '' : text().slice(0, -1));
+    const act = { '^': () => { upper = !upper; show(); }, '<': erase, _: () => { if (text() && !fresh) add(' '); } };
+    function button(html, name, press, repeat) {
+      const b = document.createElement('button'); b.type = 'button'; b.className = name; b.innerHTML = html;
+      const end = () => { clearTimeout(timer); b.classList.remove('held'); };
+      b.addEventListener('pointerdown', e => { e.preventDefault(); clearTimeout(timer); b.classList.add('held'); press(); if (repeat) { const again = () => { press(); timer = setTimeout(again, REPEAT); }; timer = setTimeout(again, HOLD); } });
+      for (const n of ['pointerup', 'pointercancel', 'pointerleave']) b.addEventListener(n, end);
+      return b;
+    }
+    function build() {
+      const row = () => $('pad').appendChild(document.createElement('div')), top = row();
+      label = top.appendChild(document.createElement('div')); label.id = 'kl';
+      const box = top.appendChild(document.createElement('div')); box.id = 'kv'; value = box.appendChild(document.createElement('span'));
+      box.addEventListener('pointerdown', e => { e.preventDefault(); fresh = false; show(); });
+      const done = button(words.ok, 'go', () => { }); done.addEventListener('click', () => closeKeyboard(1)); top.appendChild(done); // al soltar: si no, el mismo toque seguiría en el juego
+      for (const r of ROWS) {
+        const line = row();
+        for (const c of r) {
+          const b = button(c === '^' ? SHIFT : c === '<' ? ERASE : c === '_' ? words.space : c, c === '_' ? 'space' : c === '^' || c === '<' ? 'wide sign' : /[a-zñ]/.test(c) ? '' : 'sign', act[c] || (() => add(c)), c === '<');
+          if (c === '^') { shift = b; b.setAttribute('aria-label', words.shift); } else if (c === '<') b.setAttribute('aria-label', words.erase); else if (c !== '_') { b.dataset.k = c; letters.push(b); }
+          line.appendChild(b);
+        }
+      }
+    }
+    return {
+      get on() { return on; },
+      // Lo que ya estaba escrito queda marcado: la primera letra lo reemplaza.
+      open(t, hint) { if (!value) build(); on = fresh = upper = true; label.textContent = hint; show(); $('keys').classList.add('on'); },
+      close() { on = false; clearTimeout(timer); $('keys').classList.remove('on'); }
+    };
+  })();
   addEventListener('resize', layout);
   document.addEventListener('visibilitychange', () => { if (running) { E.Hidden(document.hidden); audioState(); last = 0; if (document.hidden) cloud.flush(); } });
   addEventListener('pagehide', () => { if (running) E.Hidden(true); });

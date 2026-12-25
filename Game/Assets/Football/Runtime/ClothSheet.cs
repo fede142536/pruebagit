@@ -221,6 +221,7 @@ namespace Football.Game
             Bounds bounds = mesh.bounds;
             bounds.Expand(LeverRange);
             mesh.bounds = bounds;
+            mesh.UploadMeshData(true); // ya está completa: pasa a la placa gráfica y suelta la copia en memoria (D-229)
             return mesh;
         }
     }

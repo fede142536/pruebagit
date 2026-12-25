@@ -286,6 +286,7 @@ namespace Football.Game
             mesh.boneWeights = weights;
             mesh.bindposes = new[] { Matrix4x4.identity };
             mesh.RecalculateBounds();
+            mesh.UploadMeshData(true); // ya está completa: pasa a la placa gráfica y suelta la copia en memoria (D-229)
             Clear();
             return mesh;
         }

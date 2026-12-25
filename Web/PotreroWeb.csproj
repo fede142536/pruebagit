@@ -28,7 +28,10 @@
     <WasmEmitSymbolMap>false</WasmEmitSymbolMap>
     <EmccCompileOptimizationFlag>-Oz</EmccCompileOptimizationFlag>
     <EmccLinkOptimizationFlag>-Oz</EmccLinkOptimizationFlag>
-    <EmccInitialHeapSize>67108864</EmccInitialHeapSize>
+    <!-- Memoria: 128 MB al abrir y hasta 512. En un Chrome de 32 bits el máximo se intenta reservar entero al arrancar; con los 2 GB de fábrica no entra,
+         reserva mucho menos y al crecer no encuentra un hueco: el estadio quedaba sin dibujar (D-229). -->
+    <EmccInitialHeapSize>134217728</EmccInitialHeapSize>
+    <EmccMaximumHeapSize>536870912</EmccMaximumHeapSize>
   </PropertyGroup>
   <!-- Perfil: solo se compila a código nativo lo que el juego usó al grabarlo (potrero.aotprofile); el resto se interpreta. La página pesa la mitad. -->
   <PropertyGroup Condition="'$(GrabarPerfil)' == 'true'">
