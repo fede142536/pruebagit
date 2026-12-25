@@ -13,7 +13,7 @@ El juego completo en una sola página: no hay que instalar nada ni tener la comp
 - **DESCARGAR PROGRESO** guarda un archivo `potrero-AAAA-MM-DD.json` con tus carreras, el torneo, las camisetas, las marcas y los ajustes. Desde la app de Claude puede no funcionar: abrí la página en Chrome.
 - **SUBIR PROGRESO** lo vuelve a cargar, en este teléfono o en otro. Si ya hay una partida, avisa la fecha de la copia y pide confirmar antes de reemplazarla. Un archivo dañado o de otra cosa no cambia nada.
 
-**Si va lento.** Ajustes → «Calidad gráfica» → BAJA. También ayuda cerrar otras pestañas.
+**Si va lento.** Ajustes → «Calidad gráfica» → BAJA (los jugadores pasan a un cuerpo más simple: el real se ve desde MEDIA). También ayuda cerrar otras pestañas.
 
 **Qué no trae.** Tus escudos y fotos de camisetas, las canciones, los cánticos y la importación de Excel.
 

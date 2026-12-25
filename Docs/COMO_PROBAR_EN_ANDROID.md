@@ -88,7 +88,8 @@ solo copia las carpetas del juego; puedes abrirlo con el Bloc de notas para verl
    A/✕ pase (mantener = potencia), B/○ tiro (mantener) o barrida sin balón, X/□ filtrado, Y/△ centro, RB esprint, LB cambiar,
    RT presionar, LT despejar, Select arquero, Start pausa.
 
-   **Calidad gráfica** (Ajustes): BAJA (70 % de resolución, sin suavizado; recomendada para el A13), MEDIA o ALTA.
+   **Calidad gráfica** (Ajustes): MEDIA (la de fábrica) o ALTA muestran a los jugadores con el cuerpo real (D-222). BAJA (70 % de
+   resolución, sin suavizado y con jugadores de formas simples) queda para cuando el A13 no llega.
 
    **3 contra 3:** la alineación se elige igual que en el amistoso (Equipos → editar alineación), pero con tres titulares y
    tres suplentes, y se guarda aparte de la de 11.

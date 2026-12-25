@@ -35,7 +35,7 @@ Regla de dependencias: `Game → Core`; dentro de `Core`: `Management`, `Competi
   /Editor                scripts del editor (construcción del APK, importación de audio, configuración del proyecto)
   /Resources             datos copiados de /Data (equipos, balance, textos) y animaciones
 /Tests                   NUnit (núcleo) · /Game/Tests (Unity Test Framework)
-/Tools                   HeadlessSim (simulación masiva y volcado de balance), SkinCheck, mixamo (animaciones), benchmark
+/Tools                   HeadlessSim (simulación masiva y volcado de balance), SkinCheck, AthleteBuilder (cuerpo de los jugadores), mixamo (animaciones), benchmark
 /Data                    JSON/CSV: base de datos ficticia, balance, localización
 /Docs                    GDD, ARCHITECTURE, ROADMAP, BALANCE, DECISIONS
 ```
@@ -161,7 +161,9 @@ Implementada en `Game/Assets/Football/Runtime` (Fase 1; **sin ejecutar aún en U
 | `DebugPanel` | FPS, tiempo de fotograma p99, recolecciones de basura, asignaciones, memoria, latencia estimada |
 | `Materials` | Materiales planos sin iluminación a partir de un material base en `Resources` |
 | `CareerScreen` + `CareerPage` | Contenedor de la carrera (cabecera, barra de 5 secciones, área segura) y base de cada pantalla: `ManagerCreationScreen`, `CareerClubSelectScreen`, `CareerHubScreen`, `CareerObjectivesScreen`, `CareerFinanceScreen`, `CareerStadiumScreen`; `CareerController` las une con `CareerSession` |
-| `PlayerModel` + `SkinnedBodyGeometry` | Jugador: una malla con `SkinnedMeshRenderer` de 20 huesos y animación procedural sin basura (D-23); la geometría y los pesos se arman sin Unity y se prueban con `Tools/SkinCheck` |
+| `PlayerModel` + `SkinnedBodyGeometry` | Jugador: una malla con `SkinnedMeshRenderer` de 20 huesos (24 con el cuerpo real: hombros y caderas tienen un auxiliar que gira la mitad), sin basura por fotograma (D-23); la geometría y los pesos se arman sin Unity y se prueban con `Tools/SkinCheck`. En calidad BAJA el cuerpo es procedural; desde MEDIA, el de `AthleteBody` |
+| `AthleteBody` + `AthleteSkin` | Cuerpo humano con ropa simulada, dieciocho caras y la textura de pliegues, cara y pelo (D-222). Los archivos de `Resources/Athlete` los genera `Tools/AthleteBuilder` |
+| `ClipPlayer` + `LivingPose` | Movimiento: animaciones de Mixamo adaptadas al esqueleto (`Tools/mixamo`) y, encima, mirada, inclinación en curvas y frenadas, y respiración (valores en `view_tuning.json`, `Living`) |
 | `StadiumLook` | Ocupación, anillos de tribuna y andamios del estadio; lo comparten `MatchView` y la vista isométrica |
 
 Principios generales de la capa Unity:

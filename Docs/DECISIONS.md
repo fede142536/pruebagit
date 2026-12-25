@@ -1953,3 +1953,44 @@ Pedido del usuario: «Al hacer un tiro de larga distancia, la pelota sale atajad
 **Pruebas**: `KeeperSaveTests` (6).
 
 **Sin probar en el A13 ni en Unity.**
+
+## D-222 · Jugadores reales: cuerpo humano, ropa simulada y gestos
+
+Pedido del usuario: «Necesito que le des más realismo a los jugadores».
+
+**Un error viejo que lo explicaba en parte**
+- El juego cierra todas las pantallas al arrancar. Desde D-146, `GalleryScreen.Hide()` apagaba en ese momento el cuerpo detallado (`_highBody` nacía encendido y `_originalHighBody`, apagado): en los partidos siempre se vio el cuerpo procedural, el de calidad BAJA. Los comentarios de D-166 («siguen siendo piezas geométricas ensambladas») se hicieron mirando ese cuerpo.
+- Corregido. `Tools/build-web.sh --probar` ahora falla si el partido no usa el cuerpo real (`WebHost.Body`).
+
+**El cuerpo** (`Tools/AthleteBuilder`, reemplaza a D-32 y a las cabezas de D-114, D-166 y D-167)
+- Malla humana de MakeHuman (dominio público) con contextura de futbolista, sobre los mismos 20 huesos.
+- Camiseta, pantalón y medias se cortan sobre ese cuerpo y se simulan como tela que cae. El resultado se reduce a dos mallas livianas y los pliegues, costuras y dedos quedan en una textura de relieve (`detail.jpg`), una sola para todos: sigue habiendo un único material (D-15).
+- Dieciocho caras inventadas (nueve de piel clara y nueve de piel oscura), con cejas, barba, nacimiento del pelo y labios en máscaras; los diez peinados pasan a ser cascarones con mechones o rulos.
+- Cuatro huesos auxiliares (hombros y caderas) giran la mitad que el suyo. Con dos huesos por punto, un brazo en alto estrangulaba el hombro; así la manga se une al cuerpo en los festejos, los laterales y las estiradas.
+- El escudo pasa al lado del corazón: estaba en el derecho.
+- El cuerpo técnico usa el mismo cuerpo, con buzo y pantalón largo.
+
+**La luz** (`FootballPlayer.shader` y `Web/gl.js`, misma cuenta en los dos): relieve y sombra de contacto de la textura, luz de cielo y de pasto, brillo del pelo y hombros más suaves.
+
+**El movimiento** (`LivingPose`, valores en `view_tuning.json`, `Living`)
+- Cada jugador sigue la pelota con el cuello y la cabeza, con pausas y miradas propias. El que la lleva alterna entre la pelota y el juego.
+- El cuerpo se inclina hacia adentro en las curvas, adelante al arrancar y atrás al frenar.
+- Los que están quietos respiran y pasan el peso de una pierna a la otra (animación nueva, en dos versiones espejadas y a destiempo), con los pies en su lugar.
+- El arquero espera de pie y se pone en guardia recién cuando la pelota está cerca.
+- Las animaciones de Mixamo se volvieron a adaptar al esqueleto nuevo (`Tools/mixamo`): los codos y los pies ya no se tuercen.
+
+**La presentación de los equipos** va limpia: sin botones, radar, marcador ni aros, que tapaban a los jugadores justo cuando se los ve de cerca. El cartel del partido pasa abajo (tapaba las caras) y la cámara del túnel sube por encima de las cabezas (los jugadores la atravesaban).
+
+**De paso**: el radar no volvía después de un gol (desde D-219). Ahora vuelve solo al reanudarse el juego.
+
+**Costo**
+- Con la cámara del partido (38 figuras, todas con la malla de lejos): de 33.600 a 38.200 triángulos de jugadores, y de 352.600 a 357.200 en total (+1,3 %). Las llamadas de dibujo son las mismas.
+- De cerca: de unos 2.900 a 6.500 triángulos por jugador. Solo pasa en la presentación, los festejos y las repeticiones, que no cuentan para el regulador de calidad.
+- Preparar un fotograma tarda lo mismo (0,5 ms de mediana en la nube). Dibujarlo por software, que sirve solo para comparar, pasa de 57 a 61 ms: es el relieve en cada píxel de los jugadores.
+- La página pasa de 14,1 a 15,0 MB (el tope es 16).
+
+**Se fueron** `HumanoidBody.cs`, `ImportedHead.cs`, `SkinnedBodyGeometry.HairShell.cs`, `Resources/Humanoid/`, `Resources/Heads/`, `Tools/ImportHumanoid/`, `Tools/import_heads.py` y el ajuste «Cabezas reales».
+
+**Pruebas**: `Tools/SkinCheck -- --athlete` revisa las mallas (pesos, normales, triángulos, medias con la rodilla doblada); el shader de Unity se compiló con DXC, sin Unity.
+
+**Sin probar en el A13 ni en Unity.**

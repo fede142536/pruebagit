@@ -20,7 +20,8 @@ Documentos de referencia: `Docs/GDD.md`, `Docs/ARCHITECTURE.md`, `Docs/ROADMAP.m
 | Regenerar archivos de balance | `--dump-config`, `--indoor --dump-config`, `--dump-sim-config`, `--dump-finance-config`, `--dump-management-config`, `--dump-career-config` (cada uno con la ruta en `Data/balance/`) | ✅ |
 | Alineaciones y torneo entre equipos de un archivo | `dotnet run -c Release --project Tools/HeadlessSim -- --teams Data/teams/argentina.json --matches 10` | Fase 1 ✅ |
 | Juego completo en una sola página web (`Builds/potrero.html`; `--rapido` para probar cambios, `--probar` la juega sola, `--arm` la corre en 32 bits como el A13: ambas antes de cada entrega, D-216) | `Tools/build-web.sh` (necesita `dotnet workload install wasm-tools`) | ✅ |
-| Malla del jugador sin Unity (triángulos, pesos, costuras) | `dotnet run --project Tools/SkinCheck` | ✅ |
+| Malla del jugador sin Unity (triángulos, pesos, costuras) | `dotnet run --project Tools/SkinCheck` (procedural) y con `-- --athlete Game/Assets/Football/Resources/Athlete/athlete.bytes` (cuerpo real) | ✅ |
+| Regenerar el cuerpo real de los jugadores (D-222) | `MAKEHUMAN=<copia del repositorio> Tools/AthleteBuilder/construir.sh` (ver su `LEEME.md`) | ✅ |
 | Pruebas Unity (EditMode/PlayMode) | desde el editor, o `Unity -runTests -batchmode -projectPath Game` | Fase 1 |
 | Benchmark reproducible | escena `Game/Benchmark` + script `Tools/benchmark.md` | Fase 1 |
 
