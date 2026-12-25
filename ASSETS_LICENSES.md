@@ -23,12 +23,12 @@ Sin usar: «La colita» (La Sonora Colombiana) e «It's a heartache» (Bonnie Ty
 
 Se recodificaron con ffmpeg a MP3 (hinchada, cánticos y temas: mono, 32 kHz, 64 kb/s, sin silencios en los extremos y a volumen parejo con `loudnorm` −20 LUFS; música de menús: estéreo, 44,1 kHz, 96 kb/s) para que pesen menos en el celular.
 
-## Modelo humanoide
+## Cuerpo de los jugadores
 
 | Archivo | Origen | Licencia | Uso |
 |---|---|---|---|
-| `ThirdParty/Quaternius_UniversalBaseCharacters/*` (modelos `Superhero_Male/Female_FullBody`) | Quaternius, «Universal Base Characters Kit» (versión gratuita), https://quaternius.com | CC0 1.0 (ver `License_Standard.txt` del pack) | Cuerpo de los jugadores |
-| `Game/Assets/Football/Resources/Humanoid/body.bytes` | Derivado del anterior con `Tools/ImportHumanoid` (reducido, sin texturas, pintado por regiones) | CC0 | Lo que carga el juego |
+| `Game/Assets/Football/Resources/Athlete/athlete.bytes`, `detail.jpg` | Derivados con `Tools/AthleteBuilder` de la malla base, las formas, el esqueleto y los pesos de **MakeHuman**, https://github.com/makehumancommunity/makehuman (copia del 25/12/2026). La ropa, el pelo, las caras y la textura son propios | CC0 1.0 (sección C de su `LICENSE.md`: la malla base y los datos son de dominio público) | Cuerpo, ropa y cabezas de los jugadores en calidad MEDIA o más (D-222) |
+| `ThirdParty/Quaternius_UniversalBaseCharacters/*` (modelos `Superhero_Male/Female_FullBody`) | Quaternius, «Universal Base Characters Kit» (versión gratuita), https://quaternius.com | CC0 1.0 (ver `License_Standard.txt` del pack) | **Ya no se usa**: era el cuerpo de los jugadores hasta D-222 |
 | `ThirdParty/Quaternius_UniversalAnimationLibrary/UAL1_Standard*.glb` | Quaternius, «Universal Animation Library» (Standard), https://quaternius.com (subido por el usuario, 23/11/2026) | CC0 1.0 (ver `License.txt` del pack) | 43 animaciones (reposo, caminar, trotar, correr, salto, caída, golpes…) para reemplazar las procedurales; mismo esqueleto de 65 huesos que el cuerpo |
 
 
@@ -58,7 +58,7 @@ Las texturas del pack no se usan (el juego pinta por vértice con los colores de
 
 | Archivo en `Docs/entrada/makehuman/` | Origen | Licencia | Uso |
 |---|---|---|---|
-| `cabeza_02.obj`, `cabeza_03.obj`, `exports.obj` (+ `.mtl`), `models.mhm`, `brown_eye.png` | Creados por el usuario con MakeHuman 1.2.1 alpha (base y ojos del programa), https://static.makehumancommunity.org | La base y los recursos del sistema de MakeHuman son CC0 (los modelos exportados no llevan restricción); **a confirmar en la página del programa** | Materia prima para reemplazar la cabeza procedural; todavía no se usa en el juego |
+| `cabeza_02.obj`, `cabeza_03.obj`, `exports.obj` (+ `.mtl`), `models.mhm`, `brown_eye.png` | Creados por el usuario con MakeHuman 1.2.1 alpha (base y ojos del programa), https://static.makehumancommunity.org | La base y los recursos del sistema de MakeHuman son CC0 (los modelos exportados no llevan restricción); **a confirmar en la página del programa** | Referencia. Las cabezas que salieron de estos archivos se reemplazaron en D-222; ya no se usan en el juego |
 
 ## Cancha cerrada «Mini Stadium» (Sketchfab)
 

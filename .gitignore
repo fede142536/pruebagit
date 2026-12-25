@@ -35,3 +35,6 @@ TestResults/
 __pycache__/
 .env
 
+
+# Mallas intermedias del generador del cuerpo
+Tools/AthleteBuilder/trabajo/
