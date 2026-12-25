@@ -52,7 +52,8 @@ namespace Football.Core.MatchCore
                 p.SpeedFactor = 0f;
                 p.ActionTimer = p.ActionDisplayTimer = p.KickTimer = 0f;
                 p.SlideTimer = p.RecoverTimer = p.StumbleTimer = 0f;
-                p.DiveHeight = 0f;
+                p.DiveHeight = p.DiveAir = p.HandsTimer = 0f;
+                p.Diving = false;
                 p.Action = PlayerAction.Idle;
             }
         }

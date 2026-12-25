@@ -310,8 +310,8 @@ namespace Football.Core.MatchCore
             _prevBallPos = Ball.Pos;
             Owner = LastToucher = starter;
             ClearOneTwo();
-            _passActive = _shotLive = _saveRolled = _offsideActive = false;
-            _beatenKeeper = null;
+            _passActive = _shotLive = _offsideActive = false;
+            ForgetSave();
             _taker = null;
             _planTimer = 0f;
             Phase = MatchPhase.Playing;
@@ -330,7 +330,7 @@ namespace Football.Core.MatchCore
             p.KickTimer = 0f;
             p.Diving = false;
             p.WantsTackle = false;
-            p.DiveHeight = 0f;
+            p.DiveHeight = p.DiveAir = p.HandsTimer = p.RecoverTimer = 0f;
         }
 
         /// <summary>El intento terminó sin gol: pausa corta y se vuelve a empezar.</summary>

@@ -460,7 +460,7 @@ namespace Football.Core.MatchCore
         /// <summary>Distancia más allá de la línea de gol a la que debe pasar ese manotazo (m).</summary>
         public float ParryLineMargin = 0.4f;
         /// <summary>Probabilidad de que el arquero intente sacar junto al palo un remate esquinado que no puede atrapar.</summary>
-        public float ParryAroundPostChance = 0.7f;
+        public float ParryAroundPostChance = 0.9f;
         /// <summary>Distancia por fuera del palo a la que pasa ese manotazo (m).</summary>
         public float ParryPostMargin = 0.4f;
         /// <summary>Cuánto puede torcer el balón: metros hacia el costado por cada metro que falta hasta la línea.</summary>
@@ -483,8 +483,6 @@ namespace Football.Core.MatchCore
         public float KeeperHoldHeight = 1.2f;
         /// <summary>Cuánto adelante del cuerpo (m) sostiene el arquero el balón: contra el pecho, no encima de la barriga.</summary>
         public float KeeperHoldForward = 0.32f;
-        /// <summary>Una vez lanzado, el arquero mantiene su estirada salvo que el punto de llegada cambie más de esto (m): no se corrige en el aire.</summary>
-        public float KeeperDiveRetarget = 1.2f;
         /// <summary>Distancia mínima del arquero con balón a su línea de gol (m): nunca la cruza con el balón en las manos.</summary>
         public float KeeperLineInset = 0.5f;
         /// <summary>Tras patear, el jugador no puede recuperar el balón durante este tiempo (s).</summary>
@@ -517,14 +515,16 @@ namespace Football.Core.MatchCore
 
         /// <summary>Velocidad lateral del portero al lanzarse (m/s).</summary>
         public float KeeperDiveSpeed = 6.5f;
-        /// <summary>Alcance del portero con Reflexes = 1 (m).</summary>
-        public float KeeperBaseReach = 1.35f;
-        /// <summary>Alcance adicional con Reflexes = 100 (m).</summary>
-        public float KeeperExtraReach = 1.5f;
+        /// <summary>Velocidad a la que se acomoda de costado mientras el remate viene lejos (m/s).</summary>
+        public float KeeperShuffleSpeed = 3.6f;
+        /// <summary>Hasta dónde llegan las manos desde el centro del cuerpo, estirado, con Reflexes = 1 (m).</summary>
+        public float KeeperBaseReach = 1.25f;
+        /// <summary>Lo que suma a ese alcance Reflexes = 100 (m).</summary>
+        public float KeeperExtraReach = 0.35f;
         /// <summary>Altura del centro de la esfera de alcance del portero (m).</summary>
         public float KeeperReachHeight = 1.0f;
         /// <summary>Probabilidad base de parada cuando el balón entra en el alcance.</summary>
-        public float KeeperSaveBase = 0.86f;
+        public float KeeperSaveBase = 0.92f;
         /// <summary>Variación de la parada según la habilidad del portero (±).</summary>
         public float KeeperSaveSkillSpread = 0.30f;
         /// <summary>Velocidad de tiro a partir de la cual la parada se vuelve más difícil (m/s).</summary>
@@ -532,7 +532,7 @@ namespace Football.Core.MatchCore
         /// <summary>Penalización de la parada por cada m/s sobre la referencia.</summary>
         public float KeeperSaveSpeedPenalty = 0.015f;
         /// <summary>Cuánto baja la atajada si el balón pasa al límite de su alcance (pegado al palo) en vez de al cuerpo.</summary>
-        public float KeeperSaveEdgePenalty = 0.8f;
+        public float KeeperSaveEdgePenalty = 0.6f;
         /// <summary>
         /// Tiempo de reacción del arquero (s). El tiempo que tiene ante un remate es distancia ÷ velocidad; la «urgencia»
         /// es este valor dividido por ese tiempo (1 = no llega a reaccionar): mano a mano y remates potentes en el área.
@@ -543,13 +543,11 @@ namespace Football.Core.MatchCore
         /// <summary>Parte de esa pérdida que sufre también un remate directo al cuerpo (el resto crece hacia el palo).</summary>
         public float KeeperUrgencyBodyShare = 0.25f;
         /// <summary>Tiempo a partir del cual el arquero va cómodo (s): remates lejanos o lentos.</summary>
-        public float KeeperComfortTime = 0.6f;
+        public float KeeperComfortTime = 0.45f;
         /// <summary>Segundos más allá de ese tiempo en los que la comodidad llega al máximo.</summary>
         public float KeeperComfortRange = 0.8f;
         /// <summary>Atajada extra con comodidad máxima.</summary>
         public float KeeperComfortBonus = 0.6f;
-        /// <summary>Alcance extra con comodidad máxima (fracción): llega a tiros colocados que de cerca no alcanza.</summary>
-        public float KeeperComfortReach = 1.2f;
         /// <summary>Velocidad máxima del balón que el portero puede atrapar (m/s).</summary>
         public float KeeperCatchMaxSpeed = 17f;
         /// <summary>Velocidad mínima del balón para considerarlo un tiro a portería (m/s).</summary>
@@ -1508,6 +1506,57 @@ namespace Football.Core.MatchCore
         public float SweeperDepth = 32f;
     }
 
+    /// <summary>
+    /// La atajada paso a paso (D-221): cuándo se lanza el arquero, dónde toca la pelota y cuánto tarda en levantarse. Las probabilidades de
+    /// atajar están en <see cref="PlayerConfig"/>.
+    /// </summary>
+    [Serializable]
+    public sealed class SaveConfig
+    {
+        /// <summary>Segundos antes de que la pelota llegue en que se lanza (o apenas reacciona, si el remate es de cerca).</summary>
+        public float LaunchSeconds = 0.42f;
+        /// <summary>Cuánto adelante del cuerpo (m) toca la pelota con las manos.</summary>
+        public float HandsForward = 0.6f;
+        /// <summary>A cuánto del cuerpo (m, de costado) quedan las manos en una estirada natural.</summary>
+        public float HandsAside = 1.0f;
+        /// <summary>Tamaño de la mano y de la pelota (m): margen al comprobar que la toca.</summary>
+        public float HandSize = 0.25f;
+        /// <summary>Hasta esta distancia (m, de costado) la espera parado en vez de tirarse.</summary>
+        public float StandingReach = 0.55f;
+        /// <summary>Altura (m) hasta la que llega con las manos sin saltar.</summary>
+        public float StandingHeight = 2.1f;
+        /// <summary>Segundos que mantiene la postura después de atajar parado.</summary>
+        public float StandingHold = 0.35f;
+        /// <summary>Parado agarra pelotas más rápidas: factor sobre la velocidad máxima que puede atrapar.</summary>
+        public float StandingCatch = 1.2f;
+        /// <summary>Lo mismo, estirado: las más fuertes las manotea en vez de agarrarlas.</summary>
+        public float DivingCatch = 0.7f;
+        /// <summary>Velocidad máxima del cuerpo (m/s) en la estirada de un remate que sí va a tocar.</summary>
+        public float SavingDiveSpeed = 7.5f;
+        /// <summary>Si no llega, por cuánto (m) le pasa la pelota a las manos.</summary>
+        public float MissMargin = 0.3f;
+        /// <summary>Si la tenía a mano y no la ataja, cuántos segundos tarde estira los brazos.</summary>
+        public float LateSeconds = 0.2f;
+        /// <summary>Segundos entre que la pelota pasa y el cuerpo termina de caer.</summary>
+        public float LandSeconds = 0.22f;
+        /// <summary>Segundos que tarda en levantarse después de caer.</summary>
+        public float GetUpSeconds = 0.75f;
+        /// <summary>Alcance (m) de un arquero que todavía está en el piso.</summary>
+        public float GroundReach = 0.8f;
+        /// <summary>Altura (m) a la que tiene la pelota agarrada mientras está en el piso.</summary>
+        public float GroundHoldHeight = 0.35f;
+        /// <summary>Segundos que tarda en llevar al pecho la pelota que agarró.</summary>
+        public float GatherSeconds = 0.25f;
+        /// <summary>Rapidez con que la pelota sigue a las manos (1/s).</summary>
+        public float GatherRate = 14f;
+        /// <summary>Altura máxima (m) de un pique antes de llegar al arquero, al calcular por dónde va a pasar.</summary>
+        public float BounceMaxHeight = 0.5f;
+        /// <summary>Es un paradón si la probabilidad de atajarlo era menor que esta.</summary>
+        public float GreatChance = 0.5f;
+        /// <summary>También es un paradón si tuvo que cubrir más de estos metros.</summary>
+        public float GreatStretch = 2.6f;
+    }
+
     /// <summary>Configuración completa del motor de partido.</summary>
     [Serializable]
     public sealed class MatchConfig
@@ -1544,6 +1593,8 @@ namespace Football.Core.MatchCore
         public AerialConfig Aerial = new AerialConfig();
         /// <summary>Variedad de remates.</summary>
         public FinishingConfig Finishing = new FinishingConfig();
+        /// <summary>La atajada: cuándo se lanza el arquero y dónde toca la pelota.</summary>
+        public SaveConfig Saves = new SaveConfig();
         /// <summary>Localía.</summary>
         public CrowdConfig Crowd = new CrowdConfig();
         /// <summary>Últimos minutos.</summary>
@@ -1759,7 +1810,7 @@ namespace Football.Core.MatchCore
         /// <summary>Constante de ajuste del motor (Ball).</summary>
         public float ParryLift = 3f;
         /// <summary>Constante de ajuste del motor (Ball).</summary>
-        public float ParryOverBarChance = 0.6f;
+        public float ParryOverBarChance = 0.75f;
         /// <summary>Constante de ajuste del motor (Ball).</summary>
         public float ParryLiftStep = 1f;
         /// <summary>Constante de ajuste del motor (Ball).</summary>
@@ -1767,7 +1818,7 @@ namespace Football.Core.MatchCore
         /// <summary>Constante de ajuste del motor (Ball).</summary>
         public float MinSaveChance = 0.05f;
         /// <summary>Constante de ajuste del motor (Ball).</summary>
-        public float MaxSaveChance = 0.95f;
+        public float MaxSaveChance = 0.97f;
         /// <summary>Constante de ajuste del motor (Ball).</summary>
         public float KeeperHandReach = 0.4f;
         /// <summary>Constante de ajuste del motor (Ball).</summary>
@@ -1931,8 +1982,12 @@ namespace Football.Core.MatchCore
         public float KeeperLateralBand = 1.5f;
         /// <summary>Constante de ajuste del motor (Plans).</summary>
         public float KeeperGoalInset = 0.6f;
-        /// <summary>Constante de ajuste del motor (Plans).</summary>
-        public float KeeperReactionBase = 0.15f;
+        /// <summary>Reacción del arquero a un remate (s): se multiplica por (1,3 − reflejos) y por la dificultad.</summary>
+        public float KeeperReactionBase = 0.25f;
+        /// <summary>Un balón va hacia el arco si avanza hacia él a más de esta parte de la velocidad mínima de remate.</summary>
+        public float ShotTowardShare = 0.3f;
+        /// <summary>…y si en total va a más de esta parte de esa velocidad.</summary>
+        public float ShotSpeedShare = 0.7f;
         /// <summary>Constante de ajuste del motor (Plans).</summary>
         public float KeeperRunFraction = 0.8f;
         /// <summary>Constante de ajuste del motor (Plans).</summary>

@@ -860,9 +860,12 @@ namespace Football.Core.MatchCore
 
         private void DecideKeeper(MatchPlayer keeper, TeamState team)
         {
-            PlayerConfig pc = Config.Player;
             float end = team.DefendedEnd;
-            keeper.Diving = false;
+            if (keeper.ShotStopping)
+            {
+                return; // hay un remate en camino o está en el piso tras la estirada: lo mueve UpdateShotStopping
+            }
+
             UpdateKeeperUp(team);
             if (_keeperUp[team.Index])
             {
@@ -873,37 +876,6 @@ namespace Football.Core.MatchCore
                 }
 
                 return;
-            }
-
-            bool opponentBall = Owner == null && LastToucher != null && LastToucher.Team != team.Index;
-            if (opponentBall && Ball.Vel.X * end > pc.ShotMinSpeed * 0.3f && Ball.Vel.HorizontalLength >= pc.ShotMinSpeed * 0.7f)
-            {
-                float reaction = Config.Tuning.KeeperReactionBase * team.Difficulty.ReactionScale * (1.3f - keeper.Skill(AttributeId.Reflexes));
-                if ((TickCount - _shotStartTick) * _dt >= reaction || !_shotLive)
-                {
-                    float t = (end * Pitch.HalfLength - Ball.Pos.X) / Ball.Vel.X;
-                    if (t > 0f && t < Config.Tuning.KeeperDiveWindow)
-                    {
-                        float yAt = Ball.Pos.Y + Ball.Vel.Y * t;
-                        if (MathF.Abs(yAt) < Pitch.GoalHalfWidth + Config.Tuning.KeeperLateralBand)
-                        {
-                            float reach = Pitch.GoalHalfWidth + Config.Tuning.KeeperDiveMargin;
-                            float aimY = MathUtil.Clamp(yAt, -reach, reach);
-                            bool committed = keeper.Action == PlayerAction.Dive && keeper.ActionDisplayTimer > 0f;
-                            if (committed && MathF.Abs(aimY - keeper.Target.Y) < pc.KeeperDiveRetarget)
-                            {
-                                aimY = keeper.Target.Y; // ya está en el aire: no se corrige por pequeñas variaciones de la trayectoria
-                            }
-
-                            keeper.Target = new Vec2(end * (Pitch.HalfLength - Config.Tuning.KeeperGoalInset), aimY);
-                            keeper.Diving = true;
-                            keeper.Action = PlayerAction.Dive;
-                            keeper.DiveHeight = MathF.Max(0f, Ball.Pos.Z + Ball.Vel.Z * t - 0.5f * Config.Ball.Gravity * t * t);
-                            keeper.ActionDisplayTimer = Config.Tuning.KickDisplay;
-                            return;
-                        }
-                    }
-                }
             }
 
             if (KeeperClaimsHighBall(keeper, team) || KeeperStopsBallHeadedForGoal(keeper, team))

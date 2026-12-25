@@ -888,8 +888,7 @@ namespace Football.Core.MatchCore
             LastToucher = p;
             _lastKicker = p;
             _lastKickerOfTeam[p.Team] = p;
-            _saveRolled = false;
-            _beatenKeeper = null;
+            ForgetSave();
             p.KickTimer = Config.Player.KickCooldown;
             p.Action = kind == KickKind.Pass ? PlayerAction.Pass : kind == KickKind.Shot ? PlayerAction.Shoot : PlayerAction.Kick;
             if (_restartKick)

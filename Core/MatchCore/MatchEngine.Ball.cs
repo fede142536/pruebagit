@@ -57,8 +57,7 @@ namespace Football.Core.MatchCore
             PlayerConfig c = Config.Player;
             if (KeeperHolding(p))
             {
-                Vec2 chest = p.Pos + Vec2.FromAngle(p.Heading) * c.KeeperHoldForward;
-                Ball.Pos = new Vec3(chest.X, chest.Y, c.KeeperHoldHeight);
+                Ball.Pos = HeldBall(p, dt);
                 Ball.Vel = new Vec3(p.Velocity.X, p.Velocity.Y, 0f);
                 Ball.Spin = 0f;
                 return;
@@ -126,9 +125,9 @@ namespace Football.Core.MatchCore
             for (int i = 0; i < Players.Length; i++)
             {
                 MatchPlayer p = Players[i];
-                if (p.SentOff || p.KickTimer > 0f || p.SlideTimer > 0f || p.RecoverTimer > 0f || p == _beatenKeeper)
+                if (p.SentOff || p.KickTimer > 0f || p.SlideTimer > 0f || p.RecoverTimer > 0f || p == _beatenKeeper || p == _saver)
                 {
-                    continue; // un arquero que ya falló la atajada de este tiro no lo vuelve a tocar
+                    continue; // un arquero que ya falló la atajada de este tiro no lo vuelve a tocar; el que lo va a atajar lo espera con las manos
                 }
 
                 float distance = MathUtil.DistancePointSegment(p.Pos, from, to, out float along);
@@ -412,207 +411,10 @@ namespace Football.Core.MatchCore
             LastToucher = p;
             _crossLive = false;
             _backpassTeam = -1;
-            _saveRolled = false;
+            ForgetSave();
             _shotLive = false;
             _volleyRolled = false;
-            _beatenKeeper = null;
             return false;
-        }
-
-        private void UpdateKeepers()
-        {
-            PlayerConfig c = Config.Player;
-            for (int t = 0; t < 2; t++)
-            {
-                MatchPlayer keeper = Teams[t].Players[0];
-                if (!keeper.IsKeeper || keeper.SentOff || _saveRolled || Owner != null || LastToucher == null || LastToucher.Team == t || KeeperAway(keeper))
-                {
-                    continue;
-                }
-
-                float speed = Ball.Vel.Length;
-                if (speed < Config.Tuning.SaveMinBallSpeed)
-                {
-                    continue;
-                }
-
-                var centre = new Vec3(keeper.Pos.X, keeper.Pos.Y, c.KeeperReachHeight);
-                float skill = (keeper.Skill(AttributeId.Reflexes) + keeper.Skill(AttributeId.Handling)
-                               + keeper.Skill(AttributeId.GoalkeeperPositioning)) / 3f;
-                float time = ShotDistanceForKeeper() / MathF.Max(speed, 1f);
-                float comfort = MathUtil.Clamp01((time - c.KeeperComfortTime) / c.KeeperComfortRange);
-                float reach = (c.KeeperBaseReach + c.KeeperExtraReach * keeper.Skill(AttributeId.Reflexes)) * (1f + c.KeeperComfortReach * comfort);
-                float distance = Vec3.Distance(Ball.Pos, centre);
-                if (distance <= reach)
-                {
-                    _saveRolled = true;
-                    // Lo lejos del cuerpo se mide contra todo el cuerpo (del suelo a las manos en alto), no contra un punto:
-                    // un remate rasante directo al arquero es un tiro «al cuerpo», no uno colocado.
-                    // Se mide por dónde va a pasar el balón al cruzar la posición del arquero (al tirar la atajada el balón
-                    // todavía viene de frente, en el borde de su alcance, y esa distancia no dice nada de la colocación).
-                    float lateral = Vec2.Distance(Ball.Pos.Horizontal, keeper.Pos);
-                    if (MathF.Abs(Ball.Vel.X) > 0.1f)
-                    {
-                        float until = (keeper.Pos.X - Ball.Pos.X) / Ball.Vel.X;
-                        if (until > 0f)
-                        {
-                            lateral = MathF.Abs(Ball.Pos.Y + Ball.Vel.Y * until - keeper.Pos.Y);
-                        }
-                    }
-
-                    float above = MathF.Max(0f, Ball.Pos.Z - 2f * c.KeeperReachHeight);
-                    float fromBody = MathF.Sqrt(lateral * lateral + above * above);
-                    // Colocación: cuánto tuvo que desplazarse desde donde estaba al patear (la estirada lo acerca al balón,
-                    // pero un remate al palo sigue siendo más difícil que uno al centro).
-                    float placement = _shotLive ? MathF.Abs(Ball.Pos.Y - _keeperYAtShot) / MathF.Max(Pitch.GoalHalfWidth, 0.1f) : 0f;
-                    float edge = MathUtil.Clamp01(MathF.Max(fromBody / reach, placement));
-                    AttemptSave(keeper, speed, edge, skill, time);
-                }
-            }
-        }
-
-        /// <summary>Distancia desde la que se pateó el remate en curso (si no hay remate, un valor medio).</summary>
-        private float ShotDistanceForKeeper()
-        {
-            return _shotLive && _shotCount > 0 ? _shots[_shotCount - 1].Distance : Config.Tuning.NoShotDistance;
-        }
-
-        /// <summary>
-        /// Tirada de atajada según el tiempo que tuvo el arquero (distancia del remate ÷ velocidad): con poco tiempo
-        /// (mano a mano, remate potente en el área) pesan la urgencia y lo lejos del cuerpo que pasa (pegado al palo); con
-        /// mucho tiempo (remate lejano o lento) llega cómodo. También cuentan su nivel y la velocidad del balón.
-        /// </summary>
-        private void AttemptSave(MatchPlayer keeper, float speed, float edgeFraction, float skill, float time)
-        {
-            PlayerConfig c = Config.Player;
-            float urgency = MathUtil.Clamp01(c.KeeperReactionTime / MathF.Max(time, 0.01f));
-            float comfort = MathUtil.Clamp01((time - c.KeeperComfortTime) / c.KeeperComfortRange);
-            float chance = c.KeeperSaveBase + c.KeeperSaveSkillSpread * (skill - 0.5f) * 2f
-                           - c.KeeperSaveSpeedPenalty * MathF.Max(0f, speed - c.KeeperSaveSpeedRef)
-                           - c.KeeperSaveEdgePenalty * edgeFraction * urgency
-                           - c.KeeperUrgencyPenalty * urgency * (c.KeeperUrgencyBodyShare + (1f - c.KeeperUrgencyBodyShare) * edgeFraction)
-                           + c.KeeperComfortBonus * comfort;
-            chance = MathUtil.Clamp(chance, Config.Tuning.MinSaveChance, Config.Tuning.MaxSaveChance);
-            if (_rng.NextFloat() >= chance)
-            {
-                _beatenKeeper = keeper;
-                return;
-            }
-
-            if (_shootout != null)
-            {
-                keeper.Action = PlayerAction.Dive;
-                keeper.ActionDisplayTimer = Config.Tuning.ActionDisplay;
-                keeper.DiveHeight = Ball.Pos.Z;
-                Ball.Vel = new Vec3(Ball.Vel.X * Config.Tuning.ParryRetainFactor * 0.25f, Ball.Vel.Y * 0.25f, 0f); // el penal atajado queda en las manos del arquero
-                ResolveShootoutKick(false, Ball.Pos.Horizontal);
-                return;
-            }
-
-            if (_shotLive)
-            {
-                Teams[keeper.Team].Stats.Saves++;
-                keeper.Stats.Saves++;
-                CountShotOnTarget(); // si salió desviado y lo ataja igual, también fue al arco
-                AddEvent(MatchEventType.Save, keeper.Team, keeper.Index, Ball.Pos.Horizontal);
-            }
-            keeper.Action = PlayerAction.Dive;
-            keeper.ActionDisplayTimer = Config.Tuning.ActionDisplay;
-            keeper.DiveHeight = Ball.Pos.Z;
-
-            float handling = keeper.Skill(AttributeId.Handling);
-            if (speed <= c.KeeperCatchMaxSpeed * (0.8f + 0.4f * handling) && Ball.Pos.Z < Config.Tuning.CatchHeight)
-            {
-                GainPossession(keeper);
-                return;
-            }
-
-            float end = Teams[keeper.Team].DefendedEnd;
-            if (_rng.NextFloat() < Config.Tuning.ParryOverBarChance && TryParryOverTheBar(end, out Vec3 overTheBar))
-            {
-                // Desvía por encima del larguero: el balón sale por la línea de fondo y es córner.
-                Ball.Vel = overTheBar;
-                Ball.Spin = 0f;
-                OnTouch(keeper, false);
-                keeper.KickTimer = Config.Tuning.BlockLockout;
-                return;
-            }
-
-            if (_rng.NextFloat() < c.ParryAroundPostChance && TryParryAroundThePost(end, speed, out Vec3 aroundThePost))
-            {
-                // Remate esquinado: lo saca junto al palo y es córner.
-                Ball.Vel = aroundThePost;
-                Ball.Spin = 0f;
-                OnTouch(keeper, false);
-                keeper.KickTimer = Config.Tuning.BlockLockout;
-                return;
-            }
-
-            float lateral = _rng.NextGaussian(0f, Config.Tuning.ParryLateralSpeed);
-            Ball.Vel = new Vec3(-end * speed * Config.Tuning.ParryRetainFactor, lateral, Config.Tuning.ParryLift * _rng.NextFloat());
-            Ball.Spin = 0f;
-            OnTouch(keeper, false);
-            keeper.KickTimer = Config.Tuning.BlockLockout;
-        }
-
-        /// <summary>
-        /// Busca un manotazo que pase el balón por encima del larguero: debe estar por encima del travesaño mientras cruza la
-        /// línea y caer detrás de ella. Devuelve false si desde donde está el balón no es posible (por ejemplo, pegado a la
-        /// línea y a media altura): entonces el arquero lo desvía hacia el campo.
-        /// </summary>
-        private bool TryParryOverTheBar(float end, out Vec3 velocity)
-        {
-            BallConfig b = Config.Ball;
-            PlayerConfig c = Config.Player;
-            float g = b.Gravity;
-            float toLine = Pitch.HalfLength - end * Ball.Pos.X;
-            float contact = b.Radius + Config.Pitch.PostRadius;
-            float height = Config.Pitch.GoalHeight + contact + c.ParryBarMargin - Ball.Pos.Z; // altura a superar
-            for (float lift = c.ParryOverBarLift; lift <= c.ParryOverBarMaxLift; lift += Config.Tuning.ParryLiftStep)
-            {
-                float disc = lift * lift - 2f * g * height;
-                if (disc < 0f)
-                {
-                    continue;
-                }
-
-                float root = MathF.Sqrt(disc);
-                float up = height <= 0f ? 0f : (lift - root) / g;   // momento en que supera la altura del larguero
-                float down = (lift + root) / g;                    // momento en que vuelve a bajar de ella
-                float fastest = (toLine + contact + c.ParryLineMargin) / down; // debe pasar la línea antes de bajar
-                float slowest = up > 0f ? MathF.Max(0f, toLine - contact) / up : float.MaxValue; // y no llegar antes de subir
-                if (fastest <= slowest)
-                {
-                    float forward = MathF.Min(MathF.Max(c.ParryOverBarForward, fastest), slowest);
-                    velocity = new Vec3(end * forward, 0f, lift);
-                    return true;
-                }
-            }
-
-            velocity = Vec3.Zero;
-            return false;
-        }
-
-        /// <summary>
-        /// Busca un manotazo que saque el balón por fuera del palo más cercano. Solo vale para remates esquinados: si habría
-        /// que torcer demasiado la trayectoria (balón al medio o pegado a la línea) devuelve false.
-        /// </summary>
-        private bool TryParryAroundThePost(float end, float speed, out Vec3 velocity)
-        {
-            PlayerConfig c = Config.Player;
-            velocity = Vec3.Zero;
-            float toLine = Pitch.HalfLength - end * Ball.Pos.X;
-            float side = Ball.Pos.Y >= 0f ? 1f : -1f;
-            float toPost = Pitch.GoalHalfWidth + Config.Ball.Radius + Config.Pitch.PostRadius + c.ParryPostMargin - MathF.Abs(Ball.Pos.Y);
-            if (toLine <= 0f || toPost > toLine * c.ParryPostMaxSlope)
-            {
-                return false;
-            }
-
-            var direction = new Vec2(end * toLine, side * MathF.Max(toPost, 0f)).Normalized;
-            float pace = speed * c.ParryPostRetain;
-            velocity = new Vec3(direction.X * pace, direction.Y * pace, 0f);
-            return true;
         }
 
         private MatchPlayer _cutTracked;

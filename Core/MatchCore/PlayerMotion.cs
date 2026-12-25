@@ -7,7 +7,7 @@ namespace Football.Core.MatchCore
     /// <summary>Cinemática de los jugadores: aceleración limitada, giro con inercia y resistencia. Sin allocations.</summary>
     public static class PlayerMotion
     {
-        private const float DiveAcceleration = 40f;
+        private const float ShuffleAcceleration = 25f;
         private const float MinSpeedForTurnDrag = 0.01f;
 
         /// <summary>Avanza un jugador un paso hacia su objetivo.</summary>
@@ -25,10 +25,10 @@ namespace Football.Core.MatchCore
             float desiredSpeed = topSpeed * MathUtil.Clamp01(p.SpeedFactor);
             float acceleration = p.Acceleration * MathUtil.Lerp(c.StaminaAccelerationFloor, 1f, p.Stamina);
 
-            if (p.Diving)
+            if (p.Shuffling)
             {
-                desiredSpeed = c.KeeperDiveSpeed;
-                acceleration = DiveAcceleration;
+                desiredSpeed = c.KeeperShuffleSpeed;
+                acceleration = ShuffleAcceleration;
             }
 
             if (distance < c.StopRadius)
@@ -44,7 +44,7 @@ namespace Football.Core.MatchCore
             {
                 float targetHeading = toTarget.Angle;
                 float diff = MathUtil.AngleDiff(targetHeading, p.Heading);
-                if (p.Diving)
+                if (p.Shuffling)
                 {
                     p.Heading = targetHeading;
                 }

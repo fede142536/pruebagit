@@ -385,10 +385,10 @@ namespace Football.Core.MatchCore
         /// <summary>Momento del partido: cuánto empuja cada equipo (solo informativo).</summary>
         public MatchMomentum Momentum { get; private set; }
 
-        private void AddEvent(MatchEventType type, int team, int playerIndex, Vec2 at)
+        private void AddEvent(MatchEventType type, int team, int playerIndex, Vec2 at, bool great = false)
         {
             Momentum?.OnEvent(type, team);
-            Events.Add(new MatchEvent { Type = type, Team = team, PlayerIndex = playerIndex, Minute = Minute, Half = Half, X = at.X, Y = at.Y });
+            Events.Add(new MatchEvent { Type = type, Team = team, PlayerIndex = playerIndex, Minute = Minute, Half = Half, X = at.X, Y = at.Y, Great = great });
             if (!_addedDecided)
             {
                 RulesConfig r = Config.Rules;
@@ -435,6 +435,7 @@ namespace Football.Core.MatchCore
 
             RunPlayerAi(dt);
             ApplyHumanInput(dt);
+            UpdateShotStopping();
             MovePlayers(dt);
 
             UpdateBall(dt);
@@ -560,7 +561,11 @@ namespace Football.Core.MatchCore
                     continue;
                 }
 
-                if (p.SlideTimer > 0f)
+                if (p.DiveAir > 0f)
+                {
+                    DiveStep(p, dt);
+                }
+                else if (p.SlideTimer > 0f)
                 {
                     SlideStep(p, dt);
                 }

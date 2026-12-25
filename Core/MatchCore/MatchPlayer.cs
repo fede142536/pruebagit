@@ -59,6 +59,22 @@ namespace Football.Core.MatchCore
         public bool Diving;
         /// <summary>Altura a la que va la estirada del arquero (m), para animarla.</summary>
         public float DiveHeight;
+        /// <summary>Hacia dónde se estira el arquero a lo ancho de la cancha (+1 o −1).</summary>
+        public float DiveSide;
+        /// <summary>Segundos hasta que la pelota pasa por las manos del arquero que se lanzó (negativo: ya pasó).</summary>
+        public float DiveIn;
+        /// <summary>Segundos que le quedan de vuelo y caída al arquero que se lanzó (0: no está en el aire).</summary>
+        public float DiveAir;
+        /// <summary>Velocidad lateral del cuerpo en la estirada (m/s, con signo).</summary>
+        public float DiveVelocity;
+        /// <summary>La pelota le va al cuerpo: la espera parado, sin tirarse.</summary>
+        public bool DiveStanding;
+        /// <summary>El arquero se acomoda de costado, mirando la pelota, mientras viaja un remate.</summary>
+        public bool Shuffling;
+        /// <summary>Hay un remate en camino o está en plena estirada: no toma otras decisiones.</summary>
+        public bool ShotStopping;
+        /// <summary>Segundos en que la pelota agarrada todavía va de las manos estiradas al pecho.</summary>
+        public float HandsTimer;
         /// <summary>Rival al que marca.</summary>
         public MatchPlayer MarkTarget;
         /// <summary>Rival que le asignó el DT como marca personal (null: marca en zona).</summary>

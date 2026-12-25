@@ -13,7 +13,7 @@ namespace Football.Core.MatchCore
             Owner = null;
             _passActive = false;
             _shotLive = false;
-            _saveRolled = false;
+            ForgetSave();
             _planTimer = 0f;
         }
 

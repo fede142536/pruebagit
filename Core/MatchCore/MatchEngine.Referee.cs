@@ -17,10 +17,9 @@ namespace Football.Core.MatchCore
             Owner = null;
             _passActive = false;
             _offsideActive = false;
-            _beatenKeeper = null;
+            ForgetSave();
             _shotLive = false;
             _backpassTeam = -1;
-            _saveRolled = false;
             for (int i = 0; i < Players.Length; i++)
             {
                 Players[i].RunOrderTimer = 0f;
@@ -139,9 +138,8 @@ namespace Football.Core.MatchCore
 
             _passActive = false;
             _offsideActive = false;
-            _beatenKeeper = null;
+            ForgetSave();
             _shotLive = false;
-            _saveRolled = false;
             _restart = restart;
             _ballTeam = restart.Team; // recibir un saque propio no es una recuperación
             Teams[0].LastPasser = Teams[0].LastReceiver = Teams[1].LastPasser = Teams[1].LastReceiver = null;

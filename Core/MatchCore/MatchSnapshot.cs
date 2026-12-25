@@ -29,6 +29,14 @@ namespace Football.Core.MatchCore
         public readonly bool[] Injured = new bool[PlayerCount];
         /// <summary>Altura de la estirada de cada jugador (m; solo los arqueros que se lanzan).</summary>
         public readonly float[] DiveHeight = new float[PlayerCount];
+        /// <summary>Hacia dónde se estira cada arquero a lo ancho de la cancha (+1 o −1).</summary>
+        public readonly float[] DiveSide = new float[PlayerCount];
+        /// <summary>Segundos hasta que la pelota pasa por las manos del arquero que se lanzó (negativo: ya pasó).</summary>
+        public readonly float[] DiveIn = new float[PlayerCount];
+        /// <summary>El arquero se acomoda de costado mientras viaja un remate: mira la pelota, no hacia donde se mueve.</summary>
+        public readonly bool[] Shuffling = new bool[PlayerCount];
+        /// <summary>Arquero que va a tocar el remate en vuelo, o -1.</summary>
+        public int SaverIndex;
         /// <summary>Tipo de saque en curso (si la fase es de saque).</summary>
         public RestartKind Restart;
         /// <summary>Quién saca, o -1.</summary>
@@ -80,8 +88,12 @@ namespace Football.Core.MatchCore
                 SentOff[i] = p.SentOff;
                 Injured[i] = p.Injured;
                 DiveHeight[i] = p.DiveHeight;
+                DiveSide[i] = p.DiveSide;
+                DiveIn[i] = p.DiveIn;
+                Shuffling[i] = p.Shuffling;
             }
 
+            SaverIndex = engine.Saver != null ? engine.Saver.Index : -1;
             Restart = engine.CurrentRestart.Kind;
             TakerIndex = engine.Taker != null ? engine.Taker.Index : -1;
 

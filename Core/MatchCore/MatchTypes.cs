@@ -149,6 +149,8 @@ namespace Football.Core.MatchCore
         public float X;
         /// <summary>Posición Y del evento.</summary>
         public float Y;
+        /// <summary>Atajada difícil (un paradón): estirada larga o remate que pocas veces se ataja.</summary>
+        public bool Great;
     }
 
     /// <summary>Registro de eventos con capacidad reservada (no genera basura en régimen normal).</summary>
@@ -313,7 +315,9 @@ namespace Football.Core.MatchCore
         /// <summary>Salta con los brazos en alto.</summary>
         ArmsUp,
         /// <summary>Corre con el balón en las manos hacia el medio.</summary>
-        CarryBall
+        CarryBall,
+        /// <summary>Arquero que espera parado un remate que le viene al cuerpo.</summary>
+        Save
     }
 
 }
