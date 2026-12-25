@@ -1985,7 +1985,7 @@ Pedido del usuario: «Necesito que le des más realismo a los jugadores».
 
 **Costo**
 - Con la cámara del partido (38 figuras, todas con la malla de lejos): de 33.600 a 38.200 triángulos de jugadores, y de 352.600 a 357.200 en total (+1,3 %). Las llamadas de dibujo son las mismas.
-- De cerca: de unos 2.900 a 6.500 triángulos por jugador. Solo pasa en la presentación, los festejos y las repeticiones, que no cuentan para el regulador de calidad.
+- De cerca: de unos 2.900 a 6.500 triángulos por jugador, en la presentación, los festejos y las repeticiones. Para que las cámaras próximas no lo paguen mientras se juega, la malla de lejos entra a los 16 m y no a los 24 (ampliadas cuatro veces, a esa distancia no se distinguen). Total del fotograma contra la versión anterior: táctica +1 %, lateral baja −1 %, PRO +5 %, TV al 80 % de distancia −1 %.
 - Preparar un fotograma tarda lo mismo (0,5 ms de mediana en la nube). Dibujarlo por software, que sirve solo para comparar, pasa de 57 a 61 ms: es el relieve en cada píxel de los jugadores.
 - La página pasa de 14,1 a 15,0 MB (el tope es 16).
 

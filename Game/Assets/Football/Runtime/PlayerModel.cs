@@ -50,9 +50,9 @@ namespace Football.Game
     }
 
     /// <summary>
-    /// Figura humana: una malla con un <see cref="SkinnedMeshRenderer"/> de 20 huesos (<see cref="BodyBone"/>) armada por
-    /// <see cref="SkinnedBodyGeometry"/> en dos niveles de detalle (LOD0 de ~2.500 triángulos y LOD1 de ~850, mismo esqueleto: el
-    /// partido pasa al LOD1 pasados 24 m de la cámara). Animación procedural sin basura por fotograma: zancada acompasada con la
+    /// Figura humana: una malla con un <see cref="SkinnedMeshRenderer"/> de 20 huesos (<see cref="BodyBone"/>, más cuatro auxiliares con el cuerpo real) armada por
+    /// <see cref="SkinnedBodyGeometry"/> en dos niveles de detalle (LOD0 de ~6.500 triángulos y LOD1 de ~1.000 con el cuerpo real; ~2.900 y ~900 con el procedural; mismo esqueleto: el
+    /// partido pasa al LOD1 pasada <see cref="FarDistance"/> desde la cámara). Animación procedural sin basura por fotograma: zancada acompasada con la
     /// velocidad del suelo, giro de pelvis y contragiro del pecho, inclinación de las curvas repartida entre pelvis y columna,
     /// brazos en oposición y gestos de patada, barrida, estirada, achique, saque de banda y festejo, todo suavizado con
     /// amortiguación exponencial (<c>1 − e^(−λ·dt)</c>) para que los cambios de estado tengan peso. Durante el apoyo de cada paso el
@@ -154,8 +154,8 @@ namespace Football.Game
         private const float HalfPi = Mathf.PI * 0.5f;
         private const float StillAmplitude = 2f;        // grados: por debajo, el jugador está parado
 
-        /// <summary>Distancia a la cámara (m) desde la que el partido pasa al LOD1 (se usa con histéresis de 2 m).</summary>
-        public const float FarDistance = 24f;
+        /// <summary>Distancia a la cámara (m) desde la que el partido pasa al LOD1 (se usa con histéresis de 2 m). A esa distancia las dos mallas ya no se distinguen.</summary>
+        public const float FarDistance = 16f;
 
         /// <summary>Raíz del jugador, a la altura de los pies.</summary>
         public readonly Transform Root;

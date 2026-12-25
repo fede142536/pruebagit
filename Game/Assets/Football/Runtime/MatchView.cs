@@ -2218,7 +2218,7 @@ namespace Football.Game
             return bucket < BeardBuckets ? 1 : bucket < BeardBuckets + GoateeBuckets ? 2 : 0;
         }
 
-        /// <summary>LOD de dos niveles: pasados 24 m de la cámara activa (con 2 m de histéresis) el jugador se dibuja con la malla simplificada.</summary>
+        /// <summary>LOD de dos niveles: pasada <see cref="PlayerModel.FarDistance"/> desde la cámara activa (con 2 m de histéresis) el jugador se dibuja con la malla simplificada.</summary>
         private void UpdateDetail(PlayerModel model, Vector3 position)
         {
             if (_camera == null)
