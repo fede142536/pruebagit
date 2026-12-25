@@ -35,6 +35,8 @@ namespace Football.Core.MatchCore
         public readonly float[] DiveIn = new float[PlayerCount];
         /// <summary>El arquero se acomoda de costado mientras viaja un remate: mira la pelota, no hacia donde se mueve.</summary>
         public readonly bool[] Shuffling = new bool[PlayerCount];
+        /// <summary>El arquero espera arrodillado una pelota baja al cuerpo (o ya la tiene y sigue abajo).</summary>
+        public readonly bool[] Kneeling = new bool[PlayerCount];
         /// <summary>Arquero que va a tocar el remate en vuelo, o -1.</summary>
         public int SaverIndex;
         /// <summary>Tipo de saque en curso (si la fase es de saque).</summary>
@@ -91,6 +93,7 @@ namespace Football.Core.MatchCore
                 DiveSide[i] = p.DiveSide;
                 DiveIn[i] = p.DiveIn;
                 Shuffling[i] = p.Shuffling;
+                Kneeling[i] = engine.Kneeling(p);
             }
 
             SaverIndex = engine.Saver != null ? engine.Saver.Index : -1;

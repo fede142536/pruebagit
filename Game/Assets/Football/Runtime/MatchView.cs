@@ -2851,6 +2851,7 @@ namespace Football.Game
                 }
 
                 model.DiveIn = current.DiveIn[i];
+                model.Kneeling = current.Kneeling[i];
                 // En el lateral, el que saca camina al balón con los brazos normales y solo cuando llega a la línea y se queda quieto levanta el balón.
                 bool holdingThrow = current.Phase == MatchPhase.SetPiece && current.TakerIndex == i && current.Restart == RestartKind.ThrowIn && speed < HoldThrowMaxSpeed;
                 bool holdingBall = current.OwnerIndex == i && WearsGloves(i) && current.BallZ > HoldBallHeight;
@@ -2970,7 +2971,7 @@ namespace Football.Game
         {
             int side = index < _perTeam ? 0 : 1;
             ball.y += BallVisualSize * 0.5f;
-            bool standing = current.PlayerAction[index] == PlayerAction.Save && current.DiveHeight[index] >= ClipPlayer.KneelBelow;
+            bool standing = current.PlayerAction[index] == PlayerAction.Save && !current.Kneeling[index];
             bool caught = saving && !standing && current.OwnerIndex == index;
             bool gathering = standing && current.OwnerIndex == index;
             if (current.SaverIndex == index)

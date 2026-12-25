@@ -61,8 +61,12 @@ namespace Football.Game
         private const float FallenTime = 1.3f, GetUpRate = 2.2f;           // ya en el piso, se levanta un poco más rápido que en el clip
         private const float KneelReachTime = 0.72f;     // al cuerpo y rasante: baja con el cuerpo detrás de la pelota
 
-        /// <summary>Una pelota al cuerpo más baja que esto (m) la espera arrodillándose; más alta, parado.</summary>
-        public const float KneelBelow = 0.8f;
+        private const float KneelRest = 0.2f;          // segundos abajo, abrazando la pelota, antes de empezar a levantarse
+        private float _kneltFor, _step;
+        private bool _rose;                             // ya se levantó de esta atajada
+
+        /// <summary>El arquero espera arrodillado una pelota baja al cuerpo, o ya la agarró y sigue abajo.</summary>
+        public bool Kneeling { get; set; }
 
         /// <summary>Segundos que faltan para que la pelota pase por las manos del arquero que se lanza: el clip arranca para estar estirado justo ahí.</summary>
         public float DiveIn { get; set; }
@@ -149,6 +153,7 @@ namespace Football.Game
             }
             else
             {
+                _step = deltaTime;
                 Choose(action, speed, diveRight, diveHeight, holdingThrow, holdingBall);
             }
 
@@ -195,6 +200,8 @@ namespace Football.Game
         {
             bool edge = action != _lastAction;
             _lastAction = action;
+            _rose &= action == PlayerAction.Save;
+            _kneltFor = action == PlayerAction.Save && Kneeling && DiveIn <= 0f ? _kneltFor + _step : 0f;
 
             // Una pose sostenida sigue mientras siga vigente su estado.
             if (_clip != null && _clip.Hold && _time >= _clip.Length && !HoldStillValid(action, holdingThrow, holdingBall))
@@ -250,8 +257,15 @@ namespace Football.Game
             if (action == PlayerAction.Save)
             {
                 // Le viene al cuerpo: la espera en guardia o, si es baja, se arrodilla a taparla. Las manos las lleva a la pelota PlayerModel.ReachFor.
-                bool kneel = diveHeight < KneelBelow && _rush != null;
+                bool kneel = Kneeling && _rush != null && !_rose;
                 AnimClip guard = kneel ? _rush : _keeperIdle;
+                if (kneel && _kneltFor > KneelRest && _diveLeft != null)
+                {
+                    _rose = true;
+                    StartClip(_diveLeft, _diveLeft.Rate, 0, Hold.None, FallenTime); // se levanta como después de una estirada: ya está recostado para ese lado
+                    return;
+                }
+
                 if (_clip != guard)
                 {
                     StartClip(guard, guard.Rate, 0, kneel ? Hold.Save : Hold.None, kneel ? Mathf.Max(0f, KneelReachTime - Mathf.Max(0f, DiveIn) * guard.Rate) : 0f);

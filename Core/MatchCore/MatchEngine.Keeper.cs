@@ -368,6 +368,7 @@ namespace Football.Core.MatchCore
         {
             PlayerConfig c = Config.Player;
             float speed = Ball.Vel.Length;
+            keeper.DiveIn = MathF.Min(keeper.DiveIn, 0f);
             if (_shootout != null)
             {
                 Ball.Vel = new Vec3(Ball.Vel.X * Config.Tuning.ParryRetainFactor * 0.25f, Ball.Vel.Y * 0.25f, 0f); // el penal atajado queda en las manos del arquero
@@ -393,7 +394,16 @@ namespace Football.Core.MatchCore
                 if (Owner == keeper)
                 {
                     Ball.Pos = hands;
-                    keeper.HandsTimer = Config.Saves.GatherSeconds + (keeper.DiveStanding ? 0f : keeper.DiveAir + Config.Saves.GetUpSeconds);
+                    float down = !keeper.DiveStanding ? keeper.DiveAir + Config.Saves.GetUpSeconds : Kneeling(keeper) ? Config.Saves.KneelSeconds : 0f;
+                    keeper.HandsTimer = Config.Saves.GatherSeconds + down;
+                    if (Kneeling(keeper))
+                    {
+                        keeper.DiveAir = 0f;
+                        keeper.Diving = false;
+                        keeper.RecoverTimer = down;
+                        keeper.ActionDisplayTimer = down;
+                    }
+
                     keeper.ActionTimer = MathF.Max(keeper.ActionTimer, keeper.HandsTimer); // hasta que se levanta no puede sacar
                 }
 
@@ -417,6 +427,9 @@ namespace Football.Core.MatchCore
             Parry(keeper, new Vec3(-end * speed * Config.Tuning.ParryRetainFactor, lateral, Config.Tuning.ParryLift * _rng.NextFloat()));
         }
 
+        /// <summary>Ataja arrodillado: le vino al cuerpo y baja.</summary>
+        internal bool Kneeling(MatchPlayer keeper) => keeper.Action == PlayerAction.Save && keeper.DiveStanding && keeper.DiveHeight < Config.Saves.KneelHeight;
+
         /// <summary>Manotazo: la pelota sale con esa velocidad y el arquero no la vuelve a tocar enseguida.</summary>
         private void Parry(MatchPlayer keeper, Vec3 velocity)
         {
@@ -439,9 +452,9 @@ namespace Football.Core.MatchCore
             }
 
             p.HandsTimer -= dt;
-            if (p.HandsTimer > s.GatherSeconds && !p.DiveStanding)
+            if (p.HandsTimer > s.GatherSeconds)
             {
-                held = new Vec3(chest.X, p.Pos.Y + p.DiveSide * s.HandsAside, s.GroundHoldHeight);
+                held = new Vec3(chest.X, p.DiveStanding ? chest.Y : p.Pos.Y + p.DiveSide * s.HandsAside, s.GroundHoldHeight); // todavía abajo
             }
 
             return Ball.Pos + (held - Ball.Pos) * (1f - MathF.Exp(-s.GatherRate * dt));

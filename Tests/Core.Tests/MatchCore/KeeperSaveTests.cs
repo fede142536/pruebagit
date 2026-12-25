@@ -164,6 +164,35 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void LowBallToTheBody_IsHeldOnTheGroundBeforePlayingOn()
+        {
+            for (ulong seed = 0; seed < 40; seed++)
+            {
+                Outcome o = Shoot(seed, 26f, 0.2f, 0.15f, 20f);
+                if (!o.Caught)
+                {
+                    continue;
+                }
+
+                MatchEngine e = o.Engine;
+                var snapshot = new MatchSnapshot();
+                snapshot.CopyFrom(e);
+                Assert.That(snapshot.Kneeling[o.Keeper.Index], Is.True, "baja y al cuerpo: la ataja arrodillado");
+                for (int i = 0; i < (int)(e.Config.Saves.KneelSeconds * 60f) - 2; i++)
+                {
+                    e.Tick();
+                    Assert.That(e.Owner, Is.SameAs(o.Keeper), "no la juega sin haberse levantado");
+                    Assert.That(o.Keeper.Speed, Is.Zero);
+                    Assert.That(e.Ball.Pos.Z, Is.LessThan(0.7f));
+                }
+
+                return;
+            }
+
+            Assert.Fail("ninguna pelota baja al cuerpo quedó agarrada");
+        }
+
+        [Test]
         public void BeatenKeeper_IsNotInTheWayOfTheBall()
         {
             int goals = 0;

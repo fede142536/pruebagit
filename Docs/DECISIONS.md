@@ -1938,7 +1938,7 @@ Pedido del usuario: «Al hacer un tiro de larga distancia, la pelota sale atajad
 - El arquero calcula por dónde va a pasar la pelota a la altura de sus manos (con roce, comba y pique), se perfila con pasos cortos de costado y se lanza a `LaunchSeconds` (0,42 s) o menos del contacto.
 - La pelota sigue su viaje hasta las manos: recién ahí se agarra, se desvía o se manda por encima. Ya no hay un radio que la frene.
 - Si va al cuerpo la espera de pie, o arrodillado si viene baja. Si no llega a atajarla, se queda corto, llega tarde o se vence para el otro lado: la pelota nunca lo atraviesa.
-- Agarrada en el piso, la retiene, se levanta y recién entonces juega.
+- Agarrada en el piso, estirado o arrodillado (`KneelSeconds` 0,8 s), la retiene, se levanta y recién entonces juega.
 - `MatchEvent.Great` marca las difíciles (probabilidad menor a `GreatChance`, o muy estirado): solo esas dicen «¡PARADÓN!». Las demás, «¡ATAJÓ!» (`mx.save_easy`).
 
 **En pantalla**
@@ -1950,6 +1950,6 @@ Pedido del usuario: «Al hacer un tiro de larga distancia, la pelota sale atajad
 
 **Se fueron** `KeeperDiveRetarget` y `KeeperComfortReach` de `match.json`: reemplazan lo dicho sobre ellos en D-54 y en el punto 1.9 de `BALANCE.md`.
 
-**Pruebas**: `KeeperSaveTests` (5).
+**Pruebas**: `KeeperSaveTests` (6).
 
 **Sin probar en el A13 ni en Unity.**

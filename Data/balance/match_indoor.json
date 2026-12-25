@@ -832,6 +832,8 @@
     "LateSeconds": 0.2,
     "LandSeconds": 0.22,
     "GetUpSeconds": 0.75,
+    "KneelHeight": 0.8,
+    "KneelSeconds": 0.8,
     "GroundReach": 0.8,
     "GroundHoldHeight": 0.35,
     "GatherSeconds": 0.25,

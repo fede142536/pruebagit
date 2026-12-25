@@ -1541,6 +1541,10 @@ namespace Football.Core.MatchCore
         public float LandSeconds = 0.22f;
         /// <summary>Segundos que tarda en levantarse después de caer.</summary>
         public float GetUpSeconds = 0.75f;
+        /// <summary>Una pelota al cuerpo más baja que esto (m) la espera arrodillándose; más alta, parado.</summary>
+        public float KneelHeight = 0.8f;
+        /// <summary>Segundos que se queda abajo con la pelota que agarró arrodillado, hasta que se levanta.</summary>
+        public float KneelSeconds = 0.8f;
         /// <summary>Alcance (m) de un arquero que todavía está en el piso.</summary>
         public float GroundReach = 0.8f;
         /// <summary>Altura (m) a la que tiene la pelota agarrada mientras está en el piso.</summary>

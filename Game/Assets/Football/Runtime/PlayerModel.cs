@@ -851,6 +851,13 @@ namespace Football.Game
             _clips.Update(deltaTime, action, speed, diveRight, diveHeight, holdingThrow, holdingBall);
         }
 
+        /// <summary>El arquero espera arrodillado una pelota baja al cuerpo, o ya la tiene y sigue abajo (se pone antes de <see cref="Pose"/>).</summary>
+        public bool Kneeling
+        {
+            get => _clips.Kneeling;
+            set => _clips.Kneeling = value;
+        }
+
         /// <summary>Segundos que faltan para que la pelota pase por las manos del arquero que se lanza (se pone antes de <see cref="Pose"/>).</summary>
         public float DiveIn
         {

@@ -610,8 +610,8 @@ Con el alcance recortado los goles subían a 3,33: se compensó con `KeeperSaveB
 
 | Métrica | D-220 | Ahora | Objetivo |
 |---|---|---|---|
-| Goles por partido (total) | 2,76 | **2,76** | 2,5 – 2,9 |
+| Goles por partido (total) | 2,76 | **2,74** | 2,5 – 2,9 |
 | Goles / xG | 1,01 | 0,95 | 1,00 |
-| Córners por equipo | 1,49 | 1,35 | |
+| Córners por equipo | 1,49 | 1,34 | |
 
 El 23 % de las atajadas cuenta como paradón y el 42 % son de pie. La columna D-220 es de 1.000 partidos con la semilla 1.
