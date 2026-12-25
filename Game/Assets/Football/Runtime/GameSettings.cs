@@ -29,7 +29,6 @@ namespace Football.Game
         private const string LengthKey = "football.length";
         private const string NamesKey = "football.names";
         private const string SpeedKey = "football.speed";
-        private const string MovesKey = "football.showmoves";
         private const string BigButtonsKey = "football.bigbuttons";
         private const string QualityKey = "football.quality";
         private const string MasterKey = "football.vol.master";
@@ -91,8 +90,6 @@ namespace Football.Game
         public NameMode Names = NameMode.Controlled; // en el teléfono, 22 textos con sombra son caros: por defecto solo el jugador controlado y el que lleva el balón (se puede cambiar en Ajustes)
         /// <summary>Velocidad del juego (índice en <see cref="Speeds"/>).</summary>
         public int Speed = 1;
-        /// <summary>Mostrar los botones táctiles de jugadas (regate, pared, cuerpo, pedir, contener y choque).</summary>
-        public bool ShowMoves = true;
         /// <summary>Botones grandes.</summary>
         public bool BigButtons;
         /// <summary>Perfil gráfico: 0 bajo, 1 medio, 2 alto (ver <see cref="GraphicsQuality"/>).</summary>
@@ -198,7 +195,6 @@ namespace Football.Game
                 Length = Mathf.Clamp(PlayerPrefs.GetInt(LengthKey, 1), 0, TeamCatalog.HalfMinutes.Length - 1),
                 Names = (NameMode)Mathf.Clamp(PlayerPrefs.GetInt(NamesKey, (int)NameMode.Controlled), 0, 2),
                 Speed = Mathf.Clamp(PlayerPrefs.GetInt(SpeedKey, 1), 0, Speeds.Length - 1),
-                ShowMoves = PlayerPrefs.GetInt(MovesKey, 1) == 1,
                 BigButtons = PlayerPrefs.GetInt(BigButtonsKey, 0) == 1,
                 Quality = Mathf.Clamp(PlayerPrefs.GetInt(QualityKey, DefaultQuality()), 0, QualityLabels.Length - 1),
                 MasterVolume = Mathf.Clamp(PlayerPrefs.GetInt(MasterKey, 4), 0, 4),
@@ -266,7 +262,6 @@ namespace Football.Game
             PlayerPrefs.SetInt(LengthKey, Length);
             PlayerPrefs.SetInt(NamesKey, (int)Names);
             PlayerPrefs.SetInt(SpeedKey, Speed);
-            PlayerPrefs.SetInt(MovesKey, ShowMoves ? 1 : 0);
             PlayerPrefs.SetInt(BigButtonsKey, BigButtons ? 1 : 0);
             PlayerPrefs.SetInt(QualityKey, Quality);
             PlayerPrefs.SetInt(MasterKey, MasterVolume);

@@ -123,22 +123,14 @@ namespace Football.Game
         public float FixedJoystickMargin = 250f;
         /// <summary>Margen del botón de pausa (unidades).</summary>
         public float PauseMargin = 75f;
-        /// <summary>Botón principal (PASE o PRESIÓN): distancia de su centro a los dos bordes de la esquina.</summary>
-        public float MainButtonOffset = 135f;
-        /// <summary>Diámetro del botón principal.</summary>
-        public float MainButtonSize = 190f;
-        /// <summary>Primer anillo de botones: radio desde la esquina.</summary>
-        public float InnerRingRadius = 395f;
-        /// <summary>Diámetro de los botones del primer anillo.</summary>
-        public float InnerButtonSize = 150f;
-        /// <summary>Ángulos de los botones del primer anillo, desde el borde de abajo (grados).</summary>
-        public float[] InnerRingAngles = { 15f, 45f, 75f };
-        /// <summary>Segundo anillo de botones: radio desde la esquina.</summary>
-        public float OuterRingRadius = 590f;
-        /// <summary>Diámetro de los botones del segundo anillo.</summary>
-        public float OuterButtonSize = 126f;
-        /// <summary>Ángulos de los botones del segundo anillo, desde el borde de abajo (grados).</summary>
-        public float[] OuterRingAngles = { 9.5f, 27f, 44.5f, 62f, 79.5f };
+        /// <summary>Distancia del centro de cada botón al borde del costado: esquina (ESPRINT), costado (PASE), diagonal (FILTRADO) y arriba (TIRO).</summary>
+        public float[] ButtonFromSide = { 200f, 505f, 440f, 215f };
+        /// <summary>Distancia del centro de cada botón al borde de abajo, en el mismo orden.</summary>
+        public float[] ButtonFromBottom = { 170f, 135f, 370f, 430f };
+        /// <summary>Diámetro del botón de la esquina.</summary>
+        public float MainButtonSize = 240f;
+        /// <summary>Diámetro de los otros tres.</summary>
+        public float ButtonSize = 184f;
         /// <summary>Cuánto se pasa la zona de toque del borde de cada botón (menos de la mitad de la separación entre botones).</summary>
         public float TouchMargin = 16f;
         /// <summary>Al cambiar entre ataque y defensa, segundos en que se ignora un toque nuevo: iba para el botón que estaba antes.</summary>

@@ -7,11 +7,13 @@ using Football.Core.Domain;
 namespace Football.Game
 {
     /// <summary>
-    /// Controles táctiles del partido: joystick flotante a un lado y, en la esquina del otro, tres anillos de botones alrededor del pulgar
-    /// (se pueden invertir para zurdos y agrandar). Los lugares son siempre los mismos; cambia lo que hay en cada uno (D-217):
+    /// Controles táctiles del partido: joystick flotante a un lado y, en la esquina del otro, cuatro botones redondos alrededor del pulgar
+    /// (se pueden invertir para zurdos y agrandar). Los lugares son siempre los mismos; cambia lo que hay en cada uno (D-224).
+    /// Cada botón hace lo suyo al tocarlo o mantenerlo, y otra cosa al deslizar el dedo hacia arriba o hacia abajo (lo marcan los triángulos del aro):
     /// <list type="bullet">
-    /// <item>Atacando (azul): PASE en la esquina; ESPRINT, FILTRADO y TIRO (DESPEJE en campo propio); afuera, REGATE, PARED, PEDIR, CENTRO y CUERPO.</item>
-    /// <item>Defendiendo (naranja): PRESIÓN en la esquina; ESPRINT, CAMBIAR y BARRER; afuera, CONTENER, CHOQUE, 2ª MARCA y ARQUERO.</item>
+    /// <item>Atacando: PASE (↑ centro, o pase por alto en campo propio; ↓ pared), FILTRADO (↑ por alto; ↓ pedir desmarque),
+    /// TIRO (↑ globo; ↓ colocado; en campo propio, DESPEJE) y ESPRINT (toque corto o ↑ regate; ↓ cubrir con el cuerpo).</item>
+    /// <item>Defendiendo: PRESIÓN (↑ suma la segunda marca), CAMBIAR (↑ arquero), BARRER (↑ choque de hombro) y ESPRINT (↓ contener).</item>
     /// <item>Siempre: pausa y DT, arriba a la derecha.</item>
     /// </list>
     /// También acepta el teclado para probar en el ordenador. Produce un <see cref="MatchInput"/> por fotograma.
@@ -35,19 +37,28 @@ namespace Football.Game
         private static float BigScale => ViewTuning.Current.Controls.BigScale;
         private const int NoPointer = -1;
 
-        // Lugares alrededor de la esquina: 0 el principal, 1 a 3 el primer anillo y 4 a 8 el segundo, contando desde el borde de abajo.
-        private const int Corner = 0, InnerLow = 1, InnerMiddle = 2, InnerHigh = 3, OuterFirst = 4, NoPlace = -1;
-        private const float SwipeDistance = 70f;      // deslizar el dedo desde PASE, TIRO o CENTRO: hacia arriba, alto; hacia abajo, fino
+        // Lugares alrededor de la esquina: el grande de la esquina, a su costado, en diagonal y arriba.
+        private const int Corner = 0, Side = 1, Diagonal = 2, Above = 3, NoPlace = -1;
+        private const float SwipeDistance = 70f;      // cuánto hay que deslizar el dedo desde un botón para su segunda función
+        private const float FlickRearm = 0.5f;        // el gesto de ESPRINT vuelve a estar listo cuando el dedo regresa a esta fracción
+        private const float HintAside = 36f;
+        private const float HintDelay = 0.12f;        // las ayudas aparecen si el dedo se queda: un toque rápido no las muestra
+        private const float HintWidth = 250f, HintHeight = 46f, HintGap = 12f, HintIcon = 30f;
+        private const float MarkSize = 24f;           // triángulo del aro: es un cuadrado girado, tapado a medias por el interior
         private const int OrderSlots = 4;             // órdenes del DT; debajo van las dos de táctica (más ofensiva y más defensiva)
         private const int OrderRows = OrderSlots + 2, OrderColumns = 2;
         private const float OrderWidth = 330f, OrderHeight = 58f, OrderStep = 66f, OrderButtonGap = 105f;
         private const float TopButtonSize = 84f;
-        private const float RingWidth = 6f, RingExtraAlpha = 0.25f, FillExtraAlpha = 0.15f; // el aro y los botones llenos se ven más que el fondo oscuro
-        private const float IconHeight = 0.63f, LabelHeight = 0.31f, LabelWidth = 0.8f, BarHeight = 0.14f, BarWidth = 0.6f; // fracciones del diámetro
-        private const int MainFont = 36, InnerFont = 27, OuterFont = 27, TopFont = 28;
+        private const float RingWidth = 5f, RingExtraAlpha = 0.25f, FillExtraAlpha = 0.05f; // el aro se ve más que el fondo oscuro
+        private const float LabelWidth = 0.86f, BarHeight = 0.2f, BarWidth = 0.6f; // fracciones del diámetro
+        private const int MainFont = 40, SmallFont = 32, TopFont = 28, HintFont = 26;
         private static readonly Color Dark = new Color(0.03f, 0.05f, 0.1f);
-        private static readonly Color AttackTint = UiTheme.AccentStrong, AttackFill = UiTheme.AccentDark, ShotFill = new Color(0.09f, 0.5f, 0.27f);
-        private static readonly Color DefenseTint = UiTheme.Warning, DefenseFill = new Color(0.74f, 0.33f, 0.06f), SlideFill = new Color(0.7f, 0.13f, 0.13f);
+        private static readonly Color PassTint = new Color(0.16f, 0.72f, 0.87f), PassFill = new Color(0.02f, 0.17f, 0.24f);
+        private static readonly Color ThroughTint = new Color(0.93f, 0.7f, 0.2f), ThroughFill = new Color(0.2f, 0.15f, 0.03f);
+        private static readonly Color ShotTint = new Color(0.93f, 0.24f, 0.2f), ShotFill = new Color(0.23f, 0.05f, 0.05f);
+        private static readonly Color SprintTint = new Color(0.22f, 0.84f, 0.38f), SprintFill = new Color(0.02f, 0.19f, 0.12f);
+        private static readonly Color PressTint = new Color(1f, 0.5f, 0.12f), PressFill = new Color(0.27f, 0.1f, 0.02f);
+        private static readonly Color HintColor = new Color(0.02f, 0.04f, 0.09f, 0.82f), HintOn = new Color(0.1f, 0.45f, 0.24f, 0.95f);
 
         private sealed class Control
         {
@@ -61,22 +72,25 @@ namespace Football.Game
             public bool Swaps;            // cambia entre ataque y defensa
             public float Size;
             public Image Interior;
-            public bool Filled;
-            public bool HasIcon;
+            public string Up, Below;      // qué hace al deslizar hacia arriba y hacia abajo (null = nada)
+            public Image UpMark, DownMark;
+            public bool Flicked;          // ya salió el gesto hacia arriba de este toque
+            public bool WithBall;         // se apoyó el dedo teniendo la pelota
             public Vector2 Start;
             public float Slide;
             public Color BaseColor;
         }
 
         private readonly Canvas _canvas;
-        private readonly Control _pass, _shoot, _clear, _through, _cross;
-        private readonly Control _slide, _press, _secondPress, _switch, _keeper;
-        private readonly Control _sprint, _pause;
-        private readonly Control _skill, _oneTwo, _shield, _call, _contain, _charge, _coach;
+        private readonly Control _pass, _shoot, _clear, _through;
+        private readonly Control _slide, _press, _switch;
+        private readonly Control _sprint, _pause, _coach;
+        private readonly Image[] _hints = new Image[2];
+        private readonly Text[] _hintTexts = new Text[2];
+        private Control _hinted;
         private readonly Control[] _orders = new Control[OrderRows];
         private readonly string[] _orderTexts = new string[OrderSlots];
         private bool _ordersOpen;
-        private bool _showMoves = true;
         private readonly Control[] _controls;
         private readonly GameObject _joystickBase;
         private readonly RectTransform _joystickBaseRect;
@@ -121,28 +135,19 @@ namespace Football.Game
         {
             _canvas = canvas;
             Transform t = canvas.transform;
-            _pass = Make(t, "Pase", "btn.pass", Corner, AttackTint, AttackFill, Icon.Pass);
-            _through = Make(t, "Filtrado", "btn.through", InnerMiddle, AttackTint, null, Icon.Through);
-            _shoot = Make(t, "Tiro", "btn.shoot", InnerHigh, Color.white, ShotFill, Icon.Shot);
-            _clear = Make(t, "Despejar", "btn.clear", InnerHigh, AttackTint, null, Icon.Clear);
-            _skill = Make(t, "Regate", "touch.skill", OuterFirst, AttackTint);
-            _oneTwo = Make(t, "Pared", "touch.onetwo", OuterFirst + 1, AttackTint);
-            _call = Make(t, "Pedir", "touch.call", OuterFirst + 2, AttackTint);
-            _cross = Make(t, "Centro", "btn.cross", OuterFirst + 3, AttackTint);
-            _shield = Make(t, "Cuerpo", "touch.shield", OuterFirst + 4, AttackTint);
+            _pass = Make(t, "Pase", "btn.pass", Side, PassTint, PassFill);
+            _through = Make(t, "Filtrado", "btn.through", Diagonal, ThroughTint, ThroughFill);
+            _shoot = Make(t, "Tiro", "btn.shoot", Above, ShotTint, ShotFill);
+            _clear = Make(t, "Despejar", "btn.clear", Above, PassTint, PassFill);
 
-            _press = Make(t, "Presionar", "btn.press", Corner, DefenseTint, DefenseFill, Icon.Press);
-            _switch = Make(t, "Cambiar", "btn.switch", InnerMiddle, DefenseTint, null, Icon.Switch);
-            _slide = Make(t, "Barrer", "btn.slide", InnerHigh, Color.white, SlideFill, Icon.Slide);
-            _contain = Make(t, "Contener", "touch.contain", OuterFirst, DefenseTint);
-            _charge = Make(t, "Choque", "touch.charge", OuterFirst + 1, DefenseTint);
-            _secondPress = Make(t, "SegundaMarca", "btn.second", OuterFirst + 2, DefenseTint);
-            _keeper = Make(t, "Arquero", "btn.keeper", OuterFirst + 3, DefenseTint);
+            _press = Make(t, "Presionar", "btn.press", Side, PressTint, PressFill);
+            _switch = Make(t, "Cambiar", "btn.switch", Diagonal, Color.white, Dark);
+            _slide = Make(t, "Barrer", "btn.slide", Above, ShotTint, ShotFill);
 
-            _sprint = Make(t, "Esprint", "btn.sprint", InnerLow, Color.white, null, Icon.Sprint);
-            _pause = Make(t, "Pausa", null, NoPlace, Color.white);
+            _sprint = Make(t, "Esprint", "touch.sprint_skill", Corner, SprintTint, SprintFill);
+            _pause = Make(t, "Pausa", null, NoPlace, Color.white, Dark);
             _pause.Ui.Label.text = "II";
-            _coach = Make(t, "DT", "touch.coach", NoPlace, Color.white);
+            _coach = Make(t, "DT", "touch.coach", NoPlace, Color.white, Dark);
             _sprint.Swaps = _pause.Swaps = _coach.Swaps = false;
             for (int i = 0; i < OrderRows; i++)
             {
@@ -151,9 +156,19 @@ namespace Football.Game
             }
 
             _controls = new[] { _orders[0], _orders[1], _orders[2], _orders[3], _orders[4], _orders[5], _coach,
-                _skill, _oneTwo, _shield, _call, _contain, _charge, _pass, _shoot, _clear, _through, _cross, _slide, _press, _secondPress, _switch, _keeper, _sprint, _pause };
+                _pass, _shoot, _clear, _through, _slide, _press, _switch, _sprint, _pause };
             _passBar = ChargeBar(_pass);
             _shootBar = ChargeBar(_shoot);
+            for (int i = 0; i < _hints.Length; i++)
+            {
+                _hints[i] = UiKit.Panel(t, "Ayuda" + i, Vector2.zero, new Vector2(HintWidth, HintHeight), HintColor);
+                Transform hint = _hints[i].transform;
+                Chevron(hint, new Vector2(HintIcon, HintHeight * 0.5f), HintIcon, i == 0 ? 90f : -90f, Color.white);
+                _hintTexts[i] = UiKit.Label(hint, "Texto", new Vector2(HintWidth * 0.5f + HintIcon * 0.5f, HintHeight * 0.5f), new Vector2(HintWidth - HintIcon * 2f, HintHeight), string.Empty, HintFont, Color.white);
+                UiKit.FitToBox(_hintTexts[i]);
+                _hints[i].gameObject.SetActive(false);
+            }
+
 
             // El joystick se mueve cada fotograma: va en su propio lienzo para no reconstruir los botones.
             var joystickLayer = new GameObject("CapaJoystick", typeof(RectTransform));
@@ -192,121 +207,71 @@ namespace Football.Game
             }
         }
 
-        private enum Icon { None, Pass, Through, Shot, Clear, Sprint, Press, Slide, Switch }
-
         private static float SizeOf(int place)
         {
             ControlsTuning tuning = ViewTuning.Current.Controls;
-            return place == NoPlace ? TopButtonSize : place == Corner ? tuning.MainButtonSize : place < OuterFirst ? tuning.InnerButtonSize : tuning.OuterButtonSize;
+            return place == NoPlace ? TopButtonSize : place == Corner ? tuning.MainButtonSize : tuning.ButtonSize;
         }
 
         /// <summary>Distancia de un lugar a los dos bordes de la esquina.</summary>
         private static Vector2 OffsetOf(int place)
         {
             ControlsTuning tuning = ViewTuning.Current.Controls;
-            if (place == Corner)
-            {
-                return new Vector2(tuning.MainButtonOffset, tuning.MainButtonOffset);
-            }
-
-            bool inner = place < OuterFirst;
-            float angle = (inner ? tuning.InnerRingAngles[place - InnerLow] : tuning.OuterRingAngles[place - OuterFirst]) * Mathf.Deg2Rad;
-            float radius = inner ? tuning.InnerRingRadius : tuning.OuterRingRadius;
-            return new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+            return new Vector2(tuning.ButtonFromSide[place], tuning.ButtonFromBottom[place]);
         }
 
-        /// <summary>
-        /// Botón circular: aro de color, fondo oscuro (o lleno, los que más se usan) y el nombre; los de la esquina y el primer anillo llevan
-        /// además un ícono vectorial armado con paneles, arriba del nombre.
-        /// </summary>
-        private static Control Make(Transform parent, string name, string key, int place, Color tint, Color? fill = null, Icon icon = Icon.None)
+        /// <summary>Botón circular: aro de color con un triángulo por cada dirección en que se puede deslizar, fondo oscuro del mismo tono y el nombre.</summary>
+        private static Control Make(Transform parent, string name, string key, int place, Color tint, Color fill)
         {
             float size = SizeOf(place);
-            int font = place == Corner ? MainFont : place == NoPlace ? TopFont : place < OuterFirst ? InnerFont : OuterFont;
+            int font = place == Corner ? MainFont : place == NoPlace ? TopFont : SmallFont;
             UiButton button = UiKit.Button(parent, name, Vector2.zero, new Vector2(size, size), key != null ? Locale.Get(key) : string.Empty, font, tint, true);
             Transform root = button.Root.transform;
-            var interior = new Vector2(size - RingWidth * 2f, size - RingWidth * 2f);
-            var control = new Control { Ui = button, Place = place, Size = size, BaseColor = tint, Swaps = true, Filled = fill.HasValue, HasIcon = icon != Icon.None };
-            control.Interior = UiKit.Panel(root, "Interior", new Vector2(size * 0.5f, size * 0.5f), interior, fill ?? Dark, true);
-            if (control.HasIcon)
+            var control = new Control { Ui = button, Place = place, Size = size, BaseColor = tint, Swaps = true };
+            if (place != NoPlace)
             {
-                BuildIcon(root, icon, new Vector2(size * 0.5f, size * IconHeight), size * 0.34f, fill.HasValue ? Color.white : tint, fill ?? Dark);
+                control.UpMark = Mark(root, new Vector2(size * 0.5f, size), tint);
+                control.DownMark = Mark(root, new Vector2(size * 0.5f, 0f), tint);
             }
 
+            control.Interior = UiKit.Panel(root, "Interior", new Vector2(size * 0.5f, size * 0.5f), new Vector2(size - RingWidth * 2f, size - RingWidth * 2f), fill, true);
             button.Label.transform.SetAsLastSibling(); // el texto, por encima del interior
             return control;
         }
 
-        /// <summary>Ubica un botón redondo: se agranda entero (aro, ícono y nombre) y el nombre queda debajo del ícono.</summary>
+        private static Image Mark(Transform root, Vector2 at, Color tint)
+        {
+            Image mark = UiKit.Panel(root, "Marca", at, new Vector2(MarkSize, MarkSize), tint);
+            mark.transform.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            return mark;
+        }
+
+        /// <summary>Cambia lo que hace un botón al deslizar hacia arriba y hacia abajo; los triángulos del aro lo muestran.</summary>
+        private static void SetSwipes(Control c, string up, string below)
+        {
+            c.Up = up;
+            c.Below = below;
+            c.UpMark.gameObject.SetActive(up != null);
+            c.DownMark.gameObject.SetActive(below != null);
+        }
+
+        /// <summary>Ubica un botón redondo y lo agranda entero (aro y nombre).</summary>
         private static void Put(Control c, Vector2 center, float scale)
         {
             c.Ui.Place(center, new Vector2(c.Size, c.Size));
             c.Ui.Size = new Vector2(c.Size, c.Size) * scale; // la zona de toque crece con el botón
             c.Ui.Root.transform.localScale = new Vector3(scale, scale, 1f);
             RectTransform label = c.Ui.Label.rectTransform;
-            label.anchoredPosition = new Vector2(c.Size * 0.5f, c.Size * (c.HasIcon ? LabelHeight : 0.5f));
-            label.sizeDelta = new Vector2(c.Size * LabelWidth, c.Size * 0.5f);
+            label.anchoredPosition = new Vector2(c.Size * 0.5f, c.Size * 0.5f);
+            label.sizeDelta = new Vector2(c.Size * LabelWidth, c.Size * 0.6f);
         }
 
-        /// <summary>Íconos vectoriales simples (flechas, balón, chevrones, aros) hechos con paneles: sin texturas.</summary>
-        private static void BuildIcon(Transform root, Icon icon, Vector2 c, float s, Color ink, Color back)
+        /// <summary>Flecha en ángulo hecha con dos trazos: sin texturas ni letras especiales.</summary>
+        private static void Chevron(Transform root, Vector2 c, float s, float degrees, Color ink)
         {
-            switch (icon)
-            {
-                case Icon.Pass:
-                    Arrow(root, c, s, 0f, ink);
-                    break;
-                case Icon.Through:
-                    Arrow(root, c + new Vector2(0f, -s * 0.2f), s * 0.8f, 45f, ink);
-                    Bar(root, c + new Vector2(-s * 0.35f, s * 0.35f), new Vector2(s * 0.5f, s * 0.08f), 45f, ink); // línea rival que se rompe
-                    break;
-                case Icon.Shot:
-                    UiKit.Panel(root, "Balon", c + new Vector2(s * 0.25f, 0f), new Vector2(s * 0.55f, s * 0.55f), ink, true);
-                    for (int i = -1; i <= 1; i++)
-                    {
-                        Bar(root, c + new Vector2(-s * 0.3f, i * s * 0.18f), new Vector2(s * 0.4f, s * 0.07f), 0f, ink);
-                    }
-
-                    break;
-                case Icon.Clear:
-                    Arrow(root, c, s, 90f, ink);
-                    break;
-                case Icon.Sprint:
-                    for (int i = -1; i <= 1; i += 2)
-                    {
-                        Chevron(root, c + new Vector2(i * s * 0.18f, 0f), s * 0.5f, ink);
-                    }
-
-                    break;
-                case Icon.Press:
-                    UiKit.Panel(root, "Aro", c, new Vector2(s * 0.9f, s * 0.9f), ink, true);
-                    UiKit.Panel(root, "AroHueco", c, new Vector2(s * 0.62f, s * 0.62f), back, true);
-                    UiKit.Panel(root, "Centro", c, new Vector2(s * 0.28f, s * 0.28f), ink, true);
-                    break;
-                case Icon.Slide:
-                    Bar(root, c, new Vector2(s * 1.0f, s * 0.16f), -25f, ink);
-                    UiKit.Panel(root, "Pie", c + new Vector2(s * 0.45f, -s * 0.22f), new Vector2(s * 0.25f, s * 0.25f), ink, true);
-                    break;
-                case Icon.Switch:
-                    Arrow(root, c + new Vector2(0f, s * 0.18f), s * 0.7f, 0f, ink);
-                    Arrow(root, c - new Vector2(0f, s * 0.18f), s * 0.7f, 180f, ink);
-                    break;
-            }
-        }
-
-        private static void Arrow(Transform root, Vector2 c, float s, float degrees, Color ink)
-        {
-            float rad = degrees * Mathf.Deg2Rad;
-            var dir = new Vector2(Mathf.Cos(rad), Mathf.Sin(rad));
-            Bar(root, c - dir * s * 0.12f, new Vector2(s * 0.75f, s * 0.14f), degrees, ink);
-            Image head = UiKit.Panel(root, "Punta", c + dir * s * 0.28f, new Vector2(s * 0.36f, s * 0.36f), ink);
-            head.transform.localRotation = Quaternion.Euler(0f, 0f, degrees + 45f);
-        }
-
-        private static void Chevron(Transform root, Vector2 c, float s, Color ink)
-        {
-            Bar(root, c + new Vector2(0f, s * 0.2f), new Vector2(s * 0.6f, s * 0.16f), -45f, ink);
-            Bar(root, c - new Vector2(0f, s * 0.2f), new Vector2(s * 0.6f, s * 0.16f), 45f, ink);
+            Vector2 side = Quaternion.Euler(0f, 0f, degrees) * new Vector3(0f, s * 0.2f, 0f);
+            Bar(root, c + side, new Vector2(s * 0.7f, s * 0.18f), degrees - 45f, ink);
+            Bar(root, c - side, new Vector2(s * 0.7f, s * 0.18f), degrees + 45f, ink);
         }
 
         private static void Bar(Transform root, Vector2 c, Vector2 size, float degrees, Color ink)
@@ -315,13 +280,60 @@ namespace Football.Game
             bar.transform.localRotation = Quaternion.Euler(0f, 0f, degrees);
         }
 
+        private void HideHints()
+        {
+            _hinted = null;
+            for (int i = 0; i < _hints.Length; i++)
+            {
+                _hints[i].gameObject.SetActive(false);
+            }
+        }
+
+        /// <summary>Con el dedo apoyado en un botón muestra, arriba de él, qué hace deslizar hacia cada lado, y marca en verde lo que saldría al soltar.</summary>
+        private void ShowHints()
+        {
+            Control now = null;
+            for (int i = 0; i < _controls.Length && now == null; i++)
+            {
+                Control c = _controls[i];
+                now = c.Down && c.Held >= HintDelay && (c.Up != null || c.Below != null) ? c : null;
+            }
+
+            if (now != _hinted)
+            {
+                HideHints();
+                _hinted = now;
+                float y = now != null ? now.Ui.Center.y + now.Ui.Size.y * 0.5f + MarkSize + HintHeight * 0.5f : 0f;
+                // Las de PASE y PRESIÓN van hacia el centro de la cancha: justo arriba taparían el botón de la diagonal.
+                float x = now == null ? 0f : now.Ui.Center.x + (now.Place == Side ? (_leftHanded ? 1f : -1f) * (HintWidth * 0.5f + HintAside) : 0f);
+                for (int i = _hints.Length - 1; now != null && i >= 0; i--)
+                {
+                    string text = i == 0 ? now.Up : now.Below;
+                    if (text == null)
+                    {
+                        continue;
+                    }
+
+                    float edge = HintWidth * 0.5f + HintGap;
+                    _hints[i].rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(x, edge, _width - edge), y);
+                    _hintTexts[i].text = text;
+                    _hints[i].gameObject.SetActive(true);
+                    y += HintHeight + HintGap;
+                }
+            }
+
+            if (now != null)
+            {
+                _hints[0].color = now.Slide > SwipeDistance ? HintOn : HintColor;
+                _hints[1].color = now.Slide < -SwipeDistance ? HintOn : HintColor;
+            }
+        }
+
         /// <summary>Coloca los botones según las preferencias.</summary>
         /// <param name="leftHanded">Invierte los lados (joystick a la derecha y botones a la izquierda).</param>
         /// <param name="big">Botones más grandes.</param>
-        /// <param name="showMoves">Mostrar los botones de jugadas (regate, pared, cuerpo, pedir, contener y choque).</param>
-        public void Layout(bool leftHanded, bool big, bool showMoves = true)
+        public void Layout(bool leftHanded, bool big)
         {
-            _showMoves = showMoves;
             RefreshTexts();
             _leftHanded = leftHanded;
             _big = big;
@@ -364,9 +376,9 @@ namespace Football.Game
 
         /// <summary>Indica la situación para mostrar los botones que corresponden.</summary>
         /// <param name="hasBall">Tu equipo tiene el balón.</param>
-        /// <param name="ownHalf">El balón está en tu campo: DESPEJE en lugar de TIRO, y sin CENTRO.</param>
+        /// <param name="ownHalf">El balón está en tu campo: DESPEJE en lugar de TIRO, y PASE hacia arriba es un pase por alto en lugar de un centro.</param>
         /// <param name="keeperLocked">Estás controlando al arquero.</param>
-        /// <param name="hasKeeper">Tu equipo juega con arquero (en el 3 contra 3 no hay): si no, sin botón ARQUERO.</param>
+        /// <param name="hasKeeper">Tu equipo juega con arquero (en el 3 contra 3 no hay): si no, CAMBIAR no ofrece ARQUERO.</param>
         public void SetContext(bool hasBall, bool ownHalf, bool keeperLocked, bool hasKeeper = true)
         {
             if (hasBall == _hasBall && ownHalf == _ownHalf && keeperLocked == _keeperLocked && hasKeeper == _hasKeeper)
@@ -379,7 +391,6 @@ namespace Football.Game
             _hasBall = hasBall;
             _ownHalf = ownHalf;
             _keeperLocked = keeperLocked;
-            _keeper.Ui.Label.text = keeperLocked ? Locale.Get("btn.outfield") : Locale.Get("btn.keeper");
             ApplyVisibility();
         }
 
@@ -395,17 +406,17 @@ namespace Football.Game
             _switch.Ui.SetVisible(defense);
             _slide.Ui.SetVisible(defense);
             _sprint.Ui.SetVisible(_enabled);
-            // Con las órdenes del DT abiertas se esconde el segundo anillo: agrandado, comparte el lugar.
-            bool outer = !_ordersOpen, moves = outer && _showMoves;
-            _cross.Ui.SetVisible(attack && outer && !_ownHalf);
-            _secondPress.Ui.SetVisible(defense && outer);
-            _keeper.Ui.SetVisible(defense && outer && _hasKeeper);
-            _skill.Ui.SetVisible(attack && moves);
-            _oneTwo.Ui.SetVisible(attack && moves);
-            _shield.Ui.SetVisible(attack && moves);
-            _call.Ui.SetVisible(attack && moves);
-            _contain.Ui.SetVisible(defense && moves);
-            _charge.Ui.SetVisible(defense && moves);
+            SetSwipes(_pass, Locale.Get(_ownHalf ? "touch.high" : "btn.cross"), Locale.Get("touch.onetwo"));
+            SetSwipes(_through, Locale.Get("touch.high"), Locale.Get("touch.call"));
+            SetSwipes(_shoot, Locale.Get("touch.chip"), Locale.Get("touch.placed"));
+            SetSwipes(_clear, null, null);
+            SetSwipes(_press, Locale.Get("btn.second"), null);
+            SetSwipes(_switch, _hasKeeper && !_keeperLocked ? Locale.Get("btn.keeper") : null, null);
+            SetSwipes(_slide, Locale.Get("touch.charge"), null);
+            SetSwipes(_sprint, _hasBall ? Locale.Get("touch.skill") : null, Locale.Get(_hasBall ? "touch.shield" : "touch.contain"));
+            _sprint.Ui.Label.text = Locale.Get(_hasBall ? "touch.sprint_skill" : "touch.sprint_contain");
+            _switch.Ui.Label.text = Locale.Get(_keeperLocked ? "btn.outfield" : "btn.switch");
+            HideHints();
             _coach.Ui.SetVisible(_enabled);
             for (int i = 0; i < OrderRows; i++)
             {
@@ -443,8 +454,13 @@ namespace Football.Game
                 if (c.Interior != null)
                 {
                     Color inside = c.Interior.color;
-                    inside.a = Mathf.Min(1f, opacity + (c.Filled ? FillExtraAlpha : 0f));
+                    inside.a = Mathf.Min(1f, opacity + FillExtraAlpha);
                     c.Interior.color = inside;
+                }
+
+                if (c.UpMark != null)
+                {
+                    c.UpMark.color = c.DownMark.color = ring;
                 }
             }
 
@@ -547,6 +563,7 @@ namespace Football.Game
             c.PointerId = NoPointer;
             c.Down = false;
             c.Held = 0f;
+            c.Slide = 0f;
         }
 
         private bool OnJoystickSide(Vector2 canvasPoint)
@@ -573,7 +590,7 @@ namespace Football.Game
 
             if (Screen.width != _layoutScreenWidth || Screen.safeArea != _layoutSafeArea)
             {
-                Layout(_leftHanded, _big, _showMoves); // cambió la pantalla (giro o ventana)
+                Layout(_leftHanded, _big); // cambió la pantalla (giro o ventana)
             }
 
             ReleaseVanishedPointers(pointers);
@@ -687,6 +704,8 @@ namespace Football.Game
                     c.Held = 0f;
                     c.Start = canvasPoint;
                     c.Slide = 0f;
+                    c.Flicked = false;
+                    c.WithBall = _hasBall;
                     return;
                 }
             }
@@ -811,29 +830,40 @@ namespace Football.Game
 
             Stick = stick;
             int tacticStep = ReadCoach();
+            ShowHints();
+            bool below = _sprint.Down && _sprint.Slide < -SwipeDistance, flick = false;
+            if (_sprint.Down && !_sprint.Flicked && _sprint.Slide > SwipeDistance)
+            {
+                _sprint.Flicked = flick = true; // el regate sale en el momento, sin levantar el dedo del esprint
+            }
+            else if (_sprint.Flicked && _sprint.Slide < SwipeDistance * FlickRearm)
+            {
+                _sprint.Flicked = false;
+            }
+
+            bool tap = _sprint.JustUp && _sprint.WithBall && _sprint.Held < PassTapSeconds && Mathf.Abs(_sprint.Slide) < SwipeDistance;
             var input = new MatchInput
             {
                 Move = new Vec2(stick.x, stick.y),
-                Sprint = _sprint.Down || kb.Sprint,
-                // El pase sale al soltar: un toque corto es automático; mantener carga la potencia.
+                Sprint = (_sprint.Down && !below) || kb.Sprint,
+                // El pase, el filtrado y el centro salen al soltar: un toque corto es automático y deslizar el dedo cambia la jugada.
                 Pass = false,
-                Through = _through.JustDown || kb.ThroughDown,
-                // El centro también sale al soltar: mantener carga la distancia (decisiva en córners y saques).
+                Through = (_through.JustUp && !SlidDown(_through)) || kb.ThroughDown,
                 Cross = false,
                 Clear = _clear.JustDown || kb.ClearDown,
-                Slide = _slide.JustDown || kb.SlideDown,
+                Slide = (_slide.JustUp && !SlidUp(_slide)) || kb.SlideDown,
                 Press = _press.Down || kb.PressHeld,
-                SecondPress = _secondPress.Down || kb.SecondPressHeld,
-                Switch = _switch.JustDown || kb.SwitchDown,
-                Keeper = _keeper.JustDown || kb.KeeperDown,
-                Lob = kb.LobHeld || SlidUp(_pass) || SlidUp(_shoot) || SlidUp(_cross),
-                Finesse = kb.FinesseHeld || SlidDown(_pass) || SlidDown(_shoot) || SlidDown(_cross),
-                Skill = _skill.JustDown || kb.SkillDown,
-                Contain = _contain.Down || kb.ContainHeld,
-                Shield = _shield.Down || kb.ShieldHeld,
-                Charge = _charge.JustDown || kb.ChargeDown,
-                Call = _call.JustDown || kb.CallDown,
-                OneTwo = _oneTwo.JustDown || kb.OneTwoDown,
+                SecondPress = (_press.Down && _press.Slide > SwipeDistance) || kb.SecondPressHeld,
+                Switch = (_switch.JustUp && !_keeperLocked && (!SlidUp(_switch) || !_hasKeeper)) || kb.SwitchDown,
+                Keeper = (_switch.JustUp && (_keeperLocked || (SlidUp(_switch) && _hasKeeper))) || kb.KeeperDown,
+                Lob = kb.LobHeld || (SlidUp(_pass) && _ownHalf) || SlidUp(_through) || SlidUp(_shoot),
+                Finesse = kb.FinesseHeld || SlidDown(_shoot),
+                Skill = (_hasBall && (flick || tap)) || kb.SkillDown,
+                Contain = (below && !_hasBall) || kb.ContainHeld,
+                Shield = (below && _hasBall) || kb.ShieldHeld,
+                Charge = SlidUp(_slide) || kb.ChargeDown,
+                Call = SlidDown(_through) || kb.CallDown,
+                OneTwo = SlidDown(_pass) || kb.OneTwoDown,
                 TacticStep = tacticStep + (kb.TacticUpPressed ? 1 : 0) - (kb.TacticDownPressed ? 1 : 0)
             };
 
@@ -859,9 +889,11 @@ namespace Football.Game
             }
 
             float passHeld = -1f;
+            bool crossing = SlidUp(_pass) && !_ownHalf;
+            float touchHeld = _pass.Held;
             if (_pass.JustUp)
             {
-                passHeld = _pass.Held;
+                passHeld = crossing || SlidDown(_pass) ? -1f : touchHeld; // deslizado es un centro o una pared, no un pase
                 _pass.Held = 0f;
             }
             else if (_keyboardPassWasHeld && !kb.PassHeld)
@@ -888,10 +920,9 @@ namespace Football.Game
             }
 
             float crossHeld = -1f;
-            if (_cross.JustUp)
+            if (crossing)
             {
-                crossHeld = _cross.Held;
-                _cross.Held = 0f;
+                crossHeld = touchHeld;
             }
             else if (_keyboardCrossWasHeld && !kb.CrossHeld)
             {
@@ -910,11 +941,12 @@ namespace Football.Game
             }
 
             _keyboardCrossWasHeld = kb.CrossHeld;
-            float crossNow = _cross.Down ? _cross.Held : _keyboardCrossHeld;
+            bool aimsCross = _pass.Down && _pass.Slide > SwipeDistance && !_ownHalf;
+            float crossNow = aimsCross ? _pass.Held : _keyboardCrossHeld;
             CrossCharge = crossNow < PassTapSeconds ? 0f : Mathf.Clamp01((crossNow - PassTapSeconds) / PassChargeSeconds);
-            float heldNow = _pass.Down ? _pass.Held : _keyboardPassHeld;
+            float heldNow = aimsCross ? 0f : _pass.Down ? _pass.Held : _keyboardPassHeld;
             PassCharge = heldNow < PassTapSeconds ? 0f : Mathf.Clamp01((heldNow - PassTapSeconds) / PassChargeSeconds);
-            ShowCharge(_passBar, _pass, PassCharge);
+            ShowCharge(_passBar, _pass, Mathf.Max(PassCharge, aimsCross ? CrossCharge : 0f));
             ShowCharge(_shootBar, _shoot, ShootCharge);
 
             if (input.Pass || input.Through || input.Cross || input.Shoot || input.Clear || input.Slide || input.Switch || input.Keeper)

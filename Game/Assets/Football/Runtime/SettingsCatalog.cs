@@ -78,7 +78,6 @@ namespace Football.Game
             Item(SettingCategory.Controls, true, s => Locale.Get("set.opacity") + ": " + GameSettings.OpacityLabels[s.ButtonOpacity], s => s.ButtonOpacity = (s.ButtonOpacity + 1) % 3),
             Item(SettingCategory.Controls, true, s => Locale.Get("set.assist") + ": " + GameSettings.AssistLabels[s.PassAssist], s => s.PassAssist = (s.PassAssist + 1) % 4),
             Item(SettingCategory.Controls, true, s => Locale.Get("set.lefty") + ": " + YesNo(s.LeftHanded), s => s.LeftHanded = !s.LeftHanded),
-            Item(SettingCategory.Controls, true, s => Locale.Get("set.moves") + ": " + YesNo(s.ShowMoves), s => s.ShowMoves = !s.ShowMoves),
             Item(SettingCategory.Controls, true, s => Locale.Get("set.names") + ": " + MatchSetupScreen.NameModeLabel(s.Names), s => s.Names = (NameMode)(((int)s.Names + 1) % 3)),
 
             Item(SettingCategory.Rules, false, s => Locale.Get("set.minutes") + ": " + TeamCatalog.HalfMinutes[s.Length], s => s.Length = (s.Length + 1) % TeamCatalog.HalfMinutes.Length),

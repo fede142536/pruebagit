@@ -2447,7 +2447,7 @@ namespace Football.Game
                 ApplyLoadStep(0); // al apagar la calidad automática vuelve el perfil completo
             }
 
-            _controls.Layout(_settings.LeftHanded, _settings.BigButtons, _settings.ShowMoves || _drill == PracticeDrill.Tutorial); // el tutorial enseña los botones de jugadas aunque estén apagados
+            _controls.Layout(_settings.LeftHanded, _settings.BigButtons);
             if (_view != null)
             {
                 _view.ButtonsOnLeft = _settings.LeftHanded;
