@@ -119,7 +119,7 @@ namespace Football.Game
             _circleInner.sizeDelta = new Vector2(d - 2f * LineThickness, d - 2f * LineThickness);
         }
 
-        /// <summary>Prepara el radar para un partido.</summary>
+        /// <summary>Prepara el radar para un partido. No lo muestra: aparece con la primera actualización, cuando empieza el juego.</summary>
         /// <param name="engine">Motor del partido.</param>
         /// <param name="showRadar">Mostrar el radar (en 3 contra 3 no hace falta).</param>
         public void Setup(MatchEngine engine, bool showRadar)
@@ -145,8 +145,6 @@ namespace Football.Game
 
                 _chips[i].gameObject.SetActive(false);
             }
-
-            _canvas.gameObject.SetActive(true);
         }
 
         /// <summary>Oculta todo.</summary>
@@ -164,7 +162,7 @@ namespace Football.Game
         {
             if (!_canvas.gameObject.activeSelf)
             {
-                _canvas.gameObject.SetActive(true); // vuelve solo al reanudarse el juego: la presentación y el festejo lo ocultan
+                _canvas.gameObject.SetActive(true); // solo se ve mientras se juega: la presentación, el festejo y la repetición van sin radar
             }
 
             // El radar y las flechas se redibujan 20 veces por segundo: a 60 fotogramas por segundo cada actualización marca el lienzo como sucio y lo reconstruye.

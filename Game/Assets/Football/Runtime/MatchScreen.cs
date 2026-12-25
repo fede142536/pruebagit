@@ -853,7 +853,6 @@ namespace Football.Game
                         // Introducción de TV: salen del túnel, posan y corren a sus puestos (un toque la salta).
                         _view.BeginTeamIntro(_current, _hostIsSecondTeam, _engine.Teams[0].Formation.Name, _engine.Teams[1].Formation.Name);
                         ApplyControlsVisibility();
-                        _radar.Hide();
                         _introShownTeam = -2;
                         _hint.text = Locale.Get("intro.skip");
                         _hintTimer = 0f;
@@ -1011,14 +1010,14 @@ namespace Football.Game
             _view.Render(_previous, _current, alpha, controlled, target, deltaTime, next != null ? next.Index : -1);
             AllocProbe.Mark(AllocProbe.Part.ViewRender);
             MatchPlayer holder = _engine.Owner ?? _engine.LastToucher;
-            bool celebrating = _celebrationTimer > 0f;
-            if (!celebrating)
+            bool cleanScreen = _celebrationTimer > 0f || _replaying; // festejo o repetición; el fotograma en que empieza la repetición también cuenta
+            if (!cleanScreen)
             {
                 _radar.Update(_current, _view, controlled, !Automatic && holder != null && holder.Team == 0);
             }
 
             AllocProbe.Mark(AllocProbe.Part.Radar);
-            if (!Automatic && !celebrating)
+            if (!Automatic && !cleanScreen)
             {
                 float charge = Mathf.Max(_controls.ShootCharge, Mathf.Max(_controls.PassCharge, _controls.CrossCharge));
                 float stamina = controlled >= 0 ? _engine.Players[controlled].Stamina : 1f;
@@ -1026,7 +1025,7 @@ namespace Football.Game
             }
 
             AllocProbe.Mark(AllocProbe.Part.PlayerHud);
-            if (celebrating || _replaying) // el fotograma en que empieza la repetición tampoco los muestra
+            if (cleanScreen)
             {
                 _nameTags.Hide();
             }

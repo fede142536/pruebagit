@@ -1981,7 +1981,7 @@ Pedido del usuario: «Necesito que le des más realismo a los jugadores».
 
 **La presentación de los equipos** va limpia: sin botones, radar, marcador ni aros, que tapaban a los jugadores justo cuando se los ve de cerca. El cartel del partido pasa abajo (tapaba las caras) y la cámara del túnel sube por encima de las cabezas (los jugadores la atravesaban).
 
-**De paso**: el radar no volvía después de un gol (desde D-219). Ahora vuelve solo al reanudarse el juego.
+**De paso**: el radar no volvía después de un gol (desde D-219). Ahora se ve solo mientras se juega: vuelve al reanudarse el juego y no queda congelado durante la repetición.
 
 **Costo**
 - Con la cámara del partido (38 figuras, todas con la malla de lejos): de 33.600 a 38.200 triángulos de jugadores, y de 352.600 a 357.200 en total (+1,3 %). Las llamadas de dibujo son las mismas.
