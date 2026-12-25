@@ -574,3 +574,9 @@ Motor en tiempo real, IA contra IA. Antes: 300 partidos (semilla 1). Después: 2
 - Sin público no hay sesgo entre los lados: 500 partidos entre equipos iguales dieron 32 / 38 / 30.
 - El arquero sube en 1 de cada 20 partidos, más o menos; el empate así es raro (1 en los 750 partidos sin lluvia).
 - Referencia nueva para el simulador rápido (diferencia de fuerza → victorias del fuerte, goles): 0 → 33 %, 1,26–1,26; 5 → 51 %, 1,61–1,05; 10 → 73 %, 1,96–0,67; 20 → 95 %, 3,01–0,39. Los equipos quedaron algo más parejos que antes.
+
+## Calibración del xG del informe (25/12/2026, D-219)
+
+Con 800 partidos de máquina contra máquina, los goles eran 0,77 de lo que decía el xG, igual antes y después de los festejos: la calibración había quedado vieja tras los cambios de remates de D-211. `XgCalibration` pasa de 11,3 a **7,3** y la relación queda en **1,00**. Es un número del informe: no cambia ningún partido.
+
+Los festejos no mueven el balance (dos tandas de 400 partidos por motor): 2,69 y 2,65 goles contra 2,61 y 2,58 de antes; 83 % de pases en los dos. La energía al final sube de 53 % a 55,6 % porque nadie se cansa durante el festejo.

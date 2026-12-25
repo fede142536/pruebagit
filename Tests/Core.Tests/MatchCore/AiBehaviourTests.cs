@@ -191,7 +191,7 @@ namespace Football.Core.Tests.MatchCore
             }
 
             Assert.That(Vec2.Distance(shooter.Pos, new Vec2(e.Pitch.HalfLength, e.Pitch.HalfWidth)), Is.LessThan(before - 2f), "corre al banderín");
-            Assert.That(shooter.Action, Is.EqualTo(PlayerAction.Celebrate));
+            Assert.That(shooter.Action, Is.EqualTo(PlayerAction.CelebrateRun), "corre festejando");
         }
 
         /// <summary>

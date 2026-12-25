@@ -676,6 +676,84 @@ namespace Football.Core.MatchCore
         };
     }
 
+    /// <summary>Festejos de gol: cuánto duran, quiénes van y cómo se mueven. No cambian el partido: ni el azar, ni la energía, ni el reloj.</summary>
+    [Serializable]
+    public sealed class CelebrationConfig
+    {
+        /// <summary>Duración con el partido definido o apurados por empatar (s).</summary>
+        public float ShortSeconds = 4.5f;
+        /// <summary>Duración de un festejo común (s).</summary>
+        public float NormalSeconds = 6.5f;
+        /// <summary>Duración del gol más importante (s).</summary>
+        public float LongSeconds = 8.5f;
+        /// <summary>Lo que falta de la pausa después de saltear el festejo (s).</summary>
+        public float SkipSeconds = 0.4f;
+        /// <summary>Desde este avance del partido, el que sigue perdiendo va a buscar el balón en lugar de festejar.</summary>
+        public float HurryFrom = 0.65f;
+        /// <summary>Desde este avance del partido, empatar o pasar al frente es un gol decisivo.</summary>
+        public float LateFrom = 0.85f;
+        /// <summary>Con esta ventaja el partido está definido y se festeja poco.</summary>
+        public int QuietMargin = 4;
+        /// <summary>Intensidad de un gol que cambia poco (descuento, goleada).</summary>
+        public float LowIntensity = 0.35f;
+        /// <summary>Intensidad de un gol que amplía la ventaja.</summary>
+        public float NormalIntensity = 0.6f;
+        /// <summary>Intensidad de un gol que empata o pone al frente.</summary>
+        public float HighIntensity = 0.8f;
+        /// <summary>Cada cuántos goles del partido el goleador cambia su festejo preferido.</summary>
+        public int FavouriteRepeats = 3;
+        /// <summary>Compañeros que van al abrazo con la intensidad más baja.</summary>
+        public int MinMates = 3;
+        /// <summary>Compañeros que van al abrazo en el gol más importante.</summary>
+        public int MaxMates = 9;
+        /// <summary>Hasta dónde corre el goleador hacia el córner (m).</summary>
+        public float RunMeters = 14f;
+        /// <summary>Parte de esa carrera en un festejo corto.</summary>
+        public float QuietRunShare = 0.35f;
+        /// <summary>En la cancha cerrada, metros que corre hacia sus compañeros.</summary>
+        public float WallsRunMeters = 6f;
+        /// <summary>Tiempo máximo de la carrera (s).</summary>
+        public float RunMaxSeconds = 2.8f;
+        /// <summary>Con el gol a menos de esta distancia del centro del arco, va hacia la tribuna principal (m).</summary>
+        public float CentreBand = 6f;
+        /// <summary>Segundos que el goleador festeja solo antes del abrazo.</summary>
+        public float PoseSeconds = 1.5f;
+        /// <summary>Rapidez al empezar a deslizarse de rodillas (m/s).</summary>
+        public float SlideSpeed = 6.5f;
+        /// <summary>Cuánto gira hacia la cabecera al festejar de cara al lateral (0 = de frente al lateral, 1 = a 45°).</summary>
+        public float EndFacing = 0.1f;
+        /// <summary>Freno del deslizamiento (m/s²).</summary>
+        public float SlideBrake = 6.5f;
+        /// <summary>Demora entre un compañero y el siguiente en salir a festejar (s).</summary>
+        public float MateDelay = 0.12f;
+        /// <summary>Compañeros que se abrazan pegados al goleador; los demás saltan alrededor.</summary>
+        public int HugMates = 4;
+        /// <summary>Distancia del abrazo (m).</summary>
+        public float HugDistance = 0.62f;
+        /// <summary>Distancia del segundo anillo (m).</summary>
+        public float RingDistance = 1.5f;
+        /// <summary>Cuánto más lejos esperan mientras el goleador festeja solo (m).</summary>
+        public float WaitDistance = 1.3f;
+        /// <summary>Separación mínima entre jugadores durante la pausa (m), para que el abrazo sea abrazo.</summary>
+        public float Separation = 0.52f;
+        /// <summary>Rapidez con que se dan vuelta para mirarse o mirar a la tribuna (rad/s).</summary>
+        public float TurnRate = 8f;
+        /// <summary>Por debajo de esta rapidez ya llegaron: dejan de correr (m/s).</summary>
+        public float StandSpeed = 1.6f;
+        /// <summary>Rivales de campo que se quedan abatidos, además del arquero.</summary>
+        public int DejectedRivals = 4;
+        /// <summary>Segundos que se quedan abatidos.</summary>
+        public float DejectedSeconds = 3.4f;
+        /// <summary>Con qué parte de su velocidad vuelven al medio los que recibieron el gol.</summary>
+        public float RivalWalkFactor = 0.28f;
+        /// <summary>Distancia a la que el apurado alcanza a levantar el balón (m).</summary>
+        public float CarryReach = 0.9f;
+        /// <summary>Adónde lleva el balón: delante del pecho (m).</summary>
+        public float CarryAhead = 0.34f;
+        /// <summary>Altura del balón que lleva en las manos (m).</summary>
+        public float CarryHeight = 1.12f;
+    }
+
     /// <summary>Reglas, duración y árbitro.</summary>
     [Serializable]
     public sealed class RulesConfig
@@ -753,14 +831,8 @@ namespace Football.Core.MatchCore
         public float ShortCornerDistance = 14f;
         /// <summary>Espera antes del saque inicial (s).</summary>
         public float KickoffDelay = 1.2f;
-        /// <summary>Pausa tras un gol (s).</summary>
+        /// <summary>Pausa tras un gol en contra (s) y tiempo máximo que corre el reloj en cualquier festejo: uno más largo no le quita tiempo al partido.</summary>
         public float GoalPauseDuration = 6f;
-        /// <summary>Hasta dónde corre el goleador hacia el córner para festejar (m): después baila donde llegó, sin patinar.</summary>
-        public float CelebrationRunMeters = 12f;
-        /// <summary>Compañeros que acompañan el festejo del goleador.</summary>
-        public int CelebrationMates = 3;
-        /// <summary>Separación de los compañeros respecto del goleador durante el festejo (m).</summary>
-        public float CelebrationMateGap = 2.6f;
         /// <summary>Tiempo máximo que se espera a que el ejecutor llegue al balón (s).</summary>
         public float TakerTimeout = 1.2f;
         /// <summary>Tiro libre: tiempo máximo extra que se espera a que la barrera esté armada y nadie estorbe junto al balón (s).</summary>
@@ -1439,6 +1511,8 @@ namespace Football.Core.MatchCore
         public PlayerConfig Player = new PlayerConfig();
         /// <summary>Reglas.</summary>
         public RulesConfig Rules = new RulesConfig();
+        /// <summary>Festejos de gol.</summary>
+        public CelebrationConfig Celebration = new CelebrationConfig();
         /// <summary>Inteligencia artificial.</summary>
         public AiConfig Ai = new AiConfig();
         /// <summary>Informe del partido (notas de los jugadores).</summary>

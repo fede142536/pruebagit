@@ -10,6 +10,7 @@ namespace Football.Core.MatchCore
         private void PlaceForKickoff(int kickingTeam)
         {
             _ballTeam = kickingTeam;
+            ResetCelebration();
             Teams[0].LastPasser = Teams[0].LastReceiver = Teams[1].LastPasser = Teams[1].LastReceiver = null;
             Ball.PlaceAt(Vec2.Zero);
             _prevBallPos = Ball.Pos;

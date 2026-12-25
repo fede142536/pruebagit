@@ -185,6 +185,7 @@ namespace Football.Core.MatchCore
             PracticeConfig c = Config.Practice;
             _practiceTimer = 0f;
             _celebrator = _dejected = null;
+            ResetCelebration();
             for (int i = rival.FirstOutfield; i < rival.Players.Length; i++)
             {
                 rival.Players[i].SentOff = Drill != PracticeDrill.FreeKicks && !PracticeDefending; // solo hay rivales de campo en la barrera y cuando atacan
@@ -343,6 +344,7 @@ namespace Football.Core.MatchCore
             Owner = null;
             _passActive = _shotLive = _offsideActive = false;
             _celebrator = _dejected = null;
+            ResetCelebration();
             Phase = MatchPhase.GoalPause;
             _phaseTimer = Config.Practice.MissPause;
         }
@@ -465,6 +467,7 @@ namespace Football.Core.MatchCore
             if ((int)Lesson + 1 >= LessonCount)
             {
                 PracticeDone = true;
+                ResetCelebration();
                 Phase = MatchPhase.GoalPause;
                 _phaseTimer = c.MissPause;
                 return true;

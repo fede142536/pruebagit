@@ -297,7 +297,8 @@ namespace Football.Core.MatchCore
             {
                 // El reloj no corre mientras se espera el saque del medio (inicio de cada parte y después de cada gol): arranca con el puntapié.
                 bool waitingKickoff = Phase == MatchPhase.SetPiece && _restart.Kind == RestartKind.KickOff;
-                if (!waitingKickoff)
+                bool longCelebration = Phase == MatchPhase.GoalPause && _celebrationClock > Config.Rules.GoalPauseDuration; // festejar de más no le quita tiempo al partido
+                if (!waitingKickoff && !longCelebration)
                 {
                     HalfElapsed += _dt;
                 }
@@ -571,7 +572,7 @@ namespace Football.Core.MatchCore
                 else
                 {
                     Vec2 planned = p.Target;
-                    p.Target = planned + Avoidance(p);
+                    p.Target = p.Celebrating ? planned : planned + Avoidance(p);
                     PlayerMotion.Step(p, dt, Config.Player, FatigueScale);
                     p.Target = planned;
                     if (p == Teams[p.Team].SecondPresser)
@@ -632,7 +633,7 @@ namespace Football.Core.MatchCore
         /// <summary>Un jugador parado gira poco a poco hacia el balón, como haría un jugador real atento a la jugada.</summary>
         private void FaceTheBall(MatchPlayer p, float dt)
         {
-            if (p.Speed > 0.3f || Owner == p || Phase == MatchPhase.SetPiece && p == _taker)
+            if (p.Speed > 0.3f || Owner == p || p.Celebrating || Phase == MatchPhase.SetPiece && p == _taker)
             {
                 return; // el que saca ya se dio vuelta hacia donde va a patear: no vuelve a mirar el balón mientras se prepara
             }
@@ -657,7 +658,7 @@ namespace Football.Core.MatchCore
 
         private void Separate()
         {
-            float min = Config.Player.SeparationDistance;
+            float min = Phase == MatchPhase.GoalPause ? Config.Celebration.Separation : Config.Player.SeparationDistance;
             float minSq = min * min;
             for (int i = 0; i < Players.Length; i++)
             {

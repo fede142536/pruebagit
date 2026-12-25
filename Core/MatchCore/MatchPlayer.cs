@@ -82,6 +82,8 @@ namespace Football.Core.MatchCore
         public float TackleWindow;
         /// <summary>Tiempo que se muestra la acción actual (s).</summary>
         public float ActionDisplayTimer;
+        /// <summary>Participa del festejo de un gol: no mira el balón ni esquiva a los compañeros.</summary>
+        public bool Celebrating;
         /// <summary>Tiempo que queda de barrida (s); mientras dura, el jugador se desliza sin poder girar.</summary>
         public float SlideTimer;
         /// <summary>Tiempo que tarda en levantarse tras una barrida (s).</summary>

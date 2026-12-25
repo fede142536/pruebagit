@@ -55,7 +55,7 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(Count(e, MatchEventType.Goal, 0), Is.EqualTo(1));
             Assert.That(e.Phase, Is.EqualTo(MatchPhase.GoalPause));
 
-            TickUntil(e, () => e.Phase == MatchPhase.SetPiece, 400);
+            TickUntil(e, () => e.Phase == MatchPhase.SetPiece, (int)(e.Celebration.Seconds * e.Config.TickRate) + 60);
             Assert.That(e.CurrentRestart.Kind, Is.EqualTo(RestartKind.KickOff));
             Assert.That(e.CurrentRestart.Team, Is.EqualTo(1), "saca el que recibió el gol");
             Assert.That(e.Ball.Pos.X, Is.Zero.Within(1e-3f));

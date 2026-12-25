@@ -1129,7 +1129,8 @@ namespace Football.Core.MatchCore
             _passActive = false;
             _shotLive = false;
             Phase = MatchPhase.GoalPause;
-            _phaseTimer = Config.Rules.GoalPauseDuration;
+            BeginCelebration(scoring);
+            _phaseTimer = _celebration.Seconds;
             _kickoffTeam = 1 - scoring;
             _taker = null;
             _restart = new Restart(RestartKind.KickOff, _kickoffTeam, Vec2.Zero);
@@ -1158,8 +1159,11 @@ namespace Football.Core.MatchCore
                 UpdateSetPieceTargets();
             }
 
+            KeepStamina(true);
             MovePlayers(dt);
+            KeepStamina(false);
             BallPhysics.Step(Ball, dt, Config.Ball, Pitch);
+            TickCelebration(dt);
             float limit = Pitch.HalfLength + Config.Tuning.NetDepth;
             if (MathF.Abs(Ball.Pos.X) > limit)
             {

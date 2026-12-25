@@ -299,7 +299,21 @@ namespace Football.Core.MatchCore
         /// <summary>Sufre una falta: agachado agarrándose la pierna o el cuerpo.</summary>
         Hurt,
         /// <summary>El árbitro muestra una tarjeta con el brazo en alto.</summary>
-        ShowCard
+        ShowCard,
+        /// <summary>Corre festejando un gol (brazos abiertos, un puño en alto…).</summary>
+        CelebrateRun,
+        /// <summary>Se desliza de rodillas con los brazos abiertos.</summary>
+        KneeSlide,
+        /// <summary>Frente a la tribuna, con las manos en las orejas.</summary>
+        HandToEar,
+        /// <summary>Besa el escudo de la camiseta y señala al cielo.</summary>
+        BadgeKiss,
+        /// <summary>Abrazado con sus compañeros, saltando.</summary>
+        Hug,
+        /// <summary>Salta con los brazos en alto.</summary>
+        ArmsUp,
+        /// <summary>Corre con el balón en las manos hacia el medio.</summary>
+        CarryBall
     }
 
 }

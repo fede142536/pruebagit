@@ -77,6 +77,30 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void WhoeverDecidesTheShootout_IsHuggedByTheTeam()
+        {
+            for (ulong seed = 1; seed <= 12; seed++)
+            {
+                MatchEngine e = TiedMatch(seed);
+                e.BeginShootout(null, null);
+                bool hugged = false;
+                int winner = -1, guard = 0;
+                while (!e.IsFinished && guard++ < 200000)
+                {
+                    e.Tick();
+                    if (e.ShootoutDecided && e.Celebrator != null)
+                    {
+                        winner = e.Celebrator.Team;
+                        hugged |= e.Celebrator.Action == PlayerAction.Hug;
+                    }
+                }
+
+                Assert.That(winner, Is.EqualTo(e.ShootoutResult.HomeGoals > e.ShootoutResult.AwayGoals ? 0 : 1));
+                Assert.That(hugged, Is.True, "el que definió la tanda se abraza con los suyos (semilla " + seed + ")");
+            }
+        }
+
+        [Test]
         public void TheDesignatedTakers_KickInTheChosenOrder_AndOthersFollowByQuality()
         {
             MatchEngine e = TiedMatch(3);

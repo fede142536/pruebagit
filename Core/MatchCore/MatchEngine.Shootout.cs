@@ -114,6 +114,7 @@ namespace Football.Core.MatchCore
         /// <summary>Prepara el próximo penal: todos patean al mismo arco, cada uno en su lugar (pateador en el punto, arquero en la línea, el resto en el círculo central).</summary>
         private void StartShootoutKick()
         {
+            ResetCelebration();
             int team = _shootout.NextTeam;
             TeamState kicking = Teams[team], defending = Teams[1 - team];
             kicking.AttackDirection = 1f; // la tanda se patea toda en el mismo arco
@@ -196,7 +197,8 @@ namespace Football.Core.MatchCore
             _offsideActive = false;
             _celebrator = scored ? _shootoutTaker : null;
             Phase = MatchPhase.GoalPause;
-            _phaseTimer = scored ? Config.Rules.ShootoutGoalPause : Config.Rules.ShootoutMissPause;
+            BeginShootoutCelebration(team, scored);
+            _phaseTimer = _shootout.Decided ? _celebration.Seconds : scored ? Config.Rules.ShootoutGoalPause : Config.Rules.ShootoutMissPause;
         }
 
         /// <summary>Al terminar la pausa: si la tanda tiene ganador se termina el partido; si no, sigue el próximo penal.</summary>

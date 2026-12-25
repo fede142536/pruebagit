@@ -1,0 +1,235 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Football.Core.Common;
+using Football.Core.MatchCore;
+using NUnit.Framework;
+
+namespace Football.Core.Tests.MatchCore
+{
+    /// <summary>Festejos de gol: cuál toca según el momento del partido y cómo se mueven los que participan.</summary>
+    public class CelebrationTests
+    {
+        private static readonly CelebrationConfig C = new CelebrationConfig();
+
+        private static GoalCelebration Choose(int margin, float progress, uint key = 0, int goal = 1) => GoalCelebration.Choose(C, margin, progress, key, goal);
+
+        [Test]
+        public void TheMomentDecidesHowMuchItIsCelebrated()
+        {
+            Assert.That(Choose(-1, 0.9f).Style, Is.EqualTo(CelebrationStyle.Hurry), "perdiendo sobre el final, a buscar el balón");
+            Assert.That(Choose(-1, 0.2f).Style, Is.Not.EqualTo(CelebrationStyle.Hurry), "el descuento temprano se festeja");
+            Assert.That(Choose(C.QuietMargin, 0.9f).Style, Is.EqualTo(CelebrationStyle.Quiet));
+            GoalCelebration late = Choose(1, 0.95f), opener = Choose(1, 0.1f), second = Choose(2, 0.5f);
+            Assert.That(late.Intensity, Is.EqualTo(1f));
+            Assert.That(opener.Intensity, Is.LessThan(late.Intensity).And.GreaterThan(second.Intensity));
+            Assert.That(late.Mates, Is.GreaterThan(second.Mates));
+            Assert.That(late.Seconds, Is.EqualTo(C.LongSeconds).And.GreaterThan(opener.Seconds));
+            Assert.That(opener.Seconds, Is.GreaterThan(second.Seconds));
+        }
+
+        [Test]
+        public void EveryStyleAppears_AndThePlayerHasAFavourite()
+        {
+            var seen = new Dictionary<CelebrationStyle, int>();
+            foreach (string name in new[] { "Paz", "Ríos", "Sosa", "Vera", "Luna", "Díaz", "Gómez", "Funes" })
+            {
+                for (int number = 2; number <= 30; number++)
+                {
+                    CelebrationStyle style = Choose(1, 0.3f, GoalCelebration.KeyOf(name, number)).Style;
+                    seen[style] = seen.TryGetValue(style, out int n) ? n + 1 : 1;
+                }
+            }
+
+            Assert.That(seen.Keys, Is.EquivalentTo(new[] { CelebrationStyle.Corner, CelebrationStyle.KneeSlide, CelebrationStyle.HandToEar, CelebrationStyle.Badge }));
+            Assert.That(seen.Values.Min(), Is.GreaterThan(8 * 29 / 8), "ninguno es una rareza: " + string.Join(" ", seen));
+            uint key = GoalCelebration.KeyOf("Paz", 9);
+            var byGoal = Enumerable.Range(1, 6).Select(g => Choose(1, 0.3f, key, g).Style).ToArray();
+            Assert.That(byGoal.Distinct().Count(), Is.EqualTo(2), "repite su preferido y a veces cambia");
+        }
+
+        /// <summary>Gol en la cancha cerrada, con los demás en el medio.</summary>
+        private static MatchEngine IndoorGoal(Action<MatchEngine> before = null)
+        {
+            MatchEngine e = IndoorTests.NewIndoor(3);
+            before?.Invoke(e);
+            e.TestBeginOpenPlay();
+            float end = e.Teams[0].AttackDirection;
+            foreach (MatchPlayer p in e.Players)
+            {
+                e.TestPlace(p, new Vec2(-end * 2f, p.Index));
+            }
+
+            MatchPlayer scorer = e.Teams[0].Players[1];
+            e.TestPlace(scorer, new Vec2(end * (e.Pitch.HalfLength - 6f), 0f));
+            e.TestKick(scorer, new Vec3(end * 20f, 0f, 0.5f), true);
+            for (int i = 0; i < 120 && e.Phase != MatchPhase.GoalPause; i++)
+            {
+                e.Tick();
+            }
+
+            Assert.That(e.Phase, Is.EqualTo(MatchPhase.GoalPause));
+            return e;
+        }
+
+        [Test]
+        public void BetweenWalls_TheScorerRunsTowardsHisTeamMates()
+        {
+            MatchEngine e = IndoorGoal();
+            float end = e.Teams[0].AttackDirection, from = e.Celebrator.Pos.X * end;
+            Run(e, 3f, () => Assert.That(Math.Abs(e.Celebrator.Pos.Y), Is.LessThan(e.Pitch.HalfWidth - 1f), "no termina contra la pared"));
+            Assert.That(e.Celebrator.Pos.X * end, Is.LessThan(from - 3f), "corre hacia el medio");
+        }
+
+        [Test]
+        public void BetweenWalls_TheBallIsAlsoTakenFromTheNet()
+        {
+            MatchEngine e = IndoorGoal(m =>
+            {
+                m.Teams[1].Stats.Goals = 2;
+                m.Config.Celebration.HurryFrom = 0f;
+            });
+            Assert.That(e.Celebration.Style, Is.EqualTo(CelebrationStyle.Hurry));
+            bool carried = false;
+            Run(e, e.Celebration.Seconds - 0.1f, () => carried |= e.Celebrator.Action == PlayerAction.CarryBall);
+            Assert.That(carried, Is.True);
+        }
+
+        /// <summary>Gol del 9 local con el equipo cerca; devuelve el motor recién entrado en la pausa.</summary>
+        private static MatchEngine Goal(CelebrationStyle wanted, Action<MatchEngine> before = null, float x = 40f)
+        {
+            for (ulong seed = 1; seed < 60; seed++)
+            {
+                MatchEngine e = MatchEngineTests.NewEngine(seed);
+                e.TestBeginOpenPlay();
+                for (int i = 0; i < 22; i++)
+                {
+                    e.TestPlace(e.Players[i], new Vec2(20f + 1.5f * (i % 11), i < 11 ? -14f + i : 16f + i % 11));
+                    e.Players[i].DecisionTimer = e.Players[i].OwnerTimer = 1000f;
+                }
+
+                before?.Invoke(e);
+                MatchPlayer shooter = e.Teams[0].Players[1 + (int)(seed % 10)]; // cada jugador tiene su festejo
+                e.TestPlace(shooter, new Vec2(x, 1f));
+                e.TestPlace(e.Teams[1].Players[0], new Vec2(48f, 12f));
+                e.TestKick(shooter, new Vec3(30f, -2f, 0.5f), true);
+                for (int i = 0; i < 120 && e.Phase == MatchPhase.Playing; i++)
+                {
+                    e.Tick();
+                }
+
+                if (e.Phase == MatchPhase.GoalPause && e.Celebration.Style == wanted)
+                {
+                    Assert.That(e.Celebrator, Is.SameAs(shooter));
+                    return e;
+                }
+            }
+
+            throw new AssertionException("ningún gol con el festejo " + wanted);
+        }
+
+        private static void Run(MatchEngine e, float seconds, Action each = null)
+        {
+            for (int i = 0; i < seconds * e.Config.TickRate && e.Phase == MatchPhase.GoalPause; i++)
+            {
+                e.Tick();
+                each?.Invoke();
+            }
+        }
+
+        [TestCase(CelebrationStyle.Corner, PlayerAction.Celebrate)]
+        [TestCase(CelebrationStyle.KneeSlide, PlayerAction.KneeSlide)]
+        [TestCase(CelebrationStyle.HandToEar, PlayerAction.HandToEar)]
+        [TestCase(CelebrationStyle.Badge, PlayerAction.BadgeKiss)]
+        public void TheScorerRunsPosesAndEndsInAHug(CelebrationStyle style, PlayerAction pose)
+        {
+            MatchEngine e = Goal(style);
+            MatchPlayer scorer = e.Celebrator;
+            var order = new List<PlayerAction>();
+            float hugging = 0f, closest = float.MaxValue;
+            int most = 0;
+            Run(e, e.Celebration.Seconds - 0.1f, () =>
+            {
+                if (order.Count == 0 || order[order.Count - 1] != scorer.Action) order.Add(scorer.Action);
+                if (scorer.Action != PlayerAction.Hug) return;
+                hugging += 1f / e.Config.TickRate;
+                most = Math.Max(most, e.Teams[0].Players.Count(p => p != scorer && Vec2.Distance(p.Pos, scorer.Pos) < 2.2f));
+                closest = Math.Min(closest, e.Teams[0].Players.Where(p => p != scorer).Min(p => Vec2.Distance(p.Pos, scorer.Pos)));
+            });
+            Assert.That(order, Is.EqualTo(new[] { PlayerAction.CelebrateRun, pose, PlayerAction.Hug }), string.Join(" ", order));
+            Assert.That(hugging, Is.GreaterThan(1.5f), "el abrazo se tiene que ver");
+            Assert.That(most, Is.EqualTo(e.Celebration.Mates), "llegan todos los que salieron a festejar");
+            Assert.That(closest, Is.LessThan(0.8f), "abrazados, no parados alrededor");
+        }
+
+        [Test]
+        public void TheBeatenKeeperAndDefendersAreDejected_AndNobodyIsLeftFrozen()
+        {
+            MatchEngine e = Goal(CelebrationStyle.Badge);
+            Run(e, 1.5f);
+            Assert.That(e.Teams[1].Players[0].Action, Is.EqualTo(PlayerAction.Dejected));
+            Assert.That(e.Teams[1].Players.Count(p => p.Action == PlayerAction.Dejected), Is.InRange(3, 1 + e.Config.Celebration.DejectedRivals));
+            Run(e, 20f);
+            Assert.That(e.Phase, Is.EqualTo(MatchPhase.SetPiece), "sigue el saque del medio");
+            Assert.That(e.Ball.Pos.Horizontal.Length, Is.LessThan(0.5f));
+            Assert.That(e.Players.Any(p => p.Celebrating), Is.False);
+        }
+
+        [Test]
+        public void LosingLate_TheScorerCarriesTheBallToTheCentre()
+        {
+            MatchEngine e = Goal(CelebrationStyle.Hurry, m =>
+            {
+                m.Teams[1].Stats.Goals = 2;
+                m.Config.Celebration.HurryFrom = 0f;
+            }, 46f);
+            bool carried = false;
+            float nearest = float.MaxValue;
+            Run(e, e.Celebration.Seconds - 0.1f, () =>
+            {
+                if (e.Celebrator.Action != PlayerAction.CarryBall) return;
+                carried = true;
+                Assert.That(Vec2.Distance(e.Ball.Pos.Horizontal, e.Celebrator.Pos), Is.LessThan(0.5f), "el balón va en sus manos");
+                nearest = Math.Min(nearest, e.Celebrator.Pos.Length);
+            });
+            Assert.That(carried, Is.True);
+            Assert.That(nearest, Is.LessThan(42f), "sale corriendo hacia el medio");
+            Assert.That(e.Celebration.Seconds, Is.LessThan(C.NormalSeconds));
+        }
+
+        [Test]
+        public void SkippingTheCelebration_GoesOnRightAway()
+        {
+            MatchEngine e = Goal(CelebrationStyle.Corner);
+            Run(e, 0.5f);
+            e.SkipCelebration();
+            Run(e, e.Config.Celebration.SkipSeconds + 0.1f);
+            Assert.That(e.Phase, Is.EqualTo(MatchPhase.SetPiece));
+        }
+
+        [Test]
+        public void TheCelebrationNeverChangesTheMatch()
+        {
+            // El mismo partido con festejos bien distintos: ni el azar, ni la energía, ni el reloj dependen de ellos.
+            string Play(Action<CelebrationConfig> change, ulong seed)
+            {
+                var cfg = new MatchConfig();
+                change(cfg.Celebration);
+                MatchEngine e = MatchEngineTests.NewEngine(seed, cfg: cfg);
+                MatchEngineTests.RunToEnd(e);
+                return string.Join("|", Enumerable.Range(0, e.Events.Count).Select(i => e.Events[i]).Select(x => x.Type + ":" + x.PlayerIndex + ":" + x.Minute.ToString("F2"))) + "|" + e.Players.Sum(p => p.Stamina).ToString("F3");
+            }
+
+            int goals = 0;
+            for (ulong seed = 1; seed <= 4; seed++)
+            {
+                string normal = Play(c => { c.ShortSeconds = 6f; }, seed);
+                string calm = Play(c => { c.ShortSeconds = c.NormalSeconds = 6f; c.LongSeconds = 12f; c.MinMates = 0; c.MaxMates = 1; c.RunMeters = 3f; c.DejectedRivals = 0; }, seed);
+                goals += normal.Split('|').Count(x => x.StartsWith("Goal:"));
+                Assert.That(calm, Is.EqualTo(normal), "semilla " + seed);
+            }
+
+            Assert.That(goals, Is.GreaterThan(2), "si no hay goles, la prueba no prueba nada");
+        }
+    }
+}

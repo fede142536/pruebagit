@@ -13,7 +13,7 @@ namespace Football.Core.Tests.MatchCore
     /// <summary>Modo potrero (3 contra 3 sin arqueros): paredes, sin fuera de juego, partidos completos y archivo de balance.</summary>
     public class IndoorTests
     {
-        private static MatchEngine NewIndoor(ulong seed, MatchConfig config = null)
+        internal static MatchEngine NewIndoor(ulong seed, MatchConfig config = null)
         {
             config = config ?? MatchConfig.CreateIndoor();
             var rng = new SeededRandom(seed);
