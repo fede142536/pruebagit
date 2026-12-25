@@ -212,7 +212,7 @@ recuperadores y carrileros; Defensivo → laterales defensivos y pivote.
 **Modelo nuevo** (todo en `match.json`): tiempo del arquero = distancia del remate ÷ velocidad. Urgencia = `KeeperReactionTime`
 0,5 s ÷ ese tiempo; comodidad crece desde `KeeperComfortTime` 0,8 s. Atajada = `KeeperSaveBase` 0,45 + nivel − velocidad
 (`KeeperSaveSpeedPenalty` 0,015) − colocación × urgencia × `KeeperSaveEdgePenalty` 0,8 − urgencia × `KeeperUrgencyPenalty` 0,8 ×
-(25 % + 75 % de la colocación) + comodidad × `KeeperComfortBonus` 0,6; con comodidad, además, más alcance (`KeeperComfortReach`).
+(25 % + 75 % de la colocación) + comodidad × `KeeperComfortBonus` 0,6; con comodidad, además, más alcance (`KeeperComfortReach`, eliminado en D-221: hacía atajar a metros del cuerpo).
 El arquero achica más cerca del arco (`KeeperMaxDepth` 6,5 → 3,5 m) y la IA patea menos de lejos (`ShotEagerness` 2,2 → 1,6,
 `XgDecay` 9,5 → 7,5). Cancha cerrada: urgencia casi nula y base 0,87.
 
@@ -594,3 +594,24 @@ Los festejos no mueven el balance (dos tandas de 400 partidos por motor): 2,69 y
 | Córners que terminan en gol | 3,7 % | 4,7 % | |
 
 La última fila sale de 700 partidos por motor.
+
+## Atajadas con las manos (25/12/2026, D-221)
+
+Distancia entre la pelota y el arquero en el momento de la atajada, máquina contra máquina (200 partidos antes, 500 ahora):
+
+| Remate desde | Antes (media) | Ahora (media) | Ahora (9 de cada 10) |
+|---|---|---|---|
+| 16,5 a 22 m | 3,49 m | **1,18 m** | menos de 1,54 m |
+| más de 22 m | 5,15 m (máx. 6,03) | **1,19 m** (máx. 2,64) | menos de 1,54 m |
+
+Con el alcance recortado los goles subían a 3,33: se compensó con `KeeperSaveBase` 0,92, menos tiempo de reacción (`KeeperReactionBase` 0,25) y el paso de costado (`KeeperShuffleSpeed` 3,6 m/s).
+
+`HeadlessSim`, 990 partidos (330 por semilla, semillas 1 a 3):
+
+| Métrica | D-220 | Ahora | Objetivo |
+|---|---|---|---|
+| Goles por partido (total) | 2,76 | **2,76** | 2,5 – 2,9 |
+| Goles / xG | 1,01 | 0,95 | 1,00 |
+| Córners por equipo | 1,49 | 1,35 | |
+
+El 23 % de las atajadas cuenta como paradón y el 42 % son de pie. La columna D-220 es de 1.000 partidos con la semilla 1.

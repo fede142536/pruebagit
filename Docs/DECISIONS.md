@@ -1924,3 +1924,32 @@ Pedido del usuario: «En los corners tarda mucho en que llegue el jugador a pate
 **Pruebas**: `CornerCutTests` (8) y cuatro casos nuevos en `CelebrationTests`. `FreeTeammateTests` pasa de 12 a 60 partidos: con 12, el ruido (±0,17 m) era casi tan grande como el efecto que mide (0,3 m).
 
 **Sin probar en el A13 ni en Unity.**
+
+## D-221 · El arquero ataja con las manos
+
+Pedido del usuario: «Al hacer un tiro de larga distancia, la pelota sale atajada por el arquero a varios metros del arquero, lo muestra como paradón y la animación está mal».
+
+**Causa** (medida antes de tocar nada, 200 partidos)
+- El alcance del arquero se agrandaba hasta 2,2 veces cuando tenía tiempo de sobra (`KeeperComfortReach`), justo lo que pasa en un tiro lejano. La atajada se resolvía apenas la pelota entraba en ese radio: en los tiros de más de 22 m, a **5,15 m** del cuerpo en promedio (máximo 6,03).
+- Se tiraba hasta 1,05 s antes de que la pelota llegara, y el clip de la estirada corría el cuerpo 2,1 m más de lo que lo movía el motor.
+- Toda atajada decía «¡PARADÓN!».
+
+**Ahora** (`MatchEngine.Keeper.cs`, `Saves` en `match.json`)
+- El arquero calcula por dónde va a pasar la pelota a la altura de sus manos (con roce, comba y pique), se perfila con pasos cortos de costado y se lanza a `LaunchSeconds` (0,42 s) o menos del contacto.
+- La pelota sigue su viaje hasta las manos: recién ahí se agarra, se desvía o se manda por encima. Ya no hay un radio que la frene.
+- Si va al cuerpo la espera de pie, o arrodillado si viene baja. Si no llega a atajarla, se queda corto, llega tarde o se vence para el otro lado: la pelota nunca lo atraviesa.
+- Agarrada en el piso, la retiene, se levanta y recién entonces juega.
+- `MatchEvent.Great` marca las difíciles (probabilidad menor a `GreatChance`, o muy estirado): solo esas dicen «¡PARADÓN!». Las demás, «¡ATAJÓ!» (`mx.save_easy`).
+
+**En pantalla**
+- El clip arranca para que las manos lleguen justo con la pelota, y los brazos se estiran hasta ella (cinemática inversa de dos huesos en `PlayerModel.ReachFor`).
+- Atrapada, la pelota va con las manos, y al incorporarse la trae al pecho.
+- La cámara de TV se adelanta hacia el arco mientras viaja un remate (`ShotView*` en `view_tuning.json`): antes el arquero quedaba abajo de los botones justo al atajar.
+
+**Los córners**: con la pelota llegando de verdad a las manos, el arquero agarraba tiros esquinados y los córners bajaron a 1,8 por partido (lo detectó la suite). Estirado agarra menos que parado (`DivingCatch` 0,7, `StandingCatch` 1,2) y manotea más al costado y por arriba (`ParryAroundPostChance` 0,9, `ParryOverBarChance` 0,75): 2,7 por partido.
+
+**Se fueron** `KeeperDiveRetarget` y `KeeperComfortReach` de `match.json`: reemplazan lo dicho sobre ellos en D-54 y en el punto 1.9 de `BALANCE.md`.
+
+**Pruebas**: `KeeperSaveTests` (5).
+
+**Sin probar en el A13 ni en Unity.**
