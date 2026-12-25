@@ -162,6 +162,43 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(closest, Is.LessThan(0.8f), "abrazados, no parados alrededor");
         }
 
+        [TestCase(CelebrationStyle.Corner, PlayerAction.Celebrate)]
+        [TestCase(CelebrationStyle.HandToEar, PlayerAction.HandToEar)]
+        [TestCase(CelebrationStyle.Badge, PlayerAction.BadgeKiss)]
+        public void TheGesture_ComesSoon_AndIsHeldLongEnoughToBeSeen(CelebrationStyle style, PlayerAction pose)
+        {
+            MatchEngine e = Goal(style);
+            float from = -1f, held = 0f, hug = -1f, alone = style == CelebrationStyle.Corner ? C.DanceSeconds : C.PoseSeconds;
+            Run(e, e.Celebration.Seconds - 0.1f, () =>
+            {
+                if (e.Celebrator.Action == pose)
+                {
+                    from = from < 0f ? e.CelebrationClock : from;
+                    held += 1f / e.Config.TickRate;
+                }
+                else if (e.Celebrator.Action == PlayerAction.Hug && hug < 0f)
+                {
+                    hug = e.CelebrationClock;
+                }
+            });
+            Assert.That(from, Is.InRange(0.5f, 3f), "llega y hace su gesto enseguida");
+            Assert.That(held, Is.GreaterThanOrEqualTo(alone - 0.05f), "el gesto dura lo que tiene que durar: no lo comen el frenado ni el abrazo");
+            Assert.That(hug, Is.InRange(from + alone - 0.05f, e.Celebration.Seconds - 1.8f), "y queda tiempo para la hinchada y el abrazo");
+        }
+
+        [Test]
+        public void WhileTheScorerRuns_NobodyRunsOnTopOfHim()
+        {
+            MatchEngine e = Goal(CelebrationStyle.HandToEar);
+            float glued = 0f;
+            Run(e, e.Celebration.Seconds - 0.1f, () =>
+            {
+                bool running = e.Celebrator.Action == PlayerAction.CelebrateRun && e.CelebrationClock > 1.5f;
+                if (running && e.Teams[0].Players.Any(p => p != e.Celebrator && Vec2.Distance(p.Pos, e.Celebrator.Pos) < 1f)) glued += 1f / e.Config.TickRate;
+            });
+            Assert.That(glued, Is.LessThan(0.3f), "los compañeros lo siguen de atrás: no lo tapan");
+        }
+
         [Test]
         public void TheBeatenKeeperAndDefendersAreDejected_AndNobodyIsLeftFrozen()
         {

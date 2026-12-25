@@ -162,6 +162,7 @@ namespace Football.Core.MatchCore
             _humanRestartTimer = 0f;
             _pendingExec = _windStarted = _takerArrived = false;
             _windTimer = _faceTimer = _shortWait = _setUpWait = 0f;
+            _cornerCutPending = restart.Kind == RestartKind.Corner && Config.Rules.CornerCut;
 
             for (int i = 0; i < Players.Length; i++)
             {
@@ -287,6 +288,11 @@ namespace Football.Core.MatchCore
                 LingerBall(dt, skip);
             }
 
+            if (_cornerCutPending && _lingerTimer <= 0f)
+            {
+                CutToCorner();
+            }
+
             if (skip)
             {
                 _phaseTimer = 0f; // la persona no quiere esperar: el sacador va directo al balón
@@ -328,7 +334,11 @@ namespace Football.Core.MatchCore
                         // Saca la persona: apunta con el joystick y elige pase, centro o tiro. Si no hace nada, saca la IA.
                         _humanRestartTimer += dt;
                         MatchInput input = team.Input;
-                        if (input.Pass || input.Through || input.Cross || input.Shoot || input.Clear)
+                        if (IgnoresEarlyPress)
+                        {
+                            ConsumeKick(team); // nadie patea sin que se lo pidan
+                        }
+                        else if (input.Pass || input.Through || input.Cross || input.Shoot || input.Clear)
                         {
                             _pendingExec = true;
                             _pendingHuman = true;
@@ -548,7 +558,10 @@ namespace Football.Core.MatchCore
         /// <summary>El saque está listo y espera a que la persona elija (para mostrar la ayuda en pantalla).</summary>
         public bool AwaitingHumanRestart =>
             Phase == MatchPhase.SetPiece && _taker != null && HumanTakes(Teams[_taker.Team]) && _phaseTimer <= 0f
-            && Vec2.Distance(_taker.Pos, _restart.Position) <= TakerReachDistance;
+            && Vec2.Distance(_taker.Pos, _restart.Position) <= TakerReachDistance && !IgnoresEarlyPress;
+
+        /// <summary>Recién cortada la escena del córner: un botón que venía apretado de la jugada anterior no cuenta.</summary>
+        private bool IgnoresEarlyPress => _restart.Kind == RestartKind.Corner && _humanRestartTimer <= Config.Rules.CornerInputGrace;
 
         private bool HumanTakes(TeamState team) => team.IsHuman && (_restart.Kind != RestartKind.Penalty || _shootout != null || _practiceOn); // los penales del partido los patea la IA; los de la tanda y la práctica, la persona
 

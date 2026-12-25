@@ -152,10 +152,12 @@ namespace Football.Core.Tests.MatchCore
             float dir = e.Teams[0].AttackDirection;
             postSide = 1f;
             e.TestStartSetPiece(RestartKind.Corner, 0, new Vec2(dir * e.Pitch.HalfLength, e.Pitch.HalfWidth));
-            for (int i = 0; i < 150; i++)
+            for (int i = 0; i < 10; i++)
             {
-                e.Tick(); // se acomodan (la espera del córner es más larga que esto)
+                e.Tick(); // aparecen acomodados; todavía falta para que patee
             }
+
+            Assert.That(e.Phase, Is.EqualTo(MatchPhase.SetPiece), "todavía no se sacó");
 
             return e;
         }

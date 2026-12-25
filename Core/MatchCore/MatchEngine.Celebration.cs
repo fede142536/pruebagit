@@ -196,8 +196,10 @@ namespace Football.Core.MatchCore
             scorer.Target = _posing ? scorer.Pos : _celebrationSpot;
             for (int k = 0; k < _mateCount; k++)
             {
-                _celebrationMates[k].Target = MateSpot(k, scorer);
-                _celebrationMates[k].SpeedFactor = _celebrationClock >= k * c.MateDelay ? 1f : 0f;
+                MatchPlayer mate = _celebrationMates[k];
+                bool onTop = !_posing && Vec2.Distance(mate.Pos, scorer.Pos) < c.ChaseDistance;
+                mate.Target = MateSpot(k, scorer);
+                mate.SpeedFactor = _celebrationClock < k * c.MateDelay ? 0f : onTop ? c.ChaseFactor : 1f;
             }
         }
 
@@ -271,7 +273,11 @@ namespace Football.Core.MatchCore
             }
             else
             {
-                _poseClock += dt;
+                if (_slideSpeed > 0f || scorer.Speed <= c.StandSpeed)
+                {
+                    _poseClock += dt; // el gesto se cuenta desde que frenó: si no, el frenado se comía la mitad
+                }
+
                 PoseScorer(scorer, dt);
             }
 
@@ -303,7 +309,7 @@ namespace Football.Core.MatchCore
             if (!_hugging)
             {
                 bool near = _mateCount > 0 && Vec2.Distance(_celebrationMates[0].Pos, scorer.Pos) < c.RingDistance + c.WaitDistance + 1f;
-                _hugging = near && _poseClock >= (_celebration.Style == CelebrationStyle.Quiet ? 0f : c.PoseSeconds);
+                _hugging = near && _poseClock >= AloneSeconds(_celebration.Style);
             }
 
             if (_hugging)
@@ -325,6 +331,13 @@ namespace Football.Core.MatchCore
             }
 
             Show(scorer, PoseOf(_celebration.Style));
+        }
+
+        /// <summary>Cuánto festeja solo antes de que lo abracen.</summary>
+        private float AloneSeconds(CelebrationStyle style)
+        {
+            CelebrationConfig c = Config.Celebration;
+            return style == CelebrationStyle.Quiet ? 0f : style == CelebrationStyle.Corner ? c.DanceSeconds : c.PoseSeconds;
         }
 
         private static PlayerAction PoseOf(CelebrationStyle style)

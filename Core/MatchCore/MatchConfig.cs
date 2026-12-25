@@ -713,11 +713,13 @@ namespace Football.Core.MatchCore
         /// <summary>En la cancha cerrada, metros que corre hacia sus compañeros.</summary>
         public float WallsRunMeters = 6f;
         /// <summary>Tiempo máximo de la carrera (s).</summary>
-        public float RunMaxSeconds = 2.8f;
+        public float RunMaxSeconds = 2.2f;
         /// <summary>Con el gol a menos de esta distancia del centro del arco, va hacia la tribuna principal (m).</summary>
         public float CentreBand = 6f;
         /// <summary>Segundos que el goleador festeja solo antes del abrazo.</summary>
         public float PoseSeconds = 1.5f;
+        /// <summary>Lo mismo cuando el goleador baila (corrida al córner): el baile necesita más tiempo para verse.</summary>
+        public float DanceSeconds = 2f;
         /// <summary>Rapidez al empezar a deslizarse de rodillas (m/s).</summary>
         public float SlideSpeed = 6.5f;
         /// <summary>Cuánto gira hacia la cabecera al festejar de cara al lateral (0 = de frente al lateral, 1 = a 45°).</summary>
@@ -726,6 +728,10 @@ namespace Football.Core.MatchCore
         public float SlideBrake = 6.5f;
         /// <summary>Demora entre un compañero y el siguiente en salir a festejar (s).</summary>
         public float MateDelay = 0.12f;
+        /// <summary>Mientras el goleador corre, el compañero que está más cerca que esto afloja: lo sigue, no corre encima de él (m).</summary>
+        public float ChaseDistance = 3f;
+        /// <summary>Con qué parte de su velocidad lo sigue el que está más cerca que <see cref="ChaseDistance"/>.</summary>
+        public float ChaseFactor = 0.55f;
         /// <summary>Compañeros que se abrazan pegados al goleador; los demás saltan alrededor.</summary>
         public int HugMates = 4;
         /// <summary>Distancia del abrazo (m).</summary>
@@ -807,8 +813,15 @@ namespace Football.Core.MatchCore
         public float ThrowInDelay = 1.6f;
         /// <summary>Espera antes de un saque de arco, para que el equipo se abra (s).</summary>
         public float GoalKickDelay = 1.2f;
-        /// <summary>Espera antes de un córner, para que todos entren al área (s).</summary>
-        public float CornerDelay = 2.0f;
+        /// <summary>
+        /// Córner con corte de escena: cuando la pelota terminó de salir, el que patea y los del área aparecen en su lugar y el reloj del partido
+        /// espera el saque. En falso, todos van trotando y el reloj corre.
+        /// </summary>
+        public bool CornerCut = true;
+        /// <summary>Pausa entre ese corte y el saque de un córner que patea la máquina (s): lo justo para ver cómo quedó el área. Sin corte, tiempo para que todos entren.</summary>
+        public float CornerDelay = 0.9f;
+        /// <summary>Córner de la persona: tras el corte se ignoran los botones durante este tiempo (s), más corto que cualquier reacción: venían apretados de la jugada anterior.</summary>
+        public float CornerInputGrace = 0.2f;
         /// <summary>Ángulo máximo del saque del medio respecto del frente (grados): hacia delante o al costado.</summary>
         public float KickoffAimDeg = 100f;
         /// <summary>Ángulo máximo del lateral respecto de la perpendicular a la banda (grados): siempre hacia adentro.</summary>

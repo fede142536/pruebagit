@@ -1,3 +1,5 @@
+using System.Linq;
+using System.Threading.Tasks;
 using Football.Core.Common;
 using Football.Core.MatchCore;
 using NUnit.Framework;
@@ -9,13 +11,16 @@ namespace Football.Core.Tests.MatchCore
     {
         private static (float rivalDistance, int passes) Measure(float weight)
         {
-            float sum = 0f;
-            int passes = 0;
-            for (ulong seed = 1; seed <= 12; seed++)
+            const int matches = 60; // con 12 el ruido (±0,17 m) era casi tan grande como el efecto (0,3 m)
+            var sums = new float[matches];
+            var counts = new int[matches];
+            Parallel.For(0, matches, seed =>
             {
+                float sum = 0f;
+                int passes = 0;
                 MatchConfig cfg = new MatchConfig();
                 cfg.Ai.FreeTeammateWeight = weight;
-                MatchEngine e = MatchEngineTests.NewEngine(300 + seed, cfg: cfg);
+                MatchEngine e = MatchEngineTests.NewEngine(301UL + (ulong)seed, cfg: cfg);
                 bool wasInFlight = false;
                 for (int t = 0; t < 60 * 360; t++)
                 {
@@ -30,9 +35,12 @@ namespace Football.Core.Tests.MatchCore
 
                     wasInFlight = flying;
                 }
-            }
 
-            return (sum / passes, passes);
+                sums[seed] = sum;
+                counts[seed] = passes;
+            });
+
+            return (sums.Sum() / counts.Sum(), counts.Sum());
         }
 
         [Test]

@@ -61,6 +61,8 @@ namespace Football.Core.MatchCore
         public MatchPhase Phase;
         /// <summary>Número de paso de simulación.</summary>
         public long Tick;
+        /// <summary>Cortes de escena hasta este paso (<see cref="MatchEngine.CutCount"/>): si cambia entre dos instantáneas no se interpola entre ellas.</summary>
+        public int CutCount;
 
         /// <summary>Copia el estado actual del motor sin generar basura.</summary>
         /// <param name="engine">Motor de origen.</param>
@@ -96,6 +98,7 @@ namespace Football.Core.MatchCore
             Half = engine.Half;
             Phase = engine.Phase;
             Tick = engine.TickCount;
+            CutCount = engine.CutCount;
         }
     }
 }

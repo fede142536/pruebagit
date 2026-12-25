@@ -295,10 +295,9 @@ namespace Football.Core.MatchCore
             TickPractice(_dt);
             if (Phase != MatchPhase.Finished && _shootout == null && !_practiceOn)
             {
-                // El reloj no corre mientras se espera el saque del medio (inicio de cada parte y después de cada gol): arranca con el puntapié.
-                bool waitingKickoff = Phase == MatchPhase.SetPiece && _restart.Kind == RestartKind.KickOff;
+                // El reloj no corre mientras se espera el saque del medio (inicio de cada parte y después de cada gol) ni un córner: arranca con el puntapié.
                 bool longCelebration = Phase == MatchPhase.GoalPause && _celebrationClock > Config.Rules.GoalPauseDuration; // festejar de más no le quita tiempo al partido
-                if (!waitingKickoff && !longCelebration)
+                if (!ClockWaits && !longCelebration)
                 {
                     HalfElapsed += _dt;
                 }
