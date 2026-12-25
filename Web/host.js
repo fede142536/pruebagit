@@ -14,7 +14,7 @@
     s.remove();
   }
   const bytes = n => files.get(n) || (text.has(n) ? (files.set(n, encoder.encode(text.get(n))), files.get(n)) : null);
-  const spanish = !/^en/i.test(navigator.language || 'es');
+  const spanish = true; // la página es para jugar en castellano, aunque el navegador o la app de Claude estén en inglés
   const words = {};
   for (const [k, v] of Object.entries(JSON.parse(text.get(spanish ? 'ui_es' : 'ui_en')))) if (k.startsWith('web.')) words[k.slice(4)] = v;
 

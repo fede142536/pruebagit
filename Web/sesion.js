@@ -1,15 +1,15 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|cancha|carrera|menus|guardado|nube|motor|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|cancha|carrera|menus|guardado|nube|motor|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'";
 const limit = Date.now() + 1000 * (+option('--segundos') || 60), shots = option('--capturas');
-let seed = { partido: 11, cancha: 22, carrera: 33, menus: 44 }[plan] || 5;
+let seed = +option('--semilla') || { partido: 11, cancha: 22, carrera: 33, menus: 44 }[plan] || 5;
 const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
 
 (async () => {
   const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const page = await (await browser.newContext({ viewport: { width: 915, height: 412 }, deviceScaleFactor: shots ? 2 : .5, hasTouch: true, isMobile: true, locale: 'es-AR' })).newPage();
+  const page = await (await browser.newContext({ viewport: { width: 915, height: 412 }, deviceScaleFactor: shots ? 2 : .5, hasTouch: true, isMobile: true, locale: option('--idioma') || 'es-AR' })).newPage();
   const problems = [];
   page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning' && !/ReadPixels|material base/.test(m.text())) problems.push(m.text().slice(0, 700)); });
   page.on('pageerror', e => problems.push(e.message.slice(0, 700)));
@@ -40,7 +40,8 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   const shot = async name => { if (!shots) return; fs.mkdirSync(shots, { recursive: true }); await page.evaluate(() => { __draw = true; step(1); }); await page.screenshot({ path: path.join(shots, String(n++).padStart(2, '0') + '-' + name + '.png') }); await page.evaluate(() => { __draw = false; }); };
   const step = (k, dt) => page.evaluate(([k, dt]) => step(k, dt), [k, dt]);
   const key = async code => { await page.evaluate(c => { __E.Key(c, true); step(2); __E.Key(c, false); step(2); }, code); };
-  const labels = () => page.evaluate(() => labels());
+  const read = new Set();
+  const labels = async () => { const all = await page.evaluate(() => labels()); all.forEach(l => read.add(l.t)); return all; };
   const has = async re => (await labels()).some(l => re.test(l.t));
   const tap = async (re, must = true) => {
     const l = (await labels()).find(l => re.test(l.t));
@@ -130,6 +131,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     const data = await page.evaluate(() => { __E.StopProfile(); let s = ''; for (const x of globalThis.__profile) s += String.fromCharCode(x); return btoa(s); });
     fs.writeFileSync(option('--perfil'), Buffer.from(data, 'base64'));
   }
+  if (option('--textos')) fs.writeFileSync(option('--textos'), [...read].join('\n'));
   console.log(plan + ': ' + (failed ? 'FALLÓ ' + failed.message : 'bien') + ' · errores del juego: ' + problems.length); [...new Set(problems)].slice(0, 6).forEach(p => console.log('  ' + p));
   await browser.close(); process.exit(failed || problems.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
