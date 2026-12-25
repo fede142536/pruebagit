@@ -69,6 +69,24 @@ namespace Football.Game.Editor
             PlayerSettings.SetGraphicsAPIs(BuildTarget.Android, new[] { UnityEngine.Rendering.GraphicsDeviceType.OpenGLES3 });
         }
 
+        private const string PhoneName = "Fútbol de Primera";
+
+        // El nombre que se lee bajo el ícono del teléfono. Solo mientras se arma la APK: en la computadora, la carpeta de las partidas guardadas
+        // lleva el nombre del producto, y cambiarlo en el proyecto las dejaría sin encontrar.
+        private static BuildReport BuildWithPhoneName(BuildPlayerOptions options)
+        {
+            string before = PlayerSettings.productName;
+            PlayerSettings.productName = PhoneName;
+            try
+            {
+                return BuildPipeline.BuildPlayer(options);
+            }
+            finally
+            {
+                PlayerSettings.productName = before;
+            }
+        }
+
         private const AndroidArchitecture PhoneArchitectures = AndroidArchitecture.ARMv7 | AndroidArchitecture.ARM64;
 
         /// <summary>Los ajustes que deciden si el teléfono acepta la APK ya son los correctos.</summary>
@@ -96,7 +114,7 @@ namespace Football.Game.Editor
                 File.Delete(ApkPath); // nunca se instala un APK viejo si esta compilación falla
             }
 
-            BuildReport report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
+            BuildReport report = BuildWithPhoneName(new BuildPlayerOptions
             {
                 scenes = scenes,
                 locationPathName = ApkPath,

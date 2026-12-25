@@ -123,8 +123,8 @@ namespace Football.Game.Editor
         }
 
         private static string ReadMe() =>
-            "POTRERO para Windows\r\n"
-            + "====================\r\n\r\n"
+            "Fútbol de Primera para Windows\r\n"
+            + "==============================\r\n\r\n"
             + "1. Descomprime TODA la carpeta (no abras el .exe desde dentro del .zip).\r\n"
             + "2. Abre POTRERO.exe. Si Windows dice \"Windows protegió tu PC\": Más información > Ejecutar de todas formas (es un juego personal sin firmar).\r\n"
             + "3. Se juega con teclado: WASD mover, Mayús esprintar, J pase, K tiro (mantener y soltar), L pase filtrado, I centro, R despejar, Q barrida,\r\n"

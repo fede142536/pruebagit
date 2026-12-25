@@ -51,7 +51,7 @@ type "%PROJ%\Builds\instalacion.txt"
 echo.
 echo   Datos del APK: "%PROJ%\Builds\INFO_APK.txt"
 echo.
-echo   Hecho. Abre POTRERO en el celular.
+echo   Hecho. Abre "Futbol de Primera" en el celular.
 goto end
 
 :noadb

@@ -2089,3 +2089,10 @@ Grabando lo que sale por el parlante en Chromium, un amistoso pasó de −31,5 a
 - **Privacidad**: son grabaciones de terceros que aportó el usuario, algunas comerciales. Se suben solo porque la página es privada y de uso personal: no se comparte ni se hace pública.
 
 Probado en Chromium grabando la salida: el tema suena, el siguiente entra sin silencio, y con Vélez de local no aparece ninguno de La 12. `Web/sesion.js cantos` lo controla con y sin internet. Los archivos en la página de claude.ai y el A13 solo los puede confirmar el usuario.
+
+## D-227 · El juego se llama «Fútbol de Primera» y el inicio va centrado — Aceptada (pedido del usuario, 25/12/2026)
+«Llama al juego fútbol de primera. El inicio debe estar centrado, xq esta perfilado a la izquierda». Reemplaza el nombre de D-17.
+
+- **Nombre** nuevo en la portada de la página, el menú, los avisos, la pestaña y el ícono del teléfono (APK, sin probar en Unity). El modo «Potrero 3 contra 3» no cambia: ahí es el lugar donde se juega.
+- **Siguen diciendo POTRERO, a propósito**, los nombres internos, de archivos y de carpetas (el guardado del navegador, la marca de la copia de progreso, `Documentos\POTRERO`, `POTRERO.exe`). Cambiarlos podría dejar sin encontrar las partidas guardadas y las copias ya descargadas. Por lo mismo, el nombre del producto de Unity cambia solo mientras se arma la APK.
+- **Inicio**: título, botón, texto y botones de progreso centrados en la portada, con las bandas en espejo; en el menú, título y lema centrados sobre las baldosas y sin el rótulo «INICIO» de la derecha. Las medidas de la portada salen del recuadro del juego y no de la ventana, así con el teléfono parado queda igual.
