@@ -27,7 +27,8 @@ def module(src: str, name: str) -> str:
 TEXTS = "career continental crowd_words events finance management match match_indoor matchsim news_en news_es sponsors teams ui_en ui_es view_tuning".split()
 BINARIES = ["Anim/clips.bytes", "Athlete/athlete.bytes", "Athlete/detail.jpg", "MiniStadium/court_grass.jpg", "MiniStadium/court_tile.jpg",
             "Fonts/Barlow-Medium.ttf", "Fonts/BarlowCondensed-Bold.ttf", "Fonts/BarlowCondensed-ExtraBoldItalic.ttf",
-            "Audio/crowd_ambient.mp3", "Audio/crowd_cheer.mp3", "Audio/music_menu.mp3"]
+            "Audio/crowd_ambient.mp3", "Audio/crowd_cheer.mp3", "Audio/music_menu.mp3",
+            "Audio/canto_1.ogg", "Audio/canto_2.ogg", "Audio/canto_3.ogg"]
 
 
 def resources(root: Path) -> str:

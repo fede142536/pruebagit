@@ -11,7 +11,7 @@ namespace Football.Game
     public sealed class GameAudio
     {
         private const int Rate = 22050;
-        private const float CrowdBase = 0.16f;
+        private const float CrowdBase = 0.22f;
         private const float CrowdNearGoal = 0.38f;
         private const float CrowdFade = 2f;
         private const float KickMinSpeed = 5f;      // m/s de cambio de velocidad para que suene un golpeo
@@ -27,6 +27,10 @@ namespace Football.Game
             "Audio/songs/se_me_ha_perdido_un_corazon", "Audio/songs/y_dale_alegria", "Audio/songs/beso_a_beso",
             "Audio/songs/una_calle_nos_separa", "Audio/songs/el_negro_jose", "Audio/songs/dale_vieja_dale"
         };
+        // Cantos propios (Tools/ChantMaker): suenan cuando el juego viene sin las grabaciones de hinchadas, como la página web.
+        private static readonly string[] ChantPaths = { "Audio/canto_1", "Audio/canto_2", "Audio/canto_3" };
+        private const float ChantSeconds = 50f;         // cada canto se repite este tiempo antes de pasar a otro
+        private const float ChantGain = 0.34f;          // están grabados mucho más fuerte que los temas de La 12
         private const float BocaOwnSongChance = 0.75f;  // con Boca de local, tres de cada cuatro temas son de La 12 y el resto sale del repertorio general
         private const float SongGain = 0.55f;           // los temas de estudio suenan más bajos que las grabaciones de la hinchada
         private const float CheerSeconds = 6f, CheerLongSeconds = 10f;   // lo que dura el grito de gol antes de apagarse: más largo cuanto más importante
@@ -60,7 +64,8 @@ namespace Football.Game
         private readonly AudioClip[] _ambient;          // un archivo de hinchada (o el sintético si falta)
         private readonly AudioClip _cheerClip;
         private readonly SeededRandom _presentationRng = new SeededRandom((ulong)System.Environment.TickCount); // solo presentación: no es azar de juego
-        private bool _matchRunning, _bocaFans, _bocaCrossing;
+        private bool _matchRunning, _bocaFans, _bocaCrossing, _ownChants;
+        private float _songTime;                                              // segundos que lleva sonando el tema actual
         private readonly AudioSource _react;
         private float _reactTimer, _reactLength, _reactIntensity, _reactCooldown;
         private int _bocaActive;
@@ -126,6 +131,13 @@ namespace Football.Game
             _nextRequest = null;
             string first = PickSong(_bocaFans);
             _voiceClip[0] = Resources.Load<AudioClip>(first); // el primero se carga ya (en la pantalla de carga); los demás, en segundo plano
+            if (_voiceClip[0] == null && !_ownChants)
+            {
+                _ownChants = true; // esta versión no trae las grabaciones: canta la hinchada propia
+                first = PickSong(_bocaFans);
+                _voiceClip[0] = Resources.Load<AudioClip>(first);
+            }
+
             StartSong(0, first, _bocaFans);
             PrefetchNext();
             if (!_crowd.isPlaying)
@@ -277,7 +289,7 @@ namespace Football.Game
         /// <summary>Elige el próximo tema al azar (sin repetir el anterior). Con Boca de local, <see cref="BocaOwnSongChance"/> de las veces es de La 12.</summary>
         private string PickSong(bool boca)
         {
-            string[] source = boca && _presentationRng.NextFloat() < BocaOwnSongChance ? BocaPaths : SongPaths;
+            string[] source = _ownChants ? ChantPaths : boca && _presentationRng.NextFloat() < BocaOwnSongChance ? BocaPaths : SongPaths;
             string path = source[_presentationRng.NextInt(0, source.Length)];
             if (path == _lastPath)
             {
@@ -293,7 +305,9 @@ namespace Football.Game
             AudioSource voice = _bocaSources[source];
             voice.clip = _voiceClip[source];
             _currentPath = path;
-            _voiceGain[source] = System.Array.IndexOf(BocaPaths, path) >= 0 ? BocaGain : SongGain;
+            _voiceGain[source] = _ownChants ? ChantGain : System.Array.IndexOf(BocaPaths, path) >= 0 ? BocaGain : SongGain;
+            voice.loop = _ownChants; // duran unos segundos y están hechos para repetirse sin corte
+            _songTime = 0f;
             _bocaLevel[source] = 0f;
             voice.volume = 0f;
             if (voice.clip != null)
@@ -333,7 +347,8 @@ namespace Football.Game
 
             AudioSource active = _bocaSources[_bocaActive];
             int other = 1 - _bocaActive;
-            bool ending = active.clip == null || !active.isPlaying || active.clip.length - active.time <= BocaFadeSeconds;
+            _songTime += deltaTime;
+            bool ending = active.clip == null || !active.isPlaying || (_ownChants ? _songTime >= ChantSeconds : active.clip.length - active.time <= BocaFadeSeconds);
             if (!_bocaCrossing && ending && _nextRequest != null && _nextRequest.isDone)
             {
                 _voiceClip[other] = _nextRequest.asset as AudioClip;
