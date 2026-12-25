@@ -4,18 +4,15 @@ using Football.Core.MatchCore;
 namespace Football.Game
 {
     /// <summary>
-    /// Reproduce las animaciones de fútbol (<see cref="AnimClips"/>) sobre los 20 huesos de un jugador. Elige el clip según lo que hace
-    /// (reposo, caminar, trotar, correr, esprintar, patear, pasar, tirar, primer toque, cabezazo, barrida, tropiezo, saque de banda, estirada, achique,
-    /// balón en las manos) y mezcla con fundido cada cambio, también desde y hacia la animación procedural (que sigue sirviendo para lo que no tiene clip:
-    /// entrada de pie y festejo). Sin asignaciones por fotograma.
+    /// Reproduce las animaciones de fútbol (<see cref="AnimClips"/>) sobre los 20 huesos de un jugador. El andar (reposo, caminata, trote, carrera, pique, pasos de costado y
+    /// de espaldas) es una mezcla continua (<see cref="StrideBlend"/>); los gestos (patear, pasar, tirar, primer toque, cabezazo, barrida, tropiezo, saque de banda, estirada,
+    /// achique, balón en las manos) se eligen según lo que hace. Cada cambio se empalma conservando el impulso (<see cref="PoseInertia"/>), también desde y hacia la animación
+    /// procedural (que sigue sirviendo para lo que no tiene clip: entrada de pie y festejo). Sin asignaciones por fotograma.
     /// </summary>
     public sealed class ClipPlayer
     {
-        private const float BlendSeconds = 0.14f;
         // El motor suelta el balón en el primer instante del golpeo: el clip arranca cerca del golpe (le faltan estos segundos para el contacto) en vez de por el armado entero.
         private const float ContactLead = 0.03f, ContactSearchShare = 0.75f;
-        private const float WalkBelow = 2.0f, JogBelow = 3.5f, RunBelow = 5.4f, Hysteresis = 0.35f;
-        private const float WalkMinRate = 0.55f, WalkMaxRate = 1.25f, RunMinRate = 0.8f, RunMaxRate = 1.6f;
         private const float RunningShotSpeed = 3f;       // por encima, el tiro sale en carrera
         private const float HighDive = 1.5f;
 
@@ -25,23 +22,21 @@ namespace Football.Game
         private readonly Transform _pelvis;
         private readonly Vector3 _pelvisBind;
         private readonly bool _keeper;
-        private readonly Quaternion[] _from = new Quaternion[SkinnedBodyGeometry.BoneCount];
-        private readonly Quaternion[] _last = new Quaternion[SkinnedBodyGeometry.BoneCount];
+        private static readonly AnimClip Strides = new AnimClip { Name = "andar", Loop = true, Frames = 1 }; // no es un clip: es la mezcla de StrideBlend
+        private readonly StrideBlend _stride;
+        private readonly PoseInertia _inertia = new PoseInertia();
+        private readonly StrideTuning _tuning = ViewTuning.Current.Stride;
         private const float ArmBlendSeconds = 0.18f;
         private static readonly int[] ArmBones = { (int)BodyBone.ShoulderL, (int)BodyBone.ElbowL, (int)BodyBone.WristL, (int)BodyBone.ShoulderR, (int)BodyBone.ElbowR, (int)BodyBone.WristR };
         private readonly Quaternion[] _arms = new Quaternion[ArmBones.Length];
         private float _armShare;
-        private Vector3 _fromPelvis, _lastPelvis;
-        private bool _hasLast;
-        private readonly float _idlePhase;
-        private float _blend = 1f;
         private AnimClip _clip;
-        private float _time;
+        private float _time, _sinceStart;
         private float _rate = 1f;
         private int _priority;
         private Hold _hold;
         private PlayerAction _lastAction;
-        private AnimClip _idle, _keeperIdle, _walk, _jog, _run, _sprint, _kick, _shoot, _shootRun, _pass, _control, _header, _slide, _keeperKick;
+        private AnimClip _keeperIdle, _kick, _shoot, _shootRun, _pass, _control, _header, _slide, _keeperKick;
         private AnimClip _diveRight, _diveLeft, _rush, _holdBall, _stumble, _throw, _throwHold;
         private AnimClip[] _dances;
         private int _favourite, _celebrations;      // cada jugador tiene su festejo preferido (según su número y su cara): lo repite y de vez en cuando cambia (solo visual)
@@ -55,7 +50,6 @@ namespace Football.Game
         private static readonly float[] DanceStarts = { 0.2f, 1.4f, 0.2f, 0.1f };
         private static float[] _danceStarts = new float[0];
         private const float CelebrateStandSpeed = 1.2f; // por debajo, ya llegó y baila; por encima, todavía corre
-        private int _band = -1; // 0 reposo, 1 caminata, 2 trote, 3 carrera, 4 esprint (con histéresis)
 
         // La estirada: en qué segundo del clip las manos llegan a una pelota alta y a una rasante, y cuánto avanza el cuerpo hacia adelante.
         private const float HighReachTime = 0.58f, LowReachTime = 0.82f, HighReach = 1.5f, LowReach = 0.3f, DiveForward = 0.3f;
@@ -68,6 +62,9 @@ namespace Football.Game
 
         /// <summary>El arquero tiene la jugada cerca: espera en guardia. Con la pelota lejos se incorpora y espera parado.</summary>
         public bool Alert { get; set; } = true;
+
+        /// <summary>Está golpeado: renguea.</summary>
+        public bool Injured { get; set; }
 
         /// <summary>Está esperando, caminando o corriendo (o en guardia): no hay un gesto en curso que ya lleve la cabeza y el tronco.</summary>
         public bool Moving => _clip != null && _clip.Loop && _hold == Hold.None;
@@ -89,14 +86,8 @@ namespace Football.Game
             _pelvis = bones[(int)BodyBone.Pelvis];
             _pelvisBind = _pelvis.localPosition;
             _keeper = keeper;
-            // La mitad de los jugadores espera con la animación espejada, y cada uno la empieza en otro momento: no se mecen todos juntos.
-            _idle = (personality & 1) != 0 ? AnimClips.Find("idle_mirror") ?? AnimClips.Find("idle") : AnimClips.Find("idle");
-            _idlePhase = LivingPose.PhaseOf(personality);
-            _keeperIdle = AnimClips.Find("keeper_idle") ?? _idle;
-            _walk = AnimClips.Find("walk");
-            _jog = AnimClips.Find("jog");
-            _run = AnimClips.Find("run");
-            _sprint = AnimClips.Find("sprint");
+            _stride = new StrideBlend(keeper, personality);
+            _keeperIdle = AnimClips.Find("keeper_idle") ?? _stride.Idle;
             _kick = AnimClips.Find("kick");
             _keeperKick = AnimClips.Find("keeper_kick");
             _shoot = AnimClips.Find("shoot");
@@ -143,11 +134,20 @@ namespace Football.Game
 
         /// <summary>
         /// Avanza un fotograma y deja puestos los huesos: con un clip, lo que dice la animación; sin clip, lo que dejó la animación procedural,
-        /// pero mezclado con la pose anterior si hubo un cambio. Se llama al final de <see cref="PlayerModel.Pose"/>.
+        /// empalmado con la pose anterior si hubo un cambio. Se llama al final de <see cref="PlayerModel.Pose"/>.
         /// </summary>
-        public void Update(float deltaTime, PlayerAction action, float speed, bool diveRight, float diveHeight, bool holdingThrow, bool holdingBall)
+        /// <param name="deltaTime">Tiempo del fotograma (s).</param>
+        /// <param name="action">Acción visible.</param>
+        /// <param name="speed">Rapidez (m/s).</param>
+        /// <param name="moveYaw">Hacia dónde se mueve respecto de hacia dónde mira el cuerpo (grados, positivo a la derecha).</param>
+        /// <param name="spin">Giro del cuerpo (grados por segundo).</param>
+        /// <param name="diveRight">Se estira hacia su derecha.</param>
+        /// <param name="diveHeight">Altura de la pelota en la estirada (m).</param>
+        /// <param name="holdingThrow">Espera para sacar de banda.</param>
+        /// <param name="holdingBall">Arquero con la pelota en las manos.</param>
+        public void Update(float deltaTime, PlayerAction action, float speed, float moveYaw, float spin, bool diveRight, float diveHeight, bool holdingThrow, bool holdingBall)
         {
-            if (_idle == null || deltaTime <= 0f)
+            if (!_stride.Available || deltaTime <= 0f)
             {
                 return; // sin animaciones: queda la procedural
             }
@@ -166,11 +166,13 @@ namespace Football.Game
                 Choose(action, speed, diveRight, diveHeight, holdingThrow, holdingBall);
             }
 
+            _sinceStart += deltaTime;
+            _stride.Advance(deltaTime, speed, moveYaw, spin, Alert, Injured); // sigue corriendo por debajo de los gestos: al terminar, el pie que toca es el que tocaba
             // Corriendo de festejo las piernas son las del clip y los brazos, los de la pose hecha a mano (entran y salen de a poco).
             _armShare = Mathf.MoveTowards(_armShare, CelebrationPoses.IsRun(action) ? 1f : 0f, deltaTime / ArmBlendSeconds);
             if (_clip != null)
             {
-                Advance(deltaTime, speed);
+                Advance(deltaTime);
                 for (int k = 0; k < ArmBones.Length && _armShare > 0f; k++)
                 {
                     _arms[k] = _bones[ArmBones[k]].localRotation;
@@ -184,25 +186,7 @@ namespace Football.Game
                 }
             }
 
-            if (_blend < 1f)
-            {
-                _blend = Mathf.Min(1f, _blend + deltaTime / BlendSeconds);
-                float u = _blend * _blend * (3f - 2f * _blend);
-                for (int i = 0; i < _bones.Length; i++)
-                {
-                    _bones[i].localRotation = Quaternion.Slerp(_from[i], _bones[i].localRotation, u);
-                }
-
-                _pelvis.localPosition = Vector3.Lerp(_fromPelvis, _pelvis.localPosition, u);
-            }
-
-            for (int i = 0; i < _bones.Length; i++)
-            {
-                _last[i] = _bones[i].localRotation;
-            }
-
-            _lastPelvis = _pelvis.localPosition;
-            _hasLast = true;
+            _inertia.Apply(_bones, deltaTime);
         }
 
         private void Choose(PlayerAction action, float speed, bool diveRight, float diveHeight, bool holdingThrow, bool holdingBall)
@@ -258,9 +242,10 @@ namespace Football.Game
                 }
             }
 
-            if (_clip != null && !_clip.Loop && !_clip.Hold)
+            // Un gesto en curso se termina; el que lo hace corriendo vuelve antes a la carrera, para que los pies no patinen mientras acompaña.
+            if (_clip != null && !_clip.Loop && !_clip.Hold && (_priority != 1 || speed < _tuning.GestureMoveSpeed || _sinceStart < _tuning.GestureMinSeconds))
             {
-                return; // un gesto en curso se termina
+                return;
             }
 
             if (action == PlayerAction.Save)
@@ -304,7 +289,11 @@ namespace Football.Game
 
             if (action == PlayerAction.Tackle)
             {
-                StartClip(null, 1f, 0, Hold.None); // sin clip: queda la procedural
+                if (_clip != null)
+                {
+                    StartClip(null, 1f, 0, Hold.None); // sin clip: queda la procedural
+                }
+
                 return;
             }
 
@@ -319,17 +308,9 @@ namespace Football.Game
                 return;
             }
 
-            // Desplazamiento: reposo, caminata, trote, carrera o esprint según la velocidad (con histéresis).
-            int band = BandFor(speed);
-            AnimClip loco = band == 0 ? (_keeper && Alert ? _keeperIdle : _idle) : band == 1 ? _walk : band == 2 ? _jog : band == 3 ? _run : _sprint;
-            if (loco == null)
+            if (_clip != Strides || _hold != Hold.None)
             {
-                loco = _idle;
-            }
-
-            if (_clip != loco || _hold != Hold.None)
-            {
-                StartClip(loco, 1f, 0, Hold.None, band == 0 ? _idlePhase * loco.Length : 0f);
+                StartClip(Strides, 1f, 0, Hold.None);
             }
         }
 
@@ -352,31 +333,6 @@ namespace Football.Game
             {
                 StartClip(clip, clip.Rate, 0, hold);
             }
-        }
-
-        private int BandFor(float speed)
-        {
-            int band = _band;
-            float walk = WalkBelow, jog = JogBelow, run = RunBelow;
-            if (band < 0)
-            {
-                band = speed < 0.35f ? 0 : speed < walk ? 1 : speed < jog ? 2 : speed < run ? 3 : 4;
-            }
-            else
-            {
-                // Se cambia de banda solo al pasar el límite con un margen, para que no parpadee entre dos clips.
-                if (band == 0 && speed > 0.45f) band = 1;
-                else if (band >= 1 && speed < 0.25f) band = 0;
-                if (band == 1 && speed > walk + Hysteresis) band = 2;
-                else if (band == 2 && speed < walk - Hysteresis) band = 1;
-                else if (band == 2 && speed > jog + Hysteresis) band = 3;
-                else if (band == 3 && speed < jog - Hysteresis) band = 2;
-                else if (band == 3 && speed > run + Hysteresis) band = 4;
-                else if (band == 4 && speed < run - Hysteresis) band = 3;
-            }
-
-            _band = band;
-            return band;
         }
 
         /// <summary>Segundo del clip en que la pierna pega al balón: donde la cadera y la rodilla de una pierna giran más rápido (en el primer tramo, antes del acompañamiento).</summary>
@@ -410,31 +366,18 @@ namespace Football.Game
 
         private void StartClip(AnimClip clip, float rate, int priority, Hold hold, float startTime = 0f)
         {
-            if (_hasLast)
-            {
-                // Se mezcla desde la última pose que se vio.
-                System.Array.Copy(_last, _from, _from.Length);
-                _fromPelvis = _lastPelvis;
-                _blend = 0f;
-            }
-
+            _inertia.Splice(priority == 1 ? _tuning.StrikeRate : priority > 1 ? _tuning.GestureRate : _tuning.SpliceRate); // un golpe entra rápido; tirarse o volver a correr, más suave
             _clip = clip;
             _time = startTime;
+            _sinceStart = 0f;
             _rate = rate;
             _priority = priority;
             _hold = hold;
         }
 
-        private void Advance(float deltaTime, float speed)
+        private void Advance(float deltaTime)
         {
             float rate = _rate;
-            if (_clip.Loop && _clip.GroundSpeed > 0.5f)
-            {
-                // La cadencia de la zancada sigue a la velocidad del suelo, para que los pies no patinen.
-                bool walking = _clip == _walk;
-                rate = Mathf.Clamp(speed / _clip.GroundSpeed, walking ? WalkMinRate : RunMinRate, walking ? WalkMaxRate : RunMaxRate);
-            }
-
             if ((_clip == _diveRight || _clip == _diveLeft) && _time > FallenTime)
             {
                 rate = GetUpRate;
@@ -454,6 +397,14 @@ namespace Football.Game
 
         private void Apply()
         {
+            _bones[0].localRotation = Quaternion.identity;
+            _bones[0].localPosition = Vector3.zero;
+            if (_clip == Strides)
+            {
+                _pelvis.localPosition = _pelvisBind + _stride.Apply(_bones);
+                return;
+            }
+
             float f = _time * AnimClips.Fps;
             int frames = _clip.Frames;
             int i0 = Mathf.Min((int)f, frames - 1);
@@ -466,8 +417,6 @@ namespace Football.Game
 
             Quaternion[] rotations = _clip.Rotations;
             int a = i0 * AnimClips.BoneCount, b = i1 * AnimClips.BoneCount;
-            _bones[0].localRotation = Quaternion.identity;
-            _bones[0].localPosition = Vector3.zero;
             for (int k = 0; k < AnimClips.BoneCount; k++)
             {
                 _bones[k + 1].localRotation = Quaternion.Slerp(rotations[a + k], rotations[b + k], t);

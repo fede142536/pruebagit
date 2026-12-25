@@ -346,6 +346,62 @@ namespace Football.Game
         public float RagSpacing = 9.4f;
     }
 
+    /// <summary>El porte de los jugadores en el partido (se leen de <c>Resources/view_tuning.json</c>): ver <see cref="BodyLanguage"/>.</summary>
+    [Serializable]
+    public sealed class BearingTuning
+    {
+        /// <summary>El que se mueve a menos de esta velocidad (m/s) pone el cuerpo hacia la pelota, y deja de hacerlo al pasar la segunda.</summary>
+        public float FaceBelow = 3.9f, FaceUntil = 5f;
+        /// <summary>Lo mismo para el jugador que maneja la persona: casi siempre corre hacia donde mira, para que se entienda el mando.</summary>
+        public float ControlledFaceBelow = 1.4f, ControlledFaceUntil = 2f;
+        /// <summary>Rapidez con que gira el cuerpo (1/s), tope (grados por segundo) y segundos que tarda en pasar de correr de frente a mirar la pelota.</summary>
+        public float FaceRate = 9f, FaceMaxTurn = 420f, FaceSeconds = 0.25f;
+        /// <summary>El que empuja contra otro no corre en el lugar: rapidez con que se nota (1/s) y margen sobre lo que avanza de verdad (fracción).</summary>
+        public float PaceRate = 10f, PaceSlack = 1.15f;
+        /// <summary>Hasta dónde se perfila el que ataca (grados respecto de hacia dónde corre).</summary>
+        public float OpenBody = 65f;
+        /// <summary>A menos de estos metros del que lleva la pelota, y a menos de esta velocidad (m/s), el rival marca agazapado.</summary>
+        public float GuardDistance = 5.5f, GuardSpeed = 4.6f;
+        /// <summary>Con la pelota a más de estos metros, el que está quieto descansa.</summary>
+        public float BallFar = 26f;
+        /// <summary>Segundos quieto hasta el primer gesto, segundos que lo sostiene y pausa hasta el siguiente.</summary>
+        public float IdleSeconds = 1.4f, HoldSeconds = 4.5f, PauseSeconds = 4f;
+        /// <summary>Parte de los que se apoyan en las rodillas al final del partido, y de los que ordenan o alientan antes de una pelota parada (fracción).</summary>
+        public float TiredKnees = 0.55f, OrganiseShare = 0.3f;
+        /// <summary>El que pide la pelota: a qué distancia del que la lleva (m), cuánto despejado (m), segundos con el brazo en alto y pausa hasta el siguiente.</summary>
+        public float AskNear = 8f, AskFar = 30f, AskFree = 4.5f, AskSeconds = 1.5f, AskPause = 2.2f;
+    }
+
+    /// <summary>El andar de los jugadores y los empalmes entre animaciones (se leen de <c>Resources/view_tuning.json</c>): ver <see cref="StrideBlend"/> y <see cref="PoseInertia"/>.</summary>
+    [Serializable]
+    public sealed class StrideTuning
+    {
+        /// <summary>Rapidez con que la zancada sigue a la velocidad real y a los cambios de rumbo (1/s).</summary>
+        public float PaceRate = 9f, DirectionRate = 11f;
+        /// <summary>Por debajo de esta velocidad (m/s) está parado: ya no importa hacia dónde iba.</summary>
+        public float StillSpeed = 0.35f;
+        /// <summary>Con el camino más atrás que esto (grados) corre de espaldas, y vuelve a correr de frente cuando baja de lo segundo; segundos que tarda en cambiar.</summary>
+        public float BackwardFrom = 115f, BackwardUntil = 85f, BackwardSeconds = 0.22f;
+        /// <summary>Cuánto del giro de la cadera deshace el tronco (fracción) y lo más que se tuerce la cintura (grados).</summary>
+        public float TorsoShare = 0.7f, MaxTwist = 55f;
+        /// <summary>Zancadas (dos pasos) por segundo, como mínimo y como máximo.</summary>
+        public float MinCadence = 0.7f, MaxCadence = 2.3f;
+        /// <summary>Cuánto se exagera el pique por cada m/s por encima de la animación más rápida, y el tope (fracción).</summary>
+        public float SprintPower = 0.22f, MaxSprintPower = 0.45f;
+        /// <summary>Cuánto cambia el largo de la zancada de un jugador a otro (fracción).</summary>
+        public float StyleStride = 0.1f;
+        /// <summary>Segundos que tarda el arquero en ponerse en guardia o incorporarse.</summary>
+        public float GuardSeconds = 0.45f;
+        /// <summary>Rapidez con que reemplazan a la pose que había un golpe o un primer toque, una barrida o una estirada, y volver a correr o a esperar (1/s).</summary>
+        public float StrikeRate = 26f, GestureRate = 17f, SpliceRate = 13f;
+        /// <summary>El que gira parado da pasitos: metros por segundo de paso por cada rad/s de giro, y tope (m/s).</summary>
+        public float TurnStep = 0.22f, MaxTurnStep = 1.3f;
+        /// <summary>Segundos que tarda en notarse, o en irse, la cojera del golpeado.</summary>
+        public float LimpSeconds = 0.6f;
+        /// <summary>Un golpe o un primer toque a más de esta velocidad (m/s) vuelve a la carrera después de estos segundos, sin esperar el final del gesto.</summary>
+        public float GestureMoveSpeed = 2.2f, GestureMinSeconds = 0.3f;
+    }
+
     /// <summary>Movimiento propio de la ropa (se leen de <c>Resources/view_tuning.json</c>): ver <see cref="ClothSway"/>.</summary>
     [Serializable]
     public sealed class ClothTuning
@@ -372,16 +428,30 @@ namespace Football.Game
     [Serializable]
     public sealed class LivingTuning
     {
-        /// <summary>Grados que se echa hacia adelante (o hacia atrás al frenar) por cada m/s² de aceleración.</summary>
-        public float LeanPerAcceleration = 1.6f;
-        /// <summary>Inclinación máxima hacia adelante al arrancar (grados).</summary>
-        public float MaxPushLean = 9f;
-        /// <summary>Inclinación máxima hacia atrás al frenar (grados).</summary>
-        public float MaxBrakeLean = 8f;
-        /// <summary>Parte de la inclinación de la curva que se ve (fracción).</summary>
-        public float TurnLeanShare = 0.75f;
-        /// <summary>Rapidez con que entra y sale de esas inclinaciones (1/s).</summary>
-        public float LeanRate = 6f;
+        /// <summary>Rapidez con que el cuerpo registra un cambio de velocidad (1/s): más alto, más seco.</summary>
+        public float ForceRate = 7f;
+        /// <summary>Parte de la inclinación física que se ve al arrancar o frenar, y al doblar (fracción).</summary>
+        public float PushLeanShare = 0.55f, TurnLeanShare = 0.6f;
+        /// <summary>Inclinación máxima al arrancar, al frenar y en la curva (grados).</summary>
+        public float MaxPushLean = 13f, MaxBrakeLean = 12f, MaxTurnLean = 20f;
+        /// <summary>Resorte del cuerpo (rad/s) y cuánto se amortigua (1 = no se pasa de largo).</summary>
+        public float LeanStiffness = 11f, LeanDamping = 0.62f;
+        /// <summary>Aceleración (m/s²) con la que el esfuerzo se ve completo.</summary>
+        public float FullEffort = 9f;
+        /// <summary>Cuánto dobla las piernas al frenar y al doblar a fondo (grados).</summary>
+        public float BrakeCrouch = 13f, TurnCrouch = 9f;
+        /// <summary>Cuánto dobla el pecho hacia adelante por cada grado que el cuerpo se echa atrás al frenar, y qué parte de la curva endereza el tronco.</summary>
+        public float BrakeCurl = 1.2f, TurnStraighten = 0.5f;
+        /// <summary>Resorte de los brazos (rad/s), cuánto se abren con el esfuerzo (grados) y cuánto quedan atrás del cuerpo (grados por grado).</summary>
+        public float ArmStiffness = 9f, ArmSpread = 20f, ArmLag = 1.1f;
+        /// <summary>El que marca de cerca: cuánto se agacha, echa el pecho adelante, abre los brazos y dobla los codos (grados), y segundos que tarda.</summary>
+        public float GuardCrouch = 13f, GuardTrunk = 9f, GuardArms = 14f, GuardElbows = 22f, GuardBlend = 0.25f;
+        /// <summary>Porte de cada uno: cuánto cambian de un jugador a otro el tronco, los brazos y los codos (grados), y segundos que tarda en volver después de un gesto.</summary>
+        public float StyleTrunk = 2.5f, StyleArms = 4.5f, StyleElbows = 9f, FreeBlend = 0.2f;
+        /// <summary>Cuánto más rápido y más hondo respira el que está cansado (fracción).</summary>
+        public float TiredBreathRate = 0.9f, TiredBreathDepth = 1.6f;
+        /// <summary>Segundos que tarda en entrar o salir un gesto de las manos, y cuánto se agacha el que se apoya en las rodillas (grados).</summary>
+        public float PostureBlend = 0.35f, KneesBend = 44f;
         /// <summary>Respiraciones por segundo del que está parado.</summary>
         public float BreathsPerSecond = 0.32f;
         /// <summary>Cuánto levanta el pecho al respirar (grados).</summary>
@@ -446,6 +516,10 @@ namespace Football.Game
         public CelebrationTuning Celebration = new CelebrationTuning();
         /// <summary>Vida de los jugadores sobre la animación.</summary>
         public LivingTuning Living = new LivingTuning();
+        /// <summary>El porte de los jugadores: hacia dónde ponen el cuerpo y qué hacen con las manos.</summary>
+        public BearingTuning Bearing = new BearingTuning();
+        /// <summary>El andar de los jugadores.</summary>
+        public StrideTuning Stride = new StrideTuning();
         /// <summary>Movimiento propio de la ropa.</summary>
         public ClothTuning Cloth = new ClothTuning();
         /// <summary>La gente de las tribunas.</summary>

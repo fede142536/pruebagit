@@ -26,6 +26,9 @@ namespace Football.Game
         /// <summary>Segundo del golpe al balón (el de mayor velocidad de la pierna); se calcula la primera vez que se pide, -1 = todavía no.</summary>
         public float ContactTime = -1f;
 
+        /// <summary>Momento del ciclo (0 a 1) en el que el pie izquierdo está a mitad de su apoyo; se calcula la primera vez que se pide, -1 = todavía no.</summary>
+        public float StanceTime = -1f;
+
         /// <summary>Duración en segundos.</summary>
         public float Length => Loop ? Frames / AnimClips.Fps : (Frames - 1) / AnimClips.Fps;
     }

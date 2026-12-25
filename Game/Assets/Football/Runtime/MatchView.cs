@@ -59,6 +59,7 @@ namespace Football.Game
         private const float NameHeight = 2.15f;
 
         private readonly PlayerModel[] _players;
+        private readonly BodyLanguage _language;
         private readonly Vector3[] _heads;
         private readonly bool[] _visible;
         private readonly int _perTeam;
@@ -114,7 +115,6 @@ namespace Football.Game
         public const int HairStyles = 10;
         private const float HoldBallHeight = 0.5f;
         private const float HoldThrowMaxSpeed = 0.6f;  // el que saca de banda solo levanta el balón cuando ya está quieto
-        private const float ShuffleTurnDegrees = 50f;   // cuánto se perfila hacia donde va el arquero que se acomoda de costado
         private float _zoom = 1f;
         private float _lookAheadX;
         private float _lookAheadZ;
@@ -177,6 +177,7 @@ namespace Football.Game
             _ledColors = new[] { host.Shirt, new Color(0.95f, 0.95f, 0.95f), guest.Shirt, new Color(0.1f, 0.6f, 0.95f), host.Secondary };
             _perTeam = playersPerTeam;
             _players = new PlayerModel[2 * playersPerTeam];
+            _language = new BodyLanguage(_players.Length, playersPerTeam);
             _heads = new Vector3[_players.Length];
             _visible = new bool[_players.Length];
             // En una cancha más chica la cámara se acerca en proporción (con un mínimo para ver todo el ancho).
@@ -2834,6 +2835,7 @@ namespace Football.Game
             Materials.SetDirt(current.Minute / DirtFullMinute * MaxDirt);
             Materials.SetSweat(current.Minute / DirtFullMinute);
             _poseFrame++;
+            _language.Update(current, deltaTime);
             for (int i = 0; i < _players.Length; i++)
             {
                 PlayerModel model = _players[i];
@@ -2911,12 +2913,20 @@ namespace Football.Game
                     diveRight = Mathf.DeltaAngle(heading, current.DiveSide[i] * 90f) < 0f;
                     relative = 0f;
                 }
-                else if (current.Shuffling[i])
+
+                model.MoveHeading = null;
+                model.Posture = Posture.None;
+                model.Guarding = false;
+                if (!_teamIntro && !_walkOff && !saving)
                 {
-                    // Se acomoda con la pelota en viaje: pasos cruzados, con el cuerpo casi de frente a ella.
-                    float turn = Mathf.Clamp(-relative, -ShuffleTurnDegrees, ShuffleTurnDegrees);
-                    heading = toBall + turn;
-                    relative = -turn;
+                    // El cuerpo hacia la pelota y los pies hacia donde va: retrocede, se corre de costado y se perfila (el arquero, mientras viaja el remate).
+                    speed = _language.Pace(i, previous, current, speed, _tickRate, deltaTime);
+                    model.MoveHeading = heading;
+                    heading = _language.Face(i, current, heading, speed, toBall, deltaTime);
+                    relative = Mathf.DeltaAngle(heading, toBall);
+                    model.Posture = _language.PostureOf(i);
+                    model.Guarding = _language.Guards(i, current, speed);
+                    model.Tired = BodyLanguage.TiredAt(current);
                 }
 
                 model.DiveIn = current.DiveIn[i];

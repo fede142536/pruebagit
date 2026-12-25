@@ -48,6 +48,8 @@ namespace Football.Game
             public float Celebrate;      // segundos de festejo que quedan
             public float Suffer;         // segundos que lamenta un gol en contra
             public float Phase;
+            public bool Follows, Facing; // sigue la jugada (árbitro y líneas) y ahora mismo lleva el cuerpo hacia la pelota
+            public float Turn;           // cuánto se aparta el cuerpo de hacia dónde se mueve (grados)
         }
 
         private readonly Figure _referee;
@@ -115,6 +117,7 @@ namespace Football.Game
             _detail = detail;
             int kit = PickRefereeKit(homeKit.Shirt, awayKit.Shirt, new Color(0.55f, 0.85f, 0.15f), new Color(0.95f, 0.55f, 0.1f));
             _referee = Make(root, meshes, "Arbitro", Look(kit, 1), new Vector2(0f, 0f), 0f);
+            _referee.Follows = true;
             AttachCards(_referee.Model);
             if (GraphicsQuality.Level <= 0)
             {
@@ -125,6 +128,7 @@ namespace Football.Game
             {
                 float y = (i == 0 ? -1f : 1f) * (_halfW + AssistantMargin);
                 _assistants[i] = Make(root, meshes, "Asistente" + i, Look(kit, i == 0 ? 2 : 3), new Vector2(i == 0 ? -_halfL * 0.5f : _halfL * 0.5f, y), i * 1.7f);
+                _assistants[i].Follows = true;
                 AttachFlag(_assistants[i].Model);
             }
 
@@ -519,8 +523,15 @@ namespace Football.Game
 
             _detail?.Invoke(f.Model, spot);
             Vector2 toBall = ball - f.Position;
-            float relative = Mathf.DeltaAngle(f.Heading, Mathf.Atan2(toBall.y, toBall.x) * Mathf.Rad2Deg);
-            f.Model.Pose(spot, f.Heading, f.Speed, ReferenceTopSpeed, action, -relative, false, deltaTime);
+            float ballHeading = Mathf.Atan2(toBall.y, toBall.x) * Mathf.Rad2Deg;
+            // Mientras no tenga que correr de verdad, sigue la jugada de costado o de espaldas, sin perderla de vista (los técnicos caminan mirando adelante).
+            BearingTuning bearing = ViewTuning.Current.Bearing;
+            f.Facing = f.Follows && action == PlayerAction.Idle && f.Speed > RunningMin && f.Speed < (f.Facing ? bearing.FaceUntil : bearing.FaceBelow);
+            float step = Mathf.DeltaAngle(f.Turn, f.Facing ? Mathf.DeltaAngle(f.Heading, ballHeading) : 0f) * (1f - Mathf.Exp(-bearing.FaceRate * deltaTime));
+            f.Turn = Mathf.DeltaAngle(0f, f.Turn + Mathf.Clamp(step, -bearing.FaceMaxTurn * deltaTime, bearing.FaceMaxTurn * deltaTime));
+            f.Model.MoveHeading = f.Heading;
+            float heading = f.Heading + f.Turn;
+            f.Model.Pose(spot, heading, f.Speed, ReferenceTopSpeed, action, -Mathf.DeltaAngle(heading, ballHeading), false, deltaTime);
         }
     }
 }

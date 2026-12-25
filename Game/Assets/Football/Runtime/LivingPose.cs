@@ -7,10 +7,8 @@ namespace Football.Game
     {
         /// <summary>Tiempo del fotograma (s).</summary>
         public float DeltaTime;
-        /// <summary>Rapidez (m/s).</summary>
-        public float Speed;
-        /// <summary>Inclinación hacia adentro de la curva que pide la física (grados).</summary>
-        public float TurnRoll;
+        /// <summary>Velocidad sobre el césped (m/s, en el espacio donde está parada la figura).</summary>
+        public Vector3 Velocity;
         /// <summary>Giro de la mirada hacia el balón, respecto del cuerpo (grados, positivo a la derecha).</summary>
         public float LookYaw;
         /// <summary>Mirada hacia arriba (positivo) o abajo (negativo), en grados.</summary>
@@ -21,37 +19,85 @@ namespace Football.Game
         public bool Attention;
         /// <summary>Tiene la pelota en los pies.</summary>
         public bool OnBall;
+        /// <summary>Marca de cerca al que tiene la pelota: agazapado, con los brazos abiertos.</summary>
+        public bool Guard;
+        /// <summary>Cansancio (0 a 1): respira más hondo y más rápido.</summary>
+        public float Tired;
+        /// <summary>Qué hace con las manos si está esperando.</summary>
+        public Posture Posture;
     }
 
     /// <summary>
-    /// Lo que la animación grabada no sabe: dónde está la pelota, que en las curvas el cuerpo se echa hacia adentro y al arrancar hacia adelante, y que el que está
-    /// parado respira. Se suma sobre la pose ya puesta, sin asignaciones por fotograma. Los números están en <c>view_tuning.json</c> (Living).
+    /// Lo que la animación grabada no sabe: el peso del cuerpo (se echa hacia donde acelera, se sienta para frenar, abre los brazos para el equilibrio y se pasa apenas antes de
+    /// acomodarse), dónde está la pelota, que el que marca se agazapa, que el que espera respira y se lleva las manos a la cintura, y que no hay dos jugadores que corran igual.
+    /// Se suma sobre la pose ya puesta, sin asignaciones por fotograma. Los números están en <c>view_tuning.json</c> (Living).
     /// </summary>
     public sealed class LivingPose
     {
-        private const float TwoPi = Mathf.PI * 2f, StillSpeed = 0.35f;
+        private const float TwoPi = Mathf.PI * 2f, StillSpeed = 0.35f, Gravity = 9.81f, MaxStep = 0.05f, Tiny = 0.05f;
 
-        private readonly Transform _root, _body, _chest, _neck, _head, _armL, _armR;
+        /// <summary>Un ángulo con peso: sigue a su objetivo con un resorte, se pasa un poco y se acomoda.</summary>
+        private struct Sway
+        {
+            public float Value;
+            private float _speed;
+
+            public void Follow(float target, float stiffness, float damping, float dt)
+            {
+                _speed += ((target - Value) * stiffness - 2f * damping * _speed) * stiffness * dt;
+                Value += _speed * dt;
+            }
+        }
+
+        private readonly Transform _root, _body, _pelvis, _spine, _chest, _neck, _head;
+        private readonly Transform[] _shoulder = new Transform[2], _elbow = new Transform[2], _hip = new Transform[2], _knee = new Transform[2], _ankle = new Transform[2];
+        private readonly Vector3[] _hipAt = new Vector3[2], _kneeAt = new Vector3[2], _ankleAt = new Vector3[2], _toeAt = new Vector3[2];
+        private readonly float _ankleRest, _toeRest;
         private readonly LivingTuning _tuning;
+        private readonly PostureLayer _posture;
         private readonly float _phase;      // de 0 a 1: cada jugador respira, se mece y levanta la cabeza a su tiempo
-        private float _clock, _push, _bank, _lastSpeed, _gaze, _yaw, _pitch, _still;
+        private readonly float _armStyle, _elbowStyle, _trunkStyle; // de −1 a 1: el porte de cada uno
+        private Vector3 _drift;
+        private Sway _pitch, _roll, _crouch, _arms;
+        private float _clock, _breath, _gaze, _yaw, _lookPitch, _still, _free, _guard;
         private bool _started;
 
         /// <summary>Crea la capa para un jugador.</summary>
         /// <param name="root">Raíz del jugador (mira hacia donde mira el cuerpo).</param>
-        /// <param name="bones">Los 20 huesos (<see cref="BodyBone"/>).</param>
-        /// <param name="personality">Número que identifica al jugador: decide su desfase.</param>
+        /// <param name="bones">Los 20 huesos (<see cref="BodyBone"/>), todavía en reposo.</param>
+        /// <param name="personality">Número que identifica al jugador: decide su desfase y su porte.</param>
         public LivingPose(Transform root, Transform[] bones, int personality)
         {
             _root = root;
             _body = bones[(int)BodyBone.Root];
+            _pelvis = bones[(int)BodyBone.Pelvis];
+            _spine = bones[(int)BodyBone.Spine];
             _chest = bones[(int)BodyBone.Chest];
             _neck = bones[(int)BodyBone.Neck];
             _head = bones[(int)BodyBone.Head];
-            _armL = bones[(int)BodyBone.ShoulderL];
-            _armR = bones[(int)BodyBone.ShoulderR];
+            for (int side = 0; side < 2; side++)
+            {
+                int arm = (int)(side == 0 ? BodyBone.ShoulderL : BodyBone.ShoulderR), leg = (int)(side == 0 ? BodyBone.HipL : BodyBone.HipR);
+                _shoulder[side] = bones[arm];
+                _elbow[side] = bones[arm + 1];
+                _hip[side] = bones[leg];
+                _knee[side] = bones[leg + 1];
+                _ankle[side] = bones[leg + 2];
+                _hipAt[side] = bones[leg].localPosition;
+                _kneeAt[side] = bones[leg + 1].localPosition;
+                _ankleAt[side] = bones[leg + 2].localPosition;
+                _toeAt[side] = bones[leg + 3].localPosition;
+            }
+
+            _ankleRest = SkinnedBodyGeometry.BindPositions[(int)BodyBone.AnkleL].y;
+            _toeRest = SkinnedBodyGeometry.BindPositions[(int)BodyBone.ToeL].y;
             _tuning = ViewTuning.Current.Living;
+            _posture = new PostureLayer(root, bones, personality);
             _phase = PhaseOf(personality);
+            _breath = _phase;
+            _armStyle = PhaseOf(personality * 5 + 2) * 2f - 1f;
+            _elbowStyle = PhaseOf(personality * 7 + 3) * 2f - 1f;
+            _trunkStyle = PhaseOf(personality * 11 + 4) * 2f - 1f;
         }
 
         /// <summary>Desfase de un jugador entre 0 y 1, repartido parejo (razón áurea).</summary>
@@ -73,39 +119,97 @@ namespace Football.Game
             }
 
             _clock += dt;
-            Balance(state, dt);
+            _free = Mathf.MoveTowards(_free, state.Free ? 1f : 0f, dt / _tuning.FreeBlend);
+            _guard = Mathf.MoveTowards(_guard, state.Free && state.Guard ? 1f : 0f, dt / _tuning.GuardBlend);
+            Balance(state, Mathf.Min(dt, MaxStep));
             Breathe(state, dt);
-            Gaze(state, dt);
+            _posture.Apply(state.Free ? state.Posture : Posture.None, dt);
+            Gaze(state, dt); // al final: agachado o torcido, los ojos siguen en la pelota
         }
 
-        /// <summary>El cuerpo se inclina desde los pies: hacia adentro en la curva, hacia adelante al acelerar y hacia atrás al frenar.</summary>
+        /// <summary>
+        /// El cuerpo se echa hacia donde lo empujan las piernas: hacia adelante al arrancar, hacia atrás y sentado al frenar, hacia adentro en la curva; los brazos se abren y
+        /// quedan atrás del movimiento. El pie más bajo sigue a la altura que tenía en la animación, así no se hunde ni flota.
+        /// </summary>
         private void Balance(in LivingState state, float dt)
         {
-            float acceleration = _started ? (state.Speed - _lastSpeed) / dt : 0f;
+            LivingTuning t = _tuning;
+            _drift = _started ? _drift + (state.Velocity - _drift) * (1f - Mathf.Exp(-t.ForceRate * dt)) : state.Velocity;
             _started = true;
-            _lastSpeed = state.Speed;
-            bool moving = state.Free && state.Speed > StillSpeed;
-            float push = moving ? Mathf.Clamp(acceleration * _tuning.LeanPerAcceleration, -_tuning.MaxBrakeLean, _tuning.MaxPushLean) : 0f;
-            float ease = 1f - Mathf.Exp(-_tuning.LeanRate * dt);
-            _push += (push - _push) * ease;
-            _bank += ((moving ? state.TurnRoll * _tuning.TurnLeanShare : 0f) - _bank) * ease;
-            _body.localRotation = Quaternion.Euler(_push, 0f, _bank) * _body.localRotation;
+            Vector3 push = state.Free ? Quaternion.Inverse(_root.localRotation) * ((state.Velocity - _drift) * t.ForceRate) : Vector3.zero; // aceleración que se siente (m/s²)
+            _pitch.Follow(Mathf.Clamp(Mathf.Atan(push.z * t.PushLeanShare / Gravity) * Mathf.Rad2Deg, -t.MaxBrakeLean, t.MaxPushLean), t.LeanStiffness, t.LeanDamping, dt);
+            _roll.Follow(-Mathf.Clamp(Mathf.Atan(push.x * t.TurnLeanShare / Gravity) * Mathf.Rad2Deg, -t.MaxTurnLean, t.MaxTurnLean), t.LeanStiffness, t.LeanDamping, dt);
+            float brake = Mathf.Clamp01(-push.z / t.FullEffort), effort = Mathf.Clamp01(push.magnitude / t.FullEffort), cut = Mathf.Clamp01(Mathf.Abs(push.x) / t.FullEffort);
+            _crouch.Follow(Mathf.Max(brake * t.BrakeCrouch, cut * t.TurnCrouch), t.LeanStiffness, t.LeanDamping, dt);
+            _arms.Follow(effort, t.ArmStiffness, t.LeanDamping, dt);
+
+            float pitch = _pitch.Value, roll = _roll.Value, crouch = Mathf.Max(0f, _crouch.Value) + _guard * t.GuardCrouch, trunk = _trunkStyle * t.StyleTrunk * _free + _guard * t.GuardTrunk;
+            float out0 = Mathf.Max(0f, _arms.Value) * t.ArmSpread + _guard * t.GuardArms + (_armStyle * t.StyleArms) * _free, reach = -pitch * t.ArmLag;
+            float bend = _guard * t.GuardElbows + _elbowStyle * t.StyleElbows * _free;
+            for (int side = 0; side < 2; side++)
+            {
+                float sign = side == 0 ? -1f : 1f;
+                _shoulder[side].localRotation = Quaternion.Euler(-reach, 0f, sign * out0) * _shoulder[side].localRotation;
+                _elbow[side].localRotation = Quaternion.Euler(-bend, 0f, 0f) * _elbow[side].localRotation;
+            }
+
+            float curl = trunk - Mathf.Min(0f, pitch) * t.BrakeCurl; // frena con el pecho hacia adelante: la cola atrás y los pies adelante
+            if (Mathf.Abs(curl) > Tiny || Mathf.Abs(roll) > Tiny)
+            {
+                Quaternion half = Quaternion.Euler(curl * 0.5f, 0f, -roll * t.TurnStraighten * 0.5f);
+                _spine.localRotation = half * _spine.localRotation;
+                _chest.localRotation = half * _chest.localRotation;
+            }
+
+            if (Mathf.Abs(pitch) < Tiny && Mathf.Abs(roll) < Tiny && crouch < Tiny)
+            {
+                return;
+            }
+
+            float before = LowestFoot(Quaternion.identity);
+            for (int side = 0; side < 2 && crouch >= Tiny; side++)
+            {
+                _hip[side].localRotation = Quaternion.Euler(-crouch, 0f, 0f) * _hip[side].localRotation;
+                _knee[side].localRotation = Quaternion.Euler(crouch * 2f, 0f, 0f) * _knee[side].localRotation;
+                _ankle[side].localRotation = Quaternion.Euler(-crouch, 0f, 0f) * _ankle[side].localRotation;
+            }
+
+            Quaternion lean = Quaternion.Euler(pitch, 0f, roll);
+            _body.localPosition += Vector3.up * (before - LowestFoot(lean));
+            _body.localRotation = lean * _body.localRotation;
         }
 
-        /// <summary>El que está parado respira; formado, además se mece apenas.</summary>
+        /// <summary>Altura del pie más bajo sobre su apoyo (m), con el cuerpo inclinado.</summary>
+        private float LowestFoot(Quaternion lean)
+        {
+            Quaternion body = lean * _body.localRotation, pelvis = body * _pelvis.localRotation;
+            float at = (body * _pelvis.localPosition).y, lowest = float.MaxValue;
+            for (int side = 0; side < 2; side++)
+            {
+                Quaternion hip = _hip[side].localRotation, knee = _knee[side].localRotation;
+                Vector3 toe = _ankleAt[side] + _ankle[side].localRotation * _toeAt[side];
+                float ankle = (pelvis * (_hipAt[side] + hip * (_kneeAt[side] + knee * _ankleAt[side]))).y, tip = (pelvis * (_hipAt[side] + hip * (_kneeAt[side] + knee * toe))).y;
+                lowest = Mathf.Min(lowest, Mathf.Min(at + ankle - _ankleRest, at + tip - _toeRest));
+            }
+
+            return lowest;
+        }
+
+        /// <summary>El que está parado respira (más hondo si está cansado); formado, además se mece apenas.</summary>
         private void Breathe(in LivingState state, float dt)
         {
-            bool still = (state.Free || state.Attention) && state.Speed < StillSpeed;
+            bool still = (state.Free || state.Attention) && state.Velocity.sqrMagnitude < StillSpeed * StillSpeed;
             _still = Mathf.MoveTowards(_still, still ? 1f : 0f, dt / _tuning.StillBlend);
+            _breath += dt * _tuning.BreathsPerSecond * (1f + state.Tired * _tuning.TiredBreathRate);
             if (_still <= 0f)
             {
                 return;
             }
 
-            float breath = Mathf.Sin((_clock * _tuning.BreathsPerSecond + _phase) * TwoPi) * _still;
+            float breath = Mathf.Sin(_breath * TwoPi) * _still * (1f + state.Tired * _tuning.TiredBreathDepth);
             _chest.localRotation *= Quaternion.Euler(-breath * _tuning.BreathChest, 0f, 0f);
-            _armL.localRotation = Quaternion.Euler(0f, 0f, -breath * _tuning.BreathArms) * _armL.localRotation;
-            _armR.localRotation = Quaternion.Euler(0f, 0f, breath * _tuning.BreathArms) * _armR.localRotation;
+            _shoulder[0].localRotation = Quaternion.Euler(0f, 0f, -breath * _tuning.BreathArms) * _shoulder[0].localRotation;
+            _shoulder[1].localRotation = Quaternion.Euler(0f, 0f, breath * _tuning.BreathArms) * _shoulder[1].localRotation;
             if (state.Attention)
             {
                 float sway = Mathf.Sin((_clock * _tuning.SwaysPerSecond + _phase) * TwoPi) * _still;
@@ -134,13 +238,13 @@ namespace Football.Game
             yaw += Mathf.Sin((_clock * _tuning.GlancesPerSecond + _phase) * TwoPi) * _tuning.GlanceDegrees;
             float ease = 1f - Mathf.Exp(-_tuning.GazeRate * dt);
             _yaw += (yaw - _yaw) * ease;
-            _pitch += (pitch - _pitch) * ease;
+            _lookPitch += (pitch - _lookPitch) * ease;
             if (_gaze <= 0f)
             {
                 return;
             }
 
-            Quaternion target = _root.rotation * Quaternion.Euler(-_pitch, _yaw, 0f);
+            Quaternion target = _root.rotation * Quaternion.Euler(-_lookPitch, _yaw, 0f);
             _neck.rotation = Quaternion.Slerp(_neck.rotation, target, _gaze * _tuning.GazeNeckShare);
             _head.rotation = Quaternion.Slerp(_head.rotation, target, _gaze * _tuning.GazeHeadShare);
         }

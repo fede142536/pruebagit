@@ -492,6 +492,7 @@ namespace Football.Game
             bool diveRight, float deltaTime, float diveHeight = 0f, bool holdingThrow = false, bool holdingBall = false, float lookPitch = 0f)
         {
             Root.localPosition = position;
+            float before = _hasShownHeading ? _shownHeading : headingDegrees;
             // El cuerpo gira a una velocidad máxima: un cambio brusco del rumbo (un pase o un remate hacia otro lado, un choque) se ve como un giro y no como un salto.
             _shownHeading = _hasShownHeading && deltaTime > 0f && deltaTime < MaxTurnFrame
                 ? Mathf.MoveTowardsAngle(_shownHeading, headingDegrees, MaxBodyTurnDegreesPerSecond * deltaTime)
@@ -859,7 +860,8 @@ namespace Football.Game
                 swing *= LimpSwingShare;
             }
 
-            float bank = TurnLean(headingDegrees, speed, deltaTime);
+            float course = MoveHeading ?? headingDegrees; // hacia dónde se mueve
+            float bank = TurnLean(course, speed, deltaTime);
             float stride = swing * PelvisSwingYaw;
             _body.localPosition = new Vector3(0f, lift, 0f);
             _body.localRotation = Quaternion.Euler(lean * LeanRootShare, twist * 0.5f, roll + bank * BankRootShare);
@@ -881,11 +883,13 @@ namespace Football.Game
             Look(lookYaw, lookPitch);
             // Animaciones de fútbol (Mixamo): si hay clip para lo que hace el jugador pisan la pose procedural, con fundido en los cambios.
             _clips.Suppress = Attention && speed < IdleSpeed;
-            _clips.Update(deltaTime, action, speed, diveRight, diveHeight, holdingThrow, holdingBall);
+            float moveYaw = MoveHeading.HasValue ? -Mathf.DeltaAngle(_shownHeading, course) : 0f, spin = deltaTime > 0f ? Mathf.DeltaAngle(before, _shownHeading) / deltaTime : 0f;
+            _clips.Injured = Injured;
+            _clips.Update(deltaTime, action, speed, moveYaw, spin, diveRight, diveHeight, holdingThrow, holdingBall);
             _living.Apply(new LivingState
             {
-                DeltaTime = deltaTime, Speed = speed, TurnRoll = _turnRoll, LookYaw = lookYaw, LookPitch = lookPitch, OnBall = OnBall,
-                Free = _clips.Moving && !holdingThrow && !holdingBall, Attention = _clips.Suppress
+                DeltaTime = deltaTime, Velocity = new Vector3(Mathf.Cos(course * Mathf.Deg2Rad), 0f, Mathf.Sin(course * Mathf.Deg2Rad)) * speed, LookYaw = lookYaw, LookPitch = lookPitch,
+                OnBall = OnBall, Guard = Guarding, Tired = Tired, Posture = Posture, Free = _clips.Moving && !holdingThrow && !holdingBall, Attention = _clips.Suppress
             });
             FollowHalfTurns();
             _sway?.Update(deltaTime);
@@ -901,6 +905,21 @@ namespace Football.Game
                 _skinBones[b].localRotation = q.normalized;
             }
         }
+
+        /// <summary>
+        /// Hacia dónde se mueve, en grados del plano del motor, si no es hacia donde mira el cuerpo: retrocede o va de costado sin perder de vista la pelota (se pone antes de
+        /// <see cref="Pose"/>). Sin valor, va hacia donde mira.
+        /// </summary>
+        public float? MoveHeading { get; set; }
+
+        /// <summary>Marca de cerca al que tiene la pelota: agazapado y con los brazos abiertos (se pone antes de <see cref="Pose"/>).</summary>
+        public bool Guarding { get; set; }
+
+        /// <summary>Cansancio (0 a 1): respira más hondo y más rápido (se pone antes de <see cref="Pose"/>).</summary>
+        public float Tired { get; set; }
+
+        /// <summary>Qué hace con las manos si está esperando o moviéndose sin otro gesto (se pone antes de <see cref="Pose"/>).</summary>
+        public Posture Posture { get; set; }
 
         /// <summary>Lleva la pelota en los pies: alterna la mirada entre ella y lo que tiene adelante (se pone antes de <see cref="Pose"/>).</summary>
         public bool OnBall { get; set; }
