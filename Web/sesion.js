@@ -113,6 +113,20 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
           for (const s of [20, 50, 45, 60]) { await step(s); await shot('festejo-' + team + '-' + style); }
         }
         if (/3 CONTRA/.test(court)) continue;
+        // Los córners no hacen esperar: el propio se puede sacar enseguida, el rival sale solo y mientras tanto el reloj del partido no corre.
+        for (const [team, side] of [[0, 1], [0, -1], [1, 1], [1, -1]]) {
+          const [out, taken] = await page.evaluate(([team, side]) => {
+            const ask = (t, s) => { const m = /^(.*?) ?([\d.]+)?$/.exec(__E.ForceCorner(t, s)); return { what: m[1], minute: +m[2] }; };
+            for (let i = 0; i < 1500; i++) { if (!/^no hay/.test(ask(team, side).what)) break; if (i % 90 === 89) touch(400, 200); step(1); }
+            let from = null; for (let i = 0; i < 60 * 6; i++) { step(1, 1 / 60); const now = ask(-1, 0); if (!from && now.what !== 'se juega') from = { at: i, minute: now.minute }; if (from && now.what === (team ? 'se juega' : 'espera a la persona')) return [from, { at: i, minute: now.minute }]; }
+            return [from, null];
+          }, [team, side]);
+          if (!out || !taken) throw new Error('el córner del equipo ' + team + ' nunca se pudo sacar');
+          const wait = (taken.at - out.at) / 60, lost = taken.minute - out.minute; console.log('córner ' + (team ? 'rival' : 'propio') + ': ' + wait.toFixed(2) + ' s, ' + lost.toFixed(2) + ' min');
+          if (wait > (team ? 3 : 1.8) || lost > .1) throw new Error('el córner volvió a hacer esperar');
+          await shot('corner-' + team + side);
+          if (!team) { await tap(/^CENTRO$/); await step(30); }
+        }
         await force(0, 1); await step(200); const won = await page.evaluate(() => { let r = ''; for (let i = 0; i < 9000 && !r; i++) { r = __E.ForceShootout(); step(1); if (i % 60 === 59) touch(400, 200); } return r; });
         if (!/^[01]$/.test(won)) throw new Error('la tanda no terminó: ' + won + ' ' + (await labels()).map(l => l.t).join('|'));
         console.log('tanda: ganó ' + won); for (const s of [20, 50, 45, 60]) { await step(s); await shot('tanda'); }
