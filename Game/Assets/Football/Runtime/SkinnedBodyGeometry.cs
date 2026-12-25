@@ -140,8 +140,14 @@ namespace Football.Game
     /// </summary>
     public sealed partial class SkinnedBodyGeometry
     {
-        /// <summary>Cantidad de huesos.</summary>
+        /// <summary>Cantidad de huesos del esqueleto (los que se animan).</summary>
         public const int BoneCount = 20;
+
+        /// <summary>
+        /// Huesos con un auxiliar para la malla del cuerpo real: el auxiliar está en el mismo lugar y gira la mitad. Sin él, la ropa del hombro y de la cadera se estrangula cuando
+        /// el brazo o el muslo giran mucho (festejos con los brazos en alto, estiradas, remates). En la malla se numeran después de los del esqueleto.
+        /// </summary>
+        public static readonly BodyBone[] HalfTurnBones = { BodyBone.ShoulderL, BodyBone.ShoulderR, BodyBone.HipL, BodyBone.HipR };
         /// <summary>Escala de la cabeza (figura de unas 7,6 cabezas).</summary>
         public const float HeadScale = 0.8f;
         /// <summary>Material piel (alfa del color del vértice).</summary>
@@ -170,26 +176,9 @@ namespace Football.Game
         };
 
         /// <summary>
-        /// Posición de cada hueso en reposo, en el espacio del jugador: la del cuerpo procedural o, si hay un cuerpo importado instalado
-        /// (<see cref="HumanoidBody.Install"/>), la de ese esqueleto.
+        /// Posición de cada hueso en reposo, en el espacio del jugador: la del cuerpo procedural o, si hay un cuerpo real en uso (<see cref="UseAthlete"/>), la de ese esqueleto.
         /// </summary>
         public static Vector3[] BindPositions { get; private set; } = ProceduralBind;
-
-        private static HumanoidBody _humanoid;
-
-        /// <summary>Cambia entre el cuerpo importado (instalado con <see cref="HumanoidBody.Install"/>) y el procedural (null).</summary>
-        /// <param name="body">Cuerpo importado o null.</param>
-        public static void UseHumanoid(HumanoidBody body)
-        {
-            _humanoid = body;
-            BindPositions = body != null ? body.Bones : ProceduralBind;
-        }
-
-        /// <summary>Hay un cuerpo importado en uso.</summary>
-        public static bool UsesHumanoid => _humanoid != null;
-
-        /// <summary>Usa las cabezas importadas de MakeHuman (<see cref="ImportedHead"/>) en el detalle completo, si hay alguna instalada. Los LOD lejanos siguen con la cabeza procedural.</summary>
-        public static bool UseImportedHeads { get; set; }
 
         /// <summary>Nombres de los huesos (los del pedido: Pelvis, Spine, Chest… Toe_R).</summary>
         public static readonly string[] BoneNames =
@@ -219,10 +208,10 @@ namespace Football.Game
 
         // Decales: parche del dorsal (centro, ancho, alto) en la espalda y del escudo en el pecho izquierdo del jugador.
         private const float BackPatchY = 1.285f, BackPatchW = 0.26f, BackPatchH = 0.2f;
-        private const float CrestPatchX = 0.095f, CrestPatchY = 1.34f, CrestPatchW = 0.075f, CrestPatchH = 0.09f;
+        private const float CrestPatchX = -0.095f, CrestPatchY = 1.34f, CrestPatchW = 0.075f, CrestPatchH = 0.09f;
         private const float DecalFlagRamp = 0.04f;
         private const float BraidsFlag = 3f;
-        private const float FaceFlag = 2f, EyeFlag = 2.3f, FaceFrontZ = 0.02f;   // marca de «cara» en el canal de decales y z mínima (cabeza sin escala) del frente
+        private const float FaceFlag = 2f, FaceFrontZ = 0.02f;   // marca de «cara» en el canal de decales y z mínima (cabeza sin escala) del frente
         private const float InkDark = 0.07f, InkLight = 0.96f, InkContrast = 0.35f;
 
         // ---- perfiles (en metros; tronco desde el suelo, el resto en el espacio de su articulación) ----
@@ -246,13 +235,6 @@ namespace Football.Game
         private static readonly BodyRing[] Collar =
         {
             BodyRing.Pole(1.548f), new BodyRing(1.543f, 0.064f, 0.06f, 0.068f), new BodyRing(1.51f, 0.082f, 0.074f, 0.088f), BodyRing.Pole(1.495f)
-        };
-
-        // Cuello de la camiseta sobre el cuerpo importado: banda más alta y ancha, que sobresale de la tela inflada.
-        private static readonly BodyRing[] ImportedCollar =
-        {
-            BodyRing.Pole(1.58f), new BodyRing(1.575f, 0.058f, 0.054f, 0.062f), new BodyRing(1.562f, 0.064f, 0.06f, 0.068f), new BodyRing(1.545f, 0.07f, 0.066f, 0.074f),
-            new BodyRing(1.525f, 0.074f, 0.07f, 0.078f), BodyRing.Pole(1.51f)
         };
 
         private static readonly BodyRing[] Pelvis =
@@ -550,18 +532,17 @@ namespace Football.Game
         {
             var g = new SkinnedBodyGeometry(lod) { _spec = spec };
             g.PrepareDecals();
-            if (_humanoid != null)
+            if (_athlete != null)
             {
-                g.BuildImportedBody(_humanoid.Lods[Math.Min(lod, _humanoid.Lods.Length - 1)]);
+                g.BuildAthlete();
+                return g;
             }
-            else
+
+            g.BuildTrunk();
+            for (int side = -1; side <= 1; side += 2)
             {
-                g.BuildTrunk();
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    g.BuildLeg(side);
-                    g.BuildArm(side);
-                }
+                g.BuildLeg(side);
+                g.BuildArm(side);
             }
 
             g.BuildHead();
@@ -597,437 +578,6 @@ namespace Football.Game
             if (!_low)
             {
                 Sculpt(Collar, 10, null, Place.Identity, Tag(_spec.Secondary, FabricId), Bind.Auto, NoMask, false, true);
-            }
-        }
-
-        // ---- cuerpo importado (Tools/ImportHumanoid) ----
-
-        private const float NeckBackShift = -0.02f; // el cuello del modelo importado está un poco más atrás que el procedural
-        private const int ArmBoneFirst = (int)BodyBone.ShoulderL, ArmBoneLast = (int)BodyBone.WristR;
-        private const float PatternStripeHalf = 0.04f, PatternStripeStep = 0.13f, PatternBandLow = 1.28f, PatternBandHigh = 1.42f;
-        private const float PatternSashRise = 0.75f, PatternSashHalf = 0.045f, PatternSashCentreY = 1.29f, PatternChevronHalf = 0.035f, PatternChevronY = 1.32f;
-
-        /// <summary>
-        /// Cuerpo del cuello para abajo a partir del modelo importado: cada vértice se pinta según su región (piel, camiseta con su diseño, short, media, botín),
-        /// con los guantes del arquero, el pantalón largo y la manga larga cuando corresponde. El cuello y el cuello de la camiseta son piezas procedurales.
-        /// </summary>
-        private void BuildImportedBody(HumanoidBody.Lod lod)
-        {
-            _group = 0;
-            Color skin = Tag(_spec.Skin, SkinId), shirt = Tag(_spec.Shirt, FabricId), trim = Tag(_spec.Secondary, FabricId);
-            Color shorts = Tag(_spec.Shorts, FabricId), socks = Tag(_spec.Socks, FabricId), stripe = Tag(SockStripe(), FabricId);
-            Color boot = Tag(_spec.Boots, BootId), glove = Tag(_spec.Gloves, FabricId);
-            int offset = Vertices.Count;
-            Vector3[] shaped = ShapeShirt(lod, _spec.LongSleeves);
-            for (int i = 0; i < lod.Positions.Length; i++)
-            {
-                Vector3 p = shaped[i];
-                int b0 = lod.Bone0[i];
-                bool arm = b0 >= ArmBoneFirst && b0 <= ArmBoneLast;
-                bool hand = b0 == (int)BodyBone.WristL || b0 == (int)BodyBone.WristR;
-                BodyRegion region = (BodyRegion)lod.Region[i];
-                Color color;
-                DecalMode decal = DecalMode.None;
-                switch (region)
-                {
-                    case BodyRegion.Shirt:
-                        color = _spec.Pattern == SleevesPattern && arm ? trim : shirt; // los demás diseños se cortan por triángulos (EmitPatternTriangles)
-                        decal = arm ? DecalMode.None : DecalMode.Torso;
-                        break;
-                    case BodyRegion.Shorts: color = shorts; break;
-                    case BodyRegion.Sock: color = _spec.Trousers ? shorts : (p.y > CuffFrom ? ScaleRgb(socks, CuffShade) : socks); break;
-                    case BodyRegion.Stripe: color = _spec.Trousers ? shorts : stripe; break;
-                    case BodyRegion.Boot: color = boot; break;
-                    default:
-                        color = skin;
-                        if (_spec.Keeper && hand)
-                        {
-                            color = glove;
-                        }
-                        else if (_spec.LongSleeves && arm && !hand)
-                        {
-                            color = shirt;
-                        }
-                        else if (_spec.Trousers && !arm && b0 >= (int)BodyBone.HipL)
-                        {
-                            color = shorts;
-                        }
-
-                        break;
-                }
-
-                bool isSkin = color.a == SkinId;
-                Vertices.Add(p);
-                BaseColors.Add(color);
-                Colors.Add(color);
-                Masks.Add(isSkin ? new Vector2(0.35f, 0f) : Vector2.zero);
-                Bone0.Add(b0);
-                Bone1.Add(lod.Bone1[i]);
-                Weight0.Add(lod.Weight0[i] / 255f);
-                Group.Add(_group);
-                AddDecal(decal, p);
-            }
-
-            bool cutPattern = _spec.Pattern != 0 && _spec.Pattern != SleevesPattern;
-            for (int i = 0; i < lod.Triangles.Length; i += 3)
-            {
-                int a = lod.Triangles[i], b = lod.Triangles[i + 1], c = lod.Triangles[i + 2];
-                if (cutPattern && IsPatternTriangle(lod, a, b, c))
-                {
-                    EmitPatternTriangles(lod, shaped, offset, a, b, c, shirt, trim);
-                    continue;
-                }
-
-                if (!_low && !_spec.Trousers && IsRegionTriangle(lod, a, b, c, BodyRegion.Boot))
-                {
-                    EmitBootTriangles(lod, a, b, c, boot);
-                    continue;
-                }
-
-                Triangles.Add(offset + a);
-                Triangles.Add(offset + b);
-                Triangles.Add(offset + c);
-            }
-
-            // Cuello (procedural, une el cuerpo con la cabeza) y cuello de la camiseta.
-            Place neckAt = Place.Identity.Then(new Vector3(0f, 0f, NeckBackShift), Vector3.zero, Vector3.one);
-            Sculpt(Neck, _low ? 6 : 8, null, neckAt, skin, Bind.Single((int)BodyBone.Neck), SweatNeck, false, false);
-            if (!_low)
-            {
-                Sculpt(ImportedCollar, 12, null, neckAt, trim, Bind.Single((int)BodyBone.Chest), NoMask, false, true);
-            }
-        }
-
-        // Camiseta separada del cuerpo: se infla hacia afuera (grosor de la tela), el ruedo cae sobre el pantalón y la manga se abre al final, así no parece un traje pegado.
-        private const float ShirtThickness = 0.011f, HemDrop = 0.03f, HemOut = 0.012f, HemBand = 0.035f, SeamY = 0.99f;
-        private const float SleeveFlare = 0.16f, SleeveFlareLength = 0.05f;
-        private const float SockThickness = 0.004f, ShinBulge = 0.007f, ShinFrom = 0.2f, ShinTo = 0.43f, ShinRamp = 0.06f, ShinFrontNormal = 0.3f;
-        private const float CuffFrom = 0.395f, CuffTo = 0.421f, CuffRoll = 0.006f, CuffShade = 0.8f;
-
-        /// <summary>Posiciones del cuerpo con la camiseta separada (la manga larga no se abre al final): los vértices de la camiseta se inflan; los demás quedan igual.</summary>
-        private static Vector3[] ShapeShirt(HumanoidBody.Lod lod, bool longSleeves)
-        {
-            int count = lod.Positions.Length;
-            var shaped = new Vector3[count];
-            Vector3[] bones = _humanoid.Bones;
-            var sleeveEnd = new float[2];
-            var along = new float[count];
-            var axis = new Vector3[count];
-            for (int i = 0; i < count; i++)
-            {
-                shaped[i] = lod.Positions[i];
-                int b = lod.Bone0[i];
-                if (lod.Region[i] != (byte)BodyRegion.Shirt || !IsArmBone(b))
-                {
-                    continue;
-                }
-
-                int root = b < (int)BodyBone.ShoulderR ? (int)BodyBone.ShoulderL : (int)BodyBone.ShoulderR;
-                Vector3 a = bones[root], e = bones[root + 1], w = bones[root + 2];
-                Vector3 onFirst = ClosestOnSegment(lod.Positions[i], a, e), onSecond = ClosestOnSegment(lod.Positions[i], e, w);
-                bool first = (lod.Positions[i] - onFirst).sqrMagnitude <= (lod.Positions[i] - onSecond).sqrMagnitude;
-                axis[i] = first ? onFirst : onSecond;
-                along[i] = first ? (axis[i] - a).magnitude : (e - a).magnitude + (axis[i] - e).magnitude;
-                int side = root == (int)BodyBone.ShoulderL ? 0 : 1;
-                sleeveEnd[side] = Mathf.Max(sleeveEnd[side], along[i]);
-            }
-
-            for (int i = 0; i < count; i++)
-            {
-                byte region = lod.Region[i];
-                if (region == (byte)BodyRegion.Sock || region == (byte)BodyRegion.Stripe)
-                {
-                    // Media: tela algo gruesa, canillera marcada al frente de la espinilla y borde superior enrollado.
-                    Vector3 q = lod.Positions[i], nrm = lod.Normals[i];
-                    float guard = nrm.z > ShinFrontNormal ? Smooth01(ShinFrom, ShinFrom + ShinRamp, q.y) * Smooth01(ShinTo, ShinTo - ShinRamp, q.y) * ShinBulge : 0f;
-                    float roll = Smooth01(CuffFrom, CuffTo, q.y) * CuffRoll;
-                    shaped[i] = q + nrm * (SockThickness + guard + roll);
-                    continue;
-                }
-
-                if (region != (byte)BodyRegion.Shirt)
-                {
-                    continue;
-                }
-
-                Vector3 p = lod.Positions[i];
-                Vector3 push = lod.Normals[i] * ShirtThickness;
-                int b = lod.Bone0[i];
-                if (IsArmBone(b))
-                {
-                    int side = b < (int)BodyBone.ShoulderR ? 0 : 1;
-                    float t = Smooth01(sleeveEnd[side] - SleeveFlareLength, sleeveEnd[side], along[i]);
-                    p = axis[i] + (p - axis[i]) * (1f + (longSleeves ? 0f : SleeveFlare) * t); // la manga larga (DT) no se abre en el puño
-                }
-                else
-                {
-                    float seam = Mathf.Clamp01((p.y - SeamY) / HemBand);       // 0 en el ruedo, 1 a HemBand por encima
-                    float lip = 1f - seam;
-                    p.y -= HemDrop * lip;
-                    push += new Vector3(lod.Normals[i].x, 0f, lod.Normals[i].z) * (HemOut * lip);
-                }
-
-                shaped[i] = p + push;
-            }
-
-            return shaped;
-        }
-
-        private static Vector3 ClosestOnSegment(Vector3 p, Vector3 a, Vector3 b)
-        {
-            Vector3 ab = b - a;
-            float t = Mathf.Clamp01(Vector3.Dot(p - a, ab) / Mathf.Max(1e-6f, ab.sqrMagnitude));
-            return a + ab * t;
-        }
-
-        // Botín (cuerpo importado): suela clara, cordones, franja lateral y el resto del color del botín, todo cortado por planos como el diseño de la camiseta.
-        private const float BootCentreX = 0.1315f, SoleTop = 0.024f, LaceHalf = 0.0085f, LaceFrom = -0.005f, LaceTo = 0.088f, LaceBottomY = 0.048f;
-        private const float DarkBootLimit = 0.55f, SoleOnDark = 0.82f, SoleOnLight = 0.16f, LaceTone = 0.96f;
-
-        private static bool IsRegionTriangle(HumanoidBody.Lod lod, int a, int b, int c, BodyRegion region)
-        {
-            return lod.Region[a] == (byte)region && lod.Region[b] == (byte)region && lod.Region[c] == (byte)region;
-        }
-
-        private void EmitBootTriangles(HumanoidBody.Lod lod, int a, int b, int c, Color boot)
-        {
-            float sx = lod.Positions[a].x + lod.Positions[b].x + lod.Positions[c].x >= 0f ? 1f : -1f;
-            float xc = sx * BootCentreX;
-            int n = 0;
-            PlaneBuffer[n++] = new Vector4(0f, 1f, 0f, SoleTop);
-            PlaneBuffer[n++] = new Vector4(1f, 0f, 0f, xc - LaceHalf);
-            PlaneBuffer[n++] = new Vector4(1f, 0f, 0f, xc + LaceHalf);
-            PlaneBuffer[n++] = new Vector4(0f, 1f, 0f, LaceBottomY);
-            for (int g = 0; g < n; g++)
-            {
-                GuardBuffer[g] = default;
-            }
-
-            bool dark = _spec.Boots.grayscale < DarkBootLimit;
-            Color sole = Tag(dark ? new Color(SoleOnDark, SoleOnDark, SoleOnDark) : new Color(SoleOnLight, SoleOnLight, SoleOnLight), BootId);
-            Color lace = Tag(new Color(LaceTone, LaceTone, LaceTone), FabricId);
-            var pieces = new List<CutVertex[]> { new[] { Cut(lod, lod.Positions, a), Cut(lod, lod.Positions, b), Cut(lod, lod.Positions, c) } };
-            for (int k = 0; k < n && pieces.Count < MaxCutPieces; k++)
-            {
-                var next = new List<CutVertex[]>(pieces.Count + 2);
-                foreach (CutVertex[] piece in pieces)
-                {
-                    SplitByPlane(piece, PlaneBuffer[k], GuardBuffer[k], next);
-                }
-
-                pieces = next;
-            }
-
-            foreach (CutVertex[] piece in pieces)
-            {
-                Vector3 m = (piece[0].P + piece[1].P + piece[2].P) / 3f;
-                Color color = boot;
-                if (m.y < SoleTop)
-                {
-                    color = sole;
-                }
-                else if (Mathf.Abs(m.x - xc) < LaceHalf && m.z > LaceFrom && m.z < LaceTo && m.y > LaceBottomY)
-                {
-                    color = lace;
-                }
-
-                int first = Vertices.Count;
-                for (int v = 0; v < 3; v++)
-                {
-                    Vertices.Add(piece[v].P);
-                    BaseColors.Add(color);
-                    Colors.Add(color);
-                    Masks.Add(Vector2.zero);
-                    Bone0.Add(piece[v].Bone0);
-                    Bone1.Add(piece[v].Bone1);
-                    Weight0.Add(piece[v].Weight0 / 255f);
-                    Group.Add(_group);
-                    AddDecal(DecalMode.None, piece[v].P);
-                    Triangles.Add(first + v);
-                }
-            }
-        }
-
-        private static bool IsArmBone(int bone) => bone >= ArmBoneFirst && bone <= ArmBoneLast;
-
-        private const int SleevesPattern = 6, MaxCutPieces = 24;
-        private const float PatternPlaneEpsilon = 1e-5f;
-
-        /// <summary>Vértice suelto durante el corte de un triángulo del diseño (posición y huesos; el resto se deriva).</summary>
-        private struct CutVertex
-        {
-            public Vector3 P;
-            public byte Bone0, Bone1, Weight0;
-        }
-
-        private static bool IsPatternTriangle(HumanoidBody.Lod lod, int a, int b, int c)
-        {
-            return lod.Region[a] == (byte)BodyRegion.Shirt && lod.Region[b] == (byte)BodyRegion.Shirt && lod.Region[c] == (byte)BodyRegion.Shirt;
-        }
-
-        /// <summary>
-        /// Planos (normal, desplazamiento) donde cambia el diseño de la camiseta. Los triángulos se cortan por estos planos, así el borde del diseño
-        /// es recto y nítido sin importar lo grande que sea el triángulo del cuerpo (por vértice salía con flecos y degradado).
-        /// </summary>
-        private static int PatternPlanes(int pattern, Vector4[] planes, Vector4[] guards)
-        {
-            int n = 0;
-            planes[n++] = new Vector4(1f, 0f, 0f, -PatternSleeveX); // el diseño termina donde empieza la manga
-            planes[n++] = new Vector4(1f, 0f, 0f, PatternSleeveX);
-            switch (pattern)
-            {
-                case 1: // rayas verticales
-                    for (int k = -1; k <= 1; k++)
-                    {
-                        planes[n++] = new Vector4(1f, 0f, 0f, k * PatternStripeStep - PatternStripeHalf);
-                        planes[n++] = new Vector4(1f, 0f, 0f, k * PatternStripeStep + PatternStripeHalf);
-                    }
-
-                    break;
-                case 2: // franja horizontal
-                    planes[n++] = new Vector4(0f, 1f, 0f, PatternBandLow);
-                    planes[n++] = new Vector4(0f, 1f, 0f, PatternBandHigh);
-                    break;
-                case 3: // banda cruzada: x − subida·(y − centro) = ±mitad
-                    planes[n++] = new Vector4(1f, -PatternSashRise, 0f, -PatternSashRise * PatternSashCentreY - PatternSashHalf);
-                    planes[n++] = new Vector4(1f, -PatternSashRise, 0f, -PatternSashRise * PatternSashCentreY + PatternSashHalf);
-                    break;
-                case 4: // V: cada brazo solo se corta de su lado (la guarda evita partir triángulos del otro lado), más el tope en y = centro
-                    planes[n++] = new Vector4(0f, 1f, 0f, PatternChevronY);
-                    planes[n++] = new Vector4(1f, PatternChevronSlope, 0f, PatternChevronSlope * PatternChevronY - PatternChevronHalf);
-                    planes[n++] = new Vector4(1f, PatternChevronSlope, 0f, PatternChevronSlope * PatternChevronY + PatternChevronHalf);
-                    planes[n++] = new Vector4(-1f, PatternChevronSlope, 0f, PatternChevronSlope * PatternChevronY - PatternChevronHalf);
-                    planes[n++] = new Vector4(-1f, PatternChevronSlope, 0f, PatternChevronSlope * PatternChevronY + PatternChevronHalf);
-                    guards[n - 4] = new Vector4(1f, 0f, 0f, -PatternChevronGuard);
-                    guards[n - 3] = new Vector4(1f, 0f, 0f, -PatternChevronGuard);
-                    guards[n - 2] = new Vector4(-1f, 0f, 0f, -PatternChevronGuard);
-                    guards[n - 1] = new Vector4(-1f, 0f, 0f, -PatternChevronGuard);
-                    break;
-                case 5: // mitades
-                    planes[n++] = new Vector4(1f, 0f, 0f, 0f);
-                    break;
-            }
-
-            return n;
-        }
-
-        private const float PatternChevronSlope = 1.1f, PatternSleeveX = 0.185f, PatternChevronGuard = 0.02f;
-        private static readonly Vector4[] PlaneBuffer = new Vector4[10], GuardBuffer = new Vector4[10];   // plano de corte y, opcional, semiespacio donde ese corte importa (cero = en todo)
-
-        /// <summary>Corta un triángulo de la camiseta por los planos del diseño y agrega cada pedazo con su color plano (principal o secundario).</summary>
-        private void EmitPatternTriangles(HumanoidBody.Lod lod, Vector3[] shaped, int offset, int a, int b, int c, Color shirt, Color trim)
-        {
-            for (int g = 0; g < GuardBuffer.Length; g++)
-            {
-                GuardBuffer[g] = default;
-            }
-
-            int planeCount = PatternPlanes(_spec.Pattern, PlaneBuffer, GuardBuffer);
-            var pieces = new List<CutVertex[]> { new[] { Cut(lod, shaped, a), Cut(lod, shaped, b), Cut(lod, shaped, c) } };
-            for (int k = 0; k < planeCount && pieces.Count < MaxCutPieces; k++)
-            {
-                var next = new List<CutVertex[]>(pieces.Count + 2);
-                foreach (CutVertex[] piece in pieces)
-                {
-                    SplitByPlane(piece, PlaneBuffer[k], GuardBuffer[k], next);
-                }
-
-                pieces = next;
-            }
-
-            foreach (CutVertex[] piece in pieces)
-            {
-                Vector3 centre = (piece[0].P + piece[1].P + piece[2].P) / 3f;
-                bool inPattern = Mathf.Abs(centre.x) < PatternSleeveX && InShirtPattern(_spec.Pattern, centre, false);
-                if (pieces.Count == 1 && !inPattern)
-                {
-                    // Triángulo entero fuera del diseño: conserva sus vértices (y la normal suave) en lugar de duplicarlos.
-                    Triangles.Add(offset + a);
-                    Triangles.Add(offset + b);
-                    Triangles.Add(offset + c);
-                    continue;
-                }
-
-                Color color = inPattern ? trim : shirt;
-                int first = Vertices.Count;
-                for (int v = 0; v < 3; v++)
-                {
-                    Vertices.Add(piece[v].P);
-                    BaseColors.Add(color);
-                    Colors.Add(color);
-                    Masks.Add(Vector2.zero);
-                    Bone0.Add(piece[v].Bone0);
-                    Bone1.Add(piece[v].Bone1);
-                    Weight0.Add(piece[v].Weight0 / 255f);
-                    Group.Add(_group);
-                    AddDecal(DecalMode.Torso, piece[v].P);
-                    Triangles.Add(first + v);
-                }
-            }
-        }
-
-        private static CutVertex Cut(HumanoidBody.Lod lod, Vector3[] shaped, int i) => new CutVertex { P = shaped[i], Bone0 = lod.Bone0[i], Bone1 = lod.Bone1[i], Weight0 = lod.Weight0[i] };
-
-        /// <summary>Parte un triángulo por un plano (dot(n, p) = d) y agrega los pedazos a <paramref name="output"/>; los huesos del vértice nuevo salen del extremo más cercano.</summary>
-        private static void SplitByPlane(CutVertex[] tri, Vector4 plane, Vector4 guard, List<CutVertex[]> output)
-        {
-            if ((guard.x != 0f || guard.y != 0f || guard.z != 0f) && Vector3.Dot(new Vector3(guard.x, guard.y, guard.z), tri[0].P) - guard.w < 0f
-                && Vector3.Dot(new Vector3(guard.x, guard.y, guard.z), tri[1].P) - guard.w < 0f && Vector3.Dot(new Vector3(guard.x, guard.y, guard.z), tri[2].P) - guard.w < 0f)
-            {
-                output.Add(tri); // todo el triángulo cae donde este corte no importa
-                return;
-            }
-
-            var n = new Vector3(plane.x, plane.y, plane.z);
-            float d0 = Vector3.Dot(n, tri[0].P) - plane.w, d1 = Vector3.Dot(n, tri[1].P) - plane.w, d2 = Vector3.Dot(n, tri[2].P) - plane.w;
-            bool in0 = d0 > PatternPlaneEpsilon, in1 = d1 > PatternPlaneEpsilon, in2 = d2 > PatternPlaneEpsilon;
-            bool out0 = d0 < -PatternPlaneEpsilon, out1 = d1 < -PatternPlaneEpsilon, out2 = d2 < -PatternPlaneEpsilon;
-            if (!((in0 || in1 || in2) && (out0 || out1 || out2)))
-            {
-                output.Add(tri);
-                return;
-            }
-
-            float[] d = { d0, d1, d2 };
-            // El vértice solo (de un lado) y los otros dos (del otro): se elige por el signo.
-            int lone = (d0 > 0f) == (d1 > 0f) ? 2 : ((d0 > 0f) == (d2 > 0f) ? 1 : 0);
-            int u = (lone + 1) % 3, w = (lone + 2) % 3;
-            CutVertex pu = Lerp(tri[lone], tri[u], d[lone] / (d[lone] - d[u]));
-            CutVertex pw = Lerp(tri[lone], tri[w], d[lone] / (d[lone] - d[w]));
-            output.Add(new[] { tri[lone], pu, pw });
-            output.Add(new[] { pu, tri[u], tri[w] });
-            output.Add(new[] { pu, tri[w], pw });
-        }
-
-        private static CutVertex Lerp(CutVertex a, CutVertex b, float t)
-        {
-            CutVertex near = t < 0.5f ? a : b;
-            near.P = a.P + (b.P - a.P) * t;
-            return near;
-        }
-
-        /// <summary>Si un punto de la camiseta cae sobre el diseño (rayas, franja, banda cruzada, V o mitades) y entonces va en el color secundario.</summary>
-        private static bool InShirtPattern(int pattern, Vector3 p, bool sleeve)
-        {
-            switch (pattern)
-            {
-                case 1: // rayas verticales
-                {
-                    double k = Math.Round(p.x / PatternStripeStep); // tres rayas: en el centro y a cada lado
-                    return !sleeve && Math.Abs(k) <= 1 && Math.Abs(p.x - k * PatternStripeStep) < PatternStripeHalf;
-                }
-                case 2: // franja horizontal
-                    return !sleeve && p.y > PatternBandLow && p.y < PatternBandHigh;
-                case 3: // banda cruzada
-                    return !sleeve && Mathf.Abs((p.y - PatternSashCentreY) * PatternSashRise - p.x) < PatternSashHalf;
-                case 4: // V
-                    return !sleeve && p.y < PatternChevronY && Mathf.Abs(Mathf.Abs(p.x) - (PatternChevronY - p.y) * PatternChevronSlope) < PatternChevronHalf;
-                case 5: // mitades
-                    return !sleeve && p.x > 0f;
-                case 6: // mangas en contraste (el cuello ya va en el color secundario)
-                    return sleeve;
-                default:
-                    return false;
             }
         }
 
@@ -1106,126 +656,11 @@ namespace Football.Game
             }
         }
 
-        // Ajuste de la cabeza importada al marco de la procedural (para que el pelo, la barba y las orejas sigan calzando): el alto de la cabeza llega a la
-        // coronilla del cráneo procedural y el ancho y el fondo se agrandan un poco menos que el alto (la cabeza real es más angosta que la del muñeco).
-        private const float ImportedHeadWidthBias = 1.08f, IrisRadius = 0.0105f, LipReach = 0.022f, LipThickness = 0.006f, LipDepth = 0.015f, LipMix = 0.3f;
-        private const float BrowRise = 0.019f, BrowForward = 0.017f, BrowHalfLength = 0.022f, BrowHalfHeight = 0.0048f, BrowHalfDepth = 0.008f, BrowTilt = 9f, ProceduralMouthY = 0.075f;
-        private static readonly Color HeadSclera = new Color(0.93f, 0.92f, 0.9f), HeadIris = new Color(0.16f, 0.1f, 0.06f), LipTone = new Color(0.62f, 0.27f, 0.25f);
-
-        /// <summary>Cabeza de MakeHuman: piel y ojos atados al hueso de la cabeza, ajustadas al tamaño de la procedural.</summary>
-        private void BuildImportedHead(ImportedHead head, Color skin, Color hair, Bind bind)
-        {
-            Func<Vector3, Vector3> fit = FitOf(head);
-            Vector3 mouth = fit(head.Landmarks[4]), left = fit(head.Landmarks[ImportedHead.EyeLeft]), right = fit(head.Landmarks[ImportedHead.EyeRight]);
-            _faceShift = mouth.y - ProceduralMouthY;
-            Place place = HeadAt(Vector3.zero, Vector3.zero, Vector3.one);
-            KeepFittedHead(head, fit, left, right, mouth);
-            _eyeX = (Mathf.Abs(left.x) + Mathf.Abs(right.x)) * 0.5f;
-            _eyeY = (left.y + right.y) * 0.5f;
-
-            BeginShell();
-            AddImportedVertices(head, head.SkinTriangles, fit);
-            Func<Vector3, Color, Color> lips = (p, c) =>
-                p.z > mouth.z - LipDepth && Mathf.Abs(p.x - mouth.x) < LipReach && Mathf.Abs(p.y - mouth.y) < LipThickness ? Color.Lerp(c, LipTone, LipMix) : c;
-            _faceCell = FaceTextured ? ImportedHead.CellOf(_spec.FaceVariant) : -1; // la textura de cara de esta cabeza (cejas, sombras, labios, poros); sin shader de jugadores, nada
-            EndShell(place, skin, bind, NoMask, Orientation.Centroid, FaceTextured ? DecalMode.Face : DecalMode.None, lips);
-            _faceCell = -1;
-
-            if (FaceTextured)
-            {
-                BuildEyeballs(left, right, bind); // globos propios y limpios: la malla de ojos importada, de tan reducida, deja astillas en los rincones
-            }
-            else
-            {
-                BeginShell();
-                AddImportedVertices(head, head.EyeTriangles, fit);
-                Func<Vector3, Color, Color> eyes = (p, c) =>
-                {
-                    Vector3 centreOfEye = p.x < 0f ? left : right;
-                    float dx = p.x - centreOfEye.x, dy = p.y - centreOfEye.y;
-                    return p.z > centreOfEye.z && dx * dx + dy * dy < IrisRadius * IrisRadius ? HeadIris : HeadSclera;
-                };
-                // Con la textura de cara el ojo se pinta (iris con fibras, pupila, brillo y sombra del párpado, en la celda de ojos de FaceAtlas); sin ella, por vértice.
-                EndShell(place, HeadSclera, bind, NoMask, Orientation.Centroid, FaceTextured ? DecalMode.Eye : DecalMode.None, FaceTextured ? (Func<Vector3, Color, Color>)((p, c) => c) : eyes);
-            }
-
-            // Cejas: con la textura de cara se pintan (con pelitos); sin ella, un bulto aplastado sobre cada ojo, con el color del pelo y una leve inclinación hacia afuera.
-            for (int side = -1; side <= 1 && !FaceTextured; side += 2)
-            {
-                Vector3 eye = side < 0 ? left : right;
-                Ellipsoid(HeadAt(new Vector3(eye.x, eye.y + BrowRise, eye.z + BrowForward), new Vector3(0f, 0f, side * BrowTilt),
-                    new Vector3(BrowHalfLength, BrowHalfHeight, BrowHalfDepth)), hair, bind, 2, 6);
-            }
-        }
-
-        /// <summary>Ajuste de una cabeza importada al marco de la cabeza del juego: altura hasta la coronilla del cráneo, ancho y fondo ×1,08 de esa escala.</summary>
-        private static Func<Vector3, Vector3> FitOf(ImportedHead head)
-        {
-            float minX = float.MaxValue, minZ = float.MaxValue, maxX = float.MinValue, maxY = float.MinValue, maxZ = float.MinValue;
-            foreach (ushort i in head.SkinTriangles)
-            {
-                Vector3 v = head.Positions[i];
-                minX = Mathf.Min(minX, v.x);
-                maxX = Mathf.Max(maxX, v.x);
-                maxY = Mathf.Max(maxY, v.y);
-                minZ = Mathf.Min(minZ, v.z);
-                maxZ = Mathf.Max(maxZ, v.z);
-            }
-
-            float sy = Skull[0].Y / Mathf.Max(0.01f, maxY), sxz = sy * ImportedHeadWidthBias;
-            var centre = new Vector3((minX + maxX) * 0.5f, 0f, (minZ + maxZ) * 0.5f);
-            return v => new Vector3((v.x - centre.x) * sxz, v.y * sy, (v.z - centre.z) * sxz);
-        }
-
-        /// <summary>Rasgos de una cabeza importada en el espacio de la cabeza del juego (los que usa <see cref="FaceAtlas"/> para pintarle la cara): separación de los ojos, y alturas de ojos, nariz, boca y mentón.</summary>
-        /// <param name="head">Cabeza importada.</param>
-        /// <returns>EyeX, EyeY, NoseY, MouthY, ChinY (unidades de la cabeza, sin escala).</returns>
-        public static float[] FaceLandmarksOf(ImportedHead head)
-        {
-            Func<Vector3, Vector3> fit = FitOf(head);
-            Vector3 left = fit(head.Landmarks[ImportedHead.EyeLeft]), right = fit(head.Landmarks[ImportedHead.EyeRight]);
-            return new[] { (Mathf.Abs(left.x) + Mathf.Abs(right.x)) * 0.5f, (left.y + right.y) * 0.5f, fit(head.Landmarks[2]).y, fit(head.Landmarks[4]).y, fit(head.Landmarks[3]).y };
-        }
-
-        // Copia a la forma actual solo los vértices que usan los triángulos dados (reindexados) y ajustados.
-        private void AddImportedVertices(ImportedHead head, ushort[] triangles, Func<Vector3, Vector3> fit)
-        {
-            var map = new Dictionary<int, int>();
-            foreach (ushort i in triangles)
-            {
-                if (!map.TryGetValue(i, out int local))
-                {
-                    local = _local.Count;
-                    map[i] = local;
-                    _local.Add(fit(head.Positions[i]));
-                }
-
-                _localTris.Add(local);
-            }
-        }
-
         private void BuildHead()
         {
             const int head = (int)BodyBone.Head;
             Bind bind = Bind.Single(head);
             Color skin = Tag(_spec.Skin, SkinId), hair = Tag(_spec.Hair, HairId);
-            ImportedHead imported = !_low && UseImportedHeads ? ImportedHead.For(_spec.FaceVariant) : null;
-            if (imported != null)
-            {
-                BuildImportedHead(imported, skin, hair, bind);
-                if (!BuildHairShell(hair, bind))
-                {
-                    BuildHair(hair); // melena y trenzas siguen siendo piezas armadas (caen por debajo de la cabeza)
-                }
-
-                if (!BuildBeardShell(hair, bind))
-                {
-                    BuildFacialHair(hair);
-                }
-
-                return;
-            }
-
             float[] rows = _low ? FaceRowsLow : FaceRows;
             var rings = new BodyRing[rows.Length + 2];
             rings[0] = BodyRing.Pole(Skull[0].Y);
@@ -1236,7 +671,7 @@ namespace Football.Game
 
             rings[rows.Length + 1] = BodyRing.Pole(0f);
             Sculpt(rings, HeadSides, _low ? null : FaceAngles(), HeadAt(Vector3.zero, Vector3.zero, Vector3.one), skin, bind, SweatForehead, true, true,
-                _low && UseImportedHeads ? DecalMode.None : DecalMode.Face, _low ? null : (Func<Vector3, Vector3>)FaceWarp, _low ? null : (Func<Vector3, Color, Color>)FaceTint);
+                DecalMode.Face, _low ? null : (Func<Vector3, Vector3>)FaceWarp, _low ? null : (Func<Vector3, Color, Color>)FaceTint);
             if (!_low)
             {
                 Sculpt(Nose, 6, null, HeadAt(new Vector3(0f, 0f, 0.1f), Vector3.zero, Vector3.one), skin, bind, SweatNose, true, true); // la nariz es parte de la zona T
@@ -1508,13 +943,6 @@ namespace Football.Game
             Ellipsoid(HeadAt(at, Vector3.zero, new Vector3(radius, radius * 0.9f, radius)), hair, bind, 2, _low ? 5 : 8);
         }
 
-        private float _eyeX, _eyeY; // separación y altura de los ojos de la cabeza importada (espacio de la cabeza)
-        private int _faceCell = -1; // celda de la textura de cara de la cabeza importada (-1 = la de la variante)
-        private float _faceShift; // cuánto más abajo que en la cabeza procedural están los rasgos de la cara (cabeza importada)
-
-        // Punto del vello facial, bajado si la cara importada tiene la boca más abajo que la procedural.
-        private Vector3 Face(float x, float y, float z) => new Vector3(x, y + _faceShift, z);
-
         private void BuildFacialHair(Color hair)
         {
             if (_spec.FacialHair == 0 || _low)
@@ -1526,20 +954,20 @@ namespace Football.Game
             {
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    Lock(Face(side * 0.088f, 0.1f, 0f), Face(side * 0.078f, 0.025f, 0.045f), 0.036f, 0.026f, 0.014f, hair);
-                    Lock(Face(side * 0.066f, 0.07f, 0.07f), Face(side * 0.056f, 0.008f, 0.1f), 0.034f, 0.024f, 0.014f, hair);
-                    Lock(Face(side * 0.03f, 0.05f, 0.09f), Face(side * 0.026f, -0.012f, 0.108f), 0.032f, 0.022f, 0.014f, hair);
+                    Lock(new Vector3(side * 0.088f, 0.1f, 0f), new Vector3(side * 0.078f, 0.025f, 0.045f), 0.036f, 0.026f, 0.014f, hair);
+                    Lock(new Vector3(side * 0.066f, 0.07f, 0.07f), new Vector3(side * 0.056f, 0.008f, 0.1f), 0.034f, 0.024f, 0.014f, hair);
+                    Lock(new Vector3(side * 0.03f, 0.05f, 0.09f), new Vector3(side * 0.026f, -0.012f, 0.108f), 0.032f, 0.022f, 0.014f, hair);
                 }
 
-                Lock(Face(0f, 0.04f, 0.095f), Face(0f, -0.02f, 0.108f), 0.04f, 0.026f, 0.014f, hair);
+                Lock(new Vector3(0f, 0.04f, 0.095f), new Vector3(0f, -0.02f, 0.108f), 0.04f, 0.026f, 0.014f, hair);
             }
             else // candado: mentón
             {
-                Lock(Face(0f, 0.045f, 0.094f), Face(0f, -0.005f, 0.108f), 0.03f, 0.02f, 0.012f, hair);
+                Lock(new Vector3(0f, 0.045f, 0.094f), new Vector3(0f, -0.005f, 0.108f), 0.03f, 0.02f, 0.012f, hair);
             }
 
             // Bigote: un mechón horizontal bajo la nariz.
-            LockWide(Face(-0.026f, 0.089f, 0.108f), Face(0.026f, 0.089f, 0.108f), 0.012f, 0.012f, 0.009f, hair);
+            LockWide(new Vector3(-0.026f, 0.089f, 0.108f), new Vector3(0.026f, 0.089f, 0.108f), 0.012f, 0.012f, 0.009f, hair);
         }
 
         private static BodyRing[] Band(float rx, float depth) => new[]
@@ -1895,7 +1323,7 @@ namespace Football.Game
 
         private enum Orientation { Axis, Centroid }
 
-        private enum DecalMode { None, Torso, Face, Braids, Eye }
+        private enum DecalMode { None, Torso, Face, Braids }
 
         /// <summary>Lugar de una pieza: traslación del hueso más posición, giro (Euler en grados, orden de Unity) y escala locales.</summary>
         private struct Place
@@ -1912,12 +1340,9 @@ namespace Football.Game
 
         private static Place At(int bone) => new Place { Origin = BindPositions[bone], Scale = Vector3.one };
 
-        private static float HeadFactor => _humanoid != null ? HumanoidBody.HeadSizeFactor : 1f;
-
         private static Place HeadAt(Vector3 position, Vector3 euler, Vector3 scale) => new Place
         {
-            Origin = _humanoid != null ? HumanoidBody.HeadOrigin : BindPositions[(int)BodyBone.Head],
-            Position = position * HeadScale * HeadFactor, Euler = euler, Scale = scale * HeadScale * HeadFactor
+            Origin = BindPositions[(int)BodyBone.Head], Position = position * HeadScale, Euler = euler, Scale = scale * HeadScale
         };
 
         /// <summary>Giro con el orden de Unity (Z, luego X, luego Y).</summary>
@@ -2143,23 +1568,12 @@ namespace Football.Game
                 return;
             }
 
-            if (decal == DecalMode.Eye)
-            {
-                // Ojo: los dos ojos se proyectan sobre la misma celda de ojos (x en espejo y centrada en el ojo), así el dibujo vale para las tres cabezas.
-                bool front = local.z > FaceFrontZ;
-                DecalUv.Add(new Vector3((Mathf.Abs(local.x) - _eyeX) / FaceAtlas.EyeWidthMetres + 0.5f, (local.y - _eyeY) / FaceAtlas.EyeHeightMetres + 0.5f, front ? EyeFlag : 0f)); // EyeFlag: el shader tiñe el iris con la tinta del vértice
-                DecalData.Add(new Vector3(-1f, -1f, FaceAtlas.EyeCell));
-                Color eyes = EyeColorOf(_spec);
-                DecalInk.Add(new Vector3(eyes.r, eyes.g, eyes.b));
-                return;
-            }
-
             if (decal == DecalMode.Face)
             {
                 // Cara: proyección de frente en coordenadas de la cabeza; z = 2 marca «cara» para el shader (solo el frente de la cabeza), y la tinta lleva el color del pelo (cejas).
                 bool front = local.z > FaceFrontZ;
                 DecalUv.Add(new Vector3(local.x / FaceAtlas.WidthMetres + 0.5f, local.y / FaceAtlas.HeightMetres, front ? FaceFlag : 0f));
-                DecalData.Add(new Vector3(-1f, -1f, _faceCell >= 0 ? _faceCell : _spec.FaceVariant % FaceAtlas.Variants)); // z: cuál de las caras de la textura
+                DecalData.Add(new Vector3(-1f, -1f, _spec.FaceVariant % FaceAtlas.Variants)); // z: cuál de las caras de la textura
                 DecalInk.Add(new Vector3(_spec.Hair.r, _spec.Hair.g, _spec.Hair.b));
                 return;
             }
@@ -2175,7 +1589,7 @@ namespace Football.Game
             // Unity usa ejes de mano izquierda: quien mira la espalda (desde −Z, hacia +Z) tiene su derecha en +X, y quien mira el frente (desde +Z,
             // hacia −Z) la tiene en −X. El dorsal y el escudo crecen hacia la derecha de quien los mira; con los signos al revés salían en espejo.
             float flag = Mathf.Clamp(p.z / DecalFlagRamp, -1f, 1f);
-            float shift = _humanoid != null ? HumanoidBody.DecalShiftY : 0f;
+            float shift = _athlete != null ? AthleteDecalShift : 0f;
             Vector3 uv;
             if (flag < 0f)
             {

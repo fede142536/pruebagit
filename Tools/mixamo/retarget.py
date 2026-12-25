@@ -1,7 +1,9 @@
 """Retargeteo de las animaciones de Mixamo (65 huesos, T-pose, mano derecha) al esqueleto de 20 huesos del juego (pose A, mano izquierda de Unity).
 
-Idea: cada hueso del juego copia la ORIENTACIÓN en el mundo de su hueso equivalente de Mixamo, medida respecto de la pose de referencia, y corrige la
-diferencia entre las dos poses de referencia (brazos en T contra brazos abajo) con la rotación más corta entre la dirección del hueso en una y otra.
+Idea: cada hueso del juego copia lo que GIRÓ en el mundo su hueso equivalente de Mixamo respecto de la pose de referencia. Los brazos y las piernas además
+corrigen la diferencia entre las dos poses de referencia (brazos en T contra brazos abajo) con la rotación más corta entre la dirección del hueso en una y
+otra. El tronco, el cuello, la cabeza y los pies NO: en las dos poses de referencia la persona está derecha, mirando al frente y con la suela apoyada, así que
+alinear además las direcciones (que dependen de dónde puso cada esqueleto las articulaciones) la dejaba encorvada, torcida y con los pies en punta.
 """
 import numpy as np
 from fbx import Fbx
@@ -17,21 +19,35 @@ MIXAMO = {
     'HipL': ('LeftUpLeg', 'LeftLeg'), 'KneeL': ('LeftLeg', 'LeftFoot'), 'AnkleL': ('LeftFoot', 'LeftToeBase'), 'ToeL': ('LeftToeBase', 'LeftToe_End'),
     'HipR': ('RightUpLeg', 'RightLeg'), 'KneeR': ('RightLeg', 'RightFoot'), 'AnkleR': ('RightFoot', 'RightToeBase'), 'ToeR': ('RightToeBase', 'RightToe_End'),
 }
-# Hueso del que sale la dirección de reposo de cada hueso del juego (hijo) — el último hueso de cada cadena mira como su padre.
-GAME_CHILD = {'Pelvis': 'Spine', 'Spine': 'Chest', 'Chest': 'Neck', 'Neck': 'Head', 'Head': None, 'ShoulderL': 'ElbowL', 'ElbowL': 'WristL', 'WristL': None,
-              'ShoulderR': 'ElbowR', 'ElbowR': 'WristR', 'WristR': None, 'HipL': 'KneeL', 'KneeL': 'AnkleL', 'AnkleL': 'ToeL', 'ToeL': None,
-              'HipR': 'KneeR', 'KneeR': 'AnkleR', 'AnkleR': 'ToeR', 'ToeR': None}
+# Huesos que alinean su dirección de reposo con la de Mixamo, y el hueso del juego hacia el que apuntan (las muñecas apuntan al medio de la palma).
+GAME_CHILD = {'ShoulderL': 'ElbowL', 'ElbowL': 'WristL', 'WristL': None, 'ShoulderR': 'ElbowR', 'ElbowR': 'WristR', 'WristR': None,
+              'HipL': 'KneeL', 'KneeL': 'AnkleL', 'HipR': 'KneeR', 'KneeR': 'AnkleR'}
 MIRROR = np.diag([-1.0, 1.0, 1.0])
 SWAP = {'ShoulderL': 'ShoulderR', 'ElbowL': 'ElbowR', 'WristL': 'WristR', 'HipL': 'HipR', 'KneeL': 'KneeR', 'AnkleL': 'AnkleR', 'ToeL': 'ToeR'}
 SWAP.update({v: k for k, v in list(SWAP.items())})
 
 
+PIECES, HAND = 11, 5                       # piezas por nivel de detalle de athlete.bytes y cuál es la mano (ver Tools/AthleteBuilder/exporta.py)
+PALM = (0.03, 0.09)                        # tramo de la mano (m desde la muñeca) que es la palma
+
+
 def read_game_bind(path):
-    """Posiciones de reposo de los 20 huesos del juego (body.bytes de Tools/ImportHumanoid)."""
+    """Posiciones de reposo de los 20 huesos del juego y dirección de la palma izquierda (athlete.bytes de Tools/AthleteBuilder)."""
     import struct
     d = open(path, 'rb').read()
-    assert d[:4] == b'HUM1'
-    return np.array([struct.unpack('<3f', d[5 + 12 * i:17 + 12 * i]) for i in range(20)])
+    assert d[:4] == b'ATH1' and d[244] == PIECES
+    bones = np.frombuffer(d, '<f4', 60, 4).reshape(20, 3).astype(float)
+    at = 245
+    for part in range(HAND + 1):
+        points, triangles = struct.unpack_from('<2H', d, at)
+        at += 4
+        if part == HAND:
+            p = np.frombuffer(d, '<i2', points * 3, at).reshape(-1, 3) / 16384.0
+        at += points * (6 + 3 + 4 + 4) + triangles * 6
+    wrist, elbow = bones[GAME.index('WristL')], bones[GAME.index('ElbowL')]
+    along = (p - wrist) @ unit(wrist - elbow)
+    palm = unit(p[(along > PALM[0]) & (along < PALM[1])].mean(0) - wrist)
+    return bones, palm
 
 
 def unit(v):
@@ -76,7 +92,7 @@ class Retargeter:
     def __init__(self, xbot_path, body_path):
         self.xbot = Fbx(xbot_path)
         self.bind_m = self.xbot.bind()                    # pose de referencia de Mixamo (cm, mano derecha)
-        self.game_pos = read_game_bind(body_path)         # pose de referencia del juego (m)
+        self.game_pos, palm = read_game_bind(body_path)   # pose de referencia del juego (m)
         self.hips_height = self.bind_m['Hips'][1][1]      # cm
         # Escala de movimiento: largo de la pierna del juego (cadera–rodilla–tobillo) sobre el de Mixamo, para que los pies toquen el suelo igual.
         gp = self.game_pos
@@ -85,15 +101,14 @@ class Retargeter:
         self.scale = game_leg / mix_leg
         self.F = {}
         for g, (m, child) in MIXAMO.items():
-            wm = self.bind_m[m][0]
+            if g not in GAME_CHILD:
+                self.F[g] = np.eye(3)
+                continue
             e_m = MIRROR @ unit(self.bind_m[child][1] - self.bind_m[m][1])
-            gi = GAME.index(g)
-            gc = GAME_CHILD[g]
-            if gc is None:
-                ref = GAME.index(g)
-                d_o = unit(self.game_pos[ref] - self.game_pos[PARENT[ref]])
+            if GAME_CHILD[g] is None:
+                d_o = palm if g.endswith('L') else MIRROR @ palm
             else:
-                d_o = unit(self.game_pos[GAME.index(gc)] - self.game_pos[gi])
+                d_o = unit(self.game_pos[GAME.index(GAME_CHILD[g])] - self.game_pos[GAME.index(g)])
             self.F[g] = from_to(d_o, e_m)
         self.bindT = {g: MIRROR @ self.bind_m[m][0] @ MIRROR for g, (m, _) in MIXAMO.items()}
 

@@ -13,6 +13,9 @@
 //  - dorsal en la espalda y escudo en el pecho: la camiseta trae una proyección plana (UV2), qué dígitos y escudo (UV3) y el color de la
 //    tinta (UV4); el shader lee la cobertura del atlas global _FootballAtlas y la mezcla con el color de la tela (sin geometría extra,
 //    sin recorte de píxeles y sin MaterialPropertyBlock). Las mallas sin esos canales leen ceros y no dibujan nada;
+//  - relieve horneado (D-222): los pliegues, las costuras, los dedos, la cara y el pelo que la malla liviana no tiene vienen de la textura global _FootballDetail
+//    (AthleteSkin.cs; UV5 de la malla): en R y G la inclinación de la superficie y en B la sombra de contacto; en la cabeza, un cuarto de textura más a la derecha,
+//    las máscaras de cejas, labios y pelo. La luz de ambiente es fría desde el cielo y verdosa desde el césped. Las mallas sin UV5 (público, cuerpo de calidad BAJA) no la leen;
 //  - segunda pasada «PlanarShadow»: proyecta la silueta sobre el césped según la luz global (calidad MEDIA y ALTA), con stencil para que las
 //    piernas y los brazos superpuestos no oscurezcan dos veces. El público usa Football/Crowd, que toma solo la primera pasada (UsePass).
 // Todas las propiedades del material están en el CBUFFER UnityPerMaterial (compatible con el agrupado SRP Batcher); los
@@ -125,6 +128,8 @@ Shader "Football/Player"
             SAMPLER(sampler_FootballFace);
             TEXTURE2D(_FootballNames);        // apellidos de la espalda: una fila por jugador (PlayerNames.cs)
             SAMPLER(sampler_FootballNames);
+            TEXTURE2D(_FootballDetail);       // relieve del cuerpo y máscaras de la cabeza (AthleteSkin.cs)
+            SAMPLER(sampler_FootballDetail);
 
             struct Attributes
             {
@@ -136,6 +141,7 @@ Shader "Football/Player"
                 float3 decalUv : TEXCOORD2;   // proyección plana del decal: x, y = parche; z = −1 dorsal, +1 escudo, 0 nada
                 float3 decalData : TEXCOORD3; // x = decena (−1 si no hay), y = unidad (−1 si no hay dorsal), z = variante de escudo (−1 si no hay)
                 float3 ink : TEXCOORD4;       // color de la tinta
+                float2 detail : TEXCOORD5;    // posición en la textura de relieve; 0 si la malla no la trae
             };
 
             struct Varyings
@@ -143,7 +149,7 @@ Shader "Football/Player"
                 float4 positionCS : SV_POSITION;
                 half4 color : TEXCOORD0;   // rgb color, a tipo de material
                 half3 normalWS : TEXCOORD1;
-                half3 viewWS : TEXCOORD2;
+                float3 viewWS : TEXCOORD2; // con precisión completa: de sus derivadas sale el marco del relieve
                 half dirt : TEXCOORD3;
                 half fold : TEXCOORD4;
                 half2 masks : TEXCOORD5;
@@ -151,6 +157,7 @@ Shader "Football/Player"
                 float3 decalUv : TEXCOORD7;
                 half3 decalData : TEXCOORD8;
                 half3 ink : TEXCOORD9;
+                float2 detail : TEXCOORD10;
             };
 
             // Rebote del público (solo con _CrowdBounce encendido): dos ondas continuas sobre la posición hacen que los vecinos suban y bajen desfasados, sin saltos
@@ -213,9 +220,34 @@ Shader "Football/Player"
                 output.decalUv = input.decalUv;
                 output.decalData = (half3)input.decalData;
                 output.ink = (half3)input.ink;
+                output.detail = input.detail;
                 // Trama: dos ondas cruzadas finas en el espacio de la pieza (se interpolan; no hace falta textura).
                 output.weave = (half)(sin(p.x * _WeaveFrequency + p.y * _WeaveFrequency) * sin(p.y * _WeaveFrequency - p.z * _WeaveFrequency));
                 return output;
+            }
+
+            // Marcas del canal de decales en la cabeza del cuerpo real (SkinnedBodyGeometry.AthleteHead.cs): cara con sus máscaras y pelo suelto.
+            static const half HeadFlagFrom = 3.5h, HairFlagFrom = 4.5h;
+            static const float HeadMaskShift = 0.25;                       // las máscaras de la cabeza están un cuarto de textura a la derecha de su relieve
+            static const half HairLineSoftness = 0.25h, HairLineFade = 0.6h; // borde del pelo: neto donde es tupido y difuso donde ralea
+            static const half3 HeadLipTone = half3(0.86h, 0.64h, 0.62h);
+            static const half StrandGloss = 24.0h, StrandSpecular = 0.2h;  // brillo del pelo en banda, a lo ancho de los mechones
+            static const half3 GroundLight = half3(0.72h, 0.84h, 0.68h), SkyLight = half3(1.16h, 1.17h, 1.24h); // ambiente desde el césped y desde el cielo
+            static const half ContactShare = 0.6h, InsideShade = 0.7h;     // cuánto tapa la sombra de contacto la luz directa, y cuánto se oscurece la tela por dentro
+            static const half ShoulderFrom = 0.78h;                        // desde acá los tonos claros se comprimen en vez de quemarse
+
+            // Normal con el relieve de la textura. El marco tangente sale de las derivadas en pantalla de la posición y de la UV (la malla no lleva tangentes) y la textura se horneó
+            // con esta misma cuenta (Tools/AthleteBuilder y Web/gl.js): si cambia en un lado, tiene que cambiar en los tres. Devuelve también la dirección de los mechones (eje V).
+            half3 ReliefNormal(float3 n, half2 tilt, float3 p1, float3 p2, float2 u1, float2 u2, out half3 along)
+            {
+                float3 a = cross(p2, n);
+                float3 b = cross(n, p1);
+                float side = dot(p1, a) < 0.0 ? -1.0 : 1.0;
+                float3 tangent = (a * u1.x + b * u2.x) * side;
+                float3 bitangent = (a * u1.y + b * u2.y) * side;
+                float scale = rsqrt(max(max(dot(tangent, tangent), dot(bitangent, bitangent)), 1e-24));
+                along = (half3)normalize(bitangent * scale + 1e-5);
+                return (half3)normalize(tangent * (scale * tilt.x) + bitangent * (scale * tilt.y) + n * sqrt(max(1.0 - dot(tilt, tilt), 0.05)));
             }
 
             // Franja del apellido en coordenadas del parche del dorsal (0–1 = el número): ancho (parches), borde inferior, alto y filas de la textura.
@@ -223,7 +255,7 @@ Shader "Football/Player"
             static const float FaceLipEyeSplit = 0.45;
             static const half3 FaceLipTone = half3(0.8h, 0.56h, 0.54h), FaceEyeWhite = half3(0.93h, 0.92h, 0.88h), FaceIris = half3(0.2h, 0.12h, 0.07h), FacePupil = half3(0.03h, 0.03h, 0.03h);
             static const float NameWidth = 2.25, NameBottom = 1.0, NameHeight = 0.23, NameRows = 32.0;
-            static const float NameRingU = 0.9 / 128.0, NameRingV = 0.9 / 320.0, NumberRing = 2.4 / 256.0; // grosor del contorno, en texeles de cada textura
+            static const float NameRingU = 0.9 / 128.0, NameRingV = 0.9 / 320.0, NumberRing = 2.4 / 256.0, DecalEdge = 0.05; // grosor del contorno, en texeles de cada textura
 
             // Contorno de la tinta del dorsal y el nombre: oscuro si la tinta es clara y claro si es oscura, así se lee sobre cualquier franja, raya o banda.
             half3 InkOutline(half3 ink)
@@ -234,7 +266,9 @@ Shader "Football/Player"
             half4 Frag(Varyings input) : SV_Target
             {
                 half3 n = normalize(input.normalWS);
-                half3 v = normalize(input.viewWS);
+                half3 v = (half3)normalize(input.viewWS);
+                float3 p1 = -ddx(input.viewWS), p2 = -ddy(input.viewWS); // las derivadas van fuera de la rama
+                float2 u1 = ddx(input.detail), u2 = ddy(input.detail);
                 half3 l = _FootballLightDir.xyz;
                 half id = input.color.a;
                 half fabric = step(0.6h, id) * step(id, 0.9h);
@@ -243,14 +277,47 @@ Shader "Football/Player"
                 half skin = step(0.9h, id);
                 half sweatMask = input.masks.x;
                 half foldMask = input.masks.y + step(input.masks.y, 0.0001h); // sin máscara: pliegues de siempre
+                half3 albedo = input.color.rgb;
+                half flag = (half)input.decalUv.z;
+                half occlusion = 1.0h;
+                half3 along = half3(0.0h, 1.0h, 0.0h);
+                half detailed = step(0.00001, input.detail.x);
+                if (detailed > 0.5h)
+                {
+                    half3 relief = (half3)SAMPLE_TEXTURE2D_GRAD(_FootballDetail, sampler_FootballDetail, input.detail, u1, u2).rgb;
+                    occlusion = relief.b * (1.0h - InsideShade * smoothstep(0.0h, 0.25h, -dot(n, v)));
+                    n = ReliefNormal(n, relief.rg * 2.0h - 1.0h, p1, p2, u1, u2, along);
+                    if (flag > HairFlagFrom)
+                    {
+                        // Pelo suelto: decalUv.x dice cuánto es pelo; en el borde se ve el cuero cabelludo.
+                        hair = (half)input.decalUv.x;
+                        albedo = lerp(albedo, input.ink, hair);
+                        skin -= hair;
+                    }
+                    else if (flag > HeadFlagFrom)
+                    {
+                        // Cara: R cejas, pestañas y pupila; G labios y lagrimal; B barba, nacimiento del pelo e iris. decalUv trae cuánto pelo hay y desde qué valor de la máscara crece.
+                        half3 mask = (half3)SAMPLE_TEXTURE2D_GRAD(_FootballDetail, sampler_FootballDetail, input.detail + float2(HeadMaskShift, 0.0), u1, u2).rgb;
+                        half amount = (half)input.decalUv.x;
+                        half from = (half)input.decalUv.y;
+                        half grown = smoothstep(from, from + HairLineSoftness + (1.0h - amount) * HairLineFade, mask.b) * amount;
+                        albedo = lerp(albedo, albedo * HeadLipTone, mask.g);
+                        albedo = lerp(albedo, input.ink, grown);
+                        albedo = lerp(albedo, input.ink * 0.6h, mask.r * 0.9h);
+                        hair = max(grown, mask.r) * skin;
+                        skin -= hair;
+                        occlusion *= 1.0h - 0.3h * grown * hair;
+                    }
+                }
 
-                // Difuso envolvente: la luz «da la vuelta» un poco, como en la piel y la tela reales.
+                // Difuso envolvente: la luz «da la vuelta» un poco, como en la piel y la tela reales. El ambiente viene frío desde arriba y verdoso desde el césped.
                 half ndl = dot(n, l);
                 half wrapped = saturate((ndl + _Wrap) / (1.0h + _Wrap));
-                half diffuse = lerp(1.0h, wrapped * _LightGain + _Ambient, _FootballLightAmount);
+                half3 ambient = lerp(GroundLight, SkyLight, n.y * 0.5h + 0.5h) * (_Ambient * occlusion);
+                half3 diffuse = lerp(half3(1.0h, 1.0h, 1.0h), wrapped * _LightGain * lerp(1.0h, occlusion, ContactShare) + ambient, _FootballLightAmount);
 
                 half fold = 1.0h - _FoldStrength * fabric * foldMask * (0.5h + 0.5h * sin(input.fold)) * _FootballLightAmount;
-                fold *= 1.0h - _WeaveStrength * fabric * (0.5h + 0.5h * input.weave) * _FootballLightAmount;
+                fold *= 1.0h - _WeaveStrength * fabric * (1.0h - detailed) * (0.5h + 0.5h * input.weave) * _FootballLightAmount;
 
                 // Piel: la luz que atraviesa la piel calienta la penumbra (subdérmica, barata: sin texturas ni pasadas).
                 half terminator = saturate(1.0h - abs(ndl)) * skin * _Subsurface * _FootballLightAmount;
@@ -262,18 +329,23 @@ Shader "Football/Player"
                 half skinGloss = lerp(_SkinGlossDull, _SkinGlossSmooth, skinSmooth);
                 half skinSpec = skin * pow(nh, skinGloss) * skinSmooth * _SkinSpecular
                                 + skin * sweatMask * _FootballSweat * pow(nh, _SweatGloss) * _SweatSpecular;
-                half specular = (boots * pow(nh, _BootGloss) * _BootSpecular + hair * pow(nh, _HairGloss) * _HairSpecular + skinSpec)
-                                * _FootballLightAmount * step(0.0h, ndl);
+                half across = dot(along, h);
+                half strands = pow(max(1.0h - across * across, 0.001h), StrandGloss) * StrandSpecular; // el pelo brilla en una banda que cruza los mechones
+                half hairShine = lerp(pow(nh, _HairGloss) * _HairSpecular, strands, detailed);
+                half specular = (boots * pow(nh, _BootGloss) * _BootSpecular + hair * hairShine + skinSpec)
+                                * _FootballLightAmount * step(0.0h, ndl) * occlusion;
 
                 half edge = pow(1.0h - saturate(abs(dot(n, v))), _RimPower) * _FootballRim;
                 half rim = edge * _RimStrength * (1.0h - skin);
                 half3 skinRim = _SkinRimColor.rgb * edge * _SkinRimStrength * skin; // borde cálido: la luz atraviesa orejas y bordes de la cara
 
                 // Decales de la camiseta: dorsal en la espalda (z < 0) y escudo en el pecho (z > 0), leídos del atlas por la proyección plana.
-                half3 albedo = input.color.rgb;
-                half flag = (half)input.decalUv.z;
+                // La cabeza del cuerpo real (flags 4 y 5) ya se pintó con el relieve.
+                if (flag > HeadFlagFrom)
+                {
+                }
                 // Trenzas pegadas (flag 3): filas de frente a nuca, en x de la cabeza, con una trama que sube y baja; entre filas se ve el cuero cabelludo (el color del vértice).
-                if (flag > 2.5h)
+                else if (flag > 2.5h)
                 {
                     // Las filas son meridianos alrededor del eje frente-nuca (ángulo de x, y respecto de ese eje): paralelas arriba y bajando hacia las orejas por los costados.
                     float2 around = float2(input.decalUv.x, input.decalUv.y - BraidAxisY);
@@ -295,7 +367,7 @@ Shader "Football/Player"
                         half isEye = step(FaceLipEyeSplit, faceUv.y);
                         half3 face = lerp(albedo, albedo * FaceLipTone, f.g * (1.0h - isEye));                    // labios: la piel un poco más rojiza y oscura (se adapta a cada tono)
                         face = lerp(face, FaceEyeWhite, f.g * isEye * 0.95h);                              // esclerótica
-                        face = lerp(face, lerp(FaceIris, input.ink, step(2.15h, flag)), saturate(f.b * 1.7h)); // iris (la malla del ojo, flag 2,3, lo tiñe con el color de ojos del vértice)
+                        face = lerp(face, FaceIris, saturate(f.b * 1.7h));                                 // iris
                         face = lerp(face, FacePupil, smoothstep(0.8h, 1.0h, f.b));                         // pupila
                         face = lerp(face, input.ink * 0.85h, f.r * 0.9h);                                  // cejas
                         face *= 1.0h - (f.a - 0.05h) * 0.6h;                                               // sombras (párpados, boca, fosas) y poros: A vale 0,05 sin sombra
@@ -337,7 +409,8 @@ Shader "Football/Player"
                         }
                     }
 
-                    if (cell >= 0.0h && patch.x >= 0.0 && patch.x <= 1.0 && patch.y >= 0.0 && patch.y <= 1.0)
+                    float edgeRoom = flag > 0.0h ? DecalEdge : 0.0; // lugar para el contorno: alrededor del escudo y debajo del número (arriba va el apellido)
+                    if (cell >= 0.0h && patch.x >= -edgeRoom && patch.x <= 1.0 + edgeRoom && patch.y >= -DecalEdge && patch.y <= 1.0 + edgeRoom)
                     {
                         float2 cellOrigin = float2(fmod(cell, 4.0), floor(cell * 0.25));
                         float2 atlasUv = (cellOrigin + float2(local, patch.y) * 0.875 + 0.0625) * 0.25; // margen de 4 px por celda
@@ -354,6 +427,9 @@ Shader "Football/Player"
                 half3 color = lerp(albedo, _DirtColor.rgb, input.dirt) * diffuse * fold;
                 color += input.color.rgb * _SubsurfaceColor.rgb * terminator;
                 color += specular.xxx + _RimColor.rgb * rim + skinRim;
+                // La piel clara y las camisetas blancas al sol no se queman en un blanco parejo: los tonos altos se comprimen.
+                half3 soft = ShoulderFrom + (1.0h - ShoulderFrom) * (1.0h - exp((ShoulderFrom - color) / (1.0h - ShoulderFrom)));
+                color = lerp(color, soft, step(ShoulderFrom, color));
                 return half4(color, 1.0h);
             }
             ENDHLSL

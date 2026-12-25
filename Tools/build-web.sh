@@ -45,7 +45,7 @@ case "${1:-}" in
   --rapido) publish rapido "$out/potrero-rapido.html" -p:RunAOTCompilation=false; exit ;;
   --probar) play "$out/potrero.html" 45 "" "guardado nube copia"; exit ;;
   --arm) arm "$out/potrero.html"; exit ;;
-  --perfil) rm -rf "$web/perfil" ;;
+  --perfil) rm -rf "$web/perfil" "$web/obj/completo" "$web/bin/completo" ;; # la compilación no se entera de que cambió el perfil: se rehace entera
 esac
 
 if [ ! -d "$web/perfil" ]; then

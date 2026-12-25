@@ -282,7 +282,7 @@
     try {
       if (!Gfx.start(canvas)) return message(words.no_webgl, words.reload, () => location.reload());
       const faces = [['P0', 'Barlow-Medium'], ['P1', 'BarlowCondensed-Bold'], ['P2', 'BarlowCondensed-ExtraBoldItalic']].map(([n, f]) => { const face = new FontFace(n, bytes('Fonts/' + f)); document.fonts.add(face); return face.load(); });
-      const pictures = [...files.keys()].filter(n => n.startsWith('MiniStadium/')).map(async n => images.set(n, await createImageBitmap(new Blob([bytes(n)]), { imageOrientation: 'flipY', premultiplyAlpha: 'none' })));
+      const pictures = [...files.keys()].filter(n => /^(MiniStadium|Athlete\/detail)/.test(n)).map(async n => images.set(n, await createImageBitmap(new Blob([bytes(n)]), { imageOrientation: 'flipY', premultiplyAlpha: 'none' })));
       const saved = store.open().then(s => cloud.merge(s));
       const core = await loadCore(imports);
       heap = core.heap; Gfx.heap(heap); globalThis.__heapBytes = () => heap.u8().buffer.byteLength;

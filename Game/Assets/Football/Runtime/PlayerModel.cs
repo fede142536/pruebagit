@@ -146,13 +146,11 @@ namespace Football.Game
         private const int ChLegL = 0, ChLegR = 1, ChKneeL = 2, ChKneeR = 3, ChArmL = 4, ChArmR = 5, ChSpreadL = 6, ChSpreadR = 7, ChElbow = 8,
             ChLean = 9, ChTwist = 10, ChRoll = 11, ChLift = 12, ChLegOut = 13, ChElbowR = 14, Channels = 15;
 
-        // Anclaje de pies: largos del hueso del muslo y la pierna (m, sin escala), rampa de entrada y salida del apoyo y alcance máximo.
-        private const float ThighLength = 0.44f, ShinLength = 0.42f;
+        // Anclaje de pies: rampa de entrada y salida del apoyo y alcance máximo.
         private const float StanceRampIn = 0.08f, StanceRampOut = 0.72f;
         private const float PinEnableLambda = 14f;
         private const float ReachLimit = 0.985f;
         private const float MinStrideReach = 0.05f;
-        private const float StrideLength = 0.86f;       // largo de la pierna estirada (muslo + pierna)
         private const float HalfPi = Mathf.PI * 0.5f;
         private const float StillAmplitude = 2f;        // grados: por debajo, el jugador está parado
 
@@ -163,6 +161,7 @@ namespace Football.Game
         public readonly Transform Root;
 
         private readonly Transform[] _bones = new Transform[SkinnedBodyGeometry.BoneCount];
+        private readonly Transform[] _skinBones;    // los del esqueleto y, con el cuerpo real, los auxiliares que giran la mitad
         private readonly Transform _body, _pelvis, _spine, _chest, _neck, _head;
         private readonly Transform _legL, _legR, _kneeL, _kneeR, _ankleL, _ankleR, _toeL, _toeR;
         private readonly Transform _armL, _armR, _elbowL, _elbowR, _wristL, _wristR;
@@ -179,6 +178,7 @@ namespace Football.Game
         private readonly float _pelvisHeight;
         private readonly float _armOutDegrees;   // cuánto se abre el brazo del cuerpo en reposo (pose en A del cuerpo importado; 0 en el procedural)
         private readonly float _ankleHeight;
+        private readonly float _thighLength, _shinLength;    // largos del hueso del muslo y la pierna (m, sin escala)
         private float _phase;
         private float _amplitude;
         private float _kickTimer;
@@ -247,6 +247,14 @@ namespace Football.Game
                 _bones[b] = Pivot(owner, SkinnedBodyGeometry.BoneNames[b], local);
             }
 
+            BodyBone[] half = SkinnedBodyGeometry.HalfTurnBones;
+            _skinBones = new Transform[SkinnedBodyGeometry.BindPoseCount];
+            for (int b = 0; b < _skinBones.Length; b++)
+            {
+                int source = b < _bones.Length ? b : (int)half[b - _bones.Length];
+                _skinBones[b] = b < _bones.Length ? _bones[b] : Pivot(_bones[source].parent, SkinnedBodyGeometry.BoneNames[source] + "_half", _bones[source].localPosition);
+            }
+
             _body = Bone(BodyBone.Root);
             _pelvis = Bone(BodyBone.Pelvis);
             _spine = Bone(BodyBone.Spine);
@@ -273,6 +281,8 @@ namespace Football.Game
             _personality = look.Number * 10 + look.FaceVariant;
             _isKeeper = look.Keeper;
             _clips = new ClipPlayer(_bones, look.Keeper, _personality);
+            _thighLength = Vector3.Distance(SkinnedBodyGeometry.BindPositions[(int)BodyBone.HipL], SkinnedBodyGeometry.BindPositions[(int)BodyBone.KneeL]);
+            _shinLength = Vector3.Distance(SkinnedBodyGeometry.BindPositions[(int)BodyBone.KneeL], SkinnedBodyGeometry.BindPositions[(int)BodyBone.AnkleL]);
             _ankleHeight = SkinnedBodyGeometry.BindPositions[(int)BodyBone.AnkleL].y;
 
             // Dos niveles de detalle sobre el mismo esqueleto: se alterna encendiendo y apagando el renderer (el apagado no se anima ni se dibuja).
@@ -291,7 +301,7 @@ namespace Football.Game
             go.transform.SetParent(Root, false);
             var skin = go.AddComponent<SkinnedMeshRenderer>();
             skin.sharedMesh = mesh;
-            skin.bones = _bones;
+            skin.bones = _skinBones;
             skin.rootBone = _body;
             skin.sharedMaterials = materials;
             skin.quality = SkinQuality.Bone2;          // dos huesos por vértice: lo que arma la geometría
@@ -346,6 +356,11 @@ namespace Football.Game
             mesh.SetUVs(2, g.DecalUv);   // dorsal y escudo: proyección plana sobre la camiseta
             mesh.SetUVs(3, g.DecalData);
             mesh.SetUVs(4, g.DecalInk);
+            if (g.DetailUv.Count == g.Vertices.Count)
+            {
+                mesh.SetUVs(5, g.DetailUv); // lugar en la textura de pliegues, cara y pelo (el cuerpo procedural no la usa)
+            }
+
             var weights = new BoneWeight[g.Vertices.Count];
             for (int i = 0; i < weights.Length; i++)
             {
@@ -356,10 +371,10 @@ namespace Football.Game
             }
 
             mesh.boneWeights = weights;
-            var bindposes = new Matrix4x4[SkinnedBodyGeometry.BoneCount];
+            var bindposes = new Matrix4x4[SkinnedBodyGeometry.BindPoseCount];
             for (int b = 0; b < bindposes.Length; b++)
             {
-                bindposes[b] = Matrix4x4.Translate(-SkinnedBodyGeometry.BindPositions[b]);
+                bindposes[b] = Matrix4x4.Translate(-SkinnedBodyGeometry.BindPositions[b < SkinnedBodyGeometry.BoneCount ? b : (int)SkinnedBodyGeometry.HalfTurnBones[b - SkinnedBodyGeometry.BoneCount]]);
             }
 
             mesh.bindposes = bindposes;
@@ -373,7 +388,7 @@ namespace Football.Game
                 materials = SplitByColor(mesh, g);
             }
 
-            mesh.SetNormals(g.SmoothNormals());
+            mesh.SetNormals(g.MeshNormals());
             mesh.RecalculateBounds();
             return mesh;
         }
@@ -471,7 +486,7 @@ namespace Football.Game
             _amplitude = Mathf.Lerp(_amplitude, target, 1f - Mathf.Exp(-SwingResponse * deltaTime));
             // La cadencia sale de la velocidad del suelo y del largo de la zancada (cuatro alcances por ciclo): así el pie de apoyo
             // recorre hacia atrás justo lo que avanza el cuerpo y puede quedar fijo sin estirar la pierna.
-            float strideReach = StrideLength * Mathf.Sin(_amplitude * Mathf.Deg2Rad);
+            float strideReach = (_thighLength + _shinLength) * Mathf.Sin(_amplitude * Mathf.Deg2Rad);
             float cadence = speed < IdleSpeed ? MinCadence : Mathf.Clamp(speed / (4f * Mathf.Max(strideReach, MinStrideReach)), MinCadence * 0.75f, MaxCadence * 1.25f);
             _phase += deltaTime * cadence * TwoPi;
             if (_phase > TwoPi)
@@ -849,6 +864,18 @@ namespace Football.Game
             // Animaciones de fútbol (Mixamo): si hay clip para lo que hace el jugador pisan la pose procedural, con fundido en los cambios.
             _clips.Suppress = Attention && speed < IdleSpeed;
             _clips.Update(deltaTime, action, speed, diveRight, diveHeight, holdingThrow, holdingBall);
+            FollowHalfTurns();
+        }
+
+        /// <summary>Los huesos auxiliares giran la mitad que el suyo (el cuaternión sumado a la identidad). Va al final de cada pose.</summary>
+        private void FollowHalfTurns()
+        {
+            for (int b = _bones.Length; b < _skinBones.Length; b++)
+            {
+                Quaternion q = _bones[(int)SkinnedBodyGeometry.HalfTurnBones[b - _bones.Length]].localRotation;
+                q.w += q.w < 0f ? -1f : 1f;
+                _skinBones[b].localRotation = q.normalized;
+            }
         }
 
         /// <summary>El arquero espera arrodillado una pelota baja al cuerpo, o ya la tiene y sigue abajo (se pone antes de <see cref="Pose"/>).</summary>
@@ -917,6 +944,7 @@ namespace Football.Game
             apart = apart.sqrMagnitude > 1e-4f ? apart.normalized * radius : Root.right * radius;
             ReachArm(_armL, _elbowL, _wristL, ball - apart, weight);
             ReachArm(_armR, _elbowR, _wristR, ball + apart, weight);
+            FollowHalfTurns();
         }
 
         /// <summary>Cinemática inversa de un brazo: primero el codo, para que el largo alcance justo; después el hombro, para apuntar.</summary>
@@ -1027,17 +1055,17 @@ namespace Football.Game
 
             Vector3 d = _pelvis.InverseTransformPoint(_pinPosition[foot]) - hip.localPosition;
             float reach = d.magnitude;
-            if (reach > (ThighLength + ShinLength) * ReachLimit)
+            if (reach > (_thighLength + _shinLength) * ReachLimit)
             {
                 _pinned[foot] = false; // fuera de alcance: se suelta y sigue la pose procedural
                 return;
             }
 
-            reach = Mathf.Max(reach, Mathf.Abs(ThighLength - ShinLength) + 0.001f);
+            reach = Mathf.Max(reach, Mathf.Abs(_thighLength - _shinLength) + 0.001f);
             Vector3 toTarget = d / Mathf.Max(d.magnitude, 1e-5f);
-            float cosHip = Mathf.Clamp((ThighLength * ThighLength + reach * reach - ShinLength * ShinLength) / (2f * ThighLength * reach), -1f, 1f);
+            float cosHip = Mathf.Clamp((_thighLength * _thighLength + reach * reach - _shinLength * _shinLength) / (2f * _thighLength * reach), -1f, 1f);
             float hipOffset = Mathf.Acos(cosHip); // cuánto se adelanta el muslo respecto de la línea cadera–tobillo
-            float cosKnee = Mathf.Clamp((ThighLength * ThighLength + ShinLength * ShinLength - reach * reach) / (2f * ThighLength * ShinLength), -1f, 1f);
+            float cosKnee = Mathf.Clamp((_thighLength * _thighLength + _shinLength * _shinLength - reach * reach) / (2f * _thighLength * _shinLength), -1f, 1f);
             float bend = (Mathf.PI - Mathf.Acos(cosKnee)) * Mathf.Rad2Deg; // la rodilla dobla hacia atrás
             Vector3 axis = Vector3.Cross(toTarget, Vector3.forward);
             axis = axis.sqrMagnitude < 1e-6f ? new Vector3(-1f, 0f, 0f) : axis.normalized;

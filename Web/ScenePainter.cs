@@ -18,7 +18,7 @@ namespace Football.Web
         private static readonly int RimId = Shader.PropertyToID("_FootballRim"), DirtId = Shader.PropertyToID("_FootballDirt"), SweatId = Shader.PropertyToID("_FootballSweat"),
             ShadowId = Shader.PropertyToID("_FootballShadow"), LightId = Shader.PropertyToID("_FootballLightDir"), AmountId = Shader.PropertyToID("_FootballLightAmount"),
             CrowdId = Shader.PropertyToID("_FootballCrowd"), CrowdPitchId = Shader.PropertyToID("_FootballCrowdPitch"), CheerId = Shader.PropertyToID("_FootballCheer"),
-            AtlasId = Shader.PropertyToID("_FootballAtlas"), FaceId = Shader.PropertyToID("_FootballFace"), NamesId = Shader.PropertyToID("_FootballNames"),
+            AtlasId = Shader.PropertyToID("_FootballAtlas"), FaceId = Shader.PropertyToID("_FootballFace"), NamesId = Shader.PropertyToID("_FootballNames"), DetailId = Shader.PropertyToID("_FootballDetail"),
             PrimaryId = Shader.PropertyToID("_PrimaryColor"), SecondaryId = Shader.PropertyToID("_SecondaryColor"), TrimId = Shader.PropertyToID("_TrimColor"),
             CellId = Shader.PropertyToID("_MaskCell"), GridId = Shader.PropertyToID("_GridEnabled");
 
@@ -41,7 +41,7 @@ namespace Football.Web
             I(GlobalsOp);
             F(Global(RimId)); F(Global(DirtId)); F(Global(SweatId)); F(Global(ShadowId)); F(Global(AmountId)); F(Time.time);
             V(GlobalVector(LightId)); V(GlobalVector(CrowdId)); V(GlobalVector(CrowdPitchId)); V(GlobalVector(CheerId));
-            I(GlobalTexture(AtlasId)); I(GlobalTexture(FaceId)); I(GlobalTexture(NamesId));
+            I(GlobalTexture(AtlasId)); I(GlobalTexture(FaceId)); I(GlobalTexture(NamesId)); I(GlobalTexture(DetailId));
             foreach (Renderer r in Renderer.All) { r.Seen = false; if (r is TrailRenderer trail) trail.Step(Time.time); }
             for (int pass = 0; pass < 2; pass++)
             {
@@ -142,6 +142,7 @@ namespace Football.Web
             I(SkinOp); I(mesh.Id); I(mesh.Count(0)); V(r.Materials[0].color);
             Transform[] bones = r.bones;
             Matrix4x4[] bind = mesh.bindposes;
+            I(bones.Length * 12);
             for (int i = 0; i < bones.Length; i++)
             {
                 ref readonly Matrix4x4 w = ref bones[i].World;

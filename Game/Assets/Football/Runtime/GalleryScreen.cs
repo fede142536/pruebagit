@@ -76,14 +76,14 @@ namespace Football.Game
 
         // Estado de los selectores.
         private int _club, _hairStyle, _hairColor, _face, _facialHair, _skin, _boot, _view;
-        private bool _away, _keeper, _highBody = true;
+        private bool _away, _keeper;
         private int _avatar, _staffClub, _staffView;
         private ManagerOutfit _outfit = ManagerOutfit.Suit;
         private int _refKit, _refView, _refFace;
         private int _tiers = StadiumLook.MaxTiers, _attendance = 3, _weatherIndex;
         private bool _work;
         private bool _built;
-        private bool _originalHighBody;
+        private bool _highBody, _originalHighBody; // iguales hasta que se abre: el juego cierra todas las pantallas al arrancar, y ese primer cierre no tiene que tocar el cuerpo
 
         /// <summary>Acción pedida en este fotograma.</summary>
         public GalleryAction Action { get; private set; }
@@ -180,7 +180,7 @@ namespace Football.Game
             AddRow(Tab.Players, () => Format("gal.row.boots", _boots[_boot]), d => { _boot = Wrap(_boot + d, MatchView.BootColors.Length); RebuildPlayer(); });
             AddRow(Tab.Players, () => Format("gal.row.keeper", _yesNo[_keeper ? 1 : 0]), d => { _keeper = !_keeper; RebuildPlayer(); });
             AddRow(Tab.Players, () => Format("gal.row.view", _views[_view]), d => { _view = Wrap(_view + d, 3); ApplyView(_player, _view); });
-            AddRow(Tab.Players, () => Format("gal.row.body", _bodies[_highBody ? 0 : 1]), d => { _highBody = !_highBody; SettingsCatalog.SetImportedBody(_highBody); RebuildAll(); });
+            AddRow(Tab.Players, () => Format("gal.row.body", _bodies[_highBody ? 0 : 1]), d => { _highBody = !_highBody; AthleteSkin.Use(_highBody); RebuildAll(); });
         }
 
         private void BuildStadiumRows()
@@ -430,7 +430,7 @@ namespace Football.Game
         public override void Show()
         {
             Action = GalleryAction.None;
-            _highBody = _originalHighBody = HumanoidBody.Current != null;
+            _highBody = _originalHighBody = AthleteBody.Current != null;
             base.Show();
             _built = false;
             SelectTab(_tab);
@@ -443,7 +443,7 @@ namespace Football.Game
             base.Hide();
             if (_highBody != _originalHighBody)
             {
-                SettingsCatalog.SetImportedBody(_originalHighBody); // al salir, el cuerpo vuelve a ser el que corresponde a la calidad gráfica elegida
+                AthleteSkin.Use(_originalHighBody); // al salir, el cuerpo vuelve a ser el que corresponde a la calidad gráfica elegida
                 _highBody = _originalHighBody;
             }
 

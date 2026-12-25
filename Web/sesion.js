@@ -92,7 +92,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   const PLANS = {
     async partido() {
       await tap(/^PARTIDO AMISTOSO/); await shot('equipos'); await tap(/^CONTINUAR/); await tap(/^2$/, false); await shot('ajustes'); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/);
-      await step(60); await shot('presentacion'); await tap(/^SALTAR/, false); await step(20); await shot('entrada'); await step(200); await page.evaluate(() => touch(400, 200)); await step(120);
+      await step(60); if (await page.evaluate(() => __E.Body()) !== 'real') throw new Error('los jugadores salen con el cuerpo liviano'); await shot('presentacion'); await tap(/^SALTAR/, false); await step(20); await shot('entrada'); await step(200); await page.evaluate(() => touch(400, 200)); await step(120);
       console.log('final:', await untilEnd(12, 'partido'));
     },
     async cancha() {

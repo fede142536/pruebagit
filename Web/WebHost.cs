@@ -153,6 +153,12 @@ namespace Football.Web
             return report.HomeGoals + "-" + report.AwayGoals + " en " + (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000 / System.Diagnostics.Stopwatch.Frequency + " ms";
         }
 
+        /// <summary>Con qué cuerpo se arman los jugadores («real» en calidad MEDIA o más, «liviano» en BAJA), para las pruebas automáticas.</summary>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string Body() => AthleteBody.Current != null ? "real" : "liviano";
+
         /// <summary>Arma un gol en el partido en curso para probar los festejos: pone a un jugador solo frente al arco y le hace patear.</summary>
         /// <param name="team">Equipo que convierte (0 o 1).</param>
         /// <param name="style">Festejo buscado (número de <see cref="Football.Core.MatchCore.CelebrationStyle"/>).</param>
@@ -251,6 +257,17 @@ namespace Football.Web
             s_closeEye = new Vector3(x, height, y);
             s_closeAt = new Vector3(atX, atHeight, atY);
             s_closeField = field;
+        }
+
+        private static void NearDetail()
+        {
+            const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+            object screen = typeof(GameRoot).GetField("_match", hidden)?.GetValue(s_root?.GetComponent<GameRoot>());
+            object view = typeof(MatchScreen).GetField("_view", hidden)?.GetValue(screen);
+            if (view != null && typeof(MatchView).GetField("_players", hidden)?.GetValue(view) is PlayerModel[] models)
+            {
+                foreach (PlayerModel model in models) model?.SetFar(false);
+            }
         }
 
         /// <summary>Patea al arco desde donde se pide, sin defensores en el medio, para probar las atajadas. Con distancia 0 solo cuenta cómo va.</summary>
@@ -360,6 +377,7 @@ namespace Football.Web
             {
                 place = close.transform.position; turn = close.transform.rotation; field = close.fieldOfView;
                 close.transform.position = s_closeEye; close.transform.LookAt(s_closeAt); close.fieldOfView = s_closeField;
+                NearDetail(); // la cámara del juego sigue lejos: sin esto, el primer plano muestra la malla liviana
             }
 
             s_scene.Paint();

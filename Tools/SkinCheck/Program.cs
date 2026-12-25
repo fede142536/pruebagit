@@ -26,6 +26,14 @@ static class P
 
     static bool IsAncestor(int anc, int b) { while (b >= 0) { if (b == anc) return true; b = SkinnedBodyGeometry.Parents[b]; } return false; }
 
+    // Dónde queda un punto de un hueso: gira entero con el hueso girado y sus descendientes; los auxiliares del cuerpo real (hombros y caderas) giran la mitad con el suyo.
+    static Vector3 Turned(Vector3 v, Vector3 c, int bone, int own, float deg)
+    {
+        if (own < SkinnedBodyGeometry.BoneCount) return IsAncestor(bone, own) ? RotX(v, c, deg) : v;
+        int source = (int)SkinnedBodyGeometry.HalfTurnBones[own - SkinnedBodyGeometry.BoneCount];
+        return source == bone ? RotX(v, c, deg / 2) : IsAncestor(bone, source) ? RotX(v, c, deg) : v;
+    }
+
     // Piel lineal: el hueso girado y todos sus descendientes (como el SkinnedMeshRenderer con dos huesos por vértice).
     static Vector3[] Skin(SkinnedBodyGeometry g, int bone, float deg, bool rigid)
     {
@@ -35,12 +43,27 @@ static class P
         {
             var v = g.Vertices[i];
             int main = g.Weight0[i] >= 0.5f ? g.Bone0[i] : g.Bone1[i];
-            Vector3 p0 = IsAncestor(bone, rigid ? main : g.Bone0[i]) ? RotX(v, c, deg) : v;
-            Vector3 p1 = IsAncestor(bone, g.Bone1[i]) ? RotX(v, c, deg) : v;
+            Vector3 p0 = Turned(v, c, bone, rigid ? main : g.Bone0[i], deg);
+            Vector3 p1 = Turned(v, c, bone, g.Bone1[i], deg);
             float w = rigid ? 1f : g.Weight0[i];
             res[i] = p0 * w + p1 * (1 - w);
         }
         return res;
+    }
+
+    // Vértices que la placa calcula en cada dibujo: los que ya no están entre los últimos 16 se calculan otra vez.
+    static int Shaded(List<int> triangles)
+    {
+        var cache = new Queue<int>();
+        int misses = 0;
+        foreach (int i in triangles)
+        {
+            if (cache.Contains(i)) continue;
+            misses++;
+            cache.Enqueue(i);
+            if (cache.Count > 16) cache.Dequeue();
+        }
+        return misses;
     }
 
     static int[] Shells(SkinnedBodyGeometry g)
@@ -86,146 +109,92 @@ static class P
         return null;
     }
 
-    // Comprobaciones del cuerpo importado: pesos, índices, regiones, proporción y que el juego lo arme con los dos LOD y todos los diseños.
-    static void HumanoidChecks()
+    // El cuerpo real (Resources/Athlete/athlete.bytes): esqueleto, pesos, regiones, textura, caras y peinados, con todos los diseños de camiseta y en los dos niveles.
+    static void AthleteChecks(AthleteBody body)
     {
-        var body = HumanoidBody.Current;
-        Console.WriteLine($"Cuerpo importado: {body.Lods.Length} LOD, huesos {body.Bones.Length}");
-        Check(body.Bones.Length == 20, "20 huesos");
-        Check(body.Bones[6].x < 0f && body.Bones[9].x > 0f, "el hombro izquierdo va en −X (Unity)");
-        Check(SkinnedBodyGeometry.BindPositions == body.Bones, "el esqueleto del juego pasó a ser el importado");
-        for (int l = 0; l < body.Lods.Length; l++)
+        Console.WriteLine($"Cuerpo real: huesos {body.Bones.Length}, caras {AthleteBody.Faces}");
+        Check(body.Bones.Length == SkinnedBodyGeometry.BoneCount, "20 huesos");
+        Check(body.Bones[(int)BodyBone.ShoulderL].x < 0f && body.Bones[(int)BodyBone.ShoulderR].x > 0f, "el hombro izquierdo va en −X (Unity)");
+        Check(SkinnedBodyGeometry.BindPositions == body.Bones, "el esqueleto del juego pasó a ser el del cuerpo real");
+        foreach (int lod in new[] { 0, 1 })
         {
-            var lod = body.Lods[l];
-            int n = lod.Positions.Length;
-            Check(lod.Triangles.Length % 3 == 0 && lod.Triangles.All(t => t < n), $"LOD{l}: índices válidos");
-            Check(lod.Bone0.All(b => b < 20) && lod.Bone1.All(b => b < 20), $"LOD{l}: huesos válidos");
-            Check(lod.Region.All(r => r <= (byte)BodyRegion.Boot), $"LOD{l}: regiones válidas");
-            var used = lod.Bone0.Distinct().Count();
-            float top = lod.Positions.Max(p => p.y), width = lod.Positions.Max(p => Math.Abs(p.x));
-            Console.WriteLine($"  LOD{l}: {n} vértices, {lod.Triangles.Length / 3} triángulos, huesos usados {used}, altura {top:0.00} m, ancho (brazos) ±{width:0.00} m, regiones " +
-                              string.Join("/", Enumerable.Range(0, 6).Select(r => lod.Region.Count(x => x == r))));
-            Check(used >= 14, $"LOD{l}: la malla debería usar casi todos los huesos");
-            Check(top > 1.5f && top < 1.6f, $"LOD{l}: el cuerpo llega hasta el cuello");
-            Check(width < 0.45f, $"LOD{l}: los brazos cuelgan (pose A)");
+            int least = int.MaxValue, most = 0, sum = 0, count = 0, vertices = 0, shaded = 0;
+            for (int hair = 0; hair < 10; hair++)
+                for (int pattern = 0; pattern < 6; pattern++)
+                    foreach (bool keeper in new[] { false, true })
+                    {
+                        BodySpec spec = Spec(hair, hair % 3, pattern, false, 9, 1);
+                        spec.Keeper = keeper;
+                        spec.FaceVariant = (hair * 6 + pattern) % AthleteBody.Faces;
+                        var g = SkinnedBodyGeometry.Build(spec, lod);
+                        string what = $"LOD{lod}, peinado {hair}, diseño {pattern}{(keeper ? ", arquero" : string.Empty)}";
+                        int n = g.Vertices.Count;
+                        Check(n == g.Colors.Count && n == g.Normals.Count && n == g.Bone0.Count && n == g.Bone1.Count && n == g.Weight0.Count && n == g.DecalUv.Count && n == g.DetailUv.Count, "listas parejas: " + what);
+                        Check(g.Triangles.All(t => t >= 0 && t < n), "triángulos dentro de la malla: " + what);
+                        Check(g.Bone0.All(b => b >= 0 && b < SkinnedBodyGeometry.BindPoseCount) && g.Bone1.All(b => b >= 0 && b < SkinnedBodyGeometry.BindPoseCount) && g.Weight0.All(w => w >= 0f && w <= 1f), "huesos y pesos válidos: " + what);
+                        Check(g.DetailUv.All(d => d.x >= 0f && d.x <= 1f && d.y >= 0f && d.y <= 1f), "lugar en la textura de relieve entre 0 y 1: " + what);
+                        Check(g.Vertices.All(v => !float.IsNaN(v.x + v.y + v.z) && Math.Abs(v.x) < 0.75f && v.y > -0.02f && v.y < 2.05f), "ningún vértice perdido: " + what);
+                        Check(g.Normals.All(v => Math.Abs(v.magnitude - 1f) < 0.02f), "normales de largo 1: " + what);
+                        least = Math.Min(least, g.TriangleCount); most = Math.Max(most, g.TriangleCount); sum += g.TriangleCount; count++;
+                        vertices += n; shaded += Shaded(g.Triangles);
+                    }
+
+            Console.WriteLine($"  LOD{lod}: {least}–{most} triángulos con todos los peinados y diseños (media {sum / count}); vértices {vertices / count}, calculados por dibujo {shaded / count}");
+            Check(sum / count <= (lod == 0 ? 6600 : 1050), $"LOD{lod}: presupuesto de triángulos para la gama baja (de lejos se dibujan más de treinta a la vez)");
+            var parts = SkinnedBodyGeometry.Build(Spec(0, 0, 1, false, 9, 1), lod);
+            Console.WriteLine("    por pieza: " + string.Join(" ", Enumerable.Range(0, parts.Triangles.Count / 3).GroupBy(t => parts.Group[parts.Triangles[t * 3]]).Select(g => g.Count())));
         }
 
-        foreach (int lod in new[] { 0, 1 })
-            foreach (int pattern in new[] { 0, 1, 2, 3, 4, 5 })
-                foreach (bool keeper in new[] { false, true })
+        var figure = SkinnedBodyGeometry.Build(Spec(0, 0, 1, false, 9, 1), 0);
+        var used = new HashSet<int>(figure.Bone0);
+        float top = figure.Vertices.Max(v => v.y), chin = SkinnedBodyGeometry.BindPositions[(int)BodyBone.Head].y;
+        Console.WriteLine($"  Altura {top:0.00} m, huesos con vértices {used.Count}/{SkinnedBodyGeometry.BindPoseCount}");
+        Check(used.Count >= 18, "casi todos los huesos mueven vértices");
+        Check(top > 1.75f && top < 1.95f && chin > 1.6f, "altura total entre 1,75 y 1,95 m");
+
+        // La franja horizontal sigue derecha al doblar la espalda: sus bordes no se escalonan (antes se rompía en la axila).
+        var posed = Skin(figure, (int)BodyBone.Chest, 20f, false);
+        Check(posed.All(v => !float.IsNaN(v.x)), "la espalda dobla sin perder vértices");
+
+        // Medias y piernas: con la rodilla a 100° la media no se estira (va entera con la pierna).
+        foreach (int knee in new[] { (int)BodyBone.KneeL, (int)BodyBone.KneeR })
+        {
+            var bent = Skin(figure, knee, 100f, false);
+            float worst = 1f;
+            for (int t = 0; t < figure.Triangles.Count; t += 3)
+                for (int k = 0; k < 3; k++)
                 {
-                    var spec = Spec(0, 0, pattern, keeper, 9, 1);
-                    spec.Keeper = keeper;
-                    var g = SkinnedBodyGeometry.Build(spec, lod);
-                    Check(g.Vertices.Count == g.Colors.Count && g.Vertices.Count == g.Bone0.Count && g.Vertices.Count == g.DecalUv.Count, $"listas paralelas (LOD{lod}, diseño {pattern})");
-                    Check(g.Triangles.All(t => t >= 0 && t < g.Vertices.Count), "triángulos dentro de la malla");
-                    Check(g.Weight0.All(w => w >= 0f && w <= 1f), "pesos entre 0 y 1");
-                    if (pattern == 0 && !keeper) Console.WriteLine($"  Jugador completo LOD{lod}: {g.TriangleCount} triángulos, {g.Vertices.Count} vértices");
+                    int a = figure.Triangles[t + k], b = figure.Triangles[t + (k + 1) % 3];
+                    if (figure.Vertices[a].y > 0.488f || figure.Vertices[b].y > 0.488f || figure.Vertices[a].y < 0.2f) continue;
+                    float rest = (figure.Vertices[a] - figure.Vertices[b]).magnitude, now = (bent[a] - bent[b]).magnitude;
+                    if (rest > 1e-3f) worst = Math.Max(worst, now / rest);
                 }
 
-        float h = SkinnedBodyGeometry.Build(Spec(0, 0, 0, false, 9, 1), 0).Vertices.Max(v => v.y);
-        Console.WriteLine($"  Altura total con cabeza: {h:0.00} m");
-        Check(h > 1.7f && h < 1.9f, "altura total entre 1,70 y 1,90 m");
-        Console.WriteLine(fails == 0 ? "TODO EN ORDEN" : fails + " COMPROBACIONES FALLARON");
-        Environment.Exit(fails == 0 ? 0 : 1);
+            Console.WriteLine($"  Rodilla a 100°: la media se estira {worst:0.00}x");
+            Check(worst < 1.05f, "la media va entera con la pierna");
+        }
     }
 
     static void Main(string[] args)
     {
-        // Volcado para mirar la malla fuera de Unity: --ply ruta [lod] escribe vértices con color y triángulos.
-        int humanoid = Array.IndexOf(args, "--humanoid");
-        if (humanoid >= 0 && !HumanoidBody.Install(System.IO.File.ReadAllBytes(args[humanoid + 1])))
+        // --athlete ruta: instala el cuerpo real (Resources/Athlete/athlete.bytes) y lo revisa; con --ply ruta [lod] escribe la malla con color, para mirarla fuera de Unity.
+        int athlete = Array.IndexOf(args, "--athlete");
+        if (athlete >= 0)
         {
-            Console.WriteLine("No se pudo leer el cuerpo importado");
-            Environment.Exit(1);
-        }
-
-        if (humanoid >= 0 && Array.IndexOf(args, "--ply") < 0)
-        {
-            HumanoidChecks();
-            return;
-        }
-
-        // --heads carpeta: instala las cabezas importadas (head_a|b|c.bytes) y las usa; --hair N, --facial N y --face N eligen el peinado, el vello y la variante.
-        int heads = Array.IndexOf(args, "--heads");
-        if (heads >= 0)
-        {
-            var files = new byte[3][];
-            for (int i = 0; i < 3; i++) files[i] = System.IO.File.ReadAllBytes(System.IO.Path.Combine(args[heads + 1], "head_" + (char)('a' + i) + ".bytes"));
-            ImportedHead.Install(files);
-            Check(ImportedHead.BaseCount == 3 && ImportedHead.Installed.Length == ImportedHead.Looks, "las tres cabezas base y sus variantes de forma se arman (" + ImportedHead.Installed.Length + ")");
-            SkinnedBodyGeometry.UseImportedHeads = false;
-            var without = SkinnedBodyGeometry.Build(Spec(0, 0, 0), 0);
-            SkinnedBodyGeometry.UseImportedHeads = true;
-            for (int variant = 0; variant < ImportedHead.Looks; variant++)
+            AthleteBody real = AthleteBody.Parse(System.IO.File.ReadAllBytes(args[athlete + 1]));
+            if (real == null)
             {
-                var spec = Spec(0, 0, 0); spec.FaceVariant = variant;
-                var withHead = SkinnedBodyGeometry.Build(spec, 0);
-                Check(withHead.TriangleCount > without.TriangleCount, "la cabeza importada " + variant + " agrega triángulos a la procedural");
-                Check(withHead.TriangleCount - without.TriangleCount < 3400, "la cabeza importada " + variant + " no pasa de ~3.400 triángulos más que la procedural (cabeza de ~3.000 + pelo) (hoy " + (withHead.TriangleCount - without.TriangleCount) + ")");
-                int onHead = 0;
-                for (int k = 0; k < withHead.Vertices.Count; k++)
-                    if (withHead.Bone0[k] == (int)BodyBone.Head && withHead.Weight0[k] > 0.99f && withHead.Vertices[k].y > 1.55f) onHead++;
-                Check(onHead > 600, "los vértices de la cabeza importada " + variant + " van atados al hueso de la cabeza (" + onHead + ")");
-                float top = withHead.Vertices.Max(v => v.y);
-                Check(top > 1.7f && top < 2.0f, "la cabeza importada " + variant + " llega a una altura razonable (" + top.ToString("0.00") + " m)");
-                bool inLow = SkinnedBodyGeometry.Build(spec, 1).TriangleCount < 1200;
-                Check(inLow, "el LOD 1 sigue con la cabeza procedural liviana");
+                Console.WriteLine("No se pudo leer el cuerpo real");
+                Environment.Exit(1);
             }
 
-            foreach (int style in new[] { 2, 6 })
+            AthleteBody.Install(real);
+            if (Array.IndexOf(args, "--ply") < 0)
             {
-                var plain = Spec(0, 0, 0); var longHair = Spec(style, 0, 0);
-                int baseTris = SkinnedBodyGeometry.Build(plain, 0).TriangleCount;
-                var built = SkinnedBodyGeometry.Build(longHair, 0);
-                float lowest = float.MaxValue; int headVerts = 0;
-                for (int k = 0; k < built.Vertices.Count; k++)
-                    if (built.Bone0[k] == (int)BodyBone.Head && built.Weight0[k] > 0.99f) { headVerts++; if (built.Vertices[k].y < lowest) lowest = built.Vertices[k].y; }
-                Console.WriteLine("  pelo " + style + ": +" + (built.TriangleCount - baseTris) + " triángulos, vértices de cabeza " + headVerts + ", el más bajo " + lowest.ToString("0.000") + " m");
-                Check(built.TriangleCount > baseTris, "el pelo " + style + " (largo/trenzas) agrega triángulos como cascarón (" + (built.TriangleCount - baseTris) + ")");
-                Check(built.TriangleCount - baseTris < 2600, "el pelo " + style + " no pasa de ~2.600 triángulos (" + (built.TriangleCount - baseTris) + ")");
+                AthleteChecks(real);
+                Console.WriteLine(fails == 0 ? "TODO EN ORDEN" : fails + " COMPROBACIONES FALLARON");
+                Environment.Exit(fails == 0 ? 0 : 1);
             }
-
-            SkinnedBodyGeometry.UseImportedHeads = Array.IndexOf(args, "--ply") >= 0; // el resto de las comprobaciones mide el cuerpo con la cabeza procedural
-        }
-
-        // --atlas ruta: escribe los píxeles RGBA (256 × 256) de la textura de cara con las cabezas importadas instaladas, para dibujarla fuera de Unity.
-        int atlasArg = Array.IndexOf(args, "--atlas");
-        if (atlasArg >= 0)
-        {
-            var marks = new float[ImportedHead.BaseCount][];
-            for (int i = 0; i < marks.Length; i++) marks[i] = SkinnedBodyGeometry.FaceLandmarksOf(ImportedHead.Installed[i]);
-            byte[] built = FaceAtlas.Build(marks);
-            for (int i = 0; i < marks.Length; i++)
-            {
-                int brows = 0, lips = 0, ox = (i % 2) * FaceAtlas.CellSize, oy = (i / 2) * FaceAtlas.CellSize, eyes = 0;
-                for (int py = 0; py < FaceAtlas.CellSize; py++)
-                    for (int px = 0; px < FaceAtlas.CellSize; px++)
-                    {
-                        int k = ((oy + py) * FaceAtlas.Size + ox + px) * 4;
-                        if (built[k] > 128) brows++;
-                        if (built[k + 1] > 40) lips++;
-                        if (built[k + 2] > 40) eyes++;
-                    }
-
-                Check(brows > 40, "la cara importada " + i + " tiene cejas pintadas (" + brows + " px)");
-                Check(lips > 40, "la cara importada " + i + " tiene labios y rubor (" + lips + " px)");
-                Check(eyes == 0, "la cara importada " + i + " no pinta iris: los ojos son malla (" + eyes + " px)");
-            }
-
-            int irisPx = 0, pupilPx = 0, ex = (FaceAtlas.EyeCell % 2) * FaceAtlas.CellSize, ey = (FaceAtlas.EyeCell / 2) * FaceAtlas.CellSize;
-            for (int py = 0; py < FaceAtlas.CellSize; py++)
-                for (int px = 0; px < FaceAtlas.CellSize; px++)
-                {
-                    int k = ((ey + py) * FaceAtlas.Size + ex + px) * 4;
-                    if (built[k + 2] > 100) irisPx++;
-                    if (built[k + 2] > 230) pupilPx++;
-                }
-
-            Check(irisPx > 900 && pupilPx > 150 && pupilPx < irisPx, "la celda de ojos tiene iris (" + irisPx + " px) y pupila (" + pupilPx + " px)");
-            System.IO.File.WriteAllBytes(args[atlasArg + 1], built);
-            Console.WriteLine("Atlas escrito (" + marks.Length + " cabezas)");
-            return;
         }
 
         int dump = Array.IndexOf(args, "--ply");
@@ -269,7 +238,7 @@ static class P
 
         var body = SkinnedBodyGeometry.Build(Spec(0, 1, 1), 0);
         var low = SkinnedBodyGeometry.Build(Spec(0, 1, 1), 1);
-        Console.WriteLine($"Vértices: LOD0 {body.Vertices.Count}, LOD1 {low.Vertices.Count}");
+        Console.WriteLine($"Vértices: LOD0 {body.Vertices.Count}, LOD1 {low.Vertices.Count}; calculados por dibujo {Shaded(body.Triangles)} y {Shaded(low.Triangles)}");
 
         // 2) Pesos válidos de dos huesos, en los dos niveles.
         foreach (var g in new[] { body, low })
@@ -344,7 +313,7 @@ static class P
             var g = SkinnedBodyGeometry.Build(Spec(0, 0, 0, false, number, 2), 0);
             var sample = Enumerable.Range(0, g.Vertices.Count).First(i => g.DecalUv[i].z != 0f);
             var d = g.DecalData[sample];
-            Vector3? backUv = DecalAt(g, 0f, 1.285f, -1f), crestUv = DecalAt(g, 0.095f, 1.34f, +1f);
+            Vector3? backUv = DecalAt(g, 0f, 1.285f, -1f), crestUv = DecalAt(g, -0.095f, 1.34f, +1f);
             Console.WriteLine($"  Dorsal {number}: decena {d.x}, unidad {d.y}, escudo {d.z}; centro del parche de la espalda uv=({backUv?.x:0.00},{backUv?.y:0.00}) flag {backUv?.z:0.0}; del escudo uv=({crestUv?.x:0.00},{crestUv?.y:0.00}) flag {crestUv?.z:0.0}");
             Check(backUv.HasValue && Math.Abs(backUv.Value.x - 0.5f) < 0.02f && Math.Abs(backUv.Value.y - 0.5f) < 0.02f && backUv.Value.z < -0.9f, "el centro del dorsal debe caer en uv (0,5; 0,5) con bandera de espalda");
             Check(crestUv.HasValue && Math.Abs(crestUv.Value.x - 0.5f) < 0.02f && Math.Abs(crestUv.Value.y - 0.5f) < 0.02f && crestUv.Value.z > 0.9f, "el centro del escudo debe caer en uv (0,5; 0,5) con bandera de pecho");

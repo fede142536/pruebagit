@@ -50,7 +50,7 @@ namespace UnityEngine
         internal readonly int Id = ++s_ids;
         private Vector3[] _v = Array.Empty<Vector3>(), _n;
         private Color32[] _c;
-        private Vector2[] _uv;
+        private Vector2[] _uv, _uv5;
         private Vector3[] _uv2, _uv3, _uv4;
         private BoneWeight[] _w;
         private readonly List<int[]> _tris = new List<int[]>();
@@ -72,7 +72,7 @@ namespace UnityEngine
         public void SetNormals(List<Vector3> n) { _n = n.ToArray(); _dirty = true; }
         public void SetColors(List<Color> c) { _c = new Color32[c.Count]; for (int i = 0; i < _c.Length; i++) _c[i] = c[i]; _dirty = true; }
         public void SetColors(List<Color32> c) { _c = c.ToArray(); _dirty = true; }
-        public void SetUVs(int channel, List<Vector2> uv) { if (channel == 0) _uv = uv.ToArray(); _dirty = true; }
+        public void SetUVs(int channel, List<Vector2> uv) { if (channel == 0) _uv = uv.ToArray(); else if (channel == 5) _uv5 = uv.ToArray(); _dirty = true; }
 
         public void SetUVs(int channel, List<Vector3> uv)
         {
@@ -119,7 +119,7 @@ namespace UnityEngine
         internal int Count(int sub) => _count[sub];
 
         /// <summary>Bytes por vértice: posición, normal, color, uv y, en las mallas con huesos, decales, tinta y pesos.</summary>
-        internal const int StaticStride = 28, SkinnedStride = 52;
+        internal const int StaticStride = 28, SkinnedStride = 56;
 
         /// <summary>Manda la malla a la tarjeta gráfica si cambió. Las que tienen huesos (jugadores) sueltan la copia en memoria.</summary>
         internal unsafe void Upload()
@@ -146,6 +146,8 @@ namespace UnityEngine
                     if (_uv2 != null) *(Vector3*)(p + 28) = _uv2[i];
                     if (_uv3 != null) { p[40] = (byte)(sbyte)MathF.Round(_uv3[i].x); p[41] = (byte)(sbyte)MathF.Round(_uv3[i].y); p[42] = (byte)(sbyte)MathF.Round(_uv3[i].z); }
                     if (_uv4 != null) *(uint*)(p + 44) = ((Color32)new Color(_uv4[i].x, _uv4[i].y, _uv4[i].z)).Packed;
+                    *(ushort*)(p + 52) = _uv5 == null ? (ushort)0 : (ushort)MathF.Round(_uv5[i].x * 65535f);
+                    *(ushort*)(p + 54) = _uv5 == null ? (ushort)0 : (ushort)MathF.Round(_uv5[i].y * 65535f);
                     p[48] = (byte)_w[i].boneIndex0; p[49] = (byte)_w[i].boneIndex1; p[50] = (byte)(Mathf.Clamp01(_w[i].weight0) * 255f + 0.5f);
                 }
 
@@ -161,7 +163,7 @@ namespace UnityEngine
             _uploaded = true;
             if (Skinned)
             {
-                _v = Array.Empty<Vector3>(); _n = null; _c = null; _uv = null; _uv2 = _uv3 = _uv4 = null; _w = null;
+                _v = Array.Empty<Vector3>(); _n = null; _c = null; _uv = null; _uv2 = _uv3 = _uv4 = null; _uv5 = null; _w = null;
                 for (int s = 0; s < _tris.Count; s++) _tris[s] = Array.Empty<int>();
             }
         }
@@ -181,7 +183,7 @@ namespace UnityEngine
             if (Destroyed) return;
             Destroyed = true;
             if (_uploaded) Js.MeshFree(Id);
-            _v = Array.Empty<Vector3>(); _n = null; _c = null; _uv = null; _uv2 = _uv3 = _uv4 = null; _w = null; _tris.Clear();
+            _v = Array.Empty<Vector3>(); _n = null; _c = null; _uv = null; _uv2 = _uv3 = _uv4 = null; _uv5 = null; _w = null; _tris.Clear();
         }
     }
 

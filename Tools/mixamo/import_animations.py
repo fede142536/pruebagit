@@ -22,7 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
 SRC = os.path.join(ROOT, 'ThirdParty', 'Mixamo_Soccer')
 OUT = os.path.join(ROOT, 'Game', 'Assets', 'Football', 'Resources', 'Anim', 'clips.bytes')
-BODY = os.path.join(ROOT, 'Game', 'Assets', 'Football', 'Resources', 'Humanoid', 'body.bytes')
+BODY = os.path.join(ROOT, 'Game', 'Assets', 'Football', 'Resources', 'Athlete', 'athlete.bytes')
 
 
 def foot_contact_time(fbx, lo=None, hi=None):
@@ -49,6 +49,16 @@ def quat_continuity(qs):
     return qs
 
 
+def there_and_back(start, end, ease, fps):
+    """Instantes de una ida y vuelta por el tramo, que frena en las puntas: un lazo sin saltos a partir de un tramo que no cierra (sirve para el que espera parado)."""
+    fine = np.linspace(0.0, 1.0, 2001)
+    pace = np.clip(np.minimum(fine, 1.0 - fine) * (end - start) / ease, 0.05, 1.0)
+    walked = np.r_[0.0, np.cumsum((pace[1:] + pace[:-1]) / 2)]
+    half = int(round((end - start) / pace.mean() * fps))
+    go = start + (end - start) * np.interp(np.arange(half + 1) / half, fine, walked / walked[-1])
+    return np.r_[go, go[-2:0:-1]]
+
+
 def bake(r, entry, fps):
     f = Fbx(os.path.join(SRC, entry['file']))
     start = entry.get('start', 0.0)
@@ -59,13 +69,18 @@ def bake(r, entry, fps):
     loop = bool(entry.get('loop'))
     n = max(2, int(round((end - start) * fps)) + (0 if loop else 1))
     times = start + np.arange(n) / fps
+    if entry.get('pingpong'):
+        times = there_and_back(start, end, entry['pingpong'], fps) % f.duration()
+        n = len(times)
     quats = np.zeros((n, 19, 4))
-    hips = np.zeros((n, 3))
+    hips, feet = np.zeros((n, 3)), np.zeros((n, 3))
     for k, t in enumerate(times):
         local, h = r.frame(f, t)
         for b in range(1, 20):
             quats[k, b - 1] = mat_to_quat(local[b])
         hips[k] = h
+        place = r.positions(local)
+        feet[k] = (place[GAME.index('AnkleL')] + place[GAME.index('AnkleR')]) / 2
     quats = quat_continuity(quats)
     # Sin desplazamiento: se quita la tendencia lineal horizontal de la cadera (lo que avanza el cuerpo); queda el vaivén. La altura se conserva.
     last = max(n - 1, 1)
@@ -78,6 +93,8 @@ def bake(r, entry, fps):
     scale = r.scale
     ratio = detr * scale
     ratio[:, 1] = (hips[:, 1] - r.hips_height / 100.0) * scale
+    if entry.get('center') == 'feet':  # el que espera parado pasa el peso de una pierna a la otra: lo que queda en su lugar son los pies, no la cadera
+        ratio[:, [0, 2]] -= (feet + ratio)[:, [0, 2]].mean(0)
     if entry.get('mirror'):
         quats, ratio = mirror_clip(quats, ratio)
     return {'name': entry['name'], 'loop': loop, 'hold': bool(entry.get('hold')), 'speed': root_speed * scale, 'quats': quats, 'pelvis': ratio,

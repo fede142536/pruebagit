@@ -1,10 +1,24 @@
 {
   "fps": 30,
-  "_nota": "start/end en segundos de la animación original; align: 'foot' recorta alrededor del golpe (instante de máxima velocidad del pie); loop repite; hold deja la última pose; rate es la velocidad de reproducción base.",
+  "_nota": "start/end en segundos de la animación original; align: 'foot' recorta alrededor del golpe (instante de máxima velocidad del pie); loop repite; hold deja la última pose; rate es la velocidad de reproducción base; pingpong va y vuelve por el tramo frenando esos segundos en cada punta (el end puede pasar del final: sigue desde el principio); center: 'feet' deja quietos los pies en el lugar del jugador, en vez de la cadera del primer fotograma; mirror la espeja.",
   "clips": [
     {
       "name": "idle",
       "file": "offensive idle.fbx",
+      "center": "feet",
+      "start": 8.95,
+      "end": 11.4,
+      "pingpong": 0.6,
+      "loop": true
+    },
+    {
+      "name": "idle_mirror",
+      "file": "offensive idle.fbx",
+      "center": "feet",
+      "start": 8.95,
+      "end": 11.4,
+      "pingpong": 0.6,
+      "mirror": true,
       "loop": true
     },
     {

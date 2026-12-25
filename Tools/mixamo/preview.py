@@ -42,7 +42,7 @@ def sheet(r, fbx, times, out, title, pelvis_scale=None):
 
 if __name__ == '__main__':
     from fbx import Fbx
-    r = Retargeter('../../ThirdParty/Mixamo_Soccer/X Bot.fbx', '../../Game/Assets/Football/Resources/Humanoid/body.bytes')
+    r = Retargeter('../../ThirdParty/Mixamo_Soccer/X Bot.fbx', '../../Game/Assets/Football/Resources/Athlete/athlete.bytes')
     name = sys.argv[1]
     f = Fbx('../../ThirdParty/Mixamo_Soccer/' + name + '.fbx')
     n = int(sys.argv[3]) if len(sys.argv) > 3 else 7

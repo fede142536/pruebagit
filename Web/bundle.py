@@ -25,7 +25,7 @@ def module(src: str, name: str) -> str:
 
 # Lo que va en la página. Quedan afuera a propósito los escudos, las fotos de camisetas y las canciones comerciales.
 TEXTS = "career continental events finance management match match_indoor matchsim news_en news_es sponsors teams ui_en ui_es view_tuning".split()
-BINARIES = ["Anim/clips.bytes", "Humanoid/body.bytes", "Heads/head_a.bytes", "Heads/head_b.bytes", "Heads/head_c.bytes", "MiniStadium/court_grass.jpg", "MiniStadium/court_tile.jpg",
+BINARIES = ["Anim/clips.bytes", "Athlete/athlete.bytes", "Athlete/detail.jpg", "MiniStadium/court_grass.jpg", "MiniStadium/court_tile.jpg",
             "Fonts/Barlow-Medium.ttf", "Fonts/BarlowCondensed-Bold.ttf", "Fonts/BarlowCondensed-ExtraBoldItalic.ttf",
             "Audio/crowd_ambient.mp3", "Audio/crowd_cheer.mp3", "Audio/music_menu.mp3"]
 
