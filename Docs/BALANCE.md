@@ -580,3 +580,17 @@ Motor en tiempo real, IA contra IA. Antes: 300 partidos (semilla 1). Después: 2
 Con 800 partidos de máquina contra máquina, los goles eran 0,77 de lo que decía el xG, igual antes y después de los festejos: la calibración había quedado vieja tras los cambios de remates de D-211. `XgCalibration` pasa de 11,3 a **7,3** y la relación queda en **1,00**. Es un número del informe: no cambia ningún partido.
 
 Los festejos no mueven el balance (dos tandas de 400 partidos por motor): 2,69 y 2,65 goles contra 2,61 y 2,58 de antes; 83 % de pases en los dos. La energía al final sube de 53 % a 55,6 % porque nadie se cansa durante el festejo.
+
+## Córners sin espera (25/12/2026, D-220)
+
+1.000 partidos de máquina contra máquina, semilla 1. Con el reloj parado en los córners se juegan más minutos y el área está llena cuando se saca:
+
+| Métrica | Antes | Ahora | Objetivo |
+|---|---|---|---|
+| Goles por partido (total) | 2,63 | **2,76** | 2,5 – 2,9 |
+| Goles / xG | 1,01 | 1,01 | 1,00 |
+| Tiros por equipo | 4,37 | 4,67 | |
+| Córners por equipo | 1,38 | 1,49 | |
+| Córners que terminan en gol | 3,7 % | 4,7 % | |
+
+La última fila sale de 700 partidos por motor.

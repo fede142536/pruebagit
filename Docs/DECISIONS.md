@@ -1897,3 +1897,30 @@ Pedido del usuario: «Mejora los festejos de gol, tanto de los jugadores como de
 Los ajustes están en `match.json` (sección `Celebration`) y `view_tuning.json` (sección `Celebration`). Prueba nueva `festejo` en `Web/sesion.js`: fuerza un gol de cada tipo y una tanda, y comprueba que después se siga jugando.
 
 Probado: 963 pruebas y la página en Chromium, con capturas de cada festejo. **Sin probar en el A13 ni en Unity**; el sonido tampoco se pudo escuchar acá.
+
+## D-220 · Córners sin espera y gestos de festejo que se ven
+
+Pedido del usuario: «En los corners tarda mucho en que llegue el jugador a patearlo, permite suprimir ese tiempo para no perder minutos de juego».
+
+**Medido antes de tocar nada**: el córner de la máquina tardaba 5,9 s y gastaba 1,5 minutos de partido; el propio, 3 s de promedio (hasta 10), y al sacarlo había solo 3,4 compañeros en el área. En total se iban unos 4,5 minutos por partido esperando córners.
+
+**Ahora** (`MatchEngine.Corner.cs`, `Rules.CornerCut`)
+- La pelota sale, la imagen corta y ya están todos en su lugar: el que patea en la pelota, unos 7 compañeros en el área y los rivales marcando.
+- **El reloj se detiene** desde que la pelota sale hasta el saque: 0 minutos perdidos.
+- El propio se puede sacar apenas aparece la escena y no hay límite de tiempo para apuntar. El rival saca solo, 0,9 s después del corte (`CornerDelay`).
+- Tocar la pantalla saltea también la pelota que rueda afuera.
+- Un botón apretado de la jugada anterior no saca el córner (`CornerInputGrace`, 0,2 s): nadie patea sin que se lo pidan.
+- Con `CornerCut` apagado en `match.json` vuelve lo de antes.
+
+**Cámara**: encuadre propio (`CornerView*` en `view_tuning.json`) con el que patea y el área a la vista, y corrido según de qué lado estén los botones, también con controles para zurdos. Fundido de 0,3 s desde negro. El cartel «TIRO DE ESQUINA» se borra en el corte.
+
+**Festejos**: al sacar las fotos se vio que el corte a la hinchada tapaba las manos a las orejas y el beso al escudo.
+- La tribuna aparece cuando el goleador terminó su gesto. El gesto dura 1,5 s contados desde que frena; el baile, 2 s.
+- Los compañeros lo siguen de atrás en vez de correr encima de él (`ChaseDistance`, `ChaseFactor`).
+- Quedan cuatro bailes: el puño y el aplauso, a esa distancia, parecían un jugador quieto. Los otros arrancan donde ya hay movimiento.
+- El marcador de los penales pasa arriba, junto al resultado: tapaba la cara del que festeja.
+- Las gotas de lluvia se afinan cerca de la cámara (parecían postes) y las cintas de la tribuna llevan los dos colores del club.
+
+**Pruebas**: `CornerCutTests` (8) y cuatro casos nuevos en `CelebrationTests`. `FreeTeammateTests` pasa de 12 a 60 partidos: con 12, el ruido (±0,17 m) era casi tan grande como el efecto que mide (0,3 m).
+
+**Sin probar en el A13 ni en Unity.**
