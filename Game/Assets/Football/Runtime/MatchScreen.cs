@@ -23,7 +23,7 @@ namespace Football.Game
         private const float WalkOffDelaySeconds = 1.5f;   // tiempo desde el pitazo final hasta que empiezan a irse
         private bool _walkOffStarted;
         private const ulong BenchmarkSeed = 12345UL;
-        private const float CameraButtonX = 1690f, CameraButtonY = 1025f, CameraButtonWidth = 250f, CameraButtonHeight = 56f;
+        private const float CameraButtonWidth = 300f, CameraButtonHeight = 58f, CameraButtonGap = 18f;
         private const string BenchmarkReportFile = "benchmark_report.txt";
         private const float BenchmarkHalfSeconds = 150f;
 
@@ -83,6 +83,7 @@ namespace Football.Game
         private int _eventsSeen;
         private int _shownHome = -1, _shownAway = -1, _shownSecond = -1;
         private bool _shownHasBall = true;
+        private readonly PossessionSide _side = new PossessionSide(0, ViewTuning.Current.Controls.LooseBallGraceSeconds);
         private float _benchmarkStart;
         private int _frameCounter;
         private float _speed = 1f;
@@ -147,7 +148,7 @@ namespace Football.Game
             _goalBrush.sprite = UiArt.Brush;
             _goalBrush.gameObject.SetActive(false);
             _banner = UiKit.Label(c, "Aviso", new Vector2(960f, 800f), new Vector2(1200f, 190f), string.Empty, BannerFont, Color.white);
-            _cameraButton = UiKit.Button(c, "Camara", new Vector2(CameraButtonX, CameraButtonY), new Vector2(CameraButtonWidth, CameraButtonHeight), string.Empty, 20, new Color(0f, 0f, 0f, 0.45f));
+            _cameraButton = UiKit.Button(c, "Camara", Vector2.zero, new Vector2(CameraButtonWidth, CameraButtonHeight), string.Empty, 24, new Color(0f, 0f, 0f, 0.6f));
             _cameraButton.SetVisible(false);
             BuildShoutCross(c);
             _hint = UiKit.Label(c, "Ayuda", new Vector2(960f, 905f), new Vector2(1500f, 90f), string.Empty, 30, new Color(1f, 1f, 1f, 0.95f));
@@ -594,6 +595,7 @@ namespace Football.Game
 
             ApplyLiveSettings();
             ApplyControlsVisibility(); // con la presentación en marcha: sin marcador ni botones encima
+            _side.Reset(true);
             _controls.SetContext(true, true, false);
             _shownHasBall = true;
             _debug.SetVisible(_settings.ShowDebug || benchmark);
@@ -1490,22 +1492,15 @@ namespace Football.Game
 
             if (!Automatic)
             {
-                // Mientras viaja un pase propio el balón no tiene dueño: se mantienen los botones de ataque para que un toque
-                // rápido de PASE no caiga sobre BARRER.
-                MatchPlayer holder = _engine.Owner ?? _engine.LastToucher;
-                bool hasBall = holder != null && holder.Team == 0;
+                bool stopped = _engine.Phase == MatchPhase.SetPiece;
+                bool hasBall = _side.Update(_engine.Owner != null ? _engine.Owner.Team : PossessionSide.Nobody,
+                    _engine.LastToucher != null ? _engine.LastToucher.Team : PossessionSide.Nobody,
+                    stopped ? _engine.CurrentRestart.Team : PossessionSide.Nobody, Time.unscaledDeltaTime);
                 bool ownHalf = _engine.Ball.Pos.X * _engine.Teams[0].AttackDirection < 0f;
-                bool ownRestart = _engine.Phase == MatchPhase.SetPiece && _engine.CurrentRestart.Team == 0;
+                bool ownRestart = stopped && _engine.CurrentRestart.Team == 0;
                 RestartKind kind = _engine.CurrentRestart.Kind;
-                if (ownRestart)
-                {
-                    hasBall = true; // en tus saques, botones de ataque
-                    ownHalf = false;
-                }
-
                 _shownHasBall = hasBall;
-                bool crossRestart = ownRestart && (kind == RestartKind.Corner || kind == RestartKind.FreeKick);
-                _controls.SetContext(hasBall, ownHalf, _engine.Teams[0].KeeperLock, crossRestart);
+                _controls.SetContext(hasBall, ownHalf && !ownRestart, _engine.Teams[0].KeeperLock, _engine.Teams[0].HasKeeper); // en tus saques, TIRO y CENTRO desde cualquier lado
                 ShowRestartHelp(kind);
             }
         }
@@ -1733,6 +1728,13 @@ namespace Football.Game
             if (!visible)
             {
                 return;
+            }
+
+            // Pegado al botón DT, sea cual sea el ancho de la pantalla.
+            Vector2 place = _controls.TopBar - UiKit.AreaOffset - new Vector2(CameraButtonGap + CameraButtonWidth * 0.5f, 0f);
+            if (place != _cameraButton.Center)
+            {
+                _cameraButton.Place(place, new Vector2(CameraButtonWidth, CameraButtonHeight));
             }
 
             Vector2? tap = FirstTap();
@@ -2327,7 +2329,7 @@ namespace Football.Game
                 ApplyLoadStep(0); // al apagar la calidad automática vuelve el perfil completo
             }
 
-            _controls.Layout(_settings.LeftHanded, _settings.BigButtons, _settings.ShowThrough, _settings.ShowCross, _settings.ShowMoves || _drill == PracticeDrill.Tutorial); // el tutorial enseña los botones de jugadas aunque estén apagados
+            _controls.Layout(_settings.LeftHanded, _settings.BigButtons, _settings.ShowMoves || _drill == PracticeDrill.Tutorial); // el tutorial enseña los botones de jugadas aunque estén apagados
             for (int i = 0; i < _settings.ShoutSlots.Length; i++)
             {
                 _controls.SetOrder(i, _settings.ShoutSlots[i] == 0 ? "—" : ShoutLabels[_settings.ShoutSlots[i]]);

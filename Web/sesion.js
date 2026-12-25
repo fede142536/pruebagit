@@ -97,7 +97,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     },
     async cancha() {
       await tap(/^POTRERO 3 CONTRA 3/); await tap(/^CONTINUAR/, false); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/, false); await step(150); await shot('cancha');
-      console.log('final:', await untilEnd(8, 'tresvtres'));
+      console.log('final:', await untilEnd(11, 'tresvtres'));
     },
     async carrera() {
       for (const [i, re] of [/^MODO CARRERA/, /^NUEVA CARRERA/, /^ELEGIR CLUB/, /^DIRIGIR ESTE CLUB/].entries()) { await tap(re); await step(20); await shot('nueva' + i); }

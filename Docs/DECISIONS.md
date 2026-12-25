@@ -1834,3 +1834,24 @@ El usuario mandó capturas de su Galaxy A13: en lugar de los textos salían sus 
 - **De paso**: que el error salga solo en 32 bits confirma que el Android de este teléfono es de 32 bits, la causa que D-214 daba como más probable para la APK.
 
 Las carreras creadas con la página anterior quedaron con nombres rotos y valores de fábrica: conviene borrarlas y empezar de nuevo. **Falta que el usuario lo confirme en su teléfono.**
+
+## D-217 · Botones del partido: un juego para atacar y otro para defender, siempre en los mismos lugares
+
+Pedido del usuario, con una captura de su A13: «Reorganiza los botones, porque se pierden. Cuando ataco debe mostrar las opciones de ataque y cuando defiendo lo mismo». Reemplaza la distribución de D-21 y D-195.
+
+- **Qué fallaba**: botones de unos 6 mm, casi transparentes y repartidos sobre la cancha; el nombre se escribía encima del ícono; CENTRO y FILTRADO dependían de un ajuste apagado; el botón DT tapaba el de cámara.
+- **Distribución**: tres anillos alrededor de la esquina. Los lugares no cambian; cambia lo que hay en cada uno.
+
+| Lugar | Atacando (azul) | Defendiendo (naranja) |
+|---|---|---|
+| Esquina, el más grande | PASE | PRESIÓN |
+| Primer anillo | ESPRINT · FILTRADO · TIRO (en campo propio, DESPEJE) | ESPRINT · CAMBIAR · BARRER |
+| Segundo anillo | REGATE · PARED · PEDIR · CENTRO (campo rival y saques) · CUERPO | CONTENER · CHOQUE · 2ª MARCA · ARQUERO (no en el 3 contra 3) |
+
+- **Cuándo cambian** (`PossessionSide`): enseguida si alguien lleva el balón; en los saques, según quién saca. Con el balón suelto se mantiene el ataque salvo que un rival lo haya tocado hace más de medio segundo. En 12 partidos de máquina contra máquina los botones cambian 38,7 veces por partido en lugar de 48.
+- **Toques accidentales**: durante 0,2 s después del cambio se ignora un toque nuevo en los botones que cambiaron, para que un CAMBIAR no salga como FILTRADO. ESPRINT, pausa y DT responden siempre.
+- **Ajustes**: se quitan «pase filtrado» y «centro» (ahora están siempre). Quedan «botones de jugadas», tamaño, zurdos y opacidad, que ahora va de 50 a 85 %. Medidas y tiempos en `view_tuning.json`.
+- **De paso**: el botón de cámara va pegado a DT; el panel de cámara baja para que el marcador no tape «TRANSMISIÓN TV»; las órdenes del DT van en dos columnas; la guía de controles y la ficha de la Reserva mostraban «\n» en lugar de cortar el renglón.
+- **Cancha azul**: en 2 de cada 100 momentos la pista azul se veía por encima del césped, en triángulos enormes. Las dos superficies estaban a milímetros una de otra. Ahora la pista es un marco alrededor del césped, sin nada debajo.
+
+Probado: 950 pruebas; 224 combinaciones de pantalla, zurdos, tamaño, situación y órdenes abiertas sin botones que se pisen ni se salgan; la página completa en Chromium. **Sin probar en el A13 ni en Unity.**

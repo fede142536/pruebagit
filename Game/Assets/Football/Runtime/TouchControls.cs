@@ -7,12 +7,12 @@ using Football.Core.Domain;
 namespace Football.Game
 {
     /// <summary>
-    /// Controles táctiles del partido: joystick flotante a un lado y botones que cambian según la situación al otro
-    /// (se puede invertir para zurdos y agrandar).
+    /// Controles táctiles del partido: joystick flotante a un lado y, en la esquina del otro, tres anillos de botones alrededor del pulgar
+    /// (se pueden invertir para zurdos y agrandar). Los lugares son siempre los mismos; cambia lo que hay en cada uno (D-217):
     /// <list type="bullet">
-    /// <item>Con el balón: PASE, TIRO (mantener para cargar), DESPEJAR (en tu campo) o FILTRADO (en el rival, opcional), CENTRO (opcional).</item>
-    /// <item>Sin el balón: BARRER, PRESIONAR (mantener: persigue y entra de pie), CAMBIAR, ARQUERO (tomar o soltar al arquero).</item>
-    /// <item>Siempre: ESPRINT (mantener) y pausa.</item>
+    /// <item>Atacando (azul): PASE en la esquina; ESPRINT, FILTRADO y TIRO (DESPEJE en campo propio); afuera, REGATE, PARED, PEDIR, CENTRO y CUERPO.</item>
+    /// <item>Defendiendo (naranja): PRESIÓN en la esquina; ESPRINT, CAMBIAR y BARRER; afuera, CONTENER, CHOQUE, 2ª MARCA y ARQUERO.</item>
+    /// <item>Siempre: pausa y DT, arriba a la derecha.</item>
     /// </list>
     /// También acepta el teclado para probar en el ordenador. Produce un <see cref="MatchInput"/> por fotograma.
     /// </summary>
@@ -35,30 +35,19 @@ namespace Football.Game
         private static float BigScale => ViewTuning.Current.Controls.BigScale;
         private const int NoPointer = -1;
 
-        // Arco de cuatro botones abajo a la derecha, estilo eFootball (para diestros; los zurdos lo ven en espejo):
-        // ESPRINT abajo a la izquierda del arco, PASE, FILTRADO arriba y TIRO/DESPEJE en la esquina. Sin balón, las mismas
-        // casillas son PRESIÓN, 2ª MARCA y BARRER. CAMBIAR, CENTRO y ARQUERO son botones chicos por encima del arco.
-        // Posiciones pensadas para un ancho de 1920: los botones se miden desde el borde derecho real.
-        private static readonly Vector2 SlotA = new Vector2(1600f, 175f);     // PASE / PRESIÓN
-        private static readonly Vector2 SlotB = new Vector2(1790f, 265f);     // TIRO o DESPEJE / BARRER
-        private static readonly Vector2 SlotC = new Vector2(1660f, 395f);     // FILTRADO / 2ª MARCA
-        private static readonly Vector2 SlotD = new Vector2(1835f, 470f);     // CENTRO / CAMBIAR
-        private static readonly Vector2 SprintSlot = new Vector2(1430f, 110f); // ESPRINT
-        private static readonly Vector2 SlotE = new Vector2(1840f, 590f);     // ARQUERO
-        // Jugadas (Ajustes → Controles → BOTONES DE JUGADAS): arco exterior de botones chicos.
-        private static readonly Vector2 MoveSlot1 = new Vector2(1465f, 250f);  // REGATE / CONTENER
-        private static readonly Vector2 MoveSlot2 = new Vector2(1510f, 380f);  // PARED / CHOQUE
-        private static readonly Vector2 MoveSlot3 = new Vector2(1590f, 515f);  // CUERPO
-        private static readonly Vector2 MoveSlot4 = new Vector2(1715f, 550f);  // PEDIR
-        private const float SizeMove = 92f;
+        // Lugares alrededor de la esquina: 0 el principal, 1 a 3 el primer anillo y 4 a 8 el segundo, contando desde el borde de abajo.
+        private const int Corner = 0, InnerLow = 1, InnerMiddle = 2, InnerHigh = 3, OuterFirst = 4, NoPlace = -1;
         private const float SwipeDistance = 70f;      // deslizar el dedo desde PASE, TIRO o CENTRO: hacia arriba, alto; hacia abajo, fino
         private const int OrderSlots = 4;             // órdenes del DT; debajo van las dos de táctica (más ofensiva y más defensiva)
-        private const int OrderRows = OrderSlots + 2;
+        private const int OrderRows = OrderSlots + 2, OrderColumns = 2;
         private const float OrderWidth = 330f, OrderHeight = 58f, OrderStep = 66f, OrderButtonGap = 105f;
-        private const float SizeA = 150f, SizeB = 150f, SizeC = 122f, SizeD = 96f, SizeSprint = 116f, SizeE = 86f;
-        private const float ButtonAlpha = 0.85f;      // opacidad del borde luminoso (el interior es translúcido)
-        private const float InnerAlpha = 0.32f;
-        private const float RingWidth = 7f;
+        private const float TopButtonSize = 84f;
+        private const float RingWidth = 6f, RingExtraAlpha = 0.25f, FillExtraAlpha = 0.15f; // el aro y los botones llenos se ven más que el fondo oscuro
+        private const float IconHeight = 0.63f, LabelHeight = 0.31f, LabelWidth = 0.8f, BarHeight = 0.14f, BarWidth = 0.6f; // fracciones del diámetro
+        private const int MainFont = 36, InnerFont = 27, OuterFont = 27, TopFont = 28;
+        private static readonly Color Dark = new Color(0.03f, 0.05f, 0.1f);
+        private static readonly Color AttackTint = UiTheme.AccentStrong, AttackFill = UiTheme.AccentDark, ShotFill = new Color(0.09f, 0.5f, 0.27f);
+        private static readonly Color DefenseTint = UiTheme.Warning, DefenseFill = new Color(0.74f, 0.33f, 0.06f), SlideFill = new Color(0.7f, 0.13f, 0.13f);
 
         private sealed class Control
         {
@@ -68,8 +57,12 @@ namespace Football.Game
             public bool JustDown;
             public bool JustUp;
             public float Held;
-            public Vector2 Slot;
+            public int Place;             // lugar alrededor de la esquina
+            public bool Swaps;            // cambia entre ataque y defensa
             public float Size;
+            public Image Interior;
+            public bool Filled;
+            public bool HasIcon;
             public Vector2 Start;
             public float Slide;
             public Color BaseColor;
@@ -98,10 +91,9 @@ namespace Football.Game
         private bool _hasBall = true;
         private bool _ownHalf;
         private bool _keeperLocked;
-        private bool _showThrough;
-        private bool _showCross;
+        private bool _justSwapped, _hasKeeper = true;
+        private float _swapTime = float.NegativeInfinity, _now;
         private bool _keyboardShootWasHeld;
-        private bool _forceCross;
         private bool _keyboardCrossWasHeld;
         private float _keyboardCrossHeld;
         private bool _keyboardPassWasHeld;
@@ -118,6 +110,9 @@ namespace Football.Game
         /// <summary>Se ha pulsado el botón de pausa en este fotograma.</summary>
         public bool PauseDown => _pause.JustDown;
 
+        /// <summary>Borde izquierdo del botón DT y altura de esa fila (unidades del lienzo): lo que vaya al lado se apoya ahí.</summary>
+        public Vector2 TopBar { get; private set; }
+
         /// <summary>Instante (tiempo real) de la última pulsación de una acción, para medir la latencia.</summary>
         public float LastActionTime { get; private set; }
 
@@ -126,30 +121,33 @@ namespace Football.Game
         {
             _canvas = canvas;
             Transform t = canvas.transform;
-            _pass = Make(t, "Pase", Locale.Get("btn.pass"), Tint(UiTheme.AccentStrong), SlotA, SizeA, Icon.Pass);
-            _shoot = Make(t, "Tiro", Locale.Get("btn.shoot"), Tint(UiTheme.Accent), SlotB, SizeB, Icon.Shot);
-            _clear = Make(t, "Despejar", Locale.Get("btn.clear"), Tint(UiTheme.Danger), SlotB, SizeB, Icon.Clear);
-            _through = Make(t, "Filtrado", Locale.Get("btn.through"), Tint(new Color(0.498f, 0.863f, 0.667f)), SlotC, SizeC, Icon.Through);
-            _cross = Make(t, "Centro", Locale.Get("btn.cross"), Tint(UiTheme.TextDim), SlotD, SizeD, Icon.Cross);
-            _press = Make(t, "Presionar", Locale.Get("btn.press"), Tint(UiTheme.AccentStrong), SlotA, SizeA, Icon.Press);
-            _slide = Make(t, "Barrer", Locale.Get("btn.slide"), Tint(UiTheme.Danger), SlotB, SizeB, Icon.Slide);
-            _secondPress = Make(t, "SegundaMarca", Locale.Get("btn.second"), Tint(UiTheme.TextDim), SlotC, SizeC, Icon.SecondPress);
-            _switch = Make(t, "Cambiar", Locale.Get("btn.switch"), Tint(UiTheme.TextDim), SlotD, SizeD, Icon.Switch);
-            _keeper = Make(t, "Arquero", Locale.Get("btn.keeper"), Tint(UiTheme.Accent), SlotE, SizeE, Icon.None);
-            _sprint = Make(t, "Esprint", Locale.Get("btn.sprint"), Tint(UiTheme.TextDim), SprintSlot, SizeSprint, Icon.Sprint);
-            _pause = Make(t, "Pausa", "II", new Color(1f, 1f, 1f, 0.7f), new Vector2(UiKit.Reference.x - PauseMargin, UiKit.Reference.y - PauseMargin), 84f, Icon.None);
-            Color move = Tint(new Color(0.75f, 0.68f, 0.98f));
-            _skill = Make(t, "Regate", string.Empty, move, MoveSlot1, SizeMove, Icon.None);
-            _oneTwo = Make(t, "Pared", string.Empty, move, MoveSlot2, SizeMove, Icon.None);
-            _shield = Make(t, "Cuerpo", string.Empty, move, MoveSlot3, SizeMove, Icon.None);
-            _call = Make(t, "Pedir", string.Empty, move, MoveSlot4, SizeMove, Icon.None);
-            _contain = Make(t, "Contener", string.Empty, move, MoveSlot1, SizeMove, Icon.None);
-            _charge = Make(t, "Choque", string.Empty, move, MoveSlot2, SizeMove, Icon.None);
-            _coach = Make(t, "DT", string.Empty, new Color(1f, 1f, 1f, 0.7f), Vector2.zero, 84f, Icon.None);
+            _pass = Make(t, "Pase", "btn.pass", Corner, AttackTint, AttackFill, Icon.Pass);
+            _through = Make(t, "Filtrado", "btn.through", InnerMiddle, AttackTint, null, Icon.Through);
+            _shoot = Make(t, "Tiro", "btn.shoot", InnerHigh, Color.white, ShotFill, Icon.Shot);
+            _clear = Make(t, "Despejar", "btn.clear", InnerHigh, AttackTint, null, Icon.Clear);
+            _skill = Make(t, "Regate", "touch.skill", OuterFirst, AttackTint);
+            _oneTwo = Make(t, "Pared", "touch.onetwo", OuterFirst + 1, AttackTint);
+            _call = Make(t, "Pedir", "touch.call", OuterFirst + 2, AttackTint);
+            _cross = Make(t, "Centro", "btn.cross", OuterFirst + 3, AttackTint);
+            _shield = Make(t, "Cuerpo", "touch.shield", OuterFirst + 4, AttackTint);
+
+            _press = Make(t, "Presionar", "btn.press", Corner, DefenseTint, DefenseFill, Icon.Press);
+            _switch = Make(t, "Cambiar", "btn.switch", InnerMiddle, DefenseTint, null, Icon.Switch);
+            _slide = Make(t, "Barrer", "btn.slide", InnerHigh, Color.white, SlideFill, Icon.Slide);
+            _contain = Make(t, "Contener", "touch.contain", OuterFirst, DefenseTint);
+            _charge = Make(t, "Choque", "touch.charge", OuterFirst + 1, DefenseTint);
+            _secondPress = Make(t, "SegundaMarca", "btn.second", OuterFirst + 2, DefenseTint);
+            _keeper = Make(t, "Arquero", "btn.keeper", OuterFirst + 3, DefenseTint);
+
+            _sprint = Make(t, "Esprint", "btn.sprint", InnerLow, Color.white, null, Icon.Sprint);
+            _pause = Make(t, "Pausa", null, NoPlace, Color.white);
+            _pause.Ui.Label.text = "II";
+            _coach = Make(t, "DT", "touch.coach", NoPlace, Color.white);
+            _sprint.Swaps = _pause.Swaps = _coach.Swaps = false;
             for (int i = 0; i < OrderRows; i++)
             {
                 UiButton row = UiKit.Button(t, "OrdenTactil" + i, Vector2.zero, new Vector2(OrderWidth, OrderHeight), string.Empty, 22, UiTheme.Button);
-                _orders[i] = new Control { Ui = row, Size = OrderHeight, BaseColor = UiTheme.Button };
+                _orders[i] = new Control { Ui = row, Size = OrderHeight, BaseColor = UiTheme.Button, Place = NoPlace };
             }
 
             _controls = new[] { _orders[0], _orders[1], _orders[2], _orders[3], _orders[4], _orders[5], _coach,
@@ -174,54 +172,85 @@ namespace Football.Game
                 new Color(1f, 1f, 1f, 0.5f), true);
             _joystickKnob = (RectTransform)knob.transform;
             HideJoystick();
-            Layout(false, false, false, false);
+            Layout(false, false);
         }
 
         /// <summary>Barra amarilla dentro del botón que muestra la carga de potencia mientras se mantiene pulsado.</summary>
         private static RectTransform ChargeBar(Control c)
         {
-            Image bar = UiKit.Panel(c.Ui.Root.transform, "Carga", new Vector2(c.Size * 0.5f, c.Size * 0.1f),
+            Image bar = UiKit.Panel(c.Ui.Root.transform, "Carga", new Vector2(c.Size * 0.5f, c.Size * BarHeight),
                 new Vector2(0f, ChargeBarHeight), new Color(1f, 0.85f, 0.2f, 0.95f));
             return (RectTransform)bar.transform;
         }
 
         private static void ShowCharge(RectTransform bar, Control c, float charge)
         {
-            float width = charge > 0f ? c.Ui.Size.x * 0.7f * charge : 0f;
+            float width = charge > 0f ? c.Size * BarWidth * charge : 0f;
             if (Mathf.Abs(bar.sizeDelta.x - width) > 0.5f)
             {
                 bar.sizeDelta = new Vector2(width, ChargeBarHeight);
             }
         }
 
-        private static Color Tint(Color c) => new Color(c.r, c.g, c.b, ButtonAlpha);
+        private enum Icon { None, Pass, Through, Shot, Clear, Sprint, Press, Slide, Switch }
 
-        private enum Icon { None, Pass, Through, Shot, Clear, Cross, Sprint, Press, SecondPress, Slide, Switch }
+        private static float SizeOf(int place)
+        {
+            ControlsTuning tuning = ViewTuning.Current.Controls;
+            return place == NoPlace ? TopButtonSize : place == Corner ? tuning.MainButtonSize : place < OuterFirst ? tuning.InnerButtonSize : tuning.OuterButtonSize;
+        }
+
+        /// <summary>Distancia de un lugar a los dos bordes de la esquina.</summary>
+        private static Vector2 OffsetOf(int place)
+        {
+            ControlsTuning tuning = ViewTuning.Current.Controls;
+            if (place == Corner)
+            {
+                return new Vector2(tuning.MainButtonOffset, tuning.MainButtonOffset);
+            }
+
+            bool inner = place < OuterFirst;
+            float angle = (inner ? tuning.InnerRingAngles[place - InnerLow] : tuning.OuterRingAngles[place - OuterFirst]) * Mathf.Deg2Rad;
+            float radius = inner ? tuning.InnerRingRadius : tuning.OuterRingRadius;
+            return new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
+        }
 
         /// <summary>
-        /// Botón circular translúcido con borde luminoso: el fondo del botón es el aro de color y un círculo oscuro
-        /// translúcido lo rellena; encima, un ícono vectorial armado con paneles y el nombre chico debajo.
+        /// Botón circular: aro de color, fondo oscuro (o lleno, los que más se usan) y el nombre; los de la esquina y el primer anillo llevan
+        /// además un ícono vectorial armado con paneles, arriba del nombre.
         /// </summary>
-        private static Control Make(Transform parent, string name, string text, Color color, Vector2 slot, float size, Icon icon)
+        private static Control Make(Transform parent, string name, string key, int place, Color tint, Color? fill = null, Icon icon = Icon.None)
         {
-            UiButton button = UiKit.Button(parent, name, slot, new Vector2(size, size), text, size >= 140f ? 22 : 18, color, true);
+            float size = SizeOf(place);
+            int font = place == Corner ? MainFont : place == NoPlace ? TopFont : place < OuterFirst ? InnerFont : OuterFont;
+            UiButton button = UiKit.Button(parent, name, Vector2.zero, new Vector2(size, size), key != null ? Locale.Get(key) : string.Empty, font, tint, true);
             Transform root = button.Root.transform;
-            var center = new Vector2(size * 0.5f, size * 0.5f);
-            UiKit.Panel(root, "Interior", center, new Vector2(size - RingWidth * 2f, size - RingWidth * 2f), new Color(0.02f, 0.04f, 0.08f, InnerAlpha), true);
-            if (icon != Icon.None)
+            var interior = new Vector2(size - RingWidth * 2f, size - RingWidth * 2f);
+            var control = new Control { Ui = button, Place = place, Size = size, BaseColor = tint, Swaps = true, Filled = fill.HasValue, HasIcon = icon != Icon.None };
+            control.Interior = UiKit.Panel(root, "Interior", new Vector2(size * 0.5f, size * 0.5f), interior, fill ?? Dark, true);
+            if (control.HasIcon)
             {
-                BuildIcon(root, icon, center + new Vector2(0f, size * 0.1f), size * 0.36f, color);
-                button.Label.rectTransform.anchoredPosition = center - new Vector2(0f, size * 0.27f);
+                BuildIcon(root, icon, new Vector2(size * 0.5f, size * IconHeight), size * 0.34f, fill.HasValue ? Color.white : tint, fill ?? Dark);
             }
 
             button.Label.transform.SetAsLastSibling(); // el texto, por encima del interior
-            return new Control { Ui = button, Slot = slot, Size = size, BaseColor = color }; // color base: para cambiar la opacidad
+            return control;
+        }
+
+        /// <summary>Ubica un botón redondo: se agranda entero (aro, ícono y nombre) y el nombre queda debajo del ícono.</summary>
+        private static void Put(Control c, Vector2 center, float scale)
+        {
+            c.Ui.Place(center, new Vector2(c.Size, c.Size));
+            c.Ui.Size = new Vector2(c.Size, c.Size) * scale; // la zona de toque crece con el botón
+            c.Ui.Root.transform.localScale = new Vector3(scale, scale, 1f);
+            RectTransform label = c.Ui.Label.rectTransform;
+            label.anchoredPosition = new Vector2(c.Size * 0.5f, c.Size * (c.HasIcon ? LabelHeight : 0.5f));
+            label.sizeDelta = new Vector2(c.Size * LabelWidth, c.Size * 0.5f);
         }
 
         /// <summary>Íconos vectoriales simples (flechas, balón, chevrones, aros) hechos con paneles: sin texturas.</summary>
-        private static void BuildIcon(Transform root, Icon icon, Vector2 c, float s, Color color)
+        private static void BuildIcon(Transform root, Icon icon, Vector2 c, float s, Color ink, Color back)
         {
-            Color ink = new Color(color.r, color.g, color.b, 1f);
             switch (icon)
             {
                 case Icon.Pass:
@@ -242,9 +271,6 @@ namespace Football.Game
                 case Icon.Clear:
                     Arrow(root, c, s, 90f, ink);
                     break;
-                case Icon.Cross:
-                    Arrow(root, c, s * 0.9f, 60f, ink);
-                    break;
                 case Icon.Sprint:
                     for (int i = -1; i <= 1; i += 2)
                     {
@@ -254,12 +280,8 @@ namespace Football.Game
                     break;
                 case Icon.Press:
                     UiKit.Panel(root, "Aro", c, new Vector2(s * 0.9f, s * 0.9f), ink, true);
-                    UiKit.Panel(root, "AroHueco", c, new Vector2(s * 0.62f, s * 0.62f), new Color(0.02f, 0.04f, 0.08f, 1f), true);
+                    UiKit.Panel(root, "AroHueco", c, new Vector2(s * 0.62f, s * 0.62f), back, true);
                     UiKit.Panel(root, "Centro", c, new Vector2(s * 0.28f, s * 0.28f), ink, true);
-                    break;
-                case Icon.SecondPress:
-                    UiKit.Panel(root, "Uno", c + new Vector2(-s * 0.22f, 0f), new Vector2(s * 0.4f, s * 0.4f), ink, true);
-                    UiKit.Panel(root, "Dos", c + new Vector2(s * 0.26f, 0f), new Vector2(s * 0.4f, s * 0.4f), ink, true);
                     break;
                 case Icon.Slide:
                     Bar(root, c, new Vector2(s * 1.0f, s * 0.16f), -25f, ink);
@@ -294,56 +316,42 @@ namespace Football.Game
         }
 
         /// <summary>Coloca los botones según las preferencias.</summary>
-        /// <param name="leftHanded">Invierte los lados (joystick a la derecha).</param>
+        /// <param name="leftHanded">Invierte los lados (joystick a la derecha y botones a la izquierda).</param>
         /// <param name="big">Botones más grandes.</param>
-        /// <param name="showThrough">Mostrar el botón de pase filtrado.</param>
-        /// <param name="showCross">Mostrar el botón de centro.</param>
         /// <param name="showMoves">Mostrar los botones de jugadas (regate, pared, cuerpo, pedir, contener y choque).</param>
-        public void Layout(bool leftHanded, bool big, bool showThrough, bool showCross, bool showMoves = true)
+        public void Layout(bool leftHanded, bool big, bool showMoves = true)
         {
             _showMoves = showMoves;
             RefreshTexts();
             _leftHanded = leftHanded;
             _big = big;
-            _showThrough = showThrough;
-            _showCross = showCross;
             _width = UiKit.CanvasWidth;
             _layoutScreenWidth = Screen.width;
             _layoutSafeArea = Screen.safeArea;
             // Zona segura: la muesca o la cámara frontal no deben tapar ningún botón.
             float safeLeft = UiKit.SafeLeft, safeRight = UiKit.SafeRight, safeBottom = UiKit.SafeBottom;
-            float pauseX = leftHanded ? safeLeft + PauseMargin : _width - safeRight - PauseMargin;
-            _pause.Ui.Place(new Vector2(pauseX, UiKit.CanvasHeight - UiKit.SafeTop - PauseMargin), new Vector2(_pause.Size, _pause.Size));
-            // DT al lado de la pausa (hacia el centro) y sus órdenes en columna debajo.
-            float inward = leftHanded ? 1f : -1f;
-            float topY = UiKit.CanvasHeight - UiKit.SafeTop - PauseMargin;
-            _coach.Ui.Place(new Vector2(pauseX + inward * OrderButtonGap, topY), new Vector2(_coach.Size, _coach.Size));
+            // Pausa y DT, siempre arriba a la derecha (a la izquierda está el marcador); las órdenes, debajo en dos columnas.
+            float pauseX = _width - safeRight - PauseMargin, topY = UiKit.CanvasHeight - UiKit.SafeTop - PauseMargin;
+            Put(_pause, new Vector2(pauseX, topY), 1f);
+            Put(_coach, new Vector2(pauseX - OrderButtonGap, topY), 1f);
+            TopBar = new Vector2(pauseX - OrderButtonGap - TopButtonSize * 0.5f, topY);
             for (int i = 0; i < OrderRows; i++)
             {
-                float rowX = pauseX + inward * (OrderWidth * 0.5f - _pause.Size * 0.5f);
-                _orders[i].Ui.Place(new Vector2(rowX, topY - OrderButtonGap - i * OrderStep), new Vector2(OrderWidth, OrderHeight));
+                float fromRight = (OrderColumns - 1 - i % OrderColumns) * (OrderWidth + OrderStep - OrderHeight) + (OrderWidth - TopButtonSize) * 0.5f;
+                _orders[i].Ui.Place(new Vector2(pauseX - fromRight, topY - OrderButtonGap - i / OrderColumns * OrderStep), new Vector2(OrderWidth, OrderHeight));
             }
 
+            float scale = big ? BigScale : 1f;
             for (int i = 0; i < _controls.Length; i++)
             {
                 Control c = _controls[i];
-                if (c == _pause || c == _coach || System.Array.IndexOf(_orders, c) >= 0)
+                if (c.Place == NoPlace)
                 {
                     continue; // tienen su propio lugar, arriba
                 }
 
-                float size = c.Size * (big ? BigScale : 1f);
-                Vector2 slot = c.Slot;
-                if (big)
-                {
-                    // Al agrandar, se separan un poco del borde para que no se salgan.
-                    slot = new Vector2(slot.x - 40f, slot.y + 20f);
-                }
-
-                // Misma distancia al borde derecho que en 1920 de ancho, sea cual sea el ancho real de la pantalla.
-                float fromRight = UiKit.Reference.x - slot.x;
-                float x = leftHanded ? safeLeft + fromRight : _width - safeRight - fromRight;
-                c.Ui.Place(new Vector2(x, slot.y + safeBottom), new Vector2(size, size));
+                Vector2 offset = OffsetOf(c.Place) * scale;
+                Put(c, new Vector2(leftHanded ? safeLeft + offset.x : _width - safeRight - offset.x, safeBottom + offset.y), scale);
             }
 
             if (_joystickPointer == NoPointer)
@@ -356,17 +364,18 @@ namespace Football.Game
 
         /// <summary>Indica la situación para mostrar los botones que corresponden.</summary>
         /// <param name="hasBall">Tu equipo tiene el balón.</param>
-        /// <param name="ownHalf">El balón está en tu campo (se ofrece DESPEJAR en lugar de FILTRADO).</param>
+        /// <param name="ownHalf">El balón está en tu campo: DESPEJE en lugar de TIRO, y sin CENTRO.</param>
         /// <param name="keeperLocked">Estás controlando al arquero.</param>
-        /// <param name="forceCross">Mostrar CENTRO aunque esté desactivado en Ajustes (córners y tiros libres propios).</param>
-        public void SetContext(bool hasBall, bool ownHalf, bool keeperLocked, bool forceCross = false)
+        /// <param name="hasKeeper">Tu equipo juega con arquero (en el 3 contra 3 no hay): si no, sin botón ARQUERO.</param>
+        public void SetContext(bool hasBall, bool ownHalf, bool keeperLocked, bool hasKeeper = true)
         {
-            if (hasBall == _hasBall && ownHalf == _ownHalf && keeperLocked == _keeperLocked && forceCross == _forceCross)
+            if (hasBall == _hasBall && ownHalf == _ownHalf && keeperLocked == _keeperLocked && hasKeeper == _hasKeeper)
             {
                 return;
             }
 
-            _forceCross = forceCross;
+            _justSwapped |= hasBall != _hasBall;
+            _hasKeeper = hasKeeper;
             _hasBall = hasBall;
             _ownHalf = ownHalf;
             _keeperLocked = keeperLocked;
@@ -378,20 +387,19 @@ namespace Football.Game
         {
             bool attack = _enabled && _hasBall;
             bool defense = _enabled && !_hasBall;
-            // Arco de cuatro: PASE, FILTRADO, TIRO (DESPEJE en campo propio) y ESPRINT; sin balón, PRESIÓN, 2ª MARCA y BARRER.
             _pass.Ui.SetVisible(attack);
+            _through.Ui.SetVisible(attack);
             _shoot.Ui.SetVisible(attack && !_ownHalf);
             _clear.Ui.SetVisible(attack && _ownHalf);
-            _through.Ui.SetVisible(attack);
-            _cross.Ui.SetVisible(attack && (_showCross || _forceCross));
-            _slide.Ui.SetVisible(defense);
             _press.Ui.SetVisible(defense);
-            _secondPress.Ui.SetVisible(defense);
             _switch.Ui.SetVisible(defense);
-            _keeper.Ui.SetVisible(defense);
+            _slide.Ui.SetVisible(defense);
             _sprint.Ui.SetVisible(_enabled);
-            // Con las órdenes del DT abiertas se esconden las jugadas: comparten el lado de la pantalla.
-            bool moves = _showMoves && !_ordersOpen;
+            // Con las órdenes del DT abiertas se esconde el segundo anillo: agrandado, comparte el lugar.
+            bool outer = !_ordersOpen, moves = outer && _showMoves;
+            _cross.Ui.SetVisible(attack && outer && !_ownHalf);
+            _secondPress.Ui.SetVisible(defense && outer);
+            _keeper.Ui.SetVisible(defense && outer && _hasKeeper);
             _skill.Ui.SetVisible(attack && moves);
             _oneTwo.Ui.SetVisible(attack && moves);
             _shield.Ui.SetVisible(attack && moves);
@@ -416,7 +424,6 @@ namespace Football.Game
         private static float FixedJoystickMargin => ViewTuning.Current.Controls.FixedJoystickMargin;
         private const float FixedCatchFactor = 1.8f;
         private bool _fixedJoystick;
-        private float _opacity = 0.55f;
 
         private Vector2 FixedCenter => new Vector2(_leftHanded ? _width - UiKit.SafeRight - FixedJoystickMargin : UiKit.SafeLeft + FixedJoystickMargin,
             UiKit.SafeBottom + FixedJoystickMargin);
@@ -426,19 +433,19 @@ namespace Football.Game
         /// <param name="fixedJoystick">Joystick fijo (siempre visible en la esquina) en lugar de flotante.</param>
         public void SetStyle(float opacity, bool fixedJoystick)
         {
-            _opacity = opacity;
             _fixedJoystick = fixedJoystick;
             for (int i = 0; i < _controls.Length; i++)
             {
                 Control c = _controls[i];
-                if (c == _pause)
+                Color ring = c.BaseColor;
+                ring.a = Mathf.Min(1f, opacity + RingExtraAlpha);
+                c.Ui.Background.color = ring;
+                if (c.Interior != null)
                 {
-                    continue;
+                    Color inside = c.Interior.color;
+                    inside.a = Mathf.Min(1f, opacity + (c.Filled ? FillExtraAlpha : 0f));
+                    c.Interior.color = inside;
                 }
-
-                Color color = c.BaseColor;
-                color.a = opacity;
-                c.Ui.Background.color = color;
             }
 
             HideJoystick();
@@ -474,13 +481,6 @@ namespace Football.Game
 
         private void RefreshTexts()
         {
-            _skill.Ui.Label.text = Locale.Get("touch.skill");
-            _oneTwo.Ui.Label.text = Locale.Get("touch.onetwo");
-            _shield.Ui.Label.text = Locale.Get("touch.shield");
-            _call.Ui.Label.text = Locale.Get("touch.call");
-            _contain.Ui.Label.text = Locale.Get("touch.contain");
-            _charge.Ui.Label.text = Locale.Get("touch.charge");
-            _coach.Ui.Label.text = Locale.Get("touch.coach");
             _orders[OrderSlots].Ui.Label.text = Locale.Get("key.action." + (int)GameAction.TacticUp);
             _orders[OrderSlots + 1].Ui.Label.text = Locale.Get("key.action." + (int)GameAction.TacticDown);
         }
@@ -558,6 +558,13 @@ namespace Football.Game
         /// <summary>Procesa los punteros del fotograma y devuelve la entrada para el motor.</summary>
         public MatchInput Read(PointerInput pointers, float realTime)
         {
+            _now = realTime;
+            if (_justSwapped)
+            {
+                _justSwapped = false;
+                _swapTime = realTime;
+            }
+
             for (int i = 0; i < _controls.Length; i++)
             {
                 _controls[i].JustDown = false;
@@ -566,7 +573,7 @@ namespace Football.Game
 
             if (Screen.width != _layoutScreenWidth || Screen.safeArea != _layoutSafeArea)
             {
-                Layout(_leftHanded, _big, _showThrough, _showCross, _showMoves); // cambió la pantalla (giro o ventana)
+                Layout(_leftHanded, _big, _showMoves); // cambió la pantalla (giro o ventana)
             }
 
             ReleaseVanishedPointers(pointers);
@@ -650,13 +657,30 @@ namespace Football.Game
             HideJoystick();
         }
 
+        /// <summary>El toque cae en el botón; en los redondos, también un poco afuera del borde.</summary>
+        private static bool Hits(Control c, Vector2 point)
+        {
+            if (!c.Ui.Circle || !c.Ui.Root.activeSelf)
+            {
+                return c.Ui.Contains(point);
+            }
+
+            float reach = c.Ui.Size.x * 0.5f + ViewTuning.Current.Controls.TouchMargin;
+            return (point - c.Ui.Center).sqrMagnitude <= reach * reach;
+        }
+
         private void OnBegan(int id, Vector2 canvasPoint)
         {
             for (int i = 0; i < _controls.Length; i++)
             {
                 Control c = _controls[i];
-                if (c.PointerId == NoPointer && c.Ui.Contains(canvasPoint))
+                if (c.PointerId == NoPointer && Hits(c, canvasPoint))
                 {
+                    if (c.Swaps && _now - _swapTime < ViewTuning.Current.Controls.SwapGuardSeconds)
+                    {
+                        return; // el dedo iba para el botón que acaba de cambiar: que un CAMBIAR no salga como FILTRADO
+                    }
+
                     c.PointerId = id;
                     c.Down = true;
                     c.JustDown = true;

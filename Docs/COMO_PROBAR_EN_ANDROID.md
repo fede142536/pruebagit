@@ -50,15 +50,16 @@ solo copia las carpetas del juego; puedes abrirlo con el Bloc de notas para verl
    **Haz un clic dentro de la ventana Game** para que reciba el teclado.
    Tu jugador es el que tiene la **flecha amarilla** encima. Los demás de tu equipo (azul) los mueve la máquina; cuando el rival
    tiene el balón, la flecha pasa sola al jugador más cercano (o pulsa **Tab**).
-2. **Controles** (los botones cambian según tengas o no el balón):
+2. **Controles** (azules cuando atacas, naranjas cuando defiendes; ESPRINT, pausa y DT están siempre en el mismo lugar):
 
    | Situación | En el teléfono | En el ordenador |
    |---|---|---|
    | Mover | arrastrar en la mitad izquierda | WASD o flechas |
    | Correr más | ESPRINT (mantener) | Shift |
-   | Con balón | PASE (toque: automático · mantener: más potencia) · TIRO (mantener y soltar) · DESPEJAR (en tu campo) | J · K · R |
-   | Opcionales | FILTRADO · CENTRO (se activan en Ajustes) | L · I |
-   | Sin balón | PRESIONAR (mantener: quita sin barrer) · BARRER · CAMBIAR | E · Q · Tab |
+   | Atacando | PASE (toque: automático · mantener: más potencia) · FILTRADO · TIRO (mantener y soltar; en tu campo es DESPEJE) · CENTRO (en campo rival) | J · L · K (R) · I |
+   | Atacando, jugadas | REGATE · PARED · PEDIR · CUERPO | |
+   | Defendiendo | PRESIÓN (mantener: quita sin barrer) · CAMBIAR · BARRER · 2ª MARCA · ARQUERO | E · Tab · Q · F · G |
+   | Defendiendo, jugadas | CONTENER · CHOQUE | |
    | Táctica | En la pausa: MENTALIDAD (muy defensiva … muy ofensiva) y PRESIÓN (baja, normal, alta) | Esc |
 
    **Cómo defender y regatear ahora.** Quitar el balón depende de *dónde* estás: de frente al rival y mirándolo tienes más
@@ -81,7 +82,7 @@ solo copia las carpetas del juego; puedes abrirlo con el Bloc de notas para verl
 
    **Saques (laterales, de arco, córners y tiros libres de tu equipo):** el juego espera a que el ejecutante llegue a la
    pelota y a que el resto se acomode; después **apuntas con el joystick** y tocas PASE (mantén para más fuerza). En córners y
-   tiros libres aparece CENTRO, y en tiros libres también TIRO. Si no haces nada en 8 s, saca la máquina.
+   tiros libres también sirven CENTRO y TIRO. Si no haces nada en 8 s, saca la máquina.
 
    **Mando físico** (Xbox, PlayStation o Bluetooth genérico; requiere el sistema de entrada nuevo): stick izquierdo mover,
    A/✕ pase (mantener = potencia), B/○ tiro (mantener) o barrida sin balón, X/□ filtrado, Y/△ centro, RB esprint, LB cambiar,
@@ -92,7 +93,7 @@ solo copia las carpetas del juego; puedes abrirlo con el Bloc de notas para verl
    **3 contra 3:** la alineación se elige igual que en el amistoso (Equipos → editar alineación), pero con tres titulares y
    tres suplentes, y se guarda aparte de la de 11.
 
-   En **Ajustes** eliges la **velocidad del juego** (lenta, normal o rápida), si quieres los botones de filtrado y centro y si
+   En **Ajustes** eliges la **velocidad del juego** (lenta, normal o rápida), si quieres los botones de jugadas y si
    prefieres botones grandes. Ahí mismo hay una guía de controles.
 3. Consejo: en la pestaña *Game* elige una proporción 16:9 para ver la pantalla como en el móvil.
 

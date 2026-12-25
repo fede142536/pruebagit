@@ -9,7 +9,8 @@ namespace Football.Game
     /// </summary>
     public sealed class CameraPanel
     {
-        private const float ModeY = 1015f, DistanceY = 930f, HintY = 868f, BarX = 850f, BarWidth = 420f, BarTouch = 70f;
+        private const float ModeY = 930f, DistanceY = 845f, HintY = 783f, CenterY = 865f, // debajo del marcador, que si no tapa el primer tipo de cámara
+             BarX = 850f, BarWidth = 420f, BarTouch = 70f;
 
         private readonly GameObject _root;
         private readonly UiButton[] _modes = new UiButton[GameSettings.CameraLabelKeys.Length];
@@ -24,7 +25,7 @@ namespace Football.Game
             Image holder = UiKit.Panel(parent, "PanelCamara", UiKit.Reference * 0.5f, UiKit.Reference, Color.clear);
             _root = holder.gameObject;
             Transform t = holder.transform;
-            UiArt.Shape(UiKit.Panel(t, "Fondo", new Vector2(960f, 950f), new Vector2(1260f, 230f), UiTheme.Card), UiArt.Chamfer);
+            UiArt.Shape(UiKit.Panel(t, "Fondo", new Vector2(960f, CenterY), new Vector2(1260f, 230f), UiTheme.Card), UiArt.Chamfer);
             for (int i = 0; i < _modes.Length; i++)
             {
                 _modes[i] = UiKit.Button(t, "Tipo" + i, new Vector2(960f + (i - (_modes.Length - 1) * 0.5f) * 300f, ModeY), new Vector2(288f, 66f), GameSettings.CameraLabel(i), 26, UiTheme.Button);

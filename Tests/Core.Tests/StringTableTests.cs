@@ -79,6 +79,14 @@ namespace Football.Core.Tests
             Assert.That(es.Values.Concat(en.Values).All(v => !string.IsNullOrWhiteSpace(v)), Is.True);
         }
 
+        [TestCase("ui.es.json")]
+        [TestCase("ui.en.json")]
+        public void LineBreaksAreRealOnes(string file)
+        {
+            // Escrito con dos barras, el salto de línea sale en pantalla como «\\n» (pasaba en la guía de controles y en la Reserva).
+            Assert.That(File.ReadAllText(Find("Data", "locale", file)), Does.Not.Contain(@"\\n"));
+        }
+
         [TestCase("ui.es.json", "ui_es.json")]
         [TestCase("ui.en.json", "ui_en.json")]
         [TestCase("news.es.json", "news_es.json")]
