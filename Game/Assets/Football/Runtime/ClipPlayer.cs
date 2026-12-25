@@ -27,6 +27,10 @@ namespace Football.Game
         private readonly bool _keeper;
         private readonly Quaternion[] _from = new Quaternion[SkinnedBodyGeometry.BoneCount];
         private readonly Quaternion[] _last = new Quaternion[SkinnedBodyGeometry.BoneCount];
+        private const float ArmBlendSeconds = 0.18f;
+        private static readonly int[] ArmBones = { (int)BodyBone.ShoulderL, (int)BodyBone.ElbowL, (int)BodyBone.WristL, (int)BodyBone.ShoulderR, (int)BodyBone.ElbowR, (int)BodyBone.WristR };
+        private readonly Quaternion[] _arms = new Quaternion[ArmBones.Length];
+        private float _armShare;
         private Vector3 _fromPelvis, _lastPelvis;
         private bool _hasLast;
         private float _blend = 1f;
@@ -101,7 +105,7 @@ namespace Football.Game
                 case PlayerAction.Dejected: case PlayerAction.Protest: case PlayerAction.Hurt: case PlayerAction.ShowCard:
                     return true;
                 default:
-                    return false;
+                    return CelebrationPoses.IsStill(action);
             }
         }
 
@@ -129,10 +133,22 @@ namespace Football.Game
                 Choose(action, speed, diveRight, diveHeight, holdingThrow, holdingBall);
             }
 
+            // Corriendo de festejo las piernas son las del clip y los brazos, los de la pose hecha a mano (entran y salen de a poco).
+            _armShare = Mathf.MoveTowards(_armShare, CelebrationPoses.IsRun(action) ? 1f : 0f, deltaTime / ArmBlendSeconds);
             if (_clip != null)
             {
                 Advance(deltaTime, speed);
+                for (int k = 0; k < ArmBones.Length && _armShare > 0f; k++)
+                {
+                    _arms[k] = _bones[ArmBones[k]].localRotation;
+                }
+
                 Apply();
+                for (int k = 0; k < ArmBones.Length && _armShare > 0f; k++)
+                {
+                    Transform bone = _bones[ArmBones[k]];
+                    bone.localRotation = Quaternion.Slerp(bone.localRotation, _arms[k], _armShare);
+                }
             }
 
             if (_blend < 1f)

@@ -73,7 +73,8 @@ namespace Football.Game
         private bool _spectator; // vista táctica: la IA juega por los dos equipos, sin controles ni medición
         private bool _paused;
         private float _accumulator;
-        private float _bannerTimer;
+        private const float BannerPopSeconds = 0.55f, BannerPopSize = 0.55f, BannerPopTurns = 7f;
+        private float _bannerTimer, _bannerPop;
         private readonly Image _goalBrush; // pincelada con el color del equipo detrás del grito de gol
         private const float CoachSeconds = 3.5f;
         private float _coachTimer;
@@ -144,10 +145,10 @@ namespace Football.Game
             _addedPanel = UiArt.Ribbon(board, "FondoAgregado", new Vector2(ScoreboardWidth + 44f, ScoreboardHeight * 0.5f), new Vector2(84f, ScoreboardHeight), new Color(0.05f, 0.06f, 0.09f, 0.9f));
             _addedLabel = UiKit.Label(board, "Agregado", new Vector2(ScoreboardWidth + 44f, ScoreboardHeight * 0.5f), new Vector2(68f, 50f), string.Empty, 28, new Color(1f, 0.85f, 0.2f));
             _addedPanel.gameObject.SetActive(false);
-            _goalBrush = UiKit.Panel(c, "PinceladaGol", new Vector2(1010f, 800f), new Vector2(1250f, 230f), Color.white); // el trazo es más macizo a la izquierda: se corre para centrar el texto en él
+            _goalBrush = UiKit.Panel(c, "PinceladaGol", new Vector2(1010f, BannerY), new Vector2(1250f, 230f), Color.white); // el trazo es más macizo a la izquierda: se corre para centrar el texto en él
             _goalBrush.sprite = UiArt.Brush;
             _goalBrush.gameObject.SetActive(false);
-            _banner = UiKit.Label(c, "Aviso", new Vector2(960f, 800f), new Vector2(1200f, 190f), string.Empty, BannerFont, Color.white);
+            _banner = UiKit.Label(c, "Aviso", new Vector2(960f, BannerY), new Vector2(1200f, 190f), string.Empty, BannerFont, Color.white);
             _cameraButton = UiKit.Button(c, "Camara", Vector2.zero, new Vector2(CameraButtonWidth, CameraButtonHeight), string.Empty, 24, new Color(0f, 0f, 0f, 0.6f));
             _cameraButton.SetVisible(false);
             BuildShoutCross(c);
@@ -947,11 +948,23 @@ namespace Football.Game
             if (_celebrationTimer > 0f)
             {
                 _celebrationTimer -= deltaTime;
-                if (_celebrationTimer <= 0f || TappedThisFrame())
+                _celebrationAge += deltaTime;
+                if (_celebrationTimer <= 0f || _celebrationAge > CelebrationTapGrace && TappedThisFrame()) // el toque del remate no se come el festejo
                 {
                     _celebrationTimer = 0f;
                     _view.Focus(-1);
-                    StartReplay();
+                    _view.EndCelebration();
+                    _engine.SkipCelebration(); // al volver de la repetición se saca del medio enseguida
+                    if (_replayAfterCelebration)
+                    {
+                        StartReplay();
+                    }
+
+                    if (!_replaying && !_engine.ShootoutDecided)
+                    {
+                        _playerHud.SetVisible(!Automatic);
+                        ApplyControlsVisibility();
+                    }
                 }
             }
 
@@ -986,9 +999,14 @@ namespace Football.Game
             _view.Render(_previous, _current, alpha, controlled, target, deltaTime, next != null ? next.Index : -1);
             AllocProbe.Mark(AllocProbe.Part.ViewRender);
             MatchPlayer holder = _engine.Owner ?? _engine.LastToucher;
-            _radar.Update(_current, _view, controlled, !Automatic && holder != null && holder.Team == 0);
+            bool celebrating = _celebrationTimer > 0f;
+            if (!celebrating)
+            {
+                _radar.Update(_current, _view, controlled, !Automatic && holder != null && holder.Team == 0);
+            }
+
             AllocProbe.Mark(AllocProbe.Part.Radar);
-            if (!Automatic)
+            if (!Automatic && !celebrating)
             {
                 float charge = Mathf.Max(_controls.ShootCharge, Mathf.Max(_controls.PassCharge, _controls.CrossCharge));
                 float stamina = controlled >= 0 ? _engine.Players[controlled].Stamina : 1f;
@@ -996,8 +1014,16 @@ namespace Football.Game
             }
 
             AllocProbe.Mark(AllocProbe.Part.PlayerHud);
-            _nameTags.Show();
-            _nameTags.Update(_view, _settings.Names, controlled, _engine.Owner != null ? _engine.Owner.Index : -1, _engine.Teams[0].Players.Length);
+            if (celebrating || _replaying) // el fotograma en que empieza la repetición tampoco los muestra
+            {
+                _nameTags.Hide();
+            }
+            else
+            {
+                _nameTags.Show();
+                _nameTags.Update(_view, _settings.Names, controlled, _engine.Owner != null ? _engine.Owner.Index : -1, _engine.Teams[0].Players.Length);
+            }
+
             AllocProbe.Mark(AllocProbe.Part.NameTags);
             UpdateHint(deltaTime, input);
             if (_debug.Visible)
@@ -1265,6 +1291,36 @@ namespace Football.Game
             return false;
         }
 
+        /// <summary>Un penal de la tanda: si la definió, el ganador lo festeja como el gol más importante.</summary>
+        private void ShootoutKickTaken(float reaction)
+        {
+            if (!_engine.ShootoutDecided || _engine.Celebrator == null)
+            {
+                _audio.React(reaction, false);
+                return;
+            }
+
+            int winner = _engine.Celebrator.Team;
+            _audio.Goal(winner == (_hostIsSecondTeam ? 1 : 0), _engine.Celebration.Intensity);
+            Celebrate(winner, !_benchmark, false);
+        }
+
+        /// <summary>Empieza el festejo de un gol (o de la tanda ganada): la hinchada, los efectos y, si corresponde, los planos de la cámara.</summary>
+        private void Celebrate(int team, bool cinematic, bool replay)
+        {
+            MatchPlayer celebrator = _engine.Celebrator;
+            _view.BeginCelebration(_engine.Celebration, celebrator != null ? celebrator.Index : -1, team, cinematic, _engine.CelebrationSide, _engine.CelebrationInward);
+            if (cinematic)
+            {
+                _celebrationAge = 0f;
+                _controls.SetActive(false); // festejo limpio, como en la televisión
+                _playerHud.SetVisible(false);
+                _radar.Hide();
+                _celebrationTimer = Mathf.Max(0.5f, _engine.Celebration.Seconds - CelebrationLead);
+                _replayAfterCelebration = replay;
+            }
+        }
+
         private void HandleEvents()
         {
             for (; _eventsSeen < _engine.Events.Count; _eventsSeen++)
@@ -1279,16 +1335,15 @@ namespace Football.Game
                             Haptics.Pulse(_settings.Vibration);
                         }
 
-                        _audio.Goal();
+                        _audio.Goal(e.Team == (_hostIsSecondTeam ? 1 : 0), _engine.Celebration.Intensity);
                         _view.BulgeNet(e.X >= 0f ? 1f : -1f);
-                        _view.Cheer(GoalCheerSeconds); // la hinchada salta
+                        Celebrate(e.Team, !_benchmark && !IsPractice, true);
                         if (!_benchmark && !IsPractice) // en el entrenamiento no hay festejo ni repetición: sigue el próximo intento
                         {
                             // Festejo con la cámara sobre el goleador y después la repetición (que termina en el gol).
                             _goalHead = _historyHead;
                             MatchPlayer celebrator = _engine.Celebrator ?? _engine.Dejected; // en un gol en contra la cámara va con el que se lo hizo
-                            _view.Focus(celebrator != null ? celebrator.Index : -1);
-                            _celebrationTimer = Mathf.Max(0.5f, _engine.Config.Rules.GoalPauseDuration - CelebrationLead);
+                            _view.Focus(_engine.Celebrator == null && celebrator != null ? celebrator.Index : -1);
                             ShowPlate(Locale.Get("mx.goal_plate"), new Color(1f, 0.85f, 0.2f), e);
                         }
 
@@ -1348,8 +1403,8 @@ namespace Football.Game
                         break;
                     case MatchEventType.ExtraTimeHalf: text = Locale.Get("mx.extra_time_half"); _audio.LongWhistle(); break;
                     case MatchEventType.ShootoutStart: text = Locale.Get("mx.shootout"); _audio.LongWhistle(); break;
-                    case MatchEventType.ShootoutGoal: text = Locale.Get("mx.shootout_goal"); _audio.React(ReactStrong, false); break;
-                    case MatchEventType.ShootoutMiss: text = Locale.Get("mx.shootout_miss"); _audio.React(ReactMedium, false); break;
+                    case MatchEventType.ShootoutGoal: text = Locale.Get("mx.shootout_goal"); ShootoutKickTaken(ReactStrong); break;
+                    case MatchEventType.ShootoutMiss: text = Locale.Get("mx.shootout_miss"); ShootoutKickTaken(ReactMedium); break;
                     case MatchEventType.Save: text = Locale.Get("mx.save"); _audio.React(ReactStrong, false); break;
                     case MatchEventType.Woodwork:
                         text = Locale.Get("mx.woodwork");
@@ -1409,6 +1464,10 @@ namespace Football.Game
                     _banner.text = text;
                     _bannerTimer = BannerSeconds;
                     bool goal = e.Type == MatchEventType.Goal;
+                    _bannerPop = goal ? 1f : 0f;
+                    float bannerY = goal && _celebrationTimer > 0f ? BannerLowY : BannerY; // en el festejo va abajo: arriba taparía la cara del goleador
+                    _banner.rectTransform.anchoredPosition = new Vector2(960f, bannerY);
+                    _goalBrush.rectTransform.anchoredPosition = new Vector2(1010f, bannerY);
                     _goalBrush.gameObject.SetActive(goal);
                     UiKit.SetFontSize(_banner, goal ? GoalFont : Mathf.RoundToInt(BannerFont * UiArt.NarrowScale));
                     if (goal)
@@ -1427,6 +1486,14 @@ namespace Football.Game
                     _coachBox.gameObject.SetActive(false);
                     _coachText.gameObject.SetActive(false);
                 }
+            }
+
+            if (_bannerPop > 0f)
+            {
+                // El «¡GOOOL!» entra grande, se pasa un poco y se asienta.
+                _bannerPop = Mathf.Max(0f, _bannerPop - Time.unscaledDeltaTime / BannerPopSeconds);
+                float scale = 1f + BannerPopSize * _bannerPop * Mathf.Cos((1f - _bannerPop) * BannerPopTurns);
+                _banner.transform.localScale = _goalBrush.transform.localScale = new Vector3(scale, scale, 1f);
             }
 
             if (_bannerTimer > 0f)
@@ -1542,14 +1609,16 @@ namespace Football.Game
         private readonly Text[] _lineupAway = new Text[LineupRows];
         private Text _lineupHomeTitle, _lineupAwayTitle;
         private float _introTimer;
-        private float _celebrationTimer;
+        private const float CelebrationTapGrace = 0.8f;
+        private float _celebrationTimer, _celebrationAge;
         private int _goalHead;
         private KitColors _homeKit, _awayKit;
         private bool _hostIsSecondTeam;
         private const float ReplaySeconds = 4f;
         private const float GoalBrushShade = 0.25f;
+        private const float BannerY = 800f, BannerLowY = 190f;
         private const int BannerFont = 72, GoalFont = 150;
-        private const float GoalCheerSeconds = 3.5f;
+        private bool _replayAfterCelebration;
         private const float ReplaySpeed = 0.5f;
         private const int HistoryLength = 2400; // 40 s a 60 pasos por segundo: alcanza para la repetición del gol (4 s) y para revisar la jugada a mano
         private readonly MatchSnapshot[] _history = new MatchSnapshot[HistoryLength];
@@ -1723,7 +1792,7 @@ namespace Football.Game
         // Botón de cámara arriba a la derecha: aparece en juego (no en la presentación, la repetición ni la pausa) y abre el panel de cámara.
         private void UpdateCameraButton()
         {
-            bool visible = !_paused && !_replaying && _introTimer <= 0f && !_presentation.Running && !_view.TeamIntroRunning && !_benchmark;
+            bool visible = !_paused && !_replaying && _celebrationTimer <= 0f && _introTimer <= 0f && !_presentation.Running && !_view.TeamIntroRunning && !_benchmark;
             _cameraButton.SetVisible(visible);
             if (!visible)
             {
@@ -1916,7 +1985,7 @@ namespace Football.Game
                 _warning.text = string.Empty; // el aviso nunca queda dibujado sobre la pausa
             }
 
-            if (paused || _replaying)
+            if (paused || _replaying || _celebrationTimer > 0f)
             {
                 _controls.SetActive(false); // al salir de la pausa en plena repetición, los botones siguen ocultos
             }

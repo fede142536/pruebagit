@@ -153,6 +153,78 @@ namespace Football.Web
             return report.HomeGoals + "-" + report.AwayGoals + " en " + (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000 / System.Diagnostics.Stopwatch.Frequency + " ms";
         }
 
+        /// <summary>Arma un gol en el partido en curso para probar los festejos: pone a un jugador solo frente al arco y le hace patear.</summary>
+        /// <param name="team">Equipo que convierte (0 o 1).</param>
+        /// <param name="style">Festejo buscado (número de <see cref="Football.Core.MatchCore.CelebrationStyle"/>).</param>
+        /// <returns>Qué festejo va a salir, o por qué no se pudo.</returns>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string ForceGoal(int team, int style)
+        {
+            const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+            object screen = typeof(GameRoot).GetField("_match", hidden)?.GetValue(s_root?.GetComponent<GameRoot>());
+            var engine = typeof(MatchScreen).GetField("_engine", hidden)?.GetValue(screen) as Football.Core.MatchCore.MatchEngine;
+            if (engine == null || engine.Phase != Football.Core.MatchCore.MatchPhase.Playing) return "no hay juego en curso";
+            var wanted = (Football.Core.MatchCore.CelebrationStyle)style;
+            Football.Core.MatchCore.TeamState mine = engine.Teams[team], other = engine.Teams[1 - team];
+            if (wanted == Football.Core.MatchCore.CelebrationStyle.Hurry) { other.Stats.Goals = mine.Stats.Goals + 2; engine.Config.Celebration.HurryFrom = 0f; }
+            else if (wanted == Football.Core.MatchCore.CelebrationStyle.Quiet) mine.Stats.Goals = other.Stats.Goals + engine.Config.Celebration.QuietMargin;
+            else mine.Stats.Goals = other.Stats.Goals;
+            for (int i = mine.FirstOutfield; i < mine.Players.Length; i++)
+            {
+                Football.Core.MatchCore.MatchPlayer p = mine.Players[i];
+                int own = mine.Stats.Goals + 1, against = other.Stats.Goals;
+                var party = Football.Core.MatchCore.GoalCelebration.Choose(engine.Config.Celebration, own - against, engine.Minute / (2f * engine.Config.Rules.MinutesPerHalf),
+                    Football.Core.MatchCore.GoalCelebration.KeyOf(p.Name, p.Number), own + against);
+                if (p.SentOff || p == mine.Players[0] || party.Style != wanted) continue;
+                float end = mine.AttackDirection, line = engine.Pitch.HalfLength;
+                bool walls = engine.Pitch.Config.Walls;
+                float from = walls ? line * 0.4f : 10f, wing = System.MathF.Min(1f, engine.Pitch.HalfWidth / 34f);
+                foreach (Football.Core.MatchCore.MatchPlayer q in other.Players)
+                {
+                    if (walls) engine.TestPlace(q, new Football.Core.Common.Vec2(0f, q.Pos.Y)); // en la cancha chica nadie queda en el medio
+                    else if (System.MathF.Abs(q.Pos.Y) < 5f && q.Pos.X * end > line - 16f) engine.TestPlace(q, new Football.Core.Common.Vec2(q.Pos.X, q.Pos.Y < 0f ? -6f : 6f));
+                }
+
+                int near = 0;
+                foreach (Football.Core.MatchCore.MatchPlayer mate in mine.Players)
+                {
+                    if (mate == p || mate == mine.Players[0] || near >= 6) continue; // seis compañeros acompañaban la jugada
+                    engine.TestPlace(mate, new Football.Core.Common.Vec2(end * (line - (14f + 3f * near) * wing), (near % 2 == 0 ? 9f + near : -7f - near) * wing));
+                    near++;
+                }
+
+                engine.TestPlace(p, new Football.Core.Common.Vec2(end * (line - from), walls ? 0f : 2f));
+                engine.TestKick(p, new Football.Core.Common.Vec3(end * 24f, walls ? 0f : -1f, walls ? 0.5f : 1.5f), true);
+                return p.Name + " " + party.Style + " " + party.Intensity + " " + party.Mates + " " + party.Seconds;
+            }
+
+            return "ninguno festeja así";
+        }
+
+        /// <summary>Termina empatado el partido en curso y lo manda a los penales, para probar el festejo de una tanda ganada.</summary>
+        /// <returns>Vacío mientras se patea; «0» o «1», el equipo que la ganó.</returns>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string ForceShootout()
+        {
+            const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+            object screen = typeof(GameRoot).GetField("_match", hidden)?.GetValue(s_root?.GetComponent<GameRoot>());
+            var engine = typeof(MatchScreen).GetField("_engine", hidden)?.GetValue(screen) as Football.Core.MatchCore.MatchEngine;
+            if (engine == null) return "sin partido";
+            if (engine.ShootoutDecided) return engine.Celebrator != null ? engine.Celebrator.Team.ToString() : "nadie";
+            if (!engine.ShootoutActive && !engine.IsFinished)
+            {
+                engine.Teams[0].Stats.Goals = engine.Teams[1].Stats.Goals;
+                typeof(MatchScreen).GetField("_knockout", hidden)?.SetValue(screen, true);
+                typeof(Football.Core.MatchCore.MatchEngine).GetProperty("Phase", hidden)?.SetValue(engine, Football.Core.MatchCore.MatchPhase.Finished);
+            }
+
+            return string.Empty;
+        }
+
         /// <summary>Textos a la vista con su lugar en la pantalla, para las pruebas automáticas.</summary>
 #if BROWSER
         [JSExport]

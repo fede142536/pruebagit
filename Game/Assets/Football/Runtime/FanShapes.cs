@@ -17,7 +17,9 @@ namespace Football.Game
         /// <summary>Gorro de pelo: cúpula abierta por abajo que cubre la parte de arriba de la cabeza.</summary>
         Cap,
         /// <summary>Brazo: prisma de cinco lados que se afina hacia arriba.</summary>
-        Limb
+        Limb,
+        /// <summary>Brazo caído que el sombreador puede levantar: el alfa del color dice cuánto cuelga del hombro (<see cref="FanShapes.ArmAlpha"/>).</summary>
+        Arm
     }
 
     /// <summary>Recibe cada pieza de una figura del público: tipo, centro, tamaño, giro y color.</summary>
@@ -109,12 +111,15 @@ namespace Football.Game
             {
                 // Brazos caídos a los costados: manga y antebrazo, para que se lea un cuerpo y no un bloque con cabeza.
                 float sleeve = bodyHeight * SleeveShare, forearm = bodyHeight * ForearmShare;
+                Color cloth = shirt, bare = skin;
+                cloth.a = ArmAlpha(sleeve * 0.5f);
+                bare.a = ArmAlpha(sleeve + forearm * 0.5f);
                 for (int side = -1; side <= 1; side += 2)
                 {
                     Quaternion hang = turn * Quaternion.Euler(0f, 0f, side * HangTiltDegrees);
                     Vector3 shoulder = turn * new Vector3(side * (BodySize.x * 0.5f * scale + ArmWidth * 0.5f * scale), 0f, 0f);
-                    sink(FanPart.Limb, feet + new Vector3(shoulder.x, bodyTop - sleeve * 0.5f - 0.02f, shoulder.z), new Vector3(ArmWidth * scale, sleeve, ArmWidth * scale), hang, shirt);
-                    sink(FanPart.Limb, feet + new Vector3(shoulder.x, bodyTop - sleeve - forearm * 0.5f - 0.02f, shoulder.z), new Vector3(ArmWidth * 0.85f * scale, forearm, ArmWidth * 0.85f * scale), hang, skin);
+                    sink(FanPart.Arm, feet + new Vector3(shoulder.x, bodyTop - sleeve * 0.5f - 0.02f, shoulder.z), new Vector3(ArmWidth * scale, sleeve, ArmWidth * scale), hang, cloth);
+                    sink(FanPart.Arm, feet + new Vector3(shoulder.x, bodyTop - sleeve - forearm * 0.5f - 0.02f, shoulder.z), new Vector3(ArmWidth * 0.85f * scale, forearm, ArmWidth * 0.85f * scale), hang, bare);
                 }
             }
 
@@ -130,6 +135,16 @@ namespace Football.Game
                 }
             }
         }
+
+        /// <summary>Largo máximo (m) que cuelga un brazo del público; el sombreador usa el mismo número.</summary>
+        public const float ArmReach = 0.8f;
+        /// <summary>Parte del alfa que se usa para contar cuánto cuelga (el resto, siempre lleno, sigue diciendo «piel»).</summary>
+        public const float ArmAlphaRange = 0.1f;
+
+        /// <summary>Alfa del color de un vértice de un brazo según cuánto cuelga del hombro (1 = en el hombro o no es un brazo).</summary>
+        /// <param name="drop">Metros por debajo del hombro.</param>
+        /// <returns>El alfa.</returns>
+        public static float ArmAlpha(float drop) => 1f - ArmAlphaRange * Mathf.Clamp01(drop / ArmReach);
 
         /// <summary>Bandera con palo: el palo y, aparte, las dos franjas del paño (así el estadio puede hacer flamear el paño sin mover el palo).</summary>
         /// <param name="pole">Recibe el palo.</param>
@@ -221,6 +236,7 @@ namespace Football.Game
                     Pole(triangles, apex, rim, false);
                     break;
                 case FanPart.Limb:
+                case FanPart.Arm:
                     int footRing = Ring(vertices, -0.5f, 0.5f, 0.5f, 5), topRing = Ring(vertices, 0.5f, 0.4f, 0.4f, 5);
                     Band(triangles, footRing, topRing, 5);
                     Cap(triangles, topRing, 5);

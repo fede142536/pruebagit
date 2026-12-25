@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|cancha|carrera|menus|guardado|nube|copia|motor|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|cancha|festejo|carrera|menus|guardado|nube|copia|motor|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'";
@@ -98,6 +98,25 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     async cancha() {
       await tap(/^POTRERO 3 CONTRA 3/); await tap(/^CONTINUAR/, false); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/, false); await step(150); await shot('cancha');
       console.log('final:', await untilEnd(11, 'tresvtres'));
+    },
+    // Un gol de cada festejo, del local y del visitante, en las dos canchas: que se festeje, se repita y se vuelva a jugar.
+    async festejo() {
+      const force = (team, style) => page.evaluate(([team, style]) => { for (let i = 0; i < 1500; i++) { const r = __E.ForceGoal(team, style); if (!/^no hay/.test(r)) return r; if (i % 90 === 89) touch(400, 200); step(1); } return 'nunca se volvió a jugar: ' + labels().map(l => l.t).join('|'); }, [team, style]);
+      const goal = () => page.evaluate(() => { for (let i = 0; i < 90; i++) { step(1); if (labels().some(l => /GO+L!/.test(l.t))) return true; } return false; });
+      for (const [court, styles] of [[/^PARTIDO AMISTOSO/, [[0, 1], [1, 2], [0, 3], [1, 4], [0, 5], [1, 5], [0, 6]]], [/^POTRERO 3 CONTRA 3/, [[0, 1], [1, 2], [0, 5]]]]) {
+        await open(); await tap(court); await tap(/^CONTINUAR/, false); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/, false); await step(60); await tap(/^SALTAR/, false); await step(20); await page.evaluate(() => touch(400, 200)); await step(90);
+        for (const [team, style] of styles) {
+          const what = await force(team, style); if (/^nunca|^no hay/.test(what)) throw new Error(what);
+          const yes = await goal(); console.log((/3 CONTRA/.test(court) ? '3v3 ' : '') + (team ? 'visitante ' : 'local ') + what + (yes ? '' : ' (no fue gol)'));
+          if (!yes) continue;
+          if (await has(/^PASE$|^TIRO$/)) throw new Error('los botones tapan el festejo');
+          for (const s of [20, 50, 45, 60]) { await step(s); await shot('festejo-' + team + '-' + style); }
+        }
+        if (/3 CONTRA/.test(court)) continue;
+        await force(0, 1); await step(200); const won = await page.evaluate(() => { let r = ''; for (let i = 0; i < 9000 && !r; i++) { r = __E.ForceShootout(); step(1); if (i % 60 === 59) touch(400, 200); } return r; });
+        if (!/^[01]$/.test(won)) throw new Error('la tanda no terminó: ' + won + ' ' + (await labels()).map(l => l.t).join('|'));
+        console.log('tanda: ganó ' + won); for (const s of [20, 50, 45, 60]) { await step(s); await shot('tanda'); }
+      }
     },
     async carrera() {
       for (const [i, re] of [/^MODO CARRERA/, /^NUEVA CARRERA/, /^ELEGIR CLUB/, /^DIRIGIR ESTE CLUB/].entries()) { await tap(re); await step(20); await shot('nueva' + i); }

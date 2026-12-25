@@ -117,6 +117,74 @@ namespace Football.Game
         public float LooseBallGraceSeconds = 0.5f;
     }
 
+    /// <summary>Festejos de gol: cámaras, hinchada y efectos (se leen de <c>Resources/view_tuning.json</c>).</summary>
+    [Serializable]
+    public sealed class CelebrationTuning
+    {
+        /// <summary>Segundos que sigue la cámara de juego después del gol, antes del primer corte.</summary>
+        public float BroadcastSeconds = 0.9f;
+        /// <summary>Goleador de cerca: distancia de la cámara (m).</summary>
+        public float ScorerDistance = 6.2f;
+        /// <summary>Goleador de cerca: altura de la cámara (m).</summary>
+        public float ScorerHeight = 2.15f;
+        /// <summary>Goleador de cerca: altura del punto al que mira (m).</summary>
+        public float ScorerLookHeight = 1.3f;
+        /// <summary>Cuánto se adelanta la cámara hacia la banda donde festeja, desde el eje largo de la cancha (grados).</summary>
+        public float ScorerAngle = 64f;
+        /// <summary>Lo mismo cuando se festeja hacia el medio (cancha cerrada y tanda de penales).</summary>
+        public float InwardAngle = 24f;
+        /// <summary>Rapidez con que la cámara cercana sigue al goleador (1/s).</summary>
+        public float FollowSpeed = 10f;
+        /// <summary>Abrazo: distancia de la cámara (m).</summary>
+        public float HugDistance = 5.4f;
+        /// <summary>Abrazo: altura de la cámara (m).</summary>
+        public float HugHeight = 2.3f;
+        /// <summary>Abrazo: altura del punto al que mira (m).</summary>
+        public float HugLookHeight = 1.2f;
+        /// <summary>Abrazo: grados por segundo que gira la cámara alrededor.</summary>
+        public float HugOrbitDegrees = -9f;
+        /// <summary>Segundo del festejo en que ese giro pasa por el ángulo del goleador.</summary>
+        public float HugOrbitFrom = 4f;
+        /// <summary>Corte a la hinchada: en qué parte del festejo empieza.</summary>
+        public float CrowdAtShare = 0.5f;
+        /// <summary>Corte a la hinchada: cuánto dura (s).</summary>
+        public float CrowdSeconds = 1.7f;
+        /// <summary>Corte a la hinchada: metros desde la línea de fondo hacia adentro de la cancha.</summary>
+        public float CrowdDistance = 4.5f;
+        /// <summary>Corte a la hinchada: altura de la cámara (m).</summary>
+        public float CrowdHeight = 2.7f;
+        /// <summary>Corte a la hinchada: metros detrás de la línea de fondo a los que mira.</summary>
+        public float CrowdDepth = 7f;
+        /// <summary>Corte a la hinchada: altura a la que mira (m).</summary>
+        public float CrowdLookHeight = 4.6f;
+        /// <summary>Corte a la hinchada: acercamiento (m/s).</summary>
+        public float CrowdPush = 0.9f;
+        /// <summary>Temblor de la cámara con el grito de un gol del local (m).</summary>
+        public float Shake = 0.12f;
+        /// <summary>Cuánto baja por segundo el grito de la hinchada (0–1 por segundo).</summary>
+        public float CheerDecay = 0.07f;
+        /// <summary>Nivel en que la hinchada sigue saltando hasta que se saca del medio.</summary>
+        public float CheerFloor = 0.45f;
+        /// <summary>Avalancha: segundos que tarda en bajar la tribuna.</summary>
+        public float SurgeSeconds = 1.1f;
+        /// <summary>Avalancha: segundos hasta que empieza a volver a su lugar.</summary>
+        public float SurgeHold = 2.6f;
+        /// <summary>Avalancha: segundos que tarda en volver.</summary>
+        public float SurgeReturn = 2.4f;
+        /// <summary>Avalancha de las otras tribunas, comparada con la de la cabecera donde se festeja.</summary>
+        public float SurgeOther = 0.35f;
+        /// <summary>Destellos por segundo de los carteles LED con los colores del que convirtió.</summary>
+        public float LedFlash = 2.5f;
+        /// <summary>Segundos de humo, bengalas y destellos.</summary>
+        public float EffectSeconds = 8f;
+        /// <summary>Columnas de humo según la calidad gráfica (baja, media, alta, PC).</summary>
+        public int[] SmokePlumes = { 1, 3, 4, 6 };
+        /// <summary>Bengalas según la calidad gráfica.</summary>
+        public int[] Flares = { 3, 6, 8, 12 };
+        /// <summary>Destellos de cámaras a la vez según la calidad gráfica.</summary>
+        public int[] CameraFlashes = { 4, 8, 12, 18 };
+    }
+
     /// <summary>Aspecto del césped del partido (se lee de <c>Resources/view_tuning.json</c>): textura procedural con franjas, manchones, veta y desgaste.</summary>
     [Serializable]
     public sealed class PitchTuning
@@ -214,6 +282,8 @@ namespace Football.Game
         public PitchTuning Pitch = new PitchTuning();
         /// <summary>Estadio (cielo y reflectores).</summary>
         public StadiumTuning Stadium = new StadiumTuning();
+        /// <summary>Festejos de gol.</summary>
+        public CelebrationTuning Celebration = new CelebrationTuning();
 
         /// <summary>Ajustes en uso (se cargan la primera vez).</summary>
         public static ViewTuning Current => _current ?? (_current = Load());

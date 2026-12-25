@@ -17,7 +17,7 @@ namespace Football.Web
         private readonly float[] _planes = new float[24];
         private static readonly int RimId = Shader.PropertyToID("_FootballRim"), DirtId = Shader.PropertyToID("_FootballDirt"), SweatId = Shader.PropertyToID("_FootballSweat"),
             ShadowId = Shader.PropertyToID("_FootballShadow"), LightId = Shader.PropertyToID("_FootballLightDir"), AmountId = Shader.PropertyToID("_FootballLightAmount"),
-            CrowdId = Shader.PropertyToID("_FootballCrowd"), CrowdPitchId = Shader.PropertyToID("_FootballCrowdPitch"),
+            CrowdId = Shader.PropertyToID("_FootballCrowd"), CrowdPitchId = Shader.PropertyToID("_FootballCrowdPitch"), CheerId = Shader.PropertyToID("_FootballCheer"),
             AtlasId = Shader.PropertyToID("_FootballAtlas"), FaceId = Shader.PropertyToID("_FootballFace"), NamesId = Shader.PropertyToID("_FootballNames"),
             PrimaryId = Shader.PropertyToID("_PrimaryColor"), SecondaryId = Shader.PropertyToID("_SecondaryColor"), TrimId = Shader.PropertyToID("_TrimColor"),
             CellId = Shader.PropertyToID("_MaskCell"), GridId = Shader.PropertyToID("_GridEnabled");
@@ -40,7 +40,7 @@ namespace Football.Web
             Count = 0;
             I(GlobalsOp);
             F(Global(RimId)); F(Global(DirtId)); F(Global(SweatId)); F(Global(ShadowId)); F(Global(AmountId)); F(Time.time);
-            V(GlobalVector(LightId)); V(GlobalVector(CrowdId)); V(GlobalVector(CrowdPitchId));
+            V(GlobalVector(LightId)); V(GlobalVector(CrowdId)); V(GlobalVector(CrowdPitchId)); V(GlobalVector(CheerId));
             I(GlobalTexture(AtlasId)); I(GlobalTexture(FaceId)); I(GlobalTexture(NamesId));
             foreach (Renderer r in Renderer.All) { r.Seen = false; if (r is TrailRenderer trail) trail.Step(Time.time); }
             for (int pass = 0; pass < 2; pass++)

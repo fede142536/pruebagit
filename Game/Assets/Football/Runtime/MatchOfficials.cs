@@ -46,6 +46,7 @@ namespace Football.Game
             public bool Initialised;
             public float Timer;          // para el director técnico: cuánto falta para volver a caminar
             public float Celebrate;      // segundos de festejo que quedan
+            public float Suffer;         // segundos que lamenta un gol en contra
             public float Phase;
         }
 
@@ -328,17 +329,28 @@ namespace Football.Game
                 if (current.HomeGoals > _lastHome && _managers[0] != null)
                 {
                     _managers[0].Celebrate = CelebrateSeconds;
+                    Suffer(_managers[1]);
                 }
 
                 if (current.AwayGoals > _lastAway && _managers[1] != null)
                 {
                     _managers[1].Celebrate = CelebrateSeconds;
+                    Suffer(_managers[0]);
                 }
             }
 
             _lastHome = current.HomeGoals;
             _lastAway = current.AwayGoals;
             _hasScore = true;
+        }
+
+        private static void Suffer(Figure manager)
+        {
+            if (manager != null)
+            {
+                manager.Celebrate = 0f;
+                manager.Suffer = CelebrateSeconds;
+            }
         }
 
         private void UpdateReferee(Vector2 ball, MatchSnapshot current, float deltaTime)
@@ -408,7 +420,15 @@ namespace Football.Game
                 f.Celebrate -= deltaTime;
                 f.Speed = 0f;
                 Face(f, ball, deltaTime);
-                Pose(f, PlayerAction.Celebrate, ball, deltaTime);
+                Pose(f, PlayerAction.ArmsUp, ball, deltaTime);
+                return;
+            }
+
+            if (f.Suffer > 0f)
+            {
+                f.Suffer -= deltaTime;
+                f.Speed = 0f;
+                Pose(f, PlayerAction.Dejected, ball, deltaTime);
                 return;
             }
 

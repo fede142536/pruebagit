@@ -28,8 +28,10 @@ namespace Football.Game
         /// <param name="rotation">Giro local.</param>
         /// <param name="scale">Escala local.</param>
         /// <param name="color">Color de todos sus vértices.</param>
-        public void Add(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale, Color color)
+        /// <param name="arm">Es un brazo del público: el alfa de cada vértice cuenta cuánto cuelga del hombro (<see cref="FanShapes.ArmAlpha"/>), para que el sombreador lo levante.</param>
+        public void Add(Mesh mesh, Vector3 position, Quaternion rotation, Vector3 scale, Color color, bool arm = false)
         {
+            float drop = arm ? (1f - color.a) / FanShapes.ArmAlphaRange * FanShapes.ArmReach : 0f;
             mesh.GetVertices(ReadVertices);
             mesh.GetNormals(ReadNormals);
             mesh.GetTriangles(ReadTriangles, 0);
@@ -37,7 +39,13 @@ namespace Football.Game
             bool hasNormals = ReadNormals.Count == ReadVertices.Count;
             for (int i = 0; i < ReadVertices.Count; i++)
             {
-                _vertices.Add(rotation * Vector3.Scale(ReadVertices[i], scale) + position);
+                Vector3 piece = rotation * Vector3.Scale(ReadVertices[i], scale);
+                _vertices.Add(piece + position);
+                if (arm)
+                {
+                    color.a = FanShapes.ArmAlpha(drop - piece.y);
+                }
+
                 // Con escala no uniforme la normal se transforma con la escala inversa.
                 Vector3 n = hasNormals ? ReadNormals[i] : Vector3.up;
                 n = new Vector3(n.x / scale.x, n.y / scale.y, n.z / scale.z);

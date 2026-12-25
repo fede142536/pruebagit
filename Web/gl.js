@@ -8,7 +8,10 @@ const Gfx = (() => {
 
   // ---------------------------------------------------------------- Programas
   const LIGHT = `uniform mediump vec3 uL;uniform mediump float uAmt;`;
-  const CROWD = `uniform vec4 uCrowd;uniform vec2 uPitch;uniform float uTime;
+  const CROWD = `uniform vec4 uCrowd,uCheer;uniform vec3 uPitch;uniform float uTime;
+vec3 cheer(vec3 p,float a){vec2 d=max(abs(p.xz)-uPitch.xy-uPitch.z,0.),t=-sign(p.xz)*d/(d.x+d.y+.001);float h=(1.-a)/.1*.8;
+float g=2.9*uCheer.w*(1.-.35*(.5+.5*sin(uTime*9.+1.3*p.x+1.1*p.z)));p.y+=h*(1.-cos(g));p.xz+=t*h*sin(g);
+float s=.3*(d.x*(p.x<0.?uCheer.x:uCheer.y)+d.y*uCheer.z)/(d.x+d.y+.001);p.xz-=sign(p.xz)*d*s;p.y-=.5*s*(d.x+d.y);return p;}
 vec3 bounce(vec3 p){bool e=abs(p.x)>uPitch.x+1.&&abs(p.z)<uPitch.y+8.;float a=e?(p.x<0.?uCrowd.x:uCrowd.y):uCrowd.z,s=mix(2.6,6.2,a);
 float w=sin(uTime*s+1.9*p.x+2.7*p.z),v=sin(uTime*s*1.37+3.1*p.x-2.3*p.z);
 p.y+=(.5+.25*w+.25*v)*mix(.02,.14,a)+abs(sin(uTime*9.+.6*p.x+.9*p.z))*.3*uCrowd.w;return p;}`;
@@ -21,7 +24,7 @@ void main(){gl_Position=uVP*vec4(uW*vec4(aP,1.),1.);vU=aU;vC=aC;}`,
     `uniform vec4 uC;uniform sampler2D uT;in vec2 vU;in vec4 vC;out vec4 o;void main(){vec4 c=uC*vC*texture(uT,vU);o=vec4(c.rgb*c.a,c.a);}`],
     // Público y otras figuras sin huesos: la luz se calcula por vértice (son muchas y se ven de lejos).
     lit: [`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aC;uniform mat4 uVP;uniform mat4x3 uW;uniform vec4 uC;uniform vec2 uGain;uniform float uBounce;${LIGHT}${CROWD}out mediump vec3 vC;
-void main(){vec3 p=uW*vec4(aP,1.);if(uBounce>.5)p=bounce(p);gl_Position=uVP*vec4(p,1.);float d=dot(normalize(mat3(uW)*aN+1e-6),uL);
+void main(){vec3 p=uW*vec4(aP,1.);if(uBounce>.5){p=bounce(p);if(dot(uCheer,uCheer)>0.)p=cheer(p,aC.a);}gl_Position=uVP*vec4(p,1.);float d=dot(normalize(mat3(uW)*aN+1e-6),uL);
 vC=aC.rgb*uC.rgb*mix(1.,clamp((d+.5)/1.5,0.,1.)*uGain.x+uGain.y,uAmt);}`,
     `in vec3 vC;out vec4 o;void main(){o=vec4(vC,1.);}`],
     shadow: [`layout(location=0)in vec3 aP;layout(location=7)in vec2 aB;layout(location=8)in float aW;uniform mat4 uVP;uniform vec4 uB[60];uniform vec3 uL;
@@ -167,7 +170,7 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
       if (u.uL) gl.uniform3f(u.uL, G.light[0], G.light[1], G.light[2]);
       if (u.uAmt) gl.uniform1f(u.uAmt, G.amt);
       if (u.uEye) gl.uniform3fv(u.uEye, cam.eye);
-      if (u.uCrowd) { gl.uniform4fv(u.uCrowd, G.crowd); gl.uniform2f(u.uPitch, G.pitch[0], G.pitch[1]); gl.uniform1f(u.uTime, G.time); }
+      if (u.uCrowd) { gl.uniform4fv(u.uCrowd, G.crowd); gl.uniform3f(u.uPitch, G.pitch[0], G.pitch[1], G.pitch[2]); gl.uniform4fv(u.uCheer, G.cheer); gl.uniform1f(u.uTime, G.time); }
       if (u.uRim) { gl.uniform1f(u.uRim, G.rim); gl.uniform1f(u.uSweat, G.sweat); gl.uniform1i(u.uAtlas, 1); gl.uniform1i(u.uFace, 2); gl.uniform1i(u.uNames, 3); }
       if (u.uDirt) gl.uniform1f(u.uDirt, G.dirt);
       if (u.uT) gl.uniform1i(u.uT, 0);
@@ -193,7 +196,7 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
       const op = I[k++];
       if (op === 2) {
         G.rim = F[k]; G.dirt = F[k + 1]; G.sweat = F[k + 2]; G.shadow = F[k + 3]; G.amt = F[k + 4]; G.time = F[k + 5];
-        G.light = F.slice(k + 6, k + 10); G.crowd = F.slice(k + 10, k + 14); G.pitch = F.slice(k + 14, k + 18); G.atlas = I[k + 18]; G.face = I[k + 19]; G.names = I[k + 20]; k += 21;
+        G.light = F.slice(k + 6, k + 10); G.crowd = F.slice(k + 10, k + 14); G.pitch = F.slice(k + 14, k + 18); G.cheer = F.slice(k + 18, k + 22); G.atlas = I[k + 22]; G.face = I[k + 23]; G.names = I[k + 24]; k += 25;
       } else if (op === 1) {
         finish(open);
         const id = I[k], clear = I[k + 1];

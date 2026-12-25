@@ -65,7 +65,6 @@ namespace Football.Game
         private const float MoveBeat = 11f, FeintRoll = 14f, MoveLean = 12f, MoveLeg = 45f, MoveKnee = 35f, MoveArms = 25f;
         private const float ProtestLean = 6f, ProtestRoll = 7f, ProtestBeat = 5f, ProtestArm = 40f, ProtestSpread = 55f, ProtestShake = 12f;
         private const float HurtLean = 42f, HurtRoll = 9f, HurtKnee = 70f, HurtArm = 70f, HurtSpread = 25f, ShowCardArm = 172f, ShowCardSpread = 12f;
-        private const float DejectedLean = 22f, DejectedArm = 150f, DejectedSpread = 30f;
         private const float ChargeLean = 18f, ChargeRoll = -10f, ChargeArm = 55f, ShieldArms = 40f;
         private const float StumbleLean = 28f;
         private const float StumbleRoll = 12f;
@@ -145,7 +144,7 @@ namespace Football.Game
         private const float LegLambda = 18f, KneeLambda = 20f, ArmLambda = 14f, SpreadLambda = 12f, ElbowLambda = 12f;
         private const float LeanLambda = 9f, TwistLambda = 14f, RollLambda = 10f, LiftLambda = 12f, LegOutLambda = 16f;
         private const int ChLegL = 0, ChLegR = 1, ChKneeL = 2, ChKneeR = 3, ChArmL = 4, ChArmR = 5, ChSpreadL = 6, ChSpreadR = 7, ChElbow = 8,
-            ChLean = 9, ChTwist = 10, ChRoll = 11, ChLift = 12, ChLegOut = 13, Channels = 14;
+            ChLean = 9, ChTwist = 10, ChRoll = 11, ChLift = 12, ChLegOut = 13, ChElbowR = 14, Channels = 15;
 
         // Anclaje de pies: largos del hueso del muslo y la pierna (m, sin escala), rampa de entrada y salida del apoyo y alcance máximo.
         private const float ThighLength = 0.44f, ShinLength = 0.42f;
@@ -199,6 +198,13 @@ namespace Football.Game
         /// frente. Se usa en la presentación de los equipos; no reproduce clips.
         /// </summary>
         public bool Attention { get; set; }
+
+        /// <summary>Reloj común de los festejos (s), que pone el partido en cada fotograma: los que se abrazan saltan todos juntos.</summary>
+        public static float CelebrationBeat { get; set; }
+
+        private readonly int _personality;
+        private readonly bool _isKeeper;
+        private float _celebrationTime;
 
         private const float AttentionElbow = 5f, AttentionArmGap = 6f;     // codo casi estirado; los brazos cuelgan a 6° de la vertical, sin tocar el cuerpo
 
@@ -262,7 +268,9 @@ namespace Football.Game
             _pelvisHeight = SkinnedBodyGeometry.BindPositions[(int)BodyBone.Pelvis].y;
             Vector3 shoulder = SkinnedBodyGeometry.BindPositions[(int)BodyBone.ShoulderL], wrist = SkinnedBodyGeometry.BindPositions[(int)BodyBone.WristL];
             _armOutDegrees = Mathf.Atan2(Mathf.Abs(wrist.x - shoulder.x), Mathf.Max(0.01f, shoulder.y - wrist.y)) * Mathf.Rad2Deg;
-            _clips = new ClipPlayer(_bones, look.Keeper, look.Number * 10 + look.FaceVariant);
+            _personality = look.Number * 10 + look.FaceVariant;
+            _isKeeper = look.Keeper;
+            _clips = new ClipPlayer(_bones, look.Keeper, _personality);
             _ankleHeight = SkinnedBodyGeometry.BindPositions[(int)BodyBone.AnkleL].y;
 
             // Dos niveles de detalle sobre el mismo esqueleto: se alterna encendiendo y apagando el renderer (el apagado no se anima ni se dibuja).
@@ -482,6 +490,7 @@ namespace Football.Game
                 _touch = action;
             }
 
+            _celebrationTime = action == _lastAction ? _celebrationTime + deltaTime : 0f;
             _lastAction = action;
             float touchU = 0f; // avance del primer toque (0 = empieza, 1 = terminó)
             if (_touchTimer > 0f)
@@ -663,14 +672,6 @@ namespace Football.Game
                     armSpreadR = ShowCardSpread;
                     lean = 0f;
                     break;
-                case PlayerAction.Dejected:
-                    // Abatido: la cabeza gacha y las manos sobre la cabeza.
-                    lean = DejectedLean;
-                    armL = -DejectedArm;
-                    armR = -DejectedArm;
-                    armSpreadL = -DejectedSpread;
-                    armSpreadR = DejectedSpread;
-                    break;
                 case PlayerAction.Charge:
                     // Choque de hombro: el cuerpo entra de costado con el brazo flexionado.
                     lean = ChargeLean;
@@ -703,6 +704,29 @@ namespace Football.Game
                     armSpreadR = 20f;
                     lean = -5f;
                     break;
+                }
+            }
+
+            bool celebrating = CelebrationPoses.Handles(action);
+            CelebrationPose party = default;
+            if (celebrating)
+            {
+                party = CelebrationPoses.Get(action, _celebrationTime, CelebrationBeat, _personality, _isKeeper);
+                armL = party.ArmL;
+                armR = party.ArmR;
+                armSpreadL = _armOutDegrees - party.OutL; // en reposo la malla ya trae los brazos algo abiertos
+                armSpreadR = party.OutR - _armOutDegrees;
+                lean = CelebrationPoses.IsRun(action) ? lean * 0.5f + party.Lean : party.Lean; // festejando se corre más erguido
+                roll = party.Roll;
+                lookYaw = 0f;   // no mira el balón: mira a la tribuna, al cielo o al piso
+                lookPitch = party.Look;
+                if (party.Legs)
+                {
+                    legL = party.LegL;
+                    legR = party.LegR;
+                    kneeL = party.KneeL;
+                    kneeR = party.KneeR;
+                    lift = party.Lift;
                 }
             }
 
@@ -760,6 +784,9 @@ namespace Football.Game
                 elbow = ElbowHold;
             }
 
+            float elbowR = celebrating ? party.ElbowR : elbow;
+            elbow = celebrating ? party.ElbowL : elbow;
+
             // Amortiguación exponencial: la pose pedida se suaviza respecto de la zancada base (1 − e^(−λ·dt)), así los cambios de
             // estado (correr, frenar, girar, patear, barrer, festejar) tienen peso e inercia sin apagar el vaivén de la marcha.
             legL = Damp(ChLegL, legL, baseLegL, LegLambda, deltaTime);
@@ -771,6 +798,7 @@ namespace Football.Game
             armSpreadL = Damp(ChSpreadL, armSpreadL, baseSpreadL, SpreadLambda, deltaTime);
             armSpreadR = Damp(ChSpreadR, armSpreadR, baseSpreadR, SpreadLambda, deltaTime);
             elbow = Damp(ChElbow, elbow, baseElbow, ElbowLambda, deltaTime);
+            elbowR = Damp(ChElbowR, elbowR, baseElbow, ElbowLambda, deltaTime);
             lean = Damp(ChLean, lean, baseLean, LeanLambda, deltaTime);
             twist = Damp(ChTwist, twist, 0f, TwistLambda, deltaTime);
             roll = Damp(ChRoll, roll, 0f, RollLambda, deltaTime);
@@ -781,7 +809,7 @@ namespace Football.Game
             _armL.localRotation = Quaternion.Euler(armL, 0f, armSpreadL);
             _armR.localRotation = Quaternion.Euler(armR, 0f, armSpreadR);
             _elbowL.localRotation = Quaternion.Euler(-elbow, 0f, 0f);
-            _elbowR.localRotation = Quaternion.Euler(-elbow, 0f, 0f);
+            _elbowR.localRotation = Quaternion.Euler(-elbowR, 0f, 0f);
 
             // Tronco: la acción (estirada, barrida, tropiezo) inclina todo el cuerpo desde los pies; la inclinación hacia
             // delante y la de la curva se reparten entre raíz, pelvis y columna, y la pelvis gira con la zancada.
@@ -804,7 +832,7 @@ namespace Football.Game
             _spine.localRotation = Quaternion.Euler(lean * LeanSpineShare, twist * 0.25f - stride * 0.5f, bank * BankSpineShare);
             _chest.localRotation = Quaternion.Euler(lean * LeanChestShare, twist * 0.25f - swing * ChestCounterYaw, 0f);
 
-            bool grounded = action != PlayerAction.Dive && action != PlayerAction.Slide && action != PlayerAction.Celebrate && action != PlayerAction.Stumble;
+            bool grounded = action != PlayerAction.Dive && action != PlayerAction.Slide && action != PlayerAction.Celebrate && action != PlayerAction.Stumble && (!celebrating || party.Grounded);
             bool still = speed < IdleSpeed && _amplitude < StillAmplitude;
             bool kicking = _kickTimer > 0f && _strike != PlayerAction.ThrowIn;
             PlantFeet(legL, kneeL, legR, kneeR, legOut, lean, grounded, still, kicking, deltaTime);

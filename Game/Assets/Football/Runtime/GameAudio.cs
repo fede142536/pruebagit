@@ -29,7 +29,10 @@ namespace Football.Game
         };
         private const float BocaOwnSongChance = 0.75f;  // con Boca de local, tres de cada cuatro temas son de La 12 y el resto sale del repertorio general
         private const float SongGain = 0.55f;           // los temas de estudio suenan más bajos que las grabaciones de la hinchada
-        private const float CheerSeconds = 7f;         // lo que dura el grito de gol antes de apagarse
+        private const float CheerSeconds = 6f, CheerLongSeconds = 10f;   // lo que dura el grito de gol antes de apagarse: más largo cuanto más importante
+        private const float EchoDelay = 0.4f, EchoOffset = 1.6f, EchoPitch = 0.93f, EchoGain = 0.75f;   // segunda ola del grito: el resto del estadio, un instante después
+        private const float GroanPitch = 0.7f, GroanSeconds = 1.8f, GroanGain = 0.75f;                // lamento de la hinchada con un gol visitante
+        private const float HushLevel = 0.12f, HushFall = 2.2f, HushRise = 0.14f, HushMinSeconds = 2.5f, HushMaxSeconds = 5f;   // y el silencio que sigue
         private const float CheerFadeSeconds = 2f;
         private const float BocaFadeSeconds = 3f;       // los temas se encadenan con un fundido cruzado: nunca hay un hueco entre uno y otro
         private const float BocaGain = 0.8f;
@@ -44,7 +47,7 @@ namespace Football.Game
         private readonly GameSettings _settings;
         private readonly AudioSource _crowd;
         private readonly AudioSource _effects;
-        private readonly AudioSource _cheerSource, _music;
+        private readonly AudioSource _cheerSource, _echoSource, _music;
         private readonly AudioSource[] _bocaSources = new AudioSource[2];   // dos voces: una termina mientras la otra entra
         private readonly float[] _bocaLevel = new float[2];
         private readonly float[] _voiceGain = new float[2];
@@ -61,7 +64,7 @@ namespace Football.Game
         private readonly AudioSource _react;
         private float _reactTimer, _reactLength, _reactIntensity, _reactCooldown;
         private int _bocaActive;
-        private float _cheerTimer, _musicTarget, _musicLevel;
+        private float _cheerTimer, _echoTimer, _hushTimer, _hush = 1f, _musicTarget, _musicLevel;
         private readonly AudioClip _kick, _whistle, _longWhistle, _post, _net, _cheer;
         private float _crowdTarget = CrowdBase;
         private float _crowdLevel;
@@ -84,6 +87,7 @@ namespace Football.Game
             _crowd.clip = _ambient[0];
             _cheerClip = Resources.Load<AudioClip>(CheerPath);
             _cheerSource = NewSource(owner, false);
+            _echoSource = NewSource(owner, false);
             _bocaSources[0] = NewSource(owner, false);
             _bocaSources[1] = NewSource(owner, false);
             _react = NewSource(owner, false);
@@ -138,6 +142,9 @@ namespace Football.Game
             _matchRunning = false;
             _crowd.Stop();
             _cheerSource.Stop();
+            _echoSource.Stop();
+            _cheerTimer = _echoTimer = _hushTimer = 0f;
+            _hush = 1f;
             _react.Stop();
             _bocaSources[0].Stop();
             _bocaSources[1].Stop();
@@ -226,22 +233,38 @@ namespace Football.Game
         private void UpdateCheerAndChants(float deltaTime)
         {
             float stadium = GameSettings.Volume(_settings.StadiumVolume);
-            if (_cheerSource.isPlaying)
+            if (_cheerTimer > 0f)
             {
                 _cheerTimer -= deltaTime;
-                _cheerSource.volume = stadium * Mathf.Clamp01(_cheerTimer / CheerFadeSeconds);
+                float fade = Mathf.Clamp01(_cheerTimer / CheerFadeSeconds);
+                _cheerSource.volume = stadium * fade;
+                if (_echoTimer > 0f)
+                {
+                    _echoTimer -= deltaTime;
+                    if (_echoTimer <= 0f)
+                    {
+                        _echoSource.Play();
+                    }
+                }
+
+                _echoSource.volume = stadium * EchoGain * fade;
                 if (_cheerTimer <= 0f)
                 {
                     _cheerSource.Stop();
+                    _echoSource.Stop();
                 }
             }
+
+            // Gol visitante: la hinchada y sus cantos se apagan de golpe y vuelven de a poco.
+            _hushTimer -= deltaTime;
+            _hush = Mathf.MoveTowards(_hush, _hushTimer > 0f ? HushLevel : 1f, (_hushTimer > 0f ? HushFall : HushRise) * deltaTime);
 
             _reactCooldown -= deltaTime;
             if (_react.isPlaying)
             {
                 _reactTimer -= deltaTime;
-                float fade = Mathf.Clamp01(Mathf.Min(_reactTimer, _reactLength - _reactTimer) / ReactFadeSeconds);
-                _react.volume = stadium * ReactGain * _reactIntensity * fade;
+                float reactFade = Mathf.Clamp01(Mathf.Min(_reactTimer, _reactLength - _reactTimer) / ReactFadeSeconds);
+                _react.volume = stadium * ReactGain * _reactIntensity * reactFade;
                 if (_reactTimer <= 0f)
                 {
                     _react.Stop();
@@ -333,8 +356,8 @@ namespace Football.Game
                 _bocaLevel[other] = Mathf.MoveTowards(_bocaLevel[other], 1f, step);
             }
 
-            _bocaSources[0].volume = _bocaLevel[0] * stadium * _voiceGain[0];
-            _bocaSources[1].volume = _bocaLevel[1] * stadium * _voiceGain[1];
+            _bocaSources[0].volume = _bocaLevel[0] * stadium * _voiceGain[0] * _hush;
+            _bocaSources[1].volume = _bocaLevel[1] * stadium * _voiceGain[1] * _hush;
             if (_bocaCrossing && _bocaLevel[_bocaActive] <= 0f)
             {
                 active.Stop();
@@ -351,7 +374,7 @@ namespace Football.Game
             float target = CrowdBase + CrowdNearGoal * Mathf.Clamp01((closenessToGoal - 0.55f) / 0.45f);
             _crowdTarget = Mathf.Max(target, _crowdTarget - deltaTime * 0.3f); // tras un gol, el estruendo baja despacio
             _crowdLevel = Mathf.Lerp(_crowdLevel, _crowdTarget, 1f - Mathf.Exp(-CrowdFade * deltaTime));
-            _crowd.volume = _crowdLevel * GameSettings.Volume(_settings.StadiumVolume);
+            _crowd.volume = _crowdLevel * _hush * GameSettings.Volume(_settings.StadiumVolume);
             if (_matchRunning && !_crowd.isPlaying && !AudioListener.pause)
             {
                 _crowd.time = _presentationRng.NextFloat() * Mathf.Max(0f, _crowd.clip.length - 1f); // el archivo se acabó: otro punto al azar
@@ -404,17 +427,48 @@ namespace Football.Game
             _crowdTarget = Mathf.Max(_crowdTarget, CrowdBase + CrowdNearGoal);
         }
 
-        /// <summary>Gol: red y estallido de la hinchada.</summary>
-        public void Goal()
+        /// <summary>Gol: la red y, según de quién sea, el estallido de la hinchada (que es toda del local) o su lamento y el silencio.</summary>
+        /// <param name="host">El gol es del local.</param>
+        /// <param name="intensity">Importancia del gol, de 0 a 1: alarga el grito o el silencio.</param>
+        public void Goal(bool host, float intensity)
         {
             _effects.PlayOneShot(_net, 0.7f * Fx);
+            if (!host)
+            {
+                _cheerTimer = _echoTimer = 0f;
+                _cheerSource.Stop();
+                _echoSource.Stop();
+                _hushTimer = Mathf.Lerp(HushMinSeconds, HushMaxSeconds, intensity);
+                _crowdTarget = CrowdBase;
+                if (_cheerClip != null)
+                {
+                    _reactLength = _reactTimer = GroanSeconds;
+                    _reactIntensity = GroanGain;
+                    _reactCooldown = ReactCooldown + GroanSeconds;
+                    _react.clip = _cheerClip;
+                    _react.time = _presentationRng.NextFloat() * Mathf.Max(0f, _cheerClip.length - GroanSeconds);
+                    _react.pitch = GroanPitch;
+                    _react.volume = 0f;
+                    _react.Play();
+                }
+
+                return;
+            }
+
+            _hushTimer = 0f;
+            _hush = 1f;
             if (_cheerClip != null)
             {
-                _cheerSource.clip = _cheerClip;
+                _cheerSource.clip = _echoSource.clip = _cheerClip;
                 _cheerSource.time = 0f;
                 _cheerSource.volume = GameSettings.Volume(_settings.StadiumVolume);
                 _cheerSource.Play();
-                _cheerTimer = CheerSeconds;
+                _echoSource.Stop();
+                _echoSource.time = Mathf.Min(EchoOffset, _cheerClip.length * 0.5f);
+                _echoSource.pitch = EchoPitch;
+                _echoSource.volume = 0f;
+                _echoTimer = EchoDelay;
+                _cheerTimer = Mathf.Lerp(CheerSeconds, CheerLongSeconds, intensity);
             }
             else
             {

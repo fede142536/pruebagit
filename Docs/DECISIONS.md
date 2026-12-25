@@ -1867,3 +1867,33 @@ El usuario preguntó si las actualizaciones borran el progreso y pidió poder de
 - Prueba nueva `copia` en `Web/sesion.js`, dentro de `--probar`: descarga, borra todo, sube y comprueba que la carrera vuelva.
 
 Desde la app de Claude para Android no se pueden guardar archivos: la página lo avisa y pide abrirla en Chrome.
+
+## D-219 · Festejos de gol: jugadores, hinchada y cámaras
+
+Pedido del usuario: «Mejora los festejos de gol, tanto de los jugadores como de la hinchada, hacelos más reales y emocionantes».
+
+**Jugadores** (`GoalCelebration`, `MatchEngine.Celebration.cs`). El momento decide cuánto se festeja:
+
+| Situación | Festejo | Dura |
+|---|---|---|
+| Perdiendo o empatando cerca del final | Saca la pelota de la red y la lleva corriendo al medio | 4,5 s |
+| Goleada (4 o más de diferencia) | Corto, sin exagerar | 4,5 s |
+| Gol común | El preferido del jugador: corrida al córner, deslizada de rodillas, manos a las orejas o beso al escudo | 6,5 a 8,5 s |
+| Definición por penales | Corre hacia sus compañeros, que vienen todos desde el medio | 8,5 s |
+
+- Los compañeros corren a abrazarlo y los demás saltan alrededor. Los rivales se lamentan y vuelven caminando; el arquero queda de rodillas; el técnico levanta los brazos y el otro baja la cabeza.
+- En el 3 contra 3 el goleador corre hacia el medio: entre cuatro paredes no hay tribuna.
+- El festejo no cambia el partido: ni el azar, ni la energía, ni el reloj dependen de cuál salga (hay una prueba).
+
+**Hinchada** (toda del local, D-54). Con un gol propio: brazos en alto, avalancha hacia la baranda, papelitos, humo y bengalas con los colores del club, destellos de cámaras y carteles que alternan los colores (2,5 cambios por segundo, por fotosensibilidad). El grito dura más cuanto más importa el gol. Con un gol visitante: lamento, silencio y nadie salta.
+
+**Cámara** (`CelebrationCamera`): la jugada, el goleador de frente, un corte a la tribuna y el abrazo. Mientras tanto se ocultan botones, radar, nombres y aros. Un toque lo salta, salvo en los primeros 0,8 s, para que el toque del remate no se lo coma.
+
+**De paso**
+- La red era una pared gris: ahora son hilos y se ve la tribuna a través.
+- Los nombres ya no aparecen en el primer fotograma de la repetición.
+- `XgCalibration` pasa de 11,3 a **7,3**. Con 800 partidos, el xG no igualaba a los goles ni antes ni después de este cambio (0,77 en los dos motores); con 7,3 da 1,00. Solo cambia el informe, no el juego.
+
+Los ajustes están en `match.json` (sección `Celebration`) y `view_tuning.json` (sección `Celebration`). Prueba nueva `festejo` en `Web/sesion.js`: fuerza un gol de cada tipo y una tanda, y comprueba que después se siga jugando.
+
+Probado: 963 pruebas y la página en Chromium, con capturas de cada festejo. **Sin probar en el A13 ni en Unity**; el sonido tampoco se pudo escuchar acá.

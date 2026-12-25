@@ -10,7 +10,7 @@ namespace Football.Game
     /// Dibuja el partido con figuras simples generadas por código (el arte definitivo se enchufará después sin tocar la
     /// lógica). Convierte las coordenadas del motor a Unity: X→X, Y→Z, Z (altura)→Y. Cámara de transmisión lateral alta.
     /// </summary>
-    public sealed class MatchView
+    public sealed partial class MatchView
     {
         private readonly List<Mesh> _meshes = new List<Mesh>();
         private MatchOfficials _officials;     // árbitro, asistentes y directores técnicos
@@ -196,6 +196,7 @@ namespace Football.Game
             });
             Safe("papelitos", () => _confetti = new Confetti(_root.transform, pitch.HalfLength, pitch.HalfWidth,
                 new[] { homeKit.Shirt, awayKit.Shirt, Color.white }, _meshes));
+            Safe("humo", BuildCrowdEffects);
         }
 
         private void Safe(string step, System.Action action)
@@ -485,7 +486,7 @@ namespace Football.Game
 
         /// <summary>
         /// Una pantalla gigante sobre cada cabecera, detrás del techo (o del muro si no hay techo): marco y patas fijos y la imagen en un material propio
-        /// cuyo color late despacio y destella en blanco cuando hay un gol (<see cref="Cheer"/>).
+        /// cuyo color late despacio y destella en blanco cuando hay un gol (<see cref="BeginCelebration"/>).
         /// </summary>
         private void BuildBigScreens(float halfL, int built)
         {
@@ -968,7 +969,7 @@ namespace Football.Game
                 {
                     _crowdFans++;
                     MeshMerge merge = block.Cell(band, Mathf.Clamp((int)((k + 0.5f) / count * CrowdSections), 0, CrowdSections - 1));
-                    FanShapes.Fan((part, cc, size, rotation, color) => merge.Add(FanMeshes.Get(part), cc, rotation, size, color), p, seed, shirt, skin, detail, yaw);
+                    FanShapes.Fan((part, cc, size, rotation, color) => merge.Add(FanMeshes.Get(part), cc, rotation, size, color, part == FanPart.Arm), p, seed, shirt, skin, detail, yaw);
                 }
                 else
                 {
@@ -1319,6 +1320,12 @@ namespace Football.Game
             }
 
             _ledClock += deltaTime;
+            if (CelebrationBoards(out Color party))
+            {
+                _ledMaterial.color = party;
+                return;
+            }
+
             float position = _ledClock / LedCycleSeconds;
             int index = (int)position;
             float blend = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01((position - index) * 4f - 3f)); // fundido al final de cada aviso
@@ -1351,7 +1358,7 @@ namespace Football.Game
             _crowd.SetParent(_root.transform, false);
             _gpuBounce = Materials.CrowdShaderAvailable;
             _crowdDetail = CrowdDetailLevel;
-            Shader.SetGlobalVector(CrowdPitchId, new Vector4(_pitch.HalfLength, _pitch.HalfWidth, 0f, 0f));
+            Shader.SetGlobalVector(CrowdPitchId, new Vector4(_pitch.HalfLength, _pitch.HalfWidth, BoardDistance + StepOffset(0) - StepDepth, 0f));
             Shader.SetGlobalVector(CrowdId, Vector4.zero);
             bool night = _look.Weather == MatchWeather.Night;
             Materials.SetCrowdLight(night ? NightCrowdLight : Materials.DefaultCrowdGain, night ? NightCrowdAmbient : Materials.DefaultCrowdAmbient);
@@ -1664,7 +1671,7 @@ namespace Football.Game
                 {
                     _crowdFans++;
                     MeshMerge merge = block.Cell(band, Mathf.Clamp((int)((along + length * 0.5f) / length * CrowdSections), 0, CrowdSections - 1));
-                    FanShapes.Fan((part, c, size, rotation, color) => merge.Add(FanMeshes.Get(part), c, rotation, size, color), center + p, seed, shirt, skin, detail, yaw);
+                    FanShapes.Fan((part, c, size, rotation, color) => merge.Add(FanMeshes.Get(part), c, rotation, size, color, part == FanPart.Arm), center + p, seed, shirt, skin, detail, yaw);
                 }
                 else
                 {
@@ -1761,13 +1768,6 @@ namespace Football.Game
             }
         }
 
-        /// <summary>La hinchada salta (por ejemplo, tras un gol).</summary>
-        /// <param name="seconds">Duración.</param>
-        public void Cheer(float seconds)
-        {
-            _cheerTimer = seconds;
-        }
-
         /// <summary>Nivel de detalle de cada hincha según el perfil gráfico: 0 cajas, 1 torso con hombros, cabeza simple y pelo, 2 cabeza con mentón y brazos en alto (solo en el perfil PC: con 10 mil figuras pasa del millón de triángulos y una GPU integrada no lo sostiene).</summary>
         private static int CrowdDetailLevel => GraphicsQuality.Level >= GraphicsQuality.PcLevel ? 2 : GraphicsQuality.Level >= 1 ? 1 : 0;
 
@@ -1842,13 +1842,19 @@ namespace Football.Game
             nearLeft = Mathf.Max(nearLeft, Mathf.Clamp01(hostBalance) * CrowdMomentumShare);
             nearRight = Mathf.Max(nearRight, Mathf.Clamp01(-hostBalance) * CrowdMomentumShare);
             float step = CrowdAgitationRate * deltaTime;
+            if (_hushTimer > 0f)
+            {
+                nearLeft = nearRight = 0f; // gol visitante: la hinchada se queda muda
+                step = HushRate * deltaTime;
+            }
+
             _agitation[(int)CrowdEnd.Left] = Mathf.MoveTowards(_agitation[(int)CrowdEnd.Left], nearLeft, step);
             _agitation[(int)CrowdEnd.Right] = Mathf.MoveTowards(_agitation[(int)CrowdEnd.Right], nearRight, step);
             _agitation[(int)CrowdEnd.Lateral] = Mathf.MoveTowards(_agitation[(int)CrowdEnd.Lateral], Mathf.Max(nearLeft, nearRight) * CrowdSideShare, step);
             bool cheering = _cheerTimer > 0f;
             if (_gpuBounce)
             {
-                Shader.SetGlobalVector(CrowdId, new Vector4(_agitation[(int)CrowdEnd.Left], _agitation[(int)CrowdEnd.Right], _agitation[(int)CrowdEnd.Lateral], cheering ? 1f : 0f));
+                Shader.SetGlobalVector(CrowdId, new Vector4(_agitation[(int)CrowdEnd.Left], _agitation[(int)CrowdEnd.Right], _agitation[(int)CrowdEnd.Lateral], _cheerLevel));
             }
 
             float cpuShare = _gpuBounce ? GpuBounceShare : 1f;
@@ -2037,17 +2043,78 @@ namespace Football.Game
                 StaticShape("Poste", MeshKit.Cylinder, white, new Vector3(x, height * 0.5f, halfGoal), new Vector3(post, height, post));
                 StaticShape("Larguero", MeshKit.Cylinder, white, new Vector3(x, height, 0f), new Vector3(post, halfGoal * 2f + post, post),
                     Quaternion.Euler(90f, 0f, 0f));
-                // Armazón de la red.
-                StaticShape("Red", MeshKit.Box, net, new Vector3(back, height * 0.4f, -halfGoal), new Vector3(0.05f, height * 0.8f, 0.05f));
-                StaticShape("Red", MeshKit.Box, net, new Vector3(back, height * 0.4f, halfGoal), new Vector3(0.05f, height * 0.8f, 0.05f));
+                // Armazón de la red y, entre los caños, la malla de hilos: de cerca se ve la tribuna a través.
+                StaticShape("Red", MeshKit.Box, net, new Vector3(back, height * 0.5f, -halfGoal), new Vector3(0.05f, height, 0.05f));
+                StaticShape("Red", MeshKit.Box, net, new Vector3(back, height * 0.5f, halfGoal), new Vector3(0.05f, height, 0.05f));
+                StaticShape("Red", MeshKit.Box, net, new Vector3(back, height, 0f), new Vector3(0.05f, 0.05f, halfGoal * 2f));
                 StaticShape("Red", MeshKit.Box, net, new Vector3((x + back) * 0.5f, height, -halfGoal), new Vector3(GoalDepth, 0.04f, 0.04f));
                 StaticShape("Red", MeshKit.Box, net, new Vector3((x + back) * 0.5f, height, halfGoal), new Vector3(GoalDepth, 0.04f, 0.04f));
-                StaticShape("Red", MeshKit.Box, net, new Vector3((x + back) * 0.5f, height * 0.995f, 0f), new Vector3(GoalDepth, 0.02f, halfGoal * 2f));
-                Transform backNet = Shape("Red", MeshKit.Box, net, new Vector3(back, height * 0.4f, 0f), new Vector3(0.02f, height * 0.8f, halfGoal * 2f));
+                var middle = new Vector3((x + back) * 0.5f, height * 0.5f, 0f);
+                for (int side = -1; side <= 1; side += 2)
+                {
+                    StaticShape("Red", NetMesh(GoalDepth, height), net, middle + new Vector3(0f, 0f, side * halfGoal), Vector3.one, Quaternion.Euler(0f, 90f, 0f));
+                }
+
+                StaticShape("Red", NetMesh(halfGoal * 2f, GoalDepth), net, new Vector3(middle.x, height, 0f), Vector3.one, Quaternion.Euler(0f, 0f, 90f));
+                Transform backNet = Shape("Red", NetMesh(halfGoal * 2f, height), net, new Vector3(back, height * 0.5f, 0f), Vector3.one);
                 int k = end < 0 ? 0 : 1;
                 _netBack[k] = backNet;
                 _netRest[k] = backNet.localPosition;
             }
+        }
+
+        private const float NetCell = 0.24f, NetThread = 0.035f;
+
+        /// <summary>Malla de la red: hilos cruzados en el plano YZ, de los dos lados, centrada en el origen.</summary>
+        private Mesh NetMesh(float width, float height)
+        {
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var triangles = new List<int>();
+            void Thread(float z0, float y0, float z1, float y1)
+            {
+                for (int face = -1; face <= 1; face += 2)
+                {
+                    int first = vertices.Count;
+                    vertices.Add(new Vector3(0f, y0, z0));
+                    vertices.Add(new Vector3(0f, y1, z0));
+                    vertices.Add(new Vector3(0f, y1, z1));
+                    vertices.Add(new Vector3(0f, y0, z1));
+                    for (int k = 0; k < 4; k++)
+                    {
+                        normals.Add(new Vector3(face, 0f, 0f));
+                    }
+
+                    int a = face < 0 ? 1 : 3, c = face < 0 ? 3 : 1;
+                    triangles.Add(first);
+                    triangles.Add(first + a);
+                    triangles.Add(first + 2);
+                    triangles.Add(first);
+                    triangles.Add(first + 2);
+                    triangles.Add(first + c);
+                }
+            }
+
+            const float half = NetThread * 0.5f;
+            int columns = Mathf.Max(1, Mathf.RoundToInt(width / NetCell)), rows = Mathf.Max(1, Mathf.RoundToInt(height / NetCell));
+            for (int i = 0; i <= columns; i++)
+            {
+                float z = ((float)i / columns - 0.5f) * width;
+                Thread(z - half, -height * 0.5f, z + half, height * 0.5f);
+            }
+
+            for (int i = 0; i <= rows; i++)
+            {
+                float y = ((float)i / rows - 0.5f) * height;
+                Thread(-width * 0.5f, y - half, width * 0.5f, y + half);
+            }
+
+            var mesh = new Mesh { name = "Red" };
+            mesh.SetVertices(vertices);
+            mesh.SetNormals(normals);
+            mesh.SetTriangles(triangles, 0);
+            _meshes.Add(mesh);
+            return mesh;
         }
 
         // ---- Jugadores, balón e indicadores -----------------------------------------------------------------------------
@@ -2075,6 +2142,7 @@ namespace Football.Game
             Materials.SetDirt(0f); // partido nuevo, ropa limpia
             Materials.SetSweat(0f);
             PlayerNames.Reset();
+            _teamMarks = new GameObject[_players.Length];
             for (int i = 0; i < _players.Length; i++)
             {
                 bool home = i < _perTeam;
@@ -2120,6 +2188,7 @@ namespace Football.Game
                 Transform mark = Shape("MarcaEquipo", MeshKit.Disc, home ? HomeMarkColor : AwayMarkColor, Vector3.zero, new Vector3(TeamMarkScale, 1f, TeamMarkScale));
                 mark.SetParent(_players[i].Root, false);
                 mark.localPosition = new Vector3(0f, TeamMarkHeight, 0f);
+                _teamMarks[i] = mark.gameObject;
             }
 
             PlayerNames.Publish(); // los apellidos de la espalda, ya anotados, a la textura global
@@ -2666,6 +2735,7 @@ namespace Football.Game
             _rain?.Update(deltaTime, new Vector2(Mathf.Lerp(previous.BallX, current.BallX, alpha), Mathf.Lerp(previous.BallY, current.BallY, alpha)));
             UpdateLedBoards(deltaTime);
             UpdateCrowd(deltaTime, Mathf.Lerp(previous.BallX, current.BallX, alpha), (_hostIsSecondTeam ? -1f : 1f) * Mathf.Lerp(previous.MomentumBalance, current.MomentumBalance, alpha));
+            UpdateCelebration(deltaTime);
             UpdateBigScreens(deltaTime);
             AnimateNets(deltaTime);
             float bx = Mathf.Lerp(previous.BallX, current.BallX, alpha);
@@ -2738,7 +2808,8 @@ namespace Football.Game
                 float toBall = Mathf.Atan2(by - y, bx - x) * Mathf.Rad2Deg;
                 float relative = Mathf.DeltaAngle(heading, toBall);
                 PlayerAction action = walkAction;
-                if (action == PlayerAction.Slide && previous.PlayerAction[i] != PlayerAction.Slide && _grass != null)
+                bool knees = action == PlayerAction.KneeSlide; // el que se desliza de rodillas también levanta césped
+                if ((action == PlayerAction.Slide || knees) && previous.PlayerAction[i] != action && _grass != null)
                 {
                     float rad = heading * Mathf.Deg2Rad;
                     _grass.Emit(ToUnity(x, y, 0.05f), new Vector3(Mathf.Cos(rad), 0f, Mathf.Sin(rad)));
@@ -2771,6 +2842,11 @@ namespace Football.Game
                 bool holdingBall = current.OwnerIndex == i && WearsGloves(i) && current.BallZ > HoldBallHeight;
                 float ballDistance = Mathf.Max(MinLookDistance, Mathf.Sqrt((bx - x) * (bx - x) + (by - y) * (by - y)));
                 float lookPitch = Mathf.Atan2(bz - EyeHeight, ballDistance) * Mathf.Rad2Deg;
+                if (i == _partyScorer)
+                {
+                    _partyHugging = action == PlayerAction.Hug;
+                }
+
                 UpdateDetail(model, ToUnity(x, y, 0f));
                 model.Injured = current.Injured[i];
                 model.Pose(ToUnity(x, y, 0f), heading, speed, ReferenceTopSpeed, action, -relative, diveRight, deltaTime,
@@ -2812,6 +2888,11 @@ namespace Football.Game
 
             if (_controlArrow != null)
             {
+                if (CelebrationCloseUp)
+                {
+                    controlled = passTarget = switchTarget = -1; // en los planos del festejo no hay flechas ni aros
+                }
+
                 PlaceIndicator(_controlArrow, previous, current, alpha, controlled, ArrowHeight + Mathf.Sin(_clock * 5f) * ArrowBob);
                 PlaceIndicator(_controlRing, previous, current, alpha, controlled, 0.035f);
                 PlaceIndicator(_targetRing, previous, current, alpha, passTarget, 0.04f);
@@ -2938,6 +3019,10 @@ namespace Football.Game
             {
                 IntroCamera(deltaTime, out position, out lookAt);
             }
+            else if (CelebrationPoseCamera(deltaTime, out position, out lookAt))
+            {
+                _camReady = true; // planos del festejo: el goleador, la hinchada y el abrazo
+            }
             else if (!float.IsNaN(_presentationX))
             {
                 // Presentación táctica: toma panorámica alta desde el lateral sobre la mitad del equipo que se presenta.
@@ -3002,7 +3087,7 @@ namespace Football.Game
 
             if (_nearStand != null)
             {
-                bool wantNear = _teamIntro || _introTime < _introDuration; // la tribuna del lateral de la cámara solo se ve mientras la cámara mira hacia ahí
+                bool wantNear = _teamIntro || _introTime < _introDuration || CelebrationCloseUp; // la tribuna del lateral de la cámara solo se ve mientras la cámara mira hacia ahí
                 if (_nearStand.gameObject.activeSelf != wantNear)
                 {
                     _nearStand.gameObject.SetActive(wantNear);

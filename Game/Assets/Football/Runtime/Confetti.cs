@@ -21,6 +21,7 @@ namespace Football.Game
         private readonly List<GameObject> _objects = new List<GameObject>();
         private readonly List<Vector3[]> _origins = new List<Vector3[]>();
         private readonly List<Vector3> _vertices = new List<Vector3>(PiecesPerColor * 4);
+        private const float BurstHeight = 9f, BurstDepth = 13f;
         private float _time;
 
         /// <summary>Crea los papelitos (uno por color) en la franja entre las líneas laterales y las tribunas.</summary>
@@ -68,6 +69,29 @@ namespace Football.Game
                 _objects.Add(go);
                 _origins.Add(origins);
             }
+        }
+
+        /// <summary>Papelitos que la hinchada tira desde una tribuna al festejar un gol (los mismos papelitos del comienzo, sin crear nada).</summary>
+        /// <param name="stand">Pie de la tribuna, en el centro; su lado de X dice hacia dónde está la cancha.</param>
+        /// <param name="halfWidth">Medio ancho de la franja (m).</param>
+        /// <param name="number">Número del festejo: cambia dónde cae cada uno.</param>
+        public void Burst(Vector3 stand, float halfWidth, int number)
+        {
+            float inward = stand.x >= 0f ? -1f : 1f;
+            for (int c = 0; c < _origins.Count; c++)
+            {
+                Vector3[] origins = _origins[c];
+                for (int i = 0; i < origins.Length; i++)
+                {
+                    uint h = FanShapes.Mix(number * 7919 + c * 641 + i);
+                    float across = (h & 1023u) / 1023f * 2f - 1f, depth = ((h >> 10) & 1023u) / 1023f, height = ((h >> 20) & 1023u) / 1023f;
+                    origins[i] = new Vector3(stand.x + inward * (depth - 0.45f) * BurstDepth, BurstHeight * (0.35f + 0.65f * height), across * halfWidth);
+                }
+
+                _objects[c].SetActive(true);
+            }
+
+            _time = 0f;
         }
 
         /// <summary>Anima los papelitos; tras unos segundos se apagan.</summary>

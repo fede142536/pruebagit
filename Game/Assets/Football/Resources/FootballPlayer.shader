@@ -116,8 +116,9 @@ Shader "Football/Player"
             half _FootballLightAmount; // 0 = sin sombreado ni brillos (calidad baja), 1 = volumen completo
             half _FootballSweat;       // 0 al empezar, 1 al final del partido
             half _FootballShadow;      // 1 = sombra proyectada encendida (calidad MEDIA y ALTA)
-            float4 _FootballCrowd;      // público: x, y, z = agitación de la cabecera izquierda, la derecha y el lateral (0–1); w = 1 mientras festeja un gol
-            float4 _FootballCrowdPitch; // público: x = medio largo y y = medio ancho de la cancha (m), para saber en qué tribuna está cada vértice
+            float4 _FootballCrowd;      // público: x, y, z = agitación de la cabecera izquierda, la derecha y el lateral (0–1); w = cuánto salta festejando un gol (0–1)
+            float4 _FootballCrowdPitch; // público: x = medio largo y y = medio ancho de la cancha (m), para saber en qué tribuna está cada vértice; z = distancia de la línea a la primera fila
+            float4 _FootballCheer;      // público, gol del local: x, y, z = avalancha de la cabecera izquierda, la derecha y el lateral (0–1); w = brazos en alto (0–1)
             TEXTURE2D(_FootballAtlas);
             SAMPLER(sampler_FootballAtlas);
             TEXTURE2D(_FootballFace);         // cara: R cejas, G ojos y labios, B iris y pupila, A sombras (FaceAtlas.cs)
@@ -156,6 +157,22 @@ Shader "Football/Player"
             // entre las piezas de una misma figura. Altura (m) y velocidad (rad/s) en reposo y con la hinchada agitada, y el salto de los festejos.
             static const float CrowdIdleHeight = 0.02, CrowdAgitatedHeight = 0.14, CrowdIdleSpeed = 2.6, CrowdAgitatedSpeed = 6.2;
             static const float CrowdJumpHeight = 0.3, CrowdJumpSpeed = 9.0, CrowdEndMargin = 1.0, CrowdLateralDepth = 8.0;
+            // Festejo: los brazos cuelgan hasta CrowdArmReach (m) y ese largo viene en la última décima del alfa; la avalancha baja la tribuna una parte de su profundidad por su cuesta.
+            static const float CrowdArmReach = 0.8, CrowdArmAlpha = 0.1, CrowdArmLift = 2.9, CrowdArmWave = 0.35, CrowdSurge = 0.3, CrowdSlope = 0.5;
+
+            // Gol del local: brazos en alto y avalancha hacia el alambrado. Igual que cheer() de Web/gl.js.
+            float3 CrowdCheer(float3 p, half alpha)
+            {
+                float2 deep = max(abs(p.xz) - _FootballCrowdPitch.xy - _FootballCrowdPitch.z, 0.0), towards = -sign(p.xz) * deep / (deep.x + deep.y + 0.001);
+                float drop = (1.0 - alpha) / CrowdArmAlpha * CrowdArmReach;
+                float angle = CrowdArmLift * _FootballCheer.w * (1.0 - CrowdArmWave * (0.5 + 0.5 * sin(_Time.y * CrowdJumpSpeed + 1.3 * p.x + 1.1 * p.z)));
+                p.y += drop * (1.0 - cos(angle));
+                p.xz += towards * drop * sin(angle);
+                float surge = CrowdSurge * (deep.x * (p.x < 0.0 ? _FootballCheer.x : _FootballCheer.y) + deep.y * _FootballCheer.z) / (deep.x + deep.y + 0.001);
+                p.xz -= sign(p.xz) * deep * surge;
+                p.y -= CrowdSlope * surge * (deep.x + deep.y);
+                return p;
+            }
 
             Varyings Vert(Attributes input)
             {
@@ -171,6 +188,10 @@ Shader "Football/Player"
                     float bounce = (0.5 + 0.25 * waveA + 0.25 * waveB) * lerp(CrowdIdleHeight, CrowdAgitatedHeight, agitation);
                     float jump = abs(sin(_Time.y * CrowdJumpSpeed + 0.6 * positionWS.x + 0.9 * positionWS.z)) * CrowdJumpHeight * _FootballCrowd.w;
                     positionWS.y += bounce + jump;
+                    if (dot(_FootballCheer, _FootballCheer) > 0.0)
+                    {
+                        positionWS = CrowdCheer(positionWS, input.color.a);
+                    }
                 }
 
                 output.positionCS = TransformWorldToHClip(positionWS);
