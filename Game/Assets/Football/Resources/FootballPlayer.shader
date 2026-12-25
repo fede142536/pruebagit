@@ -16,6 +16,9 @@
 //  - relieve horneado (D-222): los pliegues, las costuras, los dedos, la cara y el pelo que la malla liviana no tiene vienen de la textura global _FootballDetail
 //    (AthleteSkin.cs; UV5 de la malla): en R y G la inclinación de la superficie y en B la sombra de contacto; en la cabeza, un cuarto de textura más a la derecha,
 //    las máscaras de cejas, labios y pelo. La luz de ambiente es fría desde el cielo y verdosa desde el césped. Las mallas sin UV5 (público, cuerpo de calidad BAJA) no la leen;
+//  - ropa que se mueve sola (D-223): ClothSway.cs calcula, por persona, cuánto se atrasan el ruedo, las mangas y las piernas del pantalón, y acá se reparte por la tela según
+//    su soltura (fracción de la UV.x), sin dejar que se meta en el cuerpo, con ondas que bajan hacia el borde. La parte entera de la UV.x dice qué parte de la ropa es y la de
+//    la UV.y, el lugar de la persona en _FootballSway (0 = tela quieta: público, cuerpo de calidad BAJA). Es la misma cuenta del programa «player» de Web/gl.js;
 //  - segunda pasada «PlanarShadow»: proyecta la silueta sobre el césped según la luz global (calidad MEDIA y ALTA), con stencil para que las
 //    piernas y los brazos superpuestos no oscurezcan dos veces. El público usa Football/Crowd, que toma solo la primera pasada (UsePass).
 // Todas las propiedades del material están en el CBUFFER UnityPerMaterial (compatible con el agrupado SRP Batcher); los
@@ -122,6 +125,9 @@ Shader "Football/Player"
             float4 _FootballCrowd;      // público: x, y, z = agitación de la cabecera izquierda, la derecha y el lateral (0–1); w = cuánto salta festejando un gol (0–1)
             float4 _FootballCrowdPitch; // público: x = medio largo y y = medio ancho de la cancha (m), para saber en qué tribuna está cada vértice; z = distancia de la línea a la primera fila
             float4 _FootballCheer;      // público, gol del local: x, y, z = avalancha de la cabecera izquierda, la derecha y el lateral (0–1); w = brazos en alto (0–1)
+            #define SWAY_PARTS 5
+            #define SWAY_PLACES 48
+            float4 _FootballSway[SWAY_PLACES * SWAY_PARTS]; // ropa en movimiento de cada persona: xyz = cuánto se corre el ruedo, cada manga y cada pierna (m); w = alto de las ondas, fase y giro atrasado
             TEXTURE2D(_FootballAtlas);
             SAMPLER(sampler_FootballAtlas);
             TEXTURE2D(_FootballFace);         // cara: R cejas, G ojos y labios, B iris y pupila, A sombras (FaceAtlas.cs)
@@ -135,8 +141,9 @@ Shader "Football/Player"
             {
                 float4 positionOS : POSITION;
                 float3 normalOS : NORMAL;
+                float4 tangentOS : TANGENT; // hacia dónde se abre la tela suelta (solo en los cuerpos con ropa en movimiento)
                 half4 color : COLOR; // rgb: color de la pieza; a: tipo de material
-                float2 masks : TEXCOORD0; // x: sudor (piel), y: pliegues (tela); 0 si la malla no las trae
+                float2 masks : TEXCOORD0; // piel: x = sudor; tela: x = parte de la ropa + soltura; y = lugar en _FootballSway + pliegues; 0 si la malla no las trae
                 float3 rest : TEXCOORD1;  // posición en reposo (malla con huesos): pliegues y trama pegados a la tela
                 float3 decalUv : TEXCOORD2;   // proyección plana del decal: x, y = parche; z = −1 dorsal, +1 escudo, 0 nada
                 float3 decalData : TEXCOORD3; // x = decena (−1 si no hay), y = unidad (−1 si no hay dorsal), z = variante de escudo (−1 si no hay)
@@ -181,10 +188,39 @@ Shader "Football/Player"
                 return p;
             }
 
+            // Tela suelta: se corre con el atraso de su parte (lo que la metería en el cuerpo se descarta), el ruedo gira más tarde que la cadera y las ondas bajan hacia el borde.
+            static const float SwayTwistRadius = 0.16, SwayPress = 0.92, SwayWindward = 0.35, SwayTilt = 3.5, SwayRippleTilt = 13.5;
+            static const float3 SwayWaves = float3(8.0, 27.0, 5.0); // ondas por metro (rad/m) a lo ancho, a lo alto y a lo hondo
+
+            void Sway(int first, float2 masks, float3 rest, float3 outward, inout float3 position, inout float3 normal)
+            {
+                int part = (int)masks.x;
+                float loose = frac(masks.x);
+                float3 shift = _FootballSway[first + part].xyz * loose;
+                if (part == 0)
+                {
+                    shift += float3(outward.z, 0.0, -outward.x) * (SwayTwistRadius * _FootballSway[first + 2].w * loose);
+                }
+
+                float lifted = dot(shift, outward);
+                float ripple = _FootballSway[first].w * loose * (SwayWindward + (1.0 - SwayWindward) * smoothstep(-0.01, 0.03, lifted));
+                float wave = _FootballSway[first + 1].w + dot(rest, SwayWaves);
+                position += shift - outward * (min(lifted, 0.0) * SwayPress) + outward * (ripple * (0.5 + 0.5 * sin(wave)));
+                normal = normalize(normal + float3(0.0, 1.0, 0.0) * (max(lifted, 0.0) * SwayTilt - ripple * SwayRippleTilt * cos(wave)));
+            }
+
             Varyings Vert(Attributes input)
             {
                 Varyings output;
                 float3 positionWS = TransformObjectToWorld(input.positionOS.xyz);
+                float3 normalWS = TransformObjectToWorldNormal(input.normalOS);
+                int place = (int)input.masks.y;
+                bool isCloth = input.color.a > 0.6h && input.color.a < 0.9h;
+                if (place > 0 && isCloth)
+                {
+                    Sway((place - 1) * SWAY_PARTS, input.masks, input.rest, TransformObjectToWorldDir(input.tangentOS.xyz), positionWS, normalWS);
+                }
+
                 if (_CrowdBounce > 0.5h)
                 {
                     bool endStand = abs(positionWS.x) > _FootballCrowdPitch.x + CrowdEndMargin && abs(positionWS.z) < _FootballCrowdPitch.y + CrowdLateralDepth;
@@ -202,7 +238,7 @@ Shader "Football/Player"
                 }
 
                 output.positionCS = TransformWorldToHClip(positionWS);
-                output.normalWS = TransformObjectToWorldNormal(input.normalOS);
+                output.normalWS = (half3)normalWS;
                 output.viewWS = GetWorldSpaceViewDir(positionWS);
                 output.color = half4(input.color.rgb * _BaseColor.rgb, input.color.a);
 
@@ -216,7 +252,7 @@ Shader "Football/Player"
                 float hasRest = step(1e-6, dot(input.rest, input.rest));
                 float3 p = lerp(input.positionOS.xyz, input.rest, hasRest);
                 output.fold = (half)(p.y * _FoldFrequency + p.x * _FoldFrequency * 0.6 + sin(p.z * _FoldFrequency * 0.5) * 1.5);
-                output.masks = (half2)input.masks;
+                output.masks = half2(isCloth ? 0.0h : (half)input.masks.x, (half)frac(input.masks.y));
                 output.decalUv = input.decalUv;
                 output.decalData = (half3)input.decalData;
                 output.ink = (half3)input.ink;

@@ -7,7 +7,7 @@ namespace Football.Web
     /// <summary>Convierte lo que ven las cámaras en una lista de órdenes de dibujo para WebGL (números enteros; los decimales van con sus bits).</summary>
     internal sealed class ScenePainter
     {
-        private const int CameraOp = 1, GlobalsOp = 2, MeshOp = 3, SkinOp = 4, TrailOp = 5, ShadowOp = 6;
+        private const int CameraOp = 1, GlobalsOp = 2, MeshOp = 3, SkinOp = 4, TrailOp = 5, ShadowOp = 6, SwayParts = 5;
         private const float SkinRadius = 2.4f;
 
         internal int[] Commands = new int[32768];
@@ -17,7 +17,7 @@ namespace Football.Web
         private readonly float[] _planes = new float[24];
         private static readonly int RimId = Shader.PropertyToID("_FootballRim"), DirtId = Shader.PropertyToID("_FootballDirt"), SweatId = Shader.PropertyToID("_FootballSweat"),
             ShadowId = Shader.PropertyToID("_FootballShadow"), LightId = Shader.PropertyToID("_FootballLightDir"), AmountId = Shader.PropertyToID("_FootballLightAmount"),
-            CrowdId = Shader.PropertyToID("_FootballCrowd"), CrowdPitchId = Shader.PropertyToID("_FootballCrowdPitch"), CheerId = Shader.PropertyToID("_FootballCheer"), MoodId = Shader.PropertyToID("_FootballCrowdMood"), GapId = Shader.PropertyToID("_FootballCrowdGap"),
+            CrowdId = Shader.PropertyToID("_FootballCrowd"), CrowdPitchId = Shader.PropertyToID("_FootballCrowdPitch"), CheerId = Shader.PropertyToID("_FootballCheer"), MoodId = Shader.PropertyToID("_FootballCrowdMood"), GapId = Shader.PropertyToID("_FootballCrowdGap"), SwayId = Shader.PropertyToID("_FootballSway"),
             AtlasId = Shader.PropertyToID("_FootballAtlas"), FaceId = Shader.PropertyToID("_FootballFace"), NamesId = Shader.PropertyToID("_FootballNames"), DetailId = Shader.PropertyToID("_FootballDetail"),
             PrimaryId = Shader.PropertyToID("_PrimaryColor"), SecondaryId = Shader.PropertyToID("_SecondaryColor"), TrimId = Shader.PropertyToID("_TrimColor"),
             CellId = Shader.PropertyToID("_MaskCell"), GridId = Shader.PropertyToID("_GridEnabled");
@@ -156,6 +156,11 @@ namespace Football.Web
                 F(w.m10); F(w.m11); F(w.m12); F(w.m10 * b.m03 + w.m11 * b.m13 + w.m12 * b.m23 + w.m13);
                 F(w.m20); F(w.m21); F(w.m22); F(w.m20 * b.m03 + w.m21 * b.m13 + w.m22 * b.m23 + w.m23);
             }
+
+            int first = (mesh.SwayPlace - 1) * SwayParts;
+            Vector4[] sway = null;
+            if (first >= 0) Shader.Arrays.TryGetValue(SwayId, out sway);
+            for (int i = 0; i < SwayParts; i++) V(sway != null ? sway[first + i] : default);
         }
 
         private void Trail(TrailRenderer t)

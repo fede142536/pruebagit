@@ -175,9 +175,63 @@ namespace Football.Game
             return bone >= (int)BodyBone.HipR ? (byte)(bone - LegBones) : bone;
         }
 
+        // Soltura de la tela (para el shader): 0 donde va pegada al cuerpo y cerca de 1 en el borde que cuelga. Alturas y largos en el cuerpo en reposo (m).
+        private const float ShirtLooseFrom = 1.3f, ShirtHem = 0.876f, ShirtProfile = 1.5f, ShortsLooseFrom = 0.9f, ShortsHem = 0.599f, ShortsProfile = 1.4f;
+        private const float SleeveLooseFrom = 0.04f, SleeveCuff = 0.2f, SleeveProfile = 1.2f, LongSleeveCuff = 0.52f, LongSleeveLoose = 0.5f, TrouserLooseFrom = 0.6f, TrouserHem = 0.15f, TrouserLoose = 0.4f;
+        private const float LooseScale = 0.98f; // la parte entera dice qué parte de la ropa es (ClothSway) y la fracción, cuánto se suelta
+        private const float TorsoFlatness = 2f, LegFlatness = 0.65f; // el torso es más ancho que hondo y el pantalón, al revés: (ancho / fondo)²
+        private const int LeftSleevePart = 1, RightSleevePart = 2, LeftLegPart = 3, RightLegPart = 4;
+
+        /// <summary>Cuánto se suelta la tela en un punto y hacia dónde se abre: desde el eje del cuerpo, del brazo o de la pierna, así todo el borde se mueve parejo.</summary>
+        private Vector2 SwayMask(byte region, Vector3 p, out Vector3 outward)
+        {
+            float loose;
+            int part;
+            bool left = p.x < 0f;
+            if (region == (byte)AthleteRegion.Shirt)
+            {
+                part = 0;
+                loose = Mathf.Pow(Mathf.Clamp01((ShirtLooseFrom - p.y) / (ShirtLooseFrom - ShirtHem)), ShirtProfile);
+                outward = new Vector3(p.x, 0f, p.z * TorsoFlatness);
+            }
+            else if (region == (byte)AthleteRegion.Sleeve)
+            {
+                part = left ? LeftSleevePart : RightSleevePart;
+                Vector3 shoulder = BindPositions[(int)(left ? BodyBone.ShoulderL : BodyBone.ShoulderR)], elbow = BindPositions[(int)(left ? BodyBone.ElbowL : BodyBone.ElbowR)];
+                Vector3 axis = (elbow - shoulder).normalized, from = shoulder;
+                float down = Vector3.Dot(p - shoulder, axis), t = Mathf.Clamp01((down - SleeveLooseFrom) / ((_spec.LongSleeves ? LongSleeveCuff : SleeveCuff) - SleeveLooseFrom));
+                loose = _spec.LongSleeves ? LongSleeveLoose * Mathf.Sin(t * Mathf.PI) : Mathf.Pow(t, SleeveProfile);
+                if (down > Vector3.Distance(elbow, shoulder))
+                {
+                    from = elbow; // manga larga: del codo para abajo se abre desde el antebrazo
+                    axis = (BindPositions[(int)(left ? BodyBone.WristL : BodyBone.WristR)] - elbow).normalized;
+                }
+
+                outward = p - from - axis * Vector3.Dot(p - from, axis);
+            }
+            else if (region == (byte)AthleteRegion.Shorts)
+            {
+                part = left ? LeftLegPart : RightLegPart;
+                loose = _spec.Trousers ? TrouserLoose * Mathf.Clamp01((TrouserLooseFrom - p.y) / (TrouserLooseFrom - TrouserHem))
+                    : Mathf.Pow(Mathf.Clamp01((ShortsLooseFrom - p.y) / (ShortsLooseFrom - ShortsHem)), ShortsProfile);
+                Vector3 knee = BindPositions[(int)(left ? BodyBone.KneeL : BodyBone.KneeR)];
+                outward = new Vector3(p.x - knee.x, 0f, (p.z - knee.z) * LegFlatness);
+            }
+            else
+            {
+                outward = Vector3.zero;
+                return region == (byte)AthleteRegion.Skin ? LimbSkinMask : ClothMask;
+            }
+
+            outward = outward.normalized;
+            return new Vector2(part + loose * LooseScale, NoWaves);
+        }
+
         private void AddCloth(ClothVertex v, byte region, Color color)
         {
-            AddAthleteVertex(v.P, v.N, v.Uv, color, region == (byte)AthleteRegion.Skin ? LimbSkinMask : ClothMask, v.Bone0, v.Bone1, v.Weight0);
+            Vector2 mask = SwayMask(region, v.P, out Vector3 outward);
+            AddAthleteVertex(v.P, v.N, v.Uv, color, mask, v.Bone0, v.Bone1, v.Weight0);
+            Outward[Outward.Count - 1] = outward;
             AddDecal(region == (byte)AthleteRegion.Shirt ? DecalMode.Torso : DecalMode.None, v.P);
         }
 
@@ -190,6 +244,7 @@ namespace Football.Game
             BaseColors.Add(color);
             Colors.Add(color);
             Masks.Add(mask);
+            Outward.Add(Vector4.zero);
             Bone0.Add(bone0);
             Bone1.Add(bone1);
             Weight0.Add(weight0);

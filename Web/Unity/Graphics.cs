@@ -53,10 +53,12 @@ namespace UnityEngine
         private Vector2[] _uv, _uv5;
         private Vector3[] _uv2, _uv3, _uv4;
         private BoneWeight[] _w;
+        private Vector4[] _t;
         private readonly List<int[]> _tris = new List<int[]>();
         private int[] _first = Array.Empty<int>(), _count = Array.Empty<int>();
         private bool _dirty = true, _uploaded;
         internal bool Skinned;
+        internal int SwayPlace; // lugar de su ropa en movimiento (parte entera de la máscara; 0 = quieta)
 
         public IndexFormat indexFormat { get; set; }
         public Bounds bounds { get; set; }
@@ -70,6 +72,7 @@ namespace UnityEngine
         public void SetVertices(List<Vector3> v) { _v = v.ToArray(); _dirty = true; }
         public void SetVertices(Vector3[] v) { _v = v; _dirty = true; }
         public void SetNormals(List<Vector3> n) { _n = n.ToArray(); _dirty = true; }
+        public void SetTangents(List<Vector4> t) { _t = t.ToArray(); _dirty = true; }
         public void SetColors(List<Color> c) { _c = new Color32[c.Count]; for (int i = 0; i < _c.Length; i++) _c[i] = c[i]; _dirty = true; }
         public void SetColors(List<Color32> c) { _c = c.ToArray(); _dirty = true; }
         public void SetUVs(int channel, List<Vector2> uv) { if (channel == 0) _uv = uv.ToArray(); else if (channel == 5) _uv5 = uv.ToArray(); _dirty = true; }
@@ -146,6 +149,7 @@ namespace UnityEngine
                     if (_uv2 != null) *(Vector3*)(p + 28) = _uv2[i];
                     if (_uv3 != null) { p[40] = (byte)(sbyte)MathF.Round(_uv3[i].x); p[41] = (byte)(sbyte)MathF.Round(_uv3[i].y); p[42] = (byte)(sbyte)MathF.Round(_uv3[i].z); }
                     if (_uv4 != null) *(uint*)(p + 44) = ((Color32)new Color(_uv4[i].x, _uv4[i].y, _uv4[i].z)).Packed;
+                    if (_t != null) { p[15] = Snorm(_t[i].x); p[43] = Snorm(_t[i].z); p[47] = (byte)MathF.Round((_t[i].y * 0.5f + 0.5f) * 255f); } // en los bytes que sobran de la normal, el decal y la tinta
                     *(ushort*)(p + 52) = _uv5 == null ? (ushort)0 : (ushort)MathF.Round(_uv5[i].x * 65535f);
                     *(ushort*)(p + 54) = _uv5 == null ? (ushort)0 : (ushort)MathF.Round(_uv5[i].y * 65535f);
                     p[48] = (byte)_w[i].boneIndex0; p[49] = (byte)_w[i].boneIndex1; p[50] = (byte)(Mathf.Clamp01(_w[i].weight0) * 255f + 0.5f);
@@ -163,7 +167,8 @@ namespace UnityEngine
             _uploaded = true;
             if (Skinned)
             {
-                _v = Array.Empty<Vector3>(); _n = null; _c = null; _uv = null; _uv2 = _uv3 = _uv4 = null; _uv5 = null; _w = null;
+                SwayPlace = _uv != null && _uv.Length > 0 ? (int)_uv[0].y : 0;
+                _v = Array.Empty<Vector3>(); _n = null; _c = null; _uv = null; _uv2 = _uv3 = _uv4 = null; _uv5 = null; _w = null; _t = null;
                 for (int s = 0; s < _tris.Count; s++) _tris[s] = Array.Empty<int>();
             }
         }
@@ -201,6 +206,8 @@ namespace UnityEngine
         public static void SetGlobalFloat(int id, float v) => Floats[id] = v;
         public static void SetGlobalVector(int id, Vector4 v) => Vectors[id] = v;
         public static void SetGlobalTexture(int id, Texture t) => Textures[id] = t;
+        internal static readonly Dictionary<int, Vector4[]> Arrays = new Dictionary<int, Vector4[]>();
+        public static void SetGlobalVectorArray(int id, Vector4[] v) => Arrays[id] = v;
         internal static Shader Make(string n, Kind k) => new Shader { name = n, Program = k };
         public static Shader Find(string n) => Make(n, n == "Sprites/Default" ? Kind.Sprite : Kind.Unlit);
     }

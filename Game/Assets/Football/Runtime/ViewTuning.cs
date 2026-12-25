@@ -346,6 +346,28 @@ namespace Football.Game
         public float RagSpacing = 9.4f;
     }
 
+    /// <summary>Movimiento propio de la ropa (se leen de <c>Resources/view_tuning.json</c>): ver <see cref="ClothSway"/>.</summary>
+    [Serializable]
+    public sealed class ClothTuning
+    {
+        /// <summary>Rapidez con que el ruedo de la camiseta, las mangas y las piernas del pantalón vuelven a su lugar (rad/s): cuanto más alta, más tiesa la tela.</summary>
+        public float HemStiffness = 15f, SleeveStiffness = 21f, LegStiffness = 20f;
+        /// <summary>Freno del vaivén (0 = se hamaca sin parar; 1 = vuelve sin pasarse).</summary>
+        public float Damping = 0.32f;
+        /// <summary>Cuánto la empuja el aire hacia atrás (1/s).</summary>
+        public float Drag = 2.6f;
+        /// <summary>Lo más lejos que se va cada parte (m).</summary>
+        public float HemReach = 0.13f, SleeveReach = 0.07f, LegReach = 0.09f;
+        /// <summary>Cuánto se atrasa el ruedo al girar (rad).</summary>
+        public float TwistReach = 0.5f;
+        /// <summary>Alto de las ondas de la tela, parado y corriendo (m).</summary>
+        public float FlutterCalm = 0.003f, FlutterRun = 0.02f;
+        /// <summary>Ondas por segundo, parado y corriendo.</summary>
+        public float WavesCalm = 0.45f, WavesRun = 5.2f;
+        /// <summary>Velocidad con la que la tela flamea del todo (m/s).</summary>
+        public float FullSpeed = 7.5f;
+    }
+
     /// <summary>Vida de los jugadores sobre la animación: mirada, equilibrio y respiración (se leen de <c>Resources/view_tuning.json</c>).</summary>
     [Serializable]
     public sealed class LivingTuning
@@ -424,6 +446,8 @@ namespace Football.Game
         public CelebrationTuning Celebration = new CelebrationTuning();
         /// <summary>Vida de los jugadores sobre la animación.</summary>
         public LivingTuning Living = new LivingTuning();
+        /// <summary>Movimiento propio de la ropa.</summary>
+        public ClothTuning Cloth = new ClothTuning();
         /// <summary>La gente de las tribunas.</summary>
         public CrowdTuning Crowd = new CrowdTuning();
 

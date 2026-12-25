@@ -459,6 +459,9 @@ namespace Football.Game
         public readonly List<Color> BaseColors = new List<Color>();
         /// <summary>Máscaras para el shader: x sudor, y pliegues.</summary>
         public readonly List<Vector2> Masks = new List<Vector2>();
+
+        /// <summary>Hacia dónde se abre la tela suelta de cada vértice (va como tangente, para que gire con los huesos); vacía en el cuerpo procedural.</summary>
+        public readonly List<Vector4> Outward = new List<Vector4>();
         /// <summary>Proyección del decal (x, y = coordenadas del parche; z = −1 dorsal, +1 escudo, 0 ninguno).</summary>
         public readonly List<Vector3> DecalUv = new List<Vector3>();
         /// <summary>Contenido del decal: x = decena (−1 si no hay), y = unidad (−1 si no hay dorsal), z = variante de escudo (−1 si no hay).</summary>

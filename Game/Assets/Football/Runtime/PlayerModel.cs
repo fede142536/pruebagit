@@ -167,6 +167,7 @@ namespace Football.Game
         private readonly Transform _armL, _armR, _elbowL, _elbowR, _wristL, _wristR;
         private readonly Transform _shadow;
         private readonly SkinnedMeshRenderer _near, _far;
+        private readonly ClothSway _sway;
         private readonly ClipPlayer _clips;
         private readonly LivingPose _living;
         private readonly float[] _delta = new float[Channels];
@@ -289,6 +290,7 @@ namespace Football.Game
 
             // Dos niveles de detalle sobre el mismo esqueleto: se alterna encendiendo y apagando el renderer (el apagado no se anima ni se dibuja).
             BodySpec spec = SpecOf(look);
+            _sway = SkinnedBodyGeometry.UsesAthlete && Materials.PlayerShaderAvailable ? new ClothSway(_bones) : null; // la tela suelta solo la tiene el cuerpo real
             SkinnedBodyGeometry.FaceTextured = Materials.PlayerShaderAvailable; // sin el shader de jugadores no hay textura de cara: los rasgos van por vértice
             _near = CreateRenderer(SkinnedBodyGeometry.Build(spec, 0), "MallaLOD0", ownedMeshes);
             _far = CreateRenderer(SkinnedBodyGeometry.Build(spec, 1), "MallaLOD1", ownedMeshes);
@@ -297,7 +299,7 @@ namespace Football.Game
 
         private SkinnedMeshRenderer CreateRenderer(SkinnedBodyGeometry geometry, string name, List<Mesh> ownedMeshes)
         {
-            Mesh mesh = BuildMesh(geometry, out Material[] materials);
+            Mesh mesh = BuildMesh(geometry, out Material[] materials, _sway?.Place ?? 0);
             ownedMeshes?.Add(mesh);
             var go = new GameObject(name);
             go.transform.SetParent(Root, false);
@@ -350,10 +352,16 @@ namespace Football.Game
         /// </summary>
         /// <param name="g">Cuerpo vestido.</param>
         /// <param name="materials">Recibe los materiales de la malla.</param>
+        /// <param name="swayPlace">Lugar de su ropa en movimiento (<see cref="ClothSway.Place"/>), o 0 si la tela no se mueve sola.</param>
         /// <returns>La malla; la libera quien la pide.</returns>
-        internal static Mesh BuildMesh(SkinnedBodyGeometry g, out Material[] materials)
+        internal static Mesh BuildMesh(SkinnedBodyGeometry g, out Material[] materials, int swayPlace = 0)
         {
             var mesh = new Mesh { name = "Jugador" };
+            for (int i = 0; swayPlace > 0 && i < g.Masks.Count; i++)
+            {
+                g.Masks[i] += new Vector2(0f, swayPlace); // el shader separa la parte entera (el lugar) de la fracción (los pliegues)
+            }
+
             mesh.SetVertices(g.Vertices);
             mesh.SetColors(g.Colors);
             mesh.SetUVs(0, g.Masks);
@@ -364,6 +372,11 @@ namespace Football.Game
             if (g.DetailUv.Count == g.Vertices.Count)
             {
                 mesh.SetUVs(5, g.DetailUv); // lugar en la textura de pliegues, cara y pelo (el cuerpo procedural no la usa)
+            }
+
+            if (swayPlace > 0 && g.Outward.Count == g.Vertices.Count)
+            {
+                mesh.SetTangents(g.Outward);
             }
 
             var weights = new BoneWeight[g.Vertices.Count];
@@ -875,6 +888,7 @@ namespace Football.Game
                 Free = _clips.Moving && !holdingThrow && !holdingBall, Attention = _clips.Suppress
             });
             FollowHalfTurns();
+            _sway?.Update(deltaTime);
         }
 
         /// <summary>Los huesos auxiliares giran la mitad que el suyo (el cuaternión sumado a la identidad). Va al final de cada pose.</summary>

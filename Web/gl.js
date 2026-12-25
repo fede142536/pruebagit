@@ -77,14 +77,17 @@ vec3 p=vec3(dot(uB[a]*w+uB[b]*k,q),dot(uB[a+1]*w+uB[b+1]*k,q),dot(uB[a+2]*w+uB[b
 p-=uL*(max(p.y-.015,0.)/max(uL.y,.25));p.y=.015;gl_Position=uVP*vec4(p,1.);}`,
     `out vec4 o;void main(){o=vec4(.02,.08,.03,.4);}`],
     // Jugadores: misma luz, tela, piel y decales que FootballPlayer.shader.
-    player: [`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aC;layout(location=3)in vec2 aM;layout(location=4)in vec3 aD;layout(location=5)in vec3 aI;layout(location=6)in vec3 aK;
-layout(location=7)in vec2 aB;layout(location=8)in float aW;layout(location=9)in vec2 aT;uniform mat4 uVP;uniform vec4 uB[72];uniform vec4 uC;uniform vec3 uEye;uniform float uDirt;
+    player: [`layout(location=0)in vec3 aP;layout(location=1)in vec4 aN;layout(location=2)in vec4 aC;layout(location=3)in vec2 aM;layout(location=4)in vec3 aD;layout(location=5)in vec4 aI;layout(location=6)in vec4 aK;
+layout(location=7)in vec2 aB;layout(location=8)in float aW;layout(location=9)in vec2 aT;uniform mat4 uVP;uniform vec4 uB[72],uS[5];uniform vec4 uC;uniform vec3 uEye;uniform float uDirt;
 out mediump vec4 vC;out vec3 vN;out vec3 vV;out mediump float vDirt;out float vFold;out mediump vec2 vM;out vec2 vT;out vec3 vD;out mediump vec3 vI;out mediump vec3 vK;
 void main(){int a=int(aB.x)*3,b=int(aB.y)*3;vec4 q=vec4(aP,1.);float w=aW,k=1.-aW;
 vec4 x=uB[a]*w+uB[b]*k,y=uB[a+1]*w+uB[b+1]*k,z=uB[a+2]*w+uB[b+2]*k;vec3 p=vec3(dot(x,q),dot(y,q),dot(z,q));
-gl_Position=uVP*vec4(p,1.);vN=vec3(dot(x.xyz,aN),dot(y.xyz,aN),dot(z.xyz,aN));vV=uEye-p;vC=vec4(aC.rgb*uC.rgb,aC.a);
+vN=vec3(dot(x.xyz,aN.xyz),dot(y.xyz,aN.xyz),dot(z.xyz,aN.xyz));float L=fract(aM.x)*step(1.,aM.y)*step(.6,aC.a)*step(aC.a,.9);
+if(L>0.){int c=int(aM.x);vec3 r=vec3(aN.w,aK.w*2.-1.,aI.w/127.),n=normalize(vec3(dot(x.xyz,r),dot(y.xyz,r),dot(z.xyz,r))),d=uS[c].xyz*L;if(c==0)d+=vec3(n.z,0.,-n.x)*(.16*uS[2].w*L);
+float o=dot(d,n),A=uS[0].w*L*(.35+.65*smoothstep(-.01,.03,o)),f=uS[1].w+aP.y*27.+aP.x*8.+aP.z*5.;p+=d-n*(min(o,0.)*.92)+n*(A*(.5+.5*sin(f)));vN=normalize(vN)+vec3(0.,1.,0.)*(max(o,0.)*3.5-A*13.5*cos(f));}
+gl_Position=uVP*vec4(p,1.);vV=uEye-p;vC=vec4(aC.rgb*uC.rgb,aC.a);
 float low=clamp(1.-p.y/.75,0.,1.),n=fract(sin(dot(floor(p.xz*7.),vec2(12.9898,78.233)))*43758.5453);vDirt=clamp(low*low*uDirt*(.6+.4*n),0.,1.);
-vFold=aP.y*34.+aP.x*20.4+sin(aP.z*17.)*1.5;vM=aM;vT=aT;vD=aD;vI=aI;vK=aK;}`,
+vFold=aP.y*34.+aP.x*20.4+sin(aP.z*17.)*1.5;vM=vec2(aM.x*step(.9,aC.a),fract(aM.y));vT=aT;vD=aD;vI=aI.xyz;vK=aK.xyz;}`,
     `${LIGHT}uniform float uRim,uSweat;uniform sampler2D uAtlas,uFace,uNames,uDetail;
 in vec4 vC;in highp vec3 vN;in highp vec3 vV;in float vDirt;in highp float vFold;in vec2 vM;in highp vec2 vT;in highp vec3 vD;in vec3 vI;in vec3 vK;out vec4 o;
 vec3 ring(vec3 k){return dot(k,vec3(.299,.587,.114))>.5?vec3(.05):vec3(.97);}
@@ -283,7 +286,7 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
         if (kind === 2) { gl.disable(gl.BLEND); gl.depthMask(true); }
         if (kind === 5) gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
         k += 27 + EXTRA[kind];
-      } else if (op === 4) { bodies.push(k); k += 7 + I[k + 6]; }
+      } else if (op === 4) { bodies.push(k); k += 27 + I[k + 6]; }
       else if (op === 6) {
         if (G.shadow > .5) {
           const u = use('shadow');
@@ -293,7 +296,7 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
           gl.disable(gl.STENCIL_TEST); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); gl.depthMask(true);
         }
         const u = use('player');
-        for (const b of bodies) { const m = meshes.get(I[b]); gl.uniform4f(u.uC, F[b + 2], F[b + 3], F[b + 4], F[b + 5]); gl.uniform4fv(u.uB, F, b + 7, I[b + 6]); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, I[b + 1], m.type, 0); }
+        for (const b of bodies) { const m = meshes.get(I[b]); gl.uniform4f(u.uC, F[b + 2], F[b + 3], F[b + 4], F[b + 5]); gl.uniform4fv(u.uB, F, b + 7, I[b + 6]); gl.uniform4fv(u.uS, F, b + 7 + I[b + 6], 20); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, I[b + 1], m.type, 0); }
         bodies = [];
       } else if (op === 5) {
         // Estela: una cinta de frente a la cámara.
@@ -372,8 +375,8 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
         m = { vao: gl.createVertexArray(), vb: gl.createBuffer(), ib: gl.createBuffer() };
         meshes.set(id, m); gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
         const s = skinned ? 56 : 28, a = (i, n, t, norm, o) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, norm, s, o); };
-        a(0, 3, gl.FLOAT, false, 0); a(1, 3, gl.BYTE, true, 12); a(2, 4, gl.UNSIGNED_BYTE, true, 16); a(3, 2, gl.FLOAT, false, 20);
-        if (skinned) { a(4, 3, gl.FLOAT, false, 28); a(5, 3, gl.BYTE, false, 40); a(6, 3, gl.UNSIGNED_BYTE, true, 44); a(7, 2, gl.UNSIGNED_BYTE, false, 48); a(8, 1, gl.UNSIGNED_BYTE, true, 50); a(9, 2, gl.UNSIGNED_SHORT, true, 52); }
+        a(0, 3, gl.FLOAT, false, 0); a(1, 4, gl.BYTE, true, 12); a(2, 4, gl.UNSIGNED_BYTE, true, 16); a(3, 2, gl.FLOAT, false, 20);
+        if (skinned) { a(4, 3, gl.FLOAT, false, 28); a(5, 4, gl.BYTE, false, 40); a(6, 4, gl.UNSIGNED_BYTE, true, 44); a(7, 2, gl.UNSIGNED_BYTE, false, 48); a(8, 1, gl.UNSIGNED_BYTE, true, 50); a(9, 2, gl.UNSIGNED_SHORT, true, 52); }
       } else { gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); }
       gl.bufferData(gl.ARRAY_BUFFER, U.subarray(vp, vp + vb), m.type ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
       gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, U.subarray(ip, ip + ib), gl.STATIC_DRAW);

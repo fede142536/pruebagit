@@ -321,6 +321,9 @@ namespace Football.Game
             return texture;
         }
 
+        /// <summary>Con todo ya posado, la placa recibe el movimiento de la ropa del cuadro.</summary>
+        private void LateUpdate() => ClothSway.Push();
+
         private void Update()
         {
             _pointers.GamepadCursorEnabled = _state != State.Match || _match.WantsCursor;

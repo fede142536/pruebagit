@@ -171,6 +171,22 @@
     "RagOnWall": 1.45,
     "RagSpacing": 9.4
   },
+  "Cloth": {
+    "HemStiffness": 15.0,
+    "SleeveStiffness": 21.0,
+    "LegStiffness": 20.0,
+    "Damping": 0.32,
+    "Drag": 2.6,
+    "HemReach": 0.13,
+    "SleeveReach": 0.07,
+    "LegReach": 0.09,
+    "TwistReach": 0.5,
+    "FlutterCalm": 0.003,
+    "FlutterRun": 0.02,
+    "WavesCalm": 0.45,
+    "WavesRun": 5.2,
+    "FullSpeed": 7.5
+  },
   "Living": {
     "LeanPerAcceleration": 1.6,
     "MaxPushLean": 9.0,
