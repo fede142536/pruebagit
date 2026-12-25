@@ -20,6 +20,7 @@ namespace Football.Game
         private const int CircleSegments = 40;
         private const int StripeCount = 14;
         private const float GrassMargin = 2.5f;
+        private const float ApronOverlap = 0.05f; // lo justo para que no quede una rendija entre la pista y el césped
         private static readonly Color TrackColor = new Color(0.07f, 0.3f, 0.78f);   // pista azul vivo
         private const float BallVisualSize = 0.3f;
         private static float CameraHeight => ViewTuning.Current.Camera.Height;
@@ -404,7 +405,12 @@ namespace Football.Game
             // Pista perimetral azul vivo alrededor del césped (como en los estadios de TV) y una franja de césped hasta las
             // líneas: el límite del campo se lee al instante aunque la cámara esté lejos.
             var apron = new MeshBuilder();
-            apron.Quad(-halfL - 12f, -halfW - 10f, halfL + 12f, halfW + 10f, 0f);
+            // Es un marco, no un piso entero: debajo del césped quedaban a milímetros y a veces se veía la pista en lugar del pasto.
+            float outX = halfL + 12f, outZ = halfW + 10f, inX = halfL + GrassMargin - ApronOverlap, inZ = halfW + GrassMargin - ApronOverlap;
+            apron.Quad(-outX, inZ, outX, outZ, 0f);
+            apron.Quad(-outX, -outZ, outX, -inZ, 0f);
+            apron.Quad(-outX, -inZ, -inX, inZ, 0f);
+            apron.Quad(inX, -inZ, outX, inZ, 0f);
             AddMesh("Pista", apron, _look.Weather == MatchWeather.Night ? NightColor(TrackColor, NightGrass) : TrackColor);
 
             BuildGrass(halfL, halfW);
