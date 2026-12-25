@@ -1,0 +1,338 @@
+// Lo que el juego le pide al navegador: dibujo (WebGL2), letras, sonido, guardado y teclado. Lo llama Web/Js.cs.
+'use strict';
+const Gfx = (() => {
+  let gl, heap = null, W = 1, H = 1, aniso = null, dirty = true, scale = 1, samples = 1, frameClear = false;
+  const meshes = new Map(), textures = new Map(), targets = new Map();
+  let screenTarget = null, white, atlas, ui, trail, quad;
+  const P = {};
+
+  // ---------------------------------------------------------------- Programas
+  const LIGHT = `uniform mediump vec3 uL;uniform mediump float uAmt;`;
+  const CROWD = `uniform vec4 uCrowd;uniform vec2 uPitch;uniform float uTime;
+vec3 bounce(vec3 p){bool e=abs(p.x)>uPitch.x+1.&&abs(p.z)<uPitch.y+8.;float a=e?(p.x<0.?uCrowd.x:uCrowd.y):uCrowd.z,s=mix(2.6,6.2,a);
+float w=sin(uTime*s+1.9*p.x+2.7*p.z),v=sin(uTime*s*1.37+3.1*p.x-2.3*p.z);
+p.y+=(.5+.25*w+.25*v)*mix(.02,.14,a)+abs(sin(uTime*9.+.6*p.x+.9*p.z))*.3*uCrowd.w;return p;}`;
+  const SOURCES = {
+    unlit: [`layout(location=0)in vec3 aP;layout(location=3)in vec2 aU;uniform mat4 uVP;uniform mat4x3 uW;uniform vec4 uST;out vec2 vU;
+void main(){gl_Position=uVP*vec4(uW*vec4(aP,1.),1.);vU=aU*uST.xy+uST.zw;}`,
+    `uniform vec4 uC;uniform sampler2D uT;in vec2 vU;out vec4 o;void main(){o=vec4(uC.rgb*texture(uT,vU).rgb,1.);}`],
+    sprite: [`layout(location=0)in vec3 aP;layout(location=2)in vec4 aC;layout(location=3)in vec2 aU;uniform mat4 uVP;uniform mat4x3 uW;out vec2 vU;out vec4 vC;
+void main(){gl_Position=uVP*vec4(uW*vec4(aP,1.),1.);vU=aU;vC=aC;}`,
+    `uniform vec4 uC;uniform sampler2D uT;in vec2 vU;in vec4 vC;out vec4 o;void main(){vec4 c=uC*vC*texture(uT,vU);o=vec4(c.rgb*c.a,c.a);}`],
+    // Público y otras figuras sin huesos: la luz se calcula por vértice (son muchas y se ven de lejos).
+    lit: [`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aC;uniform mat4 uVP;uniform mat4x3 uW;uniform vec4 uC;uniform vec2 uGain;uniform float uBounce;${LIGHT}${CROWD}out mediump vec3 vC;
+void main(){vec3 p=uW*vec4(aP,1.);if(uBounce>.5)p=bounce(p);gl_Position=uVP*vec4(p,1.);float d=dot(normalize(mat3(uW)*aN+1e-6),uL);
+vC=aC.rgb*uC.rgb*mix(1.,clamp((d+.5)/1.5,0.,1.)*uGain.x+uGain.y,uAmt);}`,
+    `in vec3 vC;out vec4 o;void main(){o=vec4(vC,1.);}`],
+    shadow: [`layout(location=0)in vec3 aP;layout(location=7)in vec2 aB;layout(location=8)in float aW;uniform mat4 uVP;uniform vec4 uB[60];uniform vec3 uL;
+void main(){int a=int(aB.x)*3,b=int(aB.y)*3;vec4 q=vec4(aP,1.);float w=aW,k=1.-aW;
+vec3 p=vec3(dot(uB[a]*w+uB[b]*k,q),dot(uB[a+1]*w+uB[b+1]*k,q),dot(uB[a+2]*w+uB[b+2]*k,q));
+p-=uL*(max(p.y-.015,0.)/max(uL.y,.25));p.y=.015;gl_Position=uVP*vec4(p,1.);}`,
+    `out vec4 o;void main(){o=vec4(.02,.08,.03,.4);}`],
+    // Jugadores: misma luz, tela, piel y decales que FootballPlayer.shader.
+    player: [`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aC;layout(location=3)in vec2 aM;layout(location=4)in vec3 aD;layout(location=5)in vec3 aI;layout(location=6)in vec3 aK;
+layout(location=7)in vec2 aB;layout(location=8)in float aW;uniform mat4 uVP;uniform vec4 uB[60];uniform vec4 uC;uniform vec3 uEye;uniform float uDirt;
+out mediump vec4 vC;out vec3 vN;out vec3 vV;out mediump float vDirt;out float vFold;out mediump vec2 vM;out vec3 vP;out vec3 vD;out mediump vec3 vI;out mediump vec3 vK;
+void main(){int a=int(aB.x)*3,b=int(aB.y)*3;vec4 q=vec4(aP,1.);float w=aW,k=1.-aW;
+vec4 x=uB[a]*w+uB[b]*k,y=uB[a+1]*w+uB[b+1]*k,z=uB[a+2]*w+uB[b+2]*k;vec3 p=vec3(dot(x,q),dot(y,q),dot(z,q));
+gl_Position=uVP*vec4(p,1.);vN=vec3(dot(x.xyz,aN),dot(y.xyz,aN),dot(z.xyz,aN));vV=uEye-p;vC=vec4(aC.rgb*uC.rgb,aC.a);
+float low=clamp(1.-p.y/.75,0.,1.),n=fract(sin(dot(floor(p.xz*7.),vec2(12.9898,78.233)))*43758.5453);vDirt=clamp(low*low*uDirt*(.6+.4*n),0.,1.);
+vFold=aP.y*34.+aP.x*20.4+sin(aP.z*17.)*1.5;vM=aM;vP=aP;vD=aD;vI=aI;vK=aK;}`,
+    `${LIGHT}uniform float uRim,uSweat;uniform sampler2D uAtlas,uFace,uNames;
+in vec4 vC;in highp vec3 vN;in highp vec3 vV;in float vDirt;in highp float vFold;in vec2 vM;in highp vec3 vP;in highp vec3 vD;in vec3 vI;in vec3 vK;out vec4 o;
+vec3 ring(vec3 k){return dot(k,vec3(.299,.587,.114))>.5?vec3(.05):vec3(.97);}
+float at(sampler2D t,highp vec2 u){return textureLod(t,u,0.).r;}
+void main(){vec3 n=normalize(vN),v=normalize(vV);float id=vC.a,fabric=step(.6,id)*step(id,.9),boots=step(.4,id)*step(id,.6),hair=step(id,.4),skin=step(.9,id);
+float ndl=dot(n,uL),diffuse=mix(1.,clamp((ndl+.5)/1.5,0.,1.)*.95+.3,uAmt),fm=vM.y+step(vM.y,.0001);
+float fold=1.-.08*fabric*fm*(.5+.5*sin(vFold))*uAmt;
+float term=clamp(1.-abs(ndl),0.,1.)*skin*.18*uAmt;vec3 h=normalize(uL+v);float nh=max(clamp(dot(n,h),0.,1.),.001);
+float ss=clamp(.3+vM.x*uSweat*.25,0.,1.),sp=skin*pow(nh,mix(6.,60.,ss))*ss*.45+skin*vM.x*uSweat*pow(nh,40.)*.35;
+float spec=(boots*pow(nh,48.)*.7+hair*pow(nh,10.)*.22+sp)*uAmt*step(0.,ndl);
+float edge=pow(max(1.-clamp(abs(dot(n,v)),0.,1.),.001),3.5)*uRim;vec3 al=vC.rgb;float f=vD.z;
+if(f>2.5){highp vec2 r=vec2(vD.x,vD.y-.15);float d=abs(fract(atan(r.x,r.y)*6.3)-.5)*2.,g=1.-smoothstep(.42,.62,d),w=.5+.5*sin(length(r)*480.);al=mix(al,vK*mix(.7,1.15,w),g*.95);}
+else if(f>1.5){highp vec2 u=vD.xy;if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){float q=floor(vI.z+.5);vec4 t=textureLod(uFace,(u+vec2(mod(q,2.),floor(q*.5)))*.5,0.);float e=step(.45,u.y);
+vec3 c=mix(al,al*vec3(.8,.56,.54),t.g*(1.-e));c=mix(c,vec3(.93,.92,.88),t.g*e*.95);c=mix(c,mix(vec3(.2,.12,.07),vK,step(2.15,f)),clamp(t.b*1.7,0.,1.));
+c=mix(c,vec3(.03),smoothstep(.8,1.,t.b));c=mix(c,vK*.85,t.r*.9);al=c*(1.-(t.a-.05)*.6);}}
+else if(abs(f)>.95){highp vec2 p=vD.xy;float cell=-1.;highp float x=0.;
+if(f<0.){if(vI.x>=-.5){cell=p.x<.5?vI.x:vI.y;x=fract(p.x*2.);}else if(p.x>=.25&&p.x<=.75){cell=vI.y;x=(p.x-.25)*2.;}}else if(vI.z>=-.5){cell=10.+vI.z;x=p.x;}
+if(f<0.&&vI.z>=-.5){highp vec2 u=vec2((p.x-.5)/2.25+.5,(p.y-1.)/.23);if(u.x>=0.&&u.x<=1.&&u.y>=0.&&u.y<=1.){u.y=(floor(vI.z+.5)+u.y)/32.;
+highp float a=.9/128.,b=.9/320.;float c=at(uNames,u),r=max(max(at(uNames,u+vec2(a,0.)),at(uNames,u-vec2(a,0.))),max(at(uNames,u+vec2(0.,b)),at(uNames,u-vec2(0.,b))));
+al=mix(al,ring(vK),smoothstep(.2,.5,r)*.94);al=mix(al,vK,smoothstep(.35,.6,c)*.94);}}
+if(cell>=-.5&&p.x>=0.&&p.x<=1.&&p.y>=0.&&p.y<=1.){cell=floor(cell+.5);highp vec2 u=(vec2(mod(cell,4.),floor(cell*.25))+vec2(x,p.y)*.875+.0625)*.25;highp float a=2.4/256.;
+float c=at(uAtlas,u),r=max(max(at(uAtlas,u+vec2(a,0.)),at(uAtlas,u-vec2(a,0.))),max(at(uAtlas,u+vec2(0.,a)),at(uAtlas,u-vec2(0.,a))));
+al=mix(al,ring(vK),smoothstep(.3,.55,r)*.94);al=mix(al,vK,smoothstep(.42,.58,c)*.94);}}
+vec3 c=mix(al,vec3(.22,.17,.1),vDirt)*diffuse*fold+vC.rgb*vec3(.85,.25,.15)*term+vec3(spec)+vec3(1.,.97,.9)*edge*.22*(1.-skin)+vec3(1.,.58,.38)*edge*.3*skin;o=vec4(c,1.);}`],
+    trail: [`layout(location=0)in vec3 aP;uniform mat4 uVP;void main(){gl_Position=uVP*vec4(aP,1.);}`, `uniform vec4 uC;out vec4 o;void main(){o=vec4(uC.rgb,1.);}`],
+    blit: [`out vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=p*.5+.5;gl_Position=vec4(p,0.,1.);}`, `uniform sampler2D uT;in vec2 vU;out vec4 o;void main(){o=vec4(texture(uT,vU).rgb,1.);}`],
+    ui: [`layout(location=0)in vec2 aP;layout(location=1)in vec2 aU;layout(location=2)in vec4 aC;layout(location=3)in int aS;uniform vec2 uR;out vec2 vU;out vec4 vC;flat out int vS;
+void main(){gl_Position=vec4(aP*uR-1.,0.,1.);vU=aU;vC=aC;vS=aS;}`,
+    `uniform sampler2D uT[8];in highp vec2 vU;in vec4 vC;flat in int vS;out vec4 o;
+void main(){int s=vS&15;vec4 t;if(s==0)t=texture(uT[0],vU);else if(s==1)t=texture(uT[1],vU);else if(s==2)t=texture(uT[2],vU);else if(s==3)t=texture(uT[3],vU);
+else if(s==4)t=texture(uT[4],vU);else if(s==5)t=texture(uT[5],vU);else if(s==6)t=texture(uT[6],vU);else t=texture(uT[7],vU);
+o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
+  };
+
+  function program(name) {
+    const [vs, fs] = SOURCES[name], p = gl.createProgram();
+    for (const [type, src] of [[gl.VERTEX_SHADER, '#version 300 es\nprecision highp float;precision highp int;' + vs], [gl.FRAGMENT_SHADER, '#version 300 es\nprecision mediump float;precision mediump int;' + fs]]) {
+      const s = gl.createShader(type);
+      gl.shaderSource(s, src); gl.compileShader(s);
+      if (!gl.getShaderParameter(s, gl.COMPILE_STATUS) && !gl.isContextLost()) throw new Error(name + ': ' + gl.getShaderInfoLog(s));
+      gl.attachShader(p, s);
+    }
+    gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS) && !gl.isContextLost()) throw new Error(name + ': ' + gl.getProgramInfoLog(p));
+    const u = {};
+    for (let i = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS) - 1; i >= 0; i--) { const n = gl.getActiveUniform(p, i).name; u[n.replace('[0]', '')] = gl.getUniformLocation(p, n); }
+    return { p, u, stamp: -1 };
+  }
+
+  // ---------------------------------------------------------------- Texturas y destinos
+  function texture(filter, clamp) {
+    const t = gl.createTexture();
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); params(filter, clamp);
+    return t;
+  }
+  function params(filter, clamp) {
+    const T = gl.TEXTURE_2D;
+    gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, filter === 0 ? gl.NEAREST : filter === 2 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
+    gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, filter === 0 ? gl.NEAREST : gl.LINEAR);
+    gl.texParameteri(T, gl.TEXTURE_WRAP_S, clamp ? gl.CLAMP_TO_EDGE : gl.REPEAT);
+    gl.texParameteri(T, gl.TEXTURE_WRAP_T, clamp ? gl.CLAMP_TO_EDGE : gl.REPEAT);
+    if (aniso && filter === 2) gl.texParameterf(T, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+  }
+  function target(w, h, n) {
+    n = Math.min(n, gl.getParameter(gl.MAX_SAMPLES));
+    const t = { w, h, n, tex: texture(1, 1), fbo: gl.createFramebuffer(), rb: [], ms: null };
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.RGBA8, w, h);
+    const depth = fbo => {
+      const d = gl.createRenderbuffer(); t.rb.push(d);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.bindRenderbuffer(gl.RENDERBUFFER, d);
+      if (n > 1) gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH24_STENCIL8, w, h); else gl.renderbufferStorage(gl.RENDERBUFFER, gl.DEPTH24_STENCIL8, w, h);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_STENCIL_ATTACHMENT, gl.RENDERBUFFER, d);
+    };
+    if (n > 1) {
+      t.ms = gl.createFramebuffer(); depth(t.ms);
+      const c = gl.createRenderbuffer(); t.rb.push(c);
+      gl.bindRenderbuffer(gl.RENDERBUFFER, c); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.RGBA8, w, h);
+      gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, c);
+    } else depth(t.fbo);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, t.fbo);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t.tex, 0);
+    return t;
+  }
+  function freeTarget(t) { if (!t) return; gl.deleteTexture(t.tex); gl.deleteFramebuffer(t.fbo); if (t.ms) gl.deleteFramebuffer(t.ms); t.rb.forEach(r => gl.deleteRenderbuffer(r)); }
+
+  // ---------------------------------------------------------------- Letras
+  const ATLAS = 2048, PAD = 2;
+  let pen, penSize = 0, rowX = 0, rowY = 0, rowH = 0, full = false;
+  const FACES = ['P0', 'P1', 'P2'];
+  const fontOf = (face, style, px) => (style & 2 ? 'italic ' : '') + (style & 1 ? 'bold ' : '') + px + 'px ' + FACES[face] + ', sans-serif';
+  function penFor(size) {
+    if (!pen || size > penSize) { penSize = Math.max(256, size); const c = document.createElement('canvas'); c.width = c.height = penSize; pen = c.getContext('2d', { willReadFrequently: true }); }
+    return pen;
+  }
+  function advance(face, style, code) { const c = penFor(256); c.font = fontOf(face, style, 100); return c.measureText(String.fromCharCode(code)).width / 100; }
+  function glyph(face, style, px, code, into) {
+    const c = penFor(px * 3 | 0), s = String.fromCharCode(code), out = into >> 2;
+    c.font = fontOf(face, style, px);
+    const m = c.measureText(s), l = Math.ceil(m.actualBoundingBoxLeft) + 1, r = Math.ceil(m.actualBoundingBoxRight) + 1, a = Math.ceil(m.actualBoundingBoxAscent) + 1, d = Math.ceil(m.actualBoundingBoxDescent) + 1;
+    const w = l + r, h = a + d, F = heap.f32();
+    F.fill(0, out, out + 8);
+    if (w <= 2 || h <= 2) return;
+    if (rowX + w + PAD > ATLAS) { rowX = 0; rowY += rowH + PAD; rowH = 0; }
+    if (rowY + h + PAD > ATLAS) { full = true; return; }
+    c.clearRect(0, 0, w, h); c.fillStyle = '#fff'; c.textBaseline = 'alphabetic'; c.fillText(s, l, a);
+    const img = c.getImageData(0, 0, w, h).data, px8 = new Uint8Array(w * h);
+    for (let i = 0; i < px8.length; i++) px8[i] = img[i * 4 + 3];
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, atlas); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, rowX, rowY, w, h, gl.RED, gl.UNSIGNED_BYTE, px8);
+    F[out] = rowX / ATLAS; F[out + 1] = rowY / ATLAS; F[out + 2] = (rowX + w) / ATLAS; F[out + 3] = (rowY + h) / ATLAS;
+    F[out + 4] = -l; F[out + 5] = -d; F[out + 6] = w; F[out + 7] = h;
+    rowX += w + PAD; rowH = Math.max(rowH, h);
+  }
+  function resetGlyphs() { rowX = rowY = rowH = 0; full = false; }
+
+  // ---------------------------------------------------------------- Fotograma
+  const cam = { vp: new Float32Array(16), eye: new Float32Array(3), stamp: 0 }, G = { rim: 0, dirt: 0, sweat: 0, shadow: 0, amt: 0, time: 0, light: null, crowd: null, pitch: null, atlas: 0, face: 0, names: 0 };
+  const SOLID = ['unlit', 'lit', 'sprite', 'unlit', 'lit'];
+  let current = null, boundTex = null, bodies = [];
+  function use(name) {
+    const p = P[name] ||= program(name);
+    if (current !== p) { gl.useProgram(p.p); current = p; }
+    if (p.stamp !== cam.stamp) {
+      p.stamp = cam.stamp;
+      const u = p.u;
+      gl.uniformMatrix4fv(u.uVP, false, cam.vp);
+      if (u.uL) gl.uniform3f(u.uL, G.light[0], G.light[1], G.light[2]);
+      if (u.uAmt) gl.uniform1f(u.uAmt, G.amt);
+      if (u.uEye) gl.uniform3fv(u.uEye, cam.eye);
+      if (u.uCrowd) { gl.uniform4fv(u.uCrowd, G.crowd); gl.uniform2f(u.uPitch, G.pitch[0], G.pitch[1]); gl.uniform1f(u.uTime, G.time); }
+      if (u.uRim) { gl.uniform1f(u.uRim, G.rim); gl.uniform1f(u.uSweat, G.sweat); gl.uniform1i(u.uAtlas, 1); gl.uniform1i(u.uFace, 2); gl.uniform1i(u.uNames, 3); }
+      if (u.uDirt) gl.uniform1f(u.uDirt, G.dirt);
+      if (u.uT) gl.uniform1i(u.uT, 0);
+    }
+    return p.u;
+  }
+  const texOf = id => id === 0 ? white : id < 0 ? atlas : targets.has(id) ? targets.get(id).tex : textures.get(id)?.t || white;
+  function bind(unit, id) { gl.activeTexture(gl.TEXTURE0 + unit); gl.bindTexture(gl.TEXTURE_2D, texOf(id)); }
+
+  function finish(t) {
+    // Termina una cámara: junta las muestras del suavizado en la textura.
+    if (!t || !t.ms) return;
+    gl.bindFramebuffer(gl.READ_FRAMEBUFFER, t.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, t.fbo);
+    gl.blitFramebuffer(0, 0, t.w, t.h, 0, 0, t.w, t.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
+    gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_STENCIL_ATTACHMENT]);
+  }
+
+  function scene(at, count) {
+    const I = heap.i32(), F = heap.f32(), end = at + count;
+    let k = at, open = null, drewScreen = false;
+    current = null;
+    while (k < end) {
+      const op = I[k++];
+      if (op === 2) {
+        G.rim = F[k]; G.dirt = F[k + 1]; G.sweat = F[k + 2]; G.shadow = F[k + 3]; G.amt = F[k + 4]; G.time = F[k + 5];
+        G.light = F.slice(k + 6, k + 10); G.crowd = F.slice(k + 10, k + 14); G.pitch = F.slice(k + 14, k + 18); G.atlas = I[k + 18]; G.face = I[k + 19]; G.names = I[k + 20]; k += 21;
+      } else if (op === 1) {
+        finish(open);
+        const id = I[k], clear = I[k + 1];
+        if (id) open = targets.get(id);
+        else {
+          const w = Math.max(1, Math.round(W * scale)), h = Math.max(1, Math.round(H * scale));
+          if (!screenTarget || screenTarget.w !== w || screenTarget.h !== h || screenTarget.want !== samples) { freeTarget(screenTarget); screenTarget = target(w, h, samples); screenTarget.want = samples; }
+          open = screenTarget; drewScreen = true;
+        }
+        gl.bindFramebuffer(gl.FRAMEBUFFER, open.ms || open.fbo); gl.viewport(0, 0, open.w, open.h);
+        gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.stencilMask(255);
+        gl.clearColor(F[k + 2], F[k + 3], F[k + 4], F[k + 5]);
+        gl.clear((clear ? gl.COLOR_BUFFER_BIT : 0) | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
+        cam.vp.set(F.subarray(k + 6, k + 22)); cam.eye.set(F.subarray(k + 22, k + 25)); cam.stamp++; bodies = []; k += 25;
+        bind(1, G.atlas); bind(2, G.face); bind(3, G.names); boundTex = null;
+      } else if (op === 3) {
+        const m = meshes.get(I[k]), kind = I[k + 3], u = use(SOLID[kind]), tex = I[k + 4];
+        if (kind === 2) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }
+        gl.uniform4f(u.uC, F[k + 5], F[k + 6], F[k + 7], F[k + 8]);
+        if (u.uGain) { gl.uniform2f(u.uGain, F[k + 9], F[k + 10]); gl.uniform1f(u.uBounce, kind === 1 ? 1 : 0); }
+        if (u.uST) gl.uniform4f(u.uST, F[k + 11], F[k + 12], F[k + 13], F[k + 14]);
+        gl.uniformMatrix4x3fv(u.uW, false, F, k + 15, 12);
+        if (u.uT && boundTex !== tex) { bind(0, tex); boundTex = tex; }
+        if (kind === 3) gl.uniform4f(u.uC, F[k + 27], F[k + 28], F[k + 29], 1);
+        gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, I[k + 2], m.type, I[k + 1] * m.size);
+        if (kind === 2) { gl.disable(gl.BLEND); gl.depthMask(true); }
+        k += kind === 3 ? 41 : 27;
+      } else if (op === 4) { bodies.push(k); k += 246; }
+      else if (op === 6) {
+        if (G.shadow > .5) {
+          const u = use('shadow');
+          gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1);
+          gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.NOTEQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
+          for (const b of bodies) { const m = meshes.get(I[b]); gl.uniform4fv(u.uB, F, b + 6, 240); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, I[b + 1], m.type, 0); }
+          gl.disable(gl.STENCIL_TEST); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); gl.depthMask(true);
+        }
+        const u = use('player');
+        for (const b of bodies) { const m = meshes.get(I[b]); gl.uniform4f(u.uC, F[b + 2], F[b + 3], F[b + 4], F[b + 5]); gl.uniform4fv(u.uB, F, b + 6, 240); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, I[b + 1], m.type, 0); }
+        bodies = [];
+      } else if (op === 5) {
+        // Estela: una cinta de frente a la cámara.
+        const n = I[k], v = new Float32Array(n * 6), q = k + 5;
+        for (let i = 0; i < n; i++) {
+          const a = q + Math.max(0, i - 1) * 4, b = q + Math.min(n - 1, i + 1) * 4, p = q + i * 4, x = F[p], y = F[p + 1], z = F[p + 2], w = F[p + 3] * .5;
+          const tx = F[b] - F[a], ty = F[b + 1] - F[a + 1], tz = F[b + 2] - F[a + 2], ex = cam.eye[0] - x, ey = cam.eye[1] - y, ez = cam.eye[2] - z;
+          let sx = ty * ez - tz * ey, sy = tz * ex - tx * ez, sz = tx * ey - ty * ex; const l = w / (Math.hypot(sx, sy, sz) || 1); sx *= l; sy *= l; sz *= l;
+          v.set([x + sx, y + sy, z + sz, x - sx, y - sy, z - sz], i * 6);
+        }
+        const u = use('trail'); gl.uniform4f(u.uC, F[k + 1], F[k + 2], F[k + 3], F[k + 4]);
+        gl.bindVertexArray(trail.vao); gl.bindBuffer(gl.ARRAY_BUFFER, trail.vb); gl.bufferData(gl.ARRAY_BUFFER, v, gl.STREAM_DRAW); gl.drawArrays(gl.TRIANGLE_STRIP, 0, n * 2);
+        k += 5 + n * 4;
+      } else throw new Error('orden desconocida ' + op);
+    }
+    finish(open);
+    return drewScreen;
+  }
+
+  function present(commands, count, vertices, bytes, batches, batchCount, changed) {
+    if (gl.isContextLost()) return;
+    if (!changed && !dirty) return;
+    dirty = false;
+    const drew = scene(commands >> 2, count);
+    gl.bindVertexArray(null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
+    gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
+    if (drew) { const p = P.blit ||= program('blit'); gl.useProgram(p.p); gl.uniform1i(p.u.uT, 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, screenTarget.tex); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    else { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
+    if (!batchCount) return;
+    const p = P.ui ||= program('ui'), I = heap.i32();
+    gl.useProgram(p.p); gl.uniform2f(p.u.uR, 2 / W, 2 / H); gl.uniform1iv(p.u.uT, [0, 1, 2, 3, 4, 5, 6, 7]);
+    gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
+    gl.bindVertexArray(ui.vao); gl.bindBuffer(gl.ARRAY_BUFFER, ui.vb); gl.bufferData(gl.ARRAY_BUFFER, heap.u8().subarray(vertices, vertices + bytes), gl.STREAM_DRAW);
+    const quads = bytes / 96;
+    if (quads > ui.quads) {
+      ui.quads = Math.max(4096, quads * 2);
+      const ix = new Uint32Array(ui.quads * 6);
+      for (let i = 0, k = 0, v = 0; i < ui.quads; i++, v += 4) { ix[k++] = v; ix[k++] = v + 1; ix[k++] = v + 2; ix[k++] = v; ix[k++] = v + 2; ix[k++] = v + 3; }
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, ix, gl.STATIC_DRAW);
+    }
+    for (let b = 0, k = batches >> 2; b < batchCount; b++, k += 14) {
+      if (I[k + 4] >= 0) { gl.enable(gl.SCISSOR_TEST); gl.scissor(I[k + 2], I[k + 3], I[k + 4], I[k + 5]); } else gl.disable(gl.SCISSOR_TEST);
+      for (let i = 0; i < 8; i++) bind(i, I[k + 6 + i]);
+      gl.drawElements(gl.TRIANGLES, I[k + 1] / 4 * 6, gl.UNSIGNED_INT, I[k] / 4 * 24);
+    }
+    gl.disable(gl.SCISSOR_TEST); gl.bindVertexArray(null);
+  }
+
+  function start(canvas) {
+    gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
+    if (!gl) return false;
+    aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+    white = texture(0, 0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
+    atlas = texture(1, 1); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, ATLAS, ATLAS);
+    const strip = attributes => { const o = { vao: gl.createVertexArray(), vb: gl.createBuffer(), quads: 0 }; gl.bindVertexArray(o.vao); gl.bindBuffer(gl.ARRAY_BUFFER, o.vb); attributes(); return o; };
+    trail = strip(() => { gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 12, 0); });
+    ui = strip(() => {
+      gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
+      for (let i = 0; i < 4; i++) gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 24, 0); gl.vertexAttribPointer(1, 2, gl.FLOAT, false, 24, 8); gl.vertexAttribPointer(2, 4, gl.UNSIGNED_BYTE, true, 24, 16); gl.vertexAttribIPointer(3, 1, gl.INT, 24, 20);
+    });
+    gl.bindVertexArray(null);
+    return true;
+  }
+
+  return {
+    start, advance, glyph, present,
+    get full() { return full; }, resetGlyphs,
+    heap(h) { heap = h; }, size(w, h) { W = w; H = h; dirty = true; }, quality(q) { const s = Math.floor(q / 100) / 100, n = q % 100; if (s !== scale || n !== samples) { scale = s; samples = n; dirty = true; } },
+    gpu() { const e = gl.getExtension('WEBGL_debug_renderer_info'); return String(e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); },
+    meshUpload(id, skinned, vp, vb, ip, ib, wide) {
+      let m = meshes.get(id);
+      const U = heap.u8();
+      if (!m) {
+        m = { vao: gl.createVertexArray(), vb: gl.createBuffer(), ib: gl.createBuffer() };
+        meshes.set(id, m); gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, m.ib);
+        const s = skinned ? 52 : 28, a = (i, n, t, norm, o) => { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i, n, t, norm, s, o); };
+        a(0, 3, gl.FLOAT, false, 0); a(1, 3, gl.BYTE, true, 12); a(2, 4, gl.UNSIGNED_BYTE, true, 16); a(3, 2, gl.FLOAT, false, 20);
+        if (skinned) { a(4, 3, gl.FLOAT, false, 28); a(5, 3, gl.BYTE, false, 40); a(6, 3, gl.UNSIGNED_BYTE, true, 44); a(7, 2, gl.UNSIGNED_BYTE, false, 48); a(8, 1, gl.UNSIGNED_BYTE, true, 50); }
+      } else { gl.bindVertexArray(m.vao); gl.bindBuffer(gl.ARRAY_BUFFER, m.vb); }
+      gl.bufferData(gl.ARRAY_BUFFER, U.subarray(vp, vp + vb), m.type ? gl.DYNAMIC_DRAW : gl.STATIC_DRAW);
+      gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, U.subarray(ip, ip + ib), gl.STATIC_DRAW);
+      m.type = wide ? gl.UNSIGNED_INT : gl.UNSIGNED_SHORT; m.size = wide ? 4 : 2;
+      gl.bindVertexArray(null);
+    },
+    meshFree(id) { const m = meshes.get(id); if (m) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.vb); gl.deleteBuffer(m.ib); meshes.delete(id); } },
+    textureUpload(id, p, w, h, ch, filter, clamp) {
+      let t = textures.get(id);
+      if (!t) textures.set(id, t = { t: gl.createTexture() });
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+      gl.texImage2D(gl.TEXTURE_2D, 0, ch === 1 ? gl.R8 : gl.RGBA8, w, h, 0, ch === 1 ? gl.RED : gl.RGBA, gl.UNSIGNED_BYTE, heap.u8().subarray(p, p + w * h * ch));
+      if (filter === 2) gl.generateMipmap(gl.TEXTURE_2D);
+      params(filter, clamp); boundTex = null; dirty = true;
+    },
+    textureImage(id, bitmap, filter, clamp) {
+      const t = { t: gl.createTexture() };
+      textures.set(id, t); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.t);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, bitmap); gl.generateMipmap(gl.TEXTURE_2D); params(filter, clamp); boundTex = null; dirty = true;
+    },
+    textureFree(id) { const t = textures.get(id); if (t) { gl.deleteTexture(t.t); textures.delete(id); } if (targets.has(id)) { freeTarget(targets.get(id)); targets.delete(id); } },
+    targetCreate(id, w, h, n) { targets.set(id, target(w, h, n)); }
+  };
+})();

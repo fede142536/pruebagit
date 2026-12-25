@@ -1943,5 +1943,16 @@
   "project.earned.0": "Ya ganaste: +{0} de potencial",
   "project.earned.1": "Ya ganaste: +{0} de crecimiento, -{1} de lesiones",
   "project.earned.2": "Ya sumaste {0} lugares",
-  "project.earned.3": "Ya ganaste: {0} por mes y +{1} de prestigio"
+  "project.earned.3": "Ya ganaste: {0} por mes y +{1} de prestigio",
+  "web.loading": "Cargando…",
+  "web.play": "TOCÁ PARA JUGAR",
+  "web.ok": "LISTO",
+  "web.reload": "VOLVER A CARGAR",
+  "web.hint": "Si podés, poné el teléfono de costado. La partida se guarda sola en este navegador: si borrás sus datos, se pierde.",
+  "web.hint_cloud": "Si podés, poné el teléfono de costado. La partida se guarda sola, en este navegador y en tu cuenta de Claude.",
+  "web.no_storage": "Este visor no deja guardar partidas: podés jugar, pero la carrera se pierde al cerrar. Para guardarla, abrí la página en Chrome.",
+  "web.no_webgl": "Este navegador no puede mostrar gráficos 3D (WebGL 2). Probá con Chrome actualizado.",
+  "web.lost": "El teléfono cerró los gráficos para liberar memoria. Tu partida quedó guardada.",
+  "web.no_excel": "la versión del navegador no trabaja con planillas de Excel",
+  "web.error": "No se pudo abrir el juego."
 }

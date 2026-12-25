@@ -1943,5 +1943,16 @@
   "project.earned.0": "Gained so far: +{0} potential",
   "project.earned.1": "Gained so far: +{0} growth, -{1} injuries",
   "project.earned.2": "Gained so far: {0} seats",
-  "project.earned.3": "Gained so far: {0} a month and +{1} reputation"
+  "project.earned.3": "Gained so far: {0} a month and +{1} reputation",
+  "web.loading": "Loading…",
+  "web.play": "TAP TO PLAY",
+  "web.ok": "DONE",
+  "web.reload": "RELOAD",
+  "web.hint": "Turn the phone sideways if you can. Your game is saved in this browser: clearing its data deletes it.",
+  "web.hint_cloud": "Turn the phone sideways if you can. Your game is saved by itself, in this browser and in your Claude account.",
+  "web.no_storage": "This viewer cannot save games: you can play, but your career is lost when you close it. To keep it, open the page in Chrome.",
+  "web.no_webgl": "This browser cannot show 3D graphics (WebGL 2). Try an up-to-date Chrome.",
+  "web.lost": "The phone closed the graphics to free memory. Your game was saved.",
+  "web.no_excel": "the browser version does not work with Excel sheets",
+  "web.error": "The game could not start."
 }

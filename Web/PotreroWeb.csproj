@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Versión web: el juego compilado a WebAssembly para una página sola. Ver Docs/DECISIONS.md D-215 y Tools/build-web.sh. -->
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <RuntimeIdentifier>browser-wasm</RuntimeIdentifier>
+    <OutputType>Exe</OutputType>
+    <LangVersion>latest</LangVersion>
+    <Nullable>disable</Nullable>
+    <DefineConstants>$(DefineConstants);BROWSER;UNITY_ANDROID</DefineConstants>
+    <NoWarn>$(NoWarn);CS1591;CS0649;CS0618;CS0067;CS0414;CS0169;CS0109;CS0108;SYSLIB1055;IL2026;IL2067;IL2070;IL2072;IL2075;IL2080;IL2090;IL3050</NoWarn>
+    <AssemblyName>Potrero</AssemblyName>
+    <RootNamespace>Football.Web</RootNamespace>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <RunAOTCompilation>true</RunAOTCompilation>
+    <PublishTrimmed>true</PublishTrimmed>
+    <TrimMode>full</TrimMode>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <WasmEnableWebcil>false</WasmEnableWebcil>
+    <WasmStripILAfterAOT>false</WasmStripILAfterAOT>
+    <EventSourceSupport>false</EventSourceSupport>
+    <DebuggerSupport>false</DebuggerSupport>
+    <DebugType>none</DebugType>
+    <WasmEmitSymbolMap>false</WasmEmitSymbolMap>
+    <EmccCompileOptimizationFlag>-Oz</EmccCompileOptimizationFlag>
+    <EmccLinkOptimizationFlag>-Oz</EmccLinkOptimizationFlag>
+    <EmccInitialHeapSize>67108864</EmccInitialHeapSize>
+  </PropertyGroup>
+  <!-- Perfil: solo se compila a código nativo lo que el juego usó al grabarlo (potrero.aotprofile); el resto se interpreta. La página pesa la mitad. -->
+  <PropertyGroup Condition="'$(GrabarPerfil)' == 'true'">
+    <!-- «browser» no se usa, pero .NET 8.0 no deja iniciar el perfilador «aot» si no está. -->
+    <WasmProfilers>aot;browser;</WasmProfilers>
+    <WasmBuildNative>true</WasmBuildNative>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(RunAOTCompilation)' == 'true'">
+    <AotProfilePath Include="$(MSBuildProjectDirectory)/perfil/*.aotprofile" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- El juego entero en un solo ensamblado: el núcleo, la capa Unity y su reemplazo para el navegador (carpeta Unity). -->
+    <Compile Include="*.cs;Unity/*.cs" />
+    <Compile Include="../Core/**/*.cs" Exclude="../Core/bin/**;../Core/obj/**;../Core/Data/XlsxFile.cs" LinkBase="Core" />
+    <Compile Include="../Game/Assets/Football/Runtime/*.cs" LinkBase="Runtime" />
+    <!-- El juego lee sus archivos JSON por reflexión: no se recorta nada propio. -->
+    <TrimmerRootAssembly Include="Potrero" RootMode="all" />
+  </ItemGroup>
+</Project>

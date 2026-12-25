@@ -1,0 +1,239 @@
+// Pantalla de inicio, tamaño, toques, sonido y guardado. Une la página con el juego (Web/WebHost.cs).
+'use strict';
+(() => {
+  const $ = id => document.getElementById(id), canvas = $('c'), stage = $('stage'), touch = matchMedia('(pointer:coarse)').matches;
+  const MAX_SHORT_SIDE = 1080;     // más píxeles no se notan en un teléfono y cuestan fotogramas
+  const STAMPS = '~fechas', CLOUD_WAIT = 8000, CLOUD_PAUSE = 5000, CLOUD_PIECE = 200000; // milisegundos y letras por pedazo (un documento admite 256 KB)
+  let E = null, running = false, rotated = false, vw = 0, density = 1, last = 0, frames = 0;
+
+  // ---------------------------------------------------------------- Archivos que trae la página
+  const files = new Map(), text = new Map(), images = new Map(), encoder = new TextEncoder();
+  for (const s of document.querySelectorAll('script.res')) {
+    const n = s.dataset.n;
+    if (s.dataset.k === 't') text.set(n, s.textContent); else files.set(n, Uint8Array.from(atob(s.textContent), c => c.charCodeAt(0)));
+    s.remove();
+  }
+  const bytes = n => files.get(n) || (text.has(n) ? (files.set(n, encoder.encode(text.get(n))), files.get(n)) : null);
+  const spanish = !/^en/i.test(navigator.language || 'es');
+  const words = {};
+  for (const [k, v] of Object.entries(JSON.parse(text.get(spanish ? 'ui_es' : 'ui_en')))) if (k.startsWith('web.')) words[k.slice(4)] = v;
+
+  // ---------------------------------------------------------------- Guardado: IndexedDB y, si no se puede, localStorage
+  const store = {
+    db: null, local: false, when: {}, memory: new Map(),
+    // Cuándo cambió cada archivo: decide cuál vale cuando también hay copia en la cuenta.
+    stamp(n, at) { this.when[n] = at; try { const v = JSON.stringify(this.when); this.write(s => s.put(v, STAMPS)); if (this.local) localStorage.setItem('potrero/' + STAMPS, v); } catch (e) { console.warn(e); } },
+    async open() {
+      try {
+        this.db = await new Promise((ok, no) => { const r = indexedDB.open('potrero', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); setTimeout(() => no(new Error('sin respuesta')), 4000); });
+        return await new Promise((ok, no) => { const o = [], r = this.db.transaction('files').objectStore('files').openCursor(); r.onsuccess = () => { const c = r.result; if (c) { o.push([c.key, c.value]); c.continue(); } else ok(o); }; r.onerror = () => no(r.error); });
+      } catch (e) { this.db = null; }
+      try {
+        localStorage.setItem('potrero:prueba', '1'); localStorage.removeItem('potrero:prueba'); this.local = true;
+        return Object.keys(localStorage).filter(k => k.startsWith('potrero/')).map(k => [k.slice(8), localStorage.getItem(k)]);
+      } catch (e) { return []; }
+    },
+    get works() { return !!this.db || this.local; },
+    write(f) { if (this.db) f(this.db.transaction('files', 'readwrite').objectStore('files')); },
+    put(n, v, at) { this.stamp(n, at || Date.now()); try { this.write(s => s.put(v, n)); if (this.local) localStorage.setItem('potrero/' + n, v); if (!this.works) this.memory.set(n, v); } catch (e) { console.warn('No se pudo guardar ' + n, e); } if (!at) cloud.push(n); },
+    remove(n, at) { this.stamp(n, at || Date.now()); try { this.write(s => s.delete(n)); if (this.local) localStorage.removeItem('potrero/' + n); this.memory.delete(n); } catch (e) { console.warn(e); } if (!at) cloud.push(n); },
+    async get(n) {
+      if (this.db) return new Promise((ok, no) => { const r = this.db.transaction('files').objectStore('files').get(n); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
+      return this.local ? localStorage.getItem('potrero/' + n) : this.memory.get(n);
+    }
+  };
+
+  // ---------------------------------------------------------------- Copia en la cuenta (solo publicada en claude.ai)
+  // La carrera sigue aunque el navegador borre sus datos o se entre desde otro aparato. Cada archivo va comprimido y en pedazos.
+  const cloud = {
+    list: null, ready: false, waiting: new Set(), timer: 0, busy: false,
+    keeps: n => /\.potrero$|^kits\.json$/.test(n), // carreras, torneo y camisetas; los ajustes son de cada aparato
+    async squeeze(v) { return base64(new Uint8Array(await new Response(new Blob([v]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer())); },
+    async expand(z) { return new Response(new Blob([Uint8Array.from(atob(z), c => c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).text(); },
+    /** Lee la copia; null si no hay cuenta, no hay conexión o tarda demasiado (entonces en esta visita tampoco se escribe, para no pisar algo más nuevo). */
+    async open() {
+      if (!globalThis.claude?.use) return null;
+      const read = (async () => {
+        const [db, user] = await Promise.all([claude.use('db'), claude.use('user')]), id = db && user && await user.id();
+        if (!id) return null;
+        this.list = db.collection('data/users/' + id);
+        const all = await this.list.get();
+        return all.metadata.fromCache ? null : new Map(all.docs.map(d => [d.id, d.data()]));
+      })().catch(e => { console.warn('Copia en la cuenta', e); return null; });
+      const docs = await Promise.race([read, new Promise(ok => setTimeout(ok, CLOUD_WAIT, null))]);
+      if (!docs) return null;
+      this.ready = true;
+      const found = new Map();
+      for (const [id, d] of docs) {
+        if (!id.endsWith('~0')) continue;
+        const n = id.slice(0, -2), parts = [...Array(d.parts).keys()].map(i => docs.get(n + '~' + i));
+        if (parts.every(p => p && p.when === d.when)) found.set(n, { when: d.when, gone: !!d.gone, text: () => this.expand(parts.map(p => p.data).join('')) });
+      }
+      return found;
+    },
+    /** Junta lo guardado en el navegador con la copia: de cada archivo queda el más nuevo. */
+    async merge(saved) {
+      const mine = new Map(saved);
+      try { store.when = JSON.parse(mine.get(STAMPS) || '{}'); } catch (e) { /* sin fechas: gana la copia */ }
+      mine.delete(STAMPS);
+      const theirs = await this.open();
+      if (!theirs) return mine;
+      for (const [n, f] of theirs) {
+        if (f.when <= (store.when[n] || 0)) continue;
+        try {
+          if (f.gone) { mine.delete(n); store.remove(n, f.when); } else { const v = await f.text(); mine.set(n, v); store.put(n, v, f.when); }
+        } catch (e) { console.warn('Copia dañada ' + n, e); }
+      }
+      for (const n of new Set([...mine.keys(), ...Object.keys(store.when)])) if (this.keeps(n) && (store.when[n] || 0) > (theirs.get(n)?.when || 0)) this.push(n);
+      return mine;
+    },
+    push(n) { if (!this.keeps(n)) return; this.waiting.add(n); clearTimeout(this.timer); this.timer = setTimeout(() => this.flush(), CLOUD_PAUSE); },
+    async flush() {
+      clearTimeout(this.timer);
+      if (!this.ready || this.busy || !this.waiting.size) return;
+      this.busy = true;
+      for (const n of [...this.waiting]) {
+        this.waiting.delete(n);
+        try {
+          const when = store.when[n], v = await store.get(n), z = v == null ? '' : await this.squeeze(v), parts = Math.max(1, Math.ceil(z.length / CLOUD_PIECE));
+          for (let i = parts - 1; i >= 0; i--) await this.list.doc(n + '~' + i).set({ when, parts, gone: v == null, data: z.slice(i * CLOUD_PIECE, (i + 1) * CLOUD_PIECE) });
+        } catch (e) {
+          console.warn('Copia en la cuenta de ' + n, e);
+          if (e?.code !== 'unavailable' && e?.code !== 'resource_exhausted') { this.ready = false; break; }
+          this.waiting.add(n); break;
+        }
+      }
+      this.busy = false;
+      if (this.waiting.size) this.timer = setTimeout(() => this.flush(), 6 * CLOUD_PAUSE);
+    }
+  };
+  const base64 = b => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); };
+
+  // ---------------------------------------------------------------- Sonido
+  const clips = new Map(), sources = new Map();
+  let ac = null, master = null, paused = false, volume = 1, lock = null;
+  const play = r => {
+    const c = clips.get(r.clip);
+    if (!ac || !c?.buffer || r.node) return;
+    r.gain = ac.createGain(); r.gain.gain.value = r.volume; r.gain.connect(master);
+    r.node = ac.createBufferSource(); r.node.buffer = c.buffer; r.node.loop = r.loop; r.node.playbackRate.value = r.pitch || 1; r.node.connect(r.gain);
+    r.node.start(0, r.loop ? r.at % c.buffer.duration : Math.min(r.at, c.buffer.duration));
+  };
+  const stop = id => { const r = sources.get(id); sources.delete(id); if (r?.node) { try { r.node.stop(); } catch (e) { } r.node.disconnect(); r.gain.disconnect(); } };
+  const audioState = () => { if (ac) { master.gain.value = volume; (paused || document.hidden ? ac.suspend() : ac.resume()).catch(() => { }); } };
+  function unlockAudio() {
+    if (ac) return audioState();
+    try { ac = new AudioContext({ latencyHint: 'interactive' }); } catch (e) { return; }
+    master = ac.createGain(); master.connect(ac.destination); audioState();
+    sources.forEach(play);
+  }
+  const makeBuffer = (n, rate) => new AudioBuffer({ length: Math.max(1, n), numberOfChannels: 1, sampleRate: rate });
+
+  // ---------------------------------------------------------------- Lo que el juego puede pedir
+  let heap = null;
+  const imports = {
+    log: (level, t) => console[level > 1 ? 'error' : level ? 'warn' : 'log'](t),
+    meshUpload: Gfx.meshUpload, meshFree: Gfx.meshFree, textureUpload: Gfx.textureUpload, textureFree: Gfx.textureFree, targetCreate: Gfx.targetCreate, glyph: Gfx.glyph, advance: Gfx.advance, present: Gfx.present,
+    textureFile: (id, path, filter, clamp) => Gfx.textureImage(id, images.get(path), filter, clamp),
+    resourceSize: p => { const b = bytes(p); return b ? b.length : -1; },
+    resourceRead: (p, into) => { heap.u8().set(bytes(p), into); },
+    storePut: (n, v) => store.put(n, v), storeDelete: n => store.remove(n),
+    profile: (p, n) => { globalThis.__profile = heap.u8().slice(p, p + n); },
+    vibrate: ms => { try { navigator.vibrate?.(ms); } catch (e) { } },
+    keepAwake: on => { if (on) navigator.wakeLock?.request('screen').then(l => { lock = l; }, () => { }); else { lock?.release().catch(() => { }); lock = null; } },
+    keyboardOpen: (t, hint) => { $('kbt').value = t; $('kbt').placeholder = hint; $('kb').classList.add('on'); $('kbt').focus(); },
+    keyboardClose: () => closeKeyboard(1),
+    audioMaster: (v, p) => { volume = v; paused = !!p; audioState(); },
+    clipSamples: (id, p, n, rate) => { const b = makeBuffer(n, rate); b.copyToChannel(heap.f32().slice(p >> 2, (p >> 2) + n), 0); clips.set(id, { buffer: b }); },
+    clipFile: (id, path) => {
+      const c = { buffer: null }; clips.set(id, c);
+      new OfflineAudioContext(1, 1, 44100).decodeAudioData(bytes(path).slice().buffer).then(b => { c.buffer = b; sources.forEach(r => { if (r.clip === id) play(r); }); }, e => console.warn('Sonido ' + path, e));
+    },
+    clipFree: id => clips.delete(id), clipLength: id => clips.get(id)?.buffer?.duration || 0,
+    sourcePlay: (id, clip, at, pitch, v, loop) => { stop(id); const r = { clip, at, pitch, volume: v, loop: !!loop, node: null }; sources.set(id, r); play(r); },
+    sourceVolume: (id, v) => { const r = sources.get(id); if (r) { r.volume = v; r.gain?.gain.setTargetAtTime(v, ac.currentTime, .02); } },
+    sourceStop: stop,
+    sourceShot: (clip, v) => { const b = clips.get(clip)?.buffer; if (!ac || !b) return; const g = ac.createGain(), n = ac.createBufferSource(); g.gain.value = v; n.buffer = b; n.connect(g).connect(master); n.onended = () => g.disconnect(); n.start(); }
+  };
+
+  // ---------------------------------------------------------------- Pantalla y toques
+  function layout() {
+    vw = innerWidth; const vh = innerHeight;
+    rotated = touch && vh > vw; // con el teléfono parado el juego igual se ve apaisado
+    const w = rotated ? vh : vw, h = rotated ? vw : vh;
+    density = Math.min(devicePixelRatio || 1, MAX_SHORT_SIDE / h);
+    if (!touch) density = Math.max(1, density);
+    stage.style.width = w + 'px'; stage.style.height = h + 'px';
+    stage.style.transform = rotated ? 'translate(' + vw + 'px,0) rotate(90deg)' : 'none';
+    const W = Math.max(1, Math.round(w * density)), H = Math.max(1, Math.round(h * density));
+    if (canvas.width !== W || canvas.height !== H) { canvas.width = W; canvas.height = H; }
+    Gfx.size(W, H);
+    const s = getComputedStyle($('probe')), p = k => parseFloat(s['padding' + k]) * density || 0;
+    const [l, t, r, b] = rotated ? [p('Top'), p('Right'), p('Bottom'), p('Left')] : [p('Left'), p('Top'), p('Right'), p('Bottom')];
+    if (E) { E.Setup(W, H, l, t, r, b, 160 * density, touch, Gfx.gpu(), spanish); Gfx.resetGlyphs(); E.GlyphsLost(); }
+  }
+  const spot = e => { const x = rotated ? e.clientY : e.clientX, y = rotated ? vw - e.clientX : e.clientY; return [x * density, canvas.height - y * density]; };
+  function pointer(kind) {
+    return e => {
+      if (!running) return;
+      e.preventDefault();
+      if (kind === 0) { unlockAudio(); try { canvas.setPointerCapture(e.pointerId); } catch (x) { } }
+      const [x, y] = spot(e);
+      if (e.pointerType === 'mouse') { if (kind !== 0 || e.button === 0) E.Mouse(kind, x, y); } else E.Touch(e.pointerId, kind, x, y);
+    };
+  }
+  canvas.addEventListener('pointerdown', pointer(0)); canvas.addEventListener('pointermove', pointer(1)); canvas.addEventListener('pointerup', pointer(2)); canvas.addEventListener('pointercancel', pointer(2));
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('wheel', e => { if (running) { e.preventDefault(); E.Wheel(-Math.sign(e.deltaY)); } }, { passive: false });
+  const typing = () => $('kb').classList.contains('on');
+  addEventListener('keydown', e => { if (!running || typing()) return; if (!e.repeat) E.Key(e.code, true); if (e.key.length === 1) E.Typed(e.key); if (/^(Arrow|Space|Tab|Backspace)/.test(e.code)) e.preventDefault(); });
+  addEventListener('keyup', e => { if (running) E.Key(e.code, false); });
+  function closeKeyboard(state) { if (!typing()) return; $('kb').classList.remove('on'); $('kbt').blur(); E.Keyboard($('kbt').value, state); }
+  $('kbt').addEventListener('input', () => E.Keyboard($('kbt').value, 0));
+  $('kb').addEventListener('submit', e => { e.preventDefault(); closeKeyboard(1); });
+  addEventListener('resize', layout);
+  document.addEventListener('visibilitychange', () => { if (running) { E.Hidden(document.hidden); audioState(); last = 0; if (document.hidden) cloud.flush(); } });
+  addEventListener('pagehide', () => { if (running) E.Hidden(true); });
+  canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (running) { E.Hidden(true); running = false; } message(words.lost, words.reload, () => location.reload()); });
+
+  // ---------------------------------------------------------------- Ciclo
+  let failures = 0;
+  function tick(now) {
+    if (!running) return;
+    requestAnimationFrame(tick);
+    if (document.hidden) return;
+    if (!last) { last = now - 16; }
+    const want = 1000 / Math.max(24, E.TargetFps());
+    if (now - last < want - 5) return;
+    const dt = (now - last) / 1000; last = now;
+    if (Gfx.full) { Gfx.resetGlyphs(); E.GlyphsLost(); }
+    if (frames++ % 20 === 0) Gfx.quality(E.Quality());
+    try { (globalThis.__frame || E.Frame)(dt); } catch (e) { if (failures++ < 5) console.error(e); }
+  }
+  function message(note, button, action) { $('start').style.display = ''; $('note').textContent = note; $('go').textContent = button; $('go').disabled = !action; $('go').onclick = $('start').onclick = action ? e => { e.stopPropagation(); action(); } : null; }
+
+  async function play_() {
+    unlockAudio();
+    if (touch) { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch (e) { /* el visor no lo permite: el juego gira solo */ } }
+    $('start').style.display = 'none'; $('start').onclick = null;
+    layout(); last = 0; running = true; requestAnimationFrame(tick);
+  }
+
+  $('kbok').textContent = words.ok;
+  message('', words.loading, null);
+  layout();
+  addEventListener('core-ready', async () => {
+    try {
+      if (!Gfx.start(canvas)) return message(words.no_webgl, words.reload, () => location.reload());
+      const faces = [['P0', 'Barlow-Medium'], ['P1', 'BarlowCondensed-Bold'], ['P2', 'BarlowCondensed-ExtraBoldItalic']].map(([n, f]) => { const face = new FontFace(n, bytes('Fonts/' + f)); document.fonts.add(face); return face.load(); });
+      const pictures = [...files.keys()].filter(n => n.startsWith('MiniStadium/')).map(async n => images.set(n, await createImageBitmap(new Blob([bytes(n)]), { imageOrientation: 'flipY', premultiplyAlpha: 'none' })));
+      const saved = store.open().then(s => cloud.merge(s));
+      const core = await loadCore(imports);
+      heap = core.heap; Gfx.heap(heap); globalThis.__heapBytes = () => heap.u8().buffer.byteLength;
+      await Promise.all([...faces, ...pictures]);
+      for (const [n, v] of await saved) core.exports.Restore(n, v);
+      E = globalThis.__E = core.exports; layout(); E.Boot(); E.Frame(.016);
+      message(cloud.ready ? words.hint_cloud : store.works ? words.hint : words.no_storage, words.play, play_);
+    } catch (e) { console.error(e); message(words.error + ' ' + (e?.message || e), words.reload, () => location.reload()); }
+  }, { once: true });
+})();

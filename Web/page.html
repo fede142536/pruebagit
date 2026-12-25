@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<title>POTRERO</title>
+<meta name="claude:search" content="Juego de fútbol para el teléfono: Modo Carrera de gestión y partidos 3D con controles táctiles. Guarda la partida sola.">
+<!-- Cancha cerrada: texturas de «Mini Stadium» de sparshgupta (Sketchfab), CC Attribution. Letra Barlow (SIL OFL). -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+:root{--line:#f2f5fb;--accent:#4fca7a;--st:env(safe-area-inset-top,0px);--sr:env(safe-area-inset-right,0px);--sb:env(safe-area-inset-bottom,0px);--sl:env(safe-area-inset-left,0px)}
+html,body{margin:0;height:100%;background:#060b1c;color:var(--line);overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;font-family:P0,system-ui,sans-serif}
+#stage{position:fixed;left:0;top:0;transform-origin:0 0;touch-action:none}
+canvas{display:block;width:100%;height:100%;touch-action:none}
+#probe{position:fixed;visibility:hidden;padding:var(--st) var(--sr) var(--sb) var(--sl)}
+#start{position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;padding:0 9%;box-sizing:border-box;cursor:pointer;
+background:linear-gradient(115deg,transparent 0 62%,rgba(47,107,214,.34) 62% 71%,transparent 71% 76%,rgba(47,107,214,.2) 76% 80%,transparent 80%),radial-gradient(90% 130% at 88% 0,#1c3f86 0,#0a1430 52%,#060b1c 100%)}
+#start h1{margin:0;font:italic 800 min(23vh,14vw)/.86 P2,Impact,sans-serif;letter-spacing:-.01em}
+#go{align-self:flex-start;margin-top:4vh;padding:2.2vh 4vh;min-height:44px;border:0;border-radius:2px;background:var(--accent);color:#060b1c;font:700 max(18px,4.6vh)/1 P1,sans-serif}
+#go[disabled]{background:none;color:var(--line);padding-left:0}
+#go:focus-visible{outline:3px solid var(--line);outline-offset:3px}
+#note{margin:3vh 0 0;max-width:34em;font-size:max(13px,2.6vh);line-height:1.4;color:#b7c1d8}
+#kb{position:fixed;z-index:3;left:0;right:0;top:0;display:none;gap:8px;padding:calc(10px + var(--st)) calc(12px + var(--sr)) 10px calc(12px + var(--sl));background:#0f1c3f}
+#kb.on{display:flex}
+#kb input{flex:1;min-width:0;padding:10px 12px;border:2px solid var(--accent);border-radius:2px;background:#060b1c;color:var(--line);font:18px P0,sans-serif;user-select:text;-webkit-user-select:text}
+#kb button{padding:0 18px;min-height:44px;border:0;border-radius:2px;background:var(--accent);color:#060b1c;font:700 18px P1,sans-serif}
+</style>
+</head>
+<body>
+<div id="probe"></div>
+<div id="stage"><canvas id="c"></canvas><div id="start"><h1>POTRERO</h1><button id="go" disabled></button><p id="note"></p></div></div>
+<form id="kb" autocomplete="off"><input id="kbt" type="text" maxlength="40" autocapitalize="words" autocorrect="off" spellcheck="false"><button id="kbok"></button></form>
+<!--RESOURCES-->
+<script>
+/*DATA:gl*/
+/*DATA:host*/
+</script>
+<!--ENGINE-->
+</body>
+</html>

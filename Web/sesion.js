@@ -1,0 +1,135 @@
+// Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
+// Uso: node sesion.js <html> <partido|cancha|carrera|menus|guardado|nube|motor|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--toques "TEXTO>TEXTO"]
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
+const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'";
+const limit = Date.now() + 1000 * (+option('--segundos') || 60), shots = option('--capturas');
+let seed = { partido: 11, cancha: 22, carrera: 33, menus: 44 }[plan] || 5;
+const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
+
+(async () => {
+  const browser = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const page = await (await browser.newContext({ viewport: { width: 915, height: 412 }, deviceScaleFactor: shots ? 2 : .5, hasTouch: true, isMobile: true, locale: 'es-AR' })).newPage();
+  const problems = [];
+  page.on('console', m => { if (m.type() === 'error' || m.type() === 'warning' && !/ReadPixels|material base/.test(m.text())) problems.push(m.text().slice(0, 700)); });
+  page.on('pageerror', e => problems.push(e.message.slice(0, 700)));
+  await page.route('http://potrero.test/', r => r.fulfill({ body: fs.readFileSync(html), headers: { 'content-type': 'text/html; charset=utf-8', 'content-security-policy': POLICY } }));
+  // Cuenta de mentira con el mismo contrato que claude.use('db'): sirve para probar la copia sin publicar nada.
+  const account = new Map();
+  await page.exposeFunction('__get', () => [...account]); await page.exposeFunction('__set', (id, d) => { account.set(id, JSON.parse(d)); });
+  if (plan === 'nube') await page.addInitScript(() => {
+    const doc = id => ({ set: d => { const t = JSON.stringify(d); if (t.length > 262144) return Promise.reject({ code: 'invalid_argument' }); return __set(id, t); } });
+    const db = { collection: () => ({ doc, get: async () => ({ metadata: { fromCache: false }, docs: (await __get()).map(([id, d]) => ({ id, data: () => d })) }) }) };
+    window.claude = { use: async n => n === 'db' ? db : n === 'user' ? { id: async () => 'u1' } : null };
+  });
+  const open = async () => {
+    await page.goto('http://potrero.test/');
+    await page.waitForFunction(() => !document.getElementById('go').disabled, null, { timeout: 60000 });
+    await page.evaluate(() => {
+      // Sin tarjeta gráfica, dibujar es lo más lento: solo se dibuja el fotograma que se fotografía.
+      const G = WebGL2RenderingContext.prototype; window.__draw = false;
+      for (const n of ['drawElements', 'drawArrays', 'drawElementsInstanced', 'drawArraysInstanced', 'blitFramebuffer', 'clear']) { const f = G[n]; G[n] = function (...a) { if (window.__draw) f.apply(this, a); }; }
+      document.getElementById('start').style.display = 'none';
+      window.step = (n, dt = 1 / 30) => { for (let i = 0; i < n; i++) __E.Frame(dt); };
+      window.touch = (x, y, held = 2) => { __E.Touch(1, 0, x, y); step(held); __E.Touch(1, 2, x, y); step(3); };
+      window.labels = () => __E.Labels().split('\n').filter(Boolean).map(l => { const m = /^(-?\d+) (-?\d+) (.*)$/.exec(l); return { x: +m[1], y: +m[2], t: m[3] }; });
+    });
+  };
+  await open();
+  let n = 0;
+  const shot = async name => { if (!shots) return; fs.mkdirSync(shots, { recursive: true }); await page.evaluate(() => { __draw = true; step(1); }); await page.screenshot({ path: path.join(shots, String(n++).padStart(2, '0') + '-' + name + '.png') }); await page.evaluate(() => { __draw = false; }); };
+  const step = (k, dt) => page.evaluate(([k, dt]) => step(k, dt), [k, dt]);
+  const key = async code => { await page.evaluate(c => { __E.Key(c, true); step(2); __E.Key(c, false); step(2); }, code); };
+  const labels = () => page.evaluate(() => labels());
+  const has = async re => (await labels()).some(l => re.test(l.t));
+  const tap = async (re, must = true) => {
+    const l = (await labels()).find(l => re.test(l.t));
+    if (!l) { if (must) throw new Error('no se ve ' + re + ' entre: ' + (await labels()).map(l => l.t).join(' | ').slice(0, 900)); return false; }
+    await page.evaluate(([x, y]) => touch(x, y), [l.x, l.y]); return true;
+  };
+  const left = () => limit - Date.now();
+  const seen = new Set();
+  // Toca textos al azar: recorre pantallas que nadie pensó en listar.
+  const wander = async (taps, avoid) => {
+    let last = '', same = 0;
+    for (let i = 0; i < taps && left() > 0; i++) {
+      const all = (await labels()).filter(l => !avoid.test(l.t)), key0 = all.map(l => l.t).join('|');
+      same = key0 === last ? same + 1 : 0; last = key0;
+      if (await page.evaluate(() => { const on = document.getElementById('kb').classList.contains('on'); if (on) document.getElementById('kbok').click(); return on; })) continue;
+      if (option('--ver')) console.log(all.map(l => l.t).join(' | ').slice(0, 300));
+      const quit = all.find(l => /^SALIR AL MENÚ/.test(l.t));
+      if (quit) { await page.evaluate(([x, y]) => touch(x, y), [quit.x, quit.y]); continue; }
+      if (!all.length || same > 4 || random() < .05 || all.some(l => /^\d\d:\d\d$/.test(l.t))) { await key('Escape'); continue; }
+      const go = all.find(l => /^AVANZAR$|^CONTINUAR|^SIMULAR$|^EMPEZAR$/.test(l.t)), l = go && random() < .15 ? go : all[Math.floor(random() * all.length)]; seen.add(l.t);
+      await page.evaluate(([x, y]) => touch(x, y), [l.x, l.y]);
+    }
+    console.log('textos distintos tocados:', seen.size);
+  };
+  // Juega con el joystick y los botones en pantalla, a la velocidad que dé la máquina.
+  const play = async frames => page.evaluate(([frames, s]) => {
+    let seed = s; const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647, c = document.getElementById('c'), W = c.width, H = c.height;
+    const skip = /^(II|DT|SALIR|CÁMARA)/; let buttons = labels().filter(l => l.x > W * .7 && l.y < H * .6 && !skip.test(l.t));
+    __E.Touch(1, 0, W * .15, H * .25); step(1);
+    for (let i = 0; i < frames; i += 12) {
+      const a = rnd() * 6.283, r = H * .12; __E.Touch(1, 1, W * .15 + Math.cos(a) * r, H * .25 + Math.sin(a) * r);
+      const b = rnd() < .5 && buttons.length ? buttons[Math.floor(rnd() * buttons.length)] : null;
+      if (b) { __E.Touch(2, 0, b.x, b.y); step(2 + Math.floor(rnd() * 8), 1 / 60); __E.Touch(2, 2, b.x, b.y); }
+      step(6, 1 / 30);
+    }
+    __E.Touch(1, 2, W * .15, H * .25); step(2);
+  }, [frames, Math.floor(random() * 1e6) + 1]);
+  const untilEnd = async (minutes, name) => {
+    for (let i = 0; i < minutes * 6 && left() > 0; i++) {
+      await play(600);
+      if (i === 1) await shot(name);
+      for (const re of [/^SEGUNDO TIEMPO|^REANUDAR|^CONTINUAR|^SEGUIR/, /^SALTAR/]) if (await has(re)) { await shot(name + '-menu'); await tap(re, false); }
+      if (await has(/REVANCHA|FINAL DEL PARTIDO|FIN DEL PARTIDO/)) { await shot(name + '-final'); return true; }
+    }
+    return false;
+  };
+
+  const PLANS = {
+    async partido() {
+      await tap(/^PARTIDO AMISTOSO/); await shot('equipos'); await tap(/^CONTINUAR/); await tap(/^2$/, false); await shot('ajustes'); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/);
+      await step(60); await shot('presentacion'); await tap(/^SALTAR/, false); await step(20); await shot('entrada'); await step(200); await page.evaluate(() => touch(400, 200)); await step(120);
+      console.log('final:', await untilEnd(12, 'partido'));
+    },
+    async cancha() {
+      await tap(/^POTRERO 3 CONTRA 3/); await tap(/^CONTINUAR/, false); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/, false); await step(150); await shot('cancha');
+      console.log('final:', await untilEnd(8, 'tresvtres'));
+    },
+    async carrera() {
+      for (const [i, re] of [/^MODO CARRERA/, /^NUEVA CARRERA/, /^ELEGIR CLUB/, /^DIRIGIR ESTE CLUB/].entries()) { await tap(re); await step(20); await shot('nueva' + i); }
+      await wander(600, /BORRAR|ELIMINAR|^SALIR$|RENUNCI|^JUGAR/); await shot('carrera-fin');
+    },
+    // Crea una carrera, cierra la página, la vuelve a abrir y comprueba que siga ahí.
+    async guardado() {
+      for (const re of [/^MODO CARRERA/, /^NUEVA CARRERA/, /^ELEGIR CLUB/, /^DIRIGIR ESTE CLUB/]) { await tap(re); await step(20); }
+      await tap(/^GUARDAR/, false); await step(60); await page.waitForTimeout(800);
+      await open(); await tap(/^MODO CARRERA/); await step(20); await shot('ranuras'); await tap(/^CONTINUAR/); await step(30); await shot('seguida');
+      if (!await has(/BOCA|Boca/)) throw new Error('la carrera volvió sin su club');
+    },
+    // La copia en la cuenta: se borra lo guardado en el navegador y la carrera tiene que volver; si se borra la carrera, no tiene que revivir.
+    async nube() {
+      const wipe = () => page.evaluate(() => new Promise(ok => { const r = indexedDB.open('potrero', 1); r.onsuccess = () => { const t = r.result.transaction('files', 'readwrite'); t.objectStore('files').clear(); t.oncomplete = ok; }; }));
+      for (const re of [/^MODO CARRERA/, /^NUEVA CARRERA/, /^ELEGIR CLUB/, /^DIRIGIR ESTE CLUB/]) { await tap(re); await step(20); }
+      await step(60); await page.waitForTimeout(6500); console.log('en la cuenta:', [...account].map(([id, d]) => id + ' ' + d.data.length).join(', '));
+      await wipe(); await open(); await tap(/^MODO CARRERA/); await step(20); if (!await has(/^CONTINUAR/)) throw new Error('la copia no volvió');
+      await tap(/^BORRAR/); await step(10); await tap(/SEGURO/); await step(60); await page.waitForTimeout(6500);
+      await wipe(); await open(); await tap(/^MODO CARRERA/); await step(20); if (await has(/^CONTINUAR/)) throw new Error('revivió una carrera borrada');
+    },
+    // El motor solo, sin dibujar: canchas, lluvia, alargue y penales con varias semillas.
+    async motor() { for (let i = 1; i < 60 && left() > 0; i++) console.log(await page.evaluate(i => __E.Rehearse(i, i % 4 === 0, i % 3 === 0), i)); },
+    // Toca los textos pedidos, en orden (separados por «>»), y muestra lo que quedó a la vista.
+    async guion() { for (const t of (option('--toques') || '').split('>').filter(Boolean)) await tap(new RegExp(t)); await step(20); await shot('guion'); console.log((await labels()).map(l => l.t).join(' | ')); },
+    async menus() { await wander(600, /MODO CARRERA|^JUGAR|PRUEBA DE REND|IMPORTAR|EXPORTAR/); await shot('menus-fin'); }
+  };
+  let failed = null;
+  try { await PLANS[plan](); } catch (e) { failed = e; }
+  if (option('--perfil')) {
+    const data = await page.evaluate(() => { __E.StopProfile(); let s = ''; for (const x of globalThis.__profile) s += String.fromCharCode(x); return btoa(s); });
+    fs.writeFileSync(option('--perfil'), Buffer.from(data, 'base64'));
+  }
+  console.log(plan + ': ' + (failed ? 'FALLÓ ' + failed.message : 'bien') + ' · errores del juego: ' + problems.length); [...new Set(problems)].slice(0, 6).forEach(p => console.log('  ' + p));
+  await browser.close(); process.exit(failed || problems.length ? 1 : 0);
+})().catch(e => { console.error(e); process.exit(1); });

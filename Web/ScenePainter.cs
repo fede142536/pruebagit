@@ -1,0 +1,168 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace Football.Web
+{
+    /// <summary>Convierte lo que ven las cámaras en una lista de órdenes de dibujo para WebGL (números enteros; los decimales van con sus bits).</summary>
+    internal sealed class ScenePainter
+    {
+        private const int CameraOp = 1, GlobalsOp = 2, MeshOp = 3, SkinOp = 4, TrailOp = 5, ShadowOp = 6;
+        private const float SkinRadius = 2.4f;
+
+        internal int[] Commands = new int[32768];
+        internal int Count;
+        private readonly List<SkinnedMeshRenderer> _skins = new List<SkinnedMeshRenderer>();
+        private readonly List<MeshRenderer> _glows = new List<MeshRenderer>();
+        private readonly float[] _planes = new float[24];
+        private static readonly int RimId = Shader.PropertyToID("_FootballRim"), DirtId = Shader.PropertyToID("_FootballDirt"), SweatId = Shader.PropertyToID("_FootballSweat"),
+            ShadowId = Shader.PropertyToID("_FootballShadow"), LightId = Shader.PropertyToID("_FootballLightDir"), AmountId = Shader.PropertyToID("_FootballLightAmount"),
+            CrowdId = Shader.PropertyToID("_FootballCrowd"), CrowdPitchId = Shader.PropertyToID("_FootballCrowdPitch"),
+            AtlasId = Shader.PropertyToID("_FootballAtlas"), FaceId = Shader.PropertyToID("_FootballFace"), NamesId = Shader.PropertyToID("_FootballNames"),
+            PrimaryId = Shader.PropertyToID("_PrimaryColor"), SecondaryId = Shader.PropertyToID("_SecondaryColor"), TrimId = Shader.PropertyToID("_TrimColor"),
+            CellId = Shader.PropertyToID("_MaskCell"), GridId = Shader.PropertyToID("_GridEnabled");
+
+        private void I(int v) { if (Count == Commands.Length) Array.Resize(ref Commands, Count * 2); Commands[Count++] = v; }
+        private void F(float v) => I(BitConverter.SingleToInt32Bits(v));
+        private void V(Vector4 v) { F(v.x); F(v.y); F(v.z); F(v.w); }
+        private static float Global(int id) => Shader.Floats.TryGetValue(id, out float v) ? v : 0f;
+        private static Vector4 GlobalVector(int id) => Shader.Vectors.TryGetValue(id, out Vector4 v) ? v : default;
+
+        private static int GlobalTexture(int id)
+        {
+            if (!Shader.Textures.TryGetValue(id, out Texture t) || t == null) return 0;
+            t.Upload();
+            return t.Id;
+        }
+
+        internal void Paint()
+        {
+            Count = 0;
+            I(GlobalsOp);
+            F(Global(RimId)); F(Global(DirtId)); F(Global(SweatId)); F(Global(ShadowId)); F(Global(AmountId)); F(Time.time);
+            V(GlobalVector(LightId)); V(GlobalVector(CrowdId)); V(GlobalVector(CrowdPitchId));
+            I(GlobalTexture(AtlasId)); I(GlobalTexture(FaceId)); I(GlobalTexture(NamesId));
+            foreach (Renderer r in Renderer.All) { r.Seen = false; if (r is TrailRenderer trail) trail.Step(Time.time); }
+            for (int pass = 0; pass < 2; pass++)
+            {
+                // Primero las cámaras que dibujan en una textura (vitrinas); después la pantalla.
+                foreach (Camera c in Camera.All) if (c.isActiveAndEnabled && c.targetTexture != null == (pass == 0)) View(c);
+            }
+        }
+
+        private void View(Camera c)
+        {
+            Matrix4x4 m = c.ViewProjection();
+            I(CameraOp);
+            I(c.targetTexture != null ? c.targetTexture.Id : 0);
+            I(c.clearFlags == CameraClearFlags.Nothing ? 0 : 1);
+            V(c.backgroundColor);
+            F(m.m00); F(m.m10); F(m.m20); F(m.m30); F(m.m01); F(m.m11); F(m.m21); F(m.m31); F(m.m02); F(m.m12); F(m.m22); F(m.m32); F(m.m03); F(m.m13); F(m.m23); F(m.m33);
+            Vector3 eye = c.transform.position;
+            F(eye.x); F(eye.y); F(eye.z);
+            if (c.cullingMask == 0) return;
+            Plane(0, m.m30 + m.m00, m.m31 + m.m01, m.m32 + m.m02, m.m33 + m.m03); Plane(1, m.m30 - m.m00, m.m31 - m.m01, m.m32 - m.m02, m.m33 - m.m03);
+            Plane(2, m.m30 + m.m10, m.m31 + m.m11, m.m32 + m.m12, m.m33 + m.m13); Plane(3, m.m30 - m.m10, m.m31 - m.m11, m.m32 - m.m12, m.m33 - m.m13);
+            Plane(4, m.m30 + m.m20, m.m31 + m.m21, m.m32 + m.m22, m.m33 + m.m23); Plane(5, m.m30 - m.m20, m.m31 - m.m21, m.m32 - m.m22, m.m33 - m.m23);
+            _skins.Clear(); _glows.Clear();
+            for (int i = 0; i < Renderer.All.Count; i++)
+            {
+                Renderer r = Renderer.All[i];
+                if (!r.enabled || r.Materials.Length == 0 || !r.gameObject.activeInHierarchy) continue;
+                switch (r)
+                {
+                    case MeshRenderer solid: Solid(solid, false); break;
+                    case SkinnedMeshRenderer skin:
+                        Vector3 p = skin.rootBone != null ? skin.rootBone.position : skin.transform.position;
+                        if (Visible(p + new Vector3(0f, 0.9f, 0f), SkinRadius)) { skin.Seen = true; _skins.Add(skin); }
+                        break;
+                    case TrailRenderer trail: Trail(trail); break;
+                }
+            }
+
+            foreach (SkinnedMeshRenderer s in _skins) Skin(s);
+            if (_skins.Count > 0) I(ShadowOp); // con todas las figuras a la vista, la página dibuja las sombras y luego los cuerpos
+            foreach (MeshRenderer g in _glows) Solid(g, true);
+        }
+
+        private void Plane(int i, float a, float b, float c, float d)
+        {
+            float k = 1f / MathF.Sqrt(a * a + b * b + c * c);
+            _planes[i * 4] = a * k; _planes[i * 4 + 1] = b * k; _planes[i * 4 + 2] = c * k; _planes[i * 4 + 3] = d * k;
+        }
+
+        private bool Visible(Vector3 p, float radius)
+        {
+            for (int i = 0; i < 24; i += 4) if (_planes[i] * p.x + _planes[i + 1] * p.y + _planes[i + 2] * p.z + _planes[i + 3] < -radius) return false;
+            return true;
+        }
+
+        private void Solid(MeshRenderer r, bool blended)
+        {
+            MeshFilter filter = r.Filter ??= r.gameObject.GetComponent<MeshFilter>();
+            Mesh mesh = filter?.sharedMesh;
+            if (mesh == null) return;
+            ref readonly Matrix4x4 w = ref r.transform.World;
+            Bounds b = mesh.bounds;
+            float extent = b.extents.magnitude;
+            if (extent > 0f)
+            {
+                float scale = MathF.Max(MathF.Max(w.m00 * w.m00 + w.m10 * w.m10 + w.m20 * w.m20, w.m01 * w.m01 + w.m11 * w.m11 + w.m21 * w.m21), w.m02 * w.m02 + w.m12 * w.m12 + w.m22 * w.m22);
+                if (!Visible(w.MultiplyPoint3x4(b.center), extent * MathF.Sqrt(scale))) return;
+            }
+
+            r.Seen = true;
+            mesh.Upload();
+            for (int s = 0; s < mesh.subMeshCount; s++)
+            {
+                Material m = r.Materials[Mathf.Min(s, r.Materials.Length - 1)];
+                if (m == null || mesh.Count(s) == 0) continue;
+                bool glow = m.shader.Program == Shader.Kind.Sprite;
+                if (glow != blended) { if (glow && s == 0) _glows.Add(r); continue; }
+                Texture t = m.mainTexture;
+                t?.Upload();
+                I(MeshOp); I(mesh.Id); I(mesh.First(s)); I(mesh.Count(s)); I((int)m.shader.Program); I(t == null ? 0 : t.Id);
+                V(m.color); F(m.Gain); F(m.Ambient);
+                F(m.mainTextureScale.x); F(m.mainTextureScale.y); F(m.mainTextureOffset.x); F(m.mainTextureOffset.y);
+                F(w.m00); F(w.m10); F(w.m20); F(w.m01); F(w.m11); F(w.m21); F(w.m02); F(w.m12); F(w.m22); F(w.m03); F(w.m13); F(w.m23);
+                if (m.shader.Program == Shader.Kind.Kit)
+                {
+                    Dictionary<int, Vector4> k = r.Block?.Values;
+                    Vector4 Of(int id) => k != null && k.TryGetValue(id, out Vector4 v) ? v : default;
+                    V(Of(PrimaryId)); V(Of(SecondaryId)); V(Of(TrimId)); F(Of(CellId).x); F(Of(GridId).x);
+                }
+            }
+        }
+
+        private void Skin(SkinnedMeshRenderer r)
+        {
+            Mesh mesh = r.sharedMesh;
+            if (mesh == null) return;
+            mesh.Upload();
+            I(SkinOp); I(mesh.Id); I(mesh.Count(0)); V(r.Materials[0].color);
+            Transform[] bones = r.bones;
+            Matrix4x4[] bind = mesh.bindposes;
+            for (int i = 0; i < bones.Length; i++)
+            {
+                ref readonly Matrix4x4 w = ref bones[i].World;
+                ref readonly Matrix4x4 b = ref bind[i];
+                // El reposo es solo un desplazamiento. Tres filas por hueso.
+                F(w.m00); F(w.m01); F(w.m02); F(w.m00 * b.m03 + w.m01 * b.m13 + w.m02 * b.m23 + w.m03);
+                F(w.m10); F(w.m11); F(w.m12); F(w.m10 * b.m03 + w.m11 * b.m13 + w.m12 * b.m23 + w.m13);
+                F(w.m20); F(w.m21); F(w.m22); F(w.m20 * b.m03 + w.m21 * b.m13 + w.m22 * b.m23 + w.m23);
+            }
+        }
+
+        private void Trail(TrailRenderer t)
+        {
+            if (t.Length < 2) return;
+            I(TrailOp); I(t.Length); V(t.sharedMaterial.color);
+            float now = Time.time;
+            for (int i = 0; i < t.Length; i++)
+            {
+                F(t.Points[i].x); F(t.Points[i].y); F(t.Points[i].z);
+                F(Mathf.Lerp(t.startWidth, t.endWidth, (now - t.Born[i]) / Mathf.Max(0.001f, t.time)));
+            }
+        }
+    }
+}

@@ -1,0 +1,19 @@
+# Cómo jugar en el navegador del celular
+
+El juego completo en una sola página: no hay que instalar nada ni tener la computadora cerca.
+
+1. Abrí el enlace de la página en **Chrome**, con la misma cuenta de Claude con la que se publicó.
+2. Esperá a que termine de cargar (pesa unos 14 MB: la primera vez, mejor con wifi) y tocá **TOCÁ PARA JUGAR**.
+3. Poné el teléfono de costado. Si tenés bloqueado el giro, el juego se acomoda solo.
+
+**Dónde queda la partida.** En el navegador y en tu cuenta de Claude, sola, cada vez que el juego guarda. La copia en la cuenta tarda unos segundos: no cierres la página justo después de un partido importante. Las carreras de la app de Android o de Windows son otras: no se mezclan con estas.
+
+**Si va lento.** Ajustes → «Calidad gráfica» → BAJA. También ayuda cerrar otras pestañas.
+
+**Qué no trae.** Tus escudos y fotos de camisetas, las canciones, los cánticos y la importación de Excel.
+
+**Privada.** La página tiene nombres reales de jugadores y es para uso personal: no la compartas.
+
+## Volver a armarla (para quien desarrolla)
+
+`Tools/build-web.sh` deja `Builds/potrero.html`; `Tools/build-web.sh --probar` la juega sola y avisa si algo falla. Las demás opciones están al principio del script. Detalle técnico: D-215 en `DECISIONS.md`.

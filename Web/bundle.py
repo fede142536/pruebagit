@@ -1,0 +1,83 @@
+#!/usr/bin/env python3
+"""Junta la publicación de WebAssembly y la página en UN solo archivo HTML, sin nada que cargar de afuera.
+Uso: bundle.py <AppBundle> <carpeta Web> <carpeta Resources> <salida.html> [--perfil]   (--perfil: graba qué métodos usa el juego)
+La página marca con <!--ENGINE--> dónde va el motor y con <!--RESOURCES--> los datos; el motor queda como loadCore(funciones) -> { exports, heap }."""
+import base64, json, re, sys
+from pathlib import Path
+
+
+def module(src: str, name: str) -> str:
+    """Convierte un módulo de .NET en una función que devuelve lo que exportaba (en un artefacto no se pueden importar archivos)."""
+    src = re.sub(r"//# sourceMappingURL=.*", "", src).replace("import.meta.url", '"https://potrero.invalid/_framework/' + name + '"')
+    exports = []
+
+    def take(m):
+        for part in m.group(1).split(","):
+            a, _, b = part.strip().partition(" as ")
+            exports.append((b or a, a))
+        return ""
+
+    src = re.sub(r"export\{([^}]*)\};?", take, src)
+    src, n = re.subn(r"export default (\w+);?", lambda m: exports.append(("default", m.group(1))) or "", src)
+    assert exports, "sin exportaciones: " + name
+    return "(()=>{" + src + "\nreturn{" + ",".join(json.dumps(k) + ":" + v for k, v in exports) + "}})()"
+
+
+# Lo que va en la página. Quedan afuera a propósito los escudos, las fotos de camisetas y las canciones comerciales.
+TEXTS = "career continental events finance management match match_indoor matchsim news_en news_es sponsors teams ui_en ui_es view_tuning".split()
+BINARIES = ["Anim/clips.bytes", "Humanoid/body.bytes", "Heads/head_a.bytes", "Heads/head_b.bytes", "Heads/head_c.bytes", "MiniStadium/court_grass.jpg", "MiniStadium/court_tile.jpg",
+            "Fonts/Barlow-Medium.ttf", "Fonts/BarlowCondensed-Bold.ttf", "Fonts/BarlowCondensed-ExtraBoldItalic.ttf",
+            "Audio/crowd_ambient.mp3", "Audio/crowd_cheer.mp3", "Audio/music_menu.mp3"]
+
+
+def resources(root: Path) -> str:
+    parts = []
+    for n in TEXTS:
+        text = json.dumps(json.loads((root / (n + ".json")).read_text(encoding="utf-8-sig")), ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
+        parts.append('<script type="text/plain" class="res" data-k="t" data-n="%s">%s</script>' % (n, text))
+    for n in BINARIES:
+        parts.append('<script type="text/plain" class="res" data-k="b" data-n="%s">%s</script>' % (n.rsplit(".", 1)[0], base64.b64encode((root / n).read_bytes()).decode()))
+    return "\n".join(parts)
+
+
+def main():
+    bundle, web, assets, out = (Path(a) for a in sys.argv[1:5])
+    fw = bundle / "_framework"
+    boot = json.loads((fw / "blazor.boot.json").read_text())
+    res = boot["resources"]
+    files = list(res["wasmNative"]) + list(res["assembly"]) + [f for v in res.get("vfs", {}).values() for f in v]
+    js = (fw / "dotnet.js").read_text()
+    for var, mod in (("e", "runtime"), ("t", "native")):
+        js, n = re.subn(r"import\(%s\.resolvedUrl\)" % var, "Promise.resolve(PotreroModules.%s)" % mod, js)
+        assert n == 1, "cambió dotnet.js: revisar el empaquetado"
+    parts = ['<script type="text/plain" class="bin" data-n="%s">%s</script>' % (f, base64.b64encode((fw / f).read_bytes()).decode()) for f in files]
+    parts.append("<script type=module>\nconst PotreroModules={};\nPotreroModules.runtime=" + module((fw / "dotnet.runtime.js").read_text(), "dotnet.runtime.js").replace("</script", "<\\/script")
+                 + ";\nPotreroModules.native=" + module((fw / "dotnet.native.js").read_text(), "dotnet.native.js").replace("</script", "<\\/script")
+                 + ";\nconst{dotnet}=" + module(js, "dotnet.js").replace("</script", "<\\/script")
+                 + ";\nconst BOOT=" + json.dumps(boot) + """;
+globalThis.loadCore=async functions=>{
+  const bin=n=>{const e=document.querySelector('.bin[data-n="'+n+'"]'),s=atob(e.textContent),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);e.remove();return b};
+  const names=[...document.querySelectorAll('.bin')].map(e=>e.dataset.n);
+  const rt=await dotnet.withResourceLoader((type,name)=>{
+    if(type==='manifest'||name.endsWith('blazor.boot.json'))return Promise.resolve(new Response(JSON.stringify(BOOT),{headers:{'content-type':'application/json'}}));
+    const n=names.find(x=>x===name||x.endsWith('/'+name)||name.endsWith(x));
+    return n?Promise.resolve(new Response(bin(n),{headers:{'content-type':n.endsWith('.wasm')?'application/wasm':'application/octet-stream'}})):undefined;
+  })PROFILE.create();
+  rt.setModuleImports('potrero',functions);
+  await rt.runMain('Potrero.dll',[]).catch(()=>{});
+  return{exports:(await rt.getAssemblyExports('Potrero.dll')).Football.Web.WebHost,heap:{u8:()=>rt.localHeapViewU8(),i32:()=>rt.localHeapViewI32(),f32:()=>rt.localHeapViewF32()}};
+};
+dispatchEvent(new Event('core-ready'));
+</script>""")
+    profile = ".withConfig({aotProfilerOptions:{writeAt:'Football.Web.WebHost::StopProfile',sendTo:'Football.Web.WebHost::DumpProfile'}})" if "--perfil" in sys.argv else ""
+    parts[-1] = parts[-1].replace("PROFILE.create()", profile + ".create()")
+    html = (web / "page.html").read_text(encoding="utf-8")
+    for mark, text in (("/*DATA:gl*/", (web / "gl.js").read_text(encoding="utf-8")), ("/*DATA:host*/", (web / "host.js").read_text(encoding="utf-8")),
+                       ("<!--RESOURCES-->", resources(assets)), ("<!--ENGINE-->", "\n".join(parts))):
+        assert html.count(mark) == 1, mark
+        html = html.replace(mark, text)
+    out.write_text(html, encoding="utf-8")
+    print(out, round(out.stat().st_size / 1048576, 1), "MB")
+
+
+main()

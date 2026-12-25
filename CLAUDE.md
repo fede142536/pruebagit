@@ -19,6 +19,7 @@ Documentos de referencia: `Docs/GDD.md`, `Docs/ARCHITECTURE.md`, `Docs/ROADMAP.m
 | Simulador rápido (`MatchSim`) con las mismas métricas | `dotnet run -c Release --project Tools/HeadlessSim -- --sim --matches 1000 --seed 1` | Fase 2 ✅ |
 | Regenerar archivos de balance | `--dump-config`, `--indoor --dump-config`, `--dump-sim-config`, `--dump-finance-config`, `--dump-management-config`, `--dump-career-config` (cada uno con la ruta en `Data/balance/`) | ✅ |
 | Alineaciones y torneo entre equipos de un archivo | `dotnet run -c Release --project Tools/HeadlessSim -- --teams Data/teams/argentina.json --matches 10` | Fase 1 ✅ |
+| Juego completo en una sola página web (`Builds/potrero.html`; `--rapido` para probar cambios, `--probar` la juega sola) | `Tools/build-web.sh` (necesita `dotnet workload install wasm-tools`) | ✅ |
 | Malla del jugador sin Unity (triángulos, pesos, costuras) | `dotnet run --project Tools/SkinCheck` | ✅ |
 | Pruebas Unity (EditMode/PlayMode) | desde el editor, o `Unity -runTests -batchmode -projectPath Game` | Fase 1 |
 | Benchmark reproducible | escena `Game/Benchmark` + script `Tools/benchmark.md` | Fase 1 |
@@ -30,6 +31,7 @@ El entorno de nube **no trae Unity ni .NET SDK preinstalados**; el SDK de .NET 8
 - `Core/` — C# puro (netstandard2.1), **sin dependencias de Unity**. Dominio (incluido el contrato del partido en `Domain/Match`), `Management`, `Competitions`, `Career`, `MatchSim`, `MatchCore`, `Persistence`, `Common`. Se prueba con `dotnet test`.
 - `Game/Assets/Football/` — capa Unity (`Runtime/` presentación, UI y entrada; `Editor/` scripts del editor). Solo **lee** el estado del núcleo (`MatchSnapshot`) y le envía comandos (`MatchInput`). El proyecto de Unity en sí lo crea el usuario con Unity Hub y se le copian `Assets/Football` y `Assets/Plugins` (ver `Docs/COMO_PROBAR_EN_ANDROID.md`).
 - `Game/Assets/Plugins/Core/Football.Core.dll` — DLL del núcleo **versionada**: regenerarla con `Tools/build-core.sh` y confirmarla en cada cambio de `Core/`.
+- `Web/` — versión web (D-215): `Unity/` reemplaza lo que el juego usa de UnityEngine y compila `Runtime/` y `Core/` sin tocarlos a WebAssembly; `gl.js` y `host.js` son la página. Si `Runtime/` empieza a usar algo nuevo de Unity, sumarlo ahí.
 - `Tests/` — NUnit para el núcleo.
 - `Docs/` — documentación viva.
 
@@ -63,6 +65,7 @@ Reglas:
   elimina un archivo de `Game/Assets`, mencionarlo explícitamente.
 - Su proyecto está en `C:\Users\Charly\Juego de futbol` (Unity 6.6, plantilla Universal 3D con Input System).
 - Versión para Windows (notebook con Intel HD Graphics 4000, sin Unity): `CONSTRUIR_WINDOWS.bat` deja `Builds\POTRERO_Windows.zip`; pasos en `Docs/COMO_PROBAR_EN_WINDOWS.md` (D-111).
+- Versión para el navegador del celular, sin notebook: página privada en claude.ai; pasos en `Docs/COMO_JUGAR_EN_EL_NAVEGADOR.md` (D-215). Sin los escudos, fotos ni canciones que aportó el usuario; nunca hacerla pública.
 
 ## Flujo de trabajo y git
 

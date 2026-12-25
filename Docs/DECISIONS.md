@@ -1809,3 +1809,15 @@ Pedido del usuario: encontrar la causa. D-71 y D-82 cambiaron ajustes sin poder 
 - **`AndroidApkGuard`**: vale para el menú Football, Build Profiles y Build And Run. Antes de construir corrige los ajustes y pide repetir si no servían; al terminar abre la APK y falla si no trae el código del juego para 32 bits.
 
 Probado fuera de Unity, con piezas simuladas y APK falsas. **Sin ejecutar en Unity ni en el teléfono.**
+
+## D-215 · El juego completo en una sola página web
+
+Pedido del usuario: jugar en el celular sin APK y sin la notebook cerca, con «solo un html, tipo artefacto». Es el mismo juego (menús, Modo Carrera, torneo, partidos, 3 contra 3, entrenamiento), no una versión aparte.
+
+- **Cómo**: Unity no puede exportar a un archivo suelto y acá no se puede instalar. `Web/Unity/` reemplaza la parte de UnityEngine que usa el juego, y así `Game/Assets/Football/Runtime` y `Core/` se compilan **sin tocarlos** a WebAssembly. `Web/gl.js` dibuja con WebGL 2 (mismos cálculos de luz, tela y dorsales que `FootballPlayer.shader`) y `Web/host.js` se ocupa de toques, sonido, teclado y guardado. Lo que se cambie en el juego vale para las dos versiones; si se usa algo nuevo de Unity, hay que sumarlo a `Web/Unity/`.
+- **Tamaño**: 14,2 MB (el límite de la página publicada es 16). Se graba qué métodos usa el juego (`Web/sesion.js` juega solo) y solo esos se compilan a código nativo; el resto se interpreta. Sin eso eran 18,6 MB.
+- **Guardado**: en el navegador y, si está publicada en claude.ai, también en el espacio privado de la cuenta. De cada archivo queda el más nuevo; si la copia no se pudo leer al entrar, en esa visita no se escribe. Los ajustes no se copian: son de cada aparato.
+- **Quedan afuera** los escudos y fotos de camisetas que aportó el usuario, las canciones comerciales y los cánticos (se ven los escudos dibujados por el juego y suenan el ambiente y la música propia), y la importación de Excel. La página tiene nombres reales: va **privada**.
+- **Arreglos que aparecieron al probar y que también valen para Unity**: el marcador y los botones ya no tapan la presentación de los equipos; el dibujo de la camiseta (franja, banda, bastones) ya no se ve facetado; desaparecieron las motas de tinta al costado del dorsal; el «0» no lleva la barra que lo confundía con otro número; en el 3 contra 3 se quitó el alambrado del lado de la cámara, que tapaba a los jugadores.
+
+Probado en Chromium sin tarjeta gráfica, con las mismas restricciones de una página publicada: un amistoso y un 3 contra 3 completos, carrera nueva, recorrido al azar de pantallas, guardado y copia en la cuenta (con una cuenta simulada). La lógica y la preparación del dibujo llevan 1,5 ms por fotograma, y 6 ms con el procesador frenado a la cuarta parte. **Sin probar en el Galaxy A13**: ahí falta medir los fotogramas por segundo reales, que dependen de su tarjeta gráfica. Los arreglos de Unity están **sin ejecutar en Unity**.

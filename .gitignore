@@ -18,6 +18,10 @@ TestResults/
 /Game/Assets/Plugins/Core/*.pdb
 /Game/Assets/Plugins/Core/*.xml
 
+# Versión web: páginas armadas y grabación de uso (las genera Tools/build-web.sh)
+/Builds/
+/Web/perfil/
+
 # Android
 *.apk
 *.aab
