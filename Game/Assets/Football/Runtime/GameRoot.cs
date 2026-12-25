@@ -29,6 +29,7 @@ namespace Football.Game
         private MatchScreen _match;
         private ResultScreen _result;
         private State _state;
+        private LoadingScreen _loading;
         private bool _lastWasBenchmark;
         private bool _indoor;
         private GameAudio _audio;
@@ -69,6 +70,7 @@ namespace Football.Game
             _match = new MatchScreen(transform, _pointers, _settings, _audio);
             _result = new ResultScreen(transform, _pointers);
             _career = new CareerController(new CareerScreen(transform, _pointers));
+            _loading = new LoadingScreen(transform);
             Go(State.MainMenu);
         }
 
@@ -335,6 +337,12 @@ namespace Football.Game
                 SettingsCatalog.ApplyWindow(_settings);
             }
             _audio.Tick(Time.unscaledDeltaTime);
+            _loading.Update();
+            if (_loading.Busy)
+            {
+                return; // el partido empieza apenas se haya visto el aviso
+            }
+
             if (_state != State.Match)
             {
                 if (_match.IsIdle)
@@ -377,7 +385,7 @@ namespace Football.Game
                     }
                     else if (_mainMenu.Choice == MainMenuChoice.Benchmark)
                     {
-                        StartMatch(true);
+                        _loading.Run(() => StartMatch(true));
                     }
                     else if (_mainMenu.Choice == MainMenuChoice.Practice)
                     {
@@ -429,7 +437,7 @@ namespace Football.Game
                     }
                     else if (_matchSetup.Action == MatchSetupAction.Play)
                     {
-                        StartMatch(false);
+                        _loading.Run(() => StartMatch(false));
                     }
 
                     break;
@@ -477,11 +485,11 @@ namespace Football.Game
                     }
                     else if (_career.PlayRequested)
                     {
-                        StartCareerMatch();
+                        _loading.Run(() => StartCareerMatch());
                     }
                     else if (_career.WatchRequested)
                     {
-                        StartCareerMatch(true);
+                        _loading.Run(() => StartCareerMatch(true));
                     }
 
                     break;
@@ -494,7 +502,7 @@ namespace Football.Game
                     }
                     else if (_practice.Choice.HasValue)
                     {
-                        StartPractice(_practice.Choice.Value, _practice.Options);
+                        _loading.Run(() => StartPractice(_practice.Choice.Value, _practice.Options));
                     }
 
                     break;
@@ -507,7 +515,7 @@ namespace Football.Game
                     }
                     else if (_gallery.Action == GalleryAction.ViewStadium)
                     {
-                        StartGalleryMatch(_gallery.StadiumPreview);
+                        _loading.Run(() => StartGalleryMatch(_gallery.StadiumPreview));
                     }
 
                     break;
@@ -580,7 +588,7 @@ namespace Football.Game
                     }
                     else if (_result.AgainRequested)
                     {
-                        StartMatch(_lastWasBenchmark);
+                        _loading.Run(() => StartMatch(_lastWasBenchmark));
                     }
                     else if (_result.MenuRequested && _careerMatch)
                     {

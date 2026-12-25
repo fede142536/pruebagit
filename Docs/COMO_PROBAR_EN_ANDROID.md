@@ -139,7 +139,7 @@ estimaciones mías**, no oficiales.
 
 ## 7. Medir el rendimiento (lo que necesito de ti)
 
-1. En el menú toca **PRUEBA DE RENDIMIENTO**: juegan solos durante ~5 minutos con una semilla fija (mismas condiciones siempre).
+1. En el menú toca **PRUEBA DE RENDIMIENTO**: juegan solos durante un minuto y medio con una semilla fija (mismas condiciones siempre).
    Al terminar muestra FPS medios, tiempo de fotograma medio y p99, recolecciones de basura y el modelo del móvil. **Mándame una captura.**
 2. En un partido normal: **Pausa (II) → PANEL DE DEPURACIÓN: SÍ**. Verás FPS, latencia estimada, memoria y asignaciones.
 

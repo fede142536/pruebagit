@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|cancha|festejo|carrera|menus|guardado|nube|copia|motor|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|rendimiento|cancha|festejo|carrera|menus|guardado|nube|copia|motor|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'";
@@ -103,6 +103,14 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await tap(/^PARTIDO AMISTOSO/); await shot('equipos'); await tap(/^CONTINUAR/); await tap(/^2$/, false); await shot('ajustes'); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/);
       await step(60); if (await page.evaluate(() => __E.Body()) !== 'real') throw new Error('los jugadores salen con el cuerpo liviano'); await shot('presentacion'); await tap(/^SALTAR/, false); await step(20); await shot('entrada'); await step(200); await page.evaluate(() => touch(400, 200)); await step(120);
       console.log('final:', await untilEnd(12, 'partido'));
+    },
+    // La prueba de rendimiento, entera: avisa antes de congelarse, dice cuánto lleva y termina con el informe.
+    async rendimiento() {
+      await page.evaluate(() => { const l = labels().find(l => /^PRUEBA DE/.test(l.t)); __E.Touch(1, 0, l.x, l.y); step(2); __E.Touch(1, 2, l.x, l.y); step(1); });
+      if (!(await has(/^PREPARANDO/))) throw new Error('no avisa que está preparando el partido');
+      await step(60); if (!(await has(/^PRUEBA EN MARCHA/))) throw new Error('no dice cuánto lleva'); await shot('en-marcha');
+      let done = false; for (let i = 0; i < 80 && !done; i++) { await step(100); done = await has(/FPS medios/); }
+      if (!done) throw new Error('la prueba de rendimiento no termina'); await shot('informe');
     },
     async cancha() {
       await tap(/^POTRERO 3 CONTRA 3/); await tap(/^CONTINUAR/, false); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/, false); await step(150); await shot('cancha');

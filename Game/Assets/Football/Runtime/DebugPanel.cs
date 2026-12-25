@@ -35,7 +35,7 @@ namespace Football.Game
         private float _fpsTime;
         private int _fpsFrames;
         private float _fps;
-        private long _lastMono;
+        private long _lastAllocated;
         private long _allocatedBytes;
         private ProfilerRecorder _gcRecorder; // «GC Allocated In Frame»: lo que de verdad se asignó en cada fotograma (exacto, no una diferencia de memoria)
         private bool _gcRecorderStarted;
@@ -76,7 +76,7 @@ namespace Football.Game
             _latencyCount = 0;
             _latencyIndex = 0;
             _gcStart = GC.CollectionCount(0);
-            _lastMono = Profiler.GetMonoUsedSizeLong();
+            _lastAllocated = AllocProbe.Allocated();
             _allocatedBytes = 0;
             _allocWindow = 0f;
             _allocPerSecond = 0f;
@@ -105,17 +105,19 @@ namespace Football.Game
                 _gcRecorderStarted = true;
             }
 
-            long mono = Profiler.GetMonoUsedSizeLong();
             if (_gcRecorder.Valid)
             {
                 _allocatedBytes += _gcRecorder.LastValue; // asignaciones reales del fotograma
             }
-            else if (mono > _lastMono)
+            else
             {
-                _allocatedBytes += mono - _lastMono; // sin el contador de Unity: diferencia de memoria (aproximada)
+                // Sin el contador de Unity. Nunca el tamaño de la memoria en uso si hay otra forma: en la web, pedirlo recorre todos los objetos del juego
+                // y hacerlo en cada cuadro tildaba la prueba de rendimiento en el teléfono (D-225).
+                long allocated = AllocProbe.Allocated();
+                _allocatedBytes += Math.Max(0L, allocated - _lastAllocated);
+                _lastAllocated = allocated;
             }
 
-            _lastMono = mono;
             _allocWindow += deltaTime;
             _fpsTime += deltaTime;
             _fpsFrames++;

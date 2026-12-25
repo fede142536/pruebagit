@@ -15,7 +15,7 @@ El juego completo en una sola página: no hay que instalar nada ni tener la comp
 
 **Si va lento.** Ajustes → «Calidad gráfica» → BAJA (los jugadores pasan a un cuerpo más simple: el real se ve desde MEDIA). También ayuda cerrar otras pestañas.
 
-**Qué no trae.** Tus escudos y fotos de camisetas, las canciones, los cánticos y la importación de Excel.
+**Qué no trae.** Tus escudos y fotos de camisetas, las canciones, las grabaciones de La 12 (cantan tres cantos propios del juego) y la importación de Excel.
 
 **Privada.** La página tiene nombres reales de jugadores y es para uso personal: no la compartas.
 

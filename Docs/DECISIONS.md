@@ -2062,3 +2062,20 @@ Pedido del usuario: «Necesito que le des más realismo a los jugadores».
 **La página que se juega sola** (`Web/sesion.js`) buscaba el botón CENTRO, que ya no existe: fallaba y cortaba el armado de la página nueva. Ahora desliza el dedo como una persona, también en los toques al azar.
 
 **Pruebas**: 983 en el núcleo (una nueva: los que quedan lejos también festejan), SkinCheck con los dos cuerpos, la página jugada sola y su núcleo en 32 bits. **Sin probar en el A13 ni en Unity.**
+
+## D-225 · La prueba de rendimiento no se tilda y las tribunas cantan en la web — Aceptada (pedido del usuario, 25/12/2026)
+«Revisa la prueba de rendimiento, se tilda el artefacto cuando la quiero hacer. También revisa que se escuchen los cánticos de las tribunas».
+
+**Por qué se tildaba.** Se sumaban tres cosas:
+1. **La medición costaba más que el juego.** El panel pedía en cada cuadro la memoria en uso (`GC.GetTotalMemory`), y en la web eso recorre todos los objetos del juego uno por uno: el 56 % del procesador (`major_iterate_objects`, visto con un perfil). Un partido común no lo hace. Ahora cuenta los bytes asignados, que es gratis, y la memoria que muestra es la que ocupa la página.
+2. **Corría con la calidad completa fija**, sin la calidad automática que hace fluido al partido común. Ahora mide lo mismo que se juega: arranca con lo que el teléfono ya aprendió, se sigue acomodando y el informe dice en qué paso quedó.
+3. **No avisaba nada.** Armar el estadio congela la pantalla (1,2 s en la nube; más en un A13). `LoadingScreen` muestra «PREPARANDO EL PARTIDO…» antes de empezar cualquier partido, y la prueba dice qué porcentaje lleva y cómo salir. Dura un minuto y medio en vez de cinco.
+
+Medido en la nube, sin dibujar: 0,6 ms de procesador por cuadro contra 1,4–1,9. **El tilde no se pudo reproducir acá tal cual** (esta computadora la terminaba): son las causas medidas, falta confirmarlo en el A13. `Web/sesion.js rendimiento` la juega entera en cada entrega; antes no se probaba sola.
+
+**Cánticos.** En la página no había ninguno: las grabaciones de La 12 y las canciones quedaron afuera a propósito (D-215) y el juego no tenía con qué reemplazarlas. Además el murmullo estaba grabado a −36 dB y sonaba al 16 %. Ahora:
+- Tres **cantos propios** (`Resources/Audio/canto_*.ogg`, 207 KB) hechos con `Tools/ChantMaker/cantar.py`: 44 voces sintetizadas, cada una con su timbre, afinación y demora, más bombo, redoblante, platillo y eco. Melodías nuevas y sílabas que sirven para cualquier club («dale», «vamos», «oh», «lo»). Se repiten sin corte 50 s y se encadenan con el fundido de siempre.
+- Suenan solo si faltan las grabaciones: en Unity siguen La 12 y el repertorio del usuario.
+- El murmullo subió 15,5 dB en el archivo.
+
+Grabando lo que sale por el parlante en Chromium, un amistoso pasó de −31,5 a −21 dB, con canto continuo. Nadie los escuchó todavía: se controló la señal, no el gusto.

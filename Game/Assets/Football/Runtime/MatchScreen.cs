@@ -25,7 +25,7 @@ namespace Football.Game
         private const ulong BenchmarkSeed = 12345UL;
         private const float CameraButtonWidth = 300f, CameraButtonHeight = 58f, CameraButtonGap = 18f;
         private const string BenchmarkReportFile = "benchmark_report.txt";
-        private const float BenchmarkHalfSeconds = 150f;
+        private const float BenchmarkHalfSeconds = 45f;   // alcanza para medir y para que la calidad automática se acomode
 
         private readonly Transform _parent;
         private readonly PointerInput _pointers;
@@ -601,6 +601,7 @@ namespace Football.Game
             // Sin texto permanente durante el juego: la guía de controles está en la pausa.
             _hintTimer = 0f;
             _hint.text = string.Empty;
+            _benchmarkShown = -1;
 
             ApplyLiveSettings();
             ApplyControlsVisibility(); // con la presentación en marcha: sin marcador ni botones encima
@@ -609,7 +610,7 @@ namespace Football.Game
             _shownHasBall = true;
             _debug.SetVisible(_settings.ShowDebug || benchmark);
             _debug.Reset();
-            StartLoadControl(benchmark);
+            StartLoadControl();
             _benchmarkStart = Time.realtimeSinceStartup;
             _frameCounter = 0;
             Application.targetFrameRate = _settings.TargetFps;
@@ -628,6 +629,11 @@ namespace Football.Game
             TeamStats a = _engine.Teams[0].Stats, b = _engine.Teams[1].Stats;
             float possession = a.PossessionTicks + b.PossessionTicks > 0 ? 100f * a.PossessionTicks / (a.PossessionTicks + b.PossessionTicks) : 50f;
             var sb = new StringBuilder();
+            if (_benchmark)
+            {
+                return BuildBenchmarkReport(sb); // sin las estadísticas del partido: que las medidas entren en una captura
+            }
+
             sb.AppendFormat(Locale.Get("stat.shots"), a.Shots, b.Shots).Append('\n');
             sb.AppendFormat(Locale.Get("stat.possession"), possession, 100f - possession).Append('\n');
             sb.AppendFormat(Locale.Get("stat.passes"), a.PassesCompleted, a.Passes, b.PassesCompleted, b.Passes).Append('\n');
@@ -635,22 +641,23 @@ namespace Football.Game
             sb.AppendFormat(Locale.Get("stat.corners"), a.Corners, b.Corners).Append('\n');
             sb.AppendFormat(Locale.Get("stat.offsides"), a.Offsides, b.Offsides).Append('\n');
             sb.AppendFormat(Locale.Get("stat.cards"), a.Yellows, a.Reds, b.Yellows, b.Reds);
-            if (_benchmark)
-            {
-                sb.Append("\n\nBENCHMARK (partido IA contra IA, semilla fija)\n");
-                sb.Append("FPS medios: ").Append(AverageFps().ToString("F1")).Append('\n');
-                sb.Append("Fotograma medio / p99: ").Append(_debug.AverageFrameMs.ToString("F1")).Append(" / ").Append(_debug.P99FrameMs.ToString("F1")).Append(" ms\n");
-                sb.Append("Recolecciones de basura (gen0): ").Append(_debug.GcCollections).Append('\n');
-                sb.Append("Asignaciones: ").Append(_debug.AllocKbPerSecond.ToString("F1")).Append(" KB/s (objetivo: 0)\n");
-                AppendLoadStatus(sb);
-                sb.Append(AllocProbe.Report());
-                sb.Append("Ajustes: calidad ").Append(GameSettings.QualityLabels[_settings.Quality]).Append(", resolución ")
-                    .Append(GameSettings.ResolutionLabels[_settings.Resolution]).Append(", límite ").Append(_settings.TargetFps).Append(" FPS\n");
-                sb.Append("Dispositivo: ").Append(SystemInfo.deviceModel).Append(", ").Append(SystemInfo.systemMemorySize).Append(" MB RAM, ")
-                    .Append(SystemInfo.graphicsDeviceName);
-                SaveBenchmarkReport(sb.ToString());
-            }
+            return sb.ToString();
+        }
 
+        private string BuildBenchmarkReport(StringBuilder sb)
+        {
+            sb.Append("PRUEBA DE RENDIMIENTO (IA contra IA, semilla fija)\n");
+            sb.Append("FPS medios: ").Append(AverageFps().ToString("F1")).Append('\n');
+            sb.Append("Fotograma medio / p99: ").Append(_debug.AverageFrameMs.ToString("F1")).Append(" / ").Append(_debug.P99FrameMs.ToString("F1")).Append(" ms\n");
+            sb.Append("Recolecciones de basura (gen0): ").Append(_debug.GcCollections).Append('\n');
+            sb.Append("Asignaciones: ").Append(_debug.AllocKbPerSecond.ToString("F1")).Append(" KB/s (objetivo: 0)\n");
+            AppendLoadStatus(sb);
+            sb.Append(AllocProbe.Report());
+            sb.Append("Ajustes: calidad ").Append(GameSettings.QualityLabels[_settings.Quality]).Append(", resolución ")
+                .Append(GameSettings.ResolutionLabels[_settings.Resolution]).Append(", límite ").Append(_settings.TargetFps).Append(" FPS\n");
+            sb.Append("Dispositivo: ").Append(SystemInfo.deviceModel).Append(", ").Append(SystemInfo.systemMemorySize).Append(" MB RAM, ")
+                .Append(SystemInfo.graphicsDeviceName);
+            SaveBenchmarkReport(sb.ToString());
             return sb.ToString();
         }
 
@@ -1038,12 +1045,17 @@ namespace Football.Game
 
             AllocProbe.Mark(AllocProbe.Part.NameTags);
             UpdateHint(deltaTime, input);
+            if (_benchmark)
+            {
+                ShowBenchmarkProgress();
+            }
+
             if (_debug.Visible)
             {
                 _debug.Frame(deltaTime, steps); // la medición solo corre si el panel está a la vista (benchmark o ajuste de depuración)
             }
 
-            if (!_paused && _settings.AutoQuality && !_benchmark && !_spectator && _governor.Frame(deltaTime))
+            if (!_paused && _settings.AutoQuality && !_spectator && _governor.Frame(deltaTime))
             {
                 OnLoadStepChanged();
             }
@@ -1242,6 +1254,20 @@ namespace Football.Game
             if (_hintTimer <= 0f)
             {
                 _hint.text = string.Empty;
+            }
+        }
+
+        private int _benchmarkShown = -1;
+
+        /// <summary>Cuánto falta de la prueba de rendimiento: sin esto, en un teléfono lento no se sabe si sigue andando.</summary>
+        private void ShowBenchmarkProgress()
+        {
+            float simulated = _engine.TickCount / (float)_engine.Config.TickRate;
+            int percent = _engine.IsFinished ? 100 : Mathf.Min(99, (int)(100f * simulated / (2f * BenchmarkHalfSeconds)));
+            if (percent != _benchmarkShown)
+            {
+                _benchmarkShown = percent;
+                _hint.text = string.Format(Locale.Get("benchmark.progress"), percent);
             }
         }
 
@@ -2396,10 +2422,10 @@ namespace Football.Game
 
         private readonly PerformanceGovernor _governor = new PerformanceGovernor();
 
-        /// <summary>Empieza a regular la carga gráfica con lo que se aprendió en el partido anterior (sin regular en el benchmark ni en las vistas de la galería).</summary>
-        private void StartLoadControl(bool benchmark)
+        /// <summary>Empieza a regular la carga gráfica con lo que se aprendió en el partido anterior (también en la prueba de rendimiento: mide lo mismo que se juega; sin regular en las vistas de la galería).</summary>
+        private void StartLoadControl()
         {
-            bool control = _settings.AutoQuality && !benchmark && !_spectator;
+            bool control = _settings.AutoQuality && !_spectator;
             _governor.TargetFps = _settings.TargetFps;
             // El escalón aprendido nunca arranca en el que adelgaza el público (versiones anteriores lo guardaban y dejaban las tribunas a medias).
             int startStep = Mathf.Min(_settings.LoadStep, GraphicsQuality.ThinCrowdStep - 1);

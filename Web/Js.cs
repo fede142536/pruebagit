@@ -24,6 +24,7 @@ namespace Football.Web
         [JSImport("storePut", "potrero")] internal static partial void StorePut(string name, string base64);
         [JSImport("storeDelete", "potrero")] internal static partial void StoreDelete(string name);
         [JSImport("profile", "potrero")] internal static partial void Profile(int data, int size);
+        [JSImport("heapMegabytes", "potrero")] internal static partial int HeapMegabytes();
         [JSImport("vibrate", "potrero")] internal static partial void Vibrate(int milliseconds);
         [JSImport("keepAwake", "potrero")] internal static partial void KeepAwake(int on);
         [JSImport("keyboardOpen", "potrero")] internal static partial void KeyboardOpen(string text, string placeholder);
@@ -69,6 +70,7 @@ namespace Football.Web
         internal static void KeepAwake(int on) { }
         internal static void KeyboardOpen(string text, string placeholder) { }
         internal static void KeyboardClose() { }
+        internal static int HeapMegabytes() => 0;
         internal static void AudioMaster(float volume, int paused) { }
         internal static void ClipSamples(int id, int samples, int count, int rate) { }
         internal static void ClipFile(int id, string path) { }

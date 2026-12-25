@@ -195,6 +195,7 @@
     resourceRead: (p, into) => { heap.u8().set(bytes(p), into); },
     storePut: (n, v) => store.put(n, v), storeDelete: n => store.remove(n),
     profile: (p, n) => { globalThis.__profile = heap.u8().slice(p, p + n); },
+    heapMegabytes: () => heap.u8().buffer.byteLength / 1048576 | 0,
     vibrate: ms => { try { navigator.vibrate?.(ms); } catch (e) { } },
     keepAwake: on => { if (on) navigator.wakeLock?.request('screen').then(l => { lock = l; }, () => { }); else { lock?.release().catch(() => { }); lock = null; } },
     keyboardOpen: (t, hint) => { $('kbt').value = t; $('kbt').placeholder = hint; $('kb').classList.add('on'); $('kbt').focus(); },

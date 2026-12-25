@@ -570,8 +570,9 @@ namespace UnityEngine.Profiling
     /// <summary>Medición de memoria (panel de diagnóstico).</summary>
     public static class Profiler
     {
-        public static long GetMonoUsedSizeLong() => GC.GetTotalMemory(false);
-        public static long GetTotalAllocatedMemoryLong() => GC.GetTotalMemory(false);
+        // La memoria que ocupa la página. GC.GetTotalMemory no sirve: recorre todos los objetos y congela un teléfono de gama baja (D-225).
+        public static long GetMonoUsedSizeLong() => Js.HeapMegabytes() * 1048576L;
+        public static long GetTotalAllocatedMemoryLong() => GetMonoUsedSizeLong();
     }
 }
 

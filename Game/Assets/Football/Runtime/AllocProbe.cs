@@ -43,7 +43,7 @@ namespace Football.Game
         /// Bytes asignados hasta ahora. <c>GC.GetAllocatedBytesForCurrentThread</c> devuelve 0 con el motor Mono de Unity (el Editor y las compilaciones Mono); en ese caso
         /// se usa el tamaño del montón de Mono (<c>Profiler.GetMonoUsedSizeLong</c>), que sube con cada asignación (si hubo una recolección en el medio, ese tramo no suma).
         /// </summary>
-        private static long Allocated()
+        internal static long Allocated()
         {
             if (!_sourceChosen)
             {
