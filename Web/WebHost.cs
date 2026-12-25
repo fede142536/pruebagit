@@ -232,6 +232,63 @@ namespace Football.Web
             return (!corner ? "se juega " : engine.AwaitingHumanRestart ? "espera a la persona " : "saca la máquina ") + engine.Minute.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
+        private static Vector3 s_closeEye, s_closeAt;
+        private static float s_closeField;
+
+        /// <summary>Mira la cancha desde otro lugar, solo para sacar fotos de cerca en las pruebas: el juego no se entera.</summary>
+        /// <param name="x">Dónde se pone la cámara, a lo largo de la cancha (m).</param>
+        /// <param name="height">Su altura (m).</param>
+        /// <param name="y">Dónde se pone, a lo ancho (m).</param>
+        /// <param name="atX">Punto al que mira, a lo largo.</param>
+        /// <param name="atHeight">Altura del punto al que mira.</param>
+        /// <param name="atY">Punto al que mira, a lo ancho.</param>
+        /// <param name="field">Ángulo de visión (grados); 0 vuelve a la cámara del juego.</param>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static void CloseUp(float x, float height, float y, float atX, float atHeight, float atY, float field)
+        {
+            s_closeEye = new Vector3(x, height, y);
+            s_closeAt = new Vector3(atX, atHeight, atY);
+            s_closeField = field;
+        }
+
+        /// <summary>Patea al arco desde donde se pide, sin defensores en el medio, para probar las atajadas. Con distancia 0 solo cuenta cómo va.</summary>
+        /// <param name="team">Equipo que patea.</param>
+        /// <param name="metres">Distancia al arco (m); 0 para consultar.</param>
+        /// <param name="y">Dónde cruza la línea, a lo ancho (m, 0 = el medio del arco).</param>
+        /// <param name="z">A qué altura la cruza (m).</param>
+        /// <param name="speed">Velocidad (m/s).</param>
+        /// <returns>«no hay juego en curso», «sale», o la situación: arquero, balón, distancia entre los dos y si ya hubo atajada o gol.</returns>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string ForceShot(int team, float metres, float y, float z, float speed)
+        {
+            const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+            object screen = typeof(GameRoot).GetField("_match", hidden)?.GetValue(s_root?.GetComponent<GameRoot>());
+            var engine = typeof(MatchScreen).GetField("_engine", hidden)?.GetValue(screen) as Football.Core.MatchCore.MatchEngine;
+            if (engine == null || (metres > 0f && engine.Phase != Football.Core.MatchCore.MatchPhase.Playing)) return "no hay juego en curso";
+            Football.Core.MatchCore.MatchPlayer keeper = engine.Teams[1 - team].Players[0];
+            if (metres <= 0f)
+            {
+                return FormattableString.Invariant($"arquero {keeper.Pos.X:F2} {keeper.Pos.Y:F2} {keeper.Action} pelota {engine.Ball.Pos.X:F2} {engine.Ball.Pos.Y:F2} {engine.Ball.Pos.Z:F2} a {Football.Core.Common.Vec2.Distance(engine.Ball.Pos.Horizontal, keeper.Pos):F2} m, atajadas {engine.Teams[1 - team].Stats.Saves}, goles {engine.Teams[team].Stats.Goals}{(engine.Owner == keeper ? ", en las manos" : string.Empty)}");
+            }
+
+            float goalX = engine.Teams[team].AttackDirection * engine.Pitch.HalfLength, end = Mathf.Sign(goalX);
+            foreach (Football.Core.MatchCore.MatchPlayer p in engine.Players)
+            {
+                if (p != keeper && Mathf.Abs(p.Pos.Y) < 9f && end * p.Pos.X > end * goalX - metres - 4f) engine.TestPlace(p, new Football.Core.Common.Vec2(p.Pos.X, p.Pos.Y < 0f ? -12f : 12f));
+            }
+
+            Football.Core.MatchCore.MatchPlayer shooter = engine.Teams[team].Players[engine.Teams[team].Players.Length - 1];
+            engine.TestPlace(shooter, new Football.Core.Common.Vec2(goalX - end * metres, 0f));
+            engine.TestPlace(keeper, new Football.Core.Common.Vec2(goalX - end * 1.5f, 0f));
+            float time = metres / speed;
+            engine.TestKick(shooter, new Football.Core.Common.Vec3(end * speed, y / time, z / time + 0.5f * engine.Config.Ball.Gravity * time), true);
+            return "sale";
+        }
+
         /// <summary>Termina empatado el partido en curso y lo manda a los penales, para probar el festejo de una tanda ganada.</summary>
         /// <returns>Vacío mientras se patea; «0» o «1», el equipo que la ganó.</returns>
 #if BROWSER
@@ -295,7 +352,18 @@ namespace Football.Web
 
             for (int i = 0; i < s_scripts.Count; i++) if (s_scripts[i].Late != null && s_scripts[i].Owner.isActiveAndEnabled) s_scripts[i].Late();
             Input.EndFrame();
+            Vector3 place = Vector3.zero;
+            Quaternion turn = Quaternion.identity;
+            Camera close = s_closeField > 0f ? Camera.main : null;
+            float field = 0f;
+            if (close != null)
+            {
+                place = close.transform.position; turn = close.transform.rotation; field = close.fieldOfView;
+                close.transform.position = s_closeEye; close.transform.LookAt(s_closeAt); close.fieldOfView = s_closeField;
+            }
+
             s_scene.Paint();
+            if (close != null) { close.transform.position = place; close.transform.rotation = turn; close.fieldOfView = field; }
             s_ui.Paint();
             Present();
             s_sync += dt;
