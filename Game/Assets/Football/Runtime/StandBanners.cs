@@ -36,22 +36,22 @@ namespace Football.Game
     /// </summary>
     public sealed class StandBanners
     {
-        /// <summary>Cantidad de trapos distintos.</summary>
-        public const int Rags = 10;
+        /// <summary>Trapos largos y trapos cortos distintos: primero van los largos.</summary>
+        public const int LongRags = 7, ShortRags = 6, Rags = LongRags + ShortRags;
 
-        private const int Size = 1024, Slot = 1, RagWidth = 512, RagHeight = 70, RagBottom = 674, Caption = 82;
-        private const float WorldHeight = 4f, Metre = Size / WorldHeight, Behind = 2f, Before = -2f, Waist = 0.9f, IdolYaw = 176f;
+        private const int Width = 2048, Height = 1024, Slot = 1, RagWidth = 1024, RagHeight = 128, SideRags = 8, TopRags = 768, Caption = 82;
+        private const float WorldHeight = 4f, Metre = Height / WorldHeight, Behind = 2f, Before = -2f, Waist = 0.9f, IdolYaw = 176f;
         private static readonly RectInt[] Areas =
         {
             new RectInt(0, 0, 1024, 300), new RectInt(0, 300, 256, 374), new RectInt(256, 300, 256, 374),
             new RectInt(512, 300, 256, 150), new RectInt(768, 300, 256, 150), new RectInt(512, 450, 256, 150), new RectInt(768, 450, 256, 150),
-            new RectInt(512, 600, 512, 40), new RectInt(512, 640, 512, 34)
+            new RectInt(512, 600, 512, 80), new RectInt(512, 680, 512, 80)
         };
         private static readonly Color Ink = new Color(0.05f, 0.05f, 0.07f), Chalk = new Color(0.94f, 0.94f, 0.92f);
 
         private readonly KitColors _first, _second;
         private readonly string _club, _flag, _caption;
-        private readonly string[] _phrases;
+        private readonly string[] _long, _short;
         private readonly StudioPhoto _photo;
 
         /// <summary>Material de las telas.</summary>
@@ -69,17 +69,19 @@ namespace Football.Game
         /// <param name="club">Nombre del club para el telón (<see cref="ClubWords"/>).</param>
         /// <param name="flag">Nombre del club para las banderas.</param>
         /// <param name="caption">Leyenda de los banderones.</param>
-        /// <param name="phrases">Frases de los trapos.</param>
-        public StandBanners(KitColors first, KitColors second, string club, string flag, string caption, string[] phrases)
+        /// <param name="longPhrases">Lo que dicen los trapos largos.</param>
+        /// <param name="shortPhrases">Lo que dicen los cortos.</param>
+        public StandBanners(KitColors first, KitColors second, string club, string flag, string caption, string[] longPhrases, string[] shortPhrases)
         {
             _first = first;
             _second = second;
             _club = club ?? string.Empty;
             _flag = flag ?? string.Empty;
             _caption = caption;
-            _phrases = phrases;
+            _long = longPhrases;
+            _short = shortPhrases;
             Material = Materials.CreateCloth();
-            _photo = new StudioPhoto("Telas", Slot, Size, Size, WorldHeight, Arrange);
+            _photo = new StudioPhoto("Telas", Slot, Width, Height, WorldHeight, Arrange);
             Material.mainTexture = _photo.Texture;
         }
 
@@ -91,24 +93,35 @@ namespace Football.Game
         {
             RectInt a = AreaOf(piece, rag);
             const float Edge = 1.5f;
-            return new Vector4((a.xMin + Edge) / Size, (a.yMin + Edge) / Size, (a.xMax - Edge) / Size, (a.yMax - Edge) / Size);
+            return new Vector4((a.xMin + Edge) / Width, (a.yMin + Edge) / Height, (a.xMax - Edge) / Width, (a.yMax - Edge) / Height);
         }
 
         /// <summary>Ancho de una pieza por cada metro de alto.</summary>
         /// <param name="piece">Pieza.</param>
+        /// <param name="rag">Número de trapo, si la pieza es un trapo.</param>
         /// <returns>La proporción.</returns>
-        public static float Aspect(BannerPiece piece)
+        public static float Aspect(BannerPiece piece, int rag = 0)
         {
-            RectInt a = AreaOf(piece, 0);
+            RectInt a = AreaOf(piece, rag);
             return a.width / (float)a.height;
         }
 
-        private static RectInt AreaOf(BannerPiece piece, int rag) =>
-            piece == BannerPiece.Rag ? new RectInt(rag % 2 * RagWidth, RagBottom + rag / 2 * RagHeight, RagWidth, RagHeight) : Areas[(int)piece];
+        private static RectInt AreaOf(BannerPiece piece, int rag)
+        {
+            if (piece != BannerPiece.Rag)
+            {
+                return Areas[(int)piece];
+            }
+
+            // Los largos ocupan un renglón entero; los cortos, medio. Ocho renglones a la derecha de la imagen y dos arriba a la izquierda.
+            int row = rag < LongRags ? rag : LongRags + (rag - LongRags) / 2, x = row < SideRags ? RagWidth : 0, y = row < SideRags ? row * RagHeight : TopRags + (row - SideRags) * RagHeight;
+            return rag < LongRags ? new RectInt(x, y, RagWidth, RagHeight) : new RectInt(x + (rag - LongRags) % 2 * (RagWidth / 2), y, RagWidth / 2, RagHeight);
+        }
 
         private void Arrange(StudioPhoto photo)
         {
-            var canvas = new BannerCanvas(Size);
+            var canvas = new BannerCanvas(Width, Height);
+            canvas.Fill(new RectInt(0, 0, Width, Height), _first.Shirt); // que de lejos no se mezcle negro en los bordes
             PaintTifo(canvas);
             PaintIdol(canvas, BannerPiece.IdolA, _first.Secondary);
             PaintIdol(canvas, BannerPiece.IdolB, _first.Shirt);
@@ -118,7 +131,7 @@ namespace Football.Game
                 PaintRag(canvas, i);
             }
 
-            var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
+            var texture = new Texture2D(Width, Height, TextureFormat.RGBA32, false) { filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
             texture.SetPixels32(canvas.Pixels);
             texture.Apply(false, true);
             Material paint = Materials.CreateTextured(texture, Color.white);
@@ -129,7 +142,7 @@ namespace Football.Game
             }
 
             photo.Borrow(paint);
-            Plate(photo, paint, new RectInt(0, 0, Size, Size), Behind);
+            Plate(photo, paint, new RectInt(0, 0, Width, Height), Behind);
             Portrait(photo, BannerPiece.IdolA, 0);
             Portrait(photo, BannerPiece.IdolB, 1);
             // Lo que queda por delante de los retratos: la leyenda, y el telón que les tapa las piernas.
@@ -139,7 +152,7 @@ namespace Football.Game
 
         private static void Plate(StudioPhoto photo, Material paint, RectInt area, float depth)
         {
-            float x0 = area.xMin / Metre, x1 = area.xMax / Metre, y0 = area.yMin / Metre, y1 = area.yMax / Metre, u0 = area.xMin / (float)Size, u1 = area.xMax / (float)Size, v0 = area.yMin / (float)Size, v1 = area.yMax / (float)Size;
+            float x0 = area.xMin / Metre, x1 = area.xMax / Metre, y0 = area.yMin / Metre, y1 = area.yMax / Metre, u0 = area.xMin / (float)Width, u1 = area.xMax / (float)Width, v0 = area.yMin / (float)Height, v1 = area.yMax / (float)Height;
             var mesh = new Mesh { name = "Telas" };
             mesh.SetVertices(new List<Vector3> { new Vector3(x0, y0, depth), new Vector3(x0, y1, depth), new Vector3(x1, y1, depth), new Vector3(x1, y0, depth) });
             mesh.SetUVs(0, new List<Vector2> { new Vector2(u0, v0), new Vector2(u0, v1), new Vector2(u1, v1), new Vector2(u1, v0) });
@@ -176,7 +189,8 @@ namespace Football.Game
             canvas.Pattern(area, _first, Stripes);
             canvas.Fill(new RectInt(area.x, area.y, area.width, Border), _first.Secondary);
             canvas.Fill(new RectInt(area.x, area.yMax - Border, area.width, Border), _first.Secondary);
-            Letters(canvas, _club, area, 0.56f, 0.24f, 0.07f, 0);
+            Letters(canvas, _club, area, 0.56f, 0.24f, 0.07f, 3);
+            canvas.Weather(area, 14, 5, TifoWear, 1);
         }
 
         private void PaintIdol(BannerCanvas canvas, BannerPiece piece, Color back)
@@ -189,6 +203,7 @@ namespace Football.Game
             var caption = new RectInt(area.x, area.y, area.width, Caption);
             canvas.Fill(caption, other);
             Letters(canvas, _caption, caption, 0.62f, 0.2f, 0f, 41 + (int)piece);
+            canvas.Weather(area, 3, 4, TifoWear, 2 + (int)piece);
         }
 
         private void PaintFlags(BannerCanvas canvas)
@@ -197,54 +212,79 @@ namespace Football.Game
             canvas.Pattern(Areas[(int)BannerPiece.FlagFirst], _first, Stripes);
             RectInt second = Areas[(int)BannerPiece.FlagSecond];
             canvas.Pattern(second, _second, Stripes);
-            Letters(canvas, _club.Length > 0 ? _club.Substring(0, 1) : string.Empty, second, 0.62f, 0.26f, 0.09f, 0);
+            Letters(canvas, _club.Length > 0 ? _club.Substring(0, 1) : string.Empty, second, 0.62f, 0.26f, 0.09f, 5);
             RectInt bands = Areas[(int)BannerPiece.FlagBands];
             canvas.Fill(bands, _first.Shirt);
             canvas.Fill(new RectInt(bands.x, bands.y + bands.height / 3, bands.width, bands.height / 3), _first.Secondary);
+            Letters(canvas, _short.Length > 0 ? _short[0] : _flag, new RectInt(bands.x, bands.y + bands.height / 3, bands.width, bands.height / 3), 0.8f, 0.24f, 0f, 9);
             RectInt name = Areas[(int)BannerPiece.FlagName];
             canvas.Fill(name, _first.Secondary);
             const int Edge = 22;
             canvas.Fill(new RectInt(name.x, name.y, name.width, Edge), _first.Shirt);
             canvas.Fill(new RectInt(name.x, name.yMax - Edge, name.width, Edge), _first.Shirt);
-            Letters(canvas, _flag, name, 0.42f, 0.22f, 0f, 0);
+            Letters(canvas, _flag, name, 0.42f, 0.22f, 0f, 7);
             RectInt ribbon = Areas[(int)BannerPiece.Ribbon];
             canvas.Fill(ribbon, _first.Shirt);
             canvas.Fill(new RectInt(ribbon.x + ribbon.width / 3, ribbon.y, ribbon.width / 3, ribbon.height), _first.Secondary); // las franjas van a lo largo de la cinta
+            for (int i = (int)BannerPiece.FlagFirst; i <= (int)BannerPiece.Ribbon; i++)
+            {
+                canvas.Weather(Areas[i], 1, i == (int)BannerPiece.Ribbon ? 0 : 3, FlagWear, 17 * i);
+            }
+
             canvas.Fill(Areas[(int)BannerPiece.Plain], Chalk);
         }
 
-        /// <summary>Un trapo: fondo de un color del club (o blanco, o partido en dos) y una frase a pulso.</summary>
+        private const float TifoWear = 0.3f, FlagWear = 0.35f, RagWear = 0.4f, RagWearSpread = 0.55f;
+
+        /// <summary>Un trapo: varios paños con los colores del club cosidos de distintas maneras, una leyenda a pulso y mucho uso encima.</summary>
         private void PaintRag(BannerCanvas canvas, int index)
         {
             RectInt area = AreaOf(BannerPiece.Rag, index);
-            const int Edge = 5, Kinds = 5;
-            int kind = index % Kinds;
-            Color back = kind == 0 ? _first.Shirt : kind == 1 ? _first.Secondary : kind == 2 ? Chalk : kind == 3 ? _first.Shirt : _first.Secondary, edge = Near(back, _first.Shirt) ? _first.Secondary : _first.Shirt;
-            canvas.Fill(area, back);
-            if (kind == 3)
+            const int Kinds = 6;
+            int kind = index % Kinds, third = area.height / 3;
+            bool wide = index < LongRags;
+            Color shirt = _first.Shirt, second = _first.Secondary;
+            canvas.Fill(area, kind == 1 ? second : kind == 2 ? Chalk : shirt);
+            switch (kind)
             {
-                canvas.Fill(new RectInt(area.x, area.y, area.width, area.height / 4), _first.Secondary);
-                canvas.Fill(new RectInt(area.x, area.yMax - area.height / 4, area.width, area.height / 4), _first.Secondary);
-            }
-            else if (kind != 2)
-            {
-                canvas.Fill(new RectInt(area.x, area.y, area.width, Edge), edge);
-                canvas.Fill(new RectInt(area.x, area.yMax - Edge, area.width, Edge), edge);
+                case 2: // blanco, con una franja de cada color arriba y abajo
+                    canvas.Fill(new RectInt(area.x, area.yMax - third / 2, area.width, third / 2), shirt);
+                    canvas.Fill(new RectInt(area.x, area.y, area.width, third / 2), second);
+                    break;
+                case 3: // tres franjas a lo largo
+                    canvas.Fill(new RectInt(area.x, area.y + third / 2, area.width, area.height - third / 2 * 2), second);
+                    break;
+                case 4: // los costados del otro color
+                    canvas.Fill(new RectInt(area.x, area.y, area.height, area.height), second);
+                    canvas.Fill(new RectInt(area.xMax - area.height, area.y, area.height, area.height), second);
+                    break;
+                case 5: // partido al medio, a lo largo
+                    canvas.Fill(new RectInt(area.x, area.y, area.width, area.height / 2), second);
+                    break;
             }
 
-            string text = _phrases.Length > 0 ? _phrases[index % _phrases.Length] : _club;
-            Letters(canvas, text, new RectInt(area.x, area.y + Edge, area.width, area.height - Edge * 2), 0.6f, 0.19f, kind == 3 ? 0.06f : 0f, 100 + index * 13);
+            string[] phrases = wide ? _long : _short;
+            int number = wide ? index : index - LongRags;
+            string text = phrases.Length > 0 ? phrases[number % phrases.Length] : _club;
+            int margin = kind == 4 ? area.height : area.height / 8, lift = kind == 2 || kind == 3 ? third / 2 : 0;
+            Letters(canvas, text, new RectInt(area.x + margin, area.y + lift, area.width - margin * 2, area.height - lift * 2), lift > 0 ? 0.76f : 0.64f, 0.23f, kind == 5 ? 0.09f : kind == 0 ? 0.05f : 0f, 100 + index * 13, kind == 5);
+            canvas.Weather(area, wide ? 6 : 3, 4, RagWear + RagWearSpread * ((index * 5 % Rags) / (float)Rags), 100 + index * 37);
         }
 
-        /// <summary>Escribe con el color del club que mejor se lee sobre lo que hay debajo.</summary>
-        private void Letters(BannerCanvas canvas, string text, RectInt area, float height, float weight, float border, int seed)
+        /// <summary>Escribe con el color del club que mejor se lee sobre lo que hay debajo (si la tela está partida en dos, con uno que no sea ninguno de los dos).</summary>
+        private void Letters(BannerCanvas canvas, string text, RectInt area, float height, float weight, float border, int seed, bool split = false)
         {
             Color under = canvas.Average(new RectInt(area.x, area.y + area.height / 3, area.width, area.height / 3)), best = Chalk;
             float most = 0f;
             foreach (Color c in new[] { _first.Secondary, _first.Shirt, Chalk, Ink })
             {
+                if (split && (Near(c, _first.Shirt) || Near(c, _first.Secondary)))
+                {
+                    continue; // la tela es mitad de cada color: con cualquiera de los dos se perdería media letra
+                }
+
                 float contrast = Mathf.Abs(c.grayscale - under.grayscale) + 0.25f * (Mathf.Abs(c.r - under.r) + Mathf.Abs(c.g - under.g) + Mathf.Abs(c.b - under.b));
-                if (contrast > most * 1.25f)
+                if (contrast > most * OwnColors)
                 {
                     most = contrast; // el primero que alcanza: los colores del club antes que el blanco y el negro
                     best = c;
@@ -253,6 +293,8 @@ namespace Football.Game
 
             canvas.Write(text, area, height, weight, best, best.grayscale > 0.5f ? Ink : Chalk, border, seed);
         }
+
+        private const float OwnColors = 1.5f; // cuánto mejor se tiene que leer un color para ganarle a uno del club
 
         private static bool Near(Color a, Color b) => Mathf.Abs(a.r - b.r) + Mathf.Abs(a.g - b.g) + Mathf.Abs(a.b - b.b) < 0.12f;
 

@@ -168,6 +168,8 @@ Implementada en `Game/Assets/Football/Runtime` (Fase 1; **sin ejecutar aún en U
 | `ClothSway` | Tela suelta: cinco resortes por persona; el shader de jugadores reparte el movimiento (D-223) |
 | `FanWardrobe`, `FanPoses`, `FigurePose`, `FigureBaker`, `StudioPhoto`, `CrowdAtlas`, `LiveFans` | Hinchada: personas vestidas y posadas que se fotografían una vez al armar el estadio; en la tribuna cada una es un rectángulo animado por `FootballCrowdSprite.shader`, y en los festejos las primeras filas son figuras 3D (D-223) |
 | `ManagerStage`, `CoachActing`, `ManagerPortraits` | Creación del DT: escenario con estadio, gestos (los comparten los DT de `MatchOfficials`) y retratos (D-223) |
+| `CelebrationCamera`, `BenchHuddle` | Festejos: reparto de planos (solo cuentas) y el banco abrazado con el DT (D-224) |
+| `StandBanners`, `BannerCanvas`, `BrushFont`, `ClothSheet`, `ClubWords` | Trapos, banderas y telón: se pintan una vez al armar el estadio, con los apodos de `Resources/crowd_words.json` (D-224) |
 | `StadiumLook` | Ocupación, anillos de tribuna y andamios del estadio; lo comparten `MatchView` y la vista isométrica |
 
 Principios generales de la capa Unity:

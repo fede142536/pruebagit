@@ -354,8 +354,8 @@ namespace Football.Game
         public int[] Ribbons = { 9, 6, 5 };
         /// <summary>Alto de los trapos de la baranda y de los del muro del fondo (m).</summary>
         public float RagOnRail = 0.92f, RagOnWall = 1.45f;
-        /// <summary>Separación entre los trapos de la baranda (m).</summary>
-        public float RagSpacing = 9.4f;
+        /// <summary>Espacio que queda, en promedio, entre un trapo de la baranda y el siguiente (m).</summary>
+        public float RagGap = 1.3f;
     }
 
     /// <summary>El porte de los jugadores en el partido (se leen de <c>Resources/view_tuning.json</c>): ver <see cref="BodyLanguage"/>.</summary>

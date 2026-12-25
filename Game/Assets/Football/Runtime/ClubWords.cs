@@ -1,12 +1,51 @@
 using System;
+using UnityEngine;
 
 namespace Football.Game
 {
+    /// <summary>Lo que pinta la hinchada de un club: sus apodos y el nombre de su gente.</summary>
+    [Serializable]
+    public sealed class CrowdWords
+    {
+        /// <summary>Nombre del club, tal cual está en el archivo de equipos.</summary>
+        public string Name;
+        /// <summary>Apodo para las banderas de palo.</summary>
+        public string Flag;
+        /// <summary>Apodos cortos, para los trapos chicos.</summary>
+        public string[] Short;
+        /// <summary>Leyendas para los trapos largos.</summary>
+        public string[] Long;
+    }
+
     /// <summary>Cómo escribe la hinchada el nombre de su club: casi entero en el telón y con la palabra que lo identifica en las banderas.</summary>
     public static class ClubWords
     {
         private const int TifoLetters = 17, LoneWord = 4, FlagLetters = 10, JoinWord = 5;
         private static readonly string[] Links = { "DE", "DEL", "LA", "LAS", "LOS", "Y", "E", "DO", "DA" };
+
+        [Serializable]
+        private sealed class CrowdFile
+        {
+            public CrowdWords[] Clubs;
+        }
+
+        /// <summary>Apodos de la hinchada de un club (<c>Resources/crowd_words.json</c>).</summary>
+        /// <param name="club">Nombre completo del club.</param>
+        /// <returns>Lo que pinta, o null si ese club no está: usa su nombre y las frases de siempre.</returns>
+        public static CrowdWords Crowd(string club)
+        {
+            TextAsset asset = Resources.Load<TextAsset>("crowd_words");
+            CrowdFile file = asset != null ? JsonUtility.FromJson<CrowdFile>(asset.text) : null;
+            foreach (CrowdWords words in file?.Clubs ?? Array.Empty<CrowdWords>())
+            {
+                if (words.Name == club)
+                {
+                    return words;
+                }
+            }
+
+            return null;
+        }
 
         /// <summary>Nombre para el telón: todas las palabras que entran, sin terminar en una preposición.</summary>
         /// <param name="name">Nombre del club.</param>

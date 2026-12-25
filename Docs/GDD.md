@@ -87,7 +87,7 @@ Niveles: Principiante, Amateur, Profesional, Mundial, Leyenda. Parámetros por n
 Cámara de transmisión por defecto; alternativas táctica, lateral y detrás del jugador. Repeticiones, presentación pre/post partido, marcador y estadísticas en vivo. Duración configurable (3/5/8/10 min por tiempo, escalada a 90').
 
 ### 4.5 Controles táctiles
-Joystick virtual flotante o fijo (tamaño, posición, zurdos). Botones contextuales: pase corto, pase filtrado, centro, disparo, presión/entrada, cambio de jugador, esprint, regate/finta. Gestos opcionales (deslizar para rematar/centrar, tocar compañero para pasar). Vibración háptica, vista previa de dirección de pase, asistencias graduables.
+Joystick virtual flotante o fijo (tamaño, posición, zurdos). Cuatro botones por fase, con el resto de las funciones deslizando el dedo sobre ellos (D-224): en ataque, pase, filtrado, tiro y esprint/regate; en defensa, presión, cambiar, barrer y esprint/contener. Gestos opcionales (deslizar para rematar/centrar, tocar compañero para pasar). Vibración háptica, vista previa de dirección de pase, asistencias graduables.
 
 ## 5. UX
 

@@ -2026,3 +2026,37 @@ Pedido del usuario: «Necesito que le des más realismo a los jugadores».
 **Pruebas**: SkinCheck con los dos cuerpos, capa Unity compilada contra los sustitutos de `Web/Unity`, y una prueba nueva del saque inicial en el núcleo.
 
 **Sin probar en el A13 ni en Unity.**
+
+## D-224 · Cuatro botones por fase, festejos con cambio de cámaras y trapos con los apodos
+
+**Pedido**: botones como los de la referencia (EA FC Mobile), con funciones unificadas y menos cantidad; festejos que pasen por el goleador, otros jugadores, los hinchas y el banco abrazado con el DT; y trapos y banderas más realistas, con los apodos que pasó el usuario.
+
+**Botones** (`TouchControls`, `view_tuning.json`): cuatro en ataque y cuatro en defensa, siempre en los mismos lugares. Lo que antes eran botones sueltos ahora es deslizar el dedo sobre uno.
+
+| Fase | Tocar | Deslizar arriba | Deslizar abajo |
+|---|---|---|---|
+| Ataque | PASE | centro (en campo propio, por alto) | pared |
+| Ataque | FILTRADO | por alto | pedir la pelota |
+| Ataque | TIRO (despeje en campo propio) | globo | colocado |
+| Ataque | ESPRINT · REGATE | regate (también con un toque) | cubrir con el cuerpo |
+| Defensa | PRESIÓN | segunda marca | — |
+| Defensa | CAMBIAR | arquero | — |
+| Defensa | BARRER | choque | — |
+| Defensa | ESPRINT · CONTENER | — | contener |
+
+**Festejos**
+- El núcleo elige además a los dos compañeros más cercanos que no llegan al goleador: se buscan y se abrazan. El arquero y los demás levantan los brazos un rato (`CelebrationConfig.FarSeconds`). El festejo dura 8 s, y 11,5 s los más emocionantes; un toque lo saltea, como siempre.
+- `CelebrationCamera.Plan` reparte los planos: transmisión, corrida, gesto de frente y desde abajo, y después hinchada, banco y compañeros (el orden cambia en cada gol), con el abrazo de todos al final. Si falta tiempo se acortan los planos y, si no alcanza, se saca alguno.
+- Mientras el goleador hace su gesto, los compañeros esperan detrás: antes le tapaban la cara.
+- Con gol visitante no hay plano de la tribuna (toda la hinchada es local, D-54). En 3 contra 3 y en calidad BAJA no hay banco.
+- `BenchHuddle`: cuatro o cinco suplentes festejan con cuerpo propio y el DT (`MatchOfficials.JoinBench`) corre a abrazarse con ellos.
+
+**Trapos y banderas** (`StandBanners`, `BannerCanvas.Weather`, `ClothSheet.Tied`)
+- Siete trapos largos y seis cortos distintos, al doble de resolución. La tela tiene arrugas, paños cosidos, dobladillo con puntadas, marcas de haber estado doblada, manchas y color lavado. Las letras son de pincel, con pulso, zonas secas y alguna chorreada.
+- Van atados a la baranda con sogas: la tela se vence entre atadura y atadura, cada uno a su altura.
+- `Resources/crowd_words.json` tiene los apodos y el nombre de la hinchada de los diez clubes que pasó el usuario. Se busca por nombre exacto (Independiente no es Independiente Rivadavia). Los demás clubes usan su nombre y frases inventadas.
+- No se sacó público ni se tocó el shader.
+
+**Costo** (en la nube, por software: sirve para comparar versiones, no como FPS): con la cámara de TV se dibujan los mismos triángulos (80.400) y casi las mismas llamadas (119 contra 122); dibujar, 39 contra 36 ms, y el cuadro más largo al empezar, 1,2–1,3 contra 1,1–1,2 s: dentro de lo que varía la medición. En el festejo se suman los cinco suplentes. La página pesa 15,5 MB.
+
+**Pruebas**: 983 en el núcleo (una nueva: los que quedan lejos también festejan), SkinCheck con los dos cuerpos, la página jugada sola y su núcleo en 32 bits. **Sin probar en el A13 ni en Unity.**

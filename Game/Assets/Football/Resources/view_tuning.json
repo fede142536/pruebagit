@@ -184,7 +184,7 @@
     "Ribbons": [9, 6, 5],
     "RagOnRail": 0.92,
     "RagOnWall": 1.45,
-    "RagSpacing": 9.4
+    "RagGap": 1.3
   },
   "Bearing": {
     "FaceBelow": 3.9,

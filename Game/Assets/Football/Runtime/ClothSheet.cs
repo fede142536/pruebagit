@@ -64,6 +64,64 @@ namespace Football.Game
             Stitch(first, rows, columns);
         }
 
+        /// <summary>
+        /// Trapo atado por el borde de arriba: entre atadura y atadura la tela se vence, los costados se cierran un poco y el borde de abajo queda desparejo. Cada atadura lleva su soga.
+        /// </summary>
+        /// <param name="corner">Esquina de arriba a la izquierda, como se ve desde la cancha.</param>
+        /// <param name="right">Hacia la derecha (unitario).</param>
+        /// <param name="down">Hacia abajo (unitario).</param>
+        /// <param name="width">Ancho (m).</param>
+        /// <param name="height">Alto (m).</param>
+        /// <param name="uv">Su lugar en la imagen.</param>
+        /// <param name="rope">Lugar del blanco liso en la imagen, para las sogas.</param>
+        /// <param name="ties">Tramos entre ataduras.</param>
+        /// <param name="sag">Cuánto se vence la tela en cada tramo (m).</param>
+        /// <param name="slack">Largo de las sogas (m).</param>
+        /// <param name="shake">Amplitud de las ondas en el borde de abajo (m).</param>
+        /// <param name="seed">Cambia cuánto se vence cada tramo.</param>
+        public void Tied(Vector3 corner, Vector3 right, Vector3 down, float width, float height, Vector4 uv, Vector4 rope, int ties, float sag, float slack, float shake, int seed)
+        {
+            const int PerTie = 4, Rows = 2;
+            const float RopeWidth = 0.014f, Tuck = 0.05f, Uneven = 0.5f;
+            Vector3 normal = Vector3.Cross(right, down).normalized;
+            int first = _vertices.Count, columns = ties * PerTie, id = _count++;
+            for (int r = 0; r <= Rows; r++)
+            {
+                float v = r / (float)Rows;
+                for (int c = 0; c <= columns; c++)
+                {
+                    float u = c / (float)columns, at = u * ties;
+                    int span = Mathf.Min(ties - 1, (int)at);
+                    float t = at - span, own = 0.5f + FanShapes.Mix(seed + span * 7) / 4294967296f, drop = sag * own * 4f * t * (1f - t) * Mathf.Lerp(1f, 0.55f, v);
+                    drop += v * sag * Uneven * (FanShapes.Mix(seed + c * 13 + 5) / 4294967296f - 0.5f);
+                    float side = Mathf.Lerp(u, 0.5f, Tuck * v / Mathf.Max(1f, width / height) + 0.01f * v);
+                    _vertices.Add(corner + right * (side * width) + down * (slack + v * height + drop) + normal * (0.05f * v * Mathf.Sin(at * Mathf.PI * 2f)));
+                    _normals.Add(normal);
+                    _data.Add(new Color(shake * v / AmplitudeRange, u * ties / WaveRange * 0.9f, 0f, 1f));
+                    _uv.Add(new Vector2(Mathf.Lerp(uv.x, uv.z, u) + 2f * id, Mathf.Lerp(uv.w, uv.y, v)));
+                }
+            }
+
+            Stitch(first, Rows, columns);
+            for (int k = 0; k <= ties; k++)
+            {
+                first = _vertices.Count;
+                float lean = (FanShapes.Mix(seed + k * 29 + 3) / 4294967296f - 0.5f) * slack;
+                for (int e = 0; e < 2; e++)
+                {
+                    for (int s = -1; s <= 1; s += 2)
+                    {
+                        _vertices.Add(corner + right * (k * width / ties + (e == 0 ? lean : 0f) + s * RopeWidth) + down * (e == 0 ? 0f : slack + RopeWidth * 2f));
+                        _normals.Add(normal);
+                        _data.Add(new Color(0f, 0f, 0f, 1f));
+                        _uv.Add(new Vector2((rope.x + rope.z) * 0.5f + 2f * id, (rope.y + rope.w) * 0.5f));
+                    }
+                }
+
+                Stitch(first, 1, 1);
+            }
+        }
+
         /// <summary>Bandera en un mástil que sostiene un hincha: el mástil va y viene y la tela flamea hacia la punta.</summary>
         /// <param name="hand">Dónde lo agarra.</param>
         /// <param name="along">A lo largo de la fila, hacia x o z positivos (unitario).</param>
