@@ -67,6 +67,7 @@ namespace Football.Web
 #endif
         internal static void Boot()
         {
+            if (s_root != null) Clear(); // se subió una copia: el juego empieza de nuevo con esos archivos
             System.IO.Directory.CreateDirectory(WebStorage.Folder);
             PlayerPrefs.Load();
             s_root = new GameObject("FootballGame");
@@ -110,6 +111,15 @@ namespace Football.Web
             Send("OnApplicationPause", hidden);
             Send("OnApplicationFocus", !hidden);
             WebStorage.Sync();
+        }
+
+        private static void Clear()
+        {
+            foreach (Component c in new List<Component>(Canvas.All)) UnityEngine.Object.Destroy(c.gameObject);
+            foreach (Component c in new List<Component>(Camera.All)) UnityEngine.Object.Destroy(c.gameObject);
+            foreach (Component c in new List<Component>(Renderer.All)) UnityEngine.Object.Destroy(c.gameObject);
+            UnityEngine.Object.Destroy(s_root);
+            s_scripts.Clear();
         }
 
         private static void Send(string method, bool value)

@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|cancha|carrera|menus|guardado|nube|motor|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|cancha|carrera|menus|guardado|nube|copia|motor|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'none'";
@@ -109,6 +109,26 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await tap(/^GUARDAR/, false); await step(60); await page.waitForTimeout(800);
       await open(); await tap(/^MODO CARRERA/); await step(20); await shot('ranuras'); await tap(/^CONTINUAR/); await step(30); await shot('seguida');
       if (!await has(/BOCA|Boca/)) throw new Error('la carrera volvió sin su club');
+    },
+    // La copia en un archivo: se descarga, se borra todo, se sube y la carrera vuelve; un archivo cualquiera no cambia nada; y antes de pisar algo, pregunta.
+    async copia() {
+      const wipe = () => page.evaluate(() => new Promise(ok => { const r = indexedDB.open('potrero', 1); r.onsuccess = () => { const t = r.result.transaction('files', 'readwrite'); t.objectStore('files').clear(); t.oncomplete = ok; }; }));
+      const front = () => page.evaluate(() => { document.getElementById('start').style.display = ''; document.getElementById('copy').hidden = false; });
+      const back = () => page.evaluate(() => { document.getElementById('start').style.display = 'none'; });
+      const upload = async (name, text) => { await front(); await page.setInputFiles('#file', { name, mimeType: 'application/json', buffer: Buffer.from(text) }); await page.waitForTimeout(700); return page.textContent('#note'); };
+      const career = async () => { await back(); await tap(/^MODO CARRERA/); await step(20); const yes = await has(/^CONTINUAR/); return yes; };
+      await front(); if (shots) await page.screenshot({ path: path.join(shots, 'inicio.png') }); await back();
+      for (const re of [/^MODO CARRERA/, /^NUEVA CARRERA/, /^ELEGIR CLUB/, /^DIRIGIR ESTE CLUB/]) { await tap(re); await step(20); }
+      await step(60); await page.waitForTimeout(800); await front();
+      const [file] = await Promise.all([page.waitForEvent('download'), page.click('#out')]), text = fs.readFileSync(await file.path(), 'utf8');
+      console.log('copia:', file.suggestedFilename(), text.length, Object.keys(JSON.parse(text).archivos).join(' '));
+      await wipe(); await open(); if (await career()) throw new Error('la carrera no se borró');
+      await open(); console.log(await upload('foto.json', '{"otra":"cosa"}')); console.log(await upload('rota.json', text.slice(0, -400) + '"}}}')); if (await career()) throw new Error('un archivo malo cambió el progreso');
+      await open(); console.log(await upload('buena.json', text)); if (!await career()) throw new Error('la carrera no volvió'); await tap(/^CONTINUAR/); await step(30); if (!await has(/BOCA|Boca/)) throw new Error('volvió sin su club');
+      await page.waitForTimeout(800); await open(); if (!await career()) throw new Error('la carrera recuperada no quedó guardada');
+      await open(); console.log(await upload('buena.json', text)); if (shots) await page.screenshot({ path: path.join(shots, 'reemplazar.png') });
+      if (await page.textContent('#in') !== 'REEMPLAZAR') throw new Error('no preguntó antes de pisar el progreso');
+      await page.click('#out'); console.log(await page.textContent('#note')); await upload('buena.json', text); await page.click('#in'); await page.waitForTimeout(700); console.log(await page.textContent('#note')); if (!await career()) throw new Error('no volvió tras reemplazar');
     },
     // La copia en la cuenta: se borra lo guardado en el navegador y la carrera tiene que volver; si se borra la carrera, no tiene que revivir.
     async nube() {

@@ -1855,3 +1855,15 @@ Pedido del usuario, con una captura de su A13: «Reorganiza los botones, porque 
 - **Cancha azul**: en 2 de cada 100 momentos la pista azul se veía por encima del césped, en triángulos enormes. Las dos superficies estaban a milímetros una de otra. Ahora la pista es un marco alrededor del césped, sin nada debajo.
 
 Probado: 950 pruebas; 224 combinaciones de pantalla, zurdos, tamaño, situación y órdenes abiertas sin botones que se pisen ni se salgan; la página completa en Chromium. **Sin probar en el A13 ni en Unity.**
+
+## D-218 · Versión web: descargar y subir el progreso
+
+El usuario preguntó si las actualizaciones borran el progreso y pidió poder descargarlo y volver a subirlo.
+
+- **No lo borran.** Comprobado con su propia carrera: se guardó antes de una actualización y siguió intacta después. La partida está en el navegador y en su cuenta de Claude, no en la página.
+- **Botones** en la pantalla de entrada: DESCARGAR PROGRESO y SUBIR PROGRESO. El archivo lleva todo lo guardado, con la fecha de cada cosa.
+- **Al subir**, el archivo se abre entero antes de tocar nada: si está dañado o es de otra cosa, lo guardado queda como estaba. Si va a reemplazar una partida, muestra la fecha de la copia y pide confirmar. Lo que no está en el archivo no se toca.
+- El juego arranca de nuevo con los archivos recuperados sin recargar la página (`WebHost.Boot`).
+- Prueba nueva `copia` en `Web/sesion.js`, dentro de `--probar`: descarga, borra todo, sube y comprueba que la carrera vuelva.
+
+Desde la app de Claude para Android no se pueden guardar archivos: la página lo avisa y pide abrirla en Chrome.

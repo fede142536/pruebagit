@@ -109,6 +109,62 @@
   };
   const base64 = b => { let s = ''; for (let i = 0; i < b.length; i += 8192) s += String.fromCharCode.apply(null, b.subarray(i, i + 8192)); return btoa(s); };
 
+  // ---------------------------------------------------------------- Copia en un archivo: descargar el progreso y volver a subirlo
+  const copy = {
+    downloads: null, waiting: null,
+    start() {
+      $('out').textContent = words.copy_out; $('in').textContent = words.copy_in; $('copy').hidden = false;
+      $('copy').onclick = e => e.stopPropagation(); // que no empiece el partido
+      $('file').onclick = e => e.stopPropagation();
+      $('out').onclick = () => this.waiting ? this.cancel(words.copy_kept) : this.save();
+      $('in').onclick = () => { if (this.waiting) this.restore(this.waiting); else { $('file').value = ''; $('file').click(); } };
+      $('file').onchange = () => { const f = $('file').files[0]; if (f) this.read(f); };
+      globalThis.claude?.use?.('downloads').then(d => { this.downloads = d; }, () => { });
+    },
+    say(t) { $('note').textContent = t; },
+    /** Todo lo guardado (carreras, torneo, camisetas, marcas y ajustes) en un solo archivo de texto. */
+    async pack() {
+      const saved = {};
+      for (const n of Object.keys(store.when)) { const v = await store.get(n); if (v != null) saved[n] = { fecha: store.when[n], datos: await cloud.squeeze(v) }; }
+      return Object.keys(saved).length ? JSON.stringify({ juego: 'POTRERO', formato: 1, fecha: Date.now(), archivos: saved }) : null;
+    },
+    async save() {
+      try {
+        const data = await this.pack();
+        if (!data) return this.say(words.copy_none);
+        const d = new Date(), two = v => String(v).padStart(2, '0'), filename = 'potrero-' + d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + '.json';
+        if (this.downloads) await this.downloads.save({ filename, data });
+        else if (globalThis.claude?.use) return this.say(words.copy_app);
+        else { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/json' })); a.download = filename; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+        this.say(words.copy_done.replace('{0}', filename));
+      } catch (e) { console.warn('Copia', e?.code || e); if (e?.code !== 'declined') this.say(e?.code === 'rate_limited' ? words.copy_wait : words.copy_app); }
+    },
+    /** Abre el archivo entero antes de tocar nada: si está dañado o es de otra cosa, lo guardado queda como estaba. */
+    async read(file) {
+      const found = new Map(); let when = 0;
+      try {
+        const d = JSON.parse(await file.text());
+        if (d.juego !== 'POTRERO' || d.formato !== 1) throw new Error('otro formato');
+        when = +d.fecha;
+        for (const [n, f] of Object.entries(d.archivos)) { if (!/^[\w-]+(\.[\w-]+)+$/.test(n)) throw new Error('nombre ' + n); const v = await cloud.expand(f.datos); atob(v); found.set(n, v); }
+        if (!found.size) throw new Error('vacío');
+      } catch (e) { console.info('Archivo que no sirve: ' + (e?.message || e)); return this.say(words.copy_bad); }
+      const mine = Object.keys(store.when), clash = (await Promise.all([...found.keys()].filter(n => cloud.keeps(n) && mine.includes(n)).map(n => store.get(n)))).some(v => v != null);
+      this.stamp = new Date(when).toLocaleString(spanish ? 'es-AR' : 'en', { day: 'numeric', month: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+      if (!clash) return this.restore(found);
+      this.waiting = found; $('in').classList.add('sure'); $('in').textContent = words.copy_sure; $('out').textContent = words.copy_no; $('go').hidden = true; $('start').onclick = null;
+      this.say(words.copy_ask.replace('{0}', this.stamp));
+    },
+    cancel(t) { this.waiting = null; $('in').classList.remove('sure'); $('in').textContent = words.copy_in; $('out').textContent = words.copy_out; $('go').hidden = false; $('start').onclick = $('go').onclick; this.say(t); },
+    async restore(found) {
+      try {
+        for (const [n, v] of found) { store.put(n, v); E.Restore(n, v); }
+        E.Boot(); E.Frame(.016); cloud.flush();
+        this.cancel(words.copy_back.replace('{0}', this.stamp));
+      } catch (e) { console.error(e); message(words.error, words.reload, () => location.reload()); }
+    }
+  };
+
   // ---------------------------------------------------------------- Sonido
   const clips = new Map(), sources = new Map();
   let ac = null, master = null, paused = false, volume = 1, lock = null;
@@ -215,7 +271,7 @@
   async function play_() {
     unlockAudio();
     if (touch) { try { await document.documentElement.requestFullscreen({ navigationUI: 'hide' }); await screen.orientation.lock('landscape'); } catch (e) { /* el visor no lo permite: el juego gira solo */ } }
-    $('start').style.display = 'none'; $('start').onclick = null;
+    $('start').style.display = 'none'; $('start').onclick = null; $('copy').hidden = true;
     layout(); last = 0; running = true; requestAnimationFrame(tick);
   }
 
@@ -234,6 +290,7 @@
       for (const [n, v] of await saved) core.exports.Restore(n, v);
       E = globalThis.__E = core.exports; layout(); E.Boot(); E.Frame(.016);
       message(cloud.ready ? words.hint_cloud : store.works ? words.hint : words.no_storage, words.play, play_);
+      copy.start();
     } catch (e) { console.error(e); message(words.error + ' ' + (e?.message || e), words.reload, () => location.reload()); }
   }, { once: true });
 })();
