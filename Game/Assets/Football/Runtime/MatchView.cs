@@ -74,6 +74,9 @@ namespace Football.Game
         private Renderer _aimShaftRenderer, _aimHeadRenderer;
         private readonly Material[] _aimMaterials = new Material[3];
         private bool _setPieceView;
+        private int _cutsSeen;
+        private bool _cornerView;
+        private float _cornerEnd, _cornerSide;
         private float _setPieceX, _setPieceY;
         private const float AimBaseLength = 3f;
         private const float AimChargeLength = 9f;
@@ -1474,7 +1477,7 @@ namespace Football.Game
         private const float TifoSlopeShare = 0.55f, TifoBottomShare = 0.08f, TifoLift = 1.45f, TifoMinCell = 0.22f, TifoMaxCell = 0.65f, TifoWidthShare = 0.55f;
         private const float IdolCellShare = 0.55f, IdolTopShare = 0.96f, IdolGap = 2.5f, IdolMaxSlopeShare = 0.55f, IdolLift = 1.5f;
         private const float TrapoCell = 0.16f, TrapoBottomOverHeads = 0.6f, TrapoWallGap = 0.05f, TrapoWidthShare = 0.4f;
-        private const float StreamerWidth = 0.9f, StreamerLift = 1.15f, StreamerShift = 8f, StreamerTopShare = 0.97f, StreamerBottomShare = 0.1f;
+        private const float StreamerWidth = 0.9f, StreamerLift = 1.15f, StreamerShift = 8f, StreamerTopShare = 0.97f, StreamerBottomShare = 0.1f, StreamerStripeShare = 0.36f, StreamerStripeLift = 0.03f;
         private const int HomeStreamers = 7, SideStreamers = 5, AwayStreamers = 3;
         private const int ArtSeed = 9100;
 
@@ -1544,6 +1547,8 @@ namespace Football.Game
                 float u0 = (i - (count - 1) * 0.5f) * spacing;
                 float u1 = Mathf.Clamp(u0 + StreamerShift, -length * 0.5f + 2f, length * 0.5f - 2f);
                 StandDecor.Streamer(sink, plane, u0, slope * StreamerTopShare, u1, slope * StreamerBottomShare, StreamerLift, StreamerWidth, i % 2 == 0 ? kit.Shirt : kit.Secondary);
+                StandDecor.Streamer(sink, plane, u0, slope * StreamerTopShare, u1, slope * StreamerBottomShare, StreamerLift + StreamerStripeLift,
+                    StreamerWidth * StreamerStripeShare, i % 2 == 0 ? kit.Secondary : kit.Shirt); // la franja del otro color: lisa y de cerca parecía una tabla
             }
         }
 
@@ -2716,6 +2721,20 @@ namespace Football.Game
             int switchTarget = -1)
         {
             _clock += deltaTime;
+            if (current.CutCount != _cutsSeen)
+            {
+                _cutsSeen = current.CutCount; // corte de escena (córner): cámara y árbitros aparecen en su lugar
+                SnapCamera();
+                _officials?.CutTo();
+            }
+
+            if (previous.CutCount != current.CutCount)
+            {
+                alpha = 1f; // no se dibuja a nadie cruzando la cancha entre una toma y la otra
+            }
+
+            UpdateCornerView(current);
+
             if (_walkOff)
             {
                 _walkOffTime += deltaTime;
@@ -2732,7 +2751,8 @@ namespace Football.Game
 
             _confetti?.Update(deltaTime);
             _grass?.Update(deltaTime);
-            _rain?.Update(deltaTime, new Vector2(Mathf.Lerp(previous.BallX, current.BallX, alpha), Mathf.Lerp(previous.BallY, current.BallY, alpha)));
+            _rain?.Update(deltaTime, new Vector2(Mathf.Lerp(previous.BallX, current.BallX, alpha), Mathf.Lerp(previous.BallY, current.BallY, alpha)),
+                _camera != null ? _camera.transform.position : Vector3.zero);
             UpdateLedBoards(deltaTime);
             UpdateCrowd(deltaTime, Mathf.Lerp(previous.BallX, current.BallX, alpha), (_hostIsSecondTeam ? -1f : 1f) * Mathf.Lerp(previous.MomentumBalance, current.MomentumBalance, alpha));
             UpdateCelebration(deltaTime);
@@ -2960,6 +2980,24 @@ namespace Football.Game
             }
         }
 
+        /// <summary>Córner con el que patea ya en la pelota: la cámara encuadra el banderín y el área, ataque quien ataque.</summary>
+        private void UpdateCornerView(MatchSnapshot s)
+        {
+            int taker = s.TakerIndex;
+            _cornerView = s.Phase == MatchPhase.SetPiece && s.Restart == RestartKind.Corner && taker >= 0
+                && Mathf.Abs(s.PlayerX[taker] - s.BallX) < CornerTakerNear && Mathf.Abs(s.PlayerY[taker] - s.BallY) < CornerTakerNear;
+            if (_cornerView)
+            {
+                _cornerEnd = Mathf.Sign(s.BallX);
+                _cornerSide = Mathf.Sign(s.BallY);
+            }
+        }
+
+        private const float CornerTakerNear = 3f;
+
+        /// <summary>Los botones están a la izquierda (controles para zurdos): la cámara del córner encuadra el área del otro lado.</summary>
+        public bool ButtonsOnLeft { get; set; }
+
         private void UpdateCamera(float ballX, float ballY, float deltaTime)
         {
             if (_review)
@@ -2972,7 +3010,7 @@ namespace Football.Game
                 return; // nunca mover la cámara a una posición inválida
             }
 
-            float follow = 1f - Mathf.Exp(-CameraFollowSpeed * deltaTime);
+            float follow = _camReady ? 1f - Mathf.Exp(-CameraFollowSpeed * deltaTime) : 1f; // tras un corte no se arrastra desde la toma anterior
             if (_focusPlayer >= 0 && _focusPlayer < _heads.Length && _visible[_focusPlayer])
             {
                 // Cinemática de festejo: la cámara se acerca al goleador y lo sigue.
@@ -2988,6 +3026,7 @@ namespace Football.Game
                 ballY = _setPieceY;
             }
 
+            bool corner = _cornerView && !_review && _focusPlayer < 0;
             if (_review)
             {
                 ReviewFocus(ref ballX, ref ballY);
@@ -3000,11 +3039,21 @@ namespace Football.Game
             bool broadcastLike = _cameraMode != CameraTactical || _replayAngle != NoReplay;
             float aheadX = broadcastLike ? _lookAheadX : 0f; // la panorámica táctica no se adelanta: muestra el bloque entero
             float aheadZ = broadcastLike ? _lookAheadZ : 0f;
-            float zoom = _focusPlayer >= 0 ? FocusZoom : _setPieceView ? SetPieceZoom : broadcastLike ? _zoom : 1f;
+            float zoom = _focusPlayer >= 0 ? FocusZoom : corner ? c.CornerViewZoom : _setPieceView ? SetPieceZoom : broadcastLike ? _zoom : 1f;
             bool live = !_review && _replayAngle == NoReplay && _focusPlayer < 0;
             float scale = _cameraScale * zoom * (live ? _userDistance : 1f); // la distancia elegida vale para jugar, no para festejos ni repeticiones
             SideCamera(c, scale, out float height, out float distance);
             float targetX = Mathf.Clamp((ballX + aheadX) * CameraFollowX, -maxX, maxX), targetZ = (ballY + aheadZ) * CameraFollowZ;
+            if (corner)
+            {
+                bool underButtons = _cornerEnd > 0f != ButtonsOnLeft; // el arco del lado de los botones se corre hacia el centro; el otro, hacia el borde
+                float depth = underButtons ? (_cornerSide > 0f ? c.CornerViewDepth : c.CornerViewNearDepth) : _cornerSide > 0f ? c.CornerViewClearDepth : c.CornerViewClearNearDepth;
+                targetX = _cornerEnd * (_pitch.HalfLength - depth * _cameraScale);
+                targetZ = _cornerSide > 0f
+                    ? _pitch.HalfWidth * c.CornerViewSide
+                    : CameraFraming.NearestFollow(_pitch.HalfWidth + c.CornerViewNear * _cameraScale, height, distance, CameraFov); // de este lado, lo justo para ver entero al que patea
+            }
+
             // Las bandas y los córners siempre a la vista: la cámara deja de bajar antes de perder la línea de este lado y avanza hasta mostrar el fondo.
             targetZ = Mathf.Max(targetZ, CameraFraming.NearestFollow(_pitch.HalfWidth + c.TouchlineMargin * _cameraScale, height, distance, CameraFov));
             float row = Mathf.Max(playY - c.CornerRowLead * _cameraScale, -_pitch.HalfWidth); // algo más acá de la pelota: ahí el cuadro es más angosto
@@ -3434,7 +3483,7 @@ namespace Football.Game
         private void CameraPose(float scale, CameraTuning c, out Vector3 position, out Vector3 lookAt, float deltaTime)
         {
             int mode = _replayAngle != NoReplay ? CameraBroadcast : _cameraMode;
-            if (mode == CameraPro && _cameraTarget >= 0 && _focusPlayer < 0 && !_setPieceView)
+            if (mode == CameraPro && _cameraTarget >= 0 && _focusPlayer < 0 && !_setPieceView && !_cornerView)
             {
                 Vector3 player = _heads[_cameraTarget];
                 player.y = 0f;

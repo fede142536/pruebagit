@@ -26,11 +26,12 @@ namespace Football.Game
         /// <param name="t">Ajustes.</param>
         /// <param name="style">Festejo.</param>
         /// <param name="seconds">Segundos desde el gol.</param>
-        /// <param name="total">Duración del festejo (s).</param>
+        /// <param name="crowdFrom">Segundo en que se corta a la hinchada: cuando el goleador ya hizo su gesto y llegan a abrazarlo.</param>
+        /// <param name="crowdTo">Segundo en que vuelve al goleador, ya abrazado.</param>
         /// <param name="hugging">El goleador ya está abrazado con sus compañeros.</param>
         /// <param name="crowdCheers">El gol fue del local y hay hinchada para mostrar.</param>
         /// <returns>El plano.</returns>
-        public static CelebrationShot Shot(CelebrationTuning t, CelebrationStyle style, float seconds, float total, bool hugging, bool crowdCheers)
+        public static CelebrationShot Shot(CelebrationTuning t, CelebrationStyle style, float seconds, float crowdFrom, float crowdTo, bool hugging, bool crowdCheers)
         {
             if (seconds < t.BroadcastSeconds || style == CelebrationStyle.None)
             {
@@ -42,8 +43,7 @@ namespace Football.Game
                 return CelebrationShot.Scorer;
             }
 
-            float cut = total * t.CrowdAtShare;
-            if (crowdCheers && style != CelebrationStyle.Quiet && seconds >= cut && seconds < cut + t.CrowdSeconds)
+            if (crowdCheers && style != CelebrationStyle.Quiet && seconds >= crowdFrom && seconds < crowdTo)
             {
                 return CelebrationShot.Crowd;
             }

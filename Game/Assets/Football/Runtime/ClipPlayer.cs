@@ -48,6 +48,11 @@ namespace Football.Game
         public bool Suppress { get; set; }
 
         private const int FavouriteMix = 7, FavouriteRepeats = 2;   // el favorito se repite dos festejos y después pasa al siguiente baile
+        // Bailes del festejo y desde qué segundo se reproduce cada uno: varios arrancan parados y el festejo dura poco.
+        // El puño y el aplauso no están: a la distancia de la cámara parecían un jugador quieto.
+        private static readonly string[] DanceNames = { "celebrate_gangnam", "celebrate_robot", "celebrate_wave", "celebrate_victory" };
+        private static readonly float[] DanceStarts = { 0.2f, 1.4f, 0.2f, 0.1f };
+        private static float[] _danceStarts = new float[0];
         private const float CelebrateStandSpeed = 1.2f; // por debajo, ya llegó y baila; por encima, todavía corre
         private int _band = -1; // 0 reposo, 1 caminata, 2 trote, 3 carrera, 4 esprint (con histéresis)
 
@@ -84,16 +89,19 @@ namespace Football.Game
             _throw = AnimClips.Find("throw");
             _throwHold = AnimClips.Find("throw_hold");
             var dances = new System.Collections.Generic.List<AnimClip>();
-            foreach (string name in new[] { "celebrate_gangnam", "celebrate_robot", "celebrate_wave", "celebrate_victory", "celebrate_fist", "celebrate_clap" })
+            var starts = new System.Collections.Generic.List<float>();
+            for (int i = 0; i < DanceNames.Length; i++)
             {
-                AnimClip dance = AnimClips.Find(name);
+                AnimClip dance = AnimClips.Find(DanceNames[i]);
                 if (dance != null)
                 {
                     dances.Add(dance);
+                    starts.Add(DanceStarts[i]);
                 }
             }
 
             _dances = dances.ToArray();
+            _danceStarts = starts.ToArray();
         }
 
         /// <summary>Acciones que solo existen como pose procedural (no hay clip): se suelta cualquier clip para que se vean.</summary>
@@ -250,8 +258,8 @@ namespace Football.Game
             {
                 if (_hold != Hold.Dance)
                 {
-                    AnimClip dance = _dances[(_favourite + _celebrations++ / FavouriteRepeats) % _dances.Length]; // llegó: baila (todavía corriendo, sigue la carrera)
-                    StartClip(dance, dance.Rate, 0, Hold.Dance);
+                    int pick = (_favourite + _celebrations++ / FavouriteRepeats) % _dances.Length; // llegó: baila (todavía corriendo, sigue la carrera)
+                    StartClip(_dances[pick], _dances[pick].Rate, 0, Hold.Dance, _danceStarts[pick]);
                 }
 
                 return;

@@ -62,6 +62,7 @@ namespace Football.Game
         private bool _knockout; // eliminatoria: un empate a los 90 minutos va a la prórroga
         private bool _careerUserIsHome = true; // la persona es el equipo 0 del motor; en la carrera quién es local decide quién patea primero la tanda
         private Text _shootoutText;
+        private const float ShootoutY = 1030f; // a la altura del marcador: en el medio tapaba la cara del que festeja
         private int _shootoutShownKicks = -1;
         private readonly System.Text.StringBuilder _shootoutBuilder = new System.Text.StringBuilder(64);
 
@@ -122,6 +123,9 @@ namespace Football.Game
             _canvas = UiKit.CreateCanvas("PartidoUI", parent, 10);
             _weatherTint = UiKit.Panel(_canvas.transform, "Clima", new Vector2(UiKit.Reference.x * 0.5f, UiKit.Reference.y * 0.5f), UiKit.FullScreenSize, Color.clear);
             _weatherTint.raycastTarget = false; // primero entre los hijos: queda debajo del marcador y los botones
+            _cutShade = UiKit.Panel(_canvas.transform, "Corte", new Vector2(UiKit.Reference.x * 0.5f, UiKit.Reference.y * 0.5f), UiKit.FullScreenSize, Color.black);
+            _cutShade.raycastTarget = false; // tapa el campo un instante en un corte de escena, nunca los botones
+            _cutShade.gameObject.SetActive(false);
             // El marcador y los avisos van en un lienzo anidado: al cambiar el reloj no se reconstruye el resto de la interfaz.
             RectTransform area = UiKit.CreateArea(_canvas);
             area.gameObject.AddComponent<Canvas>();
@@ -159,7 +163,7 @@ namespace Football.Game
             _coachText = UiKit.Label(c, "DTTexto", new Vector2(360f, 850f), new Vector2(590f, 60f), string.Empty, 22, Color.white);
             _coachBox.gameObject.SetActive(false);
             _coachText.gameObject.SetActive(false);
-            _shootoutText = UiKit.Label(c, "Penales", new Vector2(960f, 700f), new Vector2(1500f, 80f), string.Empty, 46, Color.white);
+            _shootoutText = UiKit.Label(c, "Penales", new Vector2(960f, ShootoutY), new Vector2(700f, 70f), string.Empty, 42, Color.white);
             Readable(_hint);
             Readable(_banner);
             Readable(_warning);
@@ -518,6 +522,7 @@ namespace Football.Game
 
             _view = new MatchView(_engine.Pitch, homeKit, awayKit, _engine.PlayersPerTeam, _engine.Config.TickRate, look, numbers, hostIsSecondTeam, HostKits(hostIsSecondTeam ? awayTeam : homeTeam), names, ShortName(hostIsSecondTeam ? awayTeam : homeTeam),
                 _engine.Teams[0].HasKeeper, _engine.Teams[1].HasKeeper);
+            _view.ButtonsOnLeft = _settings.LeftHanded;
             _nameTags.Setup(_engine);
             _nameTags.Hide(); // durante la presentación y las repeticiones no hay nombres flotando; reaparecen al jugar
             _radar.Setup(_engine, _engine.PlayersPerTeam == RadarTeamSize); // en 3 contra 3 no hace falta
@@ -530,6 +535,9 @@ namespace Football.Game
             _stalledSeconds = 0f;
             _lastTick = -1;
             _historyHead = _historyCount = 0;
+            _cutsShown = 0;
+            _cutFade = 0f;
+            _cutShade.gameObject.SetActive(false);
             _replaying = false;
             _celebrationTimer = 0f;
             _homeKit = homeKit;
@@ -971,6 +979,7 @@ namespace Football.Game
             int steps = Step(deltaTime, input);
             AllocProbe.Mark(AllocProbe.Part.Engine);
             HandleEvents();
+            UpdateCutFade(deltaTime);
             UpdateHud();
             _audio.UpdateCrowd(Mathf.Abs(_engine.Ball.Pos.X) / _engine.Pitch.HalfLength, deltaTime);
             AllocProbe.Mark(AllocProbe.Part.EventsAndHud);
@@ -1230,6 +1239,33 @@ namespace Football.Game
             if (_hintTimer <= 0f)
             {
                 _hint.text = string.Empty;
+            }
+        }
+
+        private Image _cutShade;
+        private int _cutsShown;
+        private float _cutFade;
+
+        /// <summary>Corte de escena (córner): un fundido corto desde negro, como el cambio de cámara de una transmisión.</summary>
+        private void UpdateCutFade(float deltaTime)
+        {
+            if (_engine.CutCount != _cutsShown)
+            {
+                _cutsShown = _engine.CutCount;
+                _cutFade = ViewTuning.Current.Camera.CutFadeSeconds;
+                _cutShade.gameObject.SetActive(_cutFade > 0f);
+                _bannerTimer = 0f;
+                _banner.text = string.Empty; // el cartel anunció el córner mientras salía la pelota: ahora se ve el área despejada
+            }
+            else if (_cutFade > 0f)
+            {
+                _cutFade -= deltaTime;
+                _cutShade.gameObject.SetActive(_cutFade > 0f);
+            }
+
+            if (_cutFade > 0f)
+            {
+                _cutShade.color = new Color(0f, 0f, 0f, _cutFade / ViewTuning.Current.Camera.CutFadeSeconds);
             }
         }
 
@@ -1734,6 +1770,13 @@ namespace Football.Game
             }
 
             _replayStart = (end - _replayLength + _history.Length) % _history.Length;
+            int cuts = _history[(end - 1 + _history.Length) % _history.Length].CutCount;
+            while (_replayLength > 2 && _history[_replayStart].CutCount != cuts)
+            {
+                _replayStart = (_replayStart + 1) % _history.Length; // gol de córner: empieza con el pateador en la pelota, no en la jugada anterior
+                _replayLength--;
+            }
+
             _replayCursor = 0f;
             _replayPass = 0;
             _replayPasses = _engine.Pitch.Config.Walls ? 1 : 2;
@@ -2399,6 +2442,11 @@ namespace Football.Game
             }
 
             _controls.Layout(_settings.LeftHanded, _settings.BigButtons, _settings.ShowMoves || _drill == PracticeDrill.Tutorial); // el tutorial enseña los botones de jugadas aunque estén apagados
+            if (_view != null)
+            {
+                _view.ButtonsOnLeft = _settings.LeftHanded;
+            }
+
             for (int i = 0; i < _settings.ShoutSlots.Length; i++)
             {
                 _controls.SetOrder(i, _settings.ShoutSlots[i] == 0 ? "—" : ShoutLabels[_settings.ShoutSlots[i]]);

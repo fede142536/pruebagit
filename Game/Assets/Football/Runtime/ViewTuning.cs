@@ -49,6 +49,22 @@ namespace Football.Game
         public float FocusZoom = 0.55f;
         /// <summary>Rapidez del paso suave de un modo de cámara a otro (1/s).</summary>
         public float TransitionSpeed = 4f;
+        /// <summary>Córner del fondo: la cámara se centra a esta distancia de la línea de fondo (m), así el área queda en el medio del cuadro.</summary>
+        public float CornerViewDepth = 8f;
+        /// <summary>Lo mismo en un córner de este lado (m): menos, para que los botones no tapen al que patea.</summary>
+        public float CornerViewNearDepth = 3f;
+        /// <summary>Córner en el arco del lado sin botones: metros hacia adentro, con el que patea del lado de enfrente.</summary>
+        public float CornerViewClearDepth = 14f;
+        /// <summary>Lo mismo, con el que patea del lado de la cámara.</summary>
+        public float CornerViewClearNearDepth = 9f;
+        /// <summary>Córner del fondo: cuánto se corre la cámara hacia ese lado (fracción de media cancha a lo ancho).</summary>
+        public float CornerViewSide = 0.3f;
+        /// <summary>Córner de este lado: césped que se ve por delante del que patea (m).</summary>
+        public float CornerViewNear = 5f;
+        /// <summary>Córner: zoom (× distancia) para que entren el que patea y el área.</summary>
+        public float CornerViewZoom = 1.2f;
+        /// <summary>Fundido desde negro después de un corte de escena, como el del córner (s).</summary>
+        public float CutFadeSeconds = 0.3f;
         /// <summary>Táctica panorámica: altura (m).</summary>
         public float TacticalHeight = 40f;
         /// <summary>Táctica panorámica: distancia horizontal (m).</summary>
@@ -145,10 +161,12 @@ namespace Football.Game
         public float HugOrbitDegrees = -9f;
         /// <summary>Segundo del festejo en que ese giro pasa por el ángulo del goleador.</summary>
         public float HugOrbitFrom = 4f;
-        /// <summary>Corte a la hinchada: en qué parte del festejo empieza.</summary>
-        public float CrowdAtShare = 0.5f;
+        /// <summary>Corte a la hinchada: empieza cuando el goleador terminó su gesto o, a más tardar, en esta parte del festejo.</summary>
+        public float CrowdAtShare = 0.68f;
         /// <summary>Corte a la hinchada: cuánto dura (s).</summary>
-        public float CrowdSeconds = 1.7f;
+        public float CrowdSeconds = 1.4f;
+        /// <summary>Corte a la hinchada: a lo sumo esta parte de lo que queda del festejo; el resto es del abrazo.</summary>
+        public float CrowdShareOfRest = 0.45f;
         /// <summary>Corte a la hinchada: metros desde la línea de fondo hacia adentro de la cancha.</summary>
         public float CrowdDistance = 4.5f;
         /// <summary>Corte a la hinchada: altura de la cámara (m).</summary>
@@ -168,7 +186,7 @@ namespace Football.Game
         /// <summary>Avalancha: segundos que tarda en bajar la tribuna.</summary>
         public float SurgeSeconds = 1.1f;
         /// <summary>Avalancha: segundos hasta que empieza a volver a su lugar.</summary>
-        public float SurgeHold = 2.6f;
+        public float SurgeHold = 4.2f;
         /// <summary>Avalancha: segundos que tarda en volver.</summary>
         public float SurgeReturn = 2.4f;
         /// <summary>Avalancha de las otras tribunas, comparada con la de la cabecera donde se festeja.</summary>

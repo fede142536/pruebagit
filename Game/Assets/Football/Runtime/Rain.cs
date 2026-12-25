@@ -17,6 +17,7 @@ namespace Football.Game
         private const float StreakWidth = 0.035f;
         private const float Slant = 0.06f;               // la lluvia cae algo inclinada
         private const float HalfExtentX = 38f, HalfExtentZ = 26f;
+        private const float FullWidthAt = 24f;           // más cerca de la cámara la gota se afina, para que no parezca un poste
         private static readonly Color StreakColor = new Color(0.74f, 0.82f, 0.94f);
 
         private readonly Mesh _mesh;
@@ -51,7 +52,7 @@ namespace Football.Game
 
             _mesh = new Mesh();
             _mesh.MarkDynamic();
-            Fill(Vector2.zero);
+            Fill(Vector2.zero, Vector3.zero);
             _mesh.vertices = _vertices;
             _mesh.triangles = triangles;
             _mesh.bounds = new Bounds(new Vector3(0f, Height * 0.5f, 0f), new Vector3(HalfExtentX * 6f, Height + 4f, HalfExtentZ * 6f));
@@ -69,14 +70,15 @@ namespace Football.Game
         /// <summary>Hace caer las gotas.</summary>
         /// <param name="deltaTime">Tiempo del fotograma (s).</param>
         /// <param name="center">Punto del campo (x, z en el mundo de Unity) alrededor del cual llueve.</param>
-        public void Update(float deltaTime, Vector2 center)
+        /// <param name="eye">Posición de la cámara.</param>
+        public void Update(float deltaTime, Vector2 center, Vector3 eye)
         {
             _time += deltaTime;
-            Fill(center);
+            Fill(center, eye);
             _mesh.SetVertices(_vertices);
         }
 
-        private void Fill(Vector2 center)
+        private void Fill(Vector2 center, Vector3 eye)
         {
             for (int i = 0; i < Drops; i++)
             {
@@ -84,16 +86,17 @@ namespace Football.Game
                 float x = center.x + Wrap(_origin[i].x - center.x, HalfExtentX);
                 float z = center.y + Wrap(_origin[i].y - center.y, HalfExtentZ);
                 float y = Height - Mathf.Repeat(_phase[i] + _time * FallSpeed, Height);
+                float awayX = x - eye.x, awayZ = z - eye.z, width = StreakWidth * Mathf.Min(1f, Mathf.Sqrt(awayX * awayX + awayZ * awayZ) / FullWidthAt);
                 float top = y + StreakLength, shift = Slant * StreakLength;
                 int v = i * 8;
-                _vertices[v] = new Vector3(x - StreakWidth, y, z);
-                _vertices[v + 1] = new Vector3(x + StreakWidth, y, z);
-                _vertices[v + 2] = new Vector3(x + StreakWidth + shift, top, z);
-                _vertices[v + 3] = new Vector3(x - StreakWidth + shift, top, z);
-                _vertices[v + 4] = new Vector3(x, y, z - StreakWidth);
-                _vertices[v + 5] = new Vector3(x, y, z + StreakWidth);
-                _vertices[v + 6] = new Vector3(x + shift, top, z + StreakWidth);
-                _vertices[v + 7] = new Vector3(x + shift, top, z - StreakWidth);
+                _vertices[v] = new Vector3(x - width, y, z);
+                _vertices[v + 1] = new Vector3(x + width, y, z);
+                _vertices[v + 2] = new Vector3(x + width + shift, top, z);
+                _vertices[v + 3] = new Vector3(x - width + shift, top, z);
+                _vertices[v + 4] = new Vector3(x, y, z - width);
+                _vertices[v + 5] = new Vector3(x, y, z + width);
+                _vertices[v + 6] = new Vector3(x + shift, top, z + width);
+                _vertices[v + 7] = new Vector3(x + shift, top, z - width);
             }
         }
 

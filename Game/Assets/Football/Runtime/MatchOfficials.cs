@@ -246,6 +246,20 @@ namespace Football.Game
             }
         }
 
+        /// <summary>Corte de escena (córner): el árbitro y los asistentes aparecen donde les toca en vez de cruzar la cancha corriendo.</summary>
+        public void CutTo()
+        {
+            _cardTimer = 0f;
+            _referee.Initialised = false;
+            for (int i = 0; i < _assistants.Length; i++)
+            {
+                if (_assistants[i] != null)
+                {
+                    _assistants[i].Initialised = false;
+                }
+            }
+        }
+
         private static readonly Vector2[] IntroOffsets = { new Vector2(0f, 0f), new Vector2(-1.7f, -0.8f), new Vector2(1.7f, -0.8f) };   // el árbitro al frente y los asistentes a los lados, un paso atrás
         private const float IntroPoseSpeed = 3.1f, IntroRunSpeed = 8f;   // caminando hasta el punto de parada; trotando hasta su puesto
 
