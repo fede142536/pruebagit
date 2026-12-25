@@ -113,13 +113,12 @@ namespace Football.Game
         public const int HairStyles = 10;
         private const float HoldBallHeight = 0.5f;
         private const float HoldThrowMaxSpeed = 0.6f;  // el que saca de banda solo levanta el balón cuando ya está quieto
-        private const float DiveSideMinDegrees = 8f;   // por debajo, la estirada es casi de frente: se tira hacia donde está el balón
-        private readonly bool[] _diveLatched = new bool[MatchSnapshot.PlayerCount], _diveRight = new bool[MatchSnapshot.PlayerCount];
-        private readonly float[] _diveFacing = new float[MatchSnapshot.PlayerCount];
+        private const float ShuffleTurnDegrees = 50f;   // cuánto se perfila hacia donde va el arquero que se acomoda de costado
         private float _zoom = 1f;
         private float _lookAheadX;
         private float _lookAheadZ;
-        private float _ballSpeed;
+        private float _ballSpeed, _ballVelocityX, _ballVelocityY;
+        private bool _ballLoose;
         private readonly float _tickRate;
 
         private const float RingPulseSpeed = 5f;
@@ -2835,28 +2834,23 @@ namespace Football.Game
                     _grass.Emit(ToUnity(x, y, 0.05f), new Vector3(Mathf.Cos(rad), 0f, Mathf.Sin(rad)));
                 }
 
-                bool diveRight = relative < 0f;
-                if (action == PlayerAction.Dive)
+                bool diveRight = false;
+                bool saving = action == PlayerAction.Dive || action == PlayerAction.Save;
+                if (saving)
                 {
-                    // La estirada se decide al lanzarse y no cambia en el aire: el cuerpo mira hacia donde miraba y se tira hacia el lado del salto.
-                    if (!_diveLatched[i])
-                    {
-                        _diveLatched[i] = true;
-                        float toBallStart = Mathf.Atan2(by - y, bx - x) * Mathf.Rad2Deg;
-                        _diveFacing[i] = toBallStart; // el cuerpo mira al balón (la animación ya se tira de costado)
-                        float side = Mathf.DeltaAngle(toBallStart, heading); // hacia dónde se mueve respecto de donde mira el balón
-                        _diveRight[i] = Mathf.Abs(side) > DiveSideMinDegrees ? side < 0f : relative < 0f;
-                    }
-
-                    heading = _diveFacing[i];
-                    diveRight = _diveRight[i];
+                    // De frente a la cancha y de costado hacia donde lo manda el motor: no gira en el aire.
+                    diveRight = Mathf.DeltaAngle(heading, current.DiveSide[i] * 90f) < 0f;
                     relative = 0f;
                 }
-                else
+                else if (current.Shuffling[i])
                 {
-                    _diveLatched[i] = false;
+                    // Se acomoda con la pelota en viaje: pasos cruzados, con el cuerpo casi de frente a ella.
+                    float turn = Mathf.Clamp(-relative, -ShuffleTurnDegrees, ShuffleTurnDegrees);
+                    heading = toBall + turn;
+                    relative = -turn;
                 }
 
+                model.DiveIn = current.DiveIn[i];
                 // En el lateral, el que saca camina al balón con los brazos normales y solo cuando llega a la línea y se queda quieto levanta el balón.
                 bool holdingThrow = current.Phase == MatchPhase.SetPiece && current.TakerIndex == i && current.Restart == RestartKind.ThrowIn && speed < HoldThrowMaxSpeed;
                 bool holdingBall = current.OwnerIndex == i && WearsGloves(i) && current.BallZ > HoldBallHeight;
@@ -2871,6 +2865,11 @@ namespace Football.Game
                 model.Injured = current.Injured[i];
                 model.Pose(ToUnity(x, y, 0f), heading, speed, ReferenceTopSpeed, action, -relative, diveRight, deltaTime,
                     current.DiveHeight[i], holdingThrow, holdingBall, lookPitch);
+                if (WearsGloves(i))
+                {
+                    ReachForBall(i, model, previous, current, saving, new Vector3(bx, bz, by), deltaTime);
+                }
+
                 _heads[i] = ToUnity(x, y, NameHeight);
             }
 
@@ -2899,6 +2898,14 @@ namespace Football.Game
             if (_ball != null)
             {
                 Vector3 ballPosition = ToUnity(bx, by, bz + BallVisualSize * 0.5f);
+                if (_inHands > 0f && _ballInHands >= 0)
+                {
+                    ballPosition = Vector3.Lerp(ballPosition, _handsAt, _inHands); // agarrada en la estirada: va con las manos, no por su cuenta
+                    bz = Mathf.Max(0f, ballPosition.y - BallVisualSize * 0.5f);
+                    bx = ballPosition.x;
+                    by = ballPosition.z;
+                }
+
                 RollBall(ballPosition);
                 _ball.localPosition = ballPosition;
                 float shadow = 0.5f * Mathf.Clamp(1f - bz * 0.08f, 0.3f, 1f);
@@ -2928,6 +2935,9 @@ namespace Football.Game
                 float vx = (current.BallX - previous.BallX) * _tickRate;
                 float vy = (current.BallY - previous.BallY) * _tickRate;
                 _ballSpeed = Mathf.Sqrt(vx * vx + vy * vy);
+                _ballVelocityX = vx;
+                _ballVelocityY = vy;
+                _ballLoose = current.OwnerIndex < 0 && current.Phase == MatchPhase.Playing;
                 _trail.emitting = _ballSpeed > TrailMinSpeed;
             }
 
@@ -2945,6 +2955,63 @@ namespace Football.Game
                 _cameraBallX = bx;
                 _cameraBallY = by;
                 UpdateCamera(bx, by, deltaTime);
+            }
+        }
+
+        // La atajada en pantalla: las manos salen a buscar la pelota un instante antes del contacto, la siguen un poco después y, si la agarró, la pelota va con ellas.
+        private const float ReachBefore = 0.22f, ReachRelease = 7f, GrabRate = 14f, LetGoRate = 5f;
+        private readonly float[] _reach = new float[2];
+        private readonly Vector3[] _reachAt = new Vector3[2];
+        private int _ballInHands = -1;
+        private float _inHands;
+        private Vector3 _handsAt;
+
+        private void ReachForBall(int index, PlayerModel model, MatchSnapshot previous, MatchSnapshot current, bool saving, Vector3 ball, float deltaTime)
+        {
+            int side = index < _perTeam ? 0 : 1;
+            ball.y += BallVisualSize * 0.5f;
+            bool standing = current.PlayerAction[index] == PlayerAction.Save && current.DiveHeight[index] >= ClipPlayer.KneelBelow;
+            bool caught = saving && !standing && current.OwnerIndex == index;
+            bool gathering = standing && current.OwnerIndex == index;
+            if (current.SaverIndex == index)
+            {
+                _reach[side] = Mathf.SmoothStep(0f, 1f, 1f - current.DiveIn[index] / ReachBefore);
+                _reachAt[side] = ball;
+            }
+            else if (previous.SaverIndex == index)
+            {
+                _reach[side] = 1f; // la tocó en este paso
+                _reachAt[side] = ToUnity(current.OwnerIndex == index ? previous.BallX : current.BallX, current.OwnerIndex == index ? previous.BallY : current.BallY,
+                    current.DiveHeight[index] + BallVisualSize * 0.5f);
+            }
+            else if (gathering)
+            {
+                _reach[side] = 1f; // agarrada de pie: las manos la acompañan hasta el pecho
+                _reachAt[side] = ball;
+            }
+            else
+            {
+                _reach[side] = saving ? Mathf.Max(0f, _reach[side] - ReachRelease * deltaTime) : 0f;
+            }
+
+            model.ReachFor(_reachAt[side], BallVisualSize * 0.5f, _reach[side]);
+            if (caught)
+            {
+                _inHands = _ballInHands == index ? Mathf.MoveTowards(_inHands, 1f, GrabRate * deltaTime) : 0f;
+                _ballInHands = index;
+            }
+            else if (_ballInHands == index)
+            {
+                _inHands = current.OwnerIndex == index ? Mathf.MoveTowards(_inHands, 0f, LetGoRate * deltaTime) : 0f;
+            }
+
+            if (_ballInHands == index)
+            {
+                // Tirado, la pelota va con las manos; a medida que se incorpora la trae al pecho y las manos no la sueltan.
+                float up = model.Upright;
+                _handsAt = Vector3.Lerp(model.HandsCentre, model.ChestHold, up);
+                model.ReachFor(_handsAt, BallVisualSize * 0.5f, up * _inHands);
+                _handsAt.y = Mathf.Max(_handsAt.y, BallVisualSize * 0.5f);
             }
         }
 
@@ -3035,6 +3102,7 @@ namespace Football.Game
             }
 
             CameraTuning c = ViewTuning.Current.Camera;
+            bool shot = ShotView(c, ballX, ballY, deltaTime) && !corner && !_review && _replayAngle == NoReplay && _focusPlayer < 0;
             float maxX = Mathf.Max(0f, _pitch.HalfLength - CameraEdgeMargin * _cameraScale);
             bool broadcastLike = _cameraMode != CameraTactical || _replayAngle != NoReplay;
             float aheadX = broadcastLike ? _lookAheadX : 0f; // la panorámica táctica no se adelanta: muestra el bloque entero
@@ -3052,6 +3120,15 @@ namespace Football.Game
                 targetZ = _cornerSide > 0f
                     ? _pitch.HalfWidth * c.CornerViewSide
                     : CameraFraming.NearestFollow(_pitch.HalfWidth + c.CornerViewNear * _cameraScale, height, distance, CameraFov); // de este lado, lo justo para ver entero al que patea
+            }
+
+            else if (shot)
+            {
+                // Remate en viaje: el arco y el arquero entran enteros en cuadro, sin quedar debajo de los botones.
+                bool underButtons = _shotEnd > 0f != ButtonsOnLeft;
+                float reach = _pitch.HalfLength - (underButtons ? c.ShotViewDepth : c.ShotViewClearDepth) * _cameraScale;
+                targetX = _shotEnd * Mathf.Max(_shotEnd * targetX, reach);
+                follow = 1f - Mathf.Exp(-c.ShotViewSpeed * deltaTime);
             }
 
             // Las bandas y los córners siempre a la vista: la cámara deja de bajar antes de perder la línea de este lado y avanza hasta mostrar el fondo.
@@ -3591,6 +3668,29 @@ namespace Football.Game
         /// Cámara dinámica: se aleja con balones largos o en el medio del campo (para ver opciones de pase), se acerca en el
         /// último tercio (para definir) y se adelanta hacia donde corre el jugador con el balón.
         /// </summary>
+        private float _shotEnd, _shotHold;
+
+        /// <summary>Hay un remate en viaje hacia un arco (o acaba de terminar): la cámara de juego se corre para que se vean el arco y el arquero.</summary>
+        private bool ShotView(CameraTuning c, float ballX, float ballY, float deltaTime)
+        {
+            _shotHold -= deltaTime;
+            if (_perTeam < LargePitchTeamSize || (_cameraMode != CameraBroadcast && _cameraMode != CameraLowSideline))
+            {
+                return false;
+            }
+
+            float end = Mathf.Sign(_ballVelocityX), away = _pitch.HalfLength - end * ballX;
+            float pace = Mathf.Abs(_ballVelocityX);
+            if (_ballLoose && _ballSpeed > c.ShotViewMinSpeed && pace > 1f && away > 0f && away / pace < c.ShotViewSeconds
+                && Mathf.Abs(ballY + _ballVelocityY * away / pace) < _pitch.GoalHalfWidth + c.ShotViewWide)
+            {
+                _shotEnd = end;
+                _shotHold = c.ShotViewHold;
+            }
+
+            return _shotHold > 0f;
+        }
+
         private void UpdateLookAhead(MatchSnapshot s, float deltaTime)
         {
             float targetX = 0f, targetZ = 0f;

@@ -165,7 +165,7 @@ namespace Football.Game
         private readonly Transform[] _bones = new Transform[SkinnedBodyGeometry.BoneCount];
         private readonly Transform _body, _pelvis, _spine, _chest, _neck, _head;
         private readonly Transform _legL, _legR, _kneeL, _kneeR, _ankleL, _ankleR, _toeL, _toeR;
-        private readonly Transform _armL, _armR, _elbowL, _elbowR;
+        private readonly Transform _armL, _armR, _elbowL, _elbowR, _wristL, _wristR;
         private readonly Transform _shadow;
         private readonly SkinnedMeshRenderer _near, _far;
         private readonly ClipPlayer _clips;
@@ -265,6 +265,8 @@ namespace Football.Game
             _armR = Bone(BodyBone.ShoulderR);
             _elbowL = Bone(BodyBone.ElbowL);
             _elbowR = Bone(BodyBone.ElbowR);
+            _wristL = Bone(BodyBone.WristL);
+            _wristR = Bone(BodyBone.WristR);
             _pelvisHeight = SkinnedBodyGeometry.BindPositions[(int)BodyBone.Pelvis].y;
             Vector3 shoulder = SkinnedBodyGeometry.BindPositions[(int)BodyBone.ShoulderL], wrist = SkinnedBodyGeometry.BindPositions[(int)BodyBone.WristL];
             _armOutDegrees = Mathf.Atan2(Mathf.Abs(wrist.x - shoulder.x), Mathf.Max(0.01f, shoulder.y - wrist.y)) * Mathf.Rad2Deg;
@@ -848,6 +850,92 @@ namespace Football.Game
             _clips.Suppress = Attention && speed < IdleSpeed;
             _clips.Update(deltaTime, action, speed, diveRight, diveHeight, holdingThrow, holdingBall);
         }
+
+        /// <summary>Segundos que faltan para que la pelota pase por las manos del arquero que se lanza (se pone antes de <see cref="Pose"/>).</summary>
+        public float DiveIn
+        {
+            get => _clips.DiveIn;
+            set => _clips.DiveIn = value;
+        }
+
+        /// <summary>Punto medio entre las dos manos, un poco más allá de las muñecas: donde queda la pelota agarrada.</summary>
+        public Vector3 HandsCentre
+        {
+            get
+            {
+                Vector3 left = Palm(_elbowL, _wristL), right = Palm(_elbowR, _wristR);
+                return (left + right) * 0.5f;
+            }
+        }
+
+        private const float ChestForward = 0.34f, ChestBelowShoulders = 0.24f; // dónde se abraza la pelota de pie (m)
+        private const float LyingShoulders = 0.55f, UprightShoulders = 1.1f;   // altura de los hombros tirado y ya incorporándose (m)
+
+        /// <summary>Cuánto se incorporó en este fotograma: 0 tirado en el césped, 1 de pie.</summary>
+        public float Upright => Mathf.SmoothStep(0f, 1f, ((_armL.position.y + _armR.position.y) * 0.5f - LyingShoulders) / (UprightShoulders - LyingShoulders));
+
+        /// <summary>Dónde queda la pelota abrazada contra el pecho en este fotograma (mundo).</summary>
+        public Vector3 ChestHold => (_armL.position + _armR.position) * 0.5f + Root.forward * ChestForward + Vector3.down * ChestBelowShoulders;
+
+        private static Vector3 Palm(Transform elbow, Transform wrist) => wrist.position + (wrist.position - elbow.position).normalized * PalmLength;
+
+        /// <summary>
+        /// Lleva las dos manos a la pelota sobre la pose de este fotograma: dobla o estira cada brazo y, si la pelota queda un poco más lejos de lo que
+        /// dan los brazos, arrima el cuerpo. Se llama después de <see cref="Pose"/>.
+        /// </summary>
+        /// <param name="ball">Centro de la pelota (mundo).</param>
+        /// <param name="radius">Radio de la pelota (m).</param>
+        /// <param name="weight">Cuánto pesa sobre la animación (0 a 1).</param>
+        public void ReachFor(Vector3 ball, float radius, float weight)
+        {
+            if (weight <= 0f)
+            {
+                return;
+            }
+
+            float arm = (Vector3.Distance(_armL.position, _elbowL.position) + Vector3.Distance(_elbowL.position, _wristL.position) + PalmLength) * ReachLimit;
+            Vector3 shoulders = (_armL.position + _armR.position) * 0.5f;
+            float beyond = Vector3.Distance(shoulders, ball) - arm;
+            if (beyond > 0f)
+            {
+                Vector3 closer = (ball - shoulders).normalized * Mathf.Min(beyond, MaxBodyShift) * weight;
+                closer.y = Mathf.Max(closer.y, -MaxBodyDrop);
+                Root.position += closer;
+            }
+
+            // Una mano de cada lado de la pelota, en la dirección en que ya están separadas.
+            Vector3 apart = _wristR.position - _wristL.position;
+            Vector3 toward = (ball - shoulders).normalized;
+            apart -= toward * Vector3.Dot(apart, toward);
+            apart = apart.sqrMagnitude > 1e-4f ? apart.normalized * radius : Root.right * radius;
+            ReachArm(_armL, _elbowL, _wristL, ball - apart, weight);
+            ReachArm(_armR, _elbowR, _wristR, ball + apart, weight);
+        }
+
+        /// <summary>Cinemática inversa de un brazo: primero el codo, para que el largo alcance justo; después el hombro, para apuntar.</summary>
+        private static void ReachArm(Transform shoulder, Transform elbow, Transform wrist, Vector3 target, float weight)
+        {
+            Vector3 aim = target - shoulder.position;
+            float distance = aim.magnitude;
+            if (distance < 1e-3f)
+            {
+                return;
+            }
+
+            target -= aim / distance * Mathf.Min(PalmLength, distance * 0.5f); // la muñeca queda antes que la palma
+            float upper = Vector3.Distance(shoulder.position, elbow.position), fore = Vector3.Distance(elbow.position, wrist.position);
+            float reach = Mathf.Clamp(Vector3.Distance(shoulder.position, target), Mathf.Abs(upper - fore) + 1e-3f, (upper + fore) * ReachLimit);
+            Vector3 toShoulder = shoulder.position - elbow.position, toWrist = wrist.position - elbow.position;
+            Vector3 hinge = Vector3.Cross(toShoulder, toWrist);
+            hinge = hinge.sqrMagnitude > 1e-8f ? hinge.normalized : shoulder.right;
+            float wanted = Mathf.Acos(Mathf.Clamp((upper * upper + fore * fore - reach * reach) / (2f * upper * fore), -1f, 1f)) * Mathf.Rad2Deg;
+            float bend = (wanted - Vector3.Angle(toShoulder, toWrist)) * weight;
+            elbow.rotation = Quaternion.AngleAxis(bend, hinge) * elbow.rotation;
+            Quaternion turn = Quaternion.FromToRotation(wrist.position - shoulder.position, target - shoulder.position);
+            shoulder.rotation = Quaternion.Slerp(Quaternion.identity, turn, weight) * shoulder.rotation;
+        }
+
+        private const float PalmLength = 0.09f, MaxBodyShift = 0.6f, MaxBodyDrop = 0.25f;
 
         /// <summary>Suaviza la diferencia entre la pose pedida y la base de la zancada; el primer fotograma salta directo a la pose.</summary>
         private float Damp(int channel, float target, float baseValue, float lambda, float deltaTime)

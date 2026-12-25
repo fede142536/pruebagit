@@ -19,7 +19,7 @@ namespace Football.Game
         private const float RunningShotSpeed = 3f;       // por encima, el tiro sale en carrera
         private const float HighDive = 1.5f;
 
-        private enum Hold { None, Throw, Rush, Ball, Dance }
+        private enum Hold { None, Throw, Rush, Ball, Dance, Save }
 
         private readonly Transform[] _bones;
         private readonly Transform _pelvis;
@@ -55,6 +55,17 @@ namespace Football.Game
         private static float[] _danceStarts = new float[0];
         private const float CelebrateStandSpeed = 1.2f; // por debajo, ya llegó y baila; por encima, todavía corre
         private int _band = -1; // 0 reposo, 1 caminata, 2 trote, 3 carrera, 4 esprint (con histéresis)
+
+        // La estirada: en qué segundo del clip las manos llegan a una pelota alta y a una rasante, y cuánto avanza el cuerpo hacia adelante.
+        private const float HighReachTime = 0.58f, LowReachTime = 0.82f, HighReach = 1.5f, LowReach = 0.3f, DiveForward = 0.3f;
+        private const float FallenTime = 1.3f, GetUpRate = 2.2f;           // ya en el piso, se levanta un poco más rápido que en el clip
+        private const float KneelReachTime = 0.72f;     // al cuerpo y rasante: baja con el cuerpo detrás de la pelota
+
+        /// <summary>Una pelota al cuerpo más baja que esto (m) la espera arrodillándose; más alta, parado.</summary>
+        public const float KneelBelow = 0.8f;
+
+        /// <summary>Segundos que faltan para que la pelota pase por las manos del arquero que se lanza: el clip arranca para estar estirado justo ahí.</summary>
+        public float DiveIn { get; set; }
 
         /// <summary>Crea el reproductor para un jugador.</summary>
         /// <param name="bones">Los 20 huesos del jugador (<see cref="BodyBone"/>).</param>
@@ -219,7 +230,14 @@ namespace Football.Game
                 if (gesture != null && (priority >= _priority || _clip == null || _clip.Loop || _clip.Hold))
                 {
                     bool strike = action == PlayerAction.Kick || action == PlayerAction.Pass || action == PlayerAction.Shoot;
-                    StartClip(gesture, gesture.Rate * rate, priority, Hold.None, strike ? Mathf.Max(0f, ContactOf(gesture) - ContactLead * gesture.Rate * rate) : 0f);
+                    float start = strike ? Mathf.Max(0f, ContactOf(gesture) - ContactLead * gesture.Rate * rate) : 0f;
+                    if (action == PlayerAction.Dive)
+                    {
+                        float reachTime = Mathf.Lerp(LowReachTime, HighReachTime, Mathf.InverseLerp(LowReach, HighReach, diveHeight));
+                        start = Mathf.Max(0f, reachTime - Mathf.Max(0f, DiveIn) * gesture.Rate * rate);
+                    }
+
+                    StartClip(gesture, gesture.Rate * rate, priority, Hold.None, start);
                     return;
                 }
             }
@@ -227,6 +245,19 @@ namespace Football.Game
             if (_clip != null && !_clip.Loop && !_clip.Hold)
             {
                 return; // un gesto en curso se termina
+            }
+
+            if (action == PlayerAction.Save)
+            {
+                // Le viene al cuerpo: la espera en guardia o, si es baja, se arrodilla a taparla. Las manos las lleva a la pelota PlayerModel.ReachFor.
+                bool kneel = diveHeight < KneelBelow && _rush != null;
+                AnimClip guard = kneel ? _rush : _keeperIdle;
+                if (_clip != guard)
+                {
+                    StartClip(guard, guard.Rate, 0, kneel ? Hold.Save : Hold.None, kneel ? Mathf.Max(0f, KneelReachTime - Mathf.Max(0f, DiveIn) * guard.Rate) : 0f);
+                }
+
+                return;
             }
 
             // Estados sostenidos.
@@ -286,6 +317,7 @@ namespace Football.Game
                 case Hold.Throw: return holdingThrow;
                 case Hold.Ball: return holdingBall;
                 case Hold.Rush: return action == PlayerAction.Rush;
+                case Hold.Save: return action == PlayerAction.Save;
                 case Hold.Dance: return action == PlayerAction.Celebrate;
                 default: return false;
             }
@@ -380,6 +412,11 @@ namespace Football.Game
                 rate = Mathf.Clamp(speed / _clip.GroundSpeed, walking ? WalkMinRate : RunMinRate, walking ? WalkMaxRate : RunMaxRate);
             }
 
+            if ((_clip == _diveRight || _clip == _diveLeft) && _time > FallenTime)
+            {
+                rate = GetUpRate;
+            }
+
             _time += deltaTime * rate;
             float length = _clip.Length;
             if (_clip.Loop)
@@ -414,6 +451,12 @@ namespace Football.Game
             }
 
             Vector3 p = Vector3.Lerp(_clip.Pelvis[i0], _clip.Pelvis[i1], t);
+            if (_clip == _diveRight || _clip == _diveLeft)
+            {
+                p.x = 0f; // el cuerpo ya lo lleva el motor: sumarle el salto del clip lo tiraba 2 m más allá de la pelota
+                p.z *= DiveForward;
+            }
+
             _pelvis.localPosition = _pelvisBind + p; // el vaivén y la altura de la cadera, en metros respecto del reposo
         }
     }

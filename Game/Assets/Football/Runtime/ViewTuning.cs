@@ -57,6 +57,20 @@ namespace Football.Game
         public float CornerViewClearDepth = 14f;
         /// <summary>Lo mismo, con el que patea del lado de la cámara.</summary>
         public float CornerViewClearNearDepth = 9f;
+        /// <summary>Remate en viaje, con el arco del lado de los botones: a cuántos metros del fondo mira la cámara, para que no tapen al arquero.</summary>
+        public float ShotViewDepth = 7f;
+        /// <summary>Lo mismo, con el arco del lado libre de botones.</summary>
+        public float ShotViewClearDepth = 16f;
+        /// <summary>Rapidez con la que la cámara se corre hacia el arco (1/s).</summary>
+        public float ShotViewSpeed = 5.5f;
+        /// <summary>Velocidad de la pelota (m/s) desde la que un envío al arco cuenta como remate para la cámara.</summary>
+        public float ShotViewMinSpeed = 13f;
+        /// <summary>…si le faltan menos de estos segundos para llegar al fondo.</summary>
+        public float ShotViewSeconds = 1.8f;
+        /// <summary>…y pasa a menos de estos metros por afuera de un palo.</summary>
+        public float ShotViewWide = 3f;
+        /// <summary>Segundos que la cámara se queda mirando el arco después.</summary>
+        public float ShotViewHold = 1.1f;
         /// <summary>Córner del fondo: cuánto se corre la cámara hacia ese lado (fracción de media cancha a lo ancho).</summary>
         public float CornerViewSide = 0.3f;
         /// <summary>Córner de este lado: césped que se ve por delante del que patea (m).</summary>

@@ -1441,7 +1441,10 @@ namespace Football.Game
                     case MatchEventType.ShootoutStart: text = Locale.Get("mx.shootout"); _audio.LongWhistle(); break;
                     case MatchEventType.ShootoutGoal: text = Locale.Get("mx.shootout_goal"); ShootoutKickTaken(ReactStrong); break;
                     case MatchEventType.ShootoutMiss: text = Locale.Get("mx.shootout_miss"); ShootoutKickTaken(ReactMedium); break;
-                    case MatchEventType.Save: text = Locale.Get("mx.save"); _audio.React(ReactStrong, false); break;
+                    case MatchEventType.Save:
+                        text = Locale.Get(e.Great ? "mx.save" : "mx.save_easy"); // «paradón» solo si fue difícil
+                        _audio.React(e.Great ? ReactStrong : ReactMedium, false);
+                        break;
                     case MatchEventType.Woodwork:
                         text = Locale.Get("mx.woodwork");
                         if (!Automatic)
