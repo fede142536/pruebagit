@@ -5,8 +5,10 @@
 #   Tools/build-web.sh --perfil   vuelve a grabar qué código usa el juego (después de cambios grandes) y arma la página
 #   Tools/build-web.sh --rapido   para probar cambios: compila en 1 minuto, pero el juego corre varias veces más lento
 #   Tools/build-web.sh --probar   juega solo la página ya armada (partido, 3v3, carrera, guardado…) y avisa si algo falla
+#   Tools/build-web.sh --arm      corre la página ya armada en un procesador de 32 bits emulado, como el del Galaxy A13 (hacerlo antes de cada entrega)
 #
 # Necesita .NET 8 con «dotnet workload install wasm-tools», Python 3 y, para grabar y probar, Node con Playwright.
+# Para --arm: apt-get install qemu-user-static libc6-armhf-cross libstdc++6-armhf-cross libatomic1-armhf-cross
 set -euo pipefail
 root="$(cd "$(dirname "$0")/.." && pwd)"
 web="$root/Web"; out="$root/Builds"; assets="$root/Game/Assets/Football/Resources"
@@ -18,6 +20,15 @@ publish() { # nombre de la compilación, archivo de salida, opciones de dotnet�
   dotnet publish "$web/PotreroWeb.csproj" -c Release --nologo -v quiet "${options[@]}" \
     "-p:IntermediateOutputPath=obj/$name/" "-p:OutputPath=bin/$name/" -o "$web/bin/$name-publish"
   python3 "$web/bundle.py" "$web/bin/$name/AppBundle" "$web" "$assets" "$page" "$@"
+}
+
+arm() { # página
+  local version=v22.12.0 dir="$web/bin/arm"; local name="node-$version-linux-armv7l"
+  if [ ! -x "$dir/$name/bin/node" ]; then
+    mkdir -p "$dir"
+    (cd "$dir" && curl -sSfO "https://nodejs.org/dist/$version/$name.tar.xz" && curl -sSf "https://nodejs.org/dist/$version/SHASUMS256.txt" | grep "$name.tar.xz" | sha256sum -c --quiet - && tar xf "$name.tar.xz" && rm "$name.tar.xz")
+  fi
+  node "$web/arm.mjs" "$1" "$dir/$name/bin/node"
 }
 
 play() { # página, segundos por sesión, y si se graba el perfil
@@ -33,6 +44,7 @@ play() { # página, segundos por sesión, y si se graba el perfil
 case "${1:-}" in
   --rapido) publish rapido "$out/potrero-rapido.html" -p:RunAOTCompilation=false; exit ;;
   --probar) play "$out/potrero.html" 45 "" "guardado nube"; exit ;;
+  --arm) arm "$out/potrero.html"; exit ;;
   --perfil) rm -rf "$web/perfil" ;;
 esac
 

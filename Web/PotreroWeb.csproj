@@ -20,6 +20,8 @@
     <UseSystemResourceKeys>true</UseSystemResourceKeys>
     <WasmEnableWebcil>false</WasmEnableWebcil>
     <WasmStripILAfterAOT>false</WasmStripILAfterAOT>
+    <!-- Sin SIMD: en Android de 32 bits (Galaxy A13) Chrome lee mal los textos con esas instrucciones y el juego se queda sin sus archivos JSON (D-216). -->
+    <WasmEnableSIMD>false</WasmEnableSIMD>
     <EventSourceSupport>false</EventSourceSupport>
     <DebuggerSupport>false</DebuggerSupport>
     <DebugType>none</DebugType>

@@ -1817,8 +1817,20 @@ Pedido del usuario: jugar en el celular sin APK y sin la notebook cerca, con «s
 - **Cómo**: Unity no puede exportar a un archivo suelto y acá no se puede instalar. `Web/Unity/` reemplaza la parte de UnityEngine que usa el juego, y así `Game/Assets/Football/Runtime` y `Core/` se compilan **sin tocarlos** a WebAssembly. `Web/gl.js` dibuja con WebGL 2 (mismos cálculos de luz, tela y dorsales que `FootballPlayer.shader`) y `Web/host.js` se ocupa de toques, sonido, teclado y guardado. Lo que se cambie en el juego vale para las dos versiones; si se usa algo nuevo de Unity, hay que sumarlo a `Web/Unity/`.
 - **Tamaño**: 14,2 MB (el límite de la página publicada es 16). Se graba qué métodos usa el juego (`Web/sesion.js` juega solo) y solo esos se compilan a código nativo; el resto se interpreta. Sin eso eran 18,6 MB.
 - **Guardado**: en el navegador y, si está publicada en claude.ai, también en el espacio privado de la cuenta. De cada archivo queda el más nuevo; si la copia no se pudo leer al entrar, en esa visita no se escribe. Los ajustes no se copian: son de cada aparato.
-- **Idioma**: siempre castellano. Al principio seguía el idioma del navegador, y al usuario le salió todo en inglés. La versión de Unity sigue tomando el idioma del teléfono.
+- **Idioma**: siempre castellano, aunque el navegador esté en inglés. La versión de Unity sigue tomando el idioma del teléfono. (Se cambió creyendo que era la causa de los textos raros en el A13; no lo era: ver D-216.)
 - **Quedan afuera** los escudos y fotos de camisetas que aportó el usuario, las canciones comerciales y los cánticos (se ven los escudos dibujados por el juego y suenan el ambiente y la música propia), y la importación de Excel. La página tiene nombres reales: va **privada**.
 - **Arreglos que aparecieron al probar y que también valen para Unity**: el marcador y los botones ya no tapan la presentación de los equipos; el dibujo de la camiseta (franja, banda, bastones) ya no se ve facetado; desaparecieron las motas de tinta al costado del dorsal; el «0» no lleva la barra que lo confundía con otro número; en el 3 contra 3 se quitó el alambrado del lado de la cámara, que tapaba a los jugadores.
 
 Probado en Chromium sin tarjeta gráfica, con las mismas restricciones de una página publicada: un amistoso y un 3 contra 3 completos, carrera nueva, recorrido al azar de pantallas, guardado y copia en la cuenta (con una cuenta simulada). La lógica y la preparación del dibujo llevan 1,5 ms por fotograma, y 6 ms con el procesador frenado a la cuarta parte. **Sin probar en el Galaxy A13**: ahí falta medir los fotogramas por segundo reales, que dependen de su tarjeta gráfica. Los arreglos de Unity están **sin ejecutar en Unity**.
+
+## D-216 · Versión web sin SIMD: en el A13 el juego se quedaba sin textos ni balance
+
+El usuario mandó capturas de su Galaxy A13: en lugar de los textos salían sus claves (`[app.title]`, `[menu.friendly]`).
+
+- **Causa**: en Android de 32 bits, el primer compilador de WebAssembly de Chrome (Liftoff) genera mal alguna de las instrucciones SIMD que .NET usa para pasar un archivo a texto. Todo JSON leído así llegaba roto: textos, noticias, clubes de las copas, balance del partido, carrera, economía. El juego seguía con valores de fábrica, sin avisar en pantalla.
+- **Cómo se confirmó**: el mismo programa, en procesadores emulados, falla igual que en las capturas en ARM de 32 bits; anda bien en ARM de 64, y también en 32 bits si se usa solo el otro compilador de Chrome. No se aisló qué instrucción es.
+- **Arreglo**: `WasmEnableSIMD=false` en `Web/PotreroWeb.csproj`. La página baja a 14,0 MB y el motor tarda lo mismo (226 ms por partido contra 227).
+- **Para que no se repita**: `Tools/build-web.sh --arm` corre la página ya armada en ARM de 32 bits emulado y la compara con esta computadora: textos del inicio, crear una carrera y tres partidos. Falla con la página anterior y pasa con la nueva. Va antes de cada entrega.
+- **De paso**: que el error salga solo en 32 bits confirma que el Android de este teléfono es de 32 bits, la causa que D-214 daba como más probable para la APK.
+
+Las carreras creadas con la página anterior quedaron con nombres rotos y valores de fábrica: conviene borrarlas y empezar de nuevo. **Falta que el usuario lo confirme en su teléfono.**

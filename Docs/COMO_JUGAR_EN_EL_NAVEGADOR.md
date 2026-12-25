@@ -16,4 +16,4 @@ El juego completo en una sola página: no hay que instalar nada ni tener la comp
 
 ## Volver a armarla (para quien desarrolla)
 
-`Tools/build-web.sh` deja `Builds/potrero.html`; `Tools/build-web.sh --probar` la juega sola y avisa si algo falla. Las demás opciones están al principio del script. Detalle técnico: D-215 en `DECISIONS.md`.
+`Tools/build-web.sh` deja `Builds/potrero.html`; `Tools/build-web.sh --probar` la juega sola y avisa si algo falla, y `--arm` la corre en un procesador de 32 bits emulado, como el del Galaxy A13. Las demás opciones están al principio del script. Detalle técnico: D-215 en `DECISIONS.md`.
