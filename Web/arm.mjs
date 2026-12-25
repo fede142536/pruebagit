@@ -28,7 +28,8 @@ let heap = null;
 const own = {
   log: (level, t) => { if (level && !/material base/.test(t)) console.log('aviso ' + t.replace(/\s+/g, ' ')); },
   resourceSize: p => files.get(p)?.length ?? -1, resourceRead: (p, into) => { heap.u8().set(files.get(p), into); },
-  glyph: (f, s, px, c, into) => { heap.u8().fill(0, into, into + 36); }, advance: () => .5, clipLength: () => 1
+  // Ocho decimales, lo mismo que reserva UiPainter: escribir de más pisa la memoria del juego.
+  glyph: (f, s, px, c, into) => { heap.u8().fill(0, into, into + 32); }, advance: () => .5, clipLength: () => 1
 };
 const names = [...fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), 'Js.cs'), 'utf8').matchAll(/JSImport\("(\w+)"/g)].map(m => m[1]);
 const core = await loadCore(Object.fromEntries(names.map(n => [n, own[n] || (() => 0)]))), E = core.exports; heap = core.heap;

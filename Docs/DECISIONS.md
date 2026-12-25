@@ -1994,3 +1994,35 @@ Pedido del usuario: «Necesito que le des más realismo a los jugadores».
 **Pruebas**: `Tools/SkinCheck -- --athlete` revisa las mallas (pesos, normales, triángulos, medias con la rodilla doblada); el shader de Unity se compiló con DXC, sin Unity.
 
 **Sin probar en el A13 ni en Unity.**
+
+## D-223 · Hinchada, ropa y movimientos con vida propia, y el DT de cuerpo real
+
+**Pedido**: «estilizar los movimientos de los jugadores, de la ropa y de la hinchada, especialmente lo último», y aplicarlo también a la pantalla donde se elige al DT.
+
+**La hinchada** (`FanWardrobe`, `FanPoses`, `FigureBaker`, `CrowdAtlas`, `LiveFans`, `FootballCrowdSprite.shader`)
+- Al armar el estadio se visten 21 personas con el mismo cuerpo que los jugadores (camisetas del local, abrigos, ropa de calle, gorras, bufandas), se las posa en 12 momentos y se les saca una foto. En las tribunas cada hincha es un rectángulo con su foto: hay la misma cantidad de gente o más, con forma, y se dibujan muchos menos triángulos que con los muñecos.
+- Cada uno decide solo qué hace (mira, se sienta, canta, aplaude, salta, sufre) según el partido y cuánto le cuesta sumarse. Banderas, trapos y telones se mueven con el viento.
+- En los festejos, las primeras filas de la cabecera son personas en tres dimensiones. Todos siguen siendo del local (D-54).
+
+**La ropa** (`ClothSway`, shader de jugadores): ruedo, mangas y pantalones son pesos colgados de un resorte: se atrasan al arrancar, siguen de largo al frenar y flamean al correr. El cálculo por persona son cinco vectores; el resto lo hace la placa.
+
+**Los movimientos** (`PoseInertia`, `StrideBlend`, `LimbReach`, `PostureLayer`, `BodyLanguage`): los cambios de animación conservan el impulso, el pie no patina, y el que espera pone las manos en la cintura, pide la pelota, señala o aplaude. Dos compañeros ya no caminan en círculos antes del saque inicial: el motor les daba el mismo lugar.
+
+**El DT**
+- Ropa nueva cortada y simulada como la de los jugadores (`Tools/AthleteBuilder/traje.py`): saco con solapas, camisa, corbata, botones y bolsillos; y conjunto deportivo con cierre, cuello alto y franjas. Van en `athlete.bytes` como tres piezas más.
+- Seis personas distintas de verdad: cara, pelo (dos con canas), barba, contextura y anteojos propios. Los iconos planos pasan a ser retratos de esas mismas personas (`ManagerPortraits`), también en la oficina de la directiva.
+- En la creación está parado al borde de la cancha, de noche, con la hinchada del club preseleccionado cantando detrás (`ManagerStage`). Cruza los brazos, piensa, mira el reloj, se acomoda el saco, da indicaciones (`CoachActing`), y al cambiarlo da una vuelta con la ropa en movimiento.
+- Los DT del costado de la cancha llevan la misma ropa, con la corbata del club, y hacen los mismos gestos mientras están parados.
+- El guardado no cambia: siguen siendo los avatares 0 a 5, pero **su aspecto es otro** en las carreras ya empezadas.
+
+**Costo** (medido en la nube, por software: sirve para comparar versiones, no como FPS)
+- Triángulos por fotograma con la cámara de TV: de 358.700 a 80.400. Llamadas de dibujo: de 163 a 119. Dibujar: de 59 a 33 ms de mediana.
+- A cambio, armar el estadio tarda algo más: el cuadro más largo al empezar un partido pasa de 0,9–1,0 a 1,1–1,4 s (se fotografía al público).
+- La pantalla del DT abre con un cuadro de 0,15–0,18 s y saca un retrato por cuadro. En calidad BAJA usa el muñeco simple, sin los gestos.
+- La página pasa de 15,0 a 15,5 MB (el tope es 16): para lo próximo que pese hay que achicar algo.
+
+**La prueba de 32 bits estaba rota**: `Web/arm.mjs` escribía 36 bytes por letra donde el juego reserva 32 y pisaba la memoria de al lado. Era solo del programa de prueba (`gl.js` escribe 32), pero recién ahora se notó.
+
+**Pruebas**: SkinCheck con los dos cuerpos, capa Unity compilada contra los sustitutos de `Web/Unity`, y una prueba nueva del saque inicial en el núcleo.
+
+**Sin probar en el A13 ni en Unity.**

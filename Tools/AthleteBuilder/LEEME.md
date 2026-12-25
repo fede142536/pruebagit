@@ -22,6 +22,7 @@ dotnet run -c Release --project Tools/SkinCheck -- --athlete Game/Assets/Footbal
 | `piezas.py` | Medias con canillera, botines con cordones y tapones, guantes de arquero y la piel que queda a la vista |
 | `alta.py`, `empaque.py` | Juntan todo en una malla fina, marcan paños y costuras y reparten la textura |
 | `baja.py`, `pesos.py` | Mallas livianas de cerca y de lejos, pesos de los huesos y relieve de los pliegues |
+| `traje.py` | Ropa de los DT: saco con solapas, camisa, corbata, botones y bolsillos, campera deportiva y pantalón con franja (D-223). Las piezas chicas se apoyan sobre la prenda y toman sus huesos |
 | `caras.py`, `cabeza.py`, `pelo.py` | Dieciocho caras inventadas (no son de nadie), sus cejas, barba y nacimiento del pelo, y el dibujo del pelo lacio y con rulos |
 | `exporta.py` | Reparte hombros y caderas con sus huesos auxiliares y escribe los dos archivos del juego |
 
@@ -29,6 +30,7 @@ dotnet run -c Release --project Tools/SkinCheck -- --athlete Game/Assets/Footbal
 
 - Contextura: `KW` y `LEGS` en `ropa.py`. Alto: `HEIGHT` en `pose.py`.
 - Corte de la ropa: `hem`, `flare`, `cuff` y `ease` en `vestir.py`.
+- Traje: altura del botón, del cuello y abertura de las solapas, al principio de `traje.py`.
 - Triángulos por pieza (cerca, lejos): `TARGET` en `baja.py`. El límite por jugador lo controla SkinCheck.
 - Dónde se dobla la tela: `ARMHOLE` (axila), `HANG` (ruedo y muslos), `FOLD` (codo y rodilla) y `KNEE` (anillos de la rodilla) en `baja.py`.
 - Otras caras: otra semilla en `caras.py` (`python3 caras.py 12` dentro de `trabajo/`).

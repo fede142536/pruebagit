@@ -164,6 +164,10 @@ Implementada en `Game/Assets/Football/Runtime` (Fase 1; **sin ejecutar aún en U
 | `PlayerModel` + `SkinnedBodyGeometry` | Jugador: una malla con `SkinnedMeshRenderer` de 20 huesos (24 con el cuerpo real: hombros y caderas tienen un auxiliar que gira la mitad), sin basura por fotograma (D-23); la geometría y los pesos se arman sin Unity y se prueban con `Tools/SkinCheck`. En calidad BAJA el cuerpo es procedural; desde MEDIA, el de `AthleteBody` |
 | `AthleteBody` + `AthleteSkin` | Cuerpo humano con ropa simulada, dieciocho caras y la textura de pliegues, cara y pelo (D-222). Los archivos de `Resources/Athlete` los genera `Tools/AthleteBuilder` |
 | `ClipPlayer` + `LivingPose` | Movimiento: animaciones de Mixamo adaptadas al esqueleto (`Tools/mixamo`) y, encima, mirada, inclinación en curvas y frenadas, y respiración (valores en `view_tuning.json`, `Living`) |
+| `PoseInertia`, `StrideBlend`, `LimbReach`, `PostureLayer`, `BodyLanguage` | Peso y gestos: cambios de animación con impulso, pies que no patinan y qué hace con las manos el que espera (D-223) |
+| `ClothSway` | Tela suelta: cinco resortes por persona; el shader de jugadores reparte el movimiento (D-223) |
+| `FanWardrobe`, `FanPoses`, `FigurePose`, `FigureBaker`, `StudioPhoto`, `CrowdAtlas`, `LiveFans` | Hinchada: personas vestidas y posadas que se fotografían una vez al armar el estadio; en la tribuna cada una es un rectángulo animado por `FootballCrowdSprite.shader`, y en los festejos las primeras filas son figuras 3D (D-223) |
+| `ManagerStage`, `CoachActing`, `ManagerPortraits` | Creación del DT: escenario con estadio, gestos (los comparten los DT de `MatchOfficials`) y retratos (D-223) |
 | `StadiumLook` | Ocupación, anillos de tribuna y andamios del estadio; lo comparten `MatchView` y la vista isométrica |
 
 Principios generales de la capa Unity:
