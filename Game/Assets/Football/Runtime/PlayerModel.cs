@@ -363,7 +363,7 @@ namespace Football.Game
                 materials = SplitByColor(mesh, g);
             }
 
-            mesh.RecalculateNormals();
+            mesh.SetNormals(g.SmoothNormals());
             mesh.RecalculateBounds();
             return mesh;
         }

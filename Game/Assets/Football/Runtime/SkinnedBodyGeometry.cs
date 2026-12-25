@@ -473,6 +473,62 @@ namespace Football.Game
         private int _tens, _units;
         private int _group;
 
+        // Vértices de la tela a menos de esta distancia (en metros) se cuentan como el mismo punto al suavizar la luz.
+        private const float NormalWeldStep = 0.0005f;
+
+        /// <summary>
+        /// Normales suaves. Al cortar la tela por el diseño de la camiseta cada pedazo lleva vértices propios; si cada uno usara solo sus
+        /// triángulos, la franja se vería facetada (papel arrugado). Acá los que ocupan el mismo punto comparten la normal.
+        /// </summary>
+        /// <returns>Una normal por vértice.</returns>
+        public List<Vector3> SmoothNormals()
+        {
+            var own = new Vector3[Vertices.Count];
+            for (int t = 0; t + 2 < Triangles.Count; t += 3)
+            {
+                int a = Triangles[t], b = Triangles[t + 1], c = Triangles[t + 2];
+                Vector3 face = Vector3.Cross(Vertices[b] - Vertices[a], Vertices[c] - Vertices[a]);
+                own[a] += face;
+                own[b] += face;
+                own[c] += face;
+            }
+
+            var shared = new Dictionary<(int, int, int), Vector3>();
+            for (int i = 0; i < own.Length; i++)
+            {
+                if (IsFabric(i))
+                {
+                    (int, int, int) key = WeldKey(Vertices[i]);
+                    shared.TryGetValue(key, out Vector3 sum);
+                    shared[key] = sum + own[i];
+                }
+            }
+
+            var normals = new List<Vector3>(own.Length);
+            for (int i = 0; i < own.Length; i++)
+            {
+                Vector3 normal = own[i];
+                if (IsFabric(i))
+                {
+                    Vector3 sum = shared[WeldKey(Vertices[i])];
+                    if (Vector3.Dot(sum, normal) > 0f)
+                    {
+                        normal = sum; // las caras que se dan la espalda (el revés de la tela) conservan la suya
+                    }
+                }
+
+                float length = normal.magnitude;
+                normals.Add(length > 1e-12f ? normal / length : Vector3.up);
+            }
+
+            return normals;
+        }
+
+        private bool IsFabric(int vertex) => Mathf.Abs(BaseColors[vertex].a - FabricId) < 0.01f;
+
+        private static (int, int, int) WeldKey(Vector3 p) =>
+            (Mathf.RoundToInt(p.x / NormalWeldStep), Mathf.RoundToInt(p.y / NormalWeldStep), Mathf.RoundToInt(p.z / NormalWeldStep));
+
         private SkinnedBodyGeometry(int lod)
         {
             Lod = lod;

@@ -593,7 +593,7 @@ namespace Football.Game
             _hint.text = string.Empty;
 
             ApplyLiveSettings();
-            ApplyControlsVisibility();
+            ApplyControlsVisibility(); // con la presentación en marcha: sin marcador ni botones encima
             _controls.SetContext(true, true, false);
             _shownHasBall = true;
             _debug.SetVisible(_settings.ShowDebug || benchmark);
@@ -836,6 +836,7 @@ namespace Football.Game
                 if (input.Pass || !_presentation.Update(deltaTime, FirstTap()))
                 {
                     _presentation.Stop();
+                    ApplyControlsVisibility();
                     if (_settings.TeamIntro && !_benchmark)
                     {
                         // Introducción de TV: salen del túnel, posan y corren a sus puestos (un toque la salta).
@@ -2091,7 +2092,8 @@ namespace Football.Game
 
         private void ApplyControlsVisibility()
         {
-            if (Automatic || !_settings.ScreenButtons)
+            _scoreboard.gameObject.SetActive(!_presentation.Running);
+            if (Automatic || !_settings.ScreenButtons || _presentation.Running)
             {
                 _controls.ShowPauseOnly(); // en el ordenador se juega con el teclado: solo queda el botón de pausa (Ajustes → Controles lo vuelve a mostrar todo)
             }

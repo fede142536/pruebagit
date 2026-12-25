@@ -1951,11 +1951,9 @@ namespace Football.Game
             // Alambrado: un poste cada CagePostSpacing m sobre el borde de las paredes, una baranda arriba y dos intermedias.
             float railBottom = WallHeight, railTop = CageHeight;
             float[] railHeights = { railBottom + (railTop - railBottom) * 0.33f, railBottom + (railTop - railBottom) * 0.66f, railTop };
-            for (int side = -1; side <= 1; side += 2)
-            {
-                float z = side * (halfW + thickness * 0.5f);
-                FenceRun(new Vector3(-outerL, 0f, z), new Vector3(outerL, 0f, z), railHeights);
-            }
+            // El lateral de la cámara (z negativo) va abierto, como en una transmisión: sus barrotes quedaban delante de los jugadores.
+            float farSide = halfW + thickness * 0.5f;
+            FenceRun(new Vector3(-outerL, 0f, farSide), new Vector3(outerL, 0f, farSide), railHeights);
 
             for (int end = -1; end <= 1; end += 2)
             {

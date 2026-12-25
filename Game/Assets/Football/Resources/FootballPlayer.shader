@@ -281,7 +281,7 @@ Shader "Football/Player"
                         albedo = face;
                     }
                 }
-                else if (abs(flag) > 0.5h)
+                else if (abs(flag) > 0.95h) // en el costado, donde la espalda pasa al pecho, la proyección se estira y dejaba motas de tinta
                 {
                     float2 patch = input.decalUv.xy;
                     half cell = -1.0h;
