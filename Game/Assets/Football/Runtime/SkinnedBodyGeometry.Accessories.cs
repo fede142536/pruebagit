@@ -291,6 +291,71 @@ namespace Football.Game
             }
         }
 
+        // ---- anteojos ----
+
+        private const int LensSides = 16, LensSidesLow = 8, WireSides = 4;
+        private const float LensWide = 0.0265f, LensTall = 0.0195f, LensSquare = 3.2f, LensAhead = 0.023f, LensDrop = 0.004f, LensWrap = 0.009f, WireThick = 0.0019f, WireThickLow = 0.003f;
+        private const float TempleX = 0.0735f, TempleBend = 0.026f, TempleRise = 0.006f, TempleBack = -0.012f, EarDrop = 0.022f, EarBack = -0.03f, BridgeRise = 0.006f, BridgeAhead = 0.007f;
+        private static readonly Color FrameColor = new Color(0.07f, 0.065f, 0.07f);
+
+        /// <summary>Anteojos: dos aros casi rectangulares delante de los ojos, el puente sobre la nariz y las patillas hasta las orejas.</summary>
+        private void BuildGlasses(Vector3 eye)
+        {
+            if (!_spec.Glasses)
+            {
+                return;
+            }
+
+            Color color = Tag(FrameColor, BootId);
+            float across = Mathf.Abs(eye.x), y = eye.y - LensDrop, z = eye.z + LensAhead;
+            int sides = _low ? LensSidesLow : LensSides;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                var ring = new Vector3[sides];
+                for (int i = 0; i < sides; i++)
+                {
+                    float a = Mathf.PI * 2f * i / sides, c = Mathf.Cos(a), s = Mathf.Sin(a), r = Mathf.Pow(Mathf.Pow(Mathf.Abs(c), LensSquare) + Mathf.Pow(Mathf.Abs(s), LensSquare), -1f / LensSquare);
+                    ring[i] = new Vector3(side * (across + c * r * LensWide), y + s * r * LensTall, z - LensWrap * Mathf.Max(0f, c)); // la punta de afuera acompaña la curva de la cara
+                }
+
+                Wire(ring, true, color);
+                float hinge = across + LensWide;
+                Wire(new[] { new Vector3(side * hinge, y + TempleRise, z - LensWrap), new Vector3(side * TempleX, y + TempleRise, z - TempleBend), new Vector3(side * TempleX, y + TempleRise, TempleBack), new Vector3(side * TempleX, y - EarDrop, EarBack) }, false, color);
+            }
+
+            float inner = across - LensWide;
+            Wire(new[] { new Vector3(-inner, y + TempleRise, z), new Vector3(0f, y + TempleRise + BridgeRise * 0.5f, z + BridgeAhead), new Vector3(inner, y + TempleRise, z) }, false, color);
+        }
+
+        /// <summary>Alambre de sección cuadrada que sigue un camino, fijo a la cabeza.</summary>
+        private void Wire(Vector3[] path, bool closed, Color color)
+        {
+            _group++;
+            int first = Vertices.Count, n = path.Length;
+            float thick = _low ? WireThickLow : WireThick;
+            for (int i = 0; i < n; i++)
+            {
+                Vector3 along = (path[closed ? (i + 1) % n : Mathf.Min(i + 1, n - 1)] - path[closed ? (i + n - 1) % n : Mathf.Max(i - 1, 0)]).normalized;
+                Vector3 u = Vector3.Cross(along, Mathf.Abs(along.z) > 0.7f ? Vector3.up : Vector3.forward).normalized, v = Vector3.Cross(along, u);
+                for (int k = 0; k < WireSides; k++)
+                {
+                    float a = Mathf.PI * 2f * (k + 0.5f) / WireSides;
+                    Vector3 normal = u * Mathf.Cos(a) + v * Mathf.Sin(a);
+                    AddAccessory(path[i] + normal * thick, normal, color, BodyBone.Head, BodyBone.Head, 1f);
+                }
+            }
+
+            for (int i = 0; i < (closed ? n : n - 1); i++)
+            {
+                int a = first + i * WireSides, b = first + (i + 1) % n * WireSides;
+                for (int k = 0; k < WireSides; k++)
+                {
+                    int next = (k + 1) % WireSides;
+                    Quad(a + k, b + k, b + next, a + next, true);
+                }
+            }
+        }
+
         // ---- piezas comunes ----
 
         private void AddAccessory(Vector3 p, Vector3 n, Color color, BodyBone bone0, BodyBone bone1, float weight0)

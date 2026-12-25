@@ -30,7 +30,15 @@ namespace Football.Game
         /// <summary>Guante del arquero.</summary>
         Glove,
         /// <summary>Correa del guante.</summary>
-        Strap
+        Strap,
+        /// <summary>Corbata.</summary>
+        Tie,
+        /// <summary>Botones y tirador del cierre.</summary>
+        Button,
+        /// <summary>Franjas y cierre del conjunto deportivo.</summary>
+        Trim,
+        /// <summary>Solapas, cuello y tapas de los bolsillos del saco.</summary>
+        Lapel
     }
 
     /// <summary>Piezas con las que se viste a un jugador (en el orden del archivo). De las de brazos y piernas viene la izquierda: la derecha es su espejo.</summary>
@@ -57,7 +65,13 @@ namespace Football.Game
         /// <summary>Buzo de manga larga (cuerpo técnico).</summary>
         LongShirt,
         /// <summary>Pantalón largo (cuerpo técnico).</summary>
-        Trousers
+        Trousers,
+        /// <summary>Saco con solapas, camisa y corbata.</summary>
+        Jacket,
+        /// <summary>Campera deportiva con cierre, cuello alto y franjas.</summary>
+        TrackTop,
+        /// <summary>Pantalón deportivo con franja al costado.</summary>
+        TrackTrousers
     }
 
     /// <summary>
@@ -217,7 +231,7 @@ namespace Football.Game
                     }
 
                     int faces = r.ReadByte();
-                    if (faces != Faces || parts <= (int)AthletePart.Trousers)
+                    if (faces != Faces || parts <= (int)AthletePart.TrackTrousers)
                     {
                         return null;
                     }

@@ -139,6 +139,23 @@ namespace Football.Game
         public float Bulk;
         /// <summary>Panza: cuánto sobresale el vientre (m).</summary>
         public float Belly;
+        /// <summary>Conjunto que viste (solo con el cuerpo real; el procedural usa <see cref="Trousers"/> y <see cref="LongSleeves"/>).</summary>
+        public Outfit Outfit;
+        /// <summary>Corbata del traje, o franjas y cierre del conjunto deportivo.</summary>
+        public Color Accent;
+        /// <summary>Usa anteojos (solo con el cuerpo real).</summary>
+        public bool Glasses;
+    }
+
+    /// <summary>Conjunto que viste una persona.</summary>
+    public enum Outfit
+    {
+        /// <summary>Camiseta y pantalón, cortos o largos.</summary>
+        Kit,
+        /// <summary>Saco, camisa y corbata.</summary>
+        Suit,
+        /// <summary>Campera y pantalón deportivos.</summary>
+        Tracksuit
     }
 
     /// <summary>Lo que una persona lleva en la cabeza.</summary>

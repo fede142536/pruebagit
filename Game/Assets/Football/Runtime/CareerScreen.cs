@@ -309,7 +309,7 @@ namespace Football.Game
             }
             else
             {
-                _managerPage.Reset();
+                _managerPage.Reset(TeamCatalog.Teams[ChosenTeam]);
                 _clubPage.Select(ChosenTeam);
                 _slotsPage.Set(slots);
                 ShowStartPage(_slotsPage);

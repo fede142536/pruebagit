@@ -629,6 +629,13 @@ for name, target in (('manga', (1200, 180)), ('pantalon', (1000, 140))):
         out.append(dict(part=len(PARTS) + (name == 'pantalon'), lod=lod, v=v, n=nn, t=t, u=u, W=W, reg=reg))
         print(name, lod, len(v), 'v', len(t), 't', round(time.time() - t0, 1), flush=True)
 
+import traje
+
+REGION.update(tie=12, button=13, trim=14, lapel=15)
+for i_, (name, lod, o) in enumerate(traje.build(globals())):  # el traje y el conjunto deportivo de los DT
+    out.append(dict(o, part=len(PARTS) + 2 + traje.NAMES.index(name), lod=lod))
+    print(name, lod, len(o['v']), 'v', len(o['t']), 't', round(time.time() - t0, 1), flush=True)
+
 # Textura: relieve de la malla fina respecto de la liviana de cerca.
 Tn, Un, An = [], [], []
 N = np.zeros_like(V)
@@ -726,7 +733,7 @@ for o in out:
     o['u'][q == -2] = smooth_spot
 import pickle
 
-pickle.dump(dict(out=out, bones=bones, parts=PARTS + ['manga', 'pantalon'], region=REGION), open('baja.pkl', 'wb'))
+pickle.dump(dict(out=out, bones=bones, parts=PARTS + ['manga', 'pantalon'] + traje.NAMES, region=REGION), open('baja.pkl', 'wb'))
 print(
     'listo',
     round(time.time() - t0, 1),

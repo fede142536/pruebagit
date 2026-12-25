@@ -49,6 +49,7 @@ namespace Football.Game
             public float Suffer;         // segundos que lamenta un gol en contra
             public float Phase;
             public bool Follows, Facing; // sigue la jugada (árbitro y líneas) y ahora mismo lleva el cuerpo hacia la pelota
+            public CoachActing Acting;   // gestos del director técnico
             public float Turn;           // cuánto se aparta el cuerpo de hacia dónde se mueve (grados)
         }
 
@@ -138,10 +139,10 @@ namespace Football.Game
                 int avatar = (side * 3 + 1) % ManagerLooks.Count;
                 ManagerOutfit outfit = side == 0 ? ManagerOutfit.Suit : ManagerOutfit.Tracksuit;
                 PlayerLook look = ManagerLooks.Look(avatar, outfit, club);
-                look.FaceVariant = (avatar + side) % FaceAtlas.Looks;
                 float x = (side == 0 ? -1f : 1f) * BenchOffset;
                 _managers[side] = Make(root, meshes, "DT" + side, look, new Vector2(x, -(_halfW + ManagerMargin)), side * 2.3f);
                 _managers[side].Timer = ManagerStillMin + side * 3f;
+                _managers[side].Acting = SkinnedBodyGeometry.UsesAthlete ? new CoachActing(ActingSeed + side) : null;
             }
         }
 
@@ -429,8 +430,25 @@ namespace Football.Game
             Pose(f, PlayerAction.Idle, ball, deltaTime);
         }
 
+        private const int ActingSeed = 23;
+        private const float ActingRate = 2.4f; // qué tan rápido pasa de caminar o festejar a sus gestos (por segundo)
+
+        /// <summary>Parado hace sus gestos de DT; al caminar, festejar o lamentarse los deja de a poco.</summary>
+        private static void Act(Figure f, bool on, float deltaTime)
+        {
+            if (f.Acting == null)
+            {
+                return;
+            }
+
+            f.Acting.Update(deltaTime);
+            f.Model.ActPose = f.Acting.Current;
+            f.Model.ActWeight = Mathf.MoveTowards(f.Model.ActWeight, on ? 1f : 0f, ActingRate * deltaTime);
+        }
+
         private void UpdateManager(Figure f, int side, Vector2 ball, float deltaTime)
         {
+            Act(f, f.Celebrate <= 0f && f.Suffer <= 0f && (f.Target - f.Position).sqrMagnitude < 0.05f, deltaTime);
             float benchX = (side == 0 ? -1f : 1f) * BenchOffset;
             float y = -(_halfW + ManagerMargin);
             if (f.Celebrate > 0f)

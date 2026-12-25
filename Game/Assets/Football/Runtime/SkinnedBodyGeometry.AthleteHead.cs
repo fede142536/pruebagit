@@ -79,6 +79,7 @@ namespace Football.Game
             }
 
             BuildHat();
+            BuildGlasses(eye);
         }
 
         private const float FadeFrom = 6f, FadeTo = 42f;

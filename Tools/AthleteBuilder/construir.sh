@@ -17,6 +17,7 @@ if [ "${1:-}" != "--sin-tela" ]; then
   step ropa                                                                        # el cuerpo, en la pose de reposo y con los brazos abiertos
   step vestir short & a=$!; step vestir pantalon & b=$!; wait $a; wait $b          # cada prenda cae sobre el cuerpo; la de arriba, sobre la de abajo
   step vestir camiseta & a=$!; step vestir manga & b=$!; wait $a; wait $b
+  step vestir saco                                                                  # el saco del DT, sobre el pantalón largo
 fi
 step piezas                                                                        # medias, botines, guantes y piel a la vista
 step alta                                                                          # malla fina con toda la ropa y su lugar en la textura

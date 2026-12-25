@@ -16,6 +16,10 @@ namespace Football.Game
         private readonly Transform[] _bones = new Transform[SkinnedBodyGeometry.BoneCount];
         private readonly Transform[] _skinBones;
         private readonly SkinnedMeshRenderer _skin;
+        private readonly ClothSway _sway;
+
+        /// <summary>Lugar de su ropa en movimiento para armar la malla (0 = la tela no se mueve sola).</summary>
+        public int ClothPlace => _sway?.Place ?? 0;
 
         /// <summary>Raíz: los pies en el origen, mirando a +Z.</summary>
         public Transform Root { get; }
@@ -25,7 +29,8 @@ namespace Football.Game
         /// <param name="name">Nombre del objeto.</param>
         /// <param name="mesh">Cuerpo vestido (<see cref="PlayerModel.BuildMesh"/>).</param>
         /// <param name="materials">Materiales de la malla.</param>
-        public LiveFigure(Transform parent, string name, Mesh mesh, Material[] materials)
+        /// <param name="cloth">La ropa se mueve sola (<see cref="MoveCloth"/>): la malla se arma después, con <see cref="ClothPlace"/>.</param>
+        public LiveFigure(Transform parent, string name, Mesh mesh, Material[] materials, bool cloth = false)
         {
             Root = Pivot(parent, name, Vector3.zero);
             Vector3[] rest = SkinnedBodyGeometry.BindPositions;
@@ -53,8 +58,13 @@ namespace Football.Game
             _skin.localBounds = new Bounds(BoundsCenter, BoundsSize);
             _skin.shadowCastingMode = ShadowCastingMode.Off;
             _skin.receiveShadows = false;
+            _sway = cloth ? new ClothSway(_bones) : null;
             Wear(mesh, materials);
         }
+
+        /// <summary>Avanza la tela un cuadro, después de <see cref="Show"/>.</summary>
+        /// <param name="deltaTime">Tiempo del cuadro (s).</param>
+        public void MoveCloth(float deltaTime) => _sway?.Update(deltaTime);
 
         /// <summary>Cambia de cuerpo o de ropa sin rehacer el esqueleto.</summary>
         /// <param name="mesh">Cuerpo vestido.</param>

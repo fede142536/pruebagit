@@ -16,11 +16,13 @@ SCALE = dict(camiseta=1.0, short=0.95, media=0.95, rodilla=0.8, antebrazo=1.0, m
 
 HEM, HEM_SIDE = 0.876, 0.014  # ruedo de la camiseta (m): a la altura de la cadera, un poco más alto a los costados
 
+JACKET_HEM = 0.800  # el saco tapa la cadera
 
-def shorten(v, f, *per_point):
+
+def shorten(v, f, *per_point, hem=HEM):
     """Corta la camiseta a la altura del ruedo: la simulada llega a medio muslo y parecía una túnica."""
     v = v.copy()
-    line = HEM + HEM_SIDE * np.clip(np.abs(v[:, 0]) / 0.18, 0, 1) ** 2
+    line = hem + HEM_SIDE * np.clip(np.abs(v[:, 0]) / 0.18, 0, 1) ** 2
     d = v[:, 1] - line
     d[np.abs(v[:, 0]) > 0.215] = 1
     keep = [q for q in f if (d[q] > 0).any()]
@@ -68,9 +70,9 @@ def load(n):
     v, f = z['v'], [[int(i) for i in q if i >= 0] for q in z['f']]
     if n in ('short', 'pantalon'):
         return separate(v, f), f, z
-    if n not in ('camiseta', 'manga'):
+    if n not in ('camiseta', 'manga', 'saco'):
         return v, f, z
-    v, f, sl = shorten(v, f, z['sl'])
+    v, f, sl = shorten(v, f, z['sl'], hem=JACKET_HEM if n == 'saco' else HEM)
     return v, f, dict(v=v, sl=sl)
 
 

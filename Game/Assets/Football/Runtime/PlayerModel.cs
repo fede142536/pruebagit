@@ -47,6 +47,16 @@ namespace Football.Game
         public int FaceVariant;
         /// <summary>Fila del apellido en la textura de nombres (<see cref="PlayerNames.Register"/>), de 1 en adelante; 0 = sin nombre en la espalda.</summary>
         public int NameSlot;
+        /// <summary>Conjunto que viste (los DT van de traje o de conjunto deportivo).</summary>
+        public Outfit Outfit;
+        /// <summary>Corbata del traje, o franjas y cierre del conjunto deportivo.</summary>
+        public Color Accent;
+        /// <summary>Usa anteojos.</summary>
+        public bool Glasses;
+        /// <summary>Contextura: ancho del tronco respecto del de un futbolista (0 = igual).</summary>
+        public float Bulk;
+        /// <summary>Panza (m).</summary>
+        public float Belly;
     }
 
     /// <summary>
@@ -338,12 +348,13 @@ namespace Football.Game
 
         private Transform Bone(BodyBone bone) => _bones[(int)bone];
 
-        private static BodySpec SpecOf(PlayerLook look) => new BodySpec
+        internal static BodySpec SpecOf(PlayerLook look) => new BodySpec
         {
             Shirt = look.Shirt, Secondary = look.Secondary, Pattern = (int)look.Pattern, Shorts = look.Shorts, Socks = look.Socks,
             Skin = look.Skin, Hair = look.Hair, Boots = look.Boots, Gloves = look.Gloves, HairStyle = look.HairStyle,
             FacialHair = look.FacialHair != 0 ? look.FacialHair : (look.Beard ? 1 : 0),
-            Keeper = look.Keeper, Trousers = look.Trousers, LongSleeves = look.LongSleeves, Number = look.Number, Crest = look.Crest, NameSlot = look.NameSlot, FaceVariant = look.FaceVariant
+            Keeper = look.Keeper, Trousers = look.Trousers, LongSleeves = look.LongSleeves, Number = look.Number, Crest = look.Crest, NameSlot = look.NameSlot, FaceVariant = look.FaceVariant,
+            Outfit = look.Outfit, Accent = look.Accent, Glasses = look.Glasses, Bulk = look.Bulk, Belly = look.Belly
         };
 
         /// <summary>
@@ -891,8 +902,35 @@ namespace Football.Game
                 DeltaTime = deltaTime, Velocity = new Vector3(Mathf.Cos(course * Mathf.Deg2Rad), 0f, Mathf.Sin(course * Mathf.Deg2Rad)) * speed, LookYaw = lookYaw, LookPitch = lookPitch,
                 OnBall = OnBall, Guard = Guarding, Tired = Tired, Posture = Posture, Free = _clips.Moving && !holdingThrow && !holdingBall, Attention = _clips.Suppress
             });
+            if (ActWeight > 0f)
+            {
+                Act();
+            }
+
             FollowHalfTurns();
             _sway?.Update(deltaTime);
+        }
+
+        private static readonly Quaternion[] ActLocal = new Quaternion[SkinnedBodyGeometry.BoneCount], ActWorld = new Quaternion[SkinnedBodyGeometry.BoneCount];
+        private static readonly Vector3[] ActPoints = new Vector3[SkinnedBodyGeometry.BoneCount];
+
+        /// <summary>Gesto que reemplaza a la pose de siempre (<see cref="ActWeight"/>): lo usan los DT.</summary>
+        public FigurePose ActPose { get; set; }
+
+        /// <summary>Cuánto manda <see cref="ActPose"/> (0 = nada; 1 = del todo). Se pone antes de <see cref="Pose"/>.</summary>
+        public float ActWeight { get; set; }
+
+        private void Act()
+        {
+            FigureSolver.Solve(ActPose, ActLocal, ActWorld, ActPoints);
+            for (int b = 0; b < _bones.Length; b++)
+            {
+                _bones[b].localRotation = Quaternion.Slerp(_bones[b].localRotation, ActLocal[b], ActWeight);
+            }
+
+            Transform root = _bones[(int)BodyBone.Root], pelvis = _bones[(int)BodyBone.Pelvis];
+            root.localPosition = Vector3.Lerp(root.localPosition, ActPoints[(int)BodyBone.Root], ActWeight);
+            pelvis.localPosition = Vector3.Lerp(pelvis.localPosition, ActPoints[(int)BodyBone.Pelvis] - ActPoints[(int)BodyBone.Root], ActWeight);
         }
 
         /// <summary>Los huesos auxiliares giran la mitad que el suyo (el cuaternión sumado a la identidad). Va al final de cada pose.</summary>

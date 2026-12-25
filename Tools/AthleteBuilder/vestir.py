@@ -1,4 +1,4 @@
-"""vestir.py <short|pantalon|camiseta|manga> [niveles]: simula una prenda y la guarda en ropa-<nombre>.npz."""
+"""vestir.py <short|pantalon|camiseta|manga|saco> [niveles]: simula una prenda y la guarda en ropa-<nombre>.npz."""
 
 import sys, time
 import numpy as np, tela, mh, prendas, ropa
@@ -25,8 +25,11 @@ if name in ('short', 'pantalon'):
     x = tela.drop(v, f, rest, rest, F, along=al, wide=w, tall=1.0 if name == 'short' else 1.02, hem=prendas.rim(v, f, 0.014), free=free, frames=45, move=0, **fine)
     sl = np.zeros(len(v))
 else:
-    long = name == 'manga'
-    v, f, sl = prendas.shirt(b, c['wide'], bw, arm, levels=levels, long=long, cuff=1.22 if not long else 1.30, hem=0.872)
+    long = name in ('manga', 'saco')
+    if name == 'saco':  # más largo y entallado
+        v, f, sl = prendas.shirt(b, c['wide'], bw, arm, levels=levels, long=True, cuff=1.20, hem=0.775, chest=0.020, waist=0.026, hip=0.030)
+    else:
+        v, f, sl = prendas.shirt(b, c['wide'], bw, arm, levels=levels, long=long, cuff=1.22 if not long else 1.30, hem=0.872)
     al = np.where((sl > 0.5)[:, None], 0, np.array([0, 1.0, 0]))
     for s0 in (6, 9):
         m = (sl > 0.5) & ((v[:, 0] > 0) == (bw[s0][0] > 0))

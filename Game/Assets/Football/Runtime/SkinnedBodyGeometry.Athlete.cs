@@ -26,8 +26,9 @@ namespace Football.Game
         // Tela con los pliegues en la textura: las ondas dibujadas por el shader (canal y) quedan apagadas (0 significaría «las de siempre»).
         private const float NoWaves = 0.001f;
         private static readonly Vector2 ClothMask = new Vector2(0f, NoWaves), LimbSkinMask = new Vector2(0.35f, NoWaves);
+        private const float LapelTone = 1.16f; // el brillo de las solapas respecto del paño del saco
         private const float HeelShade = 0.78f, StrapContrast = 0.5f;
-        private const int RegionCount = (int)AthleteRegion.Strap + 1;
+        private const int RegionCount = (int)AthleteRegion.Lapel + 1;
         private const float DarkBootLimit = 0.55f, SoleOnDark = 0.82f, SoleOnLight = 0.16f;
         // Diseños de la camiseta (m, en el cuerpo en reposo): rayas, franja, banda cruzada y V.
         private const int SleevesPattern = 6, MaxCutPieces = 24;
@@ -58,10 +59,15 @@ namespace Football.Game
         {
             AthleteBody.Piece[] pieces = _athlete.Pieces[Lod];
             Color[] colors = RegionColors();
-            Dress(pieces[(int)(_spec.LongSleeves ? AthletePart.LongShirt : AthletePart.Shirt)], false, colors);
+            bool kit = _spec.Outfit == Outfit.Kit, suit = _spec.Outfit == Outfit.Suit;
+            Dress(pieces[(int)(suit ? AthletePart.Jacket : !kit ? AthletePart.TrackTop : _spec.LongSleeves ? AthletePart.LongShirt : AthletePart.Shirt)], false, colors);
             ShirtCount = Vertices.Count;
-            Dress(pieces[(int)AthletePart.Collar], false, colors);
-            Dress(pieces[(int)(_spec.Trousers ? AthletePart.Trousers : AthletePart.Shorts)], false, colors);
+            if (kit)
+            {
+                Dress(pieces[(int)AthletePart.Collar], false, colors);
+            }
+
+            Dress(pieces[(int)(!kit && !suit ? AthletePart.TrackTrousers : _spec.Trousers ? AthletePart.Trousers : AthletePart.Shorts)], false, colors);
             for (int side = 0; side < 2; side++)
             {
                 bool mirror = side == 1;
@@ -89,7 +95,7 @@ namespace Football.Game
         private Color[] RegionColors()
         {
             bool dark = _spec.Boots.grayscale < DarkBootLimit;
-            float sole = dark ? SoleOnDark : SoleOnLight;
+            float sole = dark && _spec.Outfit != Outfit.Suit ? SoleOnDark : SoleOnLight;
             var colors = new Color[RegionCount];
             colors[(int)AthleteRegion.Skin] = Tag(_spec.Skin, SkinId);
             colors[(int)AthleteRegion.Shirt] = Tag(_spec.Shirt, FabricId);
@@ -103,6 +109,9 @@ namespace Football.Game
             colors[(int)AthleteRegion.Heel] = Tag(ScaleRgb(_spec.Boots, HeelShade), BootId);
             colors[(int)AthleteRegion.Glove] = Tag(_spec.Gloves, FabricId);
             colors[(int)AthleteRegion.Strap] = Tag(_spec.Gloves.grayscale > StrapContrast ? new Color(InkDark, InkDark, InkDark) : new Color(InkLight, InkLight, InkLight), FabricId);
+            colors[(int)AthleteRegion.Tie] = colors[(int)AthleteRegion.Trim] = Tag(_spec.Accent, FabricId);
+            colors[(int)AthleteRegion.Button] = Tag(new Color(InkDark, InkDark, InkDark), BootId);
+            colors[(int)AthleteRegion.Lapel] = Tag(ScaleRgb(_spec.Shirt, LapelTone), FabricId);
             return colors;
         }
 
@@ -182,12 +191,32 @@ namespace Football.Game
         private const float TorsoFlatness = 2f, LegFlatness = 0.65f; // el torso es más ancho que hondo y el pantalón, al revés: (ancho / fondo)²
         private const int LeftSleevePart = 1, RightSleevePart = 2, LeftLegPart = 3, RightLegPart = 4;
 
+        private const float SuitStiffness = 0.6f, FrontHalf = 0.12f, LegsUnder = 1.1f, LegsHalf = 0.25f; // el paño del traje se mueve menos que una camiseta
+
+        /// <summary>De qué parte de la ropa cuelga un adorno del traje o del conjunto deportivo: se mueve con la tela que tiene debajo, así no se separa ni la atraviesa.</summary>
+        private byte ClothOf(byte region, Vector3 p)
+        {
+            bool front = Mathf.Abs(p.x) < FrontHalf;
+            switch ((AthleteRegion)region)
+            {
+                case AthleteRegion.Lapel:
+                case AthleteRegion.Tie:
+                case AthleteRegion.Button: return (byte)AthleteRegion.Shirt;
+                case AthleteRegion.Collar: return (byte)(front ? AthleteRegion.Shirt : AthleteRegion.Sleeve);
+                case AthleteRegion.Trim: return (byte)(front && p.y > ShirtHem - SeamMargin ? AthleteRegion.Shirt : p.y < LegsUnder && Mathf.Abs(p.x) < LegsHalf ? AthleteRegion.Shorts : AthleteRegion.Sleeve);
+                default: return region;
+            }
+        }
+
+        private const float SeamMargin = 0.03f;
+
         /// <summary>Cuánto se suelta la tela en un punto y hacia dónde se abre: desde el eje del cuerpo, del brazo o de la pierna, así todo el borde se mueve parejo.</summary>
         private Vector2 SwayMask(byte region, Vector3 p, out Vector3 outward)
         {
             float loose;
             int part;
             bool left = p.x < 0f;
+            region = _spec.Outfit == Outfit.Kit ? region : ClothOf(region, p);
             if (region == (byte)AthleteRegion.Shirt)
             {
                 part = 0;
@@ -224,7 +253,7 @@ namespace Football.Game
             }
 
             outward = outward.normalized;
-            return new Vector2(part + loose * LooseScale, NoWaves);
+            return new Vector2(part + loose * LooseScale * (_spec.Outfit == Outfit.Suit ? SuitStiffness : 1f), NoWaves);
         }
 
         private void AddCloth(ClothVertex v, byte region, Color color)

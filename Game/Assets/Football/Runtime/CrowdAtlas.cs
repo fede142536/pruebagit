@@ -14,7 +14,7 @@ namespace Football.Game
         /// <summary>Retratos por momento: casi de frente y de costado (el otro costado es su espejo).</summary>
         public const int Views = 2;
 
-        private const int Cells = FanWardrobe.Looks * Views * FanPoses.Frames, Slot = 0;
+        private const int Slot = 0;
         private const float CellHeight = 2.4f, FootMargin = 0.05f, FrontYaw = 165f, SideYaw = 125f;
         private static readonly int[] Sizes = { 1536, 2048, 2048, 3072 };      // lado de la foto (píxeles) según el perfil gráfico: BAJA, MEDIA, ALTA y PC
         private static readonly int GridId = Shader.PropertyToID("_CrowdGrid"), CellId = Shader.PropertyToID("_CrowdCell");
@@ -40,11 +40,20 @@ namespace Football.Game
         /// <param name="first">Camiseta titular.</param>
         /// <param name="second">Camiseta suplente.</param>
         /// <param name="quality">Perfil gráfico.</param>
-        public CrowdAtlas(KitColors first, KitColors second, int quality)
+        public CrowdAtlas(KitColors first, KitColors second, int quality) : this(first, second, FanWardrobe.Looks, Sizes[Mathf.Clamp(quality, 0, Sizes.Length - 1)])
         {
-            int size = Sizes[Mathf.Clamp(quality, 0, Sizes.Length - 1)];
-            Looks = FanWardrobe.Dress(first, second);
-            int columns = Mathf.CeilToInt(Mathf.Sqrt(Cells * CellHeight / IdealWidth)), rows = (Cells + columns - 1) / columns;
+        }
+
+        /// <summary>Viste y retrata solo a algunos (una tribuna de decorado, como la de la creación del DT).</summary>
+        /// <param name="first">Camiseta titular.</param>
+        /// <param name="second">Camiseta suplente.</param>
+        /// <param name="people">Personas distintas (hasta <see cref="FanWardrobe.Looks"/>).</param>
+        /// <param name="size">Lado de la foto (píxeles).</param>
+        public CrowdAtlas(KitColors first, KitColors second, int people, int size)
+        {
+            Looks = Some(FanWardrobe.Dress(first, second), people);
+            int cells = Looks.Length * Views * FanPoses.Frames;
+            int columns = Mathf.CeilToInt(Mathf.Sqrt(cells * CellHeight / IdealWidth)), rows = (cells + columns - 1) / columns;
             Columns = columns;
             Rows = rows;
             CellWidth = rows * CellHeight / columns;
@@ -53,6 +62,22 @@ namespace Football.Game
             Material.SetVector(CellId, new Vector4(CellWidth, CellHeight, FootMargin, 0f));
             _photo = new StudioPhoto("Hinchada", Slot, size, size, rows * CellHeight, Arrange);
             Material.mainTexture = _photo.Texture;
+        }
+
+        private static FanLook[] Some(FanLook[] all, int people)
+        {
+            if (people >= all.Length)
+            {
+                return all;
+            }
+
+            var some = new FanLook[people];
+            for (int i = 0; i < people; i++)
+            {
+                some[i] = all[i * all.Length / people]; // vienen ordenados por clase de ropa: queda de todo
+            }
+
+            return some;
         }
 
         private const float IdealWidth = 1.24f; // lo que ocupa una persona con los brazos abiertos (m)

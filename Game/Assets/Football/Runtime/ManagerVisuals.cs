@@ -171,19 +171,22 @@ namespace Football.Game
     {
         /// <summary>Cantidad de avatares.</summary>
         public const int Count = 6;
-        private static readonly int[] Skin = { 1, 3, 0, 4, 2, 5 };
-        private static readonly int[] Hair = { 0, 1, 2, 0, 3, 1 };
-        private static readonly int[] Style = { 0, 1, 2, 3, 4, 0 };
-        private static readonly bool[] Beard = { false, true, false, true, false, true };
+        private static readonly int[] Skin = { 1, 3, 0, 4, 2, 0 };
+        private static readonly Color Greying = new Color(0.3f, 0.29f, 0.28f), Silver = new Color(0.66f, 0.66f, 0.67f);
+        private static readonly Color[] Hair = { Greying, MatchView.HairColors[0], Silver, MatchView.HairColors[0], MatchView.HairColors[2], MatchView.HairColors[1] };
+        private static readonly int[] Style = { 5, 7, 0, 4, 1, 3 };
+        private static readonly int[] Beard = { 0, 1, 0, 1, 0, 2 }; // 1 barba, 2 candado
+        private static readonly int[] Face = { 4, 1, 9, 7, 12, 15 };
+        private static readonly bool[] Glasses = { false, false, true, false, true, false };
+        private static readonly float[] Bulk = { 0.03f, 0.05f, 0.08f, 0.04f, 0f, 0.03f }, Belly = { 0.01f, 0.02f, 0.045f, 0.01f, 0f, 0.015f };
+        private static readonly Color[] Ties = { new Color(0.55f, 0.07f, 0.11f), new Color(0.1f, 0.2f, 0.45f), new Color(0.12f, 0.33f, 0.24f), new Color(0.72f, 0.55f, 0.16f), new Color(0.32f, 0.14f, 0.36f), new Color(0.35f, 0.4f, 0.48f) };
+        private const float TieContrast = 0.35f; // una corbata casi blanca se perdería sobre la camisa
 
         /// <summary>Color de piel del avatar.</summary>
         public static Color SkinOf(int avatar) => MatchView.SkinTones[Skin[Wrap(avatar)] % MatchView.SkinTones.Length];
 
         /// <summary>Color de pelo del avatar.</summary>
-        public static Color HairOf(int avatar) => MatchView.HairColors[Hair[Wrap(avatar)] % MatchView.HairColors.Length];
-
-        /// <summary>El avatar lleva barba.</summary>
-        public static bool BeardOf(int avatar) => Beard[Wrap(avatar)];
+        public static Color HairOf(int avatar) => Hair[Wrap(avatar)];
 
         /// <summary>Ropa 3D del DT: traje oscuro con camisa blanca, o buzo con los colores del club (o del juego si no hay club).</summary>
         /// <param name="avatar">Avatar.</param>
@@ -196,43 +199,79 @@ namespace Football.Game
             Color top = suit ? charcoal : club?.Shirt ?? UiTheme.AccentDark;
             Color trim = suit ? Color.white : club?.Secondary ?? Color.white;
             Color legs = suit ? charcoal : club?.Shorts ?? new Color(0.1f, 0.12f, 0.16f);
+            int i = Wrap(avatar);
             return new PlayerLook
             {
-                Shirt = top, Secondary = trim, Pattern = KitPattern.Solid, Shorts = legs, Socks = legs,
-                Skin = SkinOf(avatar), Hair = HairOf(avatar), HairStyle = Style[Wrap(avatar)] % MatchView.HairStyles, Beard = BeardOf(avatar),
-                Boots = suit ? new Color(0.06f, 0.05f, 0.05f) : Color.white, Trousers = true, LongSleeves = true
+                Shirt = top, Secondary = trim, Pattern = KitPattern.Solid, Shorts = legs, Socks = legs, Crest = club.HasValue && !suit ? 0 : -1,
+                Skin = SkinOf(avatar), Hair = HairOf(avatar), HairStyle = Style[i] % MatchView.HairStyles, FacialHair = Beard[i], FaceVariant = Face[i], Glasses = Glasses[i], Bulk = Bulk[i], Belly = Belly[i],
+                Boots = suit ? new Color(0.06f, 0.05f, 0.05f) : Color.white, Trousers = true, LongSleeves = true,
+                Outfit = suit ? Outfit.Suit : Outfit.Tracksuit, Accent = suit ? TieOf(i, club) : trim
             };
         }
 
-        private static int Wrap(int avatar) => ((avatar % Count) + Count) % Count;
-    }
-
-    /// <summary>Ícono redondo del DT: fondo, cara, pelo y barba.</summary>
-    public sealed class AvatarView
-    {
-        private readonly Image _ring, _face, _hair, _beard;
-
-        /// <summary>Crea el ícono.</summary>
-        public AvatarView(Transform parent, Vector2 center, float size)
+        /// <summary>Corbata: la del club que dirige o, sin club, la propia de cada uno.</summary>
+        private static Color TieOf(int avatar, KitColors? club)
         {
-            _ring = UiKit.Panel(parent, "AvatarAro", center, new Vector2(size, size), UiTheme.Button, true);
-            UiKit.Panel(parent, "AvatarFondo", center, new Vector2(size * 0.9f, size * 0.9f), new Color(0.2f, 0.26f, 0.34f), true);
-            UiKit.Panel(parent, "AvatarCuerpo", center + new Vector2(0f, -size * 0.36f), new Vector2(size * 0.62f, size * 0.24f), new Color(0.14f, 0.15f, 0.19f));
-            _face = UiKit.Panel(parent, "AvatarCara", center + new Vector2(0f, size * 0.04f), new Vector2(size * 0.44f, size * 0.52f), Color.white, true);
-            _hair = UiKit.Panel(parent, "AvatarPelo", center + new Vector2(0f, size * 0.26f), new Vector2(size * 0.48f, size * 0.16f), Color.black);
-            _beard = UiKit.Panel(parent, "AvatarBarba", center + new Vector2(0f, -size * 0.14f), new Vector2(size * 0.3f, size * 0.12f), Color.black);
+            if (!club.HasValue)
+            {
+                return Ties[avatar];
+            }
+
+            Color first = club.Value.Shirt, second = club.Value.Secondary;
+            return first.grayscale < 1f - TieContrast ? first : second.grayscale < 1f - TieContrast ? second : Ties[avatar];
         }
 
-        /// <summary>Pinta el avatar.</summary>
-        /// <param name="avatar">Índice.</param>
-        /// <param name="selected">Marcado (aro de color).</param>
+        /// <summary>Lleva cualquier número a un avatar que existe.</summary>
+        internal static int Wrap(int avatar) => ((avatar % Count) + Count) % Count;
+    }
+
+    /// <summary>Tarjeta con el retrato de un DT (<see cref="ManagerPortraits"/>).</summary>
+    public sealed class AvatarView
+    {
+        private const float Border = 8f;
+        private static readonly Color Backdrop = new Color(0.17f, 0.24f, 0.35f), BackdropChosen = new Color(0.27f, 0.4f, 0.56f);
+        private int _avatar;
+        private readonly Image _ring, _back;
+        private readonly RawImage _photo;
+
+        /// <summary>Crea la tarjeta.</summary>
+        /// <param name="parent">Padre.</param>
+        /// <param name="center">Centro.</param>
+        /// <param name="size">Lado.</param>
+        public AvatarView(Transform parent, Vector2 center, float size)
+        {
+            var inside = new Vector2(size - Border, size - Border);
+            _ring = UiKit.Panel(parent, "AvatarAro", center, new Vector2(size, size), UiTheme.Button);
+            _back = UiKit.Panel(parent, "AvatarFondo", center, inside, Backdrop);
+            var go = new GameObject("AvatarFoto", typeof(RectTransform));
+            go.transform.SetParent(parent, false);
+            var rect = (RectTransform)go.transform;
+            rect.anchorMin = rect.anchorMax = Vector2.zero;
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = center;
+            rect.sizeDelta = inside;
+            _photo = go.AddComponent<RawImage>();
+            _photo.raycastTarget = false;
+            _photo.enabled = false;
+        }
+
+        /// <summary>Pone el retrato.</summary>
+        /// <param name="avatar">Avatar.</param>
+        /// <param name="selected">Es el elegido (borde y fondo de color).</param>
         public void Set(int avatar, bool selected)
         {
-            _face.color = ManagerLooks.SkinOf(avatar);
-            _hair.color = ManagerLooks.HairOf(avatar);
-            _beard.color = ManagerLooks.HairOf(avatar);
-            _beard.gameObject.SetActive(ManagerLooks.BeardOf(avatar));
+            _avatar = avatar;
             _ring.color = selected ? UiTheme.Accent : UiTheme.Button;
+            _back.color = selected ? BackdropChosen : Backdrop;
+            Refresh();
+        }
+
+        /// <summary>Vuelve a tomar la imagen (<see cref="ManagerPortraits.Tick"/> avisó que hay una nueva).</summary>
+        public void Refresh()
+        {
+            Texture photo = ManagerPortraits.Shared.Of(_avatar);
+            _photo.texture = photo;
+            _photo.enabled = photo != null;
         }
     }
 }

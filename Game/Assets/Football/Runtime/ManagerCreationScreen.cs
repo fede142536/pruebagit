@@ -1,4 +1,5 @@
 using System;
+using Football.Core.Data;
 using Football.Core.Domain;
 using UnityEngine;
 using UnityEngine.UI;
@@ -15,16 +16,14 @@ namespace Football.Game
         private const int MaxNameLength = 16;
         private const int FlagColumns = 5;
         private const float FlagWidth = 132f, FlagHeight = 84f, FlagStep = 150f;
-        private const float AvatarSize = 112f, AvatarStep = 132f;
-        private const int ShowroomIndex = 2;
-        private const float ShowroomHeading = 200f;
+        private const float AvatarSize = 124f, AvatarStep = 132f;
 
         private readonly UiButton _firstField, _lastField, _back, _next, _suit, _tracksuit;
         private readonly UiButton[] _flags = new UiButton[NationFlag.All.Length];
         private readonly UiButton[] _avatars = new UiButton[ManagerLooks.Count];
         private readonly AvatarView[] _avatarViews = new AvatarView[ManagerLooks.Count];
         private readonly Text _nation, _preview;
-        private readonly KitShowroom _figure;
+        private readonly ManagerStage _figure;
         private readonly string[] _firstPresets, _lastPresets;
         private TouchScreenKeyboard _keyboard;
         private int _editing = -1; // 0 nombre, 1 apellido
@@ -60,13 +59,13 @@ namespace Football.Game
             for (int i = 0; i < _avatars.Length; i++)
             {
                 Vector2 c = new Vector2(210f + i * AvatarStep, 270f);
-                _avatars[i] = UiKit.Button(p, "Avatar" + i, c, new Vector2(AvatarSize, AvatarSize), string.Empty, 10, new Color(0f, 0f, 0f, 0f), true);
+                _avatars[i] = UiKit.Button(p, "Avatar" + i, c, new Vector2(AvatarSize, AvatarSize), string.Empty, 10, new Color(0f, 0f, 0f, 0f));
                 _avatarViews[i] = new AvatarView(p, c, AvatarSize);
             }
 
             UiTheme.Frame(p, "Figura", new Vector2(1420f, 560f), new Vector2(700f, 780f));
             _preview = UiKit.Label(p, "NombreDT", new Vector2(1420f, 905f), new Vector2(660f, 60f), string.Empty, 34, UiTheme.Text);
-            _figure = new KitShowroom(p, new Vector2(1420f, 570f), new Vector2(420f, 610f), ShowroomIndex, ShowroomHeading, true);
+            _figure = new ManagerStage(p, new Vector2(1420f, 567f), new Vector2(676f, 612f));
             _suit = UiKit.Button(p, "Traje", new Vector2(1290f, 215f), new Vector2(240f, 70f), Locale.Get("manager.suit"), 28, UiTheme.Button);
             _tracksuit = UiKit.Button(p, "Buzo", new Vector2(1550f, 215f), new Vector2(240f, 70f), Locale.Get("manager.tracksuit"), 28, UiTheme.Button);
 
@@ -77,8 +76,10 @@ namespace Football.Game
         }
 
         /// <summary>Prepara un DT nuevo.</summary>
-        public void Reset()
+        /// <param name="club">Club preseleccionado: su hinchada llena la tribuna del fondo.</param>
+        public void Reset(TeamDefinition club)
         {
+            _figure.SetClub(KitColors.From(club.Home), KitColors.From(club.Away));
             Profile.FirstName = _firstPresets[0].Trim();
             Profile.LastName = _lastPresets[0].Trim();
             Profile.Nationality = NationFlag.All[0].Code;
@@ -87,7 +88,7 @@ namespace Football.Game
             _firstPreset = _lastPreset = 0;
             _editing = -1;
             _keyboard = null;
-            Rebuild();
+            Rebuild(false);
         }
 
         /// <inheritdoc />
@@ -126,6 +127,14 @@ namespace Football.Game
         public override void Tick(float deltaTime)
         {
             _figure.Update(deltaTime);
+            if (ManagerPortraits.Shared.Tick())
+            {
+                for (int i = 0; i < _avatarViews.Length; i++)
+                {
+                    _avatarViews[i].Refresh();
+                }
+            }
+
             if (_keyboard == null)
             {
                 TypeWithKeyboard(deltaTime);
@@ -186,7 +195,7 @@ namespace Football.Game
                 if (_avatars[i].Contains(p) && i != Profile.AvatarIndex)
                 {
                     Profile.AvatarIndex = i;
-                    Rebuild();
+                    Rebuild(true);
                 }
             }
 
@@ -278,11 +287,11 @@ namespace Football.Game
             if (Profile.Outfit != outfit)
             {
                 Profile.Outfit = outfit;
-                Rebuild();
+                Rebuild(true);
             }
         }
 
-        private void Rebuild() => _figure.SetLook(ManagerLooks.Look(Profile.AvatarIndex, Profile.Outfit, null));
+        private void Rebuild(bool turn) => _figure.SetLook(ManagerLooks.Look(Profile.AvatarIndex, Profile.Outfit, null), turn);
 
         private static string Clean(string text)
         {

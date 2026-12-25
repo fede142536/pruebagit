@@ -165,6 +165,16 @@ namespace Football.Game
         }
 
         /// <inheritdoc />
+        public override void Tick(float deltaTime)
+        {
+            base.Tick(deltaTime);
+            if (ManagerPortraits.Shared.Tick())
+            {
+                _avatar.Refresh();
+            }
+        }
+
+        /// <inheritdoc />
         public override void Refresh()
         {
             CareerData d = Data;
