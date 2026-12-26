@@ -28,12 +28,12 @@ namespace Football.Game
             Caption(p, "Dificultad", new Vector2(960f, 814f), "setup.difficulty");
             _difficulty = Row(p, "Dificultad", new Vector2(960f, 748f), 284f, 268f, TeamCatalog.DifficultyLabels.Length, i => TeamCatalog.DifficultyLabels[i].ToUpperInvariant(), 28);
             _difficultyNote = UiKit.Label(p, "QueCambia", new Vector2(960f, 686f), new Vector2(1420f, 34f), string.Empty, 26, UiTheme.Text);
-            Caption(p, "Minutos", new Vector2(590f, 645f), "setup.minutes");
-            _length = Row(p, "Minutos", new Vector2(590f, 575f), 200f, 184f, TeamCatalog.HalfMinutes.Length, i => CareerText.Num(TeamCatalog.HalfMinutes[i]), 36);
-            Caption(p, "Velocidad", new Vector2(1310f, 645f), "setup.speed");
-            _speed = Row(p, "Velocidad", new Vector2(1310f, 575f), 236f, 220f, GameSettings.Speeds.Length, i => GameSettings.SpeedLabels[i], 28);
+            Caption(p, "Minutos", new Vector2(590f, 622f), "setup.minutes");
+            _length = Row(p, "Minutos", new Vector2(590f, 551f), 200f, 184f, TeamCatalog.HalfMinutes.Length, i => CareerText.Num(TeamCatalog.HalfMinutes[i]), 36);
+            Caption(p, "Velocidad", new Vector2(1310f, 622f), "setup.speed");
+            _speed = Row(p, "Velocidad", new Vector2(1310f, 551f), 236f, 220f, GameSettings.Speeds.Length, i => GameSettings.SpeedLabels[i], 28);
 
-            _halfPlayed = UiKit.Label(p, "AMedias", new Vector2(960f, 490f), new Vector2(1420f, 60f), Locale.Get("career.matchoptions.half_played"), 24, UiTheme.Amber);
+            _halfPlayed = UiKit.Label(p, "AMedias", new Vector2(960f, 472f), new Vector2(1420f, 60f), Locale.Get("career.matchoptions.half_played"), 24, UiTheme.Amber);
             _halfPlayed.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             UiKit.Label(p, "General", new Vector2(960f, 405f), new Vector2(1420f, 40f), Locale.Get("career.matchoptions.general"), 24, UiTheme.TextDim, TextAnchor.MiddleLeft);

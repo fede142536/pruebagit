@@ -738,3 +738,5 @@ Máquina contra máquina (400 partidos de `HeadlessSim`, semilla 1; por equipo s
 | Entradas (ganadas) | 12,1 (3,6) | 18,8 (6,1) |
 | Faltas | 2,9 | 3,4 |
 | Córners | 1,3 | 1,0 |
+
+En el juego armado (versión web, Profesional, Boca – River): 24 corridas iguales de alguien que esquiva y no pasa, empezando entre 34 y 65 m del arco. Llegaba a patear en **11**; ahora, en **2**.
