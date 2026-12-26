@@ -228,6 +228,8 @@ namespace Football.Core.Career
                 case "BENCH": return squad.Skip(starters).ToList();
                 case "YOUTH": return squad.Concat(_s.ReserveSquad(d.UserClubId)).Where(p => p.AgeOn(d.Today) <= _s.MaxReserveAge).ToList();
                 case "LEADER": return squad.Where(p => p.Personality == PersonalityTrait.Leader).ToList();
+                case "VETERAN": return squad.Where(p => p.AgeOn(d.Today) >= _s.Config.Management.RetirementAge).ToList();
+                case "CAPTAIN": return squad.Take(starters).OrderByDescending(p => p.Personality == PersonalityTrait.Leader).ThenByDescending(p => p.AgeOn(d.Today)).ThenBy(p => p.Id).Take(1).ToList();
                 case "TEMPERAMENTAL": return squad.Where(p => p.Personality == PersonalityTrait.Temperamental).ToList();
                 case "AMBITIOUS": return squad.Where(p => p.Personality == PersonalityTrait.Ambitious).ToList();
                 default: return squad;

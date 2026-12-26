@@ -219,7 +219,18 @@ namespace Football.Core.Tests.Management
             history.RecordMatch(report, 1, 2, 2027);
             Assert.That(history.Record(LivingHistory.BiggestWin).Value, Is.EqualTo(5));
             Assert.That(history.Record(LivingHistory.SeasonGoals).HolderId, Is.EqualTo(9));
-            Assert.That(records, Does.Contain(LivingHistory.SeasonGoals));
+            Assert.That(records, Is.Empty, "la primera temporada pone las marcas: todavía no hay nada que romper");
+            history.RecordMatch(report, 1, 2, 2027);
+            history.RecordMatch(report, 1, 2, 2028);
+            Assert.That(records, Is.Empty, "estirar la marca propia de carrera o igualar una goleada no es noticia");
+            report.Teams[0].Players[0].PlayerId = 12;
+            for (int i = 0; i < 4; i++)
+            {
+                history.RecordMatch(report, 1, 2, 2028);
+            }
+
+            Assert.That(records, Is.EquivalentTo(new[] { LivingHistory.SeasonGoals, LivingHistory.CareerGoals }), "cada marca que cae se cuenta una sola vez por temporada");
+            report.Teams[0].Players[0].PlayerId = 9;
 
             var veterans = new[]
             {

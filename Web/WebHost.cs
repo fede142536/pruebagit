@@ -408,7 +408,7 @@ namespace Football.Web
         internal static string ForceChange(int team, int count)
         {
             if (!(Match(out MatchScreen _) is Football.Core.MatchCore.MatchEngine engine)) return "no hay partido";
-            if (engine.Phase != Football.Core.MatchCore.MatchPhase.Playing) return "no está en juego";
+            if (engine.Phase != Football.Core.MatchCore.MatchPhase.Playing && !engine.InHalfTimeBreak) return "no está en juego";
             var names = new System.Collections.Generic.List<string>();
             Football.Core.MatchCore.TeamState t = engine.Teams[team];
             for (int b = 0; b < t.Bench.Length && names.Count < count; b++)
@@ -419,8 +419,20 @@ namespace Football.Web
                 names.Add(t.Bench[b].Name);
             }
 
-            engine.TestStartSetPiece(Football.Core.MatchCore.RestartKind.ThrowIn, team, new Football.Core.Common.Vec2(0f, engine.Pitch.HalfWidth));
+            if (!engine.InHalfTimeBreak) engine.TestStartSetPiece(Football.Core.MatchCore.RestartKind.ThrowIn, team, new Football.Core.Common.Vec2(0f, engine.Pitch.HalfWidth));
             return string.Join(",", names);
+        }
+
+        /// <summary>Para las pruebas automáticas: termina el primer tiempo ahora mismo.</summary>
+        /// <returns>Vacío, o por qué no se pudo.</returns>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string ForceBreak()
+        {
+            if (!(Match(out MatchScreen _) is Football.Core.MatchCore.MatchEngine engine) || engine.Half != 1) return "no hay primer tiempo";
+            engine.TestEndHalf();
+            return string.Empty;
         }
 
         /// <summary>Para las pruebas automáticas: el partido, recién empezado, termina ya con estos goles, para ver su final (D-235).</summary>

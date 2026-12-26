@@ -368,7 +368,7 @@
           "max": 6
         }
       ],
-      "player": "LEADER",
+      "player": "CAPTAIN",
       "secondPlayer": false,
       "options": [
         {
@@ -844,7 +844,7 @@
           "kind": "Always"
         }
       ],
-      "player": "LEADER",
+      "player": "VETERAN",
       "secondPlayer": false,
       "options": [
         {
@@ -905,7 +905,7 @@
           "max": 140
         }
       ],
-      "player": "LEADER",
+      "player": "VETERAN",
       "secondPlayer": false,
       "options": [
         {

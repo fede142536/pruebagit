@@ -564,6 +564,7 @@ namespace Football.Game
             QuitRequested = false;
             _paused = false;
             _pausePanel.SetActive(false);
+            _banner.enabled = true;
             _canvas.gameObject.SetActive(true);
 
             MatchConfig config = BalanceConfig.Create(indoor);
@@ -2455,6 +2456,7 @@ namespace Football.Game
             }
 
             _pausePanel.SetActive(paused);
+            _banner.enabled = !paused; // «FIN DEL PRIMER TIEMPO» se leía detrás del menú, encima del título de la charla
             _hint.gameObject.SetActive(!paused); // la ayuda se leía detrás del panel de táctica
             SetPauseBaseVisible(true);
             if (paused && _stallShown)

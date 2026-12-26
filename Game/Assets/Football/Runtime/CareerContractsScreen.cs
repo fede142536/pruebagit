@@ -16,8 +16,8 @@ namespace Football.Game
     public sealed class CareerContractsScreen : CareerPage
     {
         private const int Rows = 12;
-        private static readonly float[] Centres = { 270f, 475f, 560f, 650f, 790f, 905f, 1020f };
-        private static readonly float[] Widths = { 330f, 80f, 80f, 90f, 160f, 110f, 120f };
+        private static readonly float[] Centres = { 270f, 475f, 560f, 655f, 800f, 945f, 1075f };
+        private static readonly float[] Widths = { 330f, 80f, 80f, 100f, 180f, 110f, 130f };
 
         private readonly TextGrid _grid;
         private readonly UiButton _release;

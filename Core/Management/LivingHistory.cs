@@ -107,8 +107,11 @@ namespace Football.Core.Management
                 return;
             }
 
-            bool announce = current == null || current.HolderId != holder;
-            _records[key] = new RecordEntry { Key = key, Value = value, HolderId = holder, Season = season };
+            // Es noticia cuando cae una marca de otra temporada. La primera fecha no tiene récords que romper, y dos goleadores que se pasan
+            // el uno al otro en el mismo año no llenan el buzón. Quien estira su propia marca de carrera sigue con la temporada en que la consiguió.
+            bool stretching = current != null && current.HolderId == holder && key == CareerGoals;
+            bool announce = current != null && current.Season < season && !stretching;
+            _records[key] = new RecordEntry { Key = key, Value = value, HolderId = holder, Season = stretching ? current.Season : season };
             if (announce)
             {
                 _bus.Publish(new RecordBroken { Key = key, HolderId = holder, Value = value });

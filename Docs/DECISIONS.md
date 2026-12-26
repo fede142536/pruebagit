@@ -2387,3 +2387,60 @@ Valores en `Data/balance/match.json` (`Reception`). Pruebas: `ReceptionTests`. *
 - Al entrar a Partido amistoso con uno pendiente, ofrece seguirlo o descartarlo.
 
 **Probado** con `MatchTapeTests` (incluye un archivo de la versión anterior y cortes en juego, alargue y penales) y en la versión web con `--probar`: `salir` (amistoso y carrera pendientes a la vez) y `version` (retoma un partido guardado con la página anterior). **Sin ver** en Unity ni en el A13. Un partido que la versión anterior ya descartó no se recupera.
+
+## D-247 · La central de la carrera: asuntos por resolver y buzón de noticias — Aceptada (pedido del usuario, 26/12/2026)
+«La parte izquierda del menú no se entiende, haz algo con las notificaciones porque se pierden.» La columna izquierda juntaba textos sueltos y cada noticia nueva empujaba a la anterior.
+
+- **Columna izquierda en tres partes**: el club y el torneo, **PARA RESOLVER** y **NOTICIAS**.
+- **PARA RESOLVER** (`CareerSession.Matters`) sale del estado de la partida, no de las noticias: ofertas por jugadores, pedido de los socios, ofertas de trabajo, juveniles que piden irse, titulares que no pueden jugar, respuestas de renovación, candidatos de los reclutadores y contratos por vencer. Un asunto queda en la lista **hasta que se resuelve**, se haya leído o no el aviso; al tocarlo abre su pantalla.
+- **NOTICIAS** muestra las últimas, con fecha, tema y un punto en las que no se leyeron. **VER TODAS** abre el buzón: filtros por tema, páginas y «marcar leídas». Al tocar una noticia se abre lo que corresponde.
+- **CENTRAL** lleva un número con lo que falta ver, visible desde las otras secciones.
+- **Menos ruido**: un récord es noticia cuando cae una marca de **otra temporada**. Antes, la primera fecha de una carrera nueva dejaba tres páginas de «¡Récord!», porque el primer gol ya lo era. Una lesión entrenando avisa una sola vez, con los días de baja (antes, dos), y se acortaron los textos que quedaban diminutos.
+- Dos sucesos elegían mal al protagonista: «Un referente piensa en el retiro» podía tocarle a alguien de 27 años (ahora, desde la edad de retiro) y «El capitán pide descanso», a un suplente juvenil (ahora, el titular más líder y con más años).
+
+Pantallas nuevas: `CareerInboxWidgets.cs` y `CareerInboxScreen.cs`. Pruebas: `ReleaseTests` (asuntos), `ClubSystemsTests` y `OperationsTests`.
+
+## D-248 · Energía a la vista y descanso que recupera una parte — Aceptada (pedido del usuario, 26/12/2026)
+«El 11 debe mostrar la energía disponible, al terminar el primer tiempo debe recuperar energía, pero no toda.»
+
+- **A la vista** en la formación de la carrera y en «Plantel y táctica» del partido: barra bajo cada jugador y porcentaje en la lista, también en los suplentes. Verde desde 75 %, ámbar desde 50 % y rojo por debajo (`EnergyText`).
+- **En el entretiempo vuelve el 35 % de lo gastado**, y antes del alargue el 12 %, nunca más que lo que tenía al entrar. Se aplica al terminar el primer tiempo: al elegir los cambios ya se ve la energía con la que cada uno va a empezar el segundo.
+- Para que el final del partido siga pesando igual, correr cansa un 12 % más: en partidos simulados los resultados no cambiaron de forma apreciable. Valores en `match.json` (`HalfTimeRecovery`, `ExtraTimeRecovery`).
+
+## D-249 · Liberar jugadores — Aceptada (pedido del usuario, 26/12/2026)
+«Permite liberar jugadores, eso perjudica mi reputación con el plantel, hinchas y dirigencia, pero achica el plantel y tiene un costo para el club.»
+
+- **Dónde**: en PLANTILLA («LIBERAR A …») y en CONTRATOS («RESCINDIR CONTRATO»). Antes de confirmar muestra la indemnización, el sueldo que se deja de pagar, cuántos quedan y cuánto cae cada relación.
+- **Costo**: el 60 % de los sueldos que le quedan por cobrar, con un mínimo de 8 semanas. Sale de la caja.
+- **Reputación**: baja el ánimo de los compañeros (más el de sus amigos), la relación con los socios y la confianza de la dirigencia. Depende de cuánto pesa: liberar al último del plantel casi no se nota y liberar a una figura cuesta caro. Cada rescisión más en la misma temporada molesta un 30 % más.
+- **Límites**: tienen que quedar 18 jugadores y 2 arqueros, y la caja tiene que alcanzar. No vale para los que están a préstamo. El liberado no acepta volver en esa temporada.
+
+Valores en `career.json` (`Release`). Archivos: `CareerSession.Release.cs` y `ReleaseDialog.cs`. Pruebas: `ReleaseTests`.
+
+## D-250 · Escena de los cambios durante el partido — Aceptada (pedido del usuario, 26/12/2026)
+«Haz una animación para cuando hay cambios durante el partido.»
+
+- **Los propios**: el cuarto árbitro levanta el **cartel con los números** (rojo el que sale, verde el que entra), el que entra espera al lado, el que sale llega aplaudiendo, se chocan las manos y el otro entra corriendo. Una placa abajo dice quién sale y quién entra. Uno solo dura 5,3 s; si son varios, el cartel pasa todos los números y se cruzan juntos (tres, 7,3 s).
+- **Los del rival** son más cortos (4 s), sin la toma del cartel. En **3 contra 3** no hay cuarto árbitro ni cartel.
+- **En el entretiempo**: se ven al volver, y solo los que entran, porque los otros ya se fueron.
+- **No hace perder tiempo**: el reloj está detenido, un toque la saltea y espera a que terminen un festejo o una repetición.
+- El que entra tiene su cara, su número y su nombre. Antes, la figura en la cancha seguía siendo la del que salió.
+
+Archivos nuevos: `ChangeScript.cs`, `ChangeBoard.cs`, `ChangeCard.cs`, `MatchView.Changes.cs` y `MatchScreen.Changes.cs`. Valores en `view_tuning.json` (`Change`). Se prueba con el plan `cambios` de `--probar`.
+
+## D-251 · Orden de la presentación y sorteo — Aceptada (pedido del usuario, 26/12/2026)
+«En la animación pre partido la formación de mi equipo está primera, debe respetar el orden local visitante. También varía en los saques y en las elecciones de lado para atacar.»
+
+- La presentación empieza por el **local**, también en la pizarra táctica: de visitante, primero se ve al dueño de casa.
+- **Sorteo antes de cada partido** (`MatchEngine.Toss`): quién saca y hacia qué arco ataca cada uno salen por separado, con la semilla del partido. En el segundo tiempo saca el otro y cambian de arco, y lo mismo en el alargue. Una placa lo dice durante el saludo de los capitanes («SORTEO · Saca …»).
+- Las simulaciones masivas no sortean, así que siguen siendo comparables con las anteriores.
+
+Se prueba con `TossTests` y con el plan `previa` de `--probar`.
+
+## D-252 · Tribuna del lado de la cámara y letra de las tablas — Aceptada (pedido del usuario, 26/12/2026)
+- «En la repetición del lado de la cámara se ve que no hay tribunas»: esa tribuna no se dibujaba porque la cámara de transmisión la tiene a la espalda. Ahora se dibuja cuando **entra en el cuadro** (`MatchView.SeesNearSide`): detrás del arco, con la cámara libre y con la que sigue al jugador.
+- Si se cortaba el festejo con un toque, el «¡GOOOL!» quedaba tapando la repetición. Corregido.
+- «Agranda un poco la letra en las tablas»: la letra de todas las tablas sale del alto de la fila (52 %) y no de un número fijo, con más aire entre columnas. También crecieron los textos de los paneles y los botones de la carrera.
+- El marcador ya no tapa el título de «Plantel y táctica», ni el cartel de «Fin del primer tiempo» se lee detrás de la charla.
+
+D-247 a D-252 se vieron en la versión web. **Sin ver** en Unity ni en el A13.

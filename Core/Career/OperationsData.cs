@@ -148,7 +148,7 @@ namespace Football.Core.Career
         public int maxPerSeason = 1;
         /// <summary>Condiciones (todas deben cumplirse).</summary>
         public List<EventCondition> conditions = new List<EventCondition>();
-        /// <summary>Quién es <c>{PLAYER_NAME}</c>: ANY, STARTER, BENCH, YOUTH, LEADER, TEMPERAMENTAL o AMBITIOUS (vacío = no hay jugador).</summary>
+        /// <summary>Quién es <c>{PLAYER_NAME}</c>: ANY, STARTER, BENCH, YOUTH, LEADER, VETERAN (en edad de retirarse), CAPTAIN (el titular más líder y con más años), TEMPERAMENTAL o AMBITIOUS (vacío = no hay jugador).</summary>
         public string player = string.Empty;
         /// <summary>Si además hay un <c>{PLAYER_2_NAME}</c>.</summary>
         public bool secondPlayer;

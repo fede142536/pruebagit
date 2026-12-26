@@ -275,6 +275,28 @@ namespace Football.Core.Tests.Career
             Assert.That(s.Events.IsEligible(rain), Is.False, "enfriamiento");
         }
 
+        [TestCase("VETERAN")]
+        [TestCase("CAPTAIN")]
+        public void TheFarewell_IsForVeterans_AndTheCaptainIsAStarter(string kind)
+        {
+            CareerSession s = New("Boca Juniors", 11, c => c.Career.EventChancePerDay = 1f);
+            s.Content.Events = new List<EventDefinition>
+            {
+                new EventDefinition { id = "e", player = kind, options = new List<EventOption> { new EventOption { id = "a" } } }
+            };
+            Assert.That(s.Events.TryTrigger(), Is.True);
+            Player chosen = s.Events.Pending.Player1;
+            List<Player> squad = s.Squad(s.Data.UserClubId).OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ToList();
+            if (kind == "VETERAN")
+            {
+                Assert.That(chosen.AgeOn(s.Data.Today), Is.GreaterThanOrEqualTo(s.Config.Management.RetirementAge), "nadie se despide a los 27");
+            }
+            else
+            {
+                Assert.That(squad.IndexOf(chosen), Is.LessThan(s.Config.Career.EventStarters));
+            }
+        }
+
         [Test]
         public void EventHints_ShowTheSignOfEveryImpact()
         {

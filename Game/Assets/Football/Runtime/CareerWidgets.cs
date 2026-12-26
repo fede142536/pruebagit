@@ -205,6 +205,7 @@ namespace Football.Game
     public sealed class TextGrid
     {
         private const float ReadableShare = 0.52f;          // letra de las tablas según el alto de la fila: en el teléfono, más chica no se lee
+        private const float ColumnGap = 10f;               // aire entre columnas: sin él, dos títulos largos se leen como uno
         private const int LargestBody = UiArt.TitleFrom - 1; // desde ahí la letra es la de los títulos, más angosta
         private readonly Text[,] _cells;
         private readonly Image[] _marks, _lines;
@@ -243,7 +244,7 @@ namespace Football.Game
                 _marks[r].gameObject.SetActive(false);
                 for (int c = 0; c < columnCentres.Length; c++)
                 {
-                    _cells[r, c] = UiKit.Label(parent, name + r + "_" + c, new Vector2(columnCentres[c], y), new Vector2(widths[c], rowHeight),
+                    _cells[r, c] = UiKit.Label(parent, name + r + "_" + c, new Vector2(columnCentres[c], y), new Vector2(widths[c] - ColumnGap, rowHeight),
                         string.Empty, fontSize, r == 0 ? UiTheme.AccentText : UiTheme.Text,
                         c == 1 || c == 0 && widths[c] > 200f ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
                 }

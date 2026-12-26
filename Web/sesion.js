@@ -407,7 +407,11 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       };
       await step(5); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick();
       const no = await page.evaluate(() => __E.ForceMatch('Boca Juniors', 'River Plate', true)); if (no) throw new Error(no); await kick();
-      await go('uno', 0, 1, true); await go('tres', 0, 3, true); await go('rival', 1, 2, true); await go('toque', 0, 1, false);
+      await go('uno', 0, 1, true); await go('rival', 1, 2, true); await go('toque', 0, 1, false);
+      // En el entretiempo el partido espera en el menú: los que entran se ven al volver, y nadie recupera toda la energía.
+      const none = await page.evaluate(() => __E.ForceBreak()); if (none) throw new Error(none); await step(60); await shot('descanso'); const fresh = await page.evaluate(() => __E.ForceChange(0, 2)); if (/^no/.test(fresh)) throw new Error('descanso: ' + fresh);
+      await tap(/^PLANTEL Y T/); await step(6); await shot('descanso-plantel'); await tap(/^VOLVER/); await step(6); await tap(/^CALMADO/, false); await step(6); await shot('descanso-charla'); await tap(/^REANUDAR|^SEGUNDO|^JUGAR/, false);
+      let on = false; for (let i = 0; i < 40 && !on; i++) { await step(5); on = await has(/^CAMBIOS? EN/); } if (!on) throw new Error('descanso: no se ven los que entran: ' + (await labels()).map(l => l.t).join(' | ').slice(0, 400)); for (let i = 0; i < 5; i++) { await step(15); await shot('segundo-tiempo'); } await step(200);
       await close(); await step(5); await tap(/^POTRERO 3 CONTRA 3/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick(); await go('tresvtres', 0, 1, true);
     },
     // Un torneo de verdad, ganando todos los partidos: la fiesta tiene que salir en el que da el título, y en ningún otro.
@@ -423,12 +427,13 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       if (!title) throw new Error('no hubo fiesta en ' + games + ' partidos'); await step(300); await shot('titulo'); console.log('campeón en el partido', games, (await labels()).map(l => l.t).join(' | ').slice(0, 200));
     },
     // Toca los textos pedidos, en orden (separados por «>»), y muestra lo que quedó a la vista.
-    // Toca los textos en orden; además: @nombre saca una foto, *n deja pasar n cuadros y #x,y toca un punto de la pantalla (de 1920 × 1080).
+    // Toca los textos en orden; además: @nombre saca una foto, *n deja pasar n cuadros #x,y toca un punto de la pantalla (de 1920 × 1080), ?texto lo toca sólo si está y ~ resuelve con la primera opción el suceso que se haya abierto.
     async guion() {
       for (const t of (option('--toques') || '').split('>').filter(Boolean)) {
         if (t[0] === '@') { await step(3); await shot(t.slice(1)); } else if (t[0] === '*') await step(+t.slice(1));
         else if (t[0] === '#') { const [x, y] = t.slice(1).split(',').map(Number); await page.evaluate(([x, y]) => touch(innerWidth / 2 + (x - 960) * innerHeight / 1080, innerHeight - y * innerHeight / 1080), [x, y]); await step(10); }
-        else { await tap(new RegExp(t)); await step(4); }
+        else if (t === '~') { if (await has(/^RESOLVER$/)) { await page.evaluate(() => touch(innerWidth / 2 - 480 * innerHeight / 1080, innerHeight * .648)); await step(5); await tap(/^RESOLVER$/); await step(10); } }
+        else if (t[0] === '?') { await tap(new RegExp(t.slice(1)), false); await step(4); } else { await tap(new RegExp(t)); await step(4); }
       }
       await step(20); await shot('guion'); console.log((await labels()).map(l => l.t).join(' | ')); },
     async menus() { await wander(600, /MODO CARRERA|^JUGAR|PRUEBA DE REND|IMPORTAR|EXPORTAR/); await shot('menus-fin'); }
