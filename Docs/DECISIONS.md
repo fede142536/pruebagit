@@ -2146,3 +2146,13 @@ Dura 37 s (antes 41,5).
 - **Medido** (página completa, sin placa de video): 0,3 a 0,8 ms de programa por cuadro (antes 0,3 a 0,7) y 269.000 triángulos en la toma más cargada (antes 258.000). Solo los jugadores más cercanos llevan todo el detalle (`DetailShare`): sin eso eran 396.000. Memoria: 184 MB tras dos partidos, igual que en D-229.
 - `Tools/build-web.sh --probar` suma el plan `entrada`: la mira entera sin tocar nada y exige que presente a los dos equipos y termine sola.
 - **Sin ver** en el Galaxy A13 ni en Unity.
+
+## D-231 · La música de los menús del repositorio también suena en la página — Aceptada (pedido del usuario, 26/12/2026)
+«Fíjate la música del juego, para que uses la que está en el repo». En Unity ya sonaban las siete canciones (D-51); la página traía una sola, la de 44 segundos, y la repetía. Magalenha y las cinco de Baila Nova quedaban afuera desde D-215 y no caben adentro.
+
+- Las seis van **al lado**, en `musica/` (15 MB), como los cánticos (D-226): se bajan de a una, cuando van a sonar. `music_menu` sigue adentro y suena si las otras no llegan.
+- **Se leen de a poco** desde el archivo comprimido, con un reproductor de la página. Descomprimida entera, como los cánticos, Desafinado (8 minutos) ocuparía 46 MB.
+- `GameAudio`: si una canción no se puede cargar pasa a la siguiente encendida; si falla una vuelta entera, espera 20 s. Antes se quedaba en silencio.
+- **Privacidad**: igual que en D-226, son grabaciones de terceros que aportó el usuario; se suben solo porque la página es privada.
+
+Probado en Chromium escuchando la salida (`Web/sesion.js musica`): suenan las seis, una tras otra, y sin internet la de adentro; también dentro de un marco aislado como el de claude.ai. Falta oírla en el A13.

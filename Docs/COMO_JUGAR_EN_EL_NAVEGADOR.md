@@ -19,8 +19,10 @@ El juego completo en una sola página: no hay que instalar nada ni tener la comp
 
 **Los cánticos.** Suenan los temas del repositorio: con Boca de local, casi siempre los de La 12; con los demás, el repertorio general. Se bajan de a uno durante el partido (menos de 1,5 MB cada uno). Sin internet cantan tres cantos propios del juego.
 
+**La música de los menús.** Suenan las siete canciones del repositorio, una tras otra, empezando por una al azar: Latin Loop Brasil, Magalenha y las cinco de Baila Nova. Se bajan de a una (entre 1,5 y 4 MB) y se eligen en **Ajustes → Audio**. Sin internet suena Latin Loop, que viene adentro.
+
 **Privada.** La página tiene nombres reales de jugadores y grabaciones de terceros, y es para uso personal: no la compartas.
 
 ## Volver a armarla (para quien desarrolla)
 
-`Tools/build-web.sh` deja `Builds/potrero.html` y los temas en `Builds/cantos/` (se publican juntos, con esa misma carpeta); `Tools/build-web.sh --probar` la juega sola y avisa si algo falla, y `--arm` la corre en un procesador de 32 bits emulado, como el del Galaxy A13. Las demás opciones están al principio del script. Detalle técnico: D-215 en `DECISIONS.md`.
+`Tools/build-web.sh` deja `Builds/potrero.html` los temas en `Builds/cantos/` y las canciones de los menús en `Builds/musica/` (se publican juntos, con esas mismas carpetas); `Tools/build-web.sh --probar` la juega sola y avisa si algo falla, y `--arm` la corre en un procesador de 32 bits emulado, como el del Galaxy A13. Las demás opciones están al principio del script. Detalle técnico: D-215 en `DECISIONS.md`.

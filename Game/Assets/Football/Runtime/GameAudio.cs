@@ -47,6 +47,7 @@ namespace Football.Game
         private const float ProtestPitch = 0.82f;                           // la protesta suena más grave que el ¡ooh!
         private const float MusicGain = 0.6f;
         private const float MusicFadeSeconds = 1.2f;
+        private const float MusicRetrySeconds = 20f;    // si no se pudo cargar ninguna canción de los menús (la página, sin internet), cuánto espera para probar otra vez
 
         private readonly GameSettings _settings;
         private readonly AudioSource _crowd;
@@ -59,7 +60,8 @@ namespace Football.Game
         private ResourceRequest _nextRequest;                                 // el próximo tema se carga en segundo plano mientras suena el actual
         private string _nextPath, _lastPath, _currentPath;
         private bool _nextIsBoca;
-        private int _menuTrack;
+        private int _menuTrack = -1, _menuFailures;
+        private float _menuWait;
         private AudioClip _menuClip;
         private readonly AudioClip[] _ambient;          // un archivo de hinchada (o el sintético si falta)
         private readonly AudioClip _cheerClip;
@@ -202,6 +204,26 @@ namespace Football.Game
             }
         }
 
+        /// <summary>La canción no se pudo cargar: prueba con la siguiente encendida; si ya falló una vuelta entera, espera antes de insistir.</summary>
+        private void SkipMissingMenuTrack()
+        {
+            _music.Stop();
+            if (_menuClip != null)
+            {
+                Resources.UnloadAsset(_menuClip);
+                _menuClip = null;
+            }
+
+            if (++_menuFailures >= MenuMusic.OnCount(_settings.MenuSongs))
+            {
+                _menuFailures = 0;
+                _menuWait = MusicRetrySeconds;
+                return;
+            }
+
+            PlayNextMenuTrack();
+        }
+
         private void PlayNextMenuTrack()
         {
             AudioClip previous = _menuClip;
@@ -212,7 +234,8 @@ namespace Football.Game
             }
 
             // Arranca por una encendida al azar y sigue con la próxima encendida, en orden y dando la vuelta.
-            int track = _menuClip == null ? _presentationRng.NextInt(0, MenuMusic.Count) : _menuTrack + 1;
+            _menuWait = 0f;
+            int track = _menuTrack < 0 ? _presentationRng.NextInt(0, MenuMusic.Count) : _menuTrack + 1;
             for (int k = 0; k < MenuMusic.Count; k++)
             {
                 int candidate = (track + k) % MenuMusic.Count;
@@ -256,8 +279,21 @@ namespace Football.Game
                     PlayNextMenuTrack();
                 }
             }
+            else if (_musicTarget > 0f && _menuWait > 0f)
+            {
+                _menuWait -= deltaTime;
+                if (_menuWait <= 0f)
+                {
+                    PlayNextMenuTrack();
+                }
+            }
+            else if (_musicTarget > 0f && _menuTrack >= 0 && (_menuClip == null || Failed(_menuClip)) && MenuMusic.OnCount(_settings.MenuSongs) > 0)
+            {
+                SkipMissingMenuTrack();
+            }
             else if (_musicTarget > 0f && !_music.isPlaying && !AudioListener.pause && MenuMusic.OnCount(_settings.MenuSongs) > 0)
             {
+                _menuFailures = 0;
                 PlayNextMenuTrack(); // terminó el tema (o se encendió alguna): sigue la próxima
             }
         }

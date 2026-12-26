@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -17,6 +17,13 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   // Los temas de las hinchadas, que en la página van al lado.
   const served = []; let online = true;
   await page.route('http://potrero.test/cantos/*', r => { const f = path.join(path.dirname(html), 'cantos', path.basename(new URL(r.request().url()).pathname)); if (!online) return r.abort(); served.push(path.basename(f)); return r.fulfill({ path: f, contentType: 'audio/mpeg' }); });
+  const played = []; // canciones de los menús
+  await page.route('http://potrero.test/musica/*', r => { const f = path.join(path.dirname(html), 'musica', path.basename(new URL(r.request().url()).pathname)); if (!online) return r.abort(); played.push(path.basename(f, '.mp3')); return r.fulfill({ path: f, contentType: 'audio/mpeg' }); });
+  if (plan === 'musica') await page.addInitScript(() => { // escucha lo que sale por el parlante
+    const join = AudioNode.prototype.connect; let ear = null; const wave = new Float32Array(2048);
+    AudioNode.prototype.connect = function (to, ...a) { if (to instanceof AudioDestinationNode) { ear = this.context.createAnalyser(); ear.fftSize = 2048; join.call(this, ear); } return join.call(this, to, ...a); };
+    window.__loud = () => { if (!ear) return 0; ear.getFloatTimeDomainData(wave); return Math.sqrt(wave.reduce((s, v) => s + v * v, 0) / wave.length); };
+  });
   // Cuenta de mentira con el mismo contrato que claude.use('db'): sirve para probar la copia sin publicar nada.
   const account = new Map();
   await page.exposeFunction('__get', () => [...account]); await page.exposeFunction('__set', (id, d) => { account.set(id, JSON.parse(d)); });
@@ -135,6 +142,18 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await begin(); await listen(); console.log('temas pedidos:', served.join(', ')); if (served.length !== 2) throw new Error('no pidió el tema que suena y el que sigue');
       online = false; await open(); await begin(); await listen(); const lost = problems.filter(p => /Sonido Audio|ERR_FAILED/.test(p)); problems.splice(0, problems.length, ...problems.filter(p => !lost.includes(p)));
       if (!lost.length) throw new Error('no se enteró de que faltan los temas'); await tap(/^SALTAR/, false); await step(200);
+    },
+    // Las canciones de los menús: suenan las seis que van al lado y la de adentro, una tras otra; sin internet, la de adentro (D-231).
+    async musica() {
+      const begin = async () => { await page.evaluate(() => { document.getElementById('start').style.display = ''; }); await page.click('#go'); }; // el sonido solo arranca con un toque de verdad
+      const hears = async () => { let most = 0; for (let i = 0; i < 60 && most < .004; i++) { await page.waitForTimeout(100); most = Math.max(most, await page.evaluate(() => __loud())); } if (most < .004) throw new Error('no suena: ' + (played[played.length - 1] || 'la de adentro')); return most.toFixed(3); };
+      await begin(); await hears();
+      for (let i = 0; i < 200 && new Set(played).size < 6; i++) { // las de ocho minutos pasan rápido; cada una se escucha un momento
+        const before = played.length; await step(100, .1); if (played.length > before) console.log(played[played.length - 1], 'volumen', await hears());
+      }
+      console.log('canciones pedidas:', played.join(', ')); if (new Set(played).size !== 6) throw new Error('faltan canciones de los menús');
+      online = false; await open(); await begin(); await step(300); console.log('sin internet, volumen', await hears());
+      problems.splice(0, problems.length, ...problems.filter(p => !/Sonido Audio|ERR_FAILED/.test(p)));
     },
     async cancha() {
       await tap(/^POTRERO 3 CONTRA 3/); await tap(/^CONTINUAR/, false); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/, false); await step(150); await shot('cancha');

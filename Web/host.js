@@ -13,9 +13,10 @@
     if (s.dataset.k === 't') text.set(n, s.textContent); else files.set(n, Uint8Array.from(atob(s.textContent), c => c.charCodeAt(0)));
     s.remove();
   }
-  // Los temas de las hinchadas van al lado de la página (carpeta «cantos») y se bajan de a uno, cuando van a sonar.
+  // Los temas de las hinchadas («cantos») y las canciones de los menús («musica») van al lado de la página y se bajan de a uno, cuando van a sonar.
+  function isMusic(n) { return n.startsWith('Audio/music_'); }
   const SONG_RATE = 24000;         // muestras por segundo: alcanza para una tribuna y ocupa la mitad de memoria
-  const songs = new Map(JSON.parse($('songs').textContent).map(n => [n, 'cantos/' + n.split('/').pop() + '.mp3']));
+  const songs = new Map(JSON.parse($('songs').textContent).map(n => [n, (isMusic(n) ? 'musica/' : 'cantos/') + n.split('/').pop() + '.mp3']));
   const bytes = n => files.get(n) || (text.has(n) ? (files.set(n, encoder.encode(text.get(n))), files.get(n)) : null);
   const spanish = true; // la página es para jugar en castellano, aunque el navegador o la app de Claude estén en inglés
   const words = {};
@@ -171,19 +172,33 @@
   // ---------------------------------------------------------------- Sonido
   const clips = new Map(), sources = new Map();
   let ac = null, master = null, paused = false, volume = 1, lock = null;
+  // Las canciones de los menús duran hasta ocho minutos: descomprimidas enteras ocuparían 46 MB o más. Se leen de a poco, como en una casetera (suena una sola por vez).
+  const tape = new Audio(); tape.preload = 'auto'; let tapeOut = null, tapeClip = 0;
+  const rewind = (id, c) => new Promise((ok, no) => {
+    if (clips.get(id) !== c) return no(new Error('ya no hace falta'));
+    tapeClip = id; tape.onloadedmetadata = () => ok(tape.duration); tape.onerror = () => no(new Error(tape.error?.message || 'no se puede leer')); tape.src = c.tape;
+  });
+  const roll = r => { if (r?.node?.tape && !paused && !document.hidden) tape.play().catch(() => { }); }; // si el navegador todavía no deja, el próximo toque lo repite
   const play = r => {
     const c = clips.get(r.clip);
+    if (ac && c?.length && !r.node && tapeClip === r.clip) {
+      r.gain = ac.createGain(); r.gain.gain.value = r.volume; r.gain.connect(master); tapeOut.connect(r.gain);
+      r.node = { tape: true, stop() { tape.pause(); }, disconnect() { tapeOut.disconnect(); } };
+      tape.loop = r.loop; tape.currentTime = Math.min(r.at, c.length); return roll(r);
+    }
     if (!ac || !c?.buffer || r.node) return;
     r.gain = ac.createGain(); r.gain.gain.value = r.volume; r.gain.connect(master);
     r.node = ac.createBufferSource(); r.node.buffer = c.buffer; r.node.loop = r.loop; r.node.playbackRate.value = r.pitch || 1; r.node.connect(r.gain);
     r.node.start(0, r.loop ? r.at % c.buffer.duration : Math.min(r.at, c.buffer.duration));
   };
   const stop = id => { const r = sources.get(id); sources.delete(id); if (r?.node) { try { r.node.stop(); } catch (e) { } r.node.disconnect(); r.gain.disconnect(); } };
-  const audioState = () => { if (ac) { master.gain.value = volume; (paused || document.hidden ? ac.suspend() : ac.resume()).catch(() => { }); } };
+  const audioState = () => { if (ac) { master.gain.value = volume; (paused || document.hidden ? ac.suspend() : ac.resume()).catch(() => { }); if (paused || document.hidden) tape.pause(); else sources.forEach(roll); } };
   function unlockAudio() {
     if (ac) return audioState();
     try { ac = new AudioContext({ latencyHint: 'interactive' }); } catch (e) { return; }
-    master = ac.createGain(); master.connect(ac.destination); audioState();
+    master = ac.createGain(); master.connect(ac.destination); tapeOut = ac.createMediaElementSource(tape);
+    tape.play().catch(() => { }); tape.pause(); // con el dedo en la pantalla queda habilitada para todas las canciones
+    audioState();
     sources.forEach(play);
   }
   const makeBuffer = (n, rate) => new AudioBuffer({ length: Math.max(1, n), numberOfChannels: 1, sampleRate: rate });
@@ -208,10 +223,15 @@
     clipFile: (id, path) => {
       const c = { buffer: null, failed: false }, far = songs.get(path); clips.set(id, c);
       const data = far ? fetch(far).then(r => { if (!r.ok) throw new Error('respuesta ' + r.status); return r.arrayBuffer(); }) : Promise.resolve(bytes(path).slice().buffer);
+      if (far && isMusic(path)) {
+        data.then(d => { c.tape = URL.createObjectURL(new Blob([d], { type: 'audio/mpeg' })); return rewind(id, c); }).then(n => { c.length = n; sources.forEach(r => { if (r.clip === id) play(r); }); }, e => { if (clips.get(id) !== c) return; c.failed = true; console.warn('Sonido ' + path + ': ' + (e?.message || e)); });
+        return;
+      }
       data.then(d => new OfflineAudioContext(1, 1, far ? SONG_RATE : 44100).decodeAudioData(d)).then(b => { c.buffer = b; sources.forEach(r => { if (r.clip === id) play(r); }); }, e => { c.failed = true; console.warn('Sonido ' + path + ': ' + (e?.message || e)); });
     },
-    clipState: id => { const c = clips.get(id); return !c ? 0 : c.buffer ? 2 : c.failed ? 3 : 1; },
-    clipFree: id => clips.delete(id), clipLength: id => clips.get(id)?.buffer?.duration || 0,
+    clipState: id => { const c = clips.get(id); return !c ? 0 : c.buffer || c.length ? 2 : c.failed ? 3 : 1; },
+    clipFree: id => { const c = clips.get(id); clips.delete(id); if (c?.tape) { if (tapeClip === id) { tapeClip = 0; tape.onerror = null; tape.pause(); tape.removeAttribute('src'); } URL.revokeObjectURL(c.tape); } },
+    clipLength: id => { const c = clips.get(id); return c?.length || c?.buffer?.duration || 0; },
     sourcePlay: (id, clip, at, pitch, v, loop) => { stop(id); const r = { clip, at, pitch, volume: v, loop: !!loop, node: null }; sources.set(id, r); play(r); },
     sourceVolume: (id, v) => { const r = sources.get(id); if (r) { r.volume = v; r.gain?.gain.setTargetAtTime(v, ac.currentTime, .02); } },
     sourceStop: stop,

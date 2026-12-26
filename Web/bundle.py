@@ -24,7 +24,8 @@ def module(src: str, name: str) -> str:
 
 
 # Lo que va en la página. Quedan afuera a propósito los escudos y las fotos de camisetas.
-# Los temas de las hinchadas van al lado (carpeta «cantos»): la página es privada, para uso personal de quien los aportó (D-226).
+# Los temas de las hinchadas (carpeta «cantos», D-226) y las canciones de los menús («musica», D-231) van al lado: la página es privada, para uso personal de quien los aportó.
+# Adentro queda solo music_menu, para que haya música aunque no se puedan bajar las demás.
 TEXTS = "career continental crowd_words events finance management match match_indoor matchsim news_en news_es sponsors teams ui_en ui_es view_tuning".split()
 BINARIES = ["Anim/clips.bytes", "Athlete/athlete.bytes", "Athlete/detail.jpg", "MiniStadium/court_grass.jpg", "MiniStadium/court_tile.jpg",
             "Fonts/Barlow-Medium.ttf", "Fonts/BarlowCondensed-Bold.ttf", "Fonts/BarlowCondensed-ExtraBoldItalic.ttf",
@@ -75,10 +76,12 @@ dispatchEvent(new Event('core-ready'));
     parts[-1] = parts[-1].replace("PROFILE.create()", profile + ".create()")
     html = (web / "page.html").read_text(encoding="utf-8")
     songs = sorted(assets.glob("Audio/boca_song_*.mp3")) + sorted(assets.glob("Audio/songs/*.mp3"))
-    (out.parent / "cantos").mkdir(exist_ok=True)
-    for s in songs:
-        shutil.copyfile(s, out.parent / "cantos" / s.name)
-    listed = '<script type="application/json" id="songs">%s</script>\n' % json.dumps([str(s.relative_to(assets).with_suffix("")) for s in songs])
+    music = [m for m in sorted(assets.glob("Audio/music_*.mp3")) if "Audio/" + m.name not in BINARIES]
+    for folder, tracks in (("cantos", songs), ("musica", music)):
+        (out.parent / folder).mkdir(exist_ok=True)
+        for t in tracks:
+            shutil.copyfile(t, out.parent / folder / t.name)
+    listed = '<script type="application/json" id="songs">%s</script>\n' % json.dumps([str(s.relative_to(assets).with_suffix("")) for s in songs + music])
     for mark, text in (("/*DATA:gl*/", (web / "gl.js").read_text(encoding="utf-8")), ("/*DATA:host*/", (web / "host.js").read_text(encoding="utf-8")),
                        ("<!--RESOURCES-->", listed + resources(assets)), ("<!--ENGINE-->", "\n".join(parts))):
         assert html.count(mark) == 1, mark
