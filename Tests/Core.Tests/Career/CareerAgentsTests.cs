@@ -81,6 +81,7 @@ namespace Football.Core.Tests.Career
             DayOutcome outcome;
             do
             {
+                s.Data.Manager.Popularity = 80; // que la directiva no lo despida antes de fin de año: aquí interesa el precontrato
                 outcome = s.AdvanceToNextMatch();
                 if (outcome == DayOutcome.UserMatchToday)
                 {

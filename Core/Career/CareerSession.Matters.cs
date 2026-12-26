@@ -60,7 +60,7 @@ namespace Football.Core.Career
 
             foreach (PendingOffer o in _offers.Where(o => Data.Players.TryGetValue(o.Offer.PlayerId, out Player p) && p.ClubId == Data.UserClubId))
             {
-                list.Add(new Matter { Kind = MatterKind.Offer, PlayerId = o.Offer.PlayerId, ClubId = o.Offer.BuyerClubId, Amount = o.Offer.Fee });
+                list.Add(new Matter { Kind = MatterKind.Offer, PlayerId = o.Offer.PlayerId, ClubId = o.Offer.BuyerClubId, Amount = o.Offer.Fee, DaysLeft = OfferDaysLeft(o) });
             }
 
             if (SupporterRequestPending)

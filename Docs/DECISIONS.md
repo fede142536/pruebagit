@@ -2444,3 +2444,45 @@ Se prueba con `TossTests` y con el plan `previa` de `--probar`.
 - El marcador ya no tapa el título de «Plantel y táctica», ni el cartel de «Fin del primer tiempo» se lee detrás de la charla.
 
 D-247 a D-252 se vieron en la versión web. **Sin ver** en Unity ni en el A13.
+
+## D-253 · Dorsales: uno cambia, los demás quedan — Aceptada (pedido del usuario, 26/12/2026)
+«Edito uno y se modifican varios números. Si un jugador toma el número de otro, el viejo debe tomar el siguiente libre y dejar los demás como están.»
+
+- **La causa**: los botones − y + guardaban cada número por el que se pasaba. Para ir del 9 al 15 había que cruzar el 10, el 11, el 12…, y en cada paso se intercambiaba con el que lo llevaba.
+- **Ahora** el botón DORSAL abre una grilla del 1 al 99: los libres se ven claros y los ocupados, apagados. Al tocar uno ocupado dice quién lo lleva y a qué número pasa. No cambia nada hasta confirmar.
+- El que pierde el número toma el **siguiente libre** hacia arriba (si no queda ninguno, el primero libre desde el 2). Nadie más se mueve.
+
+Archivo nuevo: `ShirtNumberDialog.cs`. Pruebas: `ShirtNumberTests`.
+
+## D-254 · Rival que presiona y no se desordena — Aceptada (pedido del usuario, 26/12/2026)
+«Revisa la presión del rival, es muy leve. También cuando ataco, que se desordenan fácilmente.»
+
+- **Presión**: el que sale a buscar la pelota no frena antes de llegar, y otro salta sobre el que va a recibir mientras la pelota viaja. Crece con la **dificultad** y con el estilo del rival.
+- **Orden**: los centrales cuidan su lugar y el que sale a presionar es un volante, salvo que la jugada ya esté cerca del área. Los marcadores se pegan más al jugador que les toca cuanto más cerca está del arco, y los que quedaron lejos vuelven corriendo.
+- **Cansancio**: como corren más, el pique gasta menos energía. Al final del partido llegan con la misma que antes.
+- El **3 contra 3** queda igual (hay una prueba que lo verifica).
+
+Valores en `match.json` (`Block`) y mediciones en `Docs/BALANCE.md`. Archivos nuevos: `BlockConfig.cs` y `MatchEngine.Block.cs`. Pruebas: `BlockTests`.
+
+## D-255 · La máquina ataca hacia adelante y encara — Aceptada (pedido del usuario, 26/12/2026)
+«Cuando atacan juegan para atrás y no trasladan mucho si están solos contra el arco.»
+
+- **Solo contra el arco**: si nadie llega a cortarlo, corre hacia el arco con toques más cortos y define cerca, en vez de frenar o pasarla.
+- **Con espacio** conduce hacia adelante antes de buscar un compañero.
+- **Menos pase atrás**: de la mitad de la cancha en adelante cuesta más elegirlo, salvo que esté apretado. Sacar la pelota desde el fondo sigue igual.
+- **Pases al espacio** por delante del compañero que pica, solo si llega antes que el rival.
+
+Valores en `match.json` (`Carry`). Pruebas: `BlockTests`. Los goles por partido siguen dentro del objetivo.
+
+## D-256 · Los pases se hacen en enero-febrero y julio-agosto — Aceptada (pedido del usuario, 26/12/2026)
+«Limita los traspasos de enero a febrero y de julio a agosto. Puedo recibir ofertas en otros meses, pero los jugadores se tienen que ir en esas ventanas, también aplica para mis compras.»
+
+- **Se negocia todo el año, se cambia de club en las ventanas.** Con el libro abierto, el pase se hace en el momento. Con el libro cerrado queda **acordado** y se hace solo el primer día del libro siguiente (1 de julio o 1 de enero).
+- Vale para ventas, compras, cláusulas, préstamos, recompras y para los juveniles de la reserva que fichan por otro club. Entre los clubes de la computadora tampoco hay pases fuera de fecha.
+- **La plata** de una compra acordada queda reservada y se paga cuando llega el jugador. Si ese día la caja no alcanza, el pase se cae y nadie paga nada.
+- **Mientras tanto** el jugador sigue en su club y juega. No se lo puede vender dos veces, liberar ni renovar. Si se le vencía el contrato en diciembre no queda libre: ya firmó con el club que lo compró.
+- **Ofertas fuera de fecha**: llegan menos seguido (40 % de lo habitual), y cualquier oferta vale 30 días.
+- **A la vista**: TRASPASOS tiene la solapa ACORDADOS, el plantel muestra «Se va 01/07» y arriba dice hasta cuándo está abierto el libro o qué día abre.
+- **No dependen del libro**: los jugadores libres, las rescisiones y los precontratos por vencimiento.
+
+Valores en `career.json` (`TransferWindowMonths`, `ClosedWindowOfferScale`, `OfferValidDays`, `SoldAheadYears`). Archivo nuevo: `CareerSession.Agreed.cs`. Las partidas guardadas siguen sirviendo. Pruebas: `AgreedDealTests`.

@@ -407,7 +407,7 @@ namespace Football.Core.Career
             return RecruitResult.Refused;
         }
 
-        /// <summary>Lo deja ir: ficha por otro club, que paga la compensación, o queda libre si ninguno puede pagarla.</summary>
+        /// <summary>Lo deja ir: ficha por otro club, que paga la compensación (con el libro cerrado, se va cuando abra), o queda libre si ninguno puede pagarla.</summary>
         /// <param name="playerId">Jugador.</param>
         public RecruitResult LetYouthGo(int playerId)
         {
@@ -430,24 +430,34 @@ namespace Football.Core.Career
                 _inbox.Post(newsKey, FullName(p));
             }
 
-            _offers.RemoveAll(o => o.Offer.PlayerId == playerId);
-            Data.Listings.Remove(playerId);
             long fee = YouthCompensation(p);
             Club buyer = PickRivalClub(_dayRng.Fork("destino" + playerId + "-" + Data.Today.Ticks), fee);
             if (buyer == null)
             {
+                _offers.RemoveAll(o => o.Offer.PlayerId == playerId);
+                Data.Listings.Remove(playerId);
                 p.ClubId = null;
                 p.Contract = null;
                 Data.Conditions[playerId].InReserve = false;
                 return;
             }
 
-            ClubFinances mine = Data.Finances[Data.UserClubId];
-            Data.Finances[buyer.Id].Record(Data.Today, FinanceCategory.Transfers, -fee);
-            mine.Record(Data.Today, FinanceCategory.Transfers, fee);
-            mine.TransferBudget += fee;
-            JoinRivalReserve(p, buyer);
-            _inbox.Post("news.leave_transfer", FullName(p), buyer.Name, FormatMoney(fee));
+            Close(new AgreedDeal { Kind = DealKind.Youth, Offer = new TransferOffer { PlayerId = playerId, BuyerClubId = buyer.Id, SellerClubId = Data.UserClubId, Fee = fee } });
+        }
+
+        // Se va a la reserva de otro club, que paga la compensación.
+        private void MoveYouth(TransferOffer o)
+        {
+            Player p = Data.Players[o.PlayerId];
+            ClubFinances seller = Data.Finances[o.SellerClubId];
+            Data.Finances[o.BuyerClubId].Record(Data.Today, FinanceCategory.Transfers, -o.Fee);
+            seller.Record(Data.Today, FinanceCategory.Transfers, o.Fee);
+            seller.TransferBudget += o.Fee;
+            JoinRivalReserve(p, Data.Club(o.BuyerClubId));
+            if (o.SellerClubId == Data.UserClubId)
+            {
+                _inbox.Post("news.leave_transfer", FullName(p), Data.Club(o.BuyerClubId).Name, FormatMoney(o.Fee));
+            }
         }
 
         /// <summary>Elige al azar un club de la computadora que pueda pagar el monto; los de más prestigio tienen más chances.</summary>
@@ -654,7 +664,7 @@ namespace Football.Core.Career
             }
 
             IRandom rng = _dayRng.Fork("pedidos" + Data.Today.Ticks);
-            Player asker = ReserveSquad(Data.UserClubId).Where(p => p.AgeOn(Data.Today) >= rc.LeaveRequestAge && _leaveRequests.All(l => l.PlayerId != p.Id))
+            Player asker = ReserveSquad(Data.UserClubId).Where(p => p.AgeOn(Data.Today) >= rc.LeaveRequestAge && AgreedDealOf(p.Id) == null && _leaveRequests.All(l => l.PlayerId != p.Id))
                 .OrderBy(p => p.Id).FirstOrDefault(p => rng.NextFloat() < LeaveChance(p));
             if (asker != null)
             {

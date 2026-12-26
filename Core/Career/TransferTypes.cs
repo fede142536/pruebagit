@@ -11,7 +11,9 @@ namespace Football.Core.Career
         /// <summary>Préstamo hasta el final de la temporada; el jugador vuelve.</summary>
         Loan,
         /// <summary>Préstamo con compra obligatoria: si juega los minutos pedidos, el club se lo queda al final por el monto fijado.</summary>
-        LoanObligation
+        LoanObligation,
+        /// <summary>Juvenil de la reserva que pidió la salida: va a la reserva de otro club, que paga la compensación por su formación.</summary>
+        Youth
     }
 
     /// <summary>Qué piensa un jugador de una oferta de otro club.</summary>
@@ -30,8 +32,8 @@ namespace Football.Core.Career
     {
         /// <summary>Hecho.</summary>
         Done,
-        /// <summary>El libro de pases está cerrado.</summary>
-        WindowClosed,
+        /// <summary>Acordado: el libro está cerrado y el jugador se mueve cuando abra.</summary>
+        Agreed,
         /// <summary>El club no acepta la cláusula de recompra pedida (pide más).</summary>
         BuybackTooLow,
         /// <summary>La oferta ya no vale (el jugador se fue o ya tiene otro trato).</summary>
@@ -95,6 +97,29 @@ namespace Football.Core.Career
         public long Fee;
         /// <summary>Último día para ejercerla.</summary>
         public DateTime Expires;
+    }
+
+    /// <summary>Pase cerrado fuera de fecha: el jugador se mueve y la plata cambia de manos el primer día del próximo libro.</summary>
+    public sealed class AgreedDeal
+    {
+        /// <summary>Jugador, clubes y monto (en un préstamo, el que vende es el dueño y el que compra, el que lo recibe).</summary>
+        public TransferOffer Offer;
+        /// <summary>Venta o préstamo.</summary>
+        public DealKind Kind;
+        /// <summary>En un préstamo, fracción del sueldo que paga el que lo recibe.</summary>
+        public float WageShare;
+        /// <summary>Monto de la compra obligatoria al terminar el préstamo (0 si no hay).</summary>
+        public long PurchaseFee;
+        /// <summary>Minutos que activan esa compra.</summary>
+        public float MinMinutes;
+        /// <summary>Años de la cláusula de recompra que se lleva el que vende (0 = sin cláusula).</summary>
+        public int BuybackYears;
+        /// <summary>Múltiplo del precio que cuesta esa recompra.</summary>
+        public float BuybackFactor;
+        /// <summary>El que compra ejerció su cláusula de recompra.</summary>
+        public bool UsesBuyback;
+        /// <summary>Día en que se acordó.</summary>
+        public DateTime Agreed;
     }
 
     /// <summary>La conversación con el jugador sobre una oferta.</summary>

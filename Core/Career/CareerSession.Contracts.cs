@@ -65,7 +65,7 @@ namespace Football.Core.Career
 
         /// <summary>Jugadores del usuario cuyo contrato vence al cerrar esta temporada, de mejor a peor media.</summary>
         public List<Player> ExpiringContracts() =>
-            FullRoster(Data.UserClubId).Where(p => ContractYearsLeft(p) <= 1 && LoanOf(p.Id) == null).OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ToList();
+            FullRoster(Data.UserClubId).Where(p => ContractYearsLeft(p) <= 1 && LoanOf(p.Id) == null && !IsSoldAhead(p.Id)).OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ToList();
 
         /// <summary>
         /// Renueva el contrato de un jugador del usuario por <paramref name="years"/> años (contados desde esta temporada, máximo
@@ -75,7 +75,7 @@ namespace Football.Core.Career
         /// <param name="years">Años del contrato nuevo (más de los que le quedan).</param>
         public ContractOutcome Renew(int playerId, int years)
         {
-            if (!Data.Players.TryGetValue(playerId, out Player p) || p.ClubId != Data.UserClubId || p.Contract == null || LoanOf(playerId) != null) // un cedido renueva con su club dueño
+            if (!Data.Players.TryGetValue(playerId, out Player p) || p.ClubId != Data.UserClubId || p.Contract == null || LoanOf(playerId) != null || IsSoldAhead(playerId)) // un cedido renueva con su club dueño; un vendido, con el que lo compró
             {
                 return ContractOutcome.NotAvailable;
             }
@@ -301,6 +301,12 @@ namespace Football.Core.Career
                 List<Player> squad = FullRoster(club.Id).OrderByDescending(x => PlayerRatings.Overall(x.Attributes, x.Position)).ToList();
                 foreach (Player p in expiring)
                 {
+                    if (IsSoldAhead(p.Id))
+                    {
+                        p.Contract.ExpiresOn = ContractEnd(cc.SoldAheadYears + 1); // el contrato con el club que lo compró
+                        continue;
+                    }
+
                     if (club.Id == Data.UserClubId)
                     {
                         Release(p);

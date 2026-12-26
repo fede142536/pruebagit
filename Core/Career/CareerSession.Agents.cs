@@ -77,7 +77,7 @@ namespace Football.Core.Career
         public List<Player> PreContractTargets()
         {
             int days = AgentCfg.PreContractDays;
-            return Data.Players.Values.Where(p => p.ClubId.HasValue && p.ClubId != Data.UserClubId && p.Contract != null && IsExpiringSoon(p, days) && LoanOf(p.Id) == null)
+            return Data.Players.Values.Where(p => p.ClubId.HasValue && p.ClubId != Data.UserClubId && p.Contract != null && IsExpiringSoon(p, days) && LoanOf(p.Id) == null && AgreedDealOf(p.Id) == null)
                 .OrderByDescending(VisibleRating).ThenBy(p => p.Id).ToList();
         }
 
@@ -106,7 +106,7 @@ namespace Football.Core.Career
                 return PreContractResult.NotAvailable;
             }
 
-            if (IsRetiringThisSeason(playerId))
+            if (IsRetiringThisSeason(playerId) || AgreedDealOf(playerId) != null)
             {
                 return PreContractResult.NotAvailable; // anunció su retiro: no firma con nadie
             }
@@ -195,13 +195,7 @@ namespace Football.Core.Career
                     return false;
                 }
 
-                DateTime end = Data.Today;
-                while (Array.IndexOf(_cfg.Career.TransferWindowMonths, end.AddDays(1).Month) >= 0)
-                {
-                    end = end.AddDays(1);
-                }
-
-                return (end - Data.Today).TotalDays < AgentCfg.DeadlineDays;
+                return (TransferWindowEnd - Data.Today.Date).TotalDays < AgentCfg.DeadlineDays;
             }
         }
 

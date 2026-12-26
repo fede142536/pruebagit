@@ -6,8 +6,12 @@
   "TransferWindowMonths": [
     1,
     2,
-    7
+    7,
+    8
   ],
+  "ClosedWindowOfferScale": 0.4,
+  "SoldAheadYears": 2,
+  "OfferValidDays": 30,
   "RivalOfferChancePerWeek": 0.3,
   "RivalOfferShare": 0.85,
   "ListedOfferChancePerWeek": 0.5,

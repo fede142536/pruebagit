@@ -158,7 +158,14 @@ namespace Football.Game
             {
                 _info.text += "\n" + Locale.Get("contracts.retiring");
             }
-            bool canExtend = left < max;
+
+            AgreedDeal agreed = Session.AgreedDealOf(pl.Id);
+            if (agreed != null)
+            {
+                _info.text += "\n" + CareerText.Format("transfers.leaving", Data.Club(agreed.Offer.BuyerClubId).Name, CareerText.Date(Session.NextTransferDate));
+            }
+
+            bool canExtend = left < max && (agreed == null || agreed.Kind == DealKind.Loan || agreed.Kind == DealKind.LoanObligation); // al vendido lo renueva el club que lo compró
             bool thinking = talk != null && talk.Status == TalkStatus.Thinking;
             bool refused = talk != null && talk.Status == TalkStatus.Refused;
             bool signed = talk != null && talk.Status == TalkStatus.Accepted && left > 1;

@@ -8,15 +8,15 @@ using UnityEngine.UI;
 namespace Football.Game
 {
     /// <summary>
-    /// Traspasos del club: tres pestañas. «Transferibles» pone o saca jugadores de la lista (venta y/o cesión, con su precio); «Ofertas» muestra lo que
+    /// Traspasos del club: cuatro pestañas. «Transferibles» pone o saca jugadores de la lista (venta y/o cesión, con su precio); «Ofertas» muestra lo que
     /// llega de otros clubes (por los de la lista y por los que no) y permite aceptar, rechazar, hablar con el jugador y fijar una recompra;
-    /// «Cesiones» muestra los jugadores cedidos, los prestados al club y las cláusulas de recompra que se pueden ejercer. Sin lógica de juego:
-    /// todo lo resuelve <see cref="CareerSession"/>.
+    /// «Cesiones» muestra los jugadores cedidos, los prestados al club y las cláusulas de recompra que se pueden ejercer; «Acordados», los pases que se
+    /// cerraron con el libro cerrado y se hacen cuando abra. Sin lógica de juego: todo lo resuelve <see cref="CareerSession"/>.
     /// </summary>
     public sealed class CareerTransfersScreen : CareerPage
     {
         private const int Rows = 11;
-        private const int Tabs = 3;
+        private const int Tabs = 4, AgreedTab = 3;
         private const float PriceStep = 0.1f;
         private const float MinPriceFactor = 0.2f;
         private static readonly int[] BuybackYears = { 0, 1, 2, 3 };
@@ -64,7 +64,7 @@ namespace Football.Game
             UiTheme.Heading(p, "Titulo", new Vector2(350f, 932f), new Vector2(520f, 50f), Locale.Get("transfers.title"), 36, UiTheme.Accent);
             for (int i = 0; i < Tabs; i++)
             {
-                _tab[i] = UiKit.Button(p, "Pestana" + i, new Vector2(1000f + i * 300f, 930f), new Vector2(280f, 54f), Locale.Get("transfers.tab" + i), 24, UiTheme.Button);
+                _tab[i] = UiKit.Button(p, "Pestana" + i, new Vector2(850f + i * 262f, 930f), new Vector2(250f, 54f), Locale.Get("transfers.tab" + i), 24, UiTheme.Button);
             }
 
             _squadGrid = new TextGrid(p, "Plantel", new Vector2(80f, 860f), 52f, ListCentres, ListWidths, Rows + 1, 22);
@@ -73,7 +73,7 @@ namespace Football.Game
             _pagePrev = UiKit.Button(p, "PaginaAnterior", new Vector2(420f, 120f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
             _pageNext = UiKit.Button(p, "PaginaSiguiente", new Vector2(800f, 120f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
             _page = UiKit.Label(p, "Pagina", new Vector2(610f, 120f), new Vector2(240f, 56f), string.Empty, 25, UiTheme.TextDim);
-            _window = UiKit.Label(p, "Libro", new Vector2(1130f, 120f), new Vector2(400f, 56f), string.Empty, 24, UiTheme.Gold);
+            _window = UiKit.Label(p, "Libro", new Vector2(1130f, 120f), new Vector2(440f, 56f), string.Empty, 24, UiTheme.Gold);
             _back = UiKit.Button(p, "Volver", new Vector2(1550f, 120f), new Vector2(300f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
 
             UiKit.Panel(p, "Detalle", new Vector2(1545f, 540f), new Vector2(640f, 700f), new Color(0f, 0f, 0f, 0.28f));
@@ -136,7 +136,16 @@ namespace Football.Game
 
             _players = Session.Squad(Data.UserClubId).OrderByDescending(p => Session.ListingOf(p.Id) != null)
                 .ThenByDescending(p => Session.VisibleRating(p)).ToList();
-            BuildLoanLines();
+            _lines.Clear();
+            if (_tabIndex == AgreedTab)
+            {
+                BuildAgreedLines();
+            }
+            else
+            {
+                BuildLoanLines();
+            }
+
             _selected = _selected >= Count ? -1 : _selected;
             for (int i = 0; i < Tabs; i++)
             {
@@ -146,7 +155,7 @@ namespace Football.Game
             _squadGrid.Clear();
             _offerGrid.Clear();
             _loanGrid.Clear();
-            _window.text = Locale.Get(Session.TransferWindowOpen ? "career.window_open" : "career.window_closed");
+            _window.text = CareerText.TransferWindow(Session);
             switch (_tabIndex)
             {
                 case 0: FillSquad(); break;
@@ -170,7 +179,7 @@ namespace Football.Game
                 Player pl = _players[_offset + k];
                 TransferListing l = Session.ListingOf(pl.Id);
                 bool loaned = Session.LoanOf(pl.Id) != null;
-                string state = loaned ? Locale.Get("transfers.status.loaned") : l == null ? "-" : l.ForSale && l.ForLoan ? Locale.Get("transfers.status.both")
+                string state = loaned ? Locale.Get("transfers.status.loaned") : Session.AgreedDealOf(pl.Id) != null ? Locale.Get("transfers.status.agreed") : l == null ? "-" : l.ForSale && l.ForLoan ? Locale.Get("transfers.status.both")
                     : l.ForSale ? Locale.Get("transfers.status.sale") : Locale.Get("transfers.status.loan");
                 _squadGrid.SetRow(k + 1, Name(pl), PlayerLabels.Code(pl.Position), CareerText.Num(pl.AgeOn(Data.Today)), CareerText.Num(Session.VisibleRating(pl)),
                     CareerText.Money(Session.Market.Value(pl, Data.Today)), state, l != null && l.ForSale ? CareerText.Money(l.AskingPrice) : "-");
@@ -193,9 +202,25 @@ namespace Football.Game
             }
         }
 
+        private void BuildAgreedLines()
+        {
+            foreach (AgreedDeal d in Session.AgreedDeals)
+            {
+                bool arrives = d.Offer.BuyerClubId == Data.UserClubId;
+                if (arrives || d.Offer.SellerClubId == Data.UserClubId)
+                {
+                    _lines.Add(new LoanLine
+                    {
+                        Kind = Locale.Get(arrives ? "transfers.line.arrives" : "transfers.line.leaves"), Who = Name(Data.Players[d.Offer.PlayerId]), PlayerId = d.Offer.PlayerId,
+                        Club = Data.Club(arrives ? d.Offer.SellerClubId : d.Offer.BuyerClubId).ShortName,
+                        Detail = d.Kind == DealKind.Sale || d.Kind == DealKind.Youth ? CareerText.Money(d.Offer.Fee) : Locale.Get(d.Kind == DealKind.Loan ? "transfers.kind.loan" : "transfers.kind.loan_buy")
+                    });
+                }
+            }
+        }
+
         private void BuildLoanLines()
         {
-            _lines.Clear();
             foreach (LoanRecord l in Session.LoansOut())
             {
                 _lines.Add(new LoanLine
@@ -256,7 +281,8 @@ namespace Football.Game
             _hint.text = Locale.Get("transfers.hint" + _tabIndex);
             if (!has)
             {
-                _name.text = Locale.Get(_tabIndex == 1 && Offers.Count == 0 ? "transfers.no_offers" : _tabIndex == 2 && _lines.Count == 0 ? "transfers.no_loans" : "transfers.pick");
+                _name.text = Locale.Get(_tabIndex == 1 && Offers.Count == 0 ? "transfers.no_offers" : _tabIndex == 2 && _lines.Count == 0 ? "transfers.no_loans"
+                    : _tabIndex == AgreedTab && _lines.Count == 0 ? "transfers.no_agreed" : "transfers.pick");
                 _info.text = string.Empty;
                 return;
             }
@@ -279,6 +305,13 @@ namespace Football.Game
             if (loaned)
             {
                 _info.text += "\n" + Locale.Get("transfers.on_loan");
+                return;
+            }
+
+            AgreedDeal agreed = Session.AgreedDealOf(pl.Id);
+            if (agreed != null)
+            {
+                _info.text += "\n" + CareerText.Format("transfers.leaving", Data.Club(agreed.Offer.BuyerClubId).Name, CareerText.Date(Session.NextTransferDate));
                 return;
             }
 
@@ -307,6 +340,9 @@ namespace Football.Game
                 : o.Kind == DealKind.Loan ? CareerText.Format("transfers.terms.loan", CareerText.Percent(o.WageShare))
                 : CareerText.Format("transfers.terms.loan_buy", CareerText.Percent(o.WageShare), CareerText.Money(o.PurchaseFee), CareerText.Num((int)o.MinMinutes));
             _info.text = buyer.Name + "\n" + terms + (o.Listed ? string.Empty : "\n" + Locale.Get("transfers.unlisted"));
+            int days = Session.OfferDaysLeft(o);
+            _hint.text = Session.TransferWindowOpen ? CareerText.Format("transfers.offer_open", days)
+                : CareerText.Format("transfers.offer_closed", days, CareerText.Date(Session.NextTransferDate)); // se puede aceptar igual: queda acordado
             _accept.SetVisible(true);
             _reject.SetVisible(true);
             if (o.Kind == DealKind.Sale)
@@ -336,6 +372,11 @@ namespace Football.Game
             Player pl = Data.Players[l.PlayerId];
             _name.text = Name(pl);
             _info.text = l.Kind + " · " + l.Club + "\n" + l.Detail;
+            if (_tabIndex == AgreedTab)
+            {
+                _info.text += "\n" + CareerText.Format("transfers.agreed_when", CareerText.Date(Session.NextTransferDate));
+            }
+
             _exercise.SetVisible(l.Buyback);
         }
 
@@ -411,15 +452,13 @@ namespace Football.Game
 
             if (_accept.Contains(p))
             {
-                DealOutcome r = Session.Accept(o, o.Kind == DealKind.Sale ? BuybackYears[_yearsIndex] : 0, BuybackFactors[_factorIndex]);
-                Done(Locale.Get("transfers.outcome." + r.ToString().ToLowerInvariant()), r == DealOutcome.Done || r == DealOutcome.Expired);
+                Report(Session.Accept(o, o.Kind == DealKind.Sale ? BuybackYears[_yearsIndex] : 0, BuybackFactors[_factorIndex]));
                 return true;
             }
 
             if (_keep.Root.activeSelf && _keep.Contains(p))
             {
-                DealOutcome r = Session.KeepWithRaise(o);
-                Done(Locale.Get("transfers.outcome." + r.ToString().ToLowerInvariant()), r == DealOutcome.Done || r == DealOutcome.Expired);
+                Report(Session.KeepWithRaise(o));
                 return true;
             }
 
@@ -430,13 +469,14 @@ namespace Football.Game
         {
             if (l.Buyback && _exercise.Contains(p))
             {
-                DealOutcome r = Session.ExerciseBuyback(l.PlayerId);
-                Done(Locale.Get("transfers.outcome." + r.ToString().ToLowerInvariant()), r == DealOutcome.Done || r == DealOutcome.Expired);
+                Report(Session.ExerciseBuyback(l.PlayerId));
                 return true;
             }
 
             return false;
         }
+
+        private void Report(DealOutcome r) => Done(CareerText.Outcome(Session, r), r == DealOutcome.Done || r == DealOutcome.Agreed || r == DealOutcome.Expired);
 
         private void Done(string message, bool clearSelection = true)
         {

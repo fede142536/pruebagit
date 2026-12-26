@@ -115,8 +115,8 @@ namespace Football.Core.Domain
     {
         /// <summary>Se puede presentar.</summary>
         None,
-        /// <summary>El libro de pases está cerrado.</summary>
-        WindowClosed,
+        /// <summary>El jugador ya tiene un pase acordado.</summary>
+        AlreadyAgreed,
         /// <summary>Más de lo que hay en el presupuesto de fichajes.</summary>
         OverBudget,
         /// <summary>El jugador es propio o no tiene club.</summary>

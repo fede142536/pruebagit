@@ -50,6 +50,8 @@ namespace Football.Core.Career
         NotYours,
         /// <summary>Está a préstamo (en el club o en otro).</summary>
         OnLoan,
+        /// <summary>Ya tiene un pase acordado con otro club.</summary>
+        AlreadySold,
         /// <summary>El plantel de primera quedaría demasiado corto.</summary>
         SquadTooSmall,
         /// <summary>No quedarían arqueros suficientes.</summary>
@@ -116,7 +118,7 @@ namespace Football.Core.Career
             terms.Board = repeat * MathUtil.Lerp(c.BoardPopularity[0], c.BoardPopularity[1], weight) + c.BoardCostPopularity * MathUtil.Clamp01((float)(terms.Cost / month));
             terms.Friends = squad.Count(x => x.Id != playerId && Relationships.AreFriends(x, p, Data.Today, _cfg.Career.Relations));
             terms.SquadAfter = squad.Count - (reserve ? 0 : 1);
-            terms.Check = LoanOf(playerId) != null ? ReleaseCheck.OnLoan
+            terms.Check = LoanOf(playerId) != null ? ReleaseCheck.OnLoan : AgreedDealOf(playerId) != null ? ReleaseCheck.AlreadySold
                 : !reserve && terms.SquadAfter < c.MinSquad ? ReleaseCheck.SquadTooSmall
                 : !reserve && p.Position == Position.Goalkeeper && squad.Count(x => x.Position == Position.Goalkeeper) <= c.MinGoalkeepers ? ReleaseCheck.NotEnoughGoalkeepers
                 : Data.Finances[Data.UserClubId].Cash < terms.Cost ? ReleaseCheck.NoCash : ReleaseCheck.Allowed;

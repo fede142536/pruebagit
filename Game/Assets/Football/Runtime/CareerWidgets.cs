@@ -13,6 +13,23 @@ namespace Football.Game
         /// <param name="max">Máximo de letras.</param>
         public static string Fit(string name, int max) => name.Length <= max ? name : name.Substring(0, max - 1) + "…";
 
+        /// <summary>Fecha completa («01/07/2027»).</summary>
+        public static string Date(System.DateTime day) => day.ToString("dd/MM/yyyy", System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>Fecha sin el año («01/07»).</summary>
+        public static string ShortDate(System.DateTime day) => day.ToString("dd/MM", System.Globalization.CultureInfo.InvariantCulture);
+
+        /// <summary>Libro de pases: hasta cuándo está abierto o cuándo abre.</summary>
+        /// <param name="session">Partida.</param>
+        public static string TransferWindow(Football.Core.Career.CareerSession session) => session.TransferWindowOpen
+            ? Format("career.window_open", ShortDate(session.TransferWindowEnd)) : Format("career.window_closed", ShortDate(session.NextTransferDate));
+
+        /// <summary>Resultado de un trato (con la fecha en que se hace si quedó acordado).</summary>
+        /// <param name="session">Partida.</param>
+        /// <param name="outcome">Resultado.</param>
+        public static string Outcome(Football.Core.Career.CareerSession session, Football.Core.Career.DealOutcome outcome) =>
+            Format("transfers.outcome." + outcome.ToString().ToLowerInvariant(), Date(session.NextTransferDate));
+
         private const long Million = 1_000_000;
         private const long Thousand = 1_000;
 

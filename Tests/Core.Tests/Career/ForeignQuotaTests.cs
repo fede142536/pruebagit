@@ -43,12 +43,8 @@ namespace Football.Core.Tests.Career
             CareerSession s = New();
             Player target = s.Data.Players.Values.First(p => p.ClubId.HasValue && p.ClubId != s.Data.UserClubId && s.IsForeign(p));
             s.Data.Finances[s.Data.UserClubId].TransferBudget = long.MaxValue / 8;
-            Assert.That(s.CheckOffer(target.Id, 1), Is.AnyOf(OfferBlock.ForeignQuota, OfferBlock.WindowClosed));
-            if (s.TransferWindowOpen)
-            {
-                Assert.That(s.CheckOffer(target.Id, 1), Is.EqualTo(OfferBlock.ForeignQuota));
-                Assert.That(s.PayReleaseClause(target.Id), Is.False);
-            }
+            Assert.That(s.CheckOffer(target.Id, 1), Is.EqualTo(OfferBlock.ForeignQuota));
+            Assert.That(s.PayReleaseClause(target.Id), Is.False);
         }
 
         [Test]

@@ -141,7 +141,7 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
-        public void RequestLoan_FromAnotherClub_BringsThePlayerHere_AndFailsWhenWindowIsClosed()
+        public void RequestLoan_FromAnotherClub_BringsThePlayerHere()
         {
             CareerSession s = NewOpenWindow();
             Player youth = s.Data.Players.Values.First(p => p.ClubId.HasValue && p.ClubId != s.Data.UserClubId && s.IsInReserve(p.Id));
@@ -159,10 +159,6 @@ namespace Football.Core.Tests.Career
                 Assert.That(s.ExpiringContracts().Any(p => p.Id == star.Id), Is.False, "un cedido no aparece para renovar");
                 Assert.That(s.Renew(star.Id, 3), Is.EqualTo(ContractOutcome.NotAvailable), "un cedido renueva con su club dueño, no con el usuario");
             }
-
-            s.Data.Today = new DateTime(s.Data.Today.Year, 3, 1);
-            Assert.That(s.TransferWindowOpen, Is.False);
-            Assert.That(s.RequestLoan(UserPlayer(s).Id, 0.6f, false), Is.Not.EqualTo(DealOutcome.Done));
         }
 
         [Test]

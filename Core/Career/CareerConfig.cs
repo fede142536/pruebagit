@@ -18,7 +18,13 @@ namespace Football.Core.Career
         /// <summary>Días de descanso entre el Apertura y el Clausura.</summary>
         public int BreakBetweenTournaments = 56;
         /// <summary>Meses con el libro de pases abierto (1 = enero).</summary>
-        public int[] TransferWindowMonths = { 1, 2, 7 };
+        public int[] TransferWindowMonths = { 1, 2, 7, 8 };
+        /// <summary>Con el libro cerrado también llegan ofertas, menos seguido: factor sobre las probabilidades semanales.</summary>
+        public float ClosedWindowOfferScale = 0.4f;
+        /// <summary>Años de contrato del que se vendió con el libro cerrado y se le vencía el suyo antes de que abriera.</summary>
+        public int SoldAheadYears = 2;
+        /// <summary>Días que vale una oferta recibida.</summary>
+        public int OfferValidDays = 30;
         /// <summary>Probabilidad semanal de que un rival ofrezca por un jugador del usuario con el libro abierto.</summary>
         public float RivalOfferChancePerWeek = 0.3f;
         /// <summary>Fracción del valor de mercado que ofrece un rival (antes de negociar).</summary>

@@ -561,6 +561,7 @@ namespace Football.Core.Career
             _clock.Advance(1); // semanas y meses: finanzas, obras, vestuario
             Data.Today = _simClock.Today;
             _dayRng = DayRandom();
+            CompleteAgreedDeals();
             _inbox.MarkReadBefore(Data.Today.AddDays(-_cfg.Career.NewsFreshDays));
             RestAllSquads();
             InternationalDay();
@@ -1114,6 +1115,7 @@ namespace Football.Core.Career
             _inbox.Post("news.season_end", Data.Season.ToString(CultureInfo.InvariantCulture));
             Data.Season++;
             StartSeason();
+            CompleteAgreedDeals(); // si la temporada nueva arranca con el libro abierto, los que estaban acordados ya se ven en el plantel
         }
 
         /// <summary>
@@ -1133,6 +1135,11 @@ namespace Football.Core.Career
                     if (squad.Count <= cc.MaxAiSquadSize)
                     {
                         break;
+                    }
+
+                    if (AgreedDealOf(p.Id) != null)
+                    {
+                        continue; // ya tiene un pase acordado: no lo pueden soltar
                     }
 
                     if (p.Position == Position.Goalkeeper)
@@ -1187,12 +1194,10 @@ namespace Football.Core.Career
             }
         }
 
-        /// <summary>Hoy está abierto el libro de pases.</summary>
-        public bool TransferWindowOpen => Array.IndexOf(_cfg.Career.TransferWindowMonths, Data.Today.Month) >= 0;
-
         /// <summary>
         /// Oferta del usuario por un jugador de otro club. El club vendedor responde según su perfil (comprador, vendedor de
-        /// juveniles, defensivo); con «aceptada», el pase se cierra en el momento si alcanza el presupuesto de fichajes.
+        /// juveniles, defensivo); con «aceptada», el pase se cierra si alcanza el presupuesto de fichajes: en el momento con el libro abierto, o
+        /// queda acordado hasta que abra (<see cref="AgreedDealOf"/>).
         /// </summary>
         /// <param name="playerId">Jugador.</param>
         /// <param name="fee">Monto ofrecido.</param>
@@ -1210,26 +1215,26 @@ namespace Football.Core.Career
             OfferResponse response = _market.Evaluate(offer, p, ProfileOf(p.ClubId.Value), Data.Today, out counter);
             if (response == OfferResponse.Accepted)
             {
-                Transfer(offer);
+                Close(new AgreedDeal { Offer = offer });
             }
 
             return response;
         }
 
-        /// <summary>Por qué una oferta ni siquiera se presenta: libro cerrado, jugador propio o más de lo que hay en el presupuesto de fichajes.</summary>
+        /// <summary>Por qué una oferta ni siquiera se presenta: ya tiene un pase acordado, jugador propio o más de lo que hay en el presupuesto de fichajes.</summary>
         /// <param name="playerId">Jugador.</param>
         /// <param name="fee">Monto ofrecido.</param>
         public OfferBlock CheckOffer(int playerId, long fee)
         {
             Player p = Data.Players[playerId];
-            if (!p.ClubId.HasValue || p.ClubId == Data.UserClubId || LoanOf(playerId) != null)
+            if (!p.ClubId.HasValue || p.ClubId == Data.UserClubId || LoanOf(playerId) != null || RetiresBeforeTheWindow(p))
             {
                 return OfferBlock.NotForSale;
             }
 
-            if (!TransferWindowOpen)
+            if (AgreedDealOf(playerId) != null)
             {
-                return OfferBlock.WindowClosed;
+                return OfferBlock.AlreadyAgreed;
             }
 
             if (WouldBreakForeignQuota(p, Data.UserClubId))
@@ -1240,12 +1245,12 @@ namespace Football.Core.Career
             return fee + AgentCommissionOnFee(p, fee) > SpendableOnTransfers(Data.UserClubId) ? OfferBlock.OverBudget : OfferBlock.None; // con la comisión del representante
         }
 
-        /// <summary>Lo que un club puede gastar hoy en fichajes: su presupuesto, pero nunca más que la plata que tiene en la caja.</summary>
+        /// <summary>Lo que un club puede gastar hoy en fichajes: su presupuesto, pero nunca más que la plata que tiene en la caja, menos lo comprometido en pases acordados.</summary>
         /// <param name="clubId">Club.</param>
         public long SpendableOnTransfers(int clubId)
         {
             ClubFinances f = Data.Finances[clubId];
-            return Math.Max(0L, Math.Min(f.TransferBudget, f.Cash));
+            return Math.Max(0L, Math.Min(f.TransferBudget, f.Cash) - CommittedOnTransfers(clubId));
         }
 
         /// <summary>El jugador es extranjero: su nacionalidad no es la del campeonato (<see cref="CareerConfig.HomeNationality"/>).</summary>
@@ -1262,18 +1267,19 @@ namespace Football.Core.Career
         /// <summary>Máximo de extranjeros en la planilla de un partido.</summary>
         public int MaxForeignersPerMatch => _cfg.Career.MaxForeignersPerMatch;
 
-        /// <summary>Fichar a este jugador rompería el cupo de extranjeros del club (ya tiene el máximo y el jugador no es argentino).</summary>
+        /// <summary>Fichar a este jugador rompería el cupo de extranjeros del club (ya tiene el máximo, contando los pases acordados, y el jugador no es argentino).</summary>
         /// <param name="p">Jugador que llegaría.</param>
         /// <param name="clubId">Club que lo ficha.</param>
-        public bool WouldBreakForeignQuota(Player p, int clubId) => IsForeign(p) && p.ClubId != clubId && ForeignCount(clubId) >= _cfg.Career.MaxForeignersPerClub;
+        public bool WouldBreakForeignQuota(Player p, int clubId) => IsForeign(p) && p.ClubId != clubId
+            && ForeignCount(clubId) + _agreed.Count(d => d.Offer.BuyerClubId == clubId && Data.Players.TryGetValue(d.Offer.PlayerId, out Player q) && IsForeign(q)) >= _cfg.Career.MaxForeignersPerClub;
 
         /// <summary>Cantidad de extranjeros entre unos jugadores (para la planilla del partido).</summary>
         /// <param name="ids">Ids de jugadores.</param>
         public int ForeignAmong(IEnumerable<int> ids) => ids.Count(id => Data.Players.TryGetValue(id, out Player p) && IsForeign(p));
 
-        /// <summary>Paga la cláusula de rescisión: el pase se cierra sin negociar.</summary>
+        /// <summary>Paga la cláusula de rescisión: el pase se cierra sin negociar (con el libro cerrado, queda acordado hasta que abra).</summary>
         /// <param name="playerId">Jugador.</param>
-        /// <returns>Falso si no hay cláusula, el libro está cerrado o no alcanza el presupuesto.</returns>
+        /// <returns>Falso si no hay cláusula, ya tiene un pase acordado o no alcanza el presupuesto.</returns>
         public bool PayReleaseClause(int playerId)
         {
             Player p = Data.Players[playerId];
@@ -1283,7 +1289,7 @@ namespace Football.Core.Career
                 return false;
             }
 
-            Transfer(new TransferOffer { PlayerId = playerId, BuyerClubId = Data.UserClubId, SellerClubId = p.ClubId.Value, Fee = clause });
+            Close(new AgreedDeal { Offer = new TransferOffer { PlayerId = playerId, BuyerClubId = Data.UserClubId, SellerClubId = p.ClubId.Value, Fee = clause } });
             return true;
         }
 

@@ -231,7 +231,7 @@ namespace Football.Core.Tests.Career
             Assert.That(s.LeaveRequests.Count, Is.LessThanOrEqualTo(s.Recruiting.MaxOpenLeaveRequests));
             Assert.That(s.LetYouthGo(p.Id), Is.EqualTo(RecruitResult.Done));
             Assert.That(s.LeaveRequests.Any(l => l.PlayerId == p.Id), Is.False);
-            Assert.That(s.FullRoster(s.Data.UserClubId).Contains(p), Is.False);
+            Assert.That(s.FullRoster(s.Data.UserClubId).Contains(p), Is.EqualTo(s.AgreedDealOf(p.Id) != null), "se va en el momento, o cuando abra el libro de pases si ficha por otro club");
         }
 
         [Test]
