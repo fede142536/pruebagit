@@ -970,10 +970,11 @@ namespace Football.Core.Career
                 .OrderByDescending(r => r.Average).ToList();
         }
 
-        private List<Standing> Table(Func<Fixture, bool> filter)
+        private List<Standing> Table(Func<Fixture, bool> filter) => Ranked(Data.Fixtures.Where(filter).ToList());
+
+        private List<Standing> Ranked(List<Fixture> all)
         {
             // Los clubes de la tabla son los que juegan esas fechas (en dos divisiones, cada una tiene la suya).
-            List<Fixture> all = Data.Fixtures.Where(filter).ToList();
             IEnumerable<int> members = all.SelectMany(f => new[] { f.HomeClubId, f.AwayClubId }).Distinct();
             var table = new LeagueTable(all.Count == 0 ? Data.Clubs.Select(c => c.Id) : members, LeagueTable.ArgentineOrder);
             foreach (Fixture f in all.Where(f => f.IsPlayed))
