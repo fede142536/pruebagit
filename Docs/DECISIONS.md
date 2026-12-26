@@ -2256,7 +2256,7 @@ Cuatro correcciones de aspecto. No cambian el juego, el balance ni las partidas 
 - Por debajo de 40 de alto no lleva siglas, que eran una mancha: va una versión de marco grueso que se reconoce en miniatura.
 
 **2. El escudo del pecho es el del club, a color** (`ChestCrests`, nuevo). Antes era uno de seis dibujos genéricos en una sola tinta.
-- Una textura compartida de 512×256 con ocho lugares; cuando faltan, se reusa el que hace más que nadie pide. El material de los jugadores sigue siendo uno solo.
+- Una textura compartida de 384×192 con ocho lugares; cuando faltan, se reusa el que hace más que nadie pide. El material de los jugadores sigue siendo uno solo.
 - Lo llevan titulares, arqueros, suplentes con camiseta o buzo y el DT de buzo. Los árbitros llevan una insignia negra y dorada.
 - **Límite**: en Unity, el pecho lleva el escudo dibujado aunque el club tenga la imagen del usuario.
 
@@ -2268,3 +2268,7 @@ Cuatro correcciones de aspecto. No cambian el juego, el balance ni las partidas 
 
 **5. En la cancha.** La tela conserva su color a contraluz, donde se apagaba casi a negro. El número va en blanco o negro cuando lo cruza una franja: el amarillo de Boca se perdía sobre la suya.
 
+**Probado**: 1017 pruebas del núcleo, `Tools/SkinCheck` con los dos cuerpos y la página completa con `--probar` y `--arm`.
+- **Costo**: dibujando por software el peor plano (jugadores de cerca), 81,3 ms contra 80,6 sin el escudo ni el cambio de la tela, cerca del 1 %.
+- **Memoria**: 184 MB tras dos partidos, igual que antes. La primera versión llegaba a 221: los moldes de los escudos se guardaban con decimales y cada dibujo pedía un borrador nuevo. Ahora son bytes y el borrador se reutiliza.
+- **Sin ver** en el Galaxy A13 ni en Unity.

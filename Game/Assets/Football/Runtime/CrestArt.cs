@@ -33,12 +33,13 @@ namespace Football.Game
         private static readonly Color Ink = new Color(0.03f, 0.045f, 0.09f), Silver = new Color(0.8f, 0.84f, 0.9f);
         private static readonly Dictionary<int, Texel[]> Shapes = new Dictionary<int, Texel[]>();
         private static readonly Dictionary<string, Texture2D> Images = new Dictionary<string, Texture2D>();
+        private static Color32[] _draft = new Color32[0];
 
-        // Un píxel del molde: cuánto lleva del contorno, del marco, de blanco y del diseño de la camiseta.
+        // Un píxel del molde: cuánto lleva del contorno, del marco, de blanco y del diseño de la camiseta, en 1/Steps (bytes: el molde grande ocupa 270 KB y no 1 MB).
+        private const float Steps = 200f;
         private struct Texel
         {
-            public float Ink, Frame, White, Field;
-            public byte Alpha;
+            public byte Ink, Frame, White, Field, Alpha;
         }
 
         /// <summary>Imagen del escudo de un club para los menús (se pinta la primera vez y después se reutiliza).</summary>
@@ -51,10 +52,14 @@ namespace Football.Game
             string key = KeyOf(kit) + height + ribbon;
             if (!Images.TryGetValue(key, out Texture2D image) || image == null)
             {
-                var pixels = new Color32[width * height];
-                Paint(kit, ribbon, pixels, width, 0, 0, width, height);
+                if (_draft.Length != width * height)
+                {
+                    _draft = new Color32[width * height]; // el borrador se reutiliza: una lista de escudos son todos del mismo tamaño
+                }
+
+                Paint(kit, ribbon, _draft, width, 0, 0, width, height);
                 image = new Texture2D(width, height, TextureFormat.RGBA32, true) { name = "Escudo", filterMode = FilterMode.Bilinear, wrapMode = TextureWrapMode.Clamp };
-                image.SetPixels32(pixels);
+                image.SetPixels32(_draft);
                 image.Apply(true, true);
                 Images[key] = image;
             }
@@ -87,12 +92,13 @@ namespace Football.Game
                 for (int x = 0; x < width; x++, i++)
                 {
                     Texel t = shape[i];
-                    Color c = new Color(Ink.r * t.Ink + frame.r * t.Frame + t.White, Ink.g * t.Ink + frame.g * t.Frame + t.White, Ink.b * t.Ink + frame.b * t.Frame + t.White);
-                    if (t.Field > 0f)
+                    float dark = t.Ink / Steps, metal = t.Frame / Steps, white = t.White / Steps;
+                    Color c = new Color(Ink.r * dark + frame.r * metal + white, Ink.g * dark + frame.g * metal + white, Ink.b * dark + frame.b * metal + white);
+                    if (t.Field > 0)
                     {
                         // Dos muestras en diagonal: las franjas inclinadas no quedan dentadas.
                         Color a = FieldAt(art, (x + 0.25f) / width, (y + 0.25f) / height, bottom), b = FieldAt(art, (x + 0.75f) / width, (y + 0.75f) / height, bottom);
-                        float half = t.Field * 0.5f;
+                        float half = t.Field / Steps * 0.5f;
                         c = new Color(c.r + (a.r + b.r) * half, c.g + (a.g + b.g) * half, c.b + (a.b + b.b) * half);
                     }
 
@@ -140,24 +146,21 @@ namespace Football.Game
             const int samples = SuperSamples * SuperSamples;
             for (int i = 0; i < shape.Length; i++)
             {
-                Texel sum = default;
+                Vector4 sum = default;
                 int covered = 0;
                 for (int s = 0; s < samples; s++)
                 {
                     float u = (i % width + (s % SuperSamples + 0.5f) / SuperSamples) / width * 2f - 1f, v = (i / width + (s / SuperSamples + 0.5f) / SuperSamples) / height;
-                    if (Sample(ribbon, u, v, out Texel t))
+                    if (Sample(ribbon, u, v, out Vector4 t))
                     {
-                        sum.Ink += t.Ink;
-                        sum.Frame += t.Frame;
-                        sum.White += t.White;
-                        sum.Field += t.Field;
+                        sum = new Vector4(sum.x + t.x, sum.y + t.y, sum.z + t.z, sum.w + t.w);
                         covered++;
                     }
                 }
 
-                float k = covered > 0 ? 1f / covered : 0f;
+                float k = covered > 0 ? Steps / covered : 0f;
                 // Afuera, el color del contorno con alfa 0: al achicar la imagen el borde no se aclara.
-                shape[i] = new Texel { Ink = covered > 0 ? sum.Ink * k : 1f, Frame = sum.Frame * k, White = sum.White * k, Field = sum.Field * k, Alpha = (byte)(covered * 255 / samples) };
+                shape[i] = new Texel { Ink = covered > 0 ? ToStep(sum.x * k) : (byte)Steps, Frame = ToStep(sum.y * k), White = ToStep(sum.z * k), Field = ToStep(sum.w * k), Alpha = (byte)(covered * 255 / samples) };
             }
 
             Shapes[key] = shape;
@@ -175,7 +178,10 @@ namespace Football.Game
             return sv >= WaistV || au < HalfWidth * Mathf.Pow(Mathf.Sin((sv - TipV) / (WaistV - TipV) * Mathf.PI * 0.5f), SideCurve);
         }
 
-        private static bool Sample(bool ribbon, float u, float v, out Texel texel)
+        private static byte ToStep(float v) => (byte)Mathf.Clamp(v + 0.5f, 0f, 255f);
+
+        // Un punto del escudo: x contorno, y marco, z blanco, w diseño de la camiseta.
+        private static bool Sample(bool ribbon, float u, float v, out Vector4 texel)
         {
             if (ribbon)
             {
@@ -183,12 +189,12 @@ namespace Football.Game
                 if (d < RibbonHalf)
                 {
                     float tint = RibbonTint * (1f + (v - RibbonY) / RibbonHalf);
-                    texel = d > RibbonHalf - RibbonEdge ? Metal(0.35f) : new Texel { Ink = 1f - tint, Frame = tint };
+                    texel = d > RibbonHalf - RibbonEdge ? Metal(0.35f) : new Vector4(1f - tint, tint, 0f, 0f);
                     return true;
                 }
             }
 
-            texel = new Texel { Ink = 1f };
+            texel = new Vector4(1f, 0f, 0f, 0f);
             if (!Inside(u, v, 1f))
             {
                 return false;
@@ -220,15 +226,15 @@ namespace Football.Game
             }
 
             float gloss = v > 0.7f + 0.13f * u * u - 0.16f * u ? Gloss : 0f; // brillo del esmalte
-            texel = new Texel { Field = light * (1f - gloss), White = gloss };
+            texel = new Vector4(0f, 0f, gloss, light * (1f - gloss));
             return true;
         }
 
         // Metal pintado: oscuro del lado de la sombra y con un destello casi blanco donde le pega la luz.
-        private static Texel Metal(float lit)
+        private static Vector4 Metal(float lit)
         {
             float flash = Mathf.Clamp01(lit - 0.45f) * 0.9f;
-            return new Texel { Frame = (0.78f + 0.34f * lit) * (1f - flash), White = flash };
+            return new Vector4(0f, (0.78f + 0.34f * lit) * (1f - flash), flash, 0f);
         }
 
         private static byte ToByte(float v) => (byte)(Mathf.Clamp01(v) * 255f + 0.5f);

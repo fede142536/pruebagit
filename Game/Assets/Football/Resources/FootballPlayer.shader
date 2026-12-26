@@ -295,7 +295,7 @@ Shader "Football/Player"
             static const float NameWidth = 2.25, NameBottom = 1.0, NameHeight = 0.23, NameRows = 32.0;
             static const float NameRingU = 0.9 / 128.0, NameRingV = 0.9 / 320.0, NumberRing = 2.4 / 256.0, DecalEdge = 0.05; // grosor del contorno, en texeles de cada textura
             static const half ClothGlow = 0.17h;
-            static const float CrestShare = 120.0 / 128.0;       // lo que ocupa el escudo en su lugar (ChestCrests: margen de 4 px)
+            static const float CrestShare = 90.0 / 96.0;         // lo que ocupa el escudo en su lugar (ChestCrests: 96 px con margen de 3)
             static const float2 CrestScale = float2(0.25, 0.5);  // 4 columnas y 2 filas
 
             // Contorno de la tinta del dorsal y el nombre: oscuro si la tinta es clara y claro si es oscura, así se lee sobre cualquier franja, raya o banda.

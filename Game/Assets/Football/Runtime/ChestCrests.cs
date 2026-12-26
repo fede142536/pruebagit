@@ -12,7 +12,7 @@ namespace Football.Game
         /// <summary>Columnas y filas de la textura.</summary>
         public const int Columns = 4, Rows = 2;
 
-        private const int Cell = 128, Margin = 4, Slots = Columns * Rows, Width = Columns * Cell, Height = Rows * Cell;
+        private const int Cell = 96, Margin = 3, Slots = Columns * Rows, Width = Columns * Cell, Height = Rows * Cell;
         private static readonly int CrestsId = Shader.PropertyToID("_FootballCrests");
         private static readonly string[] Keys = new string[Slots];
         private static readonly int[] Asked = new int[Slots];

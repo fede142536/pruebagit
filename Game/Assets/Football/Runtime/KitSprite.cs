@@ -54,6 +54,7 @@ namespace Football.Game
         };
         private static readonly float[] ShortsOutline = { 8f, 62f, 122f, 62f, 128f, 0f, 70f, 0f, 65f, 24f, 60f, 0f, 2f, 0f };
         private static readonly Dictionary<string, Sprite> Cache = new Dictionary<string, Sprite>();
+        private static readonly Color32[] ShirtDraft = new Color32[ShirtPixelsW * ShirtPixelsH], ShortsDraft = new Color32[ShortsPixelsW * ShortsPixelsH]; // borradores: se reutilizan
         private static Thread[] _shirtMold, _shortsMold;
 
         // De qué está hecho cada punto de la prenda.
@@ -85,9 +86,8 @@ namespace Football.Game
                 + ColorUtility.ToHtmlStringRGB(kit.Tertiary) + ColorUtility.ToHtmlStringRGB(trim);
             if (!Cache.TryGetValue(key, out Sprite sprite))
             {
-                var pixels = new Color32[ShirtPixelsW * ShirtPixelsH];
-                PaintShirt(kit, trim, pixels);
-                sprite = Make(pixels, ShirtPixelsW, ShirtPixelsH);
+                PaintShirt(kit, trim, ShirtDraft);
+                sprite = Make(ShirtDraft, ShirtPixelsW, ShirtPixelsH);
                 Cache[key] = sprite;
             }
 
@@ -102,9 +102,8 @@ namespace Football.Game
             string key = "P" + ColorUtility.ToHtmlStringRGB(shorts) + ColorUtility.ToHtmlStringRGB(trim);
             if (!Cache.TryGetValue(key, out Sprite sprite))
             {
-                var pixels = new Color32[ShortsPixelsW * ShortsPixelsH];
-                PaintShorts(shorts, trim, pixels);
-                sprite = Make(pixels, ShortsPixelsW, ShortsPixelsH);
+                PaintShorts(shorts, trim, ShortsDraft);
+                sprite = Make(ShortsDraft, ShortsPixelsW, ShortsPixelsH);
                 Cache[key] = sprite;
             }
 
