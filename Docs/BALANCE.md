@@ -678,3 +678,27 @@ Goles, pases y córners: 600 partidos con el armado de la prueba de los cien par
 Por estilo: con un rival que juega a **defenderse**, el segundo llegaba en el 0–1 % de las jugadas y ahora en el **80 %**; con uno de **contraataque**, el más cercano a medio segundo pasó de 4,5 m a 3,3 m.
 
 **Ritmo**: con tiempos de 5 minutos todo el partido corre al 60 % de la velocidad de los de 3, así que la presión se siente más lenta que con tiempos de 2 o 3.
+
+## Partidos parejos, tiempo agregado y movimiento (D-261 a D-264, 26/12/2026)
+Laboratorio propio: cancha de 11, dificultad Profesional, equipos de la misma media (72). «Persona hábil» es una simulación que juega con un jugador por vez y elige bien los pases; no reemplaza a una persona de verdad.
+
+| Métrica (persona hábil) | Antes | Ahora (150 partidos) |
+|---|---|---|
+| Gana / empata / pierde | 77 / 12 / 12 % | **43 / 27 / 29 %** |
+| Remates, persona y rival | 6,7 – 3,9 | **5,7 – 5,3** |
+| Entradas al último tercio, persona y rival | | 12,9 – 11,4 |
+| Laterales propios que terminaban sacando los rivales | 1 de cada 20 | **0 de 1.680** |
+
+Tiempo agregado en esos 150 partidos: en el primer tiempo, 1 a 7 minutos (en el 83 %, de 1 a 3); en el segundo, 1 a 9 (en el 77 %, de 1 a 4).
+
+Sacudidas por jugador y por minuto, máquina contra máquina:
+
+| Métrica (jugadores / arqueros) | Antes | Ahora |
+|---|---|---|
+| Gira a un lado y al otro en medio segundo | 57,1 / 162,0 | **30,6 / 7,7** |
+| Arranca y frena en menos de un segundo | 7,6 / 13,4 | **3,8 / 3,0** |
+| Media vuelta corriendo a fondo | 0,43 s | 0,75 s |
+
+Triángulos por jugador: de cerca 6.476, a media distancia **2.525** (antes 1.007) y de lejos 1.007.
+
+Máquina contra máquina (300 partidos con el armado de la prueba de los cien partidos): 2,86 goles y **83,2 %** de acierto de pase. Sin el ajuste de puntería daba 82,0 %, al borde de lo real (82–87 %).

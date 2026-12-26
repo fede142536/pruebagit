@@ -2528,3 +2528,53 @@ Al filmar la presión (D-254) se vio que contra una persona seguía saliendo uno
 - Solo en cancha de 11 y contra una persona. Máquina contra máquina y el 3 contra 3 quedan igual.
 
 Mediciones en `Docs/BALANCE.md`. Prueba: `BlockTests.AgainstAPerson_TwoRivalsGoOut_FromProfessionalUp`.
+
+## D-261 · Tiempo agregado según lo que se perdió — Aceptada (pedido del usuario, 26/12/2026)
+«En el primer tiempo es de 2 minutos y en el segundo de 7. Debe contemplar el tiempo perdido, no ser un número fijo.»
+
+- **El árbitro anota lo que se pierde en cada parte**: goles y festejos, cambios, lesiones, tarjetas y penales, y demoras de los saques. Al llegar al final repone eso.
+- **Cada tiempo tiene su cuenta.** Un primer tiempo trabado puede agregar más que el segundo.
+- **Se avisa el motivo** principal junto con los minutos.
+
+Archivo: `MatchEngine.AddedTime.cs`. Prueba: `StoppageTimeTests`. Mediciones en `Docs/BALANCE.md`.
+
+## D-262 · El rival sale a jugar y reacciona a cómo va el partido — Aceptada (pedido del usuario, 26/12/2026)
+«Los partidos son siempre yo atacando, el contrario no ataca nada. Los partidos deben ser divertidos, no ser un aplastamiento mío contra el rival.»
+
+- **Si lo dominan o va perdiendo, se adelanta y ataca con más gente.** Le cuesta más perder la pelota y falla menos pases.
+- **Si es él quien domina, afloja**, para que tampoco aplaste a la persona.
+- Crece con la dificultad: en las fáciles reacciona poco. Solo en cancha de 11 y contra una persona.
+
+Es una ayuda para que el partido se dispute, no una simulación pura; se puede bajar en `match.json` (`Rival`). Archivos: `RivalConfig.cs` y `MatchEngine.Rival.cs`. Prueba: `RivalTests`.
+
+## D-263 · Lateral y offside bien cobrados — Aceptada (pedido del usuario, 26/12/2026)
+«Saco y se borra la pelota y saca el contrario.» «Cuando cobran es tiro libre y no offside.»
+
+- **Lateral, causa**: en 1 de cada 20 saques la pelota volvía a salir enseguida y la regla se lo daba al rival. Ahora se apoya sobre la línea, sale siempre hacia adentro, buscando a un compañero.
+- **Offside**: cartel «¡OFFSIDE!», el juez de línea levanta el banderín y la ayuda dice quién saca. El saque es rápido, sin barrera ni cámara de tiro libre.
+- **Menos errores**: hay una tolerancia para las jugadas en línea y los compañeros que controla la máquina cuidan su posición antes del pase.
+
+Pruebas: `RestartQualityTests`, `MatchScenarioTests` y el plan `offside` de `Tools/build-web.sh --probar`, que lo provoca para cada equipo y comprueba que no se anuncie como tiro libre.
+
+## D-264 · Movimiento con peso y cuerpos redondeados a media distancia — Aceptada (pedido del usuario, 26/12/2026)
+«Prioriza las mecánicas fluidas de movimiento de los jugadores y arqueros. En las animaciones siguen habiendo cuerpos cuadrados y no estilizado.»
+
+- **El giro tiene inercia**: cuanto más rápido corre un jugador, más abierta es la curva. El que maneja la persona y el que espera un pase responden 1,4 veces más rápido.
+- **El que llegó, se queda**: no vuelve a arrancar por unos centímetros. El arquero no se mueve de más con la pelota lejos.
+- **Los cuerpos cuadrados** eran la malla de lejos (1.000 triángulos), que se usaba desde los 16 metros, o sea en casi todo el partido. Ahora hay una de 2.500 hasta los 46 metros. La tribuna sigue con la liviana.
+- Si el teléfono no llega, la malla media se usa hasta la mitad de esa distancia. **Falta medirlo en el Galaxy A13.**
+- La puntería de los pases subió un poco (`PassAngleErrorDeg` 5,6 → 3,6) para que el acierto siga en lo real.
+
+Valores en `match.json` (`Player`). Prueba: `MovementTests`. `athlete.bytes` creció 128 KB.
+
+## D-265 · Revisar una oferta y pedir más — Aceptada (pedido del usuario, 26/12/2026)
+«En las ofertas de traspaso permite contraofertar, para pedir más plata en caso de que quiera, permite revisar la oferta.»
+
+- **Revisar**: al abrir una oferta se ve cuánto pagan frente al valor del jugador, su temporada, su lugar en el plantel, su contrato y su edad. Desde el mercado se llega con REVISAR.
+- **PEDIR MÁS**: se elige el monto con − y +, y un aviso dice si suena razonable, ambicioso o arriesgado.
+- **El club responde**: acepta, mejora su oferta, dice su última palabra o se levanta de la mesa. Escucha hasta tres pedidos.
+- **Cada club tiene un límite que no dice.** Sale de su perfil, su presupuesto y el valor del jugador. Cargar la partida otra vez no cambia la respuesta.
+- **Aceptar no vende**: falta la firma del usuario. Una respuesta renueva los 30 días de la oferta.
+- En una cesión se negocia el porcentaje del sueldo; en una con compra, el precio.
+
+Valores en `career.json` (`Counter…`). Las ofertas de las partidas ya empezadas se conservan. Archivos nuevos: `CareerSession.Counter.cs` y `CareerTransfersScreen.Offer.cs`. Pruebas: `CounterOfferTests` y el plan `pases`.
