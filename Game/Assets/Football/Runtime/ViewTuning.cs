@@ -71,12 +71,24 @@ namespace Football.Game
         public float ShotViewWide = 3f;
         /// <summary>Segundos que la cámara se queda mirando el arco después.</summary>
         public float ShotViewHold = 1.1f;
+        /// <summary>Centro al área: metros al arco de la caída hasta los que la cámara encuadra el área en vez de seguir a la pelota.</summary>
+        public float CrossViewRange = 24f;
+        /// <summary>Centro al área: cuánto se aleja la cámara.</summary>
+        public float CrossViewZoom = 1.2f;
+        /// <summary>Centro al área: cuánto mira hacia la caída y no hacia la pelota (0 a 1), a lo ancho.</summary>
+        public float CrossViewDrop = 0.75f;
+        /// <summary>Centro al área: segundos que se queda ahí después del cabezazo.</summary>
+        public float CrossViewHold = 0.7f;
         /// <summary>Córner del fondo: cuánto se corre la cámara hacia ese lado (fracción de media cancha a lo ancho).</summary>
         public float CornerViewSide = 0.3f;
         /// <summary>Córner de este lado: césped que se ve por delante del que patea (m).</summary>
         public float CornerViewNear = 5f;
         /// <summary>Córner: zoom (× distancia) para que entren el que patea y el área.</summary>
         public float CornerViewZoom = 1.2f;
+        /// <summary>Tiro libre al área: qué parte de lo que está corrida la pelota hacia una banda se corre la cámara.</summary>
+        public float FreeKickViewSide = 0.45f;
+        /// <summary>Tiro libre al área: cuánto se aleja la cámara para que entren la pelota y los que esperan adentro.</summary>
+        public float FreeKickViewZoom = 1.3f;
         /// <summary>Fundido desde negro después de un corte de escena, como el del córner (s).</summary>
         public float CutFadeSeconds = 0.3f;
         /// <summary>Táctica panorámica: altura (m).</summary>
@@ -594,6 +606,10 @@ namespace Football.Game
         public float LimpSeconds = 0.6f;
         /// <summary>Un golpe o un primer toque a más de esta velocidad (m/s) vuelve a la carrera después de estos segundos, sin esperar el final del gesto.</summary>
         public float GestureMoveSpeed = 2.2f, GestureMinSeconds = 0.3f;
+        /// <summary>Cabezazo: altura (m) a la que llega la frente sin saltar; lo que falte hasta la pelota lo salta, con este tope.</summary>
+        public float HeaderStand = 1.68f, HeaderJumpMax = 0.46f;
+        /// <summary>Cabezazo: segundos desde que empieza el gesto hasta que despega, y los que está en el aire.</summary>
+        public float HeaderTakeOff = 0.02f, HeaderAir = 0.42f;
     }
 
     /// <summary>Movimiento propio de la ropa (se leen de <c>Resources/view_tuning.json</c>): ver <see cref="ClothSway"/>.</summary>

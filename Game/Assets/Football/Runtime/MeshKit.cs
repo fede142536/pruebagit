@@ -16,7 +16,7 @@ namespace Football.Game
         private static Mesh _box;
         private static Mesh _sphere;
         private static Mesh _arrow;
-        private static Mesh _disc;
+        private static Mesh _disc, _ring;
 
         private static Mesh _capsule;
 
@@ -84,6 +84,9 @@ namespace Football.Game
 
         /// <summary>Disco plano de diámetro 1 (para sombras y aros).</summary>
         public static Mesh Disc => _disc != null ? _disc : (_disc = BuildDisc());
+
+        /// <summary>Aro plano de diámetro 1 (marca en el césped: se ve la cancha adentro).</summary>
+        public static Mesh Ring => _ring != null ? _ring : (_ring = BuildRing());
 
         private sealed class Solid
         {
@@ -224,6 +227,31 @@ namespace Football.Game
                 s.Tri(top, upper[i], upper[j]);
                 s.Tri(bottom, lower[i], lower[j]);
                 s.Quad(upper[i], upper[j], lower[j], lower[i]);
+            }
+
+            return s.Build(Vector3.zero);
+        }
+
+        private const float RingInner = 0.41f;
+
+        private static Mesh BuildRing()
+        {
+            var s = new Solid();
+            var corners = new int[DiscSides, 4];
+            for (int i = 0; i < DiscSides; i++)
+            {
+                float a = i * Mathf.PI * 2f / DiscSides, x = Mathf.Cos(a), z = Mathf.Sin(a);
+                corners[i, 0] = s.Add(new Vector3(x * 0.5f, 0.005f, z * 0.5f));
+                corners[i, 1] = s.Add(new Vector3(x * RingInner, 0.005f, z * RingInner));
+                corners[i, 2] = s.Add(new Vector3(x * RingInner, -0.005f, z * RingInner));
+                corners[i, 3] = s.Add(new Vector3(x * 0.5f, -0.005f, z * 0.5f));
+            }
+
+            for (int i = 0; i < DiscSides; i++)
+            {
+                int j = (i + 1) % DiscSides;
+                s.Quad(corners[i, 0], corners[j, 0], corners[j, 1], corners[i, 1]);
+                s.Quad(corners[i, 2], corners[j, 2], corners[j, 3], corners[i, 3]);
             }
 
             return s.Build(Vector3.zero);

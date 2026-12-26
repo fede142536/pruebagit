@@ -46,6 +46,49 @@ namespace Football.Core.MatchCore
             return CheckWoodwork(ball, previous, c, pitch);
         }
 
+        /// <summary>
+        /// Por dónde va a pasar el balón cuando baje a cierta altura, con el freno del aire y el efecto (sin rebotes). Sin contarlos, un centro largo
+        /// se esperaba varios metros más allá de donde caía.
+        /// </summary>
+        /// <param name="ball">Balón (no se modifica).</param>
+        /// <param name="c">Parámetros del balón.</param>
+        /// <param name="height">Altura (m) a la que se quiere saber.</param>
+        /// <param name="step">Paso del cálculo (s).</param>
+        /// <param name="point">Punto del campo.</param>
+        /// <param name="seconds">Tiempo que falta.</param>
+        /// <returns>Falso si ya no va a pasar por esa altura bajando.</returns>
+        public static bool DropTo(BallState ball, BallConfig c, float height, float step, out Vec2 point, out float seconds)
+        {
+            Vec3 pos = ball.Pos, v = ball.Vel;
+            float spin = ball.Spin, half = 0.5f * step * step;
+            seconds = 0f;
+            point = pos.Horizontal;
+            bool above = pos.Z > height;
+            while (above || v.Z > 0f)
+            {
+                float drag = c.AirDrag * v.Length, magnus = c.MagnusCoefficient * spin;
+                float ax = -drag * v.X - magnus * v.Y, ay = -drag * v.Y + magnus * v.X, az = -c.Gravity - drag * v.Z;
+                var next = new Vec3(pos.X + v.X * step + ax * half, pos.Y + v.Y * step + ay * half, pos.Z + v.Z * step + az * half);
+                if (above && next.Z <= height)
+                {
+                    float part = (pos.Z - height) / (pos.Z - next.Z); // del último paso, solo lo que falta hasta esa altura
+                    seconds += step * part;
+                    point = new Vec2(MathUtil.Lerp(pos.X, next.X, part), MathUtil.Lerp(pos.Y, next.Y, part));
+                    return true;
+                }
+
+                pos = next;
+                v.X += ax * step;
+                v.Y += ay * step;
+                v.Z += az * step;
+                spin *= MathF.Max(0f, 1f - c.SpinDecay * step);
+                seconds += step;
+                above = pos.Z > height;
+            }
+
+            return false;
+        }
+
         private static void RollOnGround(BallState ball, float dt, BallConfig c)
         {
             ball.Pos.Z = 0f;

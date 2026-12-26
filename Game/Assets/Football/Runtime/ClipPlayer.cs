@@ -32,6 +32,7 @@ namespace Football.Game
         private float _armShare;
         private AnimClip _clip;
         private float _time, _sinceStart;
+        private float _jump; // cuánto despega en el cabezazo (m)
         private float _rate = 1f;
         private int _priority;
         private Hold _hold;
@@ -143,7 +144,7 @@ namespace Football.Game
         /// <param name="moveYaw">Hacia dónde se mueve respecto de hacia dónde mira el cuerpo (grados, positivo a la derecha).</param>
         /// <param name="spin">Giro del cuerpo (grados por segundo).</param>
         /// <param name="diveRight">Se estira hacia su derecha.</param>
-        /// <param name="diveHeight">Altura de la pelota en la estirada (m).</param>
+        /// <param name="diveHeight">Altura de la pelota en la estirada o en el cabezazo (m).</param>
         /// <param name="holdingThrow">Espera para sacar de banda.</param>
         /// <param name="holdingBall">Arquero con la pelota en las manos.</param>
         public void Update(float deltaTime, PlayerAction action, float speed, float moveYaw, float spin, bool diveRight, float diveHeight, bool holdingThrow, bool holdingBall)
@@ -238,6 +239,7 @@ namespace Football.Game
                         start = Mathf.Max(0f, reachTime - Mathf.Max(0f, DiveIn) * gesture.Rate * rate);
                     }
 
+                    _jump = Mathf.Clamp(diveHeight - _tuning.HeaderStand, 0f, _tuning.HeaderJumpMax);
                     StartClip(gesture, gesture.Rate * rate, priority, Hold.None, start);
                     return;
                 }
@@ -436,6 +438,12 @@ namespace Football.Game
             {
                 p.x = 0f; // el cuerpo ya lo lleva el motor: sumarle el salto del clip lo tiraba 2 m más allá de la pelota
                 p.z *= DiveForward;
+            }
+
+            if (_clip == _header)
+            {
+                float air = Mathf.Clamp01((_sinceStart - _tuning.HeaderTakeOff) / _tuning.HeaderAir);
+                p.y += _jump * 4f * air * (1f - air); // la animación cabecea parada: el salto, lo que falte hasta la pelota
             }
 
             _pelvis.localPosition = _pelvisBind + p; // el vaivén y la altura de la cadera, en metros respecto del reposo

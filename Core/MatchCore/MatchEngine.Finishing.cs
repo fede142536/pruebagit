@@ -179,7 +179,7 @@ namespace Football.Core.MatchCore
 
             if (team.IsHuman)
             {
-                if (!team.Input.Shoot)
+                if (!WantsShot(team))
                 {
                     return false;
                 }
@@ -199,14 +199,19 @@ namespace Football.Core.MatchCore
                 }
             }
 
-            if (OnTouch(nearest, true))
+            return BeginStrike(nearest, false);
+        }
+
+        private void PlayVolley(MatchPlayer p)
+        {
+            TeamState team = Teams[p.Team];
+            if (OnTouch(p, true))
             {
-                return true; // estaba en fuera de juego
+                return; // estaba en fuera de juego
             }
 
-            CountPossessionChange(nearest);
-            KickVolley(nearest, team, goal);
-            return true;
+            CountPossessionChange(p);
+            KickVolley(p, team, Pitch.GoalCenter(team.AttackDirection));
         }
 
         private void KickVolley(MatchPlayer p, TeamState team, Vec2 goal)
@@ -241,6 +246,7 @@ namespace Football.Core.MatchCore
 
             if (team.IsHuman)
             {
+                team.HoldSpent = !team.Input.Shoot && team.Input.ShootHeld;
                 ConsumeKick(team);
             }
         }

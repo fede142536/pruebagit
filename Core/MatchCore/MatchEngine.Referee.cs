@@ -140,6 +140,7 @@ namespace Football.Core.MatchCore
             _offsideActive = false;
             ForgetSave();
             _shotLive = false;
+            _striker = null;
             _restart = restart;
             _ballTeam = restart.Team; // recibir un saque propio no es una recuperación
             Teams[0].LastPasser = Teams[0].LastReceiver = Teams[1].LastPasser = Teams[1].LastReceiver = null;
@@ -160,7 +161,13 @@ namespace Football.Core.MatchCore
             _humanRestartTimer = 0f;
             _pendingExec = _windStarted = _takerArrived = false;
             _windTimer = _faceTimer = _shortWait = _setUpWait = 0f;
-            _cornerCutPending = restart.Kind == RestartKind.Corner && Config.Rules.CornerCut;
+            _boxCutPending = CutsToTheBox(restart);
+            _boxCutDone = false;
+            if (_boxCutPending && restart.Kind == RestartKind.FreeKick && Events.Count > 0
+                && (Events[Events.Count - 1].Type == MatchEventType.YellowCard || Events[Events.Count - 1].Type == MatchEventType.RedCard))
+            {
+                _phaseTimer += Config.Rules.FreeKickCardPause; // primero se ve la tarjeta
+            }
 
             for (int i = 0; i < Players.Length; i++)
             {
@@ -286,15 +293,15 @@ namespace Football.Core.MatchCore
                 LingerBall(dt, skip);
             }
 
-            if (_cornerCutPending && _lingerTimer <= 0f)
-            {
-                CutToCorner();
-            }
-
             if (skip)
             {
                 _phaseTimer = 0f; // la persona no quiere esperar: el sacador va directo al balón
                 _takerTimeout = 0f;
+            }
+
+            if (BoxCutDue(dt))
+            {
+                CutToTheBox();
             }
 
             if (!skip && _phaseTimer <= dt && _setUpWait < SetUpWaitLimit && !(SetPieceReady() && KeeperUpReady()))
@@ -558,8 +565,8 @@ namespace Football.Core.MatchCore
             Phase == MatchPhase.SetPiece && _taker != null && HumanTakes(Teams[_taker.Team]) && _phaseTimer <= 0f
             && Vec2.Distance(_taker.Pos, _restart.Position) <= TakerReachDistance && !IgnoresEarlyPress;
 
-        /// <summary>Recién cortada la escena del córner: un botón que venía apretado de la jugada anterior no cuenta.</summary>
-        private bool IgnoresEarlyPress => _restart.Kind == RestartKind.Corner && _humanRestartTimer <= Config.Rules.CornerInputGrace;
+        /// <summary>Recién cortada la escena del córner o del tiro libre: un botón que venía apretado de la jugada anterior no cuenta.</summary>
+        private bool IgnoresEarlyPress => (_restart.Kind == RestartKind.Corner || _boxCutDone) && _humanRestartTimer <= Config.Rules.CornerInputGrace;
 
         private bool HumanTakes(TeamState team) => team.IsHuman && (_restart.Kind != RestartKind.Penalty || _shootout != null || _practiceOn); // los penales del partido los patea la IA; los de la tanda y la práctica, la persona
 
@@ -667,6 +674,7 @@ namespace Football.Core.MatchCore
             MatchPlayer t = _taker;
             RulesConfig r = Config.Rules;
             Vec2 aim = RestartAim(input.Move);
+            bool aimed = input.Move.Length > Config.Tuning.HumanMoveDeadZone;
             input.Move = aim; // la asistencia de pase busca compañeros en la dirección permitida
             BeginRestartKick(t);
             Vec2 at = _restart.Position;
@@ -685,6 +693,13 @@ namespace Football.Core.MatchCore
             {
                 KickShot(t, input.ShootPower > 0f ? input.ShootPower : Config.Tuning.FreeKickPower, true, HumanAimY(t, team, input));
             }
+            else if (!aimed && IsBoxPlay(_restart) && (input.Cross || input.Shoot))
+            {
+                // Sin tocar el joystick, el centro va solo al compañero mejor ubicado para cabecear; si se cargó el botón, a uno que esté a esa distancia.
+                float charge = MathUtil.Clamp01(input.Cross ? input.CrossPower : input.ShootPower);
+                KickCross(t, HumanCrossTarget(t, team, charge > 0f ? MathUtil.Lerp(r.SetPieceCrossMin, r.SetPieceCrossMax, charge) : 0f), true, kind == RestartKind.Corner ? CornerSpin(team, at) : 0f);
+                _crossFromSetPiece = true;
+            }
             else if (input.Shoot || input.Clear)
             {
                 float power = input.Shoot ? MathUtil.Clamp01(input.ShootPower) : 1f;
@@ -695,7 +710,9 @@ namespace Football.Core.MatchCore
                 }
                 else
                 {
-                    KickCross(t, point, true, 0f, KickKind.Clearance);
+                    bool box = Pitch.InPenaltyArea(team.AttackDirection, point);
+                    KickCross(t, point, true, 0f, box ? KickKind.Cross : KickKind.Clearance); // el pelotazo que cae en el área es un centro: lo van a buscar
+                    _crossFromSetPiece = box;
                 }
             }
             else if (input.Cross)
@@ -708,8 +725,8 @@ namespace Football.Core.MatchCore
                 }
                 else
                 {
-                    float spin = kind == RestartKind.Corner ? (at.Y > 0f ? -Config.Tuning.CornerSpin : Config.Tuning.CornerSpin) : 0f;
-                    KickCross(t, Pitch.Clamp(at + aim * distance, -Config.Tuning.SafeMarginToLine), true, spin);
+                    KickCross(t, Pitch.Clamp(at + aim * distance, -Config.Tuning.SafeMarginToLine), true, kind == RestartKind.Corner ? CornerSpin(team, at) : 0f);
+                    _crossFromSetPiece = true;
                 }
             }
             else
@@ -743,6 +760,9 @@ namespace Football.Core.MatchCore
 
             _offsideExempt = false;
         }
+
+        /// <summary>Efecto del centro de un córner: se abre alejándose del arco, se patee de la punta que se patee y para el lado que se ataque.</summary>
+        private float CornerSpin(TeamState team, Vec2 at) => (at.Y > 0f ? -Config.Tuning.CornerSpin : Config.Tuning.CornerSpin) * team.AttackDirection;
 
         private void ExecuteRestart()
         {
@@ -800,7 +820,7 @@ namespace Football.Core.MatchCore
                         target = new Vec2(team.AttackDirection * (Pitch.HalfLength - Config.Pitch.PenaltySpotDistance), 0f);
                     }
 
-                    KickCross(t, target, false, at.Y > 0f ? -Config.Tuning.CornerSpin : Config.Tuning.CornerSpin);
+                    KickCross(t, target, false, CornerSpin(team, at));
                     _crossFromSetPiece = true;
                     break;
                 }
@@ -817,7 +837,7 @@ namespace Football.Core.MatchCore
                     else if (routine == FreeKickRoutine.Cross && dg >= tune.FreeKickRoutineCrossMinDistance && dg <= tune.FreeKickRoutineCrossMaxDistance)
                     {
                         var box = new Vec2(team.AttackDirection * (Pitch.HalfLength - Config.Pitch.PenaltySpotDistance), _rng.NextGaussian(0f, Config.Ai.CrossTargetSpread));
-                        KickCross(t, box, false, at.Y > 0f ? -tune.CornerSpin : tune.CornerSpin);
+                        KickCross(t, box, false, CornerSpin(team, at));
                         _crossFromSetPiece = true;
                     }
                     else if (routine == FreeKickRoutine.Shoot && !_restart.Indirect && dg <= tune.FreeKickShootMaxDistance && dg >= tune.DirectFreeKickMinDistance)

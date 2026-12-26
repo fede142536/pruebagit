@@ -58,6 +58,7 @@ namespace Football.Core.MatchCore
             Ball.Spin = 0f;
             _prevBallPos = position;
             LastToucher = lastToucher;
+            _striker = null;
         }
 
         /// <summary>Marca el balón que vuela como un pase de <paramref name="passer"/> a <paramref name="target"/> (como el que dejaría un golpeo real).</summary>

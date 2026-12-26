@@ -105,6 +105,7 @@ namespace Football.Game
         private bool _hasBall = true;
         private bool _ownHalf;
         private bool _keeperLocked;
+        private bool _header; // viene un centro: TIRO cabecea
         private bool _justSwapped, _hasKeeper = true;
         private float _swapTime = float.NegativeInfinity, _now;
         private bool _keyboardShootWasHeld;
@@ -379,9 +380,10 @@ namespace Football.Game
         /// <param name="ownHalf">El balón está en tu campo: DESPEJE en lugar de TIRO, y PASE hacia arriba es un pase por alto en lugar de un centro.</param>
         /// <param name="keeperLocked">Estás controlando al arquero.</param>
         /// <param name="hasKeeper">Tu equipo juega con arquero (en el 3 contra 3 no hay): si no, CAMBIAR no ofrece ARQUERO.</param>
-        public void SetContext(bool hasBall, bool ownHalf, bool keeperLocked, bool hasKeeper = true)
+        /// <param name="header">Viene un centro tuyo por el aire: TIRO dice CABEZAZO.</param>
+        public void SetContext(bool hasBall, bool ownHalf, bool keeperLocked, bool hasKeeper = true, bool header = false)
         {
-            if (hasBall == _hasBall && ownHalf == _ownHalf && keeperLocked == _keeperLocked && hasKeeper == _hasKeeper)
+            if (hasBall == _hasBall && ownHalf == _ownHalf && keeperLocked == _keeperLocked && hasKeeper == _hasKeeper && header == _header)
             {
                 return;
             }
@@ -391,6 +393,7 @@ namespace Football.Game
             _hasBall = hasBall;
             _ownHalf = ownHalf;
             _keeperLocked = keeperLocked;
+            _header = header;
             ApplyVisibility();
         }
 
@@ -416,6 +419,7 @@ namespace Football.Game
             SetSwipes(_sprint, _hasBall ? Locale.Get("touch.skill") : null, Locale.Get(_hasBall ? "touch.shield" : "touch.contain"));
             _sprint.Ui.Label.text = Locale.Get(_hasBall ? "touch.sprint_skill" : "touch.sprint_contain");
             _switch.Ui.Label.text = Locale.Get(_keeperLocked ? "btn.outfield" : "btn.switch");
+            _shoot.Ui.Label.text = Locale.Get(_header ? "touch.header" : "btn.shoot");
             HideHints();
             _coach.Ui.SetVisible(_enabled);
             for (int i = 0; i < OrderRows; i++)
@@ -875,6 +879,8 @@ namespace Football.Game
                 Charge = SlidUp(_slide) || kb.ChargeDown,
                 Call = SlidDown(_through) || kb.CallDown,
                 OneTwo = SlidDown(_pass) || kb.OneTwoDown,
+                ShootHeld = _shoot.Down || kb.ShootHeld, // con el dedo todavía apretado también cabecea o volea
+                PassHeld = _pass.Down || kb.PassHeld,
                 TacticStep = tacticStep + (kb.TacticUpPressed ? 1 : 0) - (kb.TacticDownPressed ? 1 : 0)
             };
 

@@ -450,8 +450,9 @@ namespace Football.Core.Tests.MatchCore
             }
         }
 
-        [Test]
-        public void ChargedCrossFromACorner_GoesFartherThanAShortOne()
+        [TestCase(true, 10f)]  // apuntando con el joystick, cae donde marca la carga
+        [TestCase(false, 6f)]  // sin joystick va a un compañero: la carga elige al del segundo palo
+        public void ChargedCrossFromACorner_GoesFartherThanAShortOne(bool aimed, float farther)
         {
             float Landing(float power)
             {
@@ -465,8 +466,9 @@ namespace Football.Core.Tests.MatchCore
                 }
 
                 Assert.That(e.CurrentRestart.Kind, Is.EqualTo(RestartKind.Corner));
-                e.SetInput(0, new MatchInput { Cross = true, CrossPower = power });
                 Vec2 from = e.CurrentRestart.Position;
+                Vec2 stick = aimed ? new Vec2(-MathF.Sign(from.X), -MathF.Sign(from.Y)).Normalized : Vec2.Zero;
+                e.SetInput(0, new MatchInput { Cross = true, CrossPower = power, Move = stick });
                 for (int i = 0; i < 120 && e.Phase != MatchPhase.Playing; i++)
                 {
                     e.Tick(); // primero el gesto: el balón sale al conectar
@@ -480,7 +482,7 @@ namespace Football.Core.Tests.MatchCore
                 return Vec2.Distance(e.Ball.Pos.Horizontal, from);
             }
 
-            Assert.That(Landing(1f), Is.GreaterThan(Landing(0.05f) + 10f));
+            Assert.That(Landing(1f), Is.GreaterThan(Landing(0.05f) + farther));
         }
 
         [Test]

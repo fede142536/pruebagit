@@ -71,12 +71,13 @@ namespace Football.Game
         private Transform _controlRing;
         private Transform _targetRing;
         private Transform _switchRing;
+        private Transform _dropRing;   // dónde cae el centro que viene por el aire
         private Transform _aimShaft, _aimHead;
         private Renderer _aimShaftRenderer, _aimHeadRenderer;
         private readonly Material[] _aimMaterials = new Material[3];
         private bool _setPieceView;
         private int _cutsSeen;
-        private bool _cornerView;
+        private bool _cornerView, _freeKickView;
         private float _cornerEnd, _cornerSide;
         private float _setPieceX, _setPieceY;
         private const float AimBaseLength = 3f;
@@ -2353,6 +2354,9 @@ namespace Football.Game
             // Aro tenue: el jugador que tomarías al pulsar CAMBIAR.
             _switchRing = Shape("AroCambio", MeshKit.Disc, new Color(0.55f, 0.5f, 0.2f), Vector3.zero, new Vector3(1.3f, 1f, 1.3f));
 
+            _dropRing = Shape("AroCentro", MeshKit.Ring, new Color(1f, 0.93f, 0.55f), Vector3.zero, Vector3.one);
+            _dropRing.gameObject.SetActive(false);
+
             // Flecha de apuntado en el césped para los saques (verde → amarillo → rojo según la carga).
             _aimMaterials[0] = Materials.Get(new Color(0.3f, 0.9f, 0.35f));
             _aimMaterials[1] = Materials.Get(new Color(1f, 0.85f, 0.2f));
@@ -2745,6 +2749,7 @@ namespace Football.Game
                 PlaceIndicator(_controlRing, previous, current, alpha, controlled, 0.035f);
                 PlaceIndicator(_targetRing, previous, current, alpha, passTarget, 0.04f);
                 PlaceIndicator(_switchRing, previous, current, alpha, switchTarget != controlled ? switchTarget : -1, 0.03f);
+                PlaceDropRing(current, controlled >= 0, bz);
                 // El aro del jugador controlado late y gira despacio para encontrarlo de un vistazo.
                 float pulse = 1.6f * (1f + RingPulseAmount * Mathf.Sin(_clock * RingPulseSpeed));
                 _controlRing.localScale = new Vector3(pulse, 1f, pulse);
@@ -2852,6 +2857,25 @@ namespace Football.Game
             _ball.localRotation = Quaternion.AngleAxis(degrees, axis) * _ball.localRotation;
         }
 
+        /// <summary>Marca en el césped dónde cae el centro: se cierra a medida que la pelota baja, para saber cuándo cabecear.</summary>
+        private void PlaceDropRing(MatchSnapshot current, bool playing, float ballHeight)
+        {
+            bool show = playing && current.HeaderComing;
+            if (_dropRing.gameObject.activeSelf != show)
+            {
+                _dropRing.gameObject.SetActive(show);
+            }
+
+            if (show)
+            {
+                float size = DropRingSize + DropRingPerMeter * ballHeight;
+                _dropRing.localScale = new Vector3(size, 1f, size);
+                _dropRing.localPosition = ToUnity(current.HeaderX, current.HeaderY, DropRingHeight);
+            }
+        }
+
+        private const float DropRingSize = 1.1f, DropRingPerMeter = 0.35f, DropRingHeight = 0.045f;
+
         private static void PlaceIndicator(Transform indicator, MatchSnapshot previous, MatchSnapshot current, float alpha, int player, float height)
         {
             bool show = player >= 0 && !current.SentOff[player];
@@ -2868,15 +2892,16 @@ namespace Football.Game
             }
         }
 
-        /// <summary>Córner con el que patea ya en la pelota: la cámara encuadra el banderín y el área, ataque quien ataque.</summary>
+        /// <summary>Córner (o tiro libre al área) con el que patea ya en la pelota: la cámara encuadra la pelota y el área, ataque quien ataque.</summary>
         private void UpdateCornerView(MatchSnapshot s)
         {
             int taker = s.TakerIndex;
-            _cornerView = s.Phase == MatchPhase.SetPiece && s.Restart == RestartKind.Corner && taker >= 0
+            _freeKickView = s.Restart == RestartKind.FreeKick;
+            _cornerView = s.Phase == MatchPhase.SetPiece && (s.Restart == RestartKind.Corner || (_freeKickView && s.BoxRestart)) && taker >= 0
                 && Mathf.Abs(s.PlayerX[taker] - s.BallX) < CornerTakerNear && Mathf.Abs(s.PlayerY[taker] - s.BallY) < CornerTakerNear;
             if (_cornerView)
             {
-                _cornerEnd = Mathf.Sign(s.BallX);
+                _cornerEnd = Mathf.Sign(s.BallX); // el tiro libre al área siempre está en la mitad del arco que se ataca
                 _cornerSide = Mathf.Sign(s.BallY);
             }
         }
@@ -2928,7 +2953,7 @@ namespace Football.Game
             bool broadcastLike = _cameraMode != CameraTactical || _replayAngle != NoReplay;
             float aheadX = broadcastLike ? _lookAheadX : 0f; // la panorámica táctica no se adelanta: muestra el bloque entero
             float aheadZ = broadcastLike ? _lookAheadZ : 0f;
-            float zoom = _focusPlayer >= 0 ? FocusZoom : corner ? c.CornerViewZoom : _setPieceView ? SetPieceZoom : broadcastLike ? _zoom : 1f;
+            float zoom = _focusPlayer >= 0 ? FocusZoom : corner ? (_freeKickView ? c.FreeKickViewZoom : c.CornerViewZoom) : _setPieceView ? SetPieceZoom : broadcastLike ? _zoom : 1f;
             bool live = !_review && _replayAngle == NoReplay && _focusPlayer < 0;
             float scale = _cameraScale * zoom * (live ? _userDistance : 1f); // la distancia elegida vale para jugar, no para festejos ni repeticiones
             SideCamera(c, scale, out float height, out float distance);
@@ -2938,7 +2963,7 @@ namespace Football.Game
                 bool underButtons = _cornerEnd > 0f != ButtonsOnLeft; // el arco del lado de los botones se corre hacia el centro; el otro, hacia el borde
                 float depth = underButtons ? (_cornerSide > 0f ? c.CornerViewDepth : c.CornerViewNearDepth) : _cornerSide > 0f ? c.CornerViewClearDepth : c.CornerViewClearNearDepth;
                 targetX = _cornerEnd * (_pitch.HalfLength - depth * _cameraScale);
-                targetZ = _cornerSide > 0f
+                targetZ = _freeKickView ? playY * c.FreeKickViewSide : _cornerSide > 0f
                     ? _pitch.HalfWidth * c.CornerViewSide
                     : CameraFraming.NearestFollow(_pitch.HalfWidth + c.CornerViewNear * _cameraScale, height, distance, CameraFov); // de este lado, lo justo para ver entero al que patea
             }
@@ -2949,6 +2974,7 @@ namespace Football.Game
                 bool underButtons = _shotEnd > 0f != ButtonsOnLeft;
                 float reach = _pitch.HalfLength - (underButtons ? c.ShotViewDepth : c.ShotViewClearDepth) * _cameraScale;
                 targetX = _shotEnd * Mathf.Max(_shotEnd * targetX, reach);
+                targetZ = _crossHold > 0f ? Mathf.Lerp(targetZ, _crossY * CameraFollowZ, c.CrossViewDrop) : targetZ;
                 follow = 1f - Mathf.Exp(-c.ShotViewSpeed * deltaTime);
             }
 
@@ -3497,15 +3523,24 @@ namespace Football.Game
         /// Cámara dinámica: se aleja con balones largos o en el medio del campo (para ver opciones de pase), se acerca en el
         /// último tercio (para definir) y se adelanta hacia donde corre el jugador con el balón.
         /// </summary>
-        private float _shotEnd, _shotHold;
+        private float _shotEnd, _shotHold, _crossHold, _crossX, _crossY;
+        private bool _crossComing;
 
         /// <summary>Hay un remate en viaje hacia un arco (o acaba de terminar): la cámara de juego se corre para que se vean el arco y el arquero.</summary>
         private bool ShotView(CameraTuning c, float ballX, float ballY, float deltaTime)
         {
             _shotHold -= deltaTime;
+            _crossHold -= deltaTime;
             if (_perTeam < LargePitchTeamSize || (_cameraMode != CameraBroadcast && _cameraMode != CameraLowSideline))
             {
                 return false;
+            }
+
+            if (_crossComing)
+            {
+                _shotEnd = Mathf.Sign(_crossX); // un centro: se ven el arco y los que saltan, no la pelota sola en el aire
+                _shotHold = _crossHold = c.CrossViewHold;
+                return true;
             }
 
             float end = Mathf.Sign(_ballVelocityX), away = _pitch.HalfLength - end * ballX;
@@ -3535,9 +3570,12 @@ namespace Football.Game
             _lookAheadX = Mathf.Lerp(_lookAheadX, targetX, blend);
             _lookAheadZ = Mathf.Lerp(_lookAheadZ, targetZ, blend);
 
+            _crossX = s.HeaderX;
+            _crossY = s.HeaderY;
+            _crossComing = s.HeaderComing && s.HeaderX * s.BallX > 0f && _pitch.HalfLength - Mathf.Abs(s.HeaderX) < ViewTuning.Current.Camera.CrossViewRange;
             float progress = Mathf.Abs(s.BallX) / Mathf.Max(1f, _pitch.HalfLength); // 0 en el medio, 1 en un arco
             bool longBall = s.OwnerIndex < 0 && _ballSpeed > ZoomLongBallSpeed;
-            float zoom = longBall ? ZoomOut : Mathf.Lerp(ZoomOut, ZoomIn, Mathf.Clamp01((progress - 0.35f) / 0.4f));
+            float zoom = _crossComing ? ViewTuning.Current.Camera.CrossViewZoom : longBall ? ZoomOut : Mathf.Lerp(ZoomOut, ZoomIn, Mathf.Clamp01((progress - 0.35f) / 0.4f));
             _zoom = Mathf.Lerp(_zoom, zoom, blend);
         }
 

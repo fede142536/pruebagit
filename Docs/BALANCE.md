@@ -617,3 +617,18 @@ Con el alcance recortado los goles subían a 3,33: se compensó con `KeeperSaveB
 El 23 % de las atajadas cuenta como paradón y el 42 % son de pie. La columna D-220 es de 1.000 partidos con la semilla 1.
 
 **Arquero que no persigue (25/12/2026, D-228).** Cancha de 11, 400 partidos, semilla 1: goles por partido 2,83 → 2,86; atajadas 48,9 % → 47,8% de los tiros al arco.
+
+## Cabezazos y juego de primera (26/12/2026, D-240 y D-241)
+
+`HeadlessSim`, máquina contra máquina, 3.000 partidos por motor (1.000 por semilla: 1, 7 y 101):
+
+| Métrica | Antes | Ahora | Objetivo |
+|---|---|---|---|
+| Goles por equipo | 1,37 | **1,38** | |
+| Goles por partido (total) | 2,74 | **2,76** | 2,5 – 2,9 |
+| Tiros por equipo | 4,73 | 4,91 | |
+| Goles / xG | 0,96 | 0,93 | 1,00 |
+| Acierto de pase | 83,7 % | 83,7 % | 82–87 % |
+| Córners por equipo | 1,35 | 1,32 | |
+
+Los cabezazos y tiros de primera de la persona se miden aparte (400 jugadas de cada tipo) y están en las decisiones.

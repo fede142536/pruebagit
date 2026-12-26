@@ -63,6 +63,8 @@ namespace Football.Core.MatchCore
         public MatchInput Input;
         /// <summary>Tiempo que se guarda un botón de golpeo aún no usado (s).</summary>
         public float KickBufferTimer;
+        /// <summary>El botón apretado ya se usó (cabezazo o volea con el dedo puesto): al soltarlo no patea otra vez.</summary>
+        public bool HoldSpent;
         /// <summary>Tiempo que se guardan la entrada y la barrida aún no usadas (s).</summary>
         public float DefendBufferTimer;
         /// <summary>Compañero que presiona al poseedor por la segunda marca de la persona (null si no la pide).</summary>

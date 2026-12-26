@@ -741,8 +741,13 @@ namespace Football.Core.MatchCore
         }
 
         /// <summary>Error extra de un golpeo con el cuerpo de espaldas al destino: 1 si mira hacia donde patea, hasta 1 + <see cref="AiConfig.KickTurnError"/> si mira al lado contrario.</summary>
-        private float TurnedAwayFactor(MatchPlayer p, float kickAngle) =>
-            1f + Config.Ai.KickTurnError * MathF.Abs(MathUtil.AngleDiff(kickAngle, p.Heading)) / MathF.PI;
+        private float TurnedAwayFactor(MatchPlayer p, float kickAngle)
+        {
+            float away = MathF.Abs(MathUtil.AngleDiff(kickAngle, p.Heading)) / MathF.PI;
+            return _firstTime
+                ? (1f + Config.Ai.KickTurnError * Config.FirstTime.TurnShare * away) * (1f + Config.FirstTime.TechniqueError * (1f - p.Skill(AttributeId.FirstTouch)))
+                : 1f + Config.Ai.KickTurnError * away;
+        }
 
         private void KickShot(MatchPlayer p, float power, bool human, float aimY = float.NaN, bool penalty = false, ShotStyle style = ShotStyle.Normal)
         {
@@ -864,6 +869,11 @@ namespace Football.Core.MatchCore
             MatchPlayer receiver = null;
             if (kind == KickKind.Cross)
             {
+                if (human && HeadingPoint(out Vec2 drop))
+                {
+                    target = drop; // el que lo recibe es el que está más cerca de donde de verdad va a caer
+                }
+
                 float best = float.MaxValue;
                 TeamState team = Teams[p.Team];
                 for (int i = 0; i < team.Players.Length; i++)
@@ -916,8 +926,9 @@ namespace Football.Core.MatchCore
             _shotLive = kind == KickKind.Shot;
             _volleyRolled = false;
             _reboundTimer = kind == KickKind.Shot ? Config.Finishing.ReboundSeconds : 0f;
-            _crossLive = kind == KickKind.Cross;
+            _crossLive = kind == KickKind.Cross || (kind == KickKind.Pass && FallsInTheBox(p.Team));
             _crossFromSetPiece = false;
+            _striker = null;
             _passActive = kind == KickKind.Pass || kind == KickKind.Cross;
             _passTeam = p.Team;
             _passTarget = _passActive ? target : null;

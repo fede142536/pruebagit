@@ -105,7 +105,7 @@ namespace Football.Core.MatchCore
             PlayerConfig c = Config.Player;
             Vec2 from = _prevBallPos.Horizontal;
             Vec2 to = Ball.Pos.Horizontal;
-            if (TryAerialDuel() || TryVolley())
+            if (_striker != null ? ContinueStrike() : TryAerialDuel() || TryVolley() || TryFirstTime())
             {
                 return;
             }
@@ -259,7 +259,7 @@ namespace Football.Core.MatchCore
             _settleOwner = p;
             Ball.Vel = Vec3.Zero;
             Ball.Spin = 0f;
-            p.ActionTimer = Config.Player.ControlDelay;
+            p.ActionTimer = Teams[p.Team].IsHuman && !p.IsKeeper ? Config.FirstTime.ControlDelay : Config.Player.ControlDelay; // la persona patea en cuanto lo pide
             for (int t = 0; t < 2; t++)
             {
                 TeamState team = Teams[t];
@@ -410,6 +410,7 @@ namespace Football.Core.MatchCore
 
             LastToucher = p;
             _crossLive = false;
+            _striker = null;
             _backpassTeam = -1;
             ForgetSave();
             _shotLive = false;

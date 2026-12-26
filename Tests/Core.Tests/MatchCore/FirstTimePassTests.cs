@@ -83,14 +83,14 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
-        public void PressingPassOnlyAfterReceiving_WaitsTheNormalControlDelay()
+        public void PressingPassOnlyAfterReceiving_LeavesAlmostAtOnce()
         {
             (MatchEngine e, MatchPlayer c) = Scenario(41);
             int ticks = TicksHolding(e, c, false);
             double seconds = ticks / (double)e.Config.TickRate;
             TestContext.Out.WriteLine("después de recibir: " + seconds.ToString("0.000") + " s con el balón");
             Assert.That(ticks, Is.GreaterThan(0));
-            Assert.That(seconds, Is.GreaterThanOrEqualTo(e.Config.Player.ControlDelay * 0.8));
+            Assert.That(seconds, Is.LessThan(e.Config.Player.ControlDelay), "la persona no espera el instante de control de la IA");
         }
 
         [Test]

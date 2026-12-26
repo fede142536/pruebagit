@@ -20,7 +20,8 @@ namespace Football.Core.MatchCore
             None = 0, Sprint = 1, Press = 1 << 1, SecondPress = 1 << 2, Contain = 1 << 3, Shield = 1 << 4, Lob = 1 << 5, Finesse = 1 << 6, // mantenidos: caben en un byte
             Pass = 1 << 7, Through = 1 << 8, Cross = 1 << 9, Shoot = 1 << 10, Tackle = 1 << 11, Switch = 1 << 12, Slide = 1 << 13, Clear = 1 << 14, Keeper = 1 << 15,
             SkipWait = 1 << 16, Skill = 1 << 17, Charge = 1 << 18, Call = 1 << 19, OneTwo = 1 << 20, Preset = 1 << 21, Power = 1 << 22,
-            Held = Sprint | Press | SecondPress | Contain | Shield | Lob | Finesse
+            ShootHeld = 1 << 23, PassHeld = 1 << 24, // mantenidos que se agregaron después: el lugar de los demás no cambia
+            Held = Sprint | Press | SecondPress | Contain | Shield | Lob | Finesse | ShootHeld | PassHeld
         }
 
         private const int StartBytes = 1 << 16;  // alcanza para un partido común sin agrandarse
@@ -365,6 +366,8 @@ namespace Football.Core.MatchCore
             if (i.Charge) k |= Keys.Charge;
             if (i.Call) k |= Keys.Call;
             if (i.OneTwo) k |= Keys.OneTwo;
+            if (i.ShootHeld) k |= Keys.ShootHeld;
+            if (i.PassHeld) k |= Keys.PassHeld;
             if (i.TacticStep != 0) k |= Keys.Preset;
             if (Level(i.ShootPower) != 0 || Level(i.PassPower) != 0 || Level(i.CrossPower) != 0) k |= Keys.Power;
             return k;
@@ -377,7 +380,8 @@ namespace Football.Core.MatchCore
             Shield = (k & Keys.Shield) != 0, Lob = (k & Keys.Lob) != 0, Finesse = (k & Keys.Finesse) != 0, Pass = (k & Keys.Pass) != 0, Through = (k & Keys.Through) != 0,
             Cross = (k & Keys.Cross) != 0, Shoot = (k & Keys.Shoot) != 0, Tackle = (k & Keys.Tackle) != 0, Switch = (k & Keys.Switch) != 0, Slide = (k & Keys.Slide) != 0,
             Clear = (k & Keys.Clear) != 0, Keeper = (k & Keys.Keeper) != 0, SkipWait = (k & Keys.SkipWait) != 0, Skill = (k & Keys.Skill) != 0, Charge = (k & Keys.Charge) != 0,
-            Call = (k & Keys.Call) != 0, OneTwo = (k & Keys.OneTwo) != 0
+            Call = (k & Keys.Call) != 0, OneTwo = (k & Keys.OneTwo) != 0,
+            ShootHeld = (k & Keys.ShootHeld) != 0, PassHeld = (k & Keys.PassHeld) != 0
         };
 
         // Solo lo que el motor mantiene de un cuadro a otro: con eso igual y sin impulsos, repetir la llamada no cambia nada.

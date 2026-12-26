@@ -9,6 +9,10 @@ namespace Football.Core.MatchCore
     {
         private bool _crossLive;
         private bool _crossFromSetPiece; // el centro en vuelo salió de un córner o de un tiro libre
+        private Vec3 _dropFor, _dropWith; // estado del balón para el que vale la caída calculada
+        private Vec2 _dropPoint;
+        private float _dropSeconds;
+        private bool _dropComes;
 
         /// <summary>
         /// Mientras un centro vuela hacia el área, los más cercanos a la caída de cada equipo van a disputarlo y los demás
@@ -81,19 +85,20 @@ namespace Football.Core.MatchCore
         }
 
         /// <summary>Dónde estará el balón cuando baje a la altura de cabeceo; falso si ya bajó o no llega a subir tanto.</summary>
-        private bool HeadingPoint(out Vec2 point)
+        private bool HeadingPoint(out Vec2 point) => HeadingTime(out point, out _);
+
+        private bool HeadingTime(out Vec2 point, out float seconds)
         {
-            point = Ball.Pos.Horizontal;
-            float g = Config.Ball.Gravity;
-            float discriminant = Ball.Vel.Z * Ball.Vel.Z + 2f * g * (Ball.Pos.Z - Config.Aerial.ContactHeight);
-            if (discriminant < 0f)
+            if (Ball.Pos.X != _dropFor.X || Ball.Pos.Y != _dropFor.Y || Ball.Pos.Z != _dropFor.Z || Ball.Vel.X != _dropWith.X || Ball.Vel.Y != _dropWith.Y || Ball.Vel.Z != _dropWith.Z)
             {
-                return false;
+                _dropFor = Ball.Pos; // lo preguntan varios jugadores por paso: se calcula una vez
+                _dropWith = Ball.Vel;
+                _dropComes = BallPhysics.DropTo(Ball, Config.Ball, Config.Aerial.ContactHeight, Config.Aerial.FlightStep, out _dropPoint, out _dropSeconds);
             }
 
-            float seconds = (Ball.Vel.Z + MathF.Sqrt(discriminant)) / g;
-            point += Ball.Vel.Horizontal * seconds;
-            return seconds > 0f;
+            point = _dropPoint;
+            seconds = _dropSeconds;
+            return _dropComes;
         }
 
         /// <summary>
@@ -104,13 +109,13 @@ namespace Football.Core.MatchCore
         private bool TryAerialDuel()
         {
             AerialConfig c = Config.Aerial;
-            if (!_crossLive || Ball.Vel.Z >= 0f || Ball.Pos.Z > c.MaxHeight || Ball.Pos.Z < c.MinHeight || _lastKicker == null)
+            if (!_crossLive || Ball.Vel.Z >= 0f || Ball.Pos.Z > c.JumpHeight || Ball.Pos.Z < c.MinHeight || _lastKicker == null)
             {
                 return false;
             }
 
             int attacking = _lastKicker.Team;
-            Vec2 at = Ball.Pos.Horizontal;
+            HeadingPoint(out Vec2 at); // saltan a donde va a estar la pelota, no a donde está
             if (!Pitch.InPenaltyArea(Teams[attacking].AttackDirection, at))
             {
                 return false;
@@ -133,6 +138,11 @@ namespace Football.Core.MatchCore
                 }
 
                 float score = AerialStrength(p, attacking) - c.DistanceWeight * distance + _rng.NextGaussian(0f, c.Luck);
+                if (Teams[p.Team].IsHuman && WantsHeader(p, attacking))
+                {
+                    score += c.HumanTimingBonus; // la persona lo pidió a tiempo: salta primero
+                }
+
                 if (score > best)
                 {
                     best = score;
@@ -145,39 +155,100 @@ namespace Football.Core.MatchCore
                 return false;
             }
 
+            return BeginStrike(winner, true);
+        }
+
+        /// <summary>El que ganó el centro lo juega: de cabeza o, si es de la persona y no lo pidió, lo baja y lo controla.</summary>
+        private void PlayHeader(MatchPlayer p)
+        {
+            int attacking = _lastKicker != null ? _lastKicker.Team : p.Team;
             _crossLive = false;
-            if ((winner.IsKeeper && winner.Team != attacking) || !WantsHeader(winner, attacking))
+            if ((p.IsKeeper && p.Team != attacking) || !WantsHeader(p, attacking))
             {
-                GainPossession(winner);
-                return true;
+                GainPossession(p);
+                return;
             }
 
-            if (OnTouch(winner, true))
+            if (OnTouch(p, true))
             {
-                return true; // estaba en fuera de juego
+                return; // estaba en fuera de juego
             }
 
-            CountPossessionChange(winner);
-            if (winner.Team == attacking)
+            CountPossessionChange(p);
+            if (Teams[p.Team].IsHuman)
             {
-                HeadAtGoal(winner);
+                HumanHeader(p, Teams[p.Team], attacking);
+            }
+            else if (p.Team == attacking)
+            {
+                HeadAtGoal(p);
             }
             else
             {
-                HeadAway(winner);
+                HeadAway(p);
             }
-
-            return true;
         }
 
         /// <summary>
-        /// La IA siempre cabecea. A los del equipo de la persona hay que pedírselo (TIRO para rematar; TIRO o DESPEJE para rechazar):
-        /// si no, bajan el balón y lo controlan, para que nadie patee sin que se lo pidan.
+        /// La IA siempre cabecea. A los del equipo de la persona hay que pedírselo (TIRO para rematar, PASE para bajarla a un compañero;
+        /// defendiendo alcanza con PRESIÓN): si no, bajan el balón y lo controlan, para que nadie patee sin que se lo pidan.
         /// </summary>
         private bool WantsHeader(MatchPlayer p, int attacking)
         {
             TeamState team = Teams[p.Team];
-            return !team.IsHuman || team.Input.Shoot || (p.Team != attacking && team.Input.Clear);
+            return !team.IsHuman || WantsKick(team) || (p.Team != attacking && team.Input.Press);
+        }
+
+        /// <summary>Cabezazo de la persona según lo que pidió: remate, pase o rechazo.</summary>
+        private void HumanHeader(MatchPlayer p, TeamState team, int attacking)
+        {
+            MatchInput input = team.Input;
+            bool held = !HasKickInput(input);
+            if (p.Team != attacking && !input.Pass && !input.Through && !input.Cross)
+            {
+                HeadAway(p); // defendiendo, lejos del arco propio
+            }
+            else if (WantsShot(team) && Vec2.Distance(Ball.Pos.Horizontal, Pitch.GoalCenter(team.AttackDirection)) <= Config.Aerial.ShotRange)
+            {
+                HeadAtGoal(p);
+            }
+            else if (input.Clear)
+            {
+                HeadAway(p);
+            }
+            else
+            {
+                HeadPass(p, team, input);
+            }
+
+            ConsumeKick(team);
+            team.HoldSpent = held && (input.ShootHeld || input.PassHeld);
+        }
+
+        /// <summary>Pase de cabeza (o peinada, con el pase al espacio): al compañero apuntado, para que le caiga en el pie.</summary>
+        private void HeadPass(MatchPlayer p, TeamState team, MatchInput input)
+        {
+            AerialConfig c = Config.Aerial;
+            Vec2 origin = Ball.Pos.Horizontal;
+            ChooseHumanTarget(p, team, input, input.Through, 0f, out Vec2 point, out MatchPlayer target, c.PassMaxDistance);
+            Vec2 delta = point - origin;
+            float distance = MathUtil.Clamp(delta.Length, 1f, c.PassMaxDistance);
+            float error = (1f - c.ErrorSkill * p.Skill(AttributeId.Heading)) * team.Difficulty.PlayerErrorScale * FatigueError(p);
+            float angle = delta.Angle + _rng.NextGaussian(0f, c.PassErrorDeg * MathUtil.Deg2Rad * error);
+            float speed = MathUtil.Lerp(c.PassSpeedMin, c.PassSpeedMax, distance / c.PassMaxDistance);
+            LaunchHeader(p, angle, speed, distance, c.PassArrivalHeight, 0f);
+            AfterKick(p, KickKind.Pass, target);
+            p.Action = PlayerAction.Header;
+        }
+
+        /// <summary>Le da al balón la velocidad para que pase a cierta altura a cierta distancia, y al cuerpo la dirección del golpe.</summary>
+        private void LaunchHeader(MatchPlayer p, float angle, float speed, float distance, float height, float verticalError)
+        {
+            float flight = distance / speed;
+            Vec2 flat = Vec2.FromAngle(angle) * speed;
+            Ball.Vel = new Vec3(flat.X, flat.Y, (height - Ball.Pos.Z) / flight + 0.5f * Config.Ball.Gravity * flight + verticalError);
+            Ball.Spin = 0f;
+            p.Heading = angle;
         }
 
         private float AerialStrength(MatchPlayer p, int attacking)
@@ -216,19 +287,10 @@ namespace Football.Core.MatchCore
             float error = (1f - c.ErrorSkill * heading) * (team.IsHuman ? team.Difficulty.PlayerErrorScale : team.Difficulty.ShotErrorScale) * FatigueError(p);
             float angle = delta.Angle + _rng.NextGaussian(0f, c.AngleErrorDeg * MathUtil.Deg2Rad * error);
             float speed = MathUtil.Lerp(c.ShotSpeedMin, c.ShotSpeedMax, heading);
-            float flight = distance / speed;
             float height = MathUtil.Lerp(Config.Tuning.ShotMinHeight, Config.Tuning.ShotMaxHeight, _rng.NextFloat());
-            float vertical = (height - Ball.Pos.Z) / flight + 0.5f * Config.Ball.Gravity * flight + _rng.NextGaussian(0f, c.VerticalError * error);
-            Vec2 flat = Vec2.FromAngle(angle) * speed;
-            Ball.Vel = new Vec3(flat.X, flat.Y, vertical);
-            Ball.Spin = 0f;
-            p.Heading = angle;
+            LaunchHeader(p, angle, speed, distance, height, _rng.NextGaussian(0f, c.VerticalError * error));
             AfterKick(p, KickKind.Shot, null);
             p.Action = PlayerAction.Header;
-            if (team.IsHuman)
-            {
-                ConsumeKick(team);
-            }
         }
 
         /// <summary>Rechazo de cabeza: lejos del arco y hacia la banda más cercana; con mal cabeceo sale para cualquier lado (también al córner).</summary>
@@ -242,10 +304,10 @@ namespace Football.Core.MatchCore
             Ball.Spin = 0f;
             AfterKick(p, KickKind.Clearance, null);
             p.Action = PlayerAction.Header;
-            if (Teams[p.Team].IsHuman)
-            {
-                ConsumeKick(Teams[p.Team]);
-            }
         }
+
+        /// <summary>El envío que acaba de salir va por arriba y cae en el área que ataca ese equipo: se disputa de cabeza, salga de un centro, de un tiro libre o de un pase largo.</summary>
+        private bool FallsInTheBox(int team) =>
+            FullSided && Ball.Vel.Z > 0f && HeadingPoint(out Vec2 drop) && Pitch.InPenaltyArea(Teams[team].AttackDirection, drop);
     }
 }

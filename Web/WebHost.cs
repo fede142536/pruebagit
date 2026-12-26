@@ -216,7 +216,7 @@ namespace Football.Web
 
         /// <summary>Manda la pelota afuera desde un rival para que haya un córner, y cuenta en qué está el saque.</summary>
         /// <param name="team">Equipo que saca el córner (0 o 1), o −1 para solo preguntar.</param>
-        /// <param name="side">Banderín: 1 el del fondo, −1 el de este lado.</param>
+        /// <param name="side">Banderín: 1 el del fondo, −1 el de este lado; 2 y −2, tiro libre lateral de ese lado. Al preguntar, 9 dice dónde cae el centro.</param>
         /// <returns>«no hay juego en curso», «sale», «espera a la persona», «saca la máquina» o «se juega», y el minuto del partido.</returns>
 #if BROWSER
         [JSExport]
@@ -230,12 +230,19 @@ namespace Football.Web
             if (team >= 0)
             {
                 float end = engine.Teams[team].AttackDirection;
+                if (side * side == 4)
+                {
+                    engine.TestStartSetPiece(Football.Core.MatchCore.RestartKind.FreeKick, team, new Football.Core.Common.Vec2(end * (engine.Pitch.HalfLength - 24f), side * 11f));
+                    return "tiro libre";
+                }
+
                 engine.TestPlaceBall(new Football.Core.Common.Vec3(end * (engine.Pitch.HalfLength - 0.6f), side * 9f, 0.3f), new Football.Core.Common.Vec3(end * 9f, side * 2f, 0f), engine.Teams[1 - team].Players[3]);
                 return "sale " + engine.Minute.ToString(System.Globalization.CultureInfo.InvariantCulture);
             }
 
-            bool corner = engine.Phase == Football.Core.MatchCore.MatchPhase.SetPiece && engine.CurrentRestart.Kind == Football.Core.MatchCore.RestartKind.Corner;
-            return (!corner ? "se juega " : engine.AwaitingHumanRestart ? "espera a la persona " : "saca la máquina ") + engine.Minute.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            bool corner = engine.Phase == Football.Core.MatchCore.MatchPhase.SetPiece && engine.CurrentRestart.Kind is Football.Core.MatchCore.RestartKind.Corner or Football.Core.MatchCore.RestartKind.FreeKick;
+            if (team < 0 && side == 9) return engine.TryGetHeaderSpot(out Football.Core.Common.Vec2 drop) ? FormattableString.Invariant($"cae en {drop.X:F2} {drop.Y:F2}") : string.Empty;
+            return (!corner ? "se juega " + (engine.HeaderChance(team == -1 ? 0 : 1) ? "centro " : string.Empty) + (engine.LastToucher != null ? engine.LastToucher.Action + " " : string.Empty) : engine.AwaitingHumanRestart ? "espera a la persona " : "saca la máquina ") + engine.Minute.ToString(System.Globalization.CultureInfo.InvariantCulture);
         }
 
         private static Vector3 s_closeEye, s_closeAt;

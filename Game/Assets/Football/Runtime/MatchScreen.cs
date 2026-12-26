@@ -1926,7 +1926,7 @@ namespace Football.Game
                 bool ownRestart = stopped && _engine.CurrentRestart.Team == 0;
                 RestartKind kind = _engine.CurrentRestart.Kind;
                 _shownHasBall = hasBall;
-                _controls.SetContext(hasBall, ownHalf && !ownRestart, _engine.Teams[0].KeeperLock, _engine.Teams[0].HasKeeper); // en tus saques, TIRO y CENTRO desde cualquier lado
+                _controls.SetContext(hasBall, ownHalf && !ownRestart, _engine.Teams[0].KeeperLock, _engine.Teams[0].HasKeeper, _engine.HeaderChance(0)); // en tus saques, TIRO y CENTRO desde cualquier lado
                 ShowRestartHelp(kind);
             }
         }

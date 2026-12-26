@@ -1,3 +1,4 @@
+using Football.Core.Common;
 using Football.Core.Domain;
 namespace Football.Core.MatchCore
 {
@@ -27,7 +28,7 @@ namespace Football.Core.MatchCore
         public readonly bool[] SentOff = new bool[PlayerCount];
         /// <summary>Jugador con una lesión leve: sigue jugando más lento y sin su nivel (se ve cojear).</summary>
         public readonly bool[] Injured = new bool[PlayerCount];
-        /// <summary>Altura de la estirada de cada jugador (m; solo los arqueros que se lanzan).</summary>
+        /// <summary>Altura de la estirada del arquero que se lanza, o de la pelota que va a cabecear un jugador (m).</summary>
         public readonly float[] DiveHeight = new float[PlayerCount];
         /// <summary>Hacia dónde se estira cada arquero a lo ancho de la cancha (+1 o −1).</summary>
         public readonly float[] DiveSide = new float[PlayerCount];
@@ -73,6 +74,14 @@ namespace Football.Core.MatchCore
         public long Tick;
         /// <summary>Cortes de escena hasta este paso (<see cref="MatchEngine.CutCount"/>): si cambia entre dos instantáneas no se interpola entre ellas.</summary>
         public int CutCount;
+        /// <summary>Córner o tiro libre al área con todos ya en su lugar (<see cref="MatchEngine.BoxRestart"/>).</summary>
+        public bool BoxRestart;
+        /// <summary>Hay un centro en el aire y se sabe dónde va a caer (<see cref="HeaderX"/>, <see cref="HeaderY"/>).</summary>
+        public bool HeaderComing;
+        /// <summary>Caída del centro a la altura de la cabeza, a lo largo del campo (m).</summary>
+        public float HeaderX;
+        /// <summary>Caída del centro a la altura de la cabeza, a lo ancho del campo (m).</summary>
+        public float HeaderY;
 
         /// <summary>Copia el estado actual del motor sin generar basura.</summary>
         /// <param name="engine">Motor de origen.</param>
@@ -114,6 +123,10 @@ namespace Football.Core.MatchCore
             Phase = engine.Phase;
             Tick = engine.TickCount;
             CutCount = engine.CutCount;
+            BoxRestart = engine.BoxRestart;
+            HeaderComing = engine.TryGetHeaderSpot(out Vec2 drop);
+            HeaderX = drop.X;
+            HeaderY = drop.Y;
         }
     }
 }

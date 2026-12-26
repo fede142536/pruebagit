@@ -78,7 +78,8 @@ namespace Football.Core.Tests.MatchCore
                         Pass = hand.NextFloat() < 0.03f, Through = hand.NextFloat() < 0.01f, Cross = hand.NextFloat() < 0.01f, Shoot = hand.NextFloat() < 0.02f,
                         ShootPower = hand.NextFloat(), PassPower = hand.NextFloat(), CrossPower = hand.NextFloat(), Tackle = hand.NextFloat() < 0.01f, Slide = hand.NextFloat() < 0.01f,
                         Switch = hand.NextFloat() < 0.01f, Skill = hand.NextFloat() < 0.01f, OneTwo = hand.NextFloat() < 0.01f, Call = hand.NextFloat() < 0.01f,
-                        SkipWait = hand.NextFloat() < 0.01f, TacticStep = hand.NextFloat() < 0.001f ? -1 : 0, Finesse = hand.NextFloat() < 0.1f, Lob = hand.NextFloat() < 0.1f
+                        SkipWait = hand.NextFloat() < 0.01f, TacticStep = hand.NextFloat() < 0.001f ? -1 : 0, Finesse = hand.NextFloat() < 0.1f, Lob = hand.NextFloat() < 0.1f,
+                        ShootHeld = hand.NextFloat() < 0.05f, PassHeld = hand.NextFloat() < 0.05f
                     });
                 }
 
@@ -112,8 +113,8 @@ namespace Football.Core.Tests.MatchCore
         [TestCase(12UL, 12000)]
         [TestCase(13UL, 21000)]
         [TestCase(14UL, 24500)]
-        [TestCase(55UL, 29000, true)]        // alargue
-        [TestCase(88UL, 36000, true, true)]  // en plena tanda de penales
+        [TestCase(50UL, 29000, true)]        // alargue
+        [TestCase(271UL, 32500, true, true)]  // en plena tanda de penales
         public void Resumed_IsTheSameMatch_AndGoesOnTheSame(ulong seed, int played, bool extraTime = false, bool shootout = false)
         {
             MatchBookmark b = NewMatch(seed, true);

@@ -249,10 +249,14 @@ namespace Football.Core.MatchCore
     {
         /// <summary>Altura máxima (m) a la que un jugador de campo cabecea saltando.</summary>
         public float MaxHeight = 2.4f;
+        /// <summary>Altura (m) del balón que baja a la que se decide quién gana la disputa y salta a buscarlo.</summary>
+        public float JumpHeight = 3f;
         /// <summary>Altura mínima (m): más abajo se controla o se patea.</summary>
         public float MinHeight = 1.2f;
         /// <summary>Altura (m) a la que se calcula el encuentro con el centro.</summary>
         public float ContactHeight = 2f;
+        /// <summary>Paso (s) con el que se calcula dónde va a caer el centro.</summary>
+        public float FlightStep = 0.05f;
         /// <summary>Distancia (m) a la caída desde la que un jugador va a disputar el centro.</summary>
         public float AttackRadius = 9f;
         /// <summary>Córner: a cuántos metros de su lugar un atacante ya cuenta como listo.</summary>
@@ -281,6 +285,32 @@ namespace Football.Core.MatchCore
         public float SetPieceSpecialistBonus = 0.5f;
         /// <summary>Azar de la disputa (desvío típico).</summary>
         public float Luck = 0.22f;
+        /// <summary>Ventaja del equipo de la persona cuando ya pidió el cabezazo (salta a tiempo).</summary>
+        public float HumanTimingBonus = 0.06f;
+        /// <summary>Distancia (m) al arco hasta la que TIRO cabecea; de más lejos la deja bajar y patea.</summary>
+        public float ShotRange = 18f;
+        /// <summary>Pase de cabeza: distancia máxima (m).</summary>
+        public float PassMaxDistance = 16f;
+        /// <summary>Pase de cabeza corto: velocidad (m/s).</summary>
+        public float PassSpeedMin = 6.5f;
+        /// <summary>Pase de cabeza a la distancia máxima: velocidad (m/s).</summary>
+        public float PassSpeedMax = 11.5f;
+        /// <summary>Pase de cabeza: altura (m) a la que le llega al compañero.</summary>
+        public float PassArrivalHeight = 0.25f;
+        /// <summary>Pase de cabeza: error de dirección (grados).</summary>
+        public float PassErrorDeg = 9f;
+        /// <summary>Centro de la persona: metros libres de rivales que se le cuentan, como mucho, al compañero que lo espera.</summary>
+        public float CrossFreeDistance = 4f;
+        /// <summary>Centro de la persona: lo que resta cada metro lejos de la altura del punto penal.</summary>
+        public float CrossDepthWeight = 0.25f;
+        /// <summary>Centro de la persona: peso del juego aéreo del que lo espera.</summary>
+        public float CrossHeadingWeight = 3f;
+        /// <summary>Saque al área cargado, sin tocar el joystick: puntos que pierde un compañero por cada metro entre su distancia y la que marca la carga.</summary>
+        public float CrossReachWeight = 1f;
+        /// <summary>Centro de la persona: metros que se le adelanta, como mucho, al que viene corriendo.</summary>
+        public float CrossLeadMax = 4f;
+        /// <summary>Centro de la persona: a no menos de estos metros de la línea del arco.</summary>
+        public float CrossMinDepth = 6.5f;
         /// <summary>Arquero: base de su disputa (usa las manos).</summary>
         public float KeeperBase = 0.35f;
         /// <summary>Arquero: lo que suman sus manos y su colocación.</summary>
@@ -288,11 +318,11 @@ namespace Football.Core.MatchCore
         /// <summary>Cabezazo al arco: velocidad con Cabeceo = 1 (m/s).</summary>
         public float ShotSpeedMin = 12f;
         /// <summary>Cabezazo al arco: velocidad con Cabeceo = 100 (m/s).</summary>
-        public float ShotSpeedMax = 20f;
+        public float ShotSpeedMax = 18f;
         /// <summary>Cabezazo al arco: error de dirección (grados).</summary>
-        public float AngleErrorDeg = 14f;
+        public float AngleErrorDeg = 20f;
         /// <summary>Cabezazo al arco: error de la velocidad vertical (m/s).</summary>
-        public float VerticalError = 1.8f;
+        public float VerticalError = 2.6f;
         /// <summary>Parte del error que quita un cabeceo perfecto.</summary>
         public float ErrorSkill = 0.6f;
         /// <summary>Rechazo de cabeza: velocidad (m/s).</summary>
@@ -495,7 +525,7 @@ namespace Football.Core.MatchCore
         /// Pase de primera: si la persona pulsa un botón de golpeo mientras un pase de un compañero viene hacia ella, la orden espera
         /// este tiempo (s) a que el balón llegue, en vez del instante normal de <see cref="HumanInputBuffer"/>.
         /// </summary>
-        public float HumanFirstTimeBuffer = 1.5f;
+        public float HumanFirstTimeBuffer = 3f;
         /// <summary>Pase de primera: distancia (m) a la que el jugador controlado puede pedir el pase aunque el compañero no lo haya apuntado a él (balón suelto de un pase que viene hacia su zona).</summary>
         public float FirstTimeRange = 14f;
         /// <summary>Con una orden de golpeo ya pedida antes de recibir, el jugador espera solo esto (s) tras controlar el balón: pasa al primer toque.</summary>
@@ -818,6 +848,10 @@ namespace Football.Core.MatchCore
         /// espera el saque. En falso, todos van trotando y el reloj corre.
         /// </summary>
         public bool CornerCut = true;
+        /// <summary>Lo mismo con el tiro libre que se puede jugar al área (<see cref="TuningConfig.SetPieceBoxMaxDistance"/>), después de la protesta por la falta.</summary>
+        public bool FreeKickCut = true;
+        /// <summary>Tiro libre con tarjeta: segundos de más antes del corte, para que se vea.</summary>
+        public float FreeKickCardPause = 1.2f;
         /// <summary>Pausa entre ese corte y el saque de un córner que patea la máquina (s): lo justo para ver cómo quedó el área. Sin corte, tiempo para que todos entren.</summary>
         public float CornerDelay = 0.9f;
         /// <summary>Córner de la persona: tras el corte se ignoran los botones durante este tiempo (s), más corto que cualquier reacción: venían apretados de la jugada anterior.</summary>
@@ -1617,6 +1651,8 @@ namespace Football.Core.MatchCore
         public MovesConfig Moves = new MovesConfig();
         /// <summary>Juego aéreo en el área.</summary>
         public AerialConfig Aerial = new AerialConfig();
+        /// <summary>Juego de primera: patear, volear o cabecear sin controlar antes.</summary>
+        public FirstTimeConfig FirstTime = new FirstTimeConfig();
         /// <summary>Variedad de remates.</summary>
         public FinishingConfig Finishing = new FinishingConfig();
         /// <summary>La atajada: cuándo se lanza el arquero y dónde toca la pelota.</summary>
@@ -2036,7 +2072,7 @@ namespace Football.Core.MatchCore
         /// <summary>Constante de ajuste del motor (Plans).</summary>
         public float PenaltyWait = 2f;
         /// <summary>Constante de ajuste del motor (Plans).</summary>
-        public float SetPieceBoxMaxDistance = 28f;
+        public float SetPieceBoxMaxDistance = 40f;
         /// <summary>Barrera en tiro libre directo: distancia al arco por debajo de la cual no se arma (el tiro ya es casi un penal).</summary>
         public float WallMinDistance = 14f;
         /// <summary>Barrera: hasta esta distancia al arco se arma la barrera grande.</summary>

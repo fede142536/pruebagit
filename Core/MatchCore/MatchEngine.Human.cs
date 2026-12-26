@@ -29,6 +29,12 @@ namespace Football.Core.MatchCore
         public void SetInput(int team, in MatchInput input)
         {
             MatchInput current = Teams[team].Input;
+            if (Teams[team].HoldSpent)
+            {
+                ReleaseSpentHold(Teams[team], input);
+                return;
+            }
+
             current.Move = input.Move;
             current.Sprint = input.Sprint;
             current.ShootPower = input.ShootPower;
@@ -50,6 +56,8 @@ namespace Football.Core.MatchCore
             current.Slide |= input.Slide;
             current.Clear |= input.Clear;
             current.Keeper |= input.Keeper;
+            current.ShootHeld = input.ShootHeld;
+            current.PassHeld = input.PassHeld;
             current.Press = input.Press;
             current.SecondPress = input.SecondPress;
             current.Lob = input.Lob;
@@ -74,6 +82,16 @@ namespace Football.Core.MatchCore
             }
 
             Teams[team].Input = current;
+        }
+
+        /// <summary>El botón que se usó con el dedo puesto (un cabezazo cargando el tiro) no vuelve a patear al soltarse.</summary>
+        private void ReleaseSpentHold(TeamState team, MatchInput input)
+        {
+            bool released = !input.ShootHeld && !input.PassHeld;
+            input.Shoot = input.Pass = input.Through = input.Cross = input.OneTwo = input.Call = input.ShootHeld = input.PassHeld = false;
+            team.HoldSpent = false;
+            SetInput(team.Index, input);
+            team.HoldSpent = !released;
         }
 
         /// <summary>
@@ -138,9 +156,9 @@ namespace Football.Core.MatchCore
                     i.Tackle = i.Slide = false; // la entrada y la barrida esperan un instante si el jugador estaba ocupado
                 }
 
-                if (Phase != MatchPhase.Playing && team.KickBufferTimer > Config.Player.HumanInputBuffer)
+                if (team.KickBufferTimer > Config.Player.HumanInputBuffer && !OrderStillWaits(t))
                 {
-                    team.KickBufferTimer = Config.Player.HumanInputBuffer; // el pase de primera solo espera con la pelota en juego
+                    team.KickBufferTimer = Config.Player.HumanInputBuffer; // la orden larga vale mientras el balón venga en camino: si alguien lo tocó, ya no
                 }
 
                 team.KickBufferTimer -= _dt;
@@ -315,6 +333,11 @@ namespace Football.Core.MatchCore
                 if (input.Contain && rivalHasBall)
                 {
                     HumanContain(p, input);
+                }
+                else if (MeetsTheBall(p, team, input, out Vec2 meeting, out float meetingSpeed))
+                {
+                    p.Target = meeting;
+                    p.SpeedFactor = meetingSpeed;
                 }
                 else if (input.Press && Owner != p)
                 {
@@ -499,7 +522,7 @@ namespace Football.Core.MatchCore
             }
             else
             {
-                p.Target = Ball.Pos.Horizontal;
+                p.Target = _crossLive && HeadingPoint(out Vec2 drop) ? drop : Ball.Pos.Horizontal; // un centro se espera donde cae, no debajo de donde vuela
             }
 
             p.SpeedFactor = input.Sprint ? 1f : run;
@@ -646,13 +669,66 @@ namespace Football.Core.MatchCore
             float spin = (origin.Y > 0f ? -1f : 1f) * Config.Tuning.CrossSpin * dir;
             if (Pitch.Progress(dir, origin.X) >= ai.CrossMinProgress * Config.Tuning.HumanCrossProgressFactor)
             {
-                var target = new Vec2(dir * (Pitch.HalfLength - 9f), _rng.NextGaussian(0f, ai.CrossTargetSpread));
-                KickCross(p, target, true, spin, KickKind.Cross);
+                KickCross(p, HumanCrossTarget(p, team, 0f), true, spin, KickKind.Cross);
                 return;
             }
 
             ChooseHumanTarget(p, team, input, false, Config.Tuning.HumanLobMinDistance, out Vec2 point, out _);
             KickCross(p, point, true, 0f, KickKind.Cross);
+        }
+
+        /// <summary>
+        /// Centro de la persona: busca al compañero mejor ubicado para cabecear (en el área, habilitado y con aire), donde va a estar cuando
+        /// caiga la pelota. Sin nadie en el área, va al punto de siempre.
+        /// </summary>
+        /// <param name="p">El que lo tira.</param>
+        /// <param name="team">Su equipo.</param>
+        /// <param name="reach">Distancia que marca la carga del botón (m): prefiere al compañero que esté por ahí. 0 = no se cargó.</param>
+        private Vec2 HumanCrossTarget(MatchPlayer p, TeamState team, float reach)
+        {
+            FirstTimeConfig c = Config.FirstTime;
+            float dir = team.AttackDirection;
+            Vec2 origin = Ball.Pos.Horizontal, goal = Pitch.GoalCenter(dir);
+            var usual = new Vec2(dir * (Pitch.HalfLength - Config.Tuning.CornerTargetDepth), _rng.NextGaussian(0f, Config.Ai.CrossTargetSpread));
+            ComputeOffsideFlags(p);
+            MatchPlayer best = null;
+            float bestScore = float.MinValue;
+            for (int i = team.FirstOutfield; i < team.Players.Length; i++)
+            {
+                MatchPlayer mate = team.Players[i];
+                float away = Vec2.Distance(mate.Pos, goal);
+                if (mate == p || mate.SentOff || away > c.CrossMateRange || _offsideFlag[mate.Index])
+                {
+                    continue;
+                }
+
+                float score = MathF.Min(NearestOpponentDistance(mate.Pos, team.Index), Config.Aerial.CrossFreeDistance) - Config.Aerial.CrossDepthWeight * MathF.Abs(away - Config.Pitch.PenaltySpotDistance)
+                              + Config.Aerial.CrossHeadingWeight * AerialStrength(mate, team.Index)
+                              - (reach > 0f ? Config.Aerial.CrossReachWeight * MathF.Abs(Vec2.Distance(mate.Pos, origin) - reach) : 0f);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = mate;
+                }
+            }
+
+            if (best == null)
+            {
+                return reach > 0f ? Pitch.Clamp(origin + RestartAim(Vec2.Zero) * reach, -Config.Tuning.SafeMarginToLine) : usual;
+            }
+
+            float flight = CrossFlightSeconds(Vec2.Distance(origin, best.Pos));
+            Vec2 meeting = Pitch.Clamp(best.Pos + (goal - best.Pos).Normalized * MathF.Min(best.TopSpeed * flight, Config.Aerial.CrossLeadMax), -Config.Tuning.SafeMarginToLine);
+            float line = Pitch.HalfLength - Config.Aerial.CrossMinDepth;
+            meeting = new Vec2(MathUtil.Clamp(meeting.X, -line, line), meeting.Y); // tan pegado a la línea se iría afuera o la agarraría el arquero
+            return Vec2.Lerp(usual, meeting, c.CrossAssist);
+        }
+
+        /// <summary>Cuánto vuela un centro a esa distancia (s).</summary>
+        private float CrossFlightSeconds(float distance)
+        {
+            float loft = Config.Ai.CrossLoftDeg * MathUtil.Deg2Rad;
+            return distance / MathF.Max(1f, Ballistics.LobSpeed(distance, loft, Config.Ball) * MathF.Cos(loft));
         }
     }
 }

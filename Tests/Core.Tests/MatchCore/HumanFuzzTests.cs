@@ -40,6 +40,8 @@ namespace Football.Core.Tests.MatchCore
                         Through = buttons.NextFloat() < 0.01f,
                         Cross = buttons.NextFloat() < 0.01f,
                         Shoot = buttons.NextFloat() < 0.01f,
+                        ShootHeld = buttons.NextFloat() < 0.05f,
+                        PassHeld = buttons.NextFloat() < 0.05f,
                         ShootPower = buttons.NextFloat(),
                         Clear = buttons.NextFloat() < 0.01f,
                         Slide = buttons.NextFloat() < 0.01f,

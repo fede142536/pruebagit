@@ -211,7 +211,7 @@ namespace Football.Core.Tests.MatchCore
                 e.TestPlace(e.Teams[0].Players[3], spot);
                 e.TestCross(e.Teams[1].Players[7], new Vec3(spot.X, 0f, 2.5f), new Vec3(0f, 0f, -2f));
                 e.SetInput(0, new MatchInput { Clear = clear });
-                for (int i = 0; i < 6; i++)
+                for (int i = 0; i < 20 && e.LastToucher.Team == 1; i++)
                 {
                     e.Tick();
                 }
@@ -285,7 +285,7 @@ namespace Football.Core.Tests.MatchCore
                     e.TestPlace(e.Teams[1].Players[0], new Vec2(dir * (e.Pitch.HalfLength - 1f), 0f));
                     e.TestCross(e.Teams[0].Players[7], new Vec3(spot.X, 0f, 2.5f), new Vec3(0f, 0f, -2f));
                     e.SetInput(0, new MatchInput { Shoot = press, ShootPower = 0.5f });
-                    for (int i = 0; i < 6; i++)
+                    for (int i = 0; i < 20; i++)
                     {
                         e.Tick();
                     }

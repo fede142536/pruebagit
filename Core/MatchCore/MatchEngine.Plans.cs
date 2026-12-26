@@ -1206,10 +1206,7 @@ namespace Football.Core.MatchCore
                     target = receiver + (Pitch.GoalCenter(team.DefendedEnd) - receiver).Normalized * Config.Tuning.ThrowMarkDistance;
                 }
 
-                bool boxPlay = r.Kind == RestartKind.Corner
-                               || (r.Kind == RestartKind.FreeKick
-                                   && Vec2.Distance(r.Position, Pitch.GoalCenter(Teams[r.Team].AttackDirection)) < Config.Tuning.SetPieceBoxMaxDistance);
-                if (boxPlay && p.Slot >= 2)
+                if (IsBoxPlay(r) && p.Slot >= 2)
                 {
                     float goalSign = Teams[r.Team].AttackDirection;
                     target = taking

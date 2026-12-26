@@ -57,7 +57,7 @@ namespace Football.Core.MatchCore
         public bool WantsTackle;
         /// <summary>El portero se lanza (velocidad lateral alta).</summary>
         public bool Diving;
-        /// <summary>Altura a la que va la estirada del arquero (m), para animarla.</summary>
+        /// <summary>Altura a la que va la estirada del arquero o el cabezazo (m), para animarlos.</summary>
         public float DiveHeight;
         /// <summary>Hacia dónde se estira el arquero a lo ancho de la cancha (+1 o −1).</summary>
         public float DiveSide;

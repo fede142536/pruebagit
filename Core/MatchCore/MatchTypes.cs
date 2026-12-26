@@ -215,6 +215,10 @@ namespace Football.Core.MatchCore
         public float PassPower;
         /// <summary>Potencia del centro o pase largo de 0 a 1 (en los saques decide la distancia; 0 = la de por defecto).</summary>
         public float CrossPower;
+        /// <summary>El botón de tiro sigue apretado (mantenido): si llega un centro o un balón por el aire, remata sin esperar a que se suelte.</summary>
+        public bool ShootHeld;
+        /// <summary>El botón de pase sigue apretado (mantenido): si llega un centro, lo baja de cabeza a un compañero.</summary>
+        public bool PassHeld;
         /// <summary>Entrada o presión al poseedor.</summary>
         public bool Tackle;
         /// <summary>Cambiar de jugador.</summary>
