@@ -876,6 +876,12 @@
     "SweeperMinutes": 5,
     "SweeperDepth": 32
   },
+  "Ending": {
+    "LateMinutes": 5,
+    "ComebackGoals": 2,
+    "RoutGoals": 4,
+    "ClassicFrom": 2
+  },
   "Practice": {
     "GoalWidth": 3,
     "GoalHeight": 2,

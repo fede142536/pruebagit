@@ -1464,6 +1464,20 @@ namespace Football.Core.MatchCore
         public float RivalryStep = 0.15f;
     }
 
+    /// <summary>Cuándo un final es especial (<see cref="MatchEnding"/>). No influye en el juego: solo en lo que se muestra después del pitazo.</summary>
+    [Serializable]
+    public sealed class EndingConfig
+    {
+        /// <summary>Un gol en estos últimos minutos (o en el agregado) es «sobre la hora».</summary>
+        public float LateMinutes = 5f;
+        /// <summary>Goles de desventaja que hay que remontar para que sea un partido dado vuelta.</summary>
+        public int ComebackGoals = 2;
+        /// <summary>Diferencia desde la que es una goleada.</summary>
+        public int RoutGoals = 4;
+        /// <summary>Rivalidad desde la que se vive como un clásico.</summary>
+        public RivalryLevel ClassicFrom = RivalryLevel.Derby;
+    }
+
     /// <summary>Últimos minutos: el que pierde manda a todos arriba y el que gana hace correr el reloj.</summary>
     [Serializable]
     public sealed class EndgameConfig
@@ -1611,6 +1625,8 @@ namespace Football.Core.MatchCore
         public CrowdConfig Crowd = new CrowdConfig();
         /// <summary>Últimos minutos.</summary>
         public EndgameConfig Endgame = new EndgameConfig();
+        /// <summary>Qué final es especial.</summary>
+        public EndingConfig Ending = new EndingConfig();
         /// <summary>Modo Entrenamiento (cancha cerrada).</summary>
         public PracticeConfig Practice = new PracticeConfig();
 
