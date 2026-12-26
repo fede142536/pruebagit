@@ -20,6 +20,13 @@ namespace Football.Core.Common
         /// <summary>Interpolación lineal sin acotar.</summary>
         public static float Lerp(float a, float b, float t) => a + (b - a) * t;
 
+        /// <summary>Acerca un valor a otro sin pasarse.</summary>
+        /// <param name="from">Valor de partida.</param>
+        /// <param name="to">Valor al que va.</param>
+        /// <param name="most">Lo más que puede cambiar.</param>
+        /// <returns>El valor nuevo.</returns>
+        public static float MoveTowards(float from, float to, float most) => from + Clamp(to - from, -most, most);
+
         /// <summary>Diferencia angular más corta <c>to - from</c> en el rango (-π, π].</summary>
         /// <param name="to">Ángulo de destino en radianes.</param>
         /// <param name="from">Ángulo de origen en radianes.</param>

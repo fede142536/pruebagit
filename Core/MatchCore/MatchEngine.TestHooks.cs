@@ -40,8 +40,7 @@ namespace Football.Core.MatchCore
         {
             p.Pos = position;
             p.Target = position;
-            p.Speed = 0f;
-            p.SpeedFactor = 0f;
+            p.Halt();
         }
 
         internal void TestGiveBall(MatchPlayer p)

@@ -471,6 +471,7 @@ namespace Football.Core.MatchCore
                 p.TackleTimer -= dt;
                 p.ActionDisplayTimer -= dt;
                 p.ReactTimer -= dt;
+                p.TaskTimer -= dt;
                 if (p.SlideTimer > 0f)
                 {
                     p.SlideTimer -= dt;
@@ -571,7 +572,8 @@ namespace Football.Core.MatchCore
                 {
                     Vec2 planned = p.Target;
                     p.Target = p.Celebrating ? planned : planned + Avoidance(p);
-                    PlayerMotion.Step(p, dt, Config.Player, FatigueScale);
+                    p.Agility = p == Teams[p.Team].Controlled || p == _passTarget || p.Celebrating ? Config.Player.AlertAgility : 1f;
+                    PlayerMotion.Step(p, dt, Config.Player, FatigueScale, StartRadius(p));
                     p.Target = planned;
                     if (p == Teams[p.Team].SecondPresser)
                     {
@@ -631,28 +633,43 @@ namespace Football.Core.MatchCore
         /// <summary>Un jugador parado gira poco a poco hacia el balón, como haría un jugador real atento a la jugada.</summary>
         private void FaceTheBall(MatchPlayer p, float dt)
         {
-            if (p.Speed > 0.3f || Owner == p || p.Celebrating || Phase == MatchPhase.SetPiece && p == _taker)
-            {
-                return; // el que saca ya se dio vuelta hacia donde va a patear: no vuelve a mirar el balón mientras se prepara
-            }
-
-            Vec2 toBall = Ball.Pos.Horizontal - p.Pos;
-            if (toBall.LengthSquared < 1f)
+            if (p.Speed > 0.3f)
             {
                 return;
             }
 
-            float maxTurn = Config.Player.TurnRate * p.TurnScale * Config.Ai.IdleTurnFactor * dt;
-            float wanted = MathUtil.AngleDiff(toBall.Angle, p.Heading);
-            if (MathF.Abs(wanted) < Config.Ai.IdleTurnDeadZone)
+            Vec2 toBall = Ball.Pos.Horizontal - p.Pos;
+            float wanted = toBall.LengthSquared < 1f ? 0f : MathUtil.AngleDiff(toBall.Angle, p.Heading), slack = Config.Ai.IdleTurnDeadZone;
+            if (Owner == p || p.Celebrating || Phase == MatchPhase.SetPiece && p == _taker || MathF.Abs(wanted) < slack)
             {
-                return; // ya mira más o menos hacia el balón: no se pone a girar por cada movimiento de la pelota
+                // El que saca ya se dio vuelta hacia donde va a patear. Y el que ya mira más o menos hacia el balón no se pone a girar por cada movimiento de la pelota.
+                p.TurnVelocity = 0f;
+                return;
             }
 
-            float turn = MathUtil.Clamp(wanted, -maxTurn, maxTurn);
-            p.Heading += turn;
+            float turn = PlayerMotion.Turn(p, wanted - MathF.Sign(wanted) * slack * FaceSlackShare, Config.Ai.IdleTurnFactor, dt, Config.Player);
             p.IdleTurnDegrees += MathF.Abs(turn) * (180f / MathF.PI);
         }
+
+        /// <summary>Cuánto tolera un jugador que ya llegó a su lugar antes de volver a moverse: nada si está metido en la jugada, un poco si acompaña y más si es el arquero con la pelota lejos.</summary>
+        private float StartRadius(MatchPlayer p)
+        {
+            TeamState team = Teams[p.Team];
+            if (_hugging && p.Celebrating)
+            {
+                return Config.Celebration.NestleDistance;
+            }
+
+            if (Phase != MatchPhase.Playing || p == Owner || p == _passTarget || p == team.Chaser || p == team.Presser || p == team.Presser2 || p == team.SecondPresser || p == team.Controlled)
+            {
+                return 0f;
+            }
+
+            bool calm = p.IsKeeper && Vec2.Distance(Ball.Pos.Horizontal, Pitch.GoalCenter(team.DefendedEnd)) > Config.Player.KeeperCalmDistance;
+            return calm ? Config.Player.KeeperStartRadius : Config.Player.StartRadius;
+        }
+
+        private const float FaceSlackShare = 0.7f; // hasta dónde gira el que está quieto: un poco más adentro de lo que tolera, para no quedarse en el borde
 
         private void Separate()
         {

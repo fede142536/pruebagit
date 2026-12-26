@@ -745,6 +745,10 @@ namespace Football.Core.MatchCore
                 speed = run;
                 positional = false;
             }
+            else if (p.TaskTimer > 0f)
+            {
+                return; // el pase está en viaje: sigue su carrera
+            }
 
             target = Pitch.Clamp(target, Config.Tuning.TargetMargin);
             if (positional)
@@ -752,7 +756,8 @@ namespace Football.Core.MatchCore
                 // Un jugador que solo mantiene su posición no corre sin parar: si ya está cerca se queda quieto y,
                 // si está a poca distancia, camina.
                 float away = Vec2.Distance(p.Pos, target);
-                bool ordered = FullSided && ownerTeam >= 0 && ownerTeam != p.Team; // sin la pelota, el bloque se cierra: no se vuelve caminando
+                int with = ownerTeam >= 0 ? ownerTeam : LastToucher != null ? LastToucher.Team : -1;
+                bool ordered = FullSided && with >= 0 && with != p.Team; // sin la pelota, el bloque se cierra: no se vuelve caminando
                 if (away < (ordered ? Config.Block.HoldRadius : ai.HoldRadius))
                 {
                     target = p.Pos;
@@ -768,6 +773,7 @@ namespace Football.Core.MatchCore
                 }
             }
 
+            p.TaskTimer = positional || ownerTeam < 0 ? 0f : ai.TaskMemory;
             p.Target = target;
             p.SpeedFactor = speed;
         }

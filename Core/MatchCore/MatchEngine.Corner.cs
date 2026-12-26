@@ -64,8 +64,7 @@ namespace Football.Core.MatchCore
                 p.Pos = p == _taker ? TakerSpot() : p.Target;
                 p.Target = p.Pos;
                 p.Heading = (_restart.Position - p.Pos).Angle;
-                p.Speed = 0f;
-                p.SpeedFactor = 0f;
+                p.Halt();
                 p.ActionTimer = p.ActionDisplayTimer = p.KickTimer = 0f;
                 p.SlideTimer = p.RecoverTimer = p.StumbleTimer = 0f;
                 p.DiveHeight = p.DiveAir = p.HandsTimer = 0f;

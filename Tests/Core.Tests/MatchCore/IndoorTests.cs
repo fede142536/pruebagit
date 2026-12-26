@@ -73,7 +73,8 @@ namespace Football.Core.Tests.MatchCore
 
             for (int i = 0; i < 360; i++) // 6 s: tiempo de volver trotando desde el medio
             {
-                e.TestPlace(carrier, new Vec2(attack * 8f, 3f)); // el poseedor se queda quieto
+                e.TestPlace(carrier, new Vec2(attack * 8f, 3f)); // el poseedor se queda quieto, y con la pelota aunque se la vayan a quitar
+                e.TestPlaceBall(new Vec3(attack * 8f, 3f, 0.11f), new Vec3(0f, 0f, 0f), carrier);
                 e.Tick();
             }
 

@@ -8,13 +8,14 @@ namespace Football.Core.MatchCore
     public static class PlayerMotion
     {
         private const float ShuffleAcceleration = 25f;
-        private const float MinSpeedForTurnDrag = 0.01f;
 
         /// <summary>Avanza un jugador un paso hacia su objetivo.</summary>
         /// <param name="p">Jugador.</param>
         /// <param name="dt">Duración del paso (s).</param>
         /// <param name="c">Parámetros de jugadores.</param>
-        public static void Step(MatchPlayer p, float dt, PlayerConfig c, float fatigueScale = 1f)
+        /// <param name="fatigueScale">Multiplicador del cansancio.</param>
+        /// <param name="startRadius">El que ya llegó no vuelve a arrancar hasta que su objetivo se aleja más que esto (m); 0 = sigue a su objetivo sin tolerancia.</param>
+        public static void Step(MatchPlayer p, float dt, PlayerConfig c, float fatigueScale = 1f, float startRadius = 0f)
         {
             Vec2 toTarget = p.Target - p.Pos;
             float distance = toTarget.Length;
@@ -31,7 +32,8 @@ namespace Football.Core.MatchCore
                 acceleration = ShuffleAcceleration;
             }
 
-            if (distance < c.StopRadius)
+            p.Settled = distance < (p.Settled ? MathF.Max(startRadius, c.StopRadius) : c.StopRadius);
+            if (p.Settled)
             {
                 desiredSpeed = 0f;
             }
@@ -40,20 +42,17 @@ namespace Football.Core.MatchCore
                 desiredSpeed *= MathUtil.Clamp(distance / c.ArriveRadius, 0.25f, 1f);
             }
 
-            if (desiredSpeed > MathUtil.Epsilon && distance >= c.StopRadius)
+            if (desiredSpeed > MathUtil.Epsilon)
             {
                 float targetHeading = toTarget.Angle;
-                float diff = MathUtil.AngleDiff(targetHeading, p.Heading);
                 if (p.Shuffling)
                 {
                     p.Heading = targetHeading;
+                    p.TurnVelocity = 0f;
                 }
                 else
                 {
-                    float turnRate = c.TurnRate * p.TurnScale / (1f + c.TurnSpeedPenalty * p.Speed) * (p.Speed < 1f ? c.IdleTurnScale : 1f);
-                    float maxTurn = turnRate * dt;
-                    float turned = MathUtil.Clamp(diff, -maxTurn, maxTurn);
-                    p.Heading += turned;
+                    float turned = Turn(p, MathUtil.AngleDiff(targetHeading, p.Heading), p.Speed < 1f ? c.IdleTurnScale : 1f, dt, c);
                     if (p.Speed < 1f)
                     {
                         p.IdleTurnDegrees += MathF.Abs(turned) * (180f / MathF.PI);
@@ -75,6 +74,25 @@ namespace Football.Core.MatchCore
 
             p.Pos += Vec2.FromAngle(p.Heading) * (p.Speed * dt);
             UpdateStamina(p, dt * fatigueScale, c);
+        }
+
+        /// <summary>
+        /// Gira hacia donde le falta, con el peso del cuerpo: toma el giro, lo sostiene hasta lo que le da el agarre a esa velocidad y lo suelta al llegar.
+        /// </summary>
+        /// <param name="p">Jugador.</param>
+        /// <param name="missing">Ángulo que le falta (rad, con signo).</param>
+        /// <param name="scale">Parte de su giro que usa (parado gira más tranquilo).</param>
+        /// <param name="dt">Duración del paso (s).</param>
+        /// <param name="c">Parámetros de jugadores.</param>
+        /// <returns>Lo que giró en este paso (rad).</returns>
+        public static float Turn(MatchPlayer p, float missing, float scale, float dt, PlayerConfig c)
+        {
+            float most = MathF.Min(c.TurnRate / (1f + c.TurnSpeedPenalty * p.Speed), c.TurnGrip / MathF.Max(1f, p.Speed)) * p.TurnScale * scale;
+            float wanted = MathUtil.Clamp(missing * c.TurnResponse * p.Agility, -most, most);
+            p.TurnVelocity = MathUtil.MoveTowards(p.TurnVelocity, wanted, c.TurnAcceleration * p.Agility * dt);
+            float turned = p.TurnVelocity * dt;
+            p.Heading += turned;
+            return turned;
         }
 
         private static void UpdateStamina(MatchPlayer p, float dt, PlayerConfig c)

@@ -182,13 +182,14 @@ namespace Football.Core.Tests.MatchCore
         public void OnceBesideHim_NobodySprintsAgain([Values(CelebrationStyle.Corner, CelebrationStyle.Badge, CelebrationStyle.HandToEar)] CelebrationStyle style)
         {
             MatchEngine e = Goal(style);
-            var arrived = new HashSet<MatchPlayer>();
+            HashSet<MatchPlayer> arrived = new HashSet<MatchPlayer>(), placed = new HashSet<MatchPlayer>();
             float fastest = 0f, farthest = 0f;
             Run(e, e.Celebration.Seconds - 0.2f, () =>
             {
                 if (e.Celebrator.Action != PlayerAction.Hug)
                 {
-                    farthest = arrived.Select(p => Vec2.Distance(p.Pos, p.Target)).Append(0f).Max();
+                    placed.UnionWith(arrived.Where(p => Vec2.Distance(p.Pos, p.Target) < e.Config.Player.StopRadius)); // el que todavía llega caminando no cuenta
+                    farthest = placed.Select(p => Vec2.Distance(p.Pos, p.Target)).Append(0f).Max();
                 }
 
                 foreach (MatchPlayer p in e.Teams[0].Players.Where(p => p != e.Celebrator && e.Celebrator.Speed < 0.5f && Vec2.Distance(p.Pos, e.Celebrator.Pos) < 3f))
@@ -220,7 +221,7 @@ namespace Football.Core.Tests.MatchCore
             for (int i = 0; i < angles.Length; i++)
             {
                 float gap = i + 1 < angles.Length ? angles[i + 1] - angles[i] : angles[0] + 2f * MathF.PI - angles[i];
-                Assert.That(gap * 180f / MathF.PI, Is.InRange(50f, 125f), "repartidos: ninguno encima de otro ni un lado vacío");
+                Assert.That(gap * 180f / MathF.PI, Is.InRange(70f, 110f), "repartidos: ninguno encima de otro ni un lado vacío");
             }
 
             Assert.That(inner.Select(p => Vec2.Dot(Vec2.FromAngle(p.Heading), (scorer.Pos - p.Pos).Normalized)), Is.All.GreaterThan(0.7f), "todos mirando al goleador");

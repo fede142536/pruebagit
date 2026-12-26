@@ -35,6 +35,22 @@ namespace Football.Core.MatchCore
         public Vec2 Pos;
         /// <summary>Orientación en radianes.</summary>
         public float Heading;
+        /// <summary>Con qué rapidez está girando (rad/s, con signo): el cuerpo tiene peso y no pasa de girar a un lado a girar al otro de golpe.</summary>
+        public float TurnVelocity;
+        /// <summary>Qué tan rápido toma y corrige el giro (1 = lo normal).</summary>
+        public float Agility = 1f;
+        /// <summary>Segundos que sigue con lo que estaba haciendo (apoyar, picar, marcar, cubrir) aunque la pelota esté en viaje.</summary>
+        public float TaskTimer;
+        /// <summary>Llegó a su lugar y se quedó: no vuelve a arrancar por unos centímetros.</summary>
+        public bool Settled;
+
+        /// <summary>Lo deja quieto, sin nada del movimiento que traía.</summary>
+        internal void Halt()
+        {
+            Speed = SpeedFactor = TurnVelocity = TaskTimer = 0f;
+            Settled = false;
+        }
+
         /// <summary>Rapidez actual (m/s).</summary>
         public float Speed;
         /// <summary>Resistencia restante de 0 a 1.</summary>

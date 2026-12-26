@@ -322,8 +322,7 @@ namespace Football.Core.MatchCore
         {
             p.Pos = at;
             p.Target = at;
-            p.Speed = 0f;
-            p.SpeedFactor = 0f;
+            p.Halt();
             p.Heading = heading;
             p.Action = PlayerAction.Idle;
             p.ActionTimer = 0f;

@@ -412,7 +412,7 @@ namespace Football.Core.MatchCore
             p.Role = (Position)r.ReadInt32(); // el que ya salió se queda con el puesto que tenía
             p.Pos = p.Target = p.Anchor = Pitch.Clamp(ReadVec(r), 0f);
             p.Heading = r.ReadSingle();
-            p.Speed = p.SpeedFactor = 0f;
+            p.Halt();
             p.Stamina = r.ReadSingle();
             p.Yellows = r.ReadInt32();
             p.SentOff = r.ReadBoolean();

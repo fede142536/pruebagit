@@ -36,9 +36,13 @@ namespace Football.Core.Tests.MatchCore
             return b;
         }
 
-        private static MatchEngine Build(MatchBookmark b)
+        // Tiempos cortitos: casi nunca hay goles y el partido llega a los penales, sin depender de encontrar una semilla que empate.
+        private const float ShortHalf = 12f;
+
+        private static MatchEngine Build(MatchBookmark b, bool shortHalves = false)
         {
             var cfg = new MatchConfig();
+            cfg.Rules.HalfDuration = shortHalves ? ShortHalf : cfg.Rules.HalfDuration;
             cfg.ApplyWeather(b.Weather);
             var e = new MatchEngine(cfg, new SeededRandom(b.Seed).Fork("engine"), b.Teams[0], b.Teams[1]) { ExtraTimeAllowed = b.Knockout, ManualHalfTime = true };
             e.SetHuman(0, true);
@@ -114,14 +118,19 @@ namespace Football.Core.Tests.MatchCore
         [TestCase(13UL, 21000)]
         [TestCase(14UL, 24900)]
         [TestCase(50UL, 29000, true)]        // alargue
-        [TestCase(139UL, 33600, true, true)]  // en plena tanda de penales
+        [TestCase(15UL, 300, true, true)]    // en plena tanda de penales: a los tantos cuadros de haber empezado
         public void Resumed_IsTheSameMatch_AndGoesOnTheSame(ulong seed, int played, bool extraTime = false, bool shootout = false)
         {
             MatchBookmark b = NewMatch(seed, true);
-            MatchEngine original = Build(b);
+            MatchEngine original = Build(b, shootout);
             var tape = new MatchTape(original);
             var hand = new SeededRandom(seed + 100);
             Vec2 move = Vec2.Zero;
+            for (int n = 0; shootout && !original.ShootoutActive && n < 10000; n++)
+            {
+                Play(original, tape, hand, ref move, FramesPerTick);
+            }
+
             Play(original, tape, hand, ref move, played);
             b.Mark(original, tape);
             Assert.That(b.Minute > 90, Is.EqualTo(extraTime || seed == 14), "el corte cae donde se quería");
@@ -129,7 +138,7 @@ namespace Football.Core.Tests.MatchCore
 
             MatchBookmark read = MatchBookmark.FromBytes(b.ToBytes());
             Assert.That(read, Is.Not.Null);
-            MatchEngine again = Build(read);
+            MatchEngine again = Build(read, shootout);
             MatchTape resumed = MatchTape.Replay(again, read.Tape, read.Ticks, read.Hash);
             Assert.That(resumed, Is.Not.Null, "la repetición quedó en otro lado");
             Assert.That(resumed.ToArray(), Is.EqualTo(tape.ToArray()), "sigue grabando desde donde estaba");

@@ -49,9 +49,8 @@ namespace Football.Core.MatchCore
 
                     p.Pos = a;
                     p.Heading = dir > 0f ? 0f : MathF.PI;
-                    p.Speed = 0f;
                     p.Target = a;
-                    p.SpeedFactor = 0f;
+                    p.Halt();
                     p.Diving = false;
                     p.WantsTackle = false;
                     p.MarkTarget = null;
@@ -553,7 +552,7 @@ namespace Football.Core.MatchCore
             float diff = MathUtil.AngleDiff(to.Angle, _taker.Heading);
             float step = r.TakerTurnRate * dt;
             _taker.Heading += MathUtil.Clamp(diff, -step, step);
-            _taker.Speed = 0f;
+            _taker.Speed = _taker.TurnVelocity = 0f;
             _faceTimer += dt;
             return MathF.Abs(MathUtil.AngleDiff(to.Angle, _taker.Heading)) <= r.TakerFaceTolerance || _faceTimer >= r.TakerFaceTimeout;
         }

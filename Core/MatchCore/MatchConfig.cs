@@ -449,6 +449,20 @@ namespace Football.Core.MatchCore
         public float ArriveRadius = 1.5f;
         /// <summary>Radio dentro del cual el jugador se detiene en su objetivo.</summary>
         public float StopRadius = 0.25f;
+        /// <summary>El que ya se detuvo no vuelve a arrancar hasta que su objetivo se aleja más que esto (m): sin eso daba pasitos y frenaba todo el tiempo.</summary>
+        public float StartRadius = 0.8f;
+        /// <summary>Lo mismo para el arquero con la pelota lejos (m): se queda plantado y se reacomoda de una vez, en lugar de temblar con cada pase.</summary>
+        public float KeeperStartRadius = 2f;
+        /// <summary>Desde qué distancia de la pelota a su arco (m) está tranquilo.</summary>
+        public float KeeperCalmDistance = 35f;
+        /// <summary>Agarre al girar corriendo (m/s² hacia el costado): a más velocidad, curva más abierta.</summary>
+        public float TurnGrip = 22f;
+        /// <summary>Qué tan rápido corrige el rumbo: giro por segundo por cada radián que le falta. Al acercarse al rumbo gira más despacio y no se pasa.</summary>
+        public float TurnResponse = 8f;
+        /// <summary>Lo que tarda en tomar o soltar un giro (rad/s²): el peso del cuerpo.</summary>
+        public float TurnAcceleration = 60f;
+        /// <summary>Cuánto más rápido toma y corrige el giro el que maneja la persona (responde al dedo) y el que espera un pase (está atento).</summary>
+        public float AlertAgility = 1.4f;
 
         /// <summary>Distancia del balón al jugador cuando lo conduce.</summary>
         public float CarryDistance = 0.55f;
@@ -774,6 +788,8 @@ namespace Football.Core.MatchCore
         public float HugDistance = 0.62f;
         /// <summary>Distancia del segundo anillo (m).</summary>
         public float RingDistance = 1.5f;
+        /// <summary>En el abrazo, a menos de esto de su lugar (m) no camina: se arrima de costado a <see cref="NestleSpeed"/> (m/s).</summary>
+        public float NestleDistance = 1.2f, NestleSpeed = 0.9f;
         /// <summary>Cuánto más lejos esperan mientras el goleador festeja solo (m).</summary>
         public float WaitDistance = 1.3f;
         /// <summary>Separación mínima entre jugadores durante la pausa (m), para que el abrazo sea abrazo.</summary>
@@ -1127,9 +1143,9 @@ namespace Football.Core.MatchCore
         /// <summary>Velocidad máxima de un pase raso (m/s).</summary>
         public float PassMaxSpeed = 26f;
         /// <summary>Error angular típico de un pase con Passing = 1 (grados).</summary>
-        public float PassAngleErrorDeg = 5.6f;
+        public float PassAngleErrorDeg = 3.6f;
         /// <summary>Error relativo de velocidad de un pase.</summary>
-        public float PassSpeedError = 0.05f;
+        public float PassSpeedError = 0.04f;
         /// <summary>Segundos por delante del receptor a los que se apunta el pase.</summary>
         public float PassLeadTime = 0.5f;
         /// <summary>Tope (s) de la anticipación del pase a un receptor que corre (el piso es <see cref="PassLeadTime"/>): en pases largos el balón tarda más y hay que apuntar más adelante.</summary>
@@ -1384,6 +1400,8 @@ namespace Football.Core.MatchCore
         /// <summary>Tiempo mínimo entre cambios automáticos de jugador (s).</summary>
         public float SwitchCooldown = 1.2f;
 
+        /// <summary>Con la pelota en viaje, segundos que cada uno sigue con lo que estaba haciendo: antes, en cada pase todos soltaban su carrera, volvían a su puesto y arrancaban de nuevo al recibir un compañero.</summary>
+        public float TaskMemory = 1.2f;
         /// <summary>Si un jugador sin balón ya está a menos de esta distancia de su posición, se queda quieto (m).</summary>
         public float HoldRadius = 3f;
         /// <summary>Por debajo de esta distancia a su posición un jugador sin balón camina en lugar de trotar (m).</summary>

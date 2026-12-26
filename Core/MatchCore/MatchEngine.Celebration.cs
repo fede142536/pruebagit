@@ -376,11 +376,24 @@ namespace Football.Core.MatchCore
                 MatchPlayer mate = _celebrationMates[k];
                 bool running = mate.Speed > c.StandSpeed || _celebrationClock >= k * c.MateDelay && Vec2.Distance(mate.Pos, scorer.Pos) > c.RingDistance + c.WaitDistance + 1f;
                 Show(mate, running ? PlayerAction.CelebrateRun : _hugging && k < c.HugMates ? PlayerAction.Hug : PlayerAction.ArmsUp);
+                NestleIn(mate, dt);
                 bool there = _hugging || !_posing || Vec2.Distance(mate.Pos, mate.Target) < Config.Player.StopRadius; // primero llega y después se da vuelta: si no, camina de costado y se aleja
                 if (!running && there)
                 {
                     Turn(mate, scorer.Pos - mate.Pos, dt);
                 }
+            }
+        }
+
+        /// <summary>En el abrazo, el que ya llegó se arrima a su lugar de costado, sin dejar de mirar al goleador: si caminara, se iría para donde mira y dejaría un hueco.</summary>
+        private void NestleIn(MatchPlayer mate, float dt)
+        {
+            Vec2 left = mate.Target - mate.Pos;
+            float away = left.Length;
+            if (_hugging && away < Config.Celebration.NestleDistance && mate.Speed < Config.Celebration.StandSpeed)
+            {
+                mate.Settled = true;
+                mate.Pos += left * MathF.Min(1f, Config.Celebration.NestleSpeed * dt / MathF.Max(away, MathUtil.Epsilon));
             }
         }
 
