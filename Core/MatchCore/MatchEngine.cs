@@ -262,8 +262,9 @@ namespace Football.Core.MatchCore
             _claimed = new bool[Players.Length];
             Pitch = new Pitch(config.Pitch);
             _dt = config.FixedDeltaTime();
-            Teams[0] = new TeamState(0, 1f, home, config.Difficulties[homeDifficulty], config.Player, Players);
-            Teams[1] = new TeamState(1, -1f, away, config.Difficulties[awayDifficulty], config.Player, Players);
+            DifficultyProfile mates = config.Difficulties[Math.Clamp(config.MatesLevel, 0, config.Difficulties.Length - 1)];
+            Teams[0] = new TeamState(0, 1f, home, config.Difficulties[homeDifficulty], mates, config.Player, Players);
+            Teams[1] = new TeamState(1, -1f, away, config.Difficulties[awayDifficulty], mates, config.Player, Players);
 
             for (int i = 0; i < Players.Length; i++)
             {
@@ -573,7 +574,7 @@ namespace Football.Core.MatchCore
                     Vec2 planned = p.Target;
                     p.Target = p.Celebrating ? planned : planned + Avoidance(p);
                     p.Agility = p == Teams[p.Team].Controlled || p == _passTarget || p.Celebrating ? Config.Player.AlertAgility : 1f;
-                    PlayerMotion.Step(p, dt, Config.Player, FatigueScale, StartRadius(p));
+                    PlayerMotion.Step(p, dt, Config.Player, FatigueScale, StartRadius(p), CarryPace(p));
                     p.Target = planned;
                     if (p == Teams[p.Team].SecondPresser)
                     {

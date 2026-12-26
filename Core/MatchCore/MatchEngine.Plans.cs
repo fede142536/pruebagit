@@ -41,6 +41,7 @@ namespace Football.Core.MatchCore
                 }
             }
 
+            WatchRunner();
             int ownerTeam = Owner != null ? Owner.Team : -1;
             for (int t = 0; t < 2; t++)
             {
@@ -391,9 +392,9 @@ namespace Football.Core.MatchCore
             for (int i = team.FirstOutfield; i < team.Players.Length; i++)
             {
                 MatchPlayer p = team.Players[i];
-                if (p.SentOff || p == team.Presser || p == team.Presser2)
+                if (p.SentOff || p == team.Presser || p == team.Presser2 || _runner && Beaten(p))
                 {
-                    continue;
+                    continue; // cubre uno que esté del lado del arco
                 }
 
                 float d = Vec2.Distance(p.Pos, point);
@@ -439,6 +440,11 @@ namespace Football.Core.MatchCore
             if (Vec2.Distance(p.Pos, Owner.Pos) > ai.TackleEngageDistance)
             {
                 return false;
+            }
+
+            if (StandsUpTo(p))
+            {
+                return true;
             }
 
             float threshold = ai.TackleChanceThreshold - ai.TackleThresholdPressSpread * 2f * (team.Style.PressIntensity - 0.5f);
@@ -623,7 +629,8 @@ namespace Football.Core.MatchCore
                 }
 
                 float jitter = 0.9f + 0.02f * (p.Index % PlayersPerTeam);
-                p.DecisionTimer = interval * team.Difficulty.ReactionScale * jitter * FatigueReaction(p);
+                float pause = FullSided && Owner != null && (p == team.Presser || p == team.Presser2) ? MathF.Min(interval, Config.Duel.ReactionSeconds) : interval;
+                p.DecisionTimer = pause * team.Difficulty.ReactionScale * jitter * FatigueReaction(p);
                 DecideOffBall(p, team);
             }
         }
@@ -692,7 +699,7 @@ namespace Football.Core.MatchCore
                     float distance = Vec2.Distance(p.Pos, Owner.Pos);
                     speed = PressSpeed(team, distance, run);
                     p.WantsTackle = AiShouldTackle(p, team);
-                    target = p.WantsTackle || p == team.Presser2
+                    target = p.WantsTackle || p == team.Presser2 && !(_runner && Beaten(p))
                         ? Owner.Pos + Owner.Velocity * Config.Tuning.PresserLeadTime
                         : ContainPoint(p, Config.Tuning.PresserLeadTime);
                     positional = false;
@@ -700,7 +707,7 @@ namespace Football.Core.MatchCore
                 else if (p == team.Cover)
                 {
                     target = team.HasKeeper ? CoverPoint(team) : GoalCoverPoint(team);
-                    speed = run;
+                    speed = _runner ? 1f : run;
                     positional = false;
                 }
                 else if (p.MarkTarget != null)
@@ -750,8 +757,13 @@ namespace Football.Core.MatchCore
                 return; // el pase está en viaje: sigue su carrera
             }
 
+            bool hurry = positional && ownerTeam >= 0 && ownerTeam != p.Team && CloseDown(p, team, ref target);
             target = Pitch.Clamp(target, Config.Tuning.TargetMargin);
-            if (positional)
+            if (hurry)
+            {
+                speed = 1f;
+            }
+            else if (positional)
             {
                 // Un jugador que solo mantiene su posición no corre sin parar: si ya está cerca se queda quieto y,
                 // si está a poca distancia, camina.

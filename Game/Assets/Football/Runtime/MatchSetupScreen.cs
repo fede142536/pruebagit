@@ -26,6 +26,7 @@ namespace Football.Game
         private readonly UiButton[] _lengths;
         private readonly UiButton _names, _speed, _back, _play;
         private readonly UiButton[] _weather;
+        private readonly Text _difficultyNote;
 
         /// <summary>Acción pedida en este fotograma.</summary>
         public MatchSetupAction Action { get; private set; }
@@ -38,15 +39,16 @@ namespace Football.Game
             Title(Locale.Get("setup.title"));
             _match = UiKit.Label(Root, "Partido", new Vector2(960f, 880f), new Vector2(1700f, 70f), string.Empty, 46, UiTheme.Text);
 
-            UiKit.Label(Root, "Dificultad", new Vector2(960f, 800f), new Vector2(800f, 50f), Locale.Get("setup.difficulty"), 32, UiTheme.Accent);
+            UiKit.Label(Root, "Dificultad", new Vector2(960f, 812f), new Vector2(800f, 50f), Locale.Get("setup.difficulty"), 32, UiTheme.Accent);
             _difficulties = new UiButton[TeamCatalog.DifficultyLabels.Length];
             for (int i = 0; i < _difficulties.Length; i++)
             {
-                _difficulties[i] = UiKit.Button(Root, "Dif" + i, new Vector2(360f + i * 300f, 725f), new Vector2(280f, 84f),
+                _difficulties[i] = UiKit.Button(Root, "Dif" + i, new Vector2(360f + i * 300f, 742f), new Vector2(280f, 84f),
                     TeamCatalog.DifficultyLabels[i].ToUpperInvariant(), 28, UiTheme.Button);
             }
 
-            UiKit.Label(Root, "Duracion", new Vector2(960f, 645f), new Vector2(800f, 50f), Locale.Get("setup.minutes"), 32, UiTheme.Accent);
+            _difficultyNote = UiKit.Label(Root, "QueCambia", new Vector2(960f, 678f), new Vector2(1480f, 36f), string.Empty, 26, UiTheme.Text);
+            UiKit.Label(Root, "Duracion", new Vector2(960f, 636f), new Vector2(800f, 50f), Locale.Get("setup.minutes"), 32, UiTheme.Accent);
             _lengths = new UiButton[TeamCatalog.HalfMinutes.Length];
             for (int i = 0; i < _lengths.Length; i++)
             {
@@ -87,6 +89,7 @@ namespace Football.Game
                 _difficulties[i].Background.color = i == _settings.Difficulty ? UiTheme.Selected : UiTheme.Button;
             }
 
+            _difficultyNote.text = DifficultyNote(_settings.Difficulty);
             for (int i = 0; i < _lengths.Length; i++)
             {
                 _lengths[i].Background.color = i == _settings.Length ? UiTheme.Selected : UiTheme.Button;
@@ -100,6 +103,10 @@ namespace Football.Game
             _names.Label.text = NameModeLabel(_settings.Names);
             _speed.Label.text = GameSettings.SpeedLabels[_settings.Speed];
         }
+
+        /// <summary>Qué cambia en el rival con cada nivel de dificultad, en un renglón.</summary>
+        /// <param name="level">Nivel (0 = Principiante).</param>
+        public static string DifficultyNote(int level) => Locale.Get("setup.difficulty.note." + level);
 
         /// <summary>Texto de cada modo de nombres.</summary>
         public static string NameModeLabel(NameMode mode) =>

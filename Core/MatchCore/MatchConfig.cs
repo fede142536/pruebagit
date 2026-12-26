@@ -1434,8 +1434,24 @@ namespace Football.Core.MatchCore
         public float PlayerErrorScale = 1f;
         /// <summary>Fuerza del auto-apuntado de pases del jugador humano (0..1).</summary>
         public float PassAssist = 0.6f;
+        /// <summary>Qué tan bien defiende la IA al que encara: chance de sacarle la pelota a una persona y cuánto se cierran los demás (1 = Profesional).</summary>
+        public float Duel = 1f;
+        /// <summary>Cuánto suma a la chance de atajar del arquero de la IA ante el remate de una persona, que apunta mejor que la IA.</summary>
+        public float KeeperSave = 0.25f;
+        /// <summary>Multiplica la chance del equipo de una persona de sacarle la pelota a la IA (menor = la cuida mejor).</summary>
+        public float LoseBall = 0.8f;
         /// <summary>Cuánto reacciona el rival de la persona a cómo viene el partido (<see cref="RivalConfig"/>): 0 = nada.</summary>
         public float Reaction = 1f;
+
+        /// <summary>Este nivel para los compañeros de una persona, con las ayudas (error propio y asistencia de pase) de otro.</summary>
+        /// <param name="chosen">Nivel elegido por la persona.</param>
+        internal DifficultyProfile WithHelpOf(DifficultyProfile chosen)
+        {
+            var copy = (DifficultyProfile)MemberwiseClone();
+            copy.PlayerErrorScale = chosen.PlayerErrorScale;
+            copy.PassAssist = chosen.PassAssist;
+            return copy;
+        }
     }
 
     /// <summary>Parámetros del «momento» del partido (<see cref="MatchMomentum"/>): cuánto suma cada jugada y qué tan rápido se enfría.</summary>
@@ -1718,6 +1734,8 @@ namespace Football.Core.MatchCore
         public BlockConfig Block = new BlockConfig();
         /// <summary>La IA contra una persona: lectura de la presión y reacción cuando la dominan.</summary>
         public RivalConfig Rival = new RivalConfig();
+        /// <summary>Cómo se defiende al que encara con la pelota (D-268).</summary>
+        public DuelConfig Duel = new DuelConfig();
         /// <summary>Conducción de la IA con espacio, en cancha de once.</summary>
         public CarryConfig Carry = new CarryConfig();
         /// <summary>La atajada: cuándo se lanza el arquero y dónde toca la pelota.</summary>
@@ -1763,14 +1781,16 @@ namespace Football.Core.MatchCore
             Finishing.LongShotChance *= Weather.RainLongShotScale;
         }
 
+        /// <summary>Nivel con el que juegan los compañeros de la persona, elija el que elija para el rival (posición en <see cref="Difficulties"/>).</summary>
+        public int MatesLevel = 2;
         /// <summary>Niveles de dificultad: Principiante, Amateur, Profesional, Mundial, Leyenda.</summary>
         public DifficultyProfile[] Difficulties =
         {
-            new DifficultyProfile { Name = "Beginner",     ReactionScale = 1.8f, PassErrorScale = 1.6f, ShotErrorScale = 1.6f, PressScale = 0.6f, DecisionNoiseScale = 2.0f, PlayerErrorScale = 0.5f, PassAssist = 0.9f, Reaction = 0.3f },
-            new DifficultyProfile { Name = "Amateur",      ReactionScale = 1.35f, PassErrorScale = 1.3f, ShotErrorScale = 1.3f, PressScale = 0.8f, DecisionNoiseScale = 1.5f, PlayerErrorScale = 0.7f, PassAssist = 0.75f, Reaction = 0.6f },
+            new DifficultyProfile { Name = "Beginner",     ReactionScale = 1.6f, PassErrorScale = 1.6f, ShotErrorScale = 1.6f, PressScale = 0.68f, DecisionNoiseScale = 2.0f, PlayerErrorScale = 0.5f, PassAssist = 0.9f, Reaction = 0.35f, Duel = 0.65f, KeeperSave = 0.05f, LoseBall = 1.15f },
+            new DifficultyProfile { Name = "Amateur",      ReactionScale = 1.25f, PassErrorScale = 1.2f, ShotErrorScale = 1.2f, PressScale = 0.88f, DecisionNoiseScale = 1.35f, PlayerErrorScale = 0.7f, PassAssist = 0.75f, Reaction = 0.7f, Duel = 0.85f, KeeperSave = 0.14f, LoseBall = 1f },
             new DifficultyProfile { Name = "Professional", ReactionScale = 1.0f, PassErrorScale = 1.0f, ShotErrorScale = 1.0f, PressScale = 1.0f, DecisionNoiseScale = 1.0f, PlayerErrorScale = 0.85f, PassAssist = 0.6f },
-            new DifficultyProfile { Name = "World Class",  ReactionScale = 0.8f, PassErrorScale = 0.8f, ShotErrorScale = 0.8f, PressScale = 1.15f, DecisionNoiseScale = 0.6f, PlayerErrorScale = 1.0f, PassAssist = 0.4f, Reaction = 1.2f },
-            new DifficultyProfile { Name = "Legend",       ReactionScale = 0.65f, PassErrorScale = 0.65f, ShotErrorScale = 0.65f, PressScale = 1.3f, DecisionNoiseScale = 0.3f, PlayerErrorScale = 1.0f, PassAssist = 0.2f, Reaction = 1.3f }
+            new DifficultyProfile { Name = "World Class",  ReactionScale = 0.8f, PassErrorScale = 0.8f, ShotErrorScale = 0.8f, PressScale = 1.15f, DecisionNoiseScale = 0.6f, PlayerErrorScale = 1.0f, PassAssist = 0.4f, Reaction = 1.2f, Duel = 1.25f, KeeperSave = 0.31f, LoseBall = 0.7f },
+            new DifficultyProfile { Name = "Legend",       ReactionScale = 0.65f, PassErrorScale = 0.65f, ShotErrorScale = 0.65f, PressScale = 1.3f, DecisionNoiseScale = 0.3f, PlayerErrorScale = 1.0f, PassAssist = 0.2f, Reaction = 1.3f, Duel = 1.5f, KeeperSave = 0.36f, LoseBall = 0.6f }
         };
 
         /// <summary>Estilos de juego disponibles.</summary>

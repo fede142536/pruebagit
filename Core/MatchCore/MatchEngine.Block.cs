@@ -15,6 +15,11 @@ namespace Football.Core.MatchCore
         {
             BlockConfig b = Config.Block;
             float cost = distance > trigger ? distance + Pitch.HalfLength : distance; // el que no llega a presionar no le quita el lugar a otro
+            if (_runner && Beaten(p))
+            {
+                cost += Config.Duel.BeatenCost; // ya lo pasaron: que le salga el que está del lado del arco
+            }
+
             if (!FullSided || !IsLineDefender(p) || distance <= b.LineLeaveTight
                 || Vec2.Distance(Owner.Pos, Pitch.GoalCenter(Teams[p.Team].DefendedEnd)) <= b.LineLeaveZone)
             {

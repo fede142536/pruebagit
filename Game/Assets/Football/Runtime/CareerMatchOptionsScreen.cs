@@ -14,7 +14,7 @@ namespace Football.Game
         private const int NameModes = 3;
         private readonly UiButton[] _difficulty, _length, _speed;
         private readonly UiButton _names, _intro, _back;
-        private readonly Text _halfPlayed;
+        private readonly Text _halfPlayed, _difficultyNote;
         private bool _changed;
 
         /// <summary>Crea la pantalla (oculta).</summary>
@@ -25,8 +25,9 @@ namespace Football.Game
             UiTheme.Heading(p, "Titulo", new Vector2(910f, 922f), new Vector2(1300f, 60f), Locale.Get("career.menu.matchoptions").ToUpperInvariant(), 44, UiTheme.Accent);
             UiKit.Label(p, "Nota", new Vector2(960f, 868f), new Vector2(1420f, 40f), Locale.Get("career.matchoptions.note"), 24, UiTheme.TextDim, TextAnchor.MiddleLeft);
 
-            Caption(p, "Dificultad", new Vector2(960f, 805f), "setup.difficulty");
-            _difficulty = Row(p, "Dificultad", new Vector2(960f, 735f), 284f, 268f, TeamCatalog.DifficultyLabels.Length, i => TeamCatalog.DifficultyLabels[i].ToUpperInvariant(), 28);
+            Caption(p, "Dificultad", new Vector2(960f, 814f), "setup.difficulty");
+            _difficulty = Row(p, "Dificultad", new Vector2(960f, 748f), 284f, 268f, TeamCatalog.DifficultyLabels.Length, i => TeamCatalog.DifficultyLabels[i].ToUpperInvariant(), 28);
+            _difficultyNote = UiKit.Label(p, "QueCambia", new Vector2(960f, 686f), new Vector2(1420f, 34f), string.Empty, 26, UiTheme.Text);
             Caption(p, "Minutos", new Vector2(590f, 645f), "setup.minutes");
             _length = Row(p, "Minutos", new Vector2(590f, 575f), 200f, 184f, TeamCatalog.HalfMinutes.Length, i => CareerText.Num(TeamCatalog.HalfMinutes[i]), 36);
             Caption(p, "Velocidad", new Vector2(1310f, 645f), "setup.speed");
@@ -68,6 +69,7 @@ namespace Football.Game
 
             CareerMatchOptions o = Host.Settings.MatchOptionsOf(Session);
             Mark(_difficulty, o.Difficulty);
+            _difficultyNote.text = MatchSetupScreen.DifficultyNote(o.Difficulty);
             Mark(_length, o.Length);
             Mark(_speed, o.Speed);
             _names.Label.text = Locale.Get("set.names") + ": " + MatchSetupScreen.NameModeLabel(Host.Settings.Names);

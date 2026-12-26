@@ -930,6 +930,23 @@
     "Sharpness": 0.4,
     "Ease": 1
   },
+  "Duel": {
+    "CarrySpeed": 0.88,
+    "CarrySkill": 0.08,
+    "BeatenMargin": 0.5,
+    "BeatenCost": 14,
+    "RunSpeed": 2.5,
+    "EngageDistance": 3.2,
+    "ReactionSeconds": 0.1,
+    "CloseRange": 50,
+    "CloseWeight": 0.55,
+    "CloseWeightAi": 0.25,
+    "CloseReach": 18,
+    "FoulScale": 0.35,
+    "FacingFoulScale": 0.6,
+    "KeeperCloseRange": 7,
+    "KeeperCloseBonus": 1.5
+  },
   "Carry": {
     "RunMaxDistance": 55,
     "RunTimeShare": 0.85,
@@ -1076,28 +1093,35 @@
       }
     ]
   },
+  "MatesLevel": 2,
   "Difficulties": [
     {
       "Name": "Beginner",
-      "ReactionScale": 1.8,
+      "ReactionScale": 1.6,
       "PassErrorScale": 1.6,
       "ShotErrorScale": 1.6,
-      "PressScale": 0.6,
+      "PressScale": 0.68,
       "DecisionNoiseScale": 2,
       "PlayerErrorScale": 0.5,
       "PassAssist": 0.9,
-      "Reaction": 0.3
+      "Duel": 0.65,
+      "KeeperSave": 0.05,
+      "LoseBall": 1.15,
+      "Reaction": 0.35
     },
     {
       "Name": "Amateur",
-      "ReactionScale": 1.35,
-      "PassErrorScale": 1.3,
-      "ShotErrorScale": 1.3,
-      "PressScale": 0.8,
-      "DecisionNoiseScale": 1.5,
+      "ReactionScale": 1.25,
+      "PassErrorScale": 1.2,
+      "ShotErrorScale": 1.2,
+      "PressScale": 0.88,
+      "DecisionNoiseScale": 1.35,
       "PlayerErrorScale": 0.7,
       "PassAssist": 0.75,
-      "Reaction": 0.6
+      "Duel": 0.85,
+      "KeeperSave": 0.14,
+      "LoseBall": 1,
+      "Reaction": 0.7
     },
     {
       "Name": "Professional",
@@ -1108,6 +1132,9 @@
       "DecisionNoiseScale": 1,
       "PlayerErrorScale": 0.85,
       "PassAssist": 0.6,
+      "Duel": 1,
+      "KeeperSave": 0.25,
+      "LoseBall": 0.8,
       "Reaction": 1
     },
     {
@@ -1119,6 +1146,9 @@
       "DecisionNoiseScale": 0.6,
       "PlayerErrorScale": 1,
       "PassAssist": 0.4,
+      "Duel": 1.25,
+      "KeeperSave": 0.31,
+      "LoseBall": 0.7,
       "Reaction": 1.2
     },
     {
@@ -1130,6 +1160,9 @@
       "DecisionNoiseScale": 0.3,
       "PlayerErrorScale": 1,
       "PassAssist": 0.2,
+      "Duel": 1.5,
+      "KeeperSave": 0.36,
+      "LoseBall": 0.6,
       "Reaction": 1.3
     }
   ],

@@ -2601,3 +2601,34 @@ Encontrado al probar D-266. Un club podía ofertar por un extranjero **sin tener
 - Pedir más tampoco contesta «la oferta queda en…» si ya no la puede cumplir.
 
 Pruebas: `CounterOfferTests`.
+
+## D-268 · Defender al que encara y niveles que se notan — Aceptada (pedido del usuario, 26/12/2026)
+«Revisa los niveles de dificultad, no hay diferencia entre ninguno. También, revisa los huecos que dejan los defensa, es fácil agarrar la pelota, gambetear a todos y patear al arco vacío, no es real que sea siempre así. Corregí eso, dale dificultad a los partidos.»
+
+Medido antes de tocar nada: una persona simulada que solo gambetea ganaba entre el 98 y el 100 % de los partidos **en los cinco niveles**. Las causas:
+
+- El que salía a presionar era el más cercano, casi siempre uno **ya superado**, que corría de atrás.
+- El que estaba del lado del arco **retrocedía sin salir** hasta el área, y los demás miraban caminando.
+- Llevar la pelota no costaba velocidad.
+- El nivel cambiaba también a **los compañeros de la persona**, así que se compensaba solo. El arquero atajaba igual en todos.
+
+Qué cambia:
+
+- **Sale el que está entre la pelota y el arco**, y le va a la pelota. El superado da la vuelta por detrás.
+- **Los demás se cierran corriendo** sobre el camino al arco.
+- **Con la pelota se corre un poco menos** (del 88 al 96 % según el regate). Vale para los dos equipos.
+- **El nivel es del rival.** Los compañeros juegan siempre en Profesional; las ayudas a la persona (puntería y asistencia de pase) siguen siendo las del nivel elegido.
+- **Cada nivel cambia tres cosas nuevas**: cuánto gana el rival los duelos (`Duel`), cuánto cuida la pelota (`LoseBall`) y cuánto ataja su arquero, más si achicó (`KeeperSave`). Los penales no cambian.
+- Al elegir el nivel, un renglón dice qué cambia.
+
+La dificultad sube por decisión y ejecución: nadie corre más por estar en Leyenda. En cancha de 3 contra 3 la defensa no cambia; los niveles, sí.
+
+Valores en `match.json` (`Duel` y `Difficulties`); mediciones en `BALANCE.md`. Archivos nuevos: `DuelConfig.cs` y `MatchEngine.Duel.cs`. Pruebas: `RunnerDefenseTests`, que juega 100 partidos con una persona simulada (`SoloRunner`) y falla si los niveles se vuelven a parecer.
+
+## D-269 · Guardar y cerrar enseguida ya no pierde el partido — Aceptada (corrección, 26/12/2026)
+Encontrado al probar D-268, en la versión web. Con el aparato ocupado, si la página se cerraba apenas se guardaba, el navegador descartaba la escritura: el partido a medias (o la carrera) quedaba como estaba antes.
+
+- Cada guardado se confirma en el mismo momento (`commit`), sin esperar la respuesta del navegador.
+- Medido guardando 130 KB y recargando al instante, con el procesador ocupado: antes se perdían 55 de 120; ahora, **0 de 120**.
+
+Archivo: `Web/host.js`. Prueba: el plan `salir` de `--probar`.

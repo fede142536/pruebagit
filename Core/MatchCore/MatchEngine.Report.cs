@@ -13,7 +13,7 @@ namespace Football.Core.MatchCore
         private int _shotCount;
         private readonly BallState _shotProbe = new BallState();
         private bool _shotOnTargetCounted;
-        private float _keeperYAtShot;
+        private float _keeperYAtShot, _keeperGapAtShot;
 
         /// <summary>Anota dónde están los jugadores de campo de cada equipo (cada <see cref="ReportConfig.HeatSampleTicks"/> pasos en juego) para el mapa de calor.</summary>
         private void SampleHeat()
@@ -64,6 +64,7 @@ namespace Football.Core.MatchCore
                 Config.Report.XgCalibration * ExpectedGoal(p, origin, distance, NearestOpponentDistance(origin, p.Team)));
             bool onTarget = TrajectoryOnTarget(team.AttackDirection);
             _keeperYAtShot = GoalGuardY(1 - p.Team); // para medir lo colocado del remate
+            _keeperGapAtShot = Vec2.Distance(Teams[1 - p.Team].Players[0].Pos, Ball.Pos.Horizontal); // y si el arquero salió a achicar
             p.Stats.Shots++;
             p.Stats.Xg += xg;
             team.Stats.Xg += xg;

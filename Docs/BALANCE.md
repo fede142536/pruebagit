@@ -702,3 +702,39 @@ Sacudidas por jugador y por minuto, máquina contra máquina:
 Triángulos por jugador: de cerca 6.476, a media distancia **2.525** (antes 1.007) y de lejos 1.007.
 
 Máquina contra máquina (300 partidos con el armado de la prueba de los cien partidos): 2,86 goles y **83,2 %** de acierto de pase. Sin el ajuste de puntería daba 82,0 %, al borde de lo real (82–87 %).
+
+## Dificultad y defensa del que encara (D-268, 26/12/2026)
+Laboratorio propio: cancha de 11, equipos de la misma media (72), 60 partidos por nivel «antes» y 100 «ahora». Son personas simuladas; no reemplazan a una de verdad.
+
+**La que solo gambetea** (encara a todos y busca el palo libre):
+
+| Nivel | Gana, antes | Gana / empata / pierde, ahora | Goles, antes | Goles, ahora | Jugadas solo que llegan al área, antes → ahora |
+|---|---|---|---|---|---|
+| Principiante | 100 % | **100 / 0 / 0 %** | 12,4 – 1,2 | 10,0 – 0,6 | 48 → 31 % |
+| Amateur | 98 % | **87 / 7 / 6 %** | 10,6 – 1,4 | 4,7 – 1,8 | 44 → 11 % |
+| Profesional | 100 % | **53 / 22 / 25 %** | 8,7 – 2,0 | 2,7 – 2,2 | 38 → 8 % |
+| Mundial | 97 % | **14 / 26 / 60 %** | 7,4 – 1,9 | 1,8 – 2,8 | 36 → 6 % |
+| Leyenda | 98 % | **5 / 6 / 89 %** | 7,4 – 2,5 | 0,9 – 3,0 | 38 → 4 % |
+
+**La que juega completo** (conduce con espacio y pasa cuando la aprietan):
+
+| Nivel | Gana / empata / pierde, antes | Ahora | Goles, antes | Goles, ahora |
+|---|---|---|---|---|
+| Principiante | 100 / 0 / 0 % | **100 / 0 / 0 %** | 9,2 – 1,2 | 8,9 – 0,6 |
+| Amateur | 98 / 2 / 0 % | **95 / 3 / 2 %** | 6,8 – 1,6 | 4,8 – 1,2 |
+| Profesional | 80 / 15 / 5 % | **62 / 20 / 18 %** | 4,7 – 2,1 | 2,7 – 1,7 |
+| Mundial | 73 / 17 / 10 % | **28 / 26 / 46 %** | 4,0 – 2,1 | 1,9 – 2,2 |
+| Leyenda | 53 / 15 / 32 % | **14 / 21 / 65 %** | 3,2 – 2,6 | 1,3 – 2,4 |
+
+Desde Mundial, gambetear a todos rinde menos que pasar: 14 contra 28 % de victorias, y en Leyenda 5 contra 14 %.
+
+Máquina contra máquina (400 partidos de `HeadlessSim`, semilla 1; por equipo salvo los goles):
+
+| Métrica | Antes | Ahora |
+|---|---|---|
+| Goles por partido (total) | 2,98 | **2,63** |
+| Remates | 5,0 | 4,4 |
+| Acierto de pase | 82,8 % | 82,0 % |
+| Entradas (ganadas) | 12,1 (3,6) | 18,8 (6,1) |
+| Faltas | 2,9 | 3,4 |
+| Córners | 1,3 | 1,0 |

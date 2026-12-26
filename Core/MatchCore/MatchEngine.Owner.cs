@@ -911,6 +911,7 @@ namespace Football.Core.MatchCore
             ForgetSave();
             p.KickTimer = Config.Player.KickCooldown;
             p.Action = kind == KickKind.Pass ? PlayerAction.Pass : kind == KickKind.Shot ? PlayerAction.Shoot : PlayerAction.Kick;
+            _shotFromSpot = _restartKick && _restart.Kind == RestartKind.Penalty;
             if (_restartKick)
             {
                 _restartKick = false;

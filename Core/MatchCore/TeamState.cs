@@ -33,8 +33,12 @@ namespace Football.Core.MatchCore
         public PressLevel Pressing;
         /// <summary>Si la IA de este equipo adapta la táctica al marcador (no se aplica al equipo humano).</summary>
         public bool AdaptiveTactics = true;
-        /// <summary>Dificultad de la IA de este equipo.</summary>
-        public readonly DifficultyProfile Difficulty;
+        /// <summary>
+        /// Nivel con el que juega la IA de este equipo. En el de una persona, sus compañeros juegan siempre igual (<see cref="MatchConfig.MatesLevel"/>)
+        /// y del nivel elegido salen solo sus ayudas: así subir la dificultad mejora al rival y no a los dos.
+        /// </summary>
+        public DifficultyProfile Difficulty => IsHuman ? _withHuman : _level;
+        private readonly DifficultyProfile _level, _withHuman;
         /// <summary>Jugadores, en el orden de los puestos de la formación.</summary>
         public readonly MatchPlayer[] Players;
         /// <summary>Estadísticas.</summary>
@@ -140,7 +144,7 @@ namespace Football.Core.MatchCore
         public float DefendedEnd => -AttackDirection;
 
         /// <summary>Crea el equipo y sus jugadores (uno por puesto de la formación), que se añaden al arreglo global.</summary>
-        public TeamState(int index, float attackDirection, MatchTeamSetup setup, DifficultyProfile difficulty,
+        public TeamState(int index, float attackDirection, MatchTeamSetup setup, DifficultyProfile difficulty, DifficultyProfile mates,
             PlayerConfig playerConfig, MatchPlayer[] allPlayers)
         {
             Index = index;
@@ -149,7 +153,8 @@ namespace Football.Core.MatchCore
             Formation = setup.Formation;
             BaseStyle = setup.Style.Clone();
             Style = setup.Style.Clone();
-            Difficulty = difficulty;
+            _level = difficulty;
+            _withHuman = mates.WithHelpOf(difficulty);
             Players = new MatchPlayer[setup.Players.Length];
             Bench = setup.Bench ?? new PlayerMatchView[0];
             BenchUsed = new bool[Bench.Length];

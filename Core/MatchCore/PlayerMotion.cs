@@ -14,15 +14,16 @@ namespace Football.Core.MatchCore
         /// <param name="dt">Duración del paso (s).</param>
         /// <param name="c">Parámetros de jugadores.</param>
         /// <param name="fatigueScale">Multiplicador del cansancio.</param>
+        /// <param name="pace">Parte de su velocidad punta que puede usar (con la pelota se corre un poco menos).</param>
         /// <param name="startRadius">El que ya llegó no vuelve a arrancar hasta que su objetivo se aleja más que esto (m); 0 = sigue a su objetivo sin tolerancia.</param>
-        public static void Step(MatchPlayer p, float dt, PlayerConfig c, float fatigueScale = 1f, float startRadius = 0f)
+        public static void Step(MatchPlayer p, float dt, PlayerConfig c, float fatigueScale = 1f, float startRadius = 0f, float pace = 1f)
         {
             Vec2 toTarget = p.Target - p.Pos;
             float distance = toTarget.Length;
 
             // El cansancio resta velocidad punta y aceleración; una lesión leve, más velocidad.
             float staminaFactor = MathUtil.Lerp(c.StaminaSpeedFloor, 1f, p.Stamina);
-            float topSpeed = p.TopSpeed * staminaFactor * (p.Injured ? c.InjurySpeedFactor : 1f);
+            float topSpeed = p.TopSpeed * staminaFactor * (p.Injured ? c.InjurySpeedFactor : 1f) * pace;
             float desiredSpeed = topSpeed * MathUtil.Clamp01(p.SpeedFactor);
             float acceleration = p.Acceleration * MathUtil.Lerp(c.StaminaAccelerationFloor, 1f, p.Stamina);
 

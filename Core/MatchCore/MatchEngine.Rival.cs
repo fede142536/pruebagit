@@ -57,9 +57,9 @@ namespace Football.Core.MatchCore
             }
         }
 
-        /// <summary>Multiplica la chance de sacarle la pelota al rival de la persona: reaccionando la cuida mejor; cuando domina, se confía.</summary>
+        /// <summary>Multiplica la chance de sacarle la pelota al rival de la persona: según el nivel; reaccionando la cuida mejor y, cuando domina, se confía.</summary>
         private float RivalKeepsBall(MatchPlayer owner) =>
-            FacesHuman(Teams[owner.Team]) ? 1f - (_rivalDrive > 0f ? Config.Rival.KeepBall : Config.Rival.Ease) * _rivalDrive : 1f;
+            FacesHuman(Teams[owner.Team]) ? Teams[owner.Team].Difficulty.LoseBall * (1f - (_rivalDrive > 0f ? Config.Rival.KeepBall : Config.Rival.Ease) * _rivalDrive) : 1f;
 
         /// <summary>Multiplica el error de los pases del rival de la persona según su reacción.</summary>
         private float RivalPassError(TeamState team) =>

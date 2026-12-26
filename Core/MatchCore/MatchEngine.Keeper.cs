@@ -173,7 +173,8 @@ namespace Football.Core.MatchCore
                            - c.KeeperSaveSpeedPenalty * MathF.Max(0f, speed - c.KeeperSaveSpeedRef)
                            - c.KeeperSaveEdgePenalty * edge * urgency
                            - c.KeeperUrgencyPenalty * urgency * (c.KeeperUrgencyBodyShare + (1f - c.KeeperUrgencyBodyShare) * edge)
-                           + c.KeeperComfortBonus * comfort;
+                           + c.KeeperComfortBonus * comfort
+                           + KeeperAgainstHuman(keeper);
             return MathUtil.Clamp(chance, Config.Tuning.MinSaveChance, Config.Tuning.MaxSaveChance);
         }
 
