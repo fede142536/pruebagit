@@ -24,6 +24,15 @@ namespace Football.Game
         public static string TransferWindow(Football.Core.Career.CareerSession session) => session.TransferWindowOpen
             ? Format("career.window_open", ShortDate(session.TransferWindowEnd)) : Format("career.window_closed", ShortDate(session.NextTransferDate));
 
+        /// <summary>Cómo va el ojeo de un jugador, en una línea: cuándo llega el informe o cuánto se lo conoce.</summary>
+        /// <param name="session">Partida.</param>
+        /// <param name="playerId">Jugador.</param>
+        public static string Scouting(Football.Core.Career.CareerSession session, int playerId)
+        {
+            (int days, float knowledge) = session.ScoutingOf(playerId);
+            return days >= 0 ? Format("scouting.on_the_way", days) : knowledge > 0f ? Format("scouting.known", Percent(knowledge)) : Locale.Get("scouting.none");
+        }
+
         /// <summary>Resultado de un trato (con la fecha en que se hace si quedó acordado).</summary>
         /// <param name="session">Partida.</param>
         /// <param name="outcome">Resultado.</param>

@@ -116,6 +116,11 @@ namespace Football.Game
         /// <summary>Pregunta si se rescinde el contrato de un jugador del club, con lo que cuesta y a quién le cae mal.</summary>
         void AskRelease(int playerId);
 
+        /// <summary>Abre el mercado con un jugador elegido, para ojearlo u ofertar por él.</summary>
+        /// <param name="playerId">Jugador.</param>
+        /// <param name="back">A dónde volver.</param>
+        void OpenMarketPlayer(int playerId, CareerSection back);
+
         /// <summary>Marca leída una noticia y abre la pantalla donde se amplía.</summary>
         void OpenNews(NewsItem item, CareerSection back);
 

@@ -59,10 +59,8 @@ namespace Football.Game
     {
         private const long Million = 1_000_000;
         private const int SquadRows = 13;
-        private const int MarketRows = 8;
+        private const int MarketRows = 11;
         private const int OfferRows = 3;
-        private const int AgeStep = 1;
-        private const int RatingStep = 2;
         private const float FeeStep = 0.1f;
         private const int Sections = 5;
         private const int BarColorOffset = 1; // las pestañas empiezan en el azul del mosaico
@@ -76,9 +74,6 @@ namespace Football.Game
         private const float SectionScale = 0.885f;
         private static readonly Vector2 SectionOffset = new Vector2(960f * (1f - SectionScale), 100f);
         private static readonly Vector2 Centre = new Vector2(960f, 540f);
-        private static readonly Position?[] PositionFilter =
-            { null, Position.Goalkeeper, Position.CenterBack, Position.LeftBack, Position.RightBack, Position.DefensiveMidfielder,
-              Position.CentralMidfielder, Position.AttackingMidfielder, Position.LeftWinger, Position.RightWinger, Position.Striker };
 
         private readonly Dictionary<string, string> _newsTemplates;
         private readonly Text _header;
@@ -181,29 +176,25 @@ namespace Football.Game
         private UiButton _openLineup, _openContracts, _openTransfers, _openReserve, _loanRequest, _loanBuyRequest;
 
         // mercado
-        private UiButton _filterPos, _ageMinus, _agePlus, _ageMaxMinus, _ageMaxPlus, _rateMinus, _ratePlus, _rateMaxMinus, _rateMaxPlus, _search;
-        private Text _windowText;
-        private static readonly float[] FilterValueX = { 520f, 730f, 1030f, 1240f }; // edad mínima y máxima, media mínima y máxima
-        private readonly Text[] _filterValue = new Text[4];
+        private CareerMarketFilters _filters;
+        private PickerDialog _picker;
+        private Transform _resultsPanel;
+        private UiButton _openFilters, _openShortlist, _resultsPrev, _resultsNext;
+        private Text _resultsTitle, _resultsPage, _targetName, _targetInfo, _targetScouting;
+        private int _marketOffset;
+        private bool _returnToResults; // se salió de la lista de jugadores a la de ojeo o a los traspasos
+        private string _marketTitle = string.Empty;
         private TextGrid _results;
-        private Image _resultMark;
         private readonly List<Player> _found = new List<Player>();
         private int _selected = -1;
-        private int _posFilter, _minAge = 18, _maxAge = 34, _minRating = 55, _maxRating = 90;
         private long _fee;
         private UiButton _scout, _watch, _feeMinus, _feePlus, _offer, _clause;
-        private UiButton _nameField, _nameClear, _freeToggle, _signFree, _signYears, _signRole;
+        private UiButton _signFree, _signYears, _signRole;
         private Text _negWage;
         private int _negPlayer;           // jugador libre al que se le está ofreciendo (al cambiar, se parte de lo que pide)
         private long _negWageValue;
         private PlayingTimePromise _negRole;
-        private string _nameQuery = string.Empty;
-        private bool _freeOnly, _nameEditing, _caretOn;
         private int _signYearsValue = 3;
-        private float _caretTimer;
-        private TouchScreenKeyboard _nameKeyboard;
-        private const int MaxNameQuery = 20;
-        private const float CaretBlinkSeconds = 0.5f;
         private Text _feeText;
         private readonly Text[] _offerLines = new Text[OfferRows];
         private readonly UiButton[] _accept = new UiButton[OfferRows], _reject = new UiButton[OfferRows];
@@ -270,6 +261,7 @@ namespace Football.Game
             _toast = new NewsToast(Root);
             _releaseDialog = new ReleaseDialog(Root) { Released = OnSquadChanged };
             _numberDialog = new ShirtNumberDialog(Root) { Changed = OnSquadChanged };
+            _picker = new PickerDialog(Root);
             _managerPage = new ManagerCreationScreen(Root, this);
             _clubPage = new CareerClubSelectScreen(Root, this);
             _slotsPage = new CareerSlotsScreen(Root, this);
@@ -445,6 +437,13 @@ namespace Football.Game
             _alertText.text = text;
             _alert.SetActive(true);
             _alert.transform.SetAsLastSibling();
+        }
+
+        // El cupo de extranjeros no deja fichar: cuántos hay, cuál es el máximo y cuántos se tienen que ir para que entre uno.
+        private void ShowQuotaAlert()
+        {
+            int foreigners = _session.ForeignCount(_session.Data.UserClubId), max = _session.MaxForeigners;
+            ShowAlert(Format("alert.foreign_quota", max, foreigners, Math.Max(1, foreigners - max + 1)));
         }
 
         private void BuildAlert()
@@ -646,6 +645,7 @@ namespace Football.Game
         private void OpenTab(int tab)
         {
             _back = null; // la barra superior empieza un recorrido nuevo: el «volver» pendiente ya no corresponde
+            _returnToResults = false;
             if (tab <= 0)
             {
                 Open(CareerSection.Hub);
@@ -711,7 +711,16 @@ namespace Football.Game
             _marketPanel.gameObject.SetActive(section == CareerSection.Market);
             if (section == CareerSection.Market)
             {
-                RunSearch(); // se entra con los resultados de los filtros ya a la vista
+                if (_returnToResults)
+                {
+                    ShowResultsPage(); // se vuelve de la lista de ojeo o de los traspasos: la búsqueda sigue como estaba
+                }
+                else
+                {
+                    ShowFilters(); // primero se elige a quién se busca; los filtros quedan como estaban
+                }
+
+                _returnToResults = false;
             }
 
             _hub.SetVisible(section == CareerSection.Hub);
@@ -763,7 +772,7 @@ namespace Football.Game
 
             if (_session != null && _section == CareerSection.Market)
             {
-                TickNameSearch(Time.deltaTime);
+                _filters.Tick(Time.deltaTime, Pointers);
             }
             if (BackKey)
             {
@@ -790,6 +799,14 @@ namespace Football.Game
                 else if (_session != null && _numberDialog.Visible)
                 {
                     _numberDialog.Hide();
+                }
+                else if (_session != null && _picker.Visible)
+                {
+                    _picker.Hide();
+                }
+                else if (_session != null && _section == CareerSection.Market && !_filters.Visible && _back == null)
+                {
+                    ShowFilters(); // de la lista de jugadores, atrás vuelve a los filtros
                 }
                 else if (_session != null && _section == CareerSection.Hub && _hub.CloseModal())
                 {
@@ -854,6 +871,12 @@ namespace Football.Game
                 if (_numberDialog.Visible)
                 {
                     _numberDialog.Tap(p); // modal: se elige, se cancela o se cierra
+                    continue;
+                }
+
+                if (_picker.Visible)
+                {
+                    _picker.Tap(p); // modal: se elige, se cambia de página o se cierra
                     continue;
                 }
 
@@ -1029,6 +1052,7 @@ namespace Football.Game
             _popup.SetVisible(false);
             _releaseDialog.Hide();
             _numberDialog.Hide();
+            _picker.Hide();
             _slotsPage.SetVisible(false);
             _managerPage.SetVisible(false);
             _clubPage.SetVisible(false);
@@ -1336,42 +1360,30 @@ namespace Football.Game
 
         private void BuildMarket(Transform p)
         {
-            UiTheme.Frame(p, "Filtros", new Vector2(980f, 905f), new Vector2(1840f, 160f));
-            _filterPos = UiKit.Button(p, "Puesto", new Vector2(200f, 945f), new Vector2(260f, 70f), string.Empty, 24, UiTheme.Button);
-            _ageMinus = UiKit.Button(p, "EdadMin-", new Vector2(465f, 945f), new Vector2(58f, 62f), "-", 32, UiTheme.Button);
-            _agePlus = UiKit.Button(p, "EdadMin+", new Vector2(575f, 945f), new Vector2(58f, 62f), "+", 32, UiTheme.Button);
-            _ageMaxMinus = UiKit.Button(p, "EdadMax-", new Vector2(675f, 945f), new Vector2(58f, 62f), "-", 32, UiTheme.Button);
-            _ageMaxPlus = UiKit.Button(p, "EdadMax+", new Vector2(785f, 945f), new Vector2(58f, 62f), "+", 32, UiTheme.Button);
-            _rateMinus = UiKit.Button(p, "MediaMin-", new Vector2(975f, 945f), new Vector2(58f, 62f), "-", 32, UiTheme.Button);
-            _ratePlus = UiKit.Button(p, "MediaMin+", new Vector2(1085f, 945f), new Vector2(58f, 62f), "+", 32, UiTheme.Button);
-            _rateMaxMinus = UiKit.Button(p, "MediaMax-", new Vector2(1185f, 945f), new Vector2(58f, 62f), "-", 32, UiTheme.Button);
-            _rateMaxPlus = UiKit.Button(p, "MediaMax+", new Vector2(1295f, 945f), new Vector2(58f, 62f), "+", 32, UiTheme.Button);
-            UiKit.Label(p, "EdadTitulo", new Vector2(385f, 945f), new Vector2(90f, 60f), Locale.Get("career.filter.age"), 24, UiTheme.TextDim);
-            UiKit.Label(p, "MediaTitulo", new Vector2(885f, 945f), new Vector2(110f, 60f), Locale.Get("career.filter.rating"), 24, UiTheme.TextDim);
-            for (int i = 0; i < _filterValue.Length; i++)
+            _filters = new CareerMarketFilters(p, (title, options, picked, chosen) => _picker.Show(title, options, picked, chosen))
             {
-                _filterValue[i] = UiKit.Label(p, "FiltroValor" + i, new Vector2(FilterValueX[i], 945f), new Vector2(50f, 60f), string.Empty, 26, UiTheme.Text);
-            }
-            _search = UiKit.Button(p, "Buscar", new Vector2(1500f, 945f), new Vector2(200f, 70f), Locale.Get("career.search"), 28, UiTheme.AccentDark);
-            _windowText = UiKit.Label(p, "Libro", new Vector2(1750f, 945f), new Vector2(260f, 70f), string.Empty, 23, UiTheme.Gold);
+                ResultsRequested = ShowResults, ShortlistRequested = () => OpenFrom(CareerSection.Shortlist, CareerSection.Market), TransfersRequested = () => Open(CareerSection.Transfers)
+            };
+            _resultsPanel = p = CareerPage.CreateGroup(p, "Jugadores"); // segunda página: la lista de los que cumplen y qué hacer con el elegido
+            _openFilters = UiKit.Button(p, "Filtros", new Vector2(190f, 948f), new Vector2(270f, 74f), Locale.Get("market.back"), 28, UiTheme.AccentDark);
+            _resultsTitle = UiKit.Label(p, "Busqueda", new Vector2(850f, 948f), new Vector2(1010f, 74f), string.Empty, 28, UiTheme.Gold, TextAnchor.MiddleLeft);
+            _openShortlist = UiKit.Button(p, "ListaDeOjeo", new Vector2(1537f, 948f), new Vector2(234f, 74f), Locale.Get("shortlist.title"), 25, UiTheme.Button);
+            _openTransfers = UiKit.Button(p, "Traspasos", new Vector2(1783f, 948f), new Vector2(234f, 74f), Locale.Get("transfers.open"), 25, UiTheme.Button);
 
-            // Segunda fila: buscador por nombre (se escribe con el teclado) y filtro de jugadores libres.
-            _nameField = UiKit.Button(p, "Nombre", new Vector2(390f, 868f), new Vector2(640f, 64f), string.Empty, 26, UiTheme.Button);
-            _nameField.Label.alignment = TextAnchor.MiddleLeft;
-            _nameClear = UiKit.Button(p, "NombreBorrar", new Vector2(752f, 868f), new Vector2(64f, 64f), "X", 28, UiTheme.Button);
-            _freeToggle = UiKit.Button(p, "SoloLibres", new Vector2(1124f, 868f), new Vector2(400f, 64f), string.Empty, 24, UiTheme.Button);
-            _openTransfers = UiKit.Button(p, "Traspasos", new Vector2(1640f, 868f), new Vector2(480f, 64f), Locale.Get("transfers.open"), 24, UiTheme.AccentDark);
+            UiTheme.Frame(p, "Resultados", new Vector2(700f, 471f), new Vector2(1280f, 866f));
+            _results = new TextGrid(p, "Lista", new Vector2(80f, 868f), 62f, new[] { 260f, 575f, 747f, 825f, 912f, 1045f, 1215f },
+                new[] { 360f, 270f, 74f, 82f, 92f, 170f, 170f }, MarketRows + 1, 24);
+            _resultsPrev = UiKit.Button(p, "Anterior", new Vector2(500f, 90f), new Vector2(150f, 72f), "<", 32, UiTheme.Button);
+            _resultsPage = UiKit.Label(p, "Pagina", new Vector2(700f, 90f), new Vector2(230f, 60f), string.Empty, 27, UiTheme.TextDim);
+            _resultsNext = UiKit.Button(p, "Siguiente", new Vector2(900f, 90f), new Vector2(150f, 72f), ">", 32, UiTheme.Button);
 
-            UiTheme.Frame(p, "Resultados", new Vector2(700f, 495f), new Vector2(1280f, 660f));
-            _resultMark = UiKit.Panel(p, "Marca", new Vector2(700f, 0f), new Vector2(1260f, 58f), UiTheme.Selected);
-            _resultMark.gameObject.SetActive(false);
-            _results = new TextGrid(p, "Lista", new Vector2(80f, 785f), 64f, new[] { 240f, 550f, 740f, 820f, 910f, 1045f, 1215f },
-                new[] { 320f, 300f, 80f, 80f, 100f, 170f, 170f }, MarketRows + 1, 24);
-
-            UiTheme.Frame(p, "Acciones", new Vector2(1660f, 608f), new Vector2(480f, 424f));
-            _scout = UiKit.Button(p, "Ojear", new Vector2(1555f, 765f), new Vector2(205f, 70f), Locale.Get("career.scout"), 26, UiTheme.Button);
-            _watch = UiKit.Button(p, "Seguir", new Vector2(1765f, 765f), new Vector2(205f, 70f), Locale.Get("shortlist.add"), 25, UiTheme.Button);
-            _feeText = UiKit.Label(p, "Oferta", new Vector2(1660f, 685f), new Vector2(420f, 60f), string.Empty, 24, UiTheme.Text);
+            UiTheme.Frame(p, "Acciones", new Vector2(1660f, 650f), new Vector2(480f, 508f));
+            _targetName = UiKit.Label(p, "Elegido", new Vector2(1660f, 876f), new Vector2(450f, 46f), string.Empty, 32, UiTheme.Gold);
+            _targetInfo = UiKit.Label(p, "ElegidoDatos", new Vector2(1660f, 838f), new Vector2(456f, 36f), string.Empty, 27, UiTheme.Text);
+            _targetScouting = UiKit.Label(p, "ElegidoOjeo", new Vector2(1660f, 801f), new Vector2(456f, 36f), string.Empty, 26, UiTheme.TextDim);
+            _scout = UiKit.Button(p, "Ojear", new Vector2(1555f, 742f), new Vector2(205f, 66f), Locale.Get("career.scout"), 26, UiTheme.Button);
+            _watch = UiKit.Button(p, "Seguir", new Vector2(1765f, 742f), new Vector2(205f, 66f), Locale.Get("shortlist.add"), 25, UiTheme.Button);
+            _feeText = UiKit.Label(p, "Oferta", new Vector2(1660f, 673f), new Vector2(440f, 56f), string.Empty, 28, UiTheme.Text);
             _feeMinus = UiKit.Button(p, "Oferta-", new Vector2(1520f, 605f), new Vector2(120f, 64f), "-10%", 24, UiTheme.Button);
             _feePlus = UiKit.Button(p, "Oferta+", new Vector2(1800f, 605f), new Vector2(120f, 64f), "+10%", 24, UiTheme.Button);
             _offer = UiKit.Button(p, "Ofertar", new Vector2(1660f, 605f), new Vector2(140f, 64f), Locale.Get("career.offer"), 25, UiTheme.AccentDark);
@@ -1389,7 +1401,7 @@ namespace Football.Game
             for (int i = 0; i < OfferRows; i++)
             {
                 float y = 315f - i * 95f;
-                _offerLines[i] = UiKit.Label(p, "Recibida" + i, new Vector2(1660f, y), new Vector2(460f, 40f), string.Empty, 23, UiTheme.Text);
+                _offerLines[i] = UiKit.Label(p, "Recibida" + i, new Vector2(1660f, y), new Vector2(460f, 40f), string.Empty, 26, UiTheme.Text);
                 _accept[i] = UiKit.Button(p, "Aceptar" + i, new Vector2(1550f, y - 40f), new Vector2(200f, 44f), Locale.Get("career.accept"), 23, UiTheme.AccentDark);
                 _reject[i] = UiKit.Button(p, "Rechazar" + i, new Vector2(1770f, y - 40f), new Vector2(200f, 44f), Locale.Get("career.reject"), 23, UiTheme.Button);
             }
@@ -1398,55 +1410,62 @@ namespace Football.Game
         private void RefreshMarket()
         {
             CareerData d = _session.Data;
-            Position? pos = PositionFilter[_posFilter];
-            _filterPos.Label.text = Locale.Get("career.filter.position") + ": " + (pos.HasValue ? PositionCode(pos.Value) : Locale.Get("career.filter.any"));
-            _filterValue[0].text = Num(_minAge);
-            _filterValue[1].text = Num(_maxAge);
-            _filterValue[2].text = Num(_minRating);
-            _filterValue[3].text = Num(_maxRating);
-            _windowText.text = CareerText.TransferWindow(_session);
-            _nameField.Label.text = "  " + Locale.Get("career.name_search") + ": " + _nameQuery + (_nameEditing && _caretOn ? "|" : string.Empty);
-            _nameField.Background.color = _nameEditing ? UiTheme.Selected : UiTheme.Button;
-            _nameClear.SetVisible(_nameQuery.Length > 0);
-            _freeToggle.Label.text = Locale.Get(_freeOnly ? "career.free_only_on" : "career.free_only_off");
-            _freeToggle.Background.color = _freeOnly ? UiTheme.Selected : UiTheme.Button;
+            if (_filters.Visible)
+            {
+                _filters.Refresh();
+                return;
+            }
+
+            _resultsTitle.text = _marketTitle;
             _results.Clear();
             _results.SetRow(0, Locale.Get("career.col.name"), Locale.Get("career.col.club"), Locale.Get("career.col.pos"), Locale.Get("career.col.age"), Locale.Get("career.col.rating"),
                 Locale.Get("career.col.value"), Locale.Get("career.col.clause"));
-            for (int i = 0; i < MarketRows && i < _found.Count; i++)
+            for (int i = 0; i < MarketRows && _marketOffset + i < _found.Count; i++)
             {
-                Player pl = _found[i];
-                _results.SetRow(i + 1, FullName(pl) + (_session.IsForeign(pl) ? "  " + pl.Nationality : string.Empty), pl.ClubId.HasValue ? CareerText.Fit(d.Club(pl.ClubId.Value).Name, 22) : Locale.Get("career.free_agent"), PositionCode(pl.Position), Num(pl.AgeOn(d.Today)),
+                Player pl = _found[_marketOffset + i] = _session.PlayerOf(_found[_marketOffset + i].Id) ?? _found[_marketOffset + i];
+                _results.SetRow(i + 1, FullName(pl) + (_session.IsForeign(pl) ? "  " + pl.Nationality : string.Empty), ClubOf(pl), PositionCode(pl.Position), Num(pl.AgeOn(d.Today)),
                     Num(_session.VisibleRating(pl)), Money(_session.Market.Value(pl, d.Today)), Money(pl.Contract?.ReleaseClause ?? 0));
+                _results.Highlight(i + 1, _marketOffset + i == _selected);
+                if (_session.IsOnShortlist(pl.Id))
+                {
+                    _results.SetColor(i + 1, 0, UiTheme.Gold); // los que ya se siguen, de un vistazo
+                }
             }
 
+            int pages = Math.Max(1, (_found.Count + MarketRows - 1) / MarketRows);
+            _resultsPage.text = pages > 1 ? Format("career.page", _marketOffset / MarketRows + 1, pages) : string.Empty;
+            _resultsPrev.SetVisible(pages > 1);
+            _resultsNext.SetVisible(pages > 1);
             bool selected = _selected >= 0 && _selected < _found.Count;
-            _resultMark.gameObject.SetActive(selected);
-            if (selected)
-            {
-                ((RectTransform)_resultMark.transform).anchoredPosition = new Vector2(700f, _results.RowY(_selected + 1));
-            }
-
+            bool mine = selected && _found[_selected].ClubId == d.UserClubId; // recién fichado: ya no hay nada que ofertar
+            _scout.SetVisible(selected && !mine);
+            bool watching = selected && _session.ScoutingOf(_found[_selected].Id).DaysLeft >= 0;
+            _scout.Label.text = Locale.Get(watching ? "shortlist.scouting" : "career.scout");
+            _scout.Label.color = watching ? UiTheme.TextDim : UiTheme.Text;
+            _targetName.text = selected ? FullName(_found[_selected]) : string.Empty;
+            _targetInfo.text = selected ? Format("market.target", ClubOf(_found[_selected]), PositionCode(_found[_selected].Position), _found[_selected].AgeOn(d.Today), _session.VisibleRating(_found[_selected])) : string.Empty;
+            _targetScouting.text = selected && !mine ? CareerText.Scouting(_session, _found[_selected].Id) : string.Empty;
             bool free = selected && !_found[_selected].ClubId.HasValue;
-            _watch.SetVisible(selected && _found[_selected].ClubId != d.UserClubId);
+            _watch.SetVisible(selected && !mine);
             if (selected)
             {
-                _watch.Label.text = Locale.Get(_session.IsOnShortlist(_found[_selected].Id) ? "shortlist.remove" : "shortlist.add");
+                _watch.Label.text = Locale.Get(_session.IsOnShortlist(_found[_selected].Id) ? "shortlist.unfollow" : "shortlist.add");
             }
 
             AgreedDeal agreed = selected ? _session.AgreedDealOf(_found[_selected].Id) : null; // ya tiene un pase cerrado: no hay nada más que negociar
-            _feeMinus.SetVisible(selected && agreed == null);
-            _feePlus.SetVisible(selected && agreed == null);
+            bool open = selected && !mine && agreed == null;
+            _feeMinus.SetVisible(open);
+            _feePlus.SetVisible(open);
             _feeMinus.Label.text = free ? "-5%" : "-10%";
             _feePlus.Label.text = free ? "+5%" : "+10%";
-            _offer.SetVisible(selected && !free && agreed == null);
+            _offer.SetVisible(open && !free);
             _negWage.gameObject.SetActive(free);
             _signRole.SetVisible(free);
-            _clause.SetVisible(!free && agreed == null);
+            _clause.SetVisible(open && !free);
             _signFree.SetVisible(free);
             _signYears.SetVisible(free);
-            _loanRequest.SetVisible(selected && !free && agreed == null);
-            _loanBuyRequest.SetVisible(selected && !free && agreed == null);
+            _loanRequest.SetVisible(open && !free);
+            _loanBuyRequest.SetVisible(open && !free);
             if (free)
             {
                 Player target = _found[_selected];
@@ -1466,7 +1485,7 @@ namespace Football.Game
             }
             else
             {
-                _feeText.text = agreed != null ? Format("career.agreed", CareerText.Date(_session.NextTransferDate)) : selected ? Format("career.fee", Money(_fee)) : Locale.Get("career.select_player");
+                _feeText.text = agreed != null ? Format("career.agreed", CareerText.Date(_session.NextTransferDate)) : mine ? Locale.Get("market.mine") : selected ? Format("career.fee", Money(_fee)) : Locale.Get("career.select_player");
             }
             IReadOnlyList<PendingOffer> offers = _session.Offers;
             for (int i = 0; i < OfferRows; i++)
@@ -1474,7 +1493,7 @@ namespace Football.Game
                 bool show = i < offers.Count;
                 _offerLines[i].text = show
                     ? Format(offers[i].Kind == DealKind.Sale ? "career.offer_line" : "career.offer_line_loan", d.Club(offers[i].Offer.BuyerClubId).ShortName, ShortName(d.Players[offers[i].Offer.PlayerId]), Money(offers[i].Offer.Fee))
-                    : string.Empty;
+                    : i == 0 ? Locale.Get("market.no_offers") : string.Empty;
                 _accept[i].SetVisible(show);
                 _reject[i].SetVisible(show);
             }
@@ -1482,120 +1501,113 @@ namespace Football.Game
 
         private void TapMarket(Vector2 p)
         {
-            if (_filterPos.Contains(p)) { _posFilter = (_posFilter + 1) % PositionFilter.Length; }
-            else if (_ageMinus.Contains(p)) { _minAge = Math.Max(15, _minAge - AgeStep); }
-            else if (_agePlus.Contains(p)) { _minAge = Math.Min(_maxAge, _minAge + AgeStep); }
-            else if (_ageMaxMinus.Contains(p)) { _maxAge = Math.Max(_minAge, _maxAge - AgeStep); }
-            else if (_ageMaxPlus.Contains(p)) { _maxAge = Math.Min(45, _maxAge + AgeStep); }
-            else if (_rateMinus.Contains(p)) { _minRating = Math.Max(1, _minRating - RatingStep); }
-            else if (_ratePlus.Contains(p)) { _minRating = Math.Min(_maxRating, _minRating + RatingStep); }
-            else if (_rateMaxMinus.Contains(p)) { _maxRating = Math.Max(_minRating, _maxRating - RatingStep); }
-            else if (_rateMaxPlus.Contains(p)) { _maxRating = Math.Min(99, _maxRating + RatingStep); }
-            else if (_search.Contains(p)) { StopNameEditing(); RunSearch(); }
-            else if (_nameField.Contains(p)) { StartNameEditing(); }
-            else if (_nameClear.Root.activeSelf && _nameClear.Contains(p)) { _nameQuery = string.Empty; RunSearch(); }
-            else if (_freeToggle.Contains(p)) { _freeOnly = !_freeOnly; RunSearch(); }
-            else if (_openTransfers.Contains(p)) { StopNameEditing(); Open(CareerSection.Transfers); return; }
+            if (_filters.Visible)
+            {
+                _filters.Tap(p);
+                return;
+            }
+
+            if (_openFilters.Contains(p)) { ShowFilters(); return; }
+            if (_openShortlist.Contains(p) || _openTransfers.Contains(p))
+            {
+                _returnToResults = true;
+                OpenFrom(_openShortlist.Contains(p) ? CareerSection.Shortlist : CareerSection.Transfers, CareerSection.Market);
+                return;
+            }
+
+            if (_resultsPrev.Contains(p)) { _marketOffset = Math.Max(0, _marketOffset - MarketRows); }
+            else if (_resultsNext.Contains(p)) { _marketOffset = _marketOffset + MarketRows < _found.Count ? _marketOffset + MarketRows : _marketOffset; }
             else
             {
-                StopNameEditing();
                 int row = _results.RowAt(p) - 1;
-                if (row >= 0 && row < Math.Min(MarketRows, _found.Count))
+                if (row >= 0 && row < MarketRows && _marketOffset + row < _found.Count)
                 {
-                    _selected = row;
-                    _fee = _session.Market.Value(_found[row], _session.Data.Today);
+                    SelectTarget(_marketOffset + row);
                 }
 
                 TapMarketActions(p);
             }
 
-            RefreshMarket();
-        }
-
-        /// <summary>Busca con los filtros y el nombre escritos; con «solo libres» deja nada más que los jugadores sin club.</summary>
-        private void RunSearch()
-        {
-            _found.Clear();
-            foreach (Player pl in _session.Search(PositionFilter[_posFilter], _minAge, _maxAge, _minRating, _maxRating, long.MaxValue, _nameQuery))
+            if (_section == CareerSection.Market)
             {
-                if (!_freeOnly || !pl.ClubId.HasValue)
-                {
-                    _found.Add(pl);
-                }
-            }
-
-            _selected = -1;
-        }
-
-        private void StartNameEditing()
-        {
-            _nameEditing = true;
-            _caretTimer = 0f;
-            _caretOn = true;
-            if (TouchScreenKeyboard.isSupported)
-            {
-                _nameKeyboard = TouchScreenKeyboard.Open(_nameQuery, TouchScreenKeyboardType.Default, false, false, false, false, Locale.Get("career.name_search"));
+                SyncTarget();
+                RefreshMarket();
             }
         }
 
-        private void StopNameEditing()
+        /// <inheritdoc />
+        public void OpenMarketPlayer(int playerId, CareerSection back)
         {
-            _nameEditing = false;
-            _nameKeyboard = null;
-        }
-
-        /// <summary>Escribe en el buscador (teclado físico o en pantalla) y repite la búsqueda en cada cambio, así los resultados se acomodan mientras se tipea.</summary>
-        private void TickNameSearch(float deltaTime)
-        {
-            if (!_nameEditing)
+            Player pl = _session?.PlayerOf(playerId);
+            if (pl == null)
             {
                 return;
             }
 
-            string before = _nameQuery;
-            if (_nameKeyboard != null)
-            {
-                string typed = _nameKeyboard.text ?? string.Empty;
-                _nameQuery = typed.Length > MaxNameQuery ? typed.Substring(0, MaxNameQuery) : typed;
-                if (_nameKeyboard.status != TouchScreenKeyboard.Status.Visible)
-                {
-                    StopNameEditing();
-                }
-            }
-            else
-            {
-                PointerInput input = Input;
-                for (int i = 0; i < input.TypedCount; i++)
-                {
-                    char c = input.Typed[i];
-                    if (c == '\b')
-                    {
-                        _nameQuery = _nameQuery.Length > 0 ? _nameQuery.Substring(0, _nameQuery.Length - 1) : _nameQuery;
-                    }
-                    else if (c == '\n' || c == '\r')
-                    {
-                        StopNameEditing();
-                        break;
-                    }
-                    else if ((char.IsLetter(c) || c == ' ' || c == '-' || c == '\'' || c == '.') && _nameQuery.Length < MaxNameQuery)
-                    {
-                        _nameQuery += c;
-                    }
-                }
-            }
+            OpenFrom(CareerSection.Market, back);
+            _found.Clear();
+            _found.Add(pl);
+            _marketTitle = FullName(pl);
+            ShowResultsPage();
+            SelectTarget(0);
+            RefreshMarket();
+        }
 
-            _caretTimer += deltaTime;
-            bool on = ((int)(_caretTimer / CaretBlinkSeconds) & 1) == 0;
-            if (_nameQuery != before)
-            {
-                RunSearch();
-            }
+        // Primera página del mercado: a quién se busca.
+        private void ShowFilters()
+        {
+            _resultsPanel.gameObject.SetActive(false);
+            _filters.Show(_session);
+        }
 
-            if (_nameQuery != before || on != _caretOn || !_nameEditing)
+        // Segunda página: los que cumplen los filtros.
+        private void ShowResults()
+        {
+            RunSearch();
+            ShowResultsPage();
+            RefreshMarket();
+        }
+
+        private void ShowResultsPage()
+        {
+            _marketOffset = Math.Min(_marketOffset, Math.Max(0, _found.Count - 1) / MarketRows * MarketRows);
+            _filters.Hide();
+            _resultsPanel.gameObject.SetActive(true);
+        }
+
+        private void SelectTarget(int index)
+        {
+            _selected = index;
+            _fee = _session.Market.Value(_found[index], _session.Data.Today);
+        }
+
+        // Al ojear, seguir u ofertar por un jugador de afuera, la carrera lo suma a sus fichas: desde ahí se muestra esa.
+        private void SyncTarget()
+        {
+            if (_selected >= 0 && _selected < _found.Count)
             {
-                _caretOn = on;
-                RefreshMarket();
+                _found[_selected] = _session.PlayerOf(_found[_selected].Id) ?? _found[_selected];
             }
+        }
+
+        private string ClubOf(Player p) => p.ClubId.HasValue ? CareerText.Fit(_session.Data.Club(p.ClubId.Value).Name, 22) : Locale.Get("career.free_agent");
+
+        /// <summary>Busca con los filtros elegidos.</summary>
+        private void RunSearch()
+        {
+            _found.Clear();
+            _found.AddRange(_session.Search(_filters.Query));
+            _marketTitle = Format("market.results", CareerText.Count(_found.Count), _filters.Summary());
+            _marketOffset = 0;
+            _selected = -1;
+        }
+
+        // Manda al ojeador y dice cuándo llega el informe y si quedó en la lista de ojeo (llena, se lo mira igual).
+        private void SendScout(Player pl)
+        {
+            bool sent = _session.SendScout(pl.Id);
+            SetStatus(!sent ? Locale.Get(_session.ScoutingOf(pl.Id).DaysLeft >= 0 ? "career.scout_busy" : "career.scout_refused")
+                : Format(_session.IsOnShortlist(pl.Id) ? "career.scout_sent" : "career.scout_sent_full", _session.ScoutingOf(pl.Id).DaysLeft));
         }
 
         private static PlayingTimePromise NextRole(PlayingTimePromise r)
@@ -1672,7 +1684,7 @@ namespace Football.Game
 
                     if (r == ContractOutcome.ForeignQuota)
                     {
-                        ShowAlert(Format("alert.foreign_quota", _session.MaxForeigners));
+                        ShowQuotaAlert();
                         return;
                     }
 
@@ -1685,7 +1697,7 @@ namespace Football.Game
                 }
                 else if (_scout.Contains(p))
                 {
-                    SetStatus(Locale.Get(_session.SendScout(pl.Id) ? "career.scout_sent" : "career.scout_refused"));
+                    SendScout(pl);
                 }
 
                 return;
@@ -1697,12 +1709,12 @@ namespace Football.Game
                 SetStatus(CareerText.Outcome(_session, loan));
                 if (loan == DealOutcome.ForeignQuota)
                 {
-                    ShowAlert(Format("alert.foreign_quota", _session.MaxForeigners));
+                    ShowQuotaAlert();
                 }
             }
             else if (_scout.Contains(p))
             {
-                SetStatus(Locale.Get(_session.SendScout(pl.Id) ? "career.scout_sent" : "career.scout_refused"));
+                SendScout(pl);
             }
             else if (_feeMinus.Contains(p)) { _fee = Math.Max(Million, (long)(_fee * (1.0 - FeeStep))); }
             else if (_feePlus.Contains(p)) { _fee = (long)(_fee * (1.0 + FeeStep)); }
@@ -1714,7 +1726,7 @@ namespace Football.Game
                     long budget = _session.SpendableOnTransfers(_session.Data.UserClubId);
                     if (block == OfferBlock.ForeignQuota)
                     {
-                        ShowAlert(Format("alert.foreign_quota", _session.MaxForeigners));
+                        ShowQuotaAlert();
                         return;
                     }
 
@@ -1735,7 +1747,7 @@ namespace Football.Game
             {
                 if (_session.CheckOffer(pl.Id, pl.Contract?.ReleaseClause ?? 0) == OfferBlock.ForeignQuota)
                 {
-                    ShowAlert(Format("alert.foreign_quota", _session.MaxForeigners));
+                    ShowQuotaAlert();
                     return;
                 }
 

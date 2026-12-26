@@ -402,6 +402,7 @@ namespace Football.Game
                 int seed = (int)(DateTime.Now.Ticks & int.MaxValue);
                 Session = CareerSession.NewGame(db, TeamCatalog.AllTeams[teamIndex].Name, DateTime.Now.Year, seed, Configs(), _tournament,
                     _tournament ? null : manager, _tournament ? 0 : primeraSize);
+                Session.SetMarketTeams(TeamCatalog.AllTeams); // con una sola división, también los del Nacional B
                 _screen.ShowSession(Session);
                 Save(false);
             }
@@ -423,7 +424,7 @@ namespace Football.Game
                 }
 
                 Session = new CareerSession(data, Configs());
-                Session.SetForeignTeams(TeamCatalog.ForeignTeams); // rivales de copa con plantel real (importados de un Excel)
+                Session.SetMarketTeams(TeamCatalog.AllTeams); // rivales de copa con plantel real y clubes a los que se les puede comprar
                 _screen.ShowSession(Session);
             }
             catch (Exception e)

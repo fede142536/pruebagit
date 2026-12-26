@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|titulo|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|titulo|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -122,6 +122,8 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     console.log(name + ': se fue en', at, '- volvió en', now, '-', took, 'ms'); if (now !== at) throw new Error('no volvió al mismo momento'); if (!await has(/^REANUDAR/)) throw new Error('no volvió en pausa');
     await tap(/^REANUDAR/); await play(300); const later = await clock(); await shot(name + '-sigue'); if (later === now) throw new Error('el partido no siguió');
   };
+  // Modo Carrera: deja pasar los días (30 o más) desde el calendario.
+  const go = async days => { await tap(/^TEMPORADA$/); await tap(/^CALENDARIO/); await tap(/^SIMULAR$/); for (let i = 0; i < (days - 30) / 7; i++) await tap(/^\+$/); await tap(/^EMPEZAR/); await step(30); await tap(/^CERRAR/); await step(160); };
   const PLANS = {
     async partido() {
       await tap(/^PARTIDO AMISTOSO/); await shot('equipos'); await tap(/^CONTINUAR/); await tap(/^2$/, false); await shot('ajustes'); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/);
@@ -444,7 +446,6 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await tap(/^PLANTILLA$/); await tap(/^PLANTEL/); await step(4); const before = await numbers(); await tap(/^DORSAL/); await step(3); await shot('dorsal'); await tap(/^2$/); await step(3); const note = await all(); await shot('dorsal-ocupado');
       if (!/El 2 lo lleva/.test(note)) throw new Error('la grilla no dice quién lleva el número'); await tap(/^PONERLE EL 2/); await step(4); const after = await numbers(), moved = [...before].filter(([who, n]) => after.has(who) && after.get(who) !== n);
       if (moved.length < 1 || moved.length > 2) throw new Error('cambiaron ' + moved.length + ' dorsales: ' + JSON.stringify(moved)); await shot('dorsal-listo');
-      const go = async days => { await tap(/^TEMPORADA$/); await tap(/^CALENDARIO/); await tap(/^SIMULAR$/); for (let i = 0; i < (days - 30) / 7; i++) await tap(/^\+$/); await tap(/^EMPEZAR/); await step(30); await tap(/^CERRAR/); await step(160); };
       const list = async () => { await tap(/^TRASPASOS$/); await step(3); if (await has(/^TRANSFERIBLES Y/)) await tap(/^TRANSFERIBLES Y/); await step(3); };
       await list(); const mine = (await labels()).map(l => l.t).filter(t => /^\S+ \S+$/.test(t) && /[a-zé]$/.test(t) && !/^Elegí/.test(t)).slice(0, 6); for (const who of mine) { await tap(new RegExp('^' + who + '$')); await step(2); await tap(/^EN VENTA: NO/); await step(2); }
       await go(44); await list(); if (!/Libro cerrado: abre el 01\/07/.test(await all())) throw new Error('en marzo el libro tenía que estar cerrado: ' + (await all()).slice(0, 300));
@@ -453,6 +454,30 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await tap(/^ACORDADOS/); await step(3); await tap(new RegExp('^' + sold + '$')); await step(3); await shot('acordado'); await tap(/^TRANSFERIBLES/); await step(3); if (!(await has(new RegExp('^' + sold + '$')))) throw new Error('se fue antes de tiempo');
       await go(128); await list(); if (!/Libro ABIERTO hasta el 31\/08/.test(await all())) throw new Error('en julio el libro tenía que estar abierto: ' + (await all()).slice(0, 300));
       await tap(/^ACORDADOS/); await step(3); if (await has(new RegExp('^' + sold + '$'))) throw new Error('sigue acordado con el libro abierto'); await tap(/^TRANSFERIBLES/); await step(3); if (await has(new RegExp('^' + sold + '$'))) throw new Error('el pase no se hizo'); await shot('julio'); console.log('dorsales que cambiaron:', JSON.stringify(moved), '· vendido en marzo y entregado en julio:', sold);
+    },
+    // El mercado: primero los filtros (liga, equipo, posición, edad y media), después la lista; ojear deja al jugador en la lista de ojeo, el informe llega y desde ahí se negocia. Y se ficha a un argentino de un club de la Libertadores.
+    async mercado() {
+      const all = async () => (await labels()).map(l => l.t).join(' | '), timed = [];
+      const pick = async re => { const t = Date.now(); await tap(re); timed.push(Date.now() - t); await step(3); };
+      const count = async () => { const l = (await labels()).map(x => x.t), i = l.findIndex(t => /jugador(es)? cumplen? con lo que buscas/.test(t)); if (i < 1) throw new Error('no se ve cuántos jugadores hay: ' + l.join(' | ').slice(0, 400)); return +l[i - 1].replace(/\D/g, ''); };
+      await tap(/^MODO CARRERA/); await tap(/^NUEVA CARRERA/); await tap(/^ELEGIR CLUB/); await tap(/^DIRIGIR ESTE CLUB/); await step(30); await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20);
+      const market = async () => { await tap(/^OFICINA$/); await step(4); await tap(/^TRASPASOS$/); await step(4); await tap(/^MERCADO Y/); await step(4); };
+      await market(); const total = await count(); await shot('filtros'); await pick(/^TODAS LAS LIGAS$/); await shot('ligas');
+      for (const t of ['PRIMERA DIVISIÓN', 'NACIONAL B', 'COPA LIBERTADORES', 'COPA SUDAMERICANA']) if (!(await has(new RegExp('^' + t + '$')))) throw new Error('falta la liga ' + t);
+      await pick(/^COPA LIBERTADORES$/); const cup = await count(); await pick(/^TODOS LOS EQUIPOS$/); await shot('equipos'); await pick(/^Flamengo$/); const club = await count(); await shot('elegidos');
+      if (!(club > 10 && club < cup && cup < total)) throw new Error('los filtros no achican la búsqueda: ' + [total, cup, club].join(' > '));
+      await pick(/^26 A 30$/); await pick(/^73 A 79$/); if ((await count()) >= club) throw new Error('la edad y la media no filtran'); await pick(/^LIMPIAR FILTROS$/); if ((await count()) !== total) throw new Error('limpiar los filtros no vuelve a todos');
+      await pick(/^TODAS LAS LIGAS$/); await pick(/^COPA LIBERTADORES$/); await pick(/^TODOS LOS EQUIPOS$/); await pick(/^Flamengo$/); await pick(/^VER JUGADORES$/); await step(3); await shot('lista');
+      const abroad = (await labels()).map(l => l.t).find(t => /^\S+ \S+ {2}[A-Z]{3}$/.test(t)); if (!abroad) throw new Error('no hay a quién ojear: ' + (await all()).slice(0, 600));
+      const last = abroad.replace(/ {2}[A-Z]{3}$/, '').split(' ').pop(); await tap(new RegExp('^' + abroad)); await step(4); await tap(/^OJEAR$/); await step(4); await shot('ojeado');
+      await tap(/^OFERTAR$/); await step(4); if (!/No se permite fichar más extranjeros/.test(await all())) throw new Error('no avisó el cupo de extranjeros'); await tap(/^Toca para cerrar/); await step(3);
+      await tap(/^LISTA DE OJEO$/); await step(4); await shot('ojeo'); if (!(await has(new RegExp(last + '$'))) || !/en \d+ días/.test(await all())) throw new Error('el ojeado no quedó en la lista: ' + (await all()).slice(0, 500));
+      await tap(new RegExp(last + '$')); await step(4); await shot('ojeo-elegido'); await tap(/^NEGOCIAR$/); await step(4); if (!(await has(/^OFERTAR$/))) throw new Error('negociar no abre al jugador');
+      await tap(/^FILTROS$/); await step(4); await tap(/^LIMPIAR FILTROS$/); await step(2); await tap(/^TODAS LAS LIGAS$/); await step(3); await tap(/^COPA LIBERTADORES$/); await step(3); await tap(/^TODOS LOS EQUIPOS$/); await step(3); await tap(/^Flamengo$/); await step(3); await tap(/^VER JUGADORES$/); await step(4);
+      let home; for (let i = 0; i < 4 && !home; i++) { const names = (await labels()).map(l => l.t); home = names.find((t, k) => names[k + 1] === 'Flamengo' && !/ {2}[A-Z]{3}$/.test(t)); if (!home) { await tap(/^>$/); await step(3); } }
+      if (!home) throw new Error('no hay un argentino en el club'); await tap(new RegExp('^' + home + '$')); await step(4); await tap(/^PAGAR CLÁUSULA$/); await step(6); await shot('fichado'); if (!/Ya es jugador de tu club/.test(await all()) || (await has(/^OFERTAR$/))) throw new Error('el fichaje no se hizo: ' + (await all()).slice(-600));
+      await go(30); await market(); await tap(/^LISTA DE OJEO/); await step(4); await shot('informe'); if (!(await has(new RegExp(last + '$'))) || /en \d+ días/.test(await all())) throw new Error('el informe no llegó a la lista: ' + (await all()).slice(0, 500));
+      await tap(/^PLANTILLA$/); await step(3); await tap(/^PLANTEL/); await step(4); console.log('todos', total, '· Libertadores', cup, '· Flamengo', club, '· ojeado:', abroad, '· fichado:', home, '· cada toque (ms):', timed.join(' ')); for (let i = 0; i < 4 && !(await all()).includes(home); i++) { await tap(/^(PUESTO|POS)[^|]*: /i); await step(3); } if (!(await all()).includes(home)) throw new Error('el fichado no está en el plantel');
     },
     async menus() { await wander(600, /MODO CARRERA|^JUGAR|PRUEBA DE REND|IMPORTAR|EXPORTAR/); await shot('menus-fin'); }
   };
