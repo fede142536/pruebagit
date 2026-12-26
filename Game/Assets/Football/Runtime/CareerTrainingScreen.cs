@@ -47,22 +47,22 @@ namespace Football.Game
                 _intensity[i] = UiKit.Button(p, "Intensidad" + i, new Vector2(233f + i * 240f, 465f), new Vector2(226f, 66f), Locale.Get("training.intensity." + i), 24, UiTheme.Button);
             }
 
-            _effects = UiKit.Label(p, "Efectos", new Vector2(500f, 330f), new Vector2(760f, 150f), string.Empty, 22, UiTheme.Text, TextAnchor.UpperLeft);
+            _effects = UiKit.Label(p, "Efectos", new Vector2(500f, 330f), new Vector2(760f, 150f), string.Empty, 25, UiTheme.Text, TextAnchor.UpperLeft);
             _individualTitle = UiKit.Label(p, "TituloIndividual", new Vector2(1270f, 900f), new Vector2(760f, 36f), string.Empty, 24, UiTheme.Gold, TextAnchor.MiddleLeft);
             for (int i = 0; i < Rows; i++)
             {
                 float y = 835f - i * 72f;
-                _player[i] = UiKit.Button(p, "Jugador" + i, new Vector2(1140f, y), new Vector2(500f, 62f), string.Empty, 22, UiTheme.Button);
+                _player[i] = UiKit.Button(p, "Jugador" + i, new Vector2(1140f, y), new Vector2(500f, 62f), string.Empty, 25, UiTheme.Button);
                 UiKit.NameFont(_player[i], 28);
-                _attribute[i] = UiKit.Button(p, "Atributo" + i, new Vector2(1590f, y), new Vector2(300f, 62f), string.Empty, 22, UiTheme.Button);
+                _attribute[i] = UiKit.Button(p, "Atributo" + i, new Vector2(1590f, y), new Vector2(300f, 62f), string.Empty, 25, UiTheme.Button);
             }
 
             _prev = UiKit.Button(p, "Anterior", new Vector2(1010f, 240f), new Vector2(110f, 56f), "<", 28, UiTheme.Button);
-            _page = UiKit.Label(p, "Pagina", new Vector2(1110f, 240f), new Vector2(90f, 40f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleCenter);
+            _page = UiKit.Label(p, "Pagina", new Vector2(1110f, 240f), new Vector2(90f, 40f), string.Empty, 25, UiTheme.TextDim, TextAnchor.MiddleCenter);
             _next = UiKit.Button(p, "Siguiente", new Vector2(1210f, 240f), new Vector2(110f, 56f), ">", 28, UiTheme.Button);
-            _suggest = UiKit.Button(p, "Sugerir", new Vector2(1440f, 240f), new Vector2(260f, 56f), Locale.Get("training.suggest"), 22, UiTheme.AccentDark);
-            _clearAll = UiKit.Button(p, "QuitarTodos", new Vector2(1720f, 240f), new Vector2(260f, 56f), Locale.Get("training.clear_all"), 22, UiTheme.Button);
-            _hint = UiKit.Label(p, "Ayuda", new Vector2(500f, 198f), new Vector2(760f, 150f), Locale.Get("training.hint"), 18, UiTheme.TextDim, TextAnchor.UpperLeft);
+            _suggest = UiKit.Button(p, "Sugerir", new Vector2(1440f, 240f), new Vector2(260f, 56f), Locale.Get("training.suggest"), 25, UiTheme.AccentDark);
+            _clearAll = UiKit.Button(p, "QuitarTodos", new Vector2(1720f, 240f), new Vector2(260f, 56f), Locale.Get("training.clear_all"), 25, UiTheme.Button);
+            _hint = UiKit.Label(p, "Ayuda", new Vector2(500f, 198f), new Vector2(760f, 150f), Locale.Get("training.hint"), 22, UiTheme.TextDim, TextAnchor.UpperLeft);
             _back = UiKit.Button(p, "Volver", new Vector2(250f, 120f), new Vector2(240f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
         }
 
@@ -127,7 +127,7 @@ namespace Football.Game
         {
             if (_back.Contains(p))
             {
-                Host.Open(CareerSection.Menu);
+                Host.Open(Host.TakeBack(CareerSection.Menu));
                 return;
             }
 

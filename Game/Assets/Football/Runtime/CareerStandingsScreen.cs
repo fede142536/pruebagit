@@ -13,8 +13,8 @@ namespace Football.Game
     /// </summary>
     public sealed class CareerStandingsScreen : CareerPage
     {
-        private const int Rows = 15, Leaders = 5, Modes = 3;
-        private const float RowHeight = 44.5f, TableTop = 856f, CrestSize = 34f, CrestX = 160f;
+        private const int Rows = 13, Leaders = 5, Modes = 3;
+        private const float RowHeight = 51.5f, TableTop = 862f, CrestSize = 40f, CrestX = 160f;
         private static readonly float[] Centres = { 90f, 370f, 590f, 665f, 740f, 815f, 890f, 1085f };
         private static readonly float[] Widths = { 60f, 340f, 70f, 70f, 70f, 70f, 70f, 350f };
         private static readonly Color Blue = new Color(0.36f, 0.62f, 1f), Green = new Color(0.45f, 0.86f, 0.55f);
@@ -38,7 +38,7 @@ namespace Football.Game
             string[] keys = { "career.table.tournament", "career.table.annual", "career.table.averages" };
             for (int i = 0; i < Modes; i++)
             {
-                _modeTabs[i] = UiKit.Button(p, "Modo" + i, new Vector2(150f + i * 200f, 940f), new Vector2(190f, 52f), Locale.Get(keys[i]), 22, UiTheme.Button);
+                _modeTabs[i] = UiKit.Button(p, "Modo" + i, new Vector2(150f + i * 200f, 940f), new Vector2(190f, 52f), Locale.Get(keys[i]), 25, UiTheme.Button);
             }
 
             _grid = new TextGrid(p, "Tabla", new Vector2(60f, TableTop), RowHeight, Centres, Widths, Rows + 1, 22);
@@ -49,7 +49,7 @@ namespace Football.Game
 
             _prev = UiKit.Button(p, "Anterior", new Vector2(520f, 120f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
             _next = UiKit.Button(p, "Siguiente", new Vector2(900f, 120f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
-            _range = UiKit.Label(p, "Rango", new Vector2(710f, 120f), new Vector2(240f, 56f), string.Empty, 22, UiTheme.TextDim);
+            _range = UiKit.Label(p, "Rango", new Vector2(710f, 120f), new Vector2(240f, 56f), string.Empty, 25, UiTheme.TextDim);
             _back = UiKit.Button(p, "Volver", new Vector2(250f, 120f), new Vector2(240f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
 
             _scorers = LeaderPanel(p, 760f, "standings.scorers");
@@ -176,7 +176,7 @@ namespace Football.Game
         {
             if (_back.Contains(p))
             {
-                Host.Open(CareerSection.Hub);
+                Host.Open(Host.TakeBack(CareerSection.Hub));
                 return;
             }
 

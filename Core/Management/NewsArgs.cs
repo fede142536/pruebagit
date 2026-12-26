@@ -31,11 +31,11 @@ namespace Football.Core.Management
         {
             { "news.injury", FirstIsPlayer }, { "news.suspension", FirstIsPlayer }, { "news.promise_broken", FirstIsPlayer },
             { "news.retired", FirstIsPlayer }, { "news.retired_to_staff", FirstIsPlayer }, { "news.relapse", FirstIsPlayer },
-            { "news.callup_injury", FirstIsPlayer }, { "news.callup_back", FirstIsPlayer }, { "news.training_injury", FirstIsPlayer },
+            { "news.callup_injury", FirstIsPlayer }, { "news.callup_back", FirstIsPlayer }, { "news.training_injury", FirstIsPlayer }, { "news.training_out", FirstIsPlayer },
             { "news.training_gain", FirstIsPlayer }, { "news.leave_request", FirstIsPlayer },
             { "news.mentor_shift", TwoPlayers }, { "news.feud", TwoPlayers },
             { "news.transfer_in", PlayerAndMoney }, { "news.transfer_out", PlayerAndMoney },
-            { "news.renewal_counter", MoneySecond }, { "news.offer_received", MoneyThird }, { "news.loan_bought", MoneyThird },
+            { "news.renewal_counter", MoneySecond }, { "news.player_released", MoneySecond }, { "news.offer_received", MoneyThird }, { "news.loan_bought", MoneyThird },
             { "news.loan_offer_obligation", new[] { NewsArgKind.Plain, NewsArgKind.Plain, NewsArgKind.Plain, NewsArgKind.Money } },
             { "news.facility_upgraded", new[] { NewsArgKind.Facility } }
         };

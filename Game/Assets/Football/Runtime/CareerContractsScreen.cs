@@ -20,6 +20,7 @@ namespace Football.Game
         private static readonly float[] Widths = { 330f, 80f, 80f, 90f, 160f, 110f, 120f };
 
         private readonly TextGrid _grid;
+        private readonly UiButton _release;
         private readonly UiButton _pagePrev, _pageNext, _back, _yearsMinus, _yearsPlus, _renew, _wageMinus, _wagePlus, _promise, _acceptDemand;
         private readonly Text _page, _name, _info, _years, _ask, _result, _note, _wage;
         private List<Player> _players = new List<Player>();
@@ -41,15 +42,17 @@ namespace Football.Game
             _grid = new TextGrid(p, "Plantel", new Vector2(80f, 872f), 52f, Centres, Widths, Rows + 1, 22);
             _pagePrev = UiKit.Button(p, "PaginaAnterior", new Vector2(420f, 120f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
             _pageNext = UiKit.Button(p, "PaginaSiguiente", new Vector2(800f, 120f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
-            _page = UiKit.Label(p, "Pagina", new Vector2(610f, 120f), new Vector2(240f, 56f), string.Empty, 22, UiTheme.TextDim);
+            _page = UiKit.Label(p, "Pagina", new Vector2(610f, 120f), new Vector2(240f, 56f), string.Empty, 25, UiTheme.TextDim);
             _back = UiKit.Button(p, "Volver", new Vector2(1550f, 120f), new Vector2(300f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
+
+            _release = UiKit.Button(p, "Rescindir", new Vector2(1130f, 120f), new Vector2(380f, 64f), Locale.Get("release.open"), 26, UiTheme.Danger);
 
             // Detalle del jugador elegido.
             UiKit.Panel(p, "Detalle", new Vector2(1545f, 540f), new Vector2(640f, 700f), new Color(0f, 0f, 0f, 0.28f));
             _name = UiKit.Label(p, "Jugador", new Vector2(1545f, 840f), new Vector2(600f, 50f), string.Empty, 32, UiTheme.Text);
-            _info = UiKit.Label(p, "Info", new Vector2(1545f, 735f), new Vector2(600f, 130f), string.Empty, 22, UiTheme.TextDim);
+            _info = UiKit.Label(p, "Info", new Vector2(1545f, 735f), new Vector2(600f, 130f), string.Empty, 25, UiTheme.TextDim);
             _info.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _ask = UiKit.Label(p, "Pide", new Vector2(1545f, 665f), new Vector2(600f, 80f), string.Empty, 21, UiTheme.Gold);
+            _ask = UiKit.Label(p, "Pide", new Vector2(1545f, 665f), new Vector2(600f, 80f), string.Empty, 24, UiTheme.Gold);
             _ask.horizontalOverflow = HorizontalWrapMode.Wrap;
             _wageMinus = UiKit.Button(p, "SueldoMenos", new Vector2(1295f, 590f), new Vector2(90f, 62f), "-", 34, UiTheme.Button);
             _wage = UiKit.Label(p, "SueldoOferta", new Vector2(1545f, 590f), new Vector2(380f, 62f), string.Empty, 24, UiTheme.Text);
@@ -57,13 +60,13 @@ namespace Football.Game
             _yearsMinus = UiKit.Button(p, "AniosMenos", new Vector2(1295f, 515f), new Vector2(90f, 62f), "-", 34, UiTheme.Button);
             _years = UiKit.Label(p, "Anios", new Vector2(1545f, 515f), new Vector2(380f, 62f), string.Empty, 24, UiTheme.Text);
             _yearsPlus = UiKit.Button(p, "AniosMas", new Vector2(1795f, 515f), new Vector2(90f, 62f), "+", 34, UiTheme.Button);
-            _promise = UiKit.Button(p, "Promesa", new Vector2(1545f, 440f), new Vector2(600f, 62f), string.Empty, 22, UiTheme.Button);
+            _promise = UiKit.Button(p, "Promesa", new Vector2(1545f, 440f), new Vector2(600f, 62f), string.Empty, 25, UiTheme.Button);
             _renew = UiKit.Button(p, "Renovar", new Vector2(1545f, 355f), new Vector2(440f, 72f), Locale.Get("contracts.offer"), 30, UiTheme.AccentDark);
-            _result = UiKit.Label(p, "Resultado", new Vector2(1545f, 275f), new Vector2(600f, 70f), string.Empty, 21, UiTheme.Accent);
+            _result = UiKit.Label(p, "Resultado", new Vector2(1545f, 275f), new Vector2(600f, 70f), string.Empty, 24, UiTheme.Accent);
             _result.horizontalOverflow = HorizontalWrapMode.Wrap;
             _acceptDemand = UiKit.Button(p, "AceptarPedido", new Vector2(1545f, 205f), new Vector2(520f, 64f), Locale.Get("contracts.accept_demand"), 24, UiTheme.AccentDark);
             _acceptDemand.SetVisible(false);
-            _note = UiKit.Label(p, "Aviso", new Vector2(1545f, 205f), new Vector2(580f, 70f), Locale.Get("contracts.free_note"), 18, UiTheme.TextDim);
+            _note = UiKit.Label(p, "Aviso", new Vector2(1545f, 205f), new Vector2(580f, 70f), Locale.Get("contracts.free_note"), 22, UiTheme.TextDim);
             _note.horizontalOverflow = HorizontalWrapMode.Wrap;
         }
 
@@ -129,6 +132,7 @@ namespace Football.Game
         private void RefreshDetail()
         {
             bool has = _selected >= 0 && _selected < _players.Count;
+            _release.SetVisible(has);
             if (!has)
             {
                 SetControls(false);
@@ -227,7 +231,7 @@ namespace Football.Game
         {
             if (_back.Contains(p))
             {
-                Host.Open(CareerSection.Squad);
+                Host.Open(Host.TakeBack(CareerSection.Squad));
                 return;
             }
 
@@ -246,6 +250,10 @@ namespace Football.Game
             else if (_pageNext.Root.activeSelf && _pageNext.Contains(p) && _offset + Rows < _players.Count)
             {
                 _offset += Rows;
+            }
+            else if (_release.Root.activeSelf && _release.Contains(p))
+            {
+                Host.AskRelease(_players[_selected].Id);
             }
             else if (_selected >= 0 && _selected < _players.Count)
             {

@@ -31,7 +31,7 @@ namespace Football.Game
                 float y = 760f - i * 190f;
                 _crest[i] = new ClubCrest(p, new Vector2(330f, y), 120f);
                 _name[i] = UiKit.Label(p, "Club" + i, new Vector2(800f, y + 30f), new Vector2(700f, 50f), string.Empty, 34, UiTheme.Text, TextAnchor.MiddleLeft);
-                _detail[i] = UiKit.Label(p, "Detalle" + i, new Vector2(800f, y - 30f), new Vector2(700f, 44f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
+                _detail[i] = UiKit.Label(p, "Detalle" + i, new Vector2(800f, y - 30f), new Vector2(700f, 44f), string.Empty, 25, UiTheme.TextDim, TextAnchor.MiddleLeft);
                 _accept[i] = UiKit.Button(p, "Aceptar" + i, new Vector2(1500f, y), new Vector2(340f, 84f), Locale.Get("jobs.accept"), 30, UiTheme.AccentDark);
             }
 

@@ -134,7 +134,8 @@ namespace Football.Game
                 float y = (i == 0 ? -1f : 1f) * (_halfW + AssistantMargin);
                 _assistants[i] = Make(root, meshes, "Asistente" + i, Look(kit, i == 0 ? 2 : 3), new Vector2(i == 0 ? -_halfL * 0.5f : _halfL * 0.5f, y), i * 1.7f, build);
                 _assistants[i].Follows = true;
-                AttachFlag(_assistants[i].Model);
+                GameObject flag = AttachFlag(_assistants[i].Model);
+                _nearFlag = i == 0 ? flag : _nearFlag;
             }
 
             for (int side = 0; side < 2; side++)
@@ -190,7 +191,32 @@ namespace Football.Game
             return holder.gameObject;
         }
 
-        private static void AttachFlag(PlayerModel model)
+        private GameObject _nearFlag;
+
+        /// <summary>El cuarto árbitro, con los brazos en alto para sostener el cartel de los cambios. No hay uno aparte: durante la escena lo hace el asistente de ese lado, sin el banderín.</summary>
+        /// <param name="at">Lugar (plano del motor).</param>
+        /// <param name="heading">Rumbo (grados del motor).</param>
+        /// <param name="act">Cómo sostiene el cartel.</param>
+        /// <param name="cut">Hubo un corte de cámara.</param>
+        /// <param name="deltaTime">Tiempo del cuadro (s).</param>
+        /// <returns>El medio de las dos manos.</returns>
+        public Vector3 Fourth(Vector2 at, float heading, in FigurePose act, bool cut, float deltaTime)
+        {
+            int who = _assistants[0] != null ? 1 : 0;
+            _nearFlag?.SetActive(false);
+            Entrance(who, at, heading, 0f, act, 1f, false, false, cut, deltaTime);
+            return OfficialOf(who).Model.HandsCentre;
+        }
+
+        /// <summary>Terminó la escena del cambio: cada uno vuelve a su lugar.</summary>
+        public void EndFourth()
+        {
+            _nearFlag?.SetActive(true);
+            EndEntrance();
+            CutTo();
+        }
+
+        private static GameObject AttachFlag(PlayerModel model)
         {
             var holder = new GameObject("Banderin").transform;
             model.Attach(BodyBone.WristR, holder);
@@ -199,6 +225,7 @@ namespace Football.Game
             AddPart(holder, "Mastil", new Color(0.1f, 0.1f, 0.1f), new Vector3(0f, FlagPole * 0.5f, 0f), new Vector3(0.012f, FlagPole, 0.012f));
             AddPart(holder, "PanoAmarillo", new Color(0.97f, 0.82f, 0.1f), new Vector3(0.003f, FlagPole - FlagCloth * 0.25f, FlagCloth * 0.25f), new Vector3(0.004f, FlagCloth * 0.5f, FlagCloth * 0.5f));
             AddPart(holder, "PanoRojo", new Color(0.86f, 0.12f, 0.12f), new Vector3(0.003f, FlagPole - FlagCloth * 0.75f, FlagCloth * 0.25f), new Vector3(0.004f, FlagCloth * 0.5f, FlagCloth * 0.5f));
+            return holder.gameObject;
         }
 
         private static void AddPart(Transform parent, string name, Color color, Vector3 position, Vector3 scale)

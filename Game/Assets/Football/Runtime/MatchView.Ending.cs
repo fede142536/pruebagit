@@ -38,8 +38,8 @@ namespace Football.Game
         /// <summary>Se puede mostrar (hacen falta las figuras de verdad).</summary>
         public bool HoldsEnding => Materials.PlayerShaderAvailable;
 
-        /// <summary>Hay una escena de cierre con los jugadores en primer plano: la fiesta de campeón o el final.</summary>
-        public bool Closing => _champions || _ending;
+        /// <summary>Hay una escena aparte del juego, con los jugadores en primer plano: la fiesta de campeón, el final o un cambio.</summary>
+        public bool Closing => _champions || _ending || _changing;
 
         /// <summary>La gente aplaude en esta toma: el equipo va a saludarla, o los rivales se dan la mano.</summary>
         public bool CrowdApplauds => _ending && (_endShot == EndingShot.Thanks || _endShot == EndingShot.Respect && _hostMood != EndingMood.Bitter);

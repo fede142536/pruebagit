@@ -116,10 +116,14 @@ namespace Football.Game
         private readonly Image _badge;
         private readonly Text _badgeText;
         private int _newsSeen, _unreadNews;
+        private readonly Queue<NewsItem> _toastQueue = new Queue<NewsItem>(); // novedades que faltan anunciar: salen de a una, ninguna se pisa
+        private readonly CareerInboxScreen _inboxPage;
         private readonly CareerContractsScreen _contracts;
         private readonly CareerTransfersScreen _transfers;
         private readonly CareerReserveScreen _reserve;
         private readonly SponsorSelectionUI _sponsor;
+        private readonly ReleaseDialog _releaseDialog;
+        private UiButton _releaseButton;
         private readonly EventPopupUI _popup;
         private CareerSession _session;
         private PlayerCardPanel _card;
@@ -210,11 +214,11 @@ namespace Football.Game
         {
             Settings = settings;
             _newsTemplates = LoadNews();
-            _header = UiKit.Label(Root, "Cabecera", new Vector2(700f, HeaderY), new Vector2(1300f, 36f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
-            _status = UiKit.Label(Root, "Estado", new Vector2(StatusX, StatusY), new Vector2(890f, 40f), string.Empty, 22, UiTheme.AccentText, TextAnchor.MiddleRight); // en la línea de pie, a la derecha: no pisa los botones
-            _save = UiKit.Button(Root, "Guardar", new Vector2(1660f, 1030f), new Vector2(160f, 76f), Locale.Get("career.save"), 22, UiTheme.Accent);
+            _header = UiKit.Label(Root, "Cabecera", new Vector2(700f, HeaderY), new Vector2(1300f, 36f), string.Empty, 25, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            _status = UiKit.Label(Root, "Estado", new Vector2(StatusX, StatusY), new Vector2(890f, 40f), string.Empty, 25, UiTheme.AccentText, TextAnchor.MiddleRight); // en la línea de pie, a la derecha: no pisa los botones
+            _save = UiKit.Button(Root, "Guardar", new Vector2(1660f, 1030f), new Vector2(160f, 76f), Locale.Get("career.save"), 25, UiTheme.Accent);
             _save.Label.color = UiTheme.OnAccent; // GUARDAR relleno de acento con texto oscuro; SALIR con borde (barra del diseño)
-            _exit = UiKit.Button(Root, "Salir", new Vector2(1830f, 1030f), new Vector2(150f, 76f), Locale.Get("career.exit"), 22, UiTheme.Button);
+            _exit = UiKit.Button(Root, "Salir", new Vector2(1830f, 1030f), new Vector2(150f, 76f), Locale.Get("career.exit"), 25, UiTheme.Button);
 
             BuildAlert();
             _hub = new CareerHubScreen(Root, this);
@@ -243,6 +247,7 @@ namespace Football.Game
             _dataCenter = new CareerDataCenterScreen(Root, this);
             _menu = new CareerTileMenu(Root, this);
             _notifications = new CareerNotificationsScreen(Root, this);
+            _inboxPage = new CareerInboxScreen(Root, this);
             _matchOptions = new CareerMatchOptionsScreen(Root, this);
             _contracts = new CareerContractsScreen(Root, this);
             _transfers = new CareerTransfersScreen(Root, this);
@@ -255,11 +260,12 @@ namespace Football.Game
             }
 
             _badge = UiKit.Panel(Root, "InsigniaNoticias", new Vector2(BarLeft + BarStep - 30f, BarY + BarHeight * 0.5f - 6f), new Vector2(BadgeSize, BadgeSize), UiTheme.Warning, true);
-            _badgeText = UiKit.Label(Root, "InsigniaNoticiasTexto", new Vector2(BarLeft + BarStep - 30f, BarY + BarHeight * 0.5f - 6f), new Vector2(BadgeSize, BadgeSize), string.Empty, 20, Color.black);
+            _badgeText = UiKit.Label(Root, "InsigniaNoticiasTexto", new Vector2(BarLeft + BarStep - 30f, BarY + BarHeight * 0.5f - 6f), new Vector2(BadgeSize, BadgeSize), string.Empty, 23, Color.black);
             _badge.gameObject.SetActive(false);
             _badgeText.gameObject.SetActive(false);
             _popup = new EventPopupUI(Root, this) { Closed = OnPopupClosed }; // después de la barra: su velo también tapa las pestañas
             _toast = new NewsToast(Root);
+            _releaseDialog = new ReleaseDialog(Root) { Released = OnReleased };
             _managerPage = new ManagerCreationScreen(Root, this);
             _clubPage = new CareerClubSelectScreen(Root, this);
             _slotsPage = new CareerSlotsScreen(Root, this);
@@ -347,7 +353,7 @@ namespace Football.Game
             _session = session;
             CareerText.UseCurrency(session.Currency, session.PesosPerDollar);
             _newsSeen = session.Inbox.Chronological.Count;   // lo que ya hay no es «nuevo»: solo avisan las noticias que lleguen de ahora en más
-            _unreadNews = 0;
+            _toastQueue.Clear();
             _toast.Hide();
             _startPanel.SetActive(false);
             _slotsPage.SetVisible(false);
@@ -450,7 +456,7 @@ namespace Football.Game
             UiKit.Label(go.transform, "Titulo", new Vector2(960f, 650f), new Vector2(900f, 60f), Locale.Get("alert.title"), 40, UiTheme.Amber);
             _alertText = UiKit.Label(go.transform, "Texto", new Vector2(960f, 540f), new Vector2(900f, 150f), string.Empty, 28, UiTheme.Text);
             _alertText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            UiKit.Label(go.transform, "Cerrar", new Vector2(960f, 435f), new Vector2(900f, 40f), Locale.Get("alert.tap_to_close"), 20, UiTheme.TextDim);
+            UiKit.Label(go.transform, "Cerrar", new Vector2(960f, 435f), new Vector2(900f, 40f), Locale.Get("alert.tap_to_close"), 23, UiTheme.TextDim);
             go.SetActive(false);
         }
 
@@ -504,9 +510,56 @@ namespace Football.Game
         }
 
         /// <inheritdoc />
-        public int UnreadNews => _unreadNews;
+        public void OpenMatter(Matter matter, CareerSection back)
+        {
+            switch (matter.Kind)
+            {
+                case MatterKind.Offer:
+                    _transfers.ShowOffers();
+                    OpenFrom(CareerSection.Transfers, back);
+                    break;
+                case MatterKind.Supporters:
+                    Open(CareerSection.Hub);
+                    _hub.ShowRequest();
+                    break;
+                case MatterKind.JobOffers: OpenFrom(CareerSection.JobOffers, back); break;
+                case MatterKind.Unavailable: OpenFrom(CareerSection.Lineup, back); break;
+                case MatterKind.LeaveRequest:
+                case MatterKind.Prospects: OpenFrom(CareerSection.Recruiting, back); break;
+                default: OpenFrom(CareerSection.Contracts, back); break;
+            }
+        }
 
-        // Noticias nuevas: avisa con una tarjeta arriba y cuenta las que faltan ver en la central (insignia sobre la pestaña CENTRAL).
+        /// <inheritdoc />
+        public void AskRelease(int playerId) => _releaseDialog.Show(_session, playerId);
+
+        private void OnReleased(string text)
+        {
+            SetStatus(text);
+            Refresh();
+            Action = CareerAction.AutoSave;
+        }
+
+        /// <inheritdoc />
+        public void OpenNews(NewsItem item, CareerSection back)
+        {
+            item.Read = true;
+            CareerSection section = InboxText.SectionOf(item.Key);
+            if (_session.Data.TournamentOnly || section == CareerSection.JobOffers && _session.JobOffers.Count == 0)
+            {
+                section = CareerSection.Standings; // el torneo no tiene las pantallas de gestión
+            }
+
+            if (section == CareerSection.Reports)
+            {
+                _reports.ShowTab(1); // el resultado se amplía en el informe del último partido
+            }
+
+            OpenFrom(section, back);
+        }
+
+        // Noticias nuevas: las importantes se anuncian de a una con una tarjeta arriba (en la central y en el buzón ya se ven en la lista) y la insignia
+        // sobre CENTRAL cuenta las que siguen sin leer. La cuenta sale del buzón guardado: no se pierde al cambiar de pantalla ni al cerrar el juego.
         private void TickNews()
         {
             if (_session == null)
@@ -515,23 +568,42 @@ namespace Football.Game
             }
 
             IReadOnlyList<NewsItem> all = _session.Inbox.Chronological;
-            if (all.Count > _newsSeen)
+            bool listed = _section == CareerSection.Hub || _section == CareerSection.Inbox;
+            if (all.Count != _newsSeen || listed != _newsListed)
             {
-                NewsItem latest = all[all.Count - 1];
-                _unreadNews += all.Count - _newsSeen;
-                _toast.Show(Locale.Get("news.cat." + (int)NewsCategories.Of(latest.Key)), NewsText(latest));
-            }
+                for (int i = _newsSeen; i < all.Count && !listed; i++)
+                {
+                    if (!NewsCategories.IsMinor(all[i].Key))
+                    {
+                        _toastQueue.Enqueue(all[i]);
+                    }
+                }
 
-            _newsSeen = all.Count;
-            _toast.Tick(Time.unscaledDeltaTime);
-            bool show = _unreadNews > 0 && _section != CareerSection.Hub;
-            _badge.gameObject.SetActive(show);
-            _badgeText.gameObject.SetActive(show);
-            if (show)
-            {
+                _newsSeen = all.Count;
+                _newsListed = listed;
+                _unreadNews = _session.Inbox.Unread;
+                bool show = _unreadNews > 0 && !listed;
+                _badge.gameObject.SetActive(show);
+                _badgeText.gameObject.SetActive(show);
                 _badgeText.text = _unreadNews > 9 ? "9+" : CareerText.Num(_unreadNews);
             }
+
+            if (listed)
+            {
+                _toastQueue.Clear();
+                _toast.Hide();
+                return;
+            }
+
+            _toast.Tick(Time.unscaledDeltaTime);
+            if (!_toast.Visible && _toastQueue.Count > 0)
+            {
+                NewsItem next = _toastQueue.Dequeue();
+                _toast.Show(Locale.Get("news.cat." + (int)NewsCategories.Of(next.Key)), NewsText(next), _toastQueue.Count);
+            }
         }
+
+        private bool _newsListed;
 
         // Pestaña de la barra a la que pertenece una pantalla: 0 central, 1 plantilla, 2 traspasos, 3 oficina, 4 temporada.
         private int TabOf(CareerSection section)
@@ -607,6 +679,7 @@ namespace Football.Game
             _dataCenter.SetVisible(section == CareerSection.DataCenter);
             _menu.SetVisible(section == CareerSection.Menu);
             _notifications.SetVisible(section == CareerSection.Notifications);
+            _inboxPage.SetVisible(section == CareerSection.Inbox);
             _matchOptions.SetVisible(section == CareerSection.MatchOptions);
             _contracts.SetVisible(section == CareerSection.Contracts);
             _transfers.SetVisible(section == CareerSection.Transfers);
@@ -630,10 +703,6 @@ namespace Football.Game
             }
 
             Refresh();
-            if (section == CareerSection.Hub)
-            {
-                _unreadNews = 0; // la central ya mostró (y marcó) las nuevas
-            }
         }
 
         /// <inheritdoc />
@@ -661,7 +730,12 @@ namespace Football.Game
             TickNews();
             if (_session != null && _section == CareerSection.Hub && !_card.Visible)
             {
+                DateTime day = _session.Data.Today;
                 _hub.Tick(Time.unscaledDeltaTime); // avance automático de días
+                if (day != _session.Data.Today)
+                {
+                    RefreshHeader(); // la fecha y la caja del pie avanzan con los días
+                }
             }
 
             if (_session != null && _section == CareerSection.Market)
@@ -685,6 +759,10 @@ namespace Football.Game
                 else if (_session != null && _popup.Visible)
                 {
                     // con un aviso abierto, atrás no hace nada: se responde con sus botones
+                }
+                else if (_session != null && _releaseDialog.Visible)
+                {
+                    _releaseDialog.Hide();
                 }
                 else if (_session != null && _section == CareerSection.Hub && _hub.CloseModal())
                 {
@@ -740,6 +818,12 @@ namespace Football.Game
                     continue;
                 }
 
+                if (_releaseDialog.Visible)
+                {
+                    _releaseDialog.Tap(p); // modal: se libera, se cancela o se cierra
+                    continue;
+                }
+
                 if (_alert.activeSelf)
                 {
                     _alert.SetActive(false); // el cartel de alerta se cierra con cualquier toque y no deja pasar el toque
@@ -755,6 +839,14 @@ namespace Football.Game
                 if (_section == CareerSection.Hub && _hub.ModalOpen)
                 {
                     _hub.Tap(p); // la tarjeta de modo o el cartel de campeón son modales: ni GUARDAR, ni SALIR, ni la barra
+                    continue;
+                }
+
+                if (_toast.Contains(p))
+                {
+                    _toastQueue.Clear();
+                    _toast.Hide();
+                    Open(CareerSection.Inbox); // tocar el aviso abre el buzón
                     continue;
                 }
 
@@ -804,6 +896,7 @@ namespace Football.Game
                     case CareerSection.Reserve: _reserve.Tap(p); break;
                     case CareerSection.Menu: _menu.Tap(p); break;
                     case CareerSection.Notifications: _notifications.Tap(p); break;
+                    case CareerSection.Inbox: _inboxPage.Tap(p); break;
                     case CareerSection.MatchOptions: _matchOptions.Tap(p); break;
                     case CareerSection.Sponsor: _sponsor.Tap(p); break;
                 }
@@ -850,6 +943,7 @@ namespace Football.Game
                 case CareerSection.Reserve: _reserve.Refresh(); break;
                 case CareerSection.Menu: _menu.Refresh(); break;
                 case CareerSection.Notifications: _notifications.Refresh(); break;
+                case CareerSection.Inbox: _inboxPage.Refresh(); break;
                 case CareerSection.MatchOptions: _matchOptions.Refresh(); break;
                 case CareerSection.Sponsor: _sponsor.Refresh(); break;
             }
@@ -892,12 +986,14 @@ namespace Football.Game
             _dataCenter.SetVisible(false);
             _menu.SetVisible(false);
             _notifications.SetVisible(false);
+            _inboxPage.SetVisible(false);
             _matchOptions.SetVisible(false);
             _contracts.SetVisible(false);
             _transfers.SetVisible(false);
             _reserve.SetVisible(false);
             _sponsor.SetVisible(false);
             _popup.SetVisible(false);
+            _releaseDialog.Hide();
             _slotsPage.SetVisible(false);
             _managerPage.SetVisible(false);
             _clubPage.SetVisible(false);
@@ -951,9 +1047,9 @@ namespace Football.Game
             _squadPrev = UiKit.Button(p, "Anterior", new Vector2(420f, 110f), new Vector2(120f, 64f), "<", 34, UiTheme.Button);
             _squadNext = UiKit.Button(p, "Siguiente", new Vector2(850f, 110f), new Vector2(120f, 64f), ">", 34, UiTheme.Button);
             _squadPage = UiKit.Label(p, "Pagina", new Vector2(640f, 110f), new Vector2(300f, 60f), string.Empty, 24, UiTheme.TextDim);
-            _cardButton = UiKit.Button(p, "FichaJugador", new Vector2(200f, 110f), new Vector2(240f, 64f), Locale.Get("career.player_card"), 22, UiTheme.AccentDark);
+            _cardButton = UiKit.Button(p, "FichaJugador", new Vector2(200f, 110f), new Vector2(240f, 64f), Locale.Get("career.player_card"), 25, UiTheme.AccentDark);
             _numMinus = UiKit.Button(p, "DorsalMenos", new Vector2(965f, 110f), new Vector2(80f, 64f), "-", 34, UiTheme.Button);
-            _numLabel = UiKit.Label(p, "DorsalTexto", new Vector2(1075f, 110f), new Vector2(150f, 64f), string.Empty, 22, UiTheme.Text);
+            _numLabel = UiKit.Label(p, "DorsalTexto", new Vector2(1075f, 110f), new Vector2(150f, 64f), string.Empty, 25, UiTheme.Text);
             _numPlus = UiKit.Button(p, "DorsalMas", new Vector2(1185f, 110f), new Vector2(80f, 64f), "+", 34, UiTheme.Button);
 
             UiTheme.Frame(p, "Tactica", new Vector2(1580f, 520f), new Vector2(600f, 900f));
@@ -961,16 +1057,17 @@ namespace Football.Game
             string[] keys = { "career.formation", "career.defensive_formation", "career.style", "career.role.fullbacks", "career.role.midfield", "career.role.strikers" };
             for (int i = 0; i < _tactic.Length; i++)
             {
-                float y = 830f - i * 125f;
+                float y = 835f - i * 106f;
                 UiKit.Label(p, "TacticaNombre" + i, new Vector2(1580f, y + 40f), new Vector2(560f, 40f), Locale.Get(keys[i]), 24, UiTheme.TextDim);
                 _tactic[i] = UiKit.Label(p, "Tactica" + i, new Vector2(1580f, y - 6f), new Vector2(520f, 50f), string.Empty, 32, UiTheme.Text);
             }
 
-            _filterPosition = UiKit.Button(p, "FiltroPuesto", new Vector2(245f, 176f), new Vector2(380f, 54f), string.Empty, 20, UiTheme.Button);
-            _filterNation = UiKit.Button(p, "FiltroNacion", new Vector2(640f, 176f), new Vector2(380f, 54f), string.Empty, 20, UiTheme.Button);
-            _openLineup = UiKit.Button(p, "ArmarOnce", new Vector2(1490f, 118f), new Vector2(340f, 68f), Locale.Get("lineup.open"), 22, UiTheme.AccentDark);
-            _openReserve = UiKit.Button(p, "Reserva", new Vector2(1035f, 176f), new Vector2(380f, 54f), Locale.Get("reserve.open"), 20, UiTheme.AccentDark);
-            _openContracts = UiKit.Button(p, "Contratos", new Vector2(1765f, 118f), new Vector2(190f, 68f), Locale.Get("contracts.open"), 22, UiTheme.AccentDark);
+            _releaseButton = UiKit.Button(p, "Liberar", new Vector2(1580f, 206f), new Vector2(540f, 66f), Locale.Get("release.open"), 26, UiTheme.Danger);
+            _filterPosition = UiKit.Button(p, "FiltroPuesto", new Vector2(245f, 176f), new Vector2(380f, 54f), string.Empty, 23, UiTheme.Button);
+            _filterNation = UiKit.Button(p, "FiltroNacion", new Vector2(640f, 176f), new Vector2(380f, 54f), string.Empty, 23, UiTheme.Button);
+            _openLineup = UiKit.Button(p, "ArmarOnce", new Vector2(1490f, 118f), new Vector2(340f, 68f), Locale.Get("lineup.open"), 25, UiTheme.AccentDark);
+            _openReserve = UiKit.Button(p, "Reserva", new Vector2(1035f, 176f), new Vector2(380f, 54f), Locale.Get("reserve.open"), 23, UiTheme.AccentDark);
+            _openContracts = UiKit.Button(p, "Contratos", new Vector2(1765f, 118f), new Vector2(190f, 68f), Locale.Get("contracts.open"), 25, UiTheme.AccentDark);
         }
 
         private static string Arrow(bool on, bool descending) => on ? (descending ? " ▼" : " ▲") : string.Empty;
@@ -1100,6 +1197,8 @@ namespace Football.Game
 
             Player marked = squad.Find(x => x.Id == _squadSelected);
             _numLabel.text = marked == null ? string.Empty : Format("career.shirt", marked.ShirtNumber);
+            _releaseButton.SetVisible(marked != null && !d.TournamentOnly);
+            _releaseButton.Label.text = marked == null ? string.Empty : Format("release.open_name", marked.LastName.ToUpperInvariant());
             int pages = Math.Max(1, (squad.Count + SquadRows - 1) / SquadRows);
             _squadPage.text = Format("career.page", _squadOffset / SquadRows + 1, pages);
             UserTactics t = d.Tactics;
@@ -1162,6 +1261,12 @@ namespace Football.Game
                 return;
             }
 
+            if (_releaseButton.Root.activeSelf && _releaseButton.Contains(p) && _squadSelected != 0)
+            {
+                AskRelease(_squadSelected);
+                return;
+            }
+
             if ((_numMinus.Contains(p) || _numPlus.Contains(p)) && _session.Data.Players.TryGetValue(_squadSelected, out Player marked))
             {
                 int next = marked.ShirtNumber + (_numPlus.Contains(p) ? 1 : -1);
@@ -1216,7 +1321,7 @@ namespace Football.Game
                 _filterValue[i] = UiKit.Label(p, "FiltroValor" + i, new Vector2(FilterValueX[i], 945f), new Vector2(50f, 60f), string.Empty, 26, UiTheme.Text);
             }
             _search = UiKit.Button(p, "Buscar", new Vector2(1500f, 945f), new Vector2(200f, 70f), Locale.Get("career.search"), 28, UiTheme.AccentDark);
-            _windowText = UiKit.Label(p, "Libro", new Vector2(1750f, 945f), new Vector2(260f, 70f), string.Empty, 20, UiTheme.Gold);
+            _windowText = UiKit.Label(p, "Libro", new Vector2(1750f, 945f), new Vector2(260f, 70f), string.Empty, 23, UiTheme.Gold);
 
             // Segunda fila: buscador por nombre (se escribe con el teclado) y filtro de jugadores libres.
             _nameField = UiKit.Button(p, "Nombre", new Vector2(390f, 868f), new Vector2(640f, 64f), string.Empty, 26, UiTheme.Button);
@@ -1233,28 +1338,28 @@ namespace Football.Game
 
             UiTheme.Frame(p, "Acciones", new Vector2(1660f, 608f), new Vector2(480f, 424f));
             _scout = UiKit.Button(p, "Ojear", new Vector2(1555f, 765f), new Vector2(205f, 70f), Locale.Get("career.scout"), 26, UiTheme.Button);
-            _watch = UiKit.Button(p, "Seguir", new Vector2(1765f, 765f), new Vector2(205f, 70f), Locale.Get("shortlist.add"), 22, UiTheme.Button);
+            _watch = UiKit.Button(p, "Seguir", new Vector2(1765f, 765f), new Vector2(205f, 70f), Locale.Get("shortlist.add"), 25, UiTheme.Button);
             _feeText = UiKit.Label(p, "Oferta", new Vector2(1660f, 685f), new Vector2(420f, 60f), string.Empty, 24, UiTheme.Text);
             _feeMinus = UiKit.Button(p, "Oferta-", new Vector2(1520f, 605f), new Vector2(120f, 64f), "-10%", 24, UiTheme.Button);
             _feePlus = UiKit.Button(p, "Oferta+", new Vector2(1800f, 605f), new Vector2(120f, 64f), "+10%", 24, UiTheme.Button);
-            _offer = UiKit.Button(p, "Ofertar", new Vector2(1660f, 605f), new Vector2(140f, 64f), Locale.Get("career.offer"), 22, UiTheme.AccentDark);
+            _offer = UiKit.Button(p, "Ofertar", new Vector2(1660f, 605f), new Vector2(140f, 64f), Locale.Get("career.offer"), 25, UiTheme.AccentDark);
             _clause = UiKit.Button(p, "Clausula", new Vector2(1660f, 495f), new Vector2(420f, 70f), Locale.Get("career.pay_clause"), 26, UiTheme.Button);
             // Jugador libre: se firma sin transferencia, eligiendo los años del contrato (en el lugar de la oferta y la cláusula).
             _signFree = UiKit.Button(p, "FicharLibre", new Vector2(1660f, 470f), new Vector2(420f, 64f), Locale.Get("career.sign_free"), 26, UiTheme.AccentDark);
-            _negWage = UiKit.Label(p, "SueldoOfrecido", new Vector2(1660f, 605f), new Vector2(160f, 64f), string.Empty, 20, UiTheme.Text);
-            _signRole = UiKit.Button(p, "RolLibre", new Vector2(1765f, 540f), new Vector2(200f, 56f), string.Empty, 20, UiTheme.Button);
-            _loanRequest = UiKit.Button(p, "PedirCesion", new Vector2(1555f, 437f), new Vector2(200f, 40f), Locale.Get("transfers.request_loan"), 18, UiTheme.Button);
-            _loanBuyRequest = UiKit.Button(p, "PedirCesionCompra", new Vector2(1765f, 437f), new Vector2(200f, 40f), Locale.Get("transfers.request_loan_buy"), 18, UiTheme.Button);
-            _signYears = UiKit.Button(p, "AniosLibre", new Vector2(1555f, 540f), new Vector2(200f, 56f), string.Empty, 20, UiTheme.Button);
+            _negWage = UiKit.Label(p, "SueldoOfrecido", new Vector2(1660f, 605f), new Vector2(160f, 64f), string.Empty, 23, UiTheme.Text);
+            _signRole = UiKit.Button(p, "RolLibre", new Vector2(1765f, 540f), new Vector2(200f, 56f), string.Empty, 23, UiTheme.Button);
+            _loanRequest = UiKit.Button(p, "PedirCesion", new Vector2(1555f, 437f), new Vector2(200f, 40f), Locale.Get("transfers.request_loan"), 22, UiTheme.Button);
+            _loanBuyRequest = UiKit.Button(p, "PedirCesionCompra", new Vector2(1765f, 437f), new Vector2(200f, 40f), Locale.Get("transfers.request_loan_buy"), 22, UiTheme.Button);
+            _signYears = UiKit.Button(p, "AniosLibre", new Vector2(1555f, 540f), new Vector2(200f, 56f), string.Empty, 23, UiTheme.Button);
 
             UiTheme.Frame(p, "Recibidas", new Vector2(1660f, 212f), new Vector2(480f, 348f));
             UiKit.Label(p, "RecibidasTitulo", new Vector2(1660f, 358f), new Vector2(440f, 40f), Locale.Get("career.offers_in"), 24, UiTheme.Accent);
             for (int i = 0; i < OfferRows; i++)
             {
                 float y = 315f - i * 95f;
-                _offerLines[i] = UiKit.Label(p, "Recibida" + i, new Vector2(1660f, y), new Vector2(460f, 40f), string.Empty, 20, UiTheme.Text);
-                _accept[i] = UiKit.Button(p, "Aceptar" + i, new Vector2(1550f, y - 40f), new Vector2(200f, 44f), Locale.Get("career.accept"), 20, UiTheme.AccentDark);
-                _reject[i] = UiKit.Button(p, "Rechazar" + i, new Vector2(1770f, y - 40f), new Vector2(200f, 44f), Locale.Get("career.reject"), 20, UiTheme.Button);
+                _offerLines[i] = UiKit.Label(p, "Recibida" + i, new Vector2(1660f, y), new Vector2(460f, 40f), string.Empty, 23, UiTheme.Text);
+                _accept[i] = UiKit.Button(p, "Aceptar" + i, new Vector2(1550f, y - 40f), new Vector2(200f, 44f), Locale.Get("career.accept"), 23, UiTheme.AccentDark);
+                _reject[i] = UiKit.Button(p, "Rechazar" + i, new Vector2(1770f, y - 40f), new Vector2(200f, 44f), Locale.Get("career.reject"), 23, UiTheme.Button);
             }
         }
 
@@ -1529,7 +1634,8 @@ namespace Football.Game
                         return;
                     }
 
-                    SetStatus(Locale.Get(r == ContractOutcome.Accepted ? "career.sign_ok" : r == ContractOutcome.NoBudget ? "career.sign_no_budget" : "career.sign_failed"));
+                    SetStatus(Locale.Get(r == ContractOutcome.Accepted ? "career.sign_ok" : r == ContractOutcome.NoBudget ? "career.sign_no_budget"
+                        : r == ContractOutcome.Resentful ? "contracts.result.Resentful" : "career.sign_failed"));
                     if (r == ContractOutcome.Accepted)
                     {
                         RunSearch();

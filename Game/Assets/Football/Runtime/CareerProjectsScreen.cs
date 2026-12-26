@@ -42,7 +42,7 @@ namespace Football.Game
             for (int i = 0; i < Marks; i++)
             {
                 _mark[i] = UiKit.Panel(p, "MarcaPresion" + i, Vector2.zero, new Vector2(4f, 38f), UiTheme.Text);
-                _markText[i] = UiKit.Label(p, "MarcaTexto" + i, Vector2.zero, new Vector2(200f, 30f), Locale.Get("projects.mark." + i), 20, UiTheme.TextDim, TextAnchor.MiddleRight);
+                _markText[i] = UiKit.Label(p, "MarcaTexto" + i, Vector2.zero, new Vector2(200f, 30f), Locale.Get("projects.mark." + i), 23, UiTheme.TextDim, TextAnchor.MiddleRight);
             }
 
             for (int i = 0; i < Projects; i++)
@@ -63,7 +63,7 @@ namespace Football.Game
             UiKit.Label(p, "Nombre" + i, new Vector2(x + 42f, 712f), new Vector2(310f, 88f), Locale.Get("project.name." + i).ToUpperInvariant(), 34, UiTheme.Text, TextAnchor.MiddleLeft);
             _benefit[i] = UiKit.Label(p, "Beneficio" + i, new Vector2(x, 610f), new Vector2(BarWidth, 96f), string.Empty, 25, UiTheme.Body, TextAnchor.MiddleLeft);
             _cost[i] = UiKit.Label(p, "Costo" + i, new Vector2(x, 512f), new Vector2(BarWidth, 72f), string.Empty, 25, UiTheme.Gold, TextAnchor.MiddleLeft);
-            _earned[i] = UiKit.Label(p, "Ganado" + i, new Vector2(x, 446f), new Vector2(BarWidth, 40f), string.Empty, 22, UiTheme.PriorityLow, TextAnchor.MiddleLeft);
+            _earned[i] = UiKit.Label(p, "Ganado" + i, new Vector2(x, 446f), new Vector2(BarWidth, 40f), string.Empty, 25, UiTheme.PriorityLow, TextAnchor.MiddleLeft);
             int stages = _config.Projects.Stages[i];
             float width = (BarWidth - StageGap * (stages - 1)) / stages;
             for (int k = 0; k < stages; k++)
@@ -71,7 +71,7 @@ namespace Football.Game
                 _stage[i, k] = new UiBar(p, "Etapa" + i + "_" + k, new Vector2(x - BarWidth * 0.5f + width * 0.5f + k * (width + StageGap), 402f), new Vector2(width, 24f));
             }
 
-            _state[i] = UiKit.Label(p, "Estado" + i, new Vector2(x, 342f), new Vector2(BarWidth, 68f), string.Empty, 23, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            _state[i] = UiKit.Label(p, "Estado" + i, new Vector2(x, 342f), new Vector2(BarWidth, 68f), string.Empty, 26, UiTheme.TextDim, TextAnchor.MiddleLeft);
             _start[i] = UiKit.Button(p, "Empezar" + i, new Vector2(x, 245f), new Vector2(BarWidth, 84f), Locale.Get("projects.start"), 34, UiTheme.AccentDark);
             _tag[i] = UiArt.Ribbon(p, "Cartel" + i, new Vector2(x, 245f), new Vector2(BarWidth, 64f), UiTheme.Gold);
             _tagText[i] = UiKit.Label(p, "CartelTexto" + i, new Vector2(x, 245f), new Vector2(BarWidth - 60f, 60f), string.Empty, 38, UiTheme.OnAccent);

@@ -34,12 +34,12 @@ namespace Football.Game
             _grid = new TextGrid(p, "Vestuario", new Vector2(80f, 868f), 56f, Centres, Widths, Rows + 1, 22);
             _prev = UiKit.Button(p, "Anterior", new Vector2(700f, 120f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
             _next = UiKit.Button(p, "Siguiente", new Vector2(1080f, 120f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
-            _page = UiKit.Label(p, "Pagina", new Vector2(890f, 120f), new Vector2(240f, 56f), string.Empty, 22, UiTheme.TextDim);
+            _page = UiKit.Label(p, "Pagina", new Vector2(890f, 120f), new Vector2(240f, 56f), string.Empty, 25, UiTheme.TextDim);
             _back = UiKit.Button(p, "Volver", new Vector2(250f, 120f), new Vector2(240f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
-            _detail = UiKit.Label(p, "Detalle", new Vector2(1560f, 690f), new Vector2(520f, 440f), Locale.Get("dressing.pick"), 22, UiTheme.Text, TextAnchor.UpperLeft);
-            _mentor = UiKit.Button(p, "Mentor", new Vector2(1500f, 400f), new Vector2(400f, 76f), string.Empty, 22, UiTheme.Button);
+            _detail = UiKit.Label(p, "Detalle", new Vector2(1560f, 690f), new Vector2(520f, 440f), Locale.Get("dressing.pick"), 25, UiTheme.Text, TextAnchor.UpperLeft);
+            _mentor = UiKit.Button(p, "Mentor", new Vector2(1500f, 400f), new Vector2(400f, 76f), string.Empty, 25, UiTheme.Button);
             _clear = UiKit.Button(p, "QuitarMentor", new Vector2(1760f, 400f), new Vector2(80f, 76f), "X", 26, UiTheme.Button);
-            _result = UiKit.Label(p, "Resultado", new Vector2(1560f, 310f), new Vector2(520f, 100f), string.Empty, 20, UiTheme.Warning, TextAnchor.UpperLeft);
+            _result = UiKit.Label(p, "Resultado", new Vector2(1560f, 310f), new Vector2(520f, 100f), string.Empty, 23, UiTheme.Warning, TextAnchor.UpperLeft);
         }
 
         /// <inheritdoc />
@@ -122,7 +122,7 @@ namespace Football.Game
         {
             if (_back.Contains(p))
             {
-                Host.Open(CareerSection.Menu);
+                Host.Open(Host.TakeBack(CareerSection.Menu));
                 return;
             }
 

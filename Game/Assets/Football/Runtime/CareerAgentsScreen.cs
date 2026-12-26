@@ -36,12 +36,12 @@ namespace Football.Game
             _grid = new TextGrid(p, "Objetivos", new Vector2(80f, 868f), 58f, Centres, Widths, Rows + 1, 21);
             _prev = UiKit.Button(p, "Anterior", new Vector2(700f, 120f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
             _next = UiKit.Button(p, "Siguiente", new Vector2(1080f, 120f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
-            _page = UiKit.Label(p, "Pagina", new Vector2(890f, 120f), new Vector2(240f, 56f), string.Empty, 22, UiTheme.TextDim);
+            _page = UiKit.Label(p, "Pagina", new Vector2(890f, 120f), new Vector2(240f, 56f), string.Empty, 25, UiTheme.TextDim);
             _back = UiKit.Button(p, "Volver", new Vector2(250f, 120f), new Vector2(240f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
-            _slots = UiKit.Label(p, "Cupos", new Vector2(1640f, 880f), new Vector2(380f, 44f), string.Empty, 22, UiTheme.Gold);
-            _detail = UiKit.Label(p, "Detalle", new Vector2(1640f, 690f), new Vector2(380f, 300f), Locale.Get("agents.pick"), 21, UiTheme.Text, TextAnchor.UpperLeft);
+            _slots = UiKit.Label(p, "Cupos", new Vector2(1640f, 880f), new Vector2(380f, 44f), string.Empty, 25, UiTheme.Gold);
+            _detail = UiKit.Label(p, "Detalle", new Vector2(1640f, 690f), new Vector2(380f, 300f), Locale.Get("agents.pick"), 24, UiTheme.Text, TextAnchor.UpperLeft);
             _sign = UiKit.Button(p, "Firmar", new Vector2(1640f, 430f), new Vector2(380f, 84f), Locale.Get("agents.sign"), 24, UiTheme.AccentDark);
-            _result = UiKit.Label(p, "Resultado", new Vector2(1640f, 320f), new Vector2(380f, 130f), string.Empty, 20, UiTheme.Warning, TextAnchor.UpperLeft);
+            _result = UiKit.Label(p, "Resultado", new Vector2(1640f, 320f), new Vector2(380f, 130f), string.Empty, 23, UiTheme.Warning, TextAnchor.UpperLeft);
         }
 
         /// <inheritdoc />
@@ -128,7 +128,7 @@ namespace Football.Game
         {
             if (_back.Contains(p))
             {
-                Host.Open(CareerSection.Menu);
+                Host.Open(Host.TakeBack(CareerSection.Menu));
                 return;
             }
 

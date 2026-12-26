@@ -204,6 +204,8 @@ namespace Football.Game
     /// <summary>Tabla de textos en filas y columnas (se crea una vez; después solo cambian los textos).</summary>
     public sealed class TextGrid
     {
+        private const float ReadableShare = 0.52f;          // letra de las tablas según el alto de la fila: en el teléfono, más chica no se lee
+        private const int LargestBody = UiArt.TitleFrom - 1; // desde ahí la letra es la de los títulos, más angosta
         private readonly Text[,] _cells;
         private readonly Image[] _marks, _lines;
         private readonly float _top, _rowHeight, _left, _right;
@@ -217,9 +219,10 @@ namespace Football.Game
         /// <param name="columnCentres">Centro de cada columna.</param>
         /// <param name="widths">Ancho de cada columna.</param>
         /// <param name="rows">Filas (la primera es el encabezado).</param>
-        /// <param name="fontSize">Tamaño de letra.</param>
+        /// <param name="fontSize">Tamaño de letra mínimo: si la fila da para más, se usa el que permite su alto (cada celda se achica sola si no entra).</param>
         public TextGrid(Transform parent, string name, Vector2 topLeft, float rowHeight, float[] columnCentres, float[] widths, int rows, int fontSize)
         {
+            fontSize = Mathf.Max(fontSize, Mathf.Min(LargestBody, Mathf.RoundToInt(rowHeight * ReadableShare)));
             _centres = columnCentres;
             _widths = widths;
             _cells = new Text[rows, columnCentres.Length];

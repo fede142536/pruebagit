@@ -138,7 +138,6 @@ namespace Football.Core.Career
                 if (p.ClubId == Data.UserClubId && rng.NextFloat() < ic.ReturnInjuryChance)
                 {
                     cond.InjuryDays = Math.Max(cond.InjuryDays, rng.NextInt(ic.InjuryDays[0], ic.InjuryDays[1] + 1));
-                    _bus.Publish(new PlayerInjured { PlayerId = p.Id, Days = cond.InjuryDays });
                     _inbox.Post("news.callup_injury", p.Id.ToString(Inv), cond.InjuryDays.ToString(Inv));
                 }
                 else if (p.ClubId == Data.UserClubId)

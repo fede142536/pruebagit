@@ -435,6 +435,28 @@ namespace Football.Game
         public float DetailShare = 0.55f;
     }
 
+    /// <summary>Los cambios durante el partido (se lee de <c>Resources/view_tuning.json</c>): el guion lo arma <see cref="ChangeScript"/>.</summary>
+    [Serializable]
+    public sealed class ChangeTuning
+    {
+        /// <summary>La toma del cartel y lo que suma cada cambio más (s); el choque de manos y lo que se ve al que entra corriendo (s).</summary>
+        public float BoardSeconds = 1.7f, BoardEach = 0.8f, ShakeSeconds = 0.6f, LeaveSeconds = 1.25f, PairDelay = 0.4f;
+        /// <summary>Lugares (m): el cuarto árbitro a lo largo desde el medio, del lado de su banco, y detrás de la línea; el que entra, al lado, y la separación entre uno y otro.</summary>
+        public float Along = 2.2f, OfficialBack = 0.75f, LaneFrom = 1.15f, LaneGap = 1.3f, WaitBack = 0.45f, WallInset = 1.4f;
+        /// <summary>El que sale: desde dónde se lo ve llegar (m), a qué velocidad (m/s) y cuánto se tuerce (grados); la distancia del choque de manos y cómo se va.</summary>
+        public float WalkDistance = 4.4f, WalkSpeed = 2.7f, WalkTurn = 24f, Apart = 0.86f, LeaveSpeed = 1.5f, LeaveTurn = 38f;
+        /// <summary>El que entra: velocidad (m/s), arranque (m/s²) y hacia dónde corre (grados).</summary>
+        public float RunSpeed = 5.4f, RunPush = 5f, RunTurn = 22f;
+        /// <summary>Cómo sostiene el cartel el cuarto árbitro (medidas de una persona de tamaño real, m).</summary>
+        public float HoldWide = 0.3f, HoldHeight = 1.74f, HoldAhead = 0.26f, BoardLift = 0.13f, BoardAhead = 0.04f;
+        /// <summary>Cámara del cartel (m); con varios cambios se abre un poco por cada uno.</summary>
+        public float BoardDistance = 4.6f, BoardDistanceTo = 3.9f, BoardHeight = 1.45f, BoardLook = 1.5f, BoardAside = 0.9f, BoardShare = 0.55f, WidePerPair = 0.1f;
+        /// <summary>Cámara del cruce (m), desde adentro de la cancha.</summary>
+        public float CrossDistance = 5.6f, CrossAside = 3.6f, CrossAsideTo = 3f, CrossHeight = 1.4f, CrossLook = 1.05f, CrossLookAside = 0.5f, IndoorCamera = 0.72f, Handheld = 0.012f;
+        /// <summary>Segundos antes de que un toque lo saltee y que dura la ayuda; cuánto aplaude la gente al que sale (0 a 1).</summary>
+        public float TapGrace = 0.35f, HintSeconds = 2f, ApplauseLevel = 0.6f;
+    }
+
     /// <summary>El final de los partidos según cómo terminaron (se lee de <c>Resources/view_tuning.json</c>): el guion lo arma <see cref="EndingScript"/>.</summary>
     [Serializable]
     public sealed class EndingTuning
@@ -798,6 +820,8 @@ namespace Football.Game
         public ChampionTuning Champion = new ChampionTuning();
         /// <summary>El final de los partidos.</summary>
         public EndingTuning Ending = new EndingTuning();
+        /// <summary>Los cambios.</summary>
+        public ChangeTuning Change = new ChangeTuning();
         /// <summary>El oscurecido bajo los pies.</summary>
         public ShadeTuning Shade = new ShadeTuning();
         /// <summary>Los abrazos.</summary>

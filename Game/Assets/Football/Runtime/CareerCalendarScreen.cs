@@ -47,7 +47,7 @@ namespace Football.Game
             _grid = new TextGrid(p, "Partidos", new Vector2(100f, 872f), 52f, Centres, Widths, Rows + 1, 24);
             _pagePrev = UiKit.Button(p, "PaginaAnterior", new Vector2(900f, 120f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
             _pageNext = UiKit.Button(p, "PaginaSiguiente", new Vector2(1280f, 120f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
-            _page = UiKit.Label(p, "Pagina", new Vector2(1090f, 120f), new Vector2(240f, 56f), string.Empty, 22, UiTheme.TextDim);
+            _page = UiKit.Label(p, "Pagina", new Vector2(1090f, 120f), new Vector2(240f, 56f), string.Empty, 25, UiTheme.TextDim);
             _back = UiKit.Button(p, "Volver", new Vector2(250f, 120f), new Vector2(240f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
             _simOpen = UiKit.Button(p, "Simular", new Vector2(560f, 120f), new Vector2(240f, 64f), Locale.Get("sim.open"), 28, UiTheme.Accent);
 
@@ -299,7 +299,7 @@ namespace Football.Game
 
             if (_back.Contains(p))
             {
-                Host.Open(CareerSection.Hub);
+                Host.Open(Host.TakeBack(CareerSection.Hub));
                 return;
             }
 

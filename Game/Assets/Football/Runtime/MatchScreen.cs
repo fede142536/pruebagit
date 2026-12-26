@@ -14,7 +14,7 @@ namespace Football.Game
     /// Ejecuta un partido: avanza el motor con paso fijo, interpola entre instantáneas para dibujar, lee los controles
     /// táctiles, muestra el marcador, los avisos de las jugadas y el menú de pausa.
     /// </summary>
-    public sealed class MatchScreen
+    public sealed partial class MatchScreen
     {
         private const int MaxStepsPerFrame = 8;
         private const float MaxFrameTime = 0.1f;
@@ -256,6 +256,7 @@ namespace Football.Game
             _matchupCard = new MatchupCard(c);
             _championCard = new ChampionCard(c);
             _endingCard = new EndingCard(c);
+            _changeCard = new ChangeCard(c);
             _controls = new TouchControls(_canvas);
             _debug = new DebugPanel(c);
             _debug.Extra = AppendLoadStatus;
@@ -659,13 +660,13 @@ namespace Football.Game
             _view?.Destroy();
             var numbers = new int[home.Players.Length + away.Players.Length];
             var names = new string[numbers.Length];
-            for (int n = 0; n < home.Players.Length; n++)
+            for (int n = 0; n < numbers.Length; n++)
             {
-                numbers[n] = home.Players[n].Number;
-                numbers[home.Players.Length + n] = away.Players[n].Number;
-                names[n] = home.Players[n].Name;
-                names[home.Players.Length + n] = away.Players[n].Name;
+                numbers[n] = _engine.Players[n].Number; // los que están en la cancha: en un partido retomado puede haber cambios hechos
+                names[n] = _engine.Players[n].Name;
             }
+
+            ResetChanges();
 
             _view = new MatchView(_engine.Pitch, homeKit, awayKit, _engine.PlayersPerTeam, _engine.Config.TickRate, look, numbers, hostIsSecondTeam, HostKits(hostIsSecondTeam ? awayTeam : homeTeam), names, ShortName(hostIsSecondTeam ? awayTeam : homeTeam),
                 _engine.Teams[0].HasKeeper, _engine.Teams[1].HasKeeper, (hostIsSecondTeam ? awayTeam : homeTeam)?.Name);
@@ -673,6 +674,7 @@ namespace Football.Game
             _nameTags.Setup(_engine);
             _nameTags.Hide(); // durante la presentación y las repeticiones no hay nombres flotando; reaparecen al jugar
             _radar.Setup(_engine, _engine.PlayersPerTeam == RadarTeamSize); // en 3 contra 3 no hace falta
+            _radar.Hide(); // vuelve al jugar: la presentación va limpia
             _playerHud.SetVisible(!benchmark && !_spectator);
             _previous.CopyFrom(_engine);
             _current.CopyFrom(_engine);
@@ -883,6 +885,7 @@ namespace Football.Game
             _matchupCard.Hide();
             _championCard.Hide();
             _endingCard.Hide();
+            _changeCard.Hide();
             _lineupCard.SetActive(false);
             _playerHud.SetVisible(false);
             _view?.Destroy();
@@ -1194,6 +1197,12 @@ namespace Football.Game
                         ApplyControlsVisibility();
                     }
                 }
+            }
+
+            if (_view.ChangeRunning || BeginChange())
+            {
+                PlayChange(deltaTime, input);
+                return;
             }
 
             int steps = Step(deltaTime, input);
@@ -1831,14 +1840,7 @@ namespace Football.Game
                         _audio.Post();
                         break;
                     case MatchEventType.Substitution:
-                        // Entra un jugador nuevo: nombres, radar y placa de TV.
-                        _nameTags.Setup(_engine);
-                        _radar.Setup(_engine, _engine.PlayersPerTeam == RadarTeamSize);
-                        TeamState subTeam = _engine.Teams[e.Team];
-                        string left = subTeam.SubstitutedOut.Count > 0 ? subTeam.SubstitutedOut[subTeam.SubstitutedOut.Count - 1] : string.Empty;
-                        _plate.Show(Locale.Get("mx.sub_plate"), new Color(0.3f, 0.75f, 1f),
-                            string.Format(Locale.Get("mx.sub_detail"), MinuteLabel(e), _engine.Players[e.PlayerIndex].Name.ToUpperInvariant(), left.ToUpperInvariant()),
-                            e.Team == 0 ? _homeKit.Shirt : _awayKit.Shirt);
+                        NoteChange(e);
                         break;
                     case MatchEventType.Injury:
                         // Lesión leve: el árbitro para el juego para que se pueda hacer el cambio.
@@ -2147,6 +2149,9 @@ namespace Football.Game
                 return;
             }
 
+            _bannerTimer = 0f;
+            _banner.text = string.Empty;
+            _goalBrush.gameObject.SetActive(false); // si se cortó el festejo con un toque, el «¡GOOOL!» quedaba tapando la repetición
             _replayStart = (end - _replayLength + _history.Length) % _history.Length;
             int cuts = _history[(end - 1 + _history.Length) % _history.Length].CutCount;
             while (_replayLength > 2 && _history[_replayStart].CutCount != cuts)
@@ -2270,10 +2275,16 @@ namespace Football.Game
         private static readonly Color CloudyTint = new Color(0.32f, 0.38f, 0.48f, 0.16f), RainTint = new Color(0.1f, 0.16f, 0.26f, 0.34f), NightTint = new Color(0.02f, 0.05f, 0.16f, 0.2f);
         private const float RainChance = 0.2f, CloudChance = 0.25f, NightChance = 0.15f; // clima «al azar» de los amistosos
         private Rect _scoreboardSafeArea;
+        private bool _scoreboardWanted;
 
         /// <summary>Recoloca el marcador dentro de la zona segura si cambió (muesca a la izquierda o a la derecha según el giro).</summary>
         private void PlaceScoreboard()
         {
+            if (_scoreboard != null && _scoreboard.gameObject.activeSelf != (_scoreboardWanted && !_tacticsPanel.Visible))
+            {
+                _scoreboard.gameObject.SetActive(!_scoreboard.gameObject.activeSelf); // el plantel ocupa toda la altura: el marcador le taparía el título
+            }
+
             if (_scoreboard == null || Screen.safeArea == _scoreboardSafeArea)
             {
                 return;
@@ -2357,7 +2368,7 @@ namespace Football.Game
             {
                 _tossShown = true;
                 int kickoff = _engine.FirstKickoff;
-                _plate.Show(Locale.Get("match.toss"), UiTheme.Gold, string.Format(Locale.Get("match.kicks_off"), ShortName(kickoff == 0 ? _homeTeam : _awayTeam)),
+                _plate.Show(Locale.Get("match.toss"), UiTheme.Gold, string.Format(Locale.Get("match.kicks_off"), (kickoff == 0 ? _homeTeam : _awayTeam).Name),
                     (kickoff == 0 ? _homeKit : _awayKit).Shirt);
             }
 
@@ -2631,6 +2642,7 @@ namespace Football.Game
         private void ApplyControlsVisibility()
         {
             bool presenting = _presentation.Running || _view != null && (_view.TeamIntroRunning || _view.Closing); // las presentaciones van limpias, como en la televisión
+            _scoreboardWanted = !presenting;
             _scoreboard.gameObject.SetActive(!presenting);
             if (Automatic || !_settings.ScreenButtons || presenting)
             {

@@ -47,6 +47,15 @@ namespace Football.Game
             public bool Buyback;
         }
 
+        /// <summary>Deja elegida la solapa de ofertas recibidas para la próxima vez que se muestre.</summary>
+        public void ShowOffers()
+        {
+            _tabIndex = 1; // ofertas recibidas
+            _offset = 0;
+            _selected = -1;
+            _talking = false;
+        }
+
         /// <summary>Crea la pantalla (oculta).</summary>
         public CareerTransfersScreen(Transform root, ICareerHost host) : base(root, "Traspasos", host)
         {
@@ -63,19 +72,19 @@ namespace Football.Game
             _loanGrid = new TextGrid(p, "Cesiones", new Vector2(80f, 860f), 52f, LoanCentres, LoanWidths, Rows + 1, 22);
             _pagePrev = UiKit.Button(p, "PaginaAnterior", new Vector2(420f, 120f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
             _pageNext = UiKit.Button(p, "PaginaSiguiente", new Vector2(800f, 120f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
-            _page = UiKit.Label(p, "Pagina", new Vector2(610f, 120f), new Vector2(240f, 56f), string.Empty, 22, UiTheme.TextDim);
+            _page = UiKit.Label(p, "Pagina", new Vector2(610f, 120f), new Vector2(240f, 56f), string.Empty, 25, UiTheme.TextDim);
             _window = UiKit.Label(p, "Libro", new Vector2(1130f, 120f), new Vector2(400f, 56f), string.Empty, 24, UiTheme.Gold);
             _back = UiKit.Button(p, "Volver", new Vector2(1550f, 120f), new Vector2(300f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
 
             UiKit.Panel(p, "Detalle", new Vector2(1545f, 540f), new Vector2(640f, 700f), new Color(0f, 0f, 0f, 0.28f));
             _name = UiKit.Label(p, "Jugador", new Vector2(1545f, 840f), new Vector2(600f, 50f), string.Empty, 32, UiTheme.Text);
-            _info = UiKit.Label(p, "Info", new Vector2(1545f, 735f), new Vector2(600f, 130f), string.Empty, 22, UiTheme.TextDim);
+            _info = UiKit.Label(p, "Info", new Vector2(1545f, 735f), new Vector2(600f, 130f), string.Empty, 25, UiTheme.TextDim);
             _info.horizontalOverflow = HorizontalWrapMode.Wrap;
             _price = UiKit.Label(p, "Precio", new Vector2(1545f, 640f), new Vector2(380f, 62f), string.Empty, 24, UiTheme.Gold);
 
             // Pestaña 0: lista de transferibles.
-            _sale = UiKit.Button(p, "Venta", new Vector2(1400f, 540f), new Vector2(290f, 64f), string.Empty, 22, UiTheme.Button);
-            _loan = UiKit.Button(p, "Cesion", new Vector2(1700f, 540f), new Vector2(290f, 64f), string.Empty, 22, UiTheme.Button);
+            _sale = UiKit.Button(p, "Venta", new Vector2(1400f, 540f), new Vector2(290f, 64f), string.Empty, 25, UiTheme.Button);
+            _loan = UiKit.Button(p, "Cesion", new Vector2(1700f, 540f), new Vector2(290f, 64f), string.Empty, 25, UiTheme.Button);
             _priceMinus = UiKit.Button(p, "PrecioMenos", new Vector2(1295f, 640f), new Vector2(90f, 62f), "-", 34, UiTheme.Button);
             _pricePlus = UiKit.Button(p, "PrecioMas", new Vector2(1795f, 640f), new Vector2(90f, 62f), "+", 34, UiTheme.Button);
             _unlist = UiKit.Button(p, "SacarDeLista", new Vector2(1545f, 455f), new Vector2(600f, 62f), Locale.Get("transfers.unlist"), 24, UiTheme.Button);
@@ -84,16 +93,16 @@ namespace Football.Game
             _accept = UiKit.Button(p, "Aceptar", new Vector2(1400f, 540f), new Vector2(290f, 64f), Locale.Get("career.accept"), 24, UiTheme.AccentDark);
             _reject = UiKit.Button(p, "Rechazar", new Vector2(1700f, 540f), new Vector2(290f, 64f), Locale.Get("career.reject"), 24, UiTheme.Button);
             _talk = UiKit.Button(p, "Hablar", new Vector2(1545f, 455f), new Vector2(600f, 62f), Locale.Get("transfers.talk"), 24, UiTheme.Button);
-            _keep = UiKit.Button(p, "Quedarse", new Vector2(1545f, 380f), new Vector2(600f, 62f), string.Empty, 22, UiTheme.AccentDark);
-            _buybackYears = UiKit.Button(p, "RecompraAnios", new Vector2(1400f, 640f), new Vector2(290f, 62f), string.Empty, 22, UiTheme.Button);
-            _buybackFactor = UiKit.Button(p, "RecompraMonto", new Vector2(1700f, 640f), new Vector2(290f, 62f), string.Empty, 22, UiTheme.Button);
+            _keep = UiKit.Button(p, "Quedarse", new Vector2(1545f, 380f), new Vector2(600f, 62f), string.Empty, 25, UiTheme.AccentDark);
+            _buybackYears = UiKit.Button(p, "RecompraAnios", new Vector2(1400f, 640f), new Vector2(290f, 62f), string.Empty, 25, UiTheme.Button);
+            _buybackFactor = UiKit.Button(p, "RecompraMonto", new Vector2(1700f, 640f), new Vector2(290f, 62f), string.Empty, 25, UiTheme.Button);
 
             // Pestaña 2: recompra.
             _exercise = UiKit.Button(p, "Recomprar", new Vector2(1545f, 540f), new Vector2(600f, 64f), Locale.Get("transfers.exercise"), 26, UiTheme.AccentDark);
 
-            _result = UiKit.Label(p, "Resultado", new Vector2(1545f, 295f), new Vector2(600f, 100f), string.Empty, 21, UiTheme.Accent);
+            _result = UiKit.Label(p, "Resultado", new Vector2(1545f, 295f), new Vector2(600f, 100f), string.Empty, 24, UiTheme.Accent);
             _result.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _hint = UiKit.Label(p, "Ayuda", new Vector2(1545f, 205f), new Vector2(600f, 80f), string.Empty, 18, UiTheme.TextDim);
+            _hint = UiKit.Label(p, "Ayuda", new Vector2(1545f, 205f), new Vector2(600f, 80f), string.Empty, 22, UiTheme.TextDim);
             _hint.horizontalOverflow = HorizontalWrapMode.Wrap;
         }
 
@@ -333,7 +342,7 @@ namespace Football.Game
         /// <inheritdoc />
         public override void Tap(Vector2 p)
         {
-            if (_back.Contains(p)) { Host.Open(CareerSection.Market); return; }
+            if (_back.Contains(p)) { Host.Open(Host.TakeBack(CareerSection.Market)); return; }
             for (int i = 0; i < Tabs; i++)
             {
                 if (_tab[i].Contains(p)) { _tabIndex = i; _offset = 0; _selected = -1; _talking = false; _result.text = string.Empty; Refresh(); return; }

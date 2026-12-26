@@ -41,27 +41,27 @@ namespace Football.Game
             UiTheme.Heading(p, "Titulo", new Vector2(380f, 925f), new Vector2(500f, 50f), Locale.Get("recruit.title"), 34, UiTheme.Accent);
             for (int i = 0; i < ModeCount; i++)
             {
-                _modes[i] = UiKit.Button(p, "Solapa" + i, new Vector2(790f + 280f * i, 925f), new Vector2(260f, 52f), Locale.Get("recruit.mode." + i), 22, UiTheme.Button);
+                _modes[i] = UiKit.Button(p, "Solapa" + i, new Vector2(790f + 280f * i, 925f), new Vector2(260f, 52f), Locale.Get("recruit.mode." + i), 25, UiTheme.Button);
             }
 
             _grid = new TextGrid(p, "Filas", new Vector2(80f, 846f), 58f, Centres, Widths, Rows + 1, 20);
             _prev = UiKit.Button(p, "Anterior", new Vector2(700f, 120f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
             _next = UiKit.Button(p, "Siguiente", new Vector2(1080f, 120f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
-            _page = UiKit.Label(p, "Pagina", new Vector2(890f, 120f), new Vector2(240f, 56f), string.Empty, 22, UiTheme.TextDim);
+            _page = UiKit.Label(p, "Pagina", new Vector2(890f, 120f), new Vector2(240f, 56f), string.Empty, 25, UiTheme.TextDim);
             _back = UiKit.Button(p, "Volver", new Vector2(250f, 120f), new Vector2(240f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
-            _sort = UiKit.Button(p, "Orden", new Vector2(1330f, 120f), new Vector2(320f, 56f), string.Empty, 22, UiTheme.Button);
-            _detail = UiKit.Label(p, "Detalle", new Vector2(SideX, 815f), new Vector2(SideWidth, 230f), string.Empty, 20, UiTheme.Text, TextAnchor.UpperLeft);
+            _sort = UiKit.Button(p, "Orden", new Vector2(1330f, 120f), new Vector2(320f, 56f), string.Empty, 25, UiTheme.Button);
+            _detail = UiKit.Label(p, "Detalle", new Vector2(SideX, 815f), new Vector2(SideWidth, 230f), string.Empty, 23, UiTheme.Text, TextAnchor.UpperLeft);
             _provincePrev = UiKit.Button(p, "ProvinciaMenos", new Vector2(1550f, 660f), new Vector2(60f, 56f), "<", 26, UiTheme.Button);
             _provinceNext = UiKit.Button(p, "ProvinciaMas", new Vector2(1830f, 660f), new Vector2(60f, 56f), ">", 26, UiTheme.Button);
-            _province = UiKit.Label(p, "Provincia", new Vector2(SideX, 660f), new Vector2(210f, 56f), string.Empty, 20, UiTheme.Text);
+            _province = UiKit.Label(p, "Provincia", new Vector2(SideX, 660f), new Vector2(210f, 56f), string.Empty, 23, UiTheme.Text);
             _focusPrev = UiKit.Button(p, "PuestoMenos", new Vector2(1550f, 594f), new Vector2(60f, 56f), "<", 26, UiTheme.Button);
             _focusNext = UiKit.Button(p, "PuestoMas", new Vector2(1830f, 594f), new Vector2(60f, 56f), ">", 26, UiTheme.Button);
-            _focus = UiKit.Label(p, "Puesto", new Vector2(SideX, 594f), new Vector2(210f, 56f), string.Empty, 20, UiTheme.Text);
-            _monthsButton = UiKit.Button(p, "Meses", new Vector2(SideX, 528f), new Vector2(SideWidth, 56f), string.Empty, 22, UiTheme.Button);
-            _sendInfo = UiKit.Label(p, "InfoViaje", new Vector2(SideX, 445f), new Vector2(SideWidth, 96f), string.Empty, 18, UiTheme.Gold, TextAnchor.UpperLeft);
-            _send = UiKit.Button(p, "Enviar", new Vector2(SideX, 360f), new Vector2(SideWidth, 60f), Locale.Get("recruit.send"), 22, UiTheme.Accent);
-            _action = UiKit.Button(p, "Accion", new Vector2(SideX, 285f), new Vector2(SideWidth, 60f), string.Empty, 22, UiTheme.Accent);
-            _action2 = UiKit.Button(p, "Accion2", new Vector2(SideX, 210f), new Vector2(SideWidth, 60f), string.Empty, 22, UiTheme.AccentDark);
+            _focus = UiKit.Label(p, "Puesto", new Vector2(SideX, 594f), new Vector2(210f, 56f), string.Empty, 23, UiTheme.Text);
+            _monthsButton = UiKit.Button(p, "Meses", new Vector2(SideX, 528f), new Vector2(SideWidth, 56f), string.Empty, 25, UiTheme.Button);
+            _sendInfo = UiKit.Label(p, "InfoViaje", new Vector2(SideX, 445f), new Vector2(SideWidth, 96f), string.Empty, 22, UiTheme.Gold, TextAnchor.UpperLeft);
+            _send = UiKit.Button(p, "Enviar", new Vector2(SideX, 360f), new Vector2(SideWidth, 60f), Locale.Get("recruit.send"), 25, UiTheme.Accent);
+            _action = UiKit.Button(p, "Accion", new Vector2(SideX, 285f), new Vector2(SideWidth, 60f), string.Empty, 25, UiTheme.Accent);
+            _action2 = UiKit.Button(p, "Accion2", new Vector2(SideX, 210f), new Vector2(SideWidth, 60f), string.Empty, 25, UiTheme.AccentDark);
         }
 
         /// <inheritdoc />
@@ -254,7 +254,7 @@ namespace Football.Game
         {
             if (_back.Contains(p))
             {
-                Host.Open(CareerSection.Menu);
+                Host.Open(Host.TakeBack(CareerSection.Menu));
                 return;
             }
 

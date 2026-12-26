@@ -106,7 +106,7 @@ namespace Football.Core.Career
             ReleaseConfig c = _cfg.Career.Release;
             bool reserve = IsInReserve(playerId);
             List<Player> squad = Squad(Data.UserClubId);
-            float weeks = Math.Max(c.MinWeeks, (float)(p.Contract.ExpiresOn - Data.Today).TotalDays / (float)DaysPerWeek * c.SettlementShare);
+            float weeks = Math.Max(c.MinWeeks, (float)(p.Contract.ExpiresOn - Data.Today).TotalDays / DaysPerWeek * c.SettlementShare);
             float weight = WeightInClub(p, squad, c) * (reserve ? c.ReserveWeight : 1f), repeat = 1f + c.RepeatStep * ReleasedThisSeason().Count;
             terms.Cost = (long)(p.Contract.WeeklyWage * (double)weeks);
             terms.WeeklySaving = p.Contract.WeeklyWage;
@@ -160,7 +160,7 @@ namespace Football.Core.Career
             IEnumerable<int> released = ReleasedThisSeason().Append(playerId);
             Release(p);
             Data.Ops.Blobs[ReleasedKey] = string.Join(";", released.Select(id => Data.Season.ToString(Inv) + "|" + id.ToString(Inv)));
-            _inbox.Post("news.player_released", FullName(p), FormatMoney(terms.Cost));
+            _inbox.Post("news.player_released", FullName(p), terms.Cost.ToString(Inv));
             CheckBoardWarning();
             CheckSack();
             return ReleaseCheck.Allowed;

@@ -184,7 +184,12 @@ namespace Football.Core.MatchCore
 
         /// <summary>Resistencia con la que entró a la cancha, según su estado físico.</summary>
         /// <param name="c">Configuración.</param>
-        public float StartStamina(PlayerConfig c) => 1f - c.UnfitStartStamina * (1f - StartFitness);
+        public float StartStamina(PlayerConfig c) => StartStamina(c, StartFitness);
+
+        /// <summary>Resistencia con la que entra a la cancha alguien con ese estado físico (para mostrar la de los suplentes).</summary>
+        /// <param name="c">Configuración.</param>
+        /// <param name="fitness">Estado físico de 0 a 1.</param>
+        public static float StartStamina(PlayerConfig c, float fitness) => 1f - c.UnfitStartStamina * (1f - MathUtil.Clamp01(fitness));
 
         /// <summary>Es el portero.</summary>
         public bool IsKeeper => Role == Position.Goalkeeper;

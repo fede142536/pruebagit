@@ -66,7 +66,9 @@ namespace Football.Game
         /// <summary>Dificultad, duración y velocidad de los partidos de la carrera (se abre desde el menú de oficina y desde la pantalla previa al partido).</summary>
         MatchOptions,
         /// <summary>Qué avisos del buzón se quieren recibir (se abre desde la oficina).</summary>
-        Notifications
+        Notifications,
+        /// <summary>Buzón completo: asuntos por resolver y todas las noticias (se abre desde la central).</summary>
+        Inbox
     }
 
     /// <summary>Lo que una pantalla de carrera necesita del contenedor: la partida, la línea de estado y la navegación.</summary>
@@ -108,8 +110,14 @@ namespace Football.Game
         /// <summary>Hay un popup abierto (evento o rescisión): el avance automático de días espera.</summary>
         bool PopupVisible { get; }
 
-        /// <summary>Noticias nuevas del buzón que todavía no se vieron en la central (para marcarlas).</summary>
-        int UnreadNews { get; }
+        /// <summary>Abre la pantalla donde se resuelve un asunto (o su pregunta) y recuerda a dónde volver.</summary>
+        void OpenMatter(Matter matter, CareerSection back);
+
+        /// <summary>Pregunta si se rescinde el contrato de un jugador del club, con lo que cuesta y a quién le cae mal.</summary>
+        void AskRelease(int playerId);
+
+        /// <summary>Marca leída una noticia y abre la pantalla donde se amplía.</summary>
+        void OpenNews(NewsItem item, CareerSection back);
 
         /// <summary>Camiseta elegida para el próximo partido: 0 titular (primera equipación), 1 alternativa (segunda).</summary>
         int KitChoice { get; set; }

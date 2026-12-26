@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|titulo|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|titulo|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -132,7 +132,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     async entrada() {
       await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await step(60); await tap(/^SALTAR/, false);
       let seconds = 0, versus = false; const lineups = new Set();
-      while (seconds < 45 && !(await has(/^PASE$/))) {
+      while (seconds < 45 && !(await has(/^(PASE|PRESIÓN)$/))) { // saque quien saque
         await step(15); seconds += .5; const all = (await labels()).map(l => l.t); versus = versus || all.includes('V');
         if (all.some(t => /^SUPLENTES/.test(t))) lineups.add(all.find(t => /^SUPLENTES/.test(t))); if (seconds % 3 === 0) await shot('entrada-' + String(seconds).padStart(2, '0'));
       }
@@ -379,6 +379,37 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await go(/^PARTIDO AMISTOSO/, 'Rosario Central', true, '0:1:30,1:2:40', /^Empate$/, false);
       await go(/^POTRERO 3 CONTRA 3/, null, true, '0:1:20', /^¡?(Triunfo de|El clásico)/, false);
     },
+    // De visitante, el dueño de casa se presenta primero; el sorteo dice quién saca y cambia de un partido a otro. Después, un gol con sus repeticiones y el once con la energía.
+    async previa() {
+      await step(5); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick(); const kicks = new Set();
+      for (const home of [false, true]) {
+        const no = await page.evaluate(h => __E.ForceMatch('Boca Juniors', 'Racing Club', h), home); if (no) throw new Error(no); await step(5); const order = []; let toss = '';
+        for (let i = 0, on = 0; i < 160 && on < 4; i++) { if (await has(/^(PASE|PRESIÓN)$/)) on++;
+          await step(15); const all = (await labels()).map(l => l.t), team = all.find(t => /^(BOCA JUNIORS|RACING CLUB)/.test(t)); if (i < 2 || team && order.at(-1) !== team.slice(0, 4)) { await shot('previa-' + (home ? 'local' : 'visitante')); }
+          if (team && order.at(-1) !== team.slice(0, 4)) order.push(team.slice(0, 4)); const t = all.find(x => /^saca /i.test(x)); if (t && !toss) { toss = t; await step(8); await shot('sorteo'); }
+        }
+        console.log(home ? 'de local' : 'de visitante', order.join(' > '), '·', toss); if (order[0] !== (home ? 'BOCA' : 'RACI')) throw new Error('se presentó primero ' + order[0]); if (!toss) throw new Error('no se ve el sorteo'); kicks.add(toss);
+      }
+      const forced = await page.evaluate(() => { for (let i = 0; i < 900; i++) { const r = __E.ForceGoal(0, 1); if (!/^no hay/.test(r)) return r; step(1); } return ''; }); if (!forced) throw new Error('no se pudo hacer el gol');
+      await page.evaluate(() => { for (let i = 0; i < 90 && !labels().some(l => /GO+L!/.test(l.t)); i++) step(1); }); await step(60); await page.evaluate(() => touch(400, 200)); for (let i = 0; i < 12; i++) { await step(30); await shot('repeticion'); }
+      await page.evaluate(() => touch(400, 200)); await step(90); await tap(/^II$/); await step(10); await tap(/^PLANTEL Y T/); await step(10); await shot('energia'); if (!(await has(/^\d+%$/))) throw new Error('el once no muestra la energía: ' + (await labels()).map(l => l.t).join(' | ').slice(0, 500));
+    },
+    // Los cambios durante el partido: la escena de la banda con su placa, entera y salteada con un toque; uno, varios juntos, los del rival y en el 3 contra 3. Después vuelven los botones.
+    async cambios() {
+      const go = async (what, team, count, whole) => {
+        let names = 'no'; for (let i = 0; i < 60 && /^no/.test(names); i++) { await step(8); names = await page.evaluate(([t, n]) => __E.ForceChange(t, n), [team, count]); }
+        if (/^no/.test(names)) throw new Error(what + ': ' + names); const last = names.split(',')[0].split(' ').pop().toUpperCase(); await step(20);
+        const seen = (await labels()).map(l => l.t); if (!seen.some(t => /^CAMBIOS? EN/.test(t)) || !seen.some(t => t.startsWith('▲') && t.includes(last))) throw new Error(what + ': no se ve la placa de ' + names + ': ' + seen.join(' | ').slice(0, 300));
+        if (seen.some(t => /^ESPRINT|^PRESIONAR/.test(t))) throw new Error(what + ': quedaron los botones a la vista');
+        let s = 20; if (whole) { for (; s < 500 && await has(/^CAMBIOS? EN/); s += 10) { if (s % 20 === 0) await shot(what); await step(10); } } else { await shot(what); await page.evaluate(() => { const c = document.getElementById('c'); touch(c.width / 2, c.height / 2); }); await step(4); }
+        if (await has(/^CAMBIOS? EN/)) throw new Error(what + ': no terminó'); await step(6); await shot(what + '-despues'); console.log(what, names, whole ? 'duró ' + (s / 30).toFixed(1) + ' s' : 'salteado');
+        if (!(await labels()).some(l => /ESPRINT|PRESIONAR|PASE|TIRO/.test(l.t))) throw new Error(what + ': no volvieron los botones');
+      };
+      await step(5); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick();
+      const no = await page.evaluate(() => __E.ForceMatch('Boca Juniors', 'River Plate', true)); if (no) throw new Error(no); await kick();
+      await go('uno', 0, 1, true); await go('tres', 0, 3, true); await go('rival', 1, 2, true); await go('toque', 0, 1, false);
+      await close(); await step(5); await tap(/^POTRERO 3 CONTRA 3/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick(); await go('tresvtres', 0, 1, true);
+    },
     // Un torneo de verdad, ganando todos los partidos: la fiesta tiene que salir en el que da el título, y en ningún otro.
     async titulo() {
       await tap(/^TORNEO/); await tap(/^EMPEZAR/); await step(20); let games = 0, title = null;
@@ -392,7 +423,14 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       if (!title) throw new Error('no hubo fiesta en ' + games + ' partidos'); await step(300); await shot('titulo'); console.log('campeón en el partido', games, (await labels()).map(l => l.t).join(' | ').slice(0, 200));
     },
     // Toca los textos pedidos, en orden (separados por «>»), y muestra lo que quedó a la vista.
-    async guion() { for (const t of (option('--toques') || '').split('>').filter(Boolean)) await tap(new RegExp(t)); await step(20); await shot('guion'); console.log((await labels()).map(l => l.t).join(' | ')); },
+    // Toca los textos en orden; además: @nombre saca una foto, *n deja pasar n cuadros y #x,y toca un punto de la pantalla (de 1920 × 1080).
+    async guion() {
+      for (const t of (option('--toques') || '').split('>').filter(Boolean)) {
+        if (t[0] === '@') { await step(3); await shot(t.slice(1)); } else if (t[0] === '*') await step(+t.slice(1));
+        else if (t[0] === '#') { const [x, y] = t.slice(1).split(',').map(Number); await page.evaluate(([x, y]) => touch(innerWidth / 2 + (x - 960) * innerHeight / 1080, innerHeight - y * innerHeight / 1080), [x, y]); await step(10); }
+        else { await tap(new RegExp(t)); await step(4); }
+      }
+      await step(20); await shot('guion'); console.log((await labels()).map(l => l.t).join(' | ')); },
     async menus() { await wander(600, /MODO CARRERA|^JUGAR|PRUEBA DE REND|IMPORTAR|EXPORTAR/); await shot('menus-fin'); }
   };
   let failed = null;

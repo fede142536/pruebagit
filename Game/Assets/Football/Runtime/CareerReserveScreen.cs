@@ -51,20 +51,20 @@ namespace Football.Game
             _tab[0] = UiKit.Button(p, "PestanaReserva", new Vector2(800f, 926f), new Vector2(280f, 56f), Locale.Get("reserve.tab0"), 24, UiTheme.Button);
             _tab[1] = UiKit.Button(p, "PestanaPrimera", new Vector2(1090f, 926f), new Vector2(280f, 56f), Locale.Get("reserve.tab1"), 24, UiTheme.Button);
             _grid = new TextGrid(p, "Juveniles", new Vector2(GridLeft, 860f), 52f, Centres, Widths, Rows + 1, 19);
-            _sort = UiKit.Button(p, "Orden", new Vector2(1545f, 926f), new Vector2(560f, 56f), string.Empty, 22, UiTheme.Button);
+            _sort = UiKit.Button(p, "Orden", new Vector2(1545f, 926f), new Vector2(560f, 56f), string.Empty, 25, UiTheme.Button);
             _pagePrev = UiKit.Button(p, "PaginaAnterior", new Vector2(420f, 120f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
             _pageNext = UiKit.Button(p, "PaginaSiguiente", new Vector2(800f, 120f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
-            _page = UiKit.Label(p, "Pagina", new Vector2(610f, 120f), new Vector2(240f, 56f), string.Empty, 22, UiTheme.TextDim);
+            _page = UiKit.Label(p, "Pagina", new Vector2(610f, 120f), new Vector2(240f, 56f), string.Empty, 25, UiTheme.TextDim);
             _back = UiKit.Button(p, "Volver", new Vector2(1550f, 120f), new Vector2(300f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
 
             UiArt.Shape(UiKit.Panel(p, "Detalle", new Vector2(1545f, 530f), new Vector2(640f, 700f), new Color(0f, 0f, 0f, 0.28f)), UiArt.Chamfer);
             _name = UiKit.Label(p, "Jugador", new Vector2(1545f, 840f), new Vector2(600f, 50f), string.Empty, 32, UiTheme.Text);
-            _info = UiKit.Label(p, "Info", new Vector2(1545f, 715f), new Vector2(600f, 200f), string.Empty, 22, UiTheme.TextDim);
+            _info = UiKit.Label(p, "Info", new Vector2(1545f, 715f), new Vector2(600f, 200f), string.Empty, 25, UiTheme.TextDim);
             _info.horizontalOverflow = HorizontalWrapMode.Wrap;
             _move = UiKit.Button(p, "Mover", new Vector2(1545f, 540f), new Vector2(560f, 72f), string.Empty, 26, UiTheme.AccentDark);
-            _result = UiKit.Label(p, "Resultado", new Vector2(1545f, 440f), new Vector2(600f, 100f), string.Empty, 21, UiTheme.Accent);
+            _result = UiKit.Label(p, "Resultado", new Vector2(1545f, 440f), new Vector2(600f, 100f), string.Empty, 24, UiTheme.Accent);
             _result.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _hint = UiKit.Label(p, "Ayuda", new Vector2(1545f, 270f), new Vector2(600f, 180f), string.Empty, 18, UiTheme.TextDim);
+            _hint = UiKit.Label(p, "Ayuda", new Vector2(1545f, 270f), new Vector2(600f, 180f), string.Empty, 22, UiTheme.TextDim);
             _hint.horizontalOverflow = HorizontalWrapMode.Wrap;
         }
 
@@ -178,7 +178,7 @@ namespace Football.Game
         /// <inheritdoc />
         public override void Tap(Vector2 p)
         {
-            if (_back.Contains(p)) { Host.Open(CareerSection.Squad); return; }
+            if (_back.Contains(p)) { Host.Open(Host.TakeBack(CareerSection.Squad)); return; }
             if (_sort.Contains(p)) { _sortMode = (_sortMode + 1) % SortModes; _offset = 0; _selected = -1; Refresh(); return; }
             for (int i = 0; i < _tab.Length; i++)
             {

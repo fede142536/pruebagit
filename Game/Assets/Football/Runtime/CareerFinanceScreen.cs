@@ -148,7 +148,7 @@ namespace Football.Game
             {
                 float x = 235f + i * 410f;
                 UiTheme.Frame(p, "Tarjeta" + i, new Vector2(x, 800f), new Vector2(390f, 180f));
-                UiKit.Label(p, "TarjetaTitulo" + i, new Vector2(x, 850f), new Vector2(360f, 40f), Locale.Get(titles[i]), 22, UiTheme.TextDim);
+                UiKit.Label(p, "TarjetaTitulo" + i, new Vector2(x, 850f), new Vector2(360f, 40f), Locale.Get(titles[i]), 25, UiTheme.TextDim);
                 values[i] = UiKit.Label(p, "TarjetaValor" + i, new Vector2(x, 785f), new Vector2(380f, 70f), string.Empty, 44, UiTheme.Text);
             }
 
@@ -168,7 +168,7 @@ namespace Football.Game
             {
                 float y = 590f - i * 56f;
                 _legendColor[i] = UiKit.Panel(p, "LeyendaColor" + i, new Vector2(1000f, y), new Vector2(30f, 30f), SliceColors[i]);
-                _legend[i] = UiKit.Label(p, "Leyenda" + i, new Vector2(1380f, y), new Vector2(700f, 44f), string.Empty, 22, UiTheme.Text, TextAnchor.MiddleLeft);
+                _legend[i] = UiKit.Label(p, "Leyenda" + i, new Vector2(1380f, y), new Vector2(700f, 44f), string.Empty, 25, UiTheme.Text, TextAnchor.MiddleLeft);
             }
         }
 
@@ -236,8 +236,8 @@ namespace Football.Game
             for (int i = 0; i < 4; i++)
             {
                 float y = 820f - i * 85f;
-                _facilityText[i] = UiKit.Label(p, "Obra" + i, new Vector2(1240f, y), new Vector2(520f, 60f), string.Empty, 22, UiTheme.Text, TextAnchor.MiddleLeft);
-                _upgrade[i] = UiKit.Button(p, "Ampliar" + i, new Vector2(1700f, y), new Vector2(320f, 64f), string.Empty, 20, UiTheme.Button);
+                _facilityText[i] = UiKit.Label(p, "Obra" + i, new Vector2(1240f, y), new Vector2(520f, 60f), string.Empty, 25, UiTheme.Text, TextAnchor.MiddleLeft);
+                _upgrade[i] = UiKit.Button(p, "Ampliar" + i, new Vector2(1700f, y), new Vector2(320f, 64f), string.Empty, 23, UiTheme.Button);
             }
 
             UiTheme.Frame(p, "CuerpoTecnico", new Vector2(1420f, 290f), new Vector2(920f, 420f));
@@ -245,8 +245,8 @@ namespace Football.Game
             for (int i = 0; i < 4; i++)
             {
                 float y = 390f - i * 85f;
-                _staffText[i] = UiKit.Label(p, "Staff" + i, new Vector2(1240f, y), new Vector2(520f, 60f), string.Empty, 20, UiTheme.Text, TextAnchor.MiddleLeft);
-                _hire[i] = UiKit.Button(p, "Contratar" + i, new Vector2(1700f, y), new Vector2(320f, 64f), Locale.Get("career.hire"), 20, UiTheme.Button);
+                _staffText[i] = UiKit.Label(p, "Staff" + i, new Vector2(1240f, y), new Vector2(520f, 60f), string.Empty, 23, UiTheme.Text, TextAnchor.MiddleLeft);
+                _hire[i] = UiKit.Button(p, "Contratar" + i, new Vector2(1700f, y), new Vector2(320f, 64f), Locale.Get("career.hire"), 23, UiTheme.Button);
             }
         }
 
@@ -333,7 +333,7 @@ namespace Football.Game
             UiKit.Label(p, "PrecioTitulo", new Vector2(560f, 880f), new Vector2(1000f, 44f), Locale.Get("tickets.title"), 28, UiTheme.Accent);
             for (int i = 0; i < _levels.Length; i++)
             {
-                _levels[i] = UiKit.Button(p, "Nivel" + i, new Vector2(170f + i * 260f, 800f), new Vector2(240f, 84f), string.Empty, 20, UiTheme.Button);
+                _levels[i] = UiKit.Button(p, "Nivel" + i, new Vector2(170f + i * 260f, 800f), new Vector2(240f, 84f), string.Empty, 23, UiTheme.Button);
             }
 
             _minus = UiKit.Button(p, "Menos", new Vector2(250f, 680f), new Vector2(110f, 90f), "-", 48, UiTheme.Button);
@@ -341,13 +341,13 @@ namespace Football.Game
             _plus = UiKit.Button(p, "Mas", new Vector2(870f, 680f), new Vector2(110f, 90f), "+", 48, UiTheme.Button);
 
             _nextMatch = UiKit.Label(p, "Proximo", new Vector2(560f, 590f), new Vector2(1000f, 40f), string.Empty, 24, UiTheme.Text);
-            _importance = UiKit.Label(p, "Importancia", new Vector2(560f, 548f), new Vector2(1000f, 36f), string.Empty, 21, UiTheme.TextDim);
+            _importance = UiKit.Label(p, "Importancia", new Vector2(560f, 548f), new Vector2(1000f, 36f), string.Empty, 24, UiTheme.TextDim);
             _statusChip = UiKit.Panel(p, "Estado", new Vector2(560f, 480f), new Vector2(900f, 64f), StatusColors.Good);
             _range = UiKit.Label(p, "Rango", new Vector2(560f, 488f), new Vector2(880f, 36f), string.Empty, 24, Color.black);
-            _statusText = UiKit.Label(p, "EstadoTexto", new Vector2(560f, 462f), new Vector2(880f, 28f), string.Empty, 18, Color.black);
+            _statusText = UiKit.Label(p, "EstadoTexto", new Vector2(560f, 462f), new Vector2(880f, 28f), string.Empty, 22, Color.black);
             _attendance = UiKit.Label(p, "Ocupacion", new Vector2(560f, 395f), new Vector2(900f, 40f), string.Empty, 26, UiTheme.Text);
             _attendanceBar = new UiBar(p, "OcupacionBarra", new Vector2(560f, 350f), new Vector2(900f, 30f));
-            _spectators = UiKit.Label(p, "Espectadores", new Vector2(560f, 295f), new Vector2(900f, 36f), string.Empty, 22, UiTheme.TextDim);
+            _spectators = UiKit.Label(p, "Espectadores", new Vector2(560f, 295f), new Vector2(900f, 36f), string.Empty, 25, UiTheme.TextDim);
             _revenue = UiKit.Label(p, "Recaudacion", new Vector2(560f, 250f), new Vector2(900f, 40f), string.Empty, 26, UiTheme.Gold);
             _apply = UiKit.Button(p, "Aplicar", new Vector2(560f, 160f), new Vector2(560f, 84f), Locale.Get("tickets.apply"), 28, UiTheme.AccentDark);
 

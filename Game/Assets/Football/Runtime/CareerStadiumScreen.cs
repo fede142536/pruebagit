@@ -61,7 +61,7 @@ namespace Football.Game
             UiTheme.Frame(p, "Obras", new Vector2(510f, 545f), new Vector2(960f, 830f));
             for (int i = 0; i < Categories; i++)
             {
-                _tabs[i] = UiKit.Button(p, "Categoria" + i, new Vector2(150f + i * 240f, 905f), new Vector2(228f, 64f), Locale.Get("stadium.tab." + i), 22, UiTheme.Button);
+                _tabs[i] = UiKit.Button(p, "Categoria" + i, new Vector2(150f + i * 240f, 905f), new Vector2(228f, 64f), Locale.Get("stadium.tab." + i), 25, UiTheme.Button);
             }
 
             for (int t = 0; t < TiersPerCategory; t++)
@@ -69,17 +69,17 @@ namespace Football.Game
                 float x = 205f + t * 305f;
                 _cards[t] = UiKit.Button(p, "Nivel" + t, new Vector2(x, 625f), new Vector2(290f, 420f), string.Empty, 10, UiTheme.Button);
                 _cardTitle[t] = UiKit.Label(p, "NivelTitulo" + t, new Vector2(x, 800f), new Vector2(270f, 40f), string.Empty, 26, UiTheme.Accent);
-                _cardBenefit[t] = UiKit.Label(p, "NivelBeneficio" + t, new Vector2(x, 730f), new Vector2(260f, 80f), string.Empty, 22, UiTheme.Text);
+                _cardBenefit[t] = UiKit.Label(p, "NivelBeneficio" + t, new Vector2(x, 730f), new Vector2(260f, 80f), string.Empty, 25, UiTheme.Text);
                 _cardBenefit[t].horizontalOverflow = HorizontalWrapMode.Wrap;
                 _cardCost[t] = UiKit.Label(p, "NivelCosto" + t, new Vector2(x, 655f), new Vector2(270f, 40f), string.Empty, 26, UiTheme.Gold);
-                _cardWeeks[t] = UiKit.Label(p, "NivelSemanas" + t, new Vector2(x, 612f), new Vector2(270f, 36f), string.Empty, 20, UiTheme.TextDim);
-                _cardState[t] = UiKit.Label(p, "NivelEstado" + t, new Vector2(x, 450f), new Vector2(270f, 36f), string.Empty, 20, UiTheme.Text);
+                _cardWeeks[t] = UiKit.Label(p, "NivelSemanas" + t, new Vector2(x, 612f), new Vector2(270f, 36f), string.Empty, 23, UiTheme.TextDim);
+                _cardState[t] = UiKit.Label(p, "NivelEstado" + t, new Vector2(x, 450f), new Vector2(270f, 36f), string.Empty, 23, UiTheme.Text);
                 _sign[t] = CreateGroup(p, "EnObra" + t).gameObject;
                 BuildSign(_sign[t].transform, new Vector2(x, 540f));
                 _progress[t] = new UiBar(_sign[t].transform, "Avance" + t, new Vector2(x, 495f), new Vector2(240f, 16f));
             }
 
-            _selection = UiKit.Label(p, "Seleccion", new Vector2(510f, 330f), new Vector2(900f, 90f), string.Empty, 20, UiTheme.TextDim, TextAnchor.UpperLeft);
+            _selection = UiKit.Label(p, "Seleccion", new Vector2(510f, 330f), new Vector2(900f, 90f), string.Empty, 23, UiTheme.TextDim, TextAnchor.UpperLeft);
             _selection.horizontalOverflow = HorizontalWrapMode.Wrap;
             UiKit.Panel(p, "Barra", new Vector2(510f, 190f), new Vector2(940f, 120f), new Color(0f, 0f, 0f, 0.35f));
             _total = UiKit.Label(p, "Total", new Vector2(250f, 190f), new Vector2(440f, 90f), string.Empty, 24, UiTheme.Gold);
@@ -89,7 +89,7 @@ namespace Football.Game
             UiTheme.Frame(p, "Vista", new Vector2(1450f, 545f), new Vector2(860f, 830f));
             _crest = new ClubCrest(p, new Vector2(1090f, 900f), 90f);
             _clubName = UiKit.Label(p, "Club", new Vector2(1480f, 920f), new Vector2(660f, 44f), string.Empty, 28, UiTheme.Text, TextAnchor.MiddleLeft);
-            _stadiumName = UiKit.Label(p, "Nombre", new Vector2(1480f, 878f), new Vector2(660f, 36f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            _stadiumName = UiKit.Label(p, "Nombre", new Vector2(1480f, 878f), new Vector2(660f, 36f), string.Empty, 25, UiTheme.TextDim, TextAnchor.MiddleLeft);
             _capacity = Indicator(p, 0, "stadium.ind.capacity");
             _parking = Indicator(p, 1, "stadium.ind.parking");
             _pitch = Indicator(p, 2, "stadium.ind.pitch");
@@ -150,7 +150,7 @@ namespace Football.Game
         {
             float x = 1185f + i * 265f;
             UiKit.Panel(p, "Indicador" + i, new Vector2(x, 790f), new Vector2(250f, 100f), UiTheme.Button);
-            UiKit.Label(p, "IndicadorTitulo" + i, new Vector2(x, 815f), new Vector2(240f, 34f), Locale.Get(key), 18, UiTheme.TextDim);
+            UiKit.Label(p, "IndicadorTitulo" + i, new Vector2(x, 815f), new Vector2(240f, 34f), Locale.Get(key), 22, UiTheme.TextDim);
             return UiKit.Label(p, "IndicadorValor" + i, new Vector2(x, 772f), new Vector2(240f, 44f), string.Empty, 26, UiTheme.Text);
         }
 
@@ -165,7 +165,7 @@ namespace Football.Game
             }
 
             UiKit.Panel(p, "CartelTexto", c, new Vector2(130f, 40f), Construction);
-            UiKit.Label(p, "Leyenda", c, new Vector2(130f, 40f), Locale.Get("stadium.under_construction"), 22, Color.black);
+            UiKit.Label(p, "Leyenda", c, new Vector2(130f, 40f), Locale.Get("stadium.under_construction"), 25, Color.black);
         }
 
         private static Transform Pivot(Transform parent, string name, Vector2 position)
@@ -333,7 +333,7 @@ namespace Football.Game
         {
             if (_back.Contains(p))
             {
-                Host.Open(CareerSection.Finance);
+                Host.Open(Host.TakeBack(CareerSection.Finance));
                 return;
             }
 

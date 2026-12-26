@@ -75,13 +75,13 @@ namespace Football.Game
             {
                 float x = Centre.x + (i - 1) * OptionStep;
                 _rowEdge[i] = UiArt.Shape(UiKit.Panel(p, "BordeFila" + i, new Vector2(x, OptionY), new Vector2(OptionWidth + 4f, OptionHeight + 4f), UiTheme.Line), UiArt.Chamfer);
-                _row[i] = UiKit.Button(p, "Fila" + i, new Vector2(x, OptionY), new Vector2(OptionWidth, OptionHeight), string.Empty, 20, UiTheme.Panel);
+                _row[i] = UiKit.Button(p, "Fila" + i, new Vector2(x, OptionY), new Vector2(OptionWidth, OptionHeight), string.Empty, 23, UiTheme.Panel);
                 _badge[i] = UiKit.Panel(p, "Numero" + i, new Vector2(x - OptionWidth * 0.5f + 42f, OptionY + OptionHeight * 0.5f - 40f), new Vector2(40f, 40f), UiTheme.Gold, true);
                 _rowNumber[i] = UiKit.Label(p, "TextoNumero" + i, _badge[i].rectTransform.anchoredPosition, new Vector2(40f, 40f), (i + 1).ToString(), 26, UiTheme.OnAccent);
                 _rowNumber[i].fontStyle = FontStyle.Bold;
                 _rowTitle[i] = UiKit.Label(p, "TituloFila" + i, new Vector2(x + 28f, OptionY + OptionHeight * 0.5f - 40f), new Vector2(OptionWidth - 110f, 64f), string.Empty, 25, UiTheme.Text, TextAnchor.MiddleLeft);
                 _rowTitle[i].fontStyle = FontStyle.Bold;
-                _rowHint[i] = UiKit.Label(p, "PistaFila" + i, new Vector2(x, OptionY - 32f), new Vector2(OptionWidth - 30f, 92f), string.Empty, 19, UiTheme.TextDim, TextAnchor.UpperLeft);
+                _rowHint[i] = UiKit.Label(p, "PistaFila" + i, new Vector2(x, OptionY - 32f), new Vector2(OptionWidth - 30f, 92f), string.Empty, 22, UiTheme.TextDim, TextAnchor.UpperLeft);
                 _rowHint[i].supportRichText = true;
             }
 

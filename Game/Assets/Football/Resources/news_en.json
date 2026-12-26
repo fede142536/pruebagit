@@ -1,4 +1,5 @@
 {
+  "news.training_out": "{0} got injured in training: {1} days out.",
   "news.training_injury": "Training injury: {0} got hurt working this week.",
   "news.training_gain": "{0} improved with individual training: {1} +1.",
   "news.board_warning": "The board warns you: popularity dropped to {0}. If it keeps falling you could be sacked.",
@@ -69,7 +70,7 @@
   "news.renewal_counter": "{0} replied: asks for {1} per week and at least {2} years. You can improve your offer.",
   "news.renewal_refused": "{0} will not renew: leaves on a free transfer when the contract ends.",
   "news.contract_renewed": "You renewed {0} until {1}.",
-  "news.player_released": "You released {0}: the club paid {1} in severance. Neither the dressing room nor the fans took it well.",
+  "news.player_released": "You released {0}: the severance cost {1}.",
   "news.contract_expired": "{0} finished his contract and left on a free.",
   "news.free_agent_signed": "You signed {0} on a free.",
   "news.contracts_expiring": "{0} contracts expire this season: renew them or they leave on a free.",

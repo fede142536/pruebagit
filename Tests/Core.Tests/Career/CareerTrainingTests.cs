@@ -141,7 +141,7 @@ namespace Football.Core.Tests.Career
                     CareerSession s = CareerSessionTests.NewCareer(seed);
                     s.SetTraining(TrainingFocus.Balanced, intensity);
                     PlayDays(s, 20 * 7);
-                    total += s.Inbox.Items.Count(n => n.Key == "news.training_injury");
+                    total += s.Inbox.Items.Count(n => n.Key == "news.training_out");
                 }
 
                 return total;

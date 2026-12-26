@@ -42,7 +42,7 @@ namespace Football.Game
 
             _crest = new ClubCrest(p, new Vector2(230f, 780f), 110f);
             _head = UiTheme.Heading(p, "Titulo", new Vector2(700f, 810f), new Vector2(800f, 56f), string.Empty, 36, UiTheme.Text);
-            _sub = UiKit.Label(p, "Subtitulo", new Vector2(700f, 755f), new Vector2(800f, 40f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            _sub = UiKit.Label(p, "Subtitulo", new Vector2(700f, 755f), new Vector2(800f, 40f), string.Empty, 25, UiTheme.TextDim, TextAnchor.MiddleLeft);
             _form = UiKit.Label(p, "Forma", new Vector2(1500f, 790f), new Vector2(500f, 56f), string.Empty, 36, UiTheme.Text);
             for (int i = 0; i < Lines; i++)
             {
@@ -52,7 +52,7 @@ namespace Football.Game
             _adviceTitle = UiKit.Label(p, "TituloConsejos", new Vector2(1380f, 690f), new Vector2(860f, 44f), string.Empty, 26, UiTheme.Gold, TextAnchor.MiddleLeft);
             for (int i = 0; i < Lines; i++)
             {
-                _advice[i] = UiKit.Label(p, "Consejo" + i, new Vector2(1380f, 625f - i * 58f), new Vector2(860f, 54f), string.Empty, 22, UiTheme.Body, TextAnchor.MiddleLeft);
+                _advice[i] = UiKit.Label(p, "Consejo" + i, new Vector2(1380f, 625f - i * 58f), new Vector2(860f, 54f), string.Empty, 25, UiTheme.Body, TextAnchor.MiddleLeft);
             }
 
             _heatTitle = UiKit.Label(p, "TituloCalor", new Vector2(HeatLeft + HeatColumns * HeatCell * 0.5f, HeatTop + 70f), new Vector2(600f, 40f), Locale.Get("report.heat"), 24, UiTheme.Gold);
@@ -62,7 +62,7 @@ namespace Football.Game
                 _heat[i] = UiKit.Panel(p, "Calor" + i, new Vector2(HeatLeft + (col + 0.5f) * HeatCell, HeatTop - (row + 0.5f) * HeatCell), new Vector2(HeatCell - 2f, HeatCell - 2f), Color.clear);
             }
 
-            _noHeat = UiKit.Label(p, "SinCalor", new Vector2(HeatLeft + HeatColumns * HeatCell * 0.5f, HeatTop - HeatRows * HeatCell * 0.5f), new Vector2(560f, 90f), Locale.Get("report.no_heat"), 20, UiTheme.TextDim);
+            _noHeat = UiKit.Label(p, "SinCalor", new Vector2(HeatLeft + HeatColumns * HeatCell * 0.5f, HeatTop - HeatRows * HeatCell * 0.5f), new Vector2(560f, 90f), Locale.Get("report.no_heat"), 23, UiTheme.TextDim);
             _back = UiKit.Button(p, "Volver", new Vector2(250f, 120f), new Vector2(240f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
         }
 
@@ -264,7 +264,7 @@ namespace Football.Game
         {
             if (_back.Contains(p))
             {
-                Host.Open(CareerSection.Hub);
+                Host.Open(Host.TakeBack(CareerSection.Hub));
                 return;
             }
 

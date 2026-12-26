@@ -110,7 +110,7 @@ namespace Football.Game
             _crest = new ClubCrest(p, new Vector2(100f, 915f), 96f);
             _avatar = new AvatarView(p, new Vector2(215f, 915f), 96f);
             _manager = UiKit.Label(p, "DT", new Vector2(670f, 935f), new Vector2(760f, 50f), string.Empty, 32, UiTheme.Text, TextAnchor.MiddleLeft);
-            _club = UiKit.Label(p, "Club", new Vector2(670f, 890f), new Vector2(760f, 40f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            _club = UiKit.Label(p, "Club", new Vector2(670f, 890f), new Vector2(760f, 40f), string.Empty, 25, UiTheme.TextDim, TextAnchor.MiddleLeft);
             _popularity = UiKit.Label(p, "Popularidad", new Vector2(1500f, 940f), new Vector2(700f, 40f), string.Empty, 24, UiTheme.Text, TextAnchor.MiddleLeft);
             _popularityBar = new UiBar(p, "PopularidadBarra", new Vector2(1500f, 893f), new Vector2(700f, 22f));
 
@@ -119,9 +119,9 @@ namespace Football.Game
                 Vector2 c = new Vector2(230f + (i % 2) * 400f, 715f - (i / 2) * 250f);
                 _tiles[i] = UiKit.Button(p, "Mosaico" + i, c, new Vector2(380f, 230f), string.Empty, 10, UiTheme.Button);
                 UiKit.Label(p, "MosaicoTitulo" + i, c + new Vector2(0f, 70f), new Vector2(350f, 40f), Locale.Get("office.tile." + i), 24, UiTheme.Text);
-                _tilePriority[i] = UiKit.Label(p, "MosaicoPrioridad" + i, c + new Vector2(0f, 22f), new Vector2(350f, 36f), string.Empty, 20, UiTheme.TextDim);
+                _tilePriority[i] = UiKit.Label(p, "MosaicoPrioridad" + i, c + new Vector2(0f, 22f), new Vector2(350f, 36f), string.Empty, 23, UiTheme.TextDim);
                 _tileBars[i] = new UiBar(p, "MosaicoBarra" + i, c + new Vector2(0f, -30f), new Vector2(320f, 18f));
-                _tileValue[i] = UiKit.Label(p, "MosaicoValor" + i, c + new Vector2(0f, -72f), new Vector2(350f, 36f), string.Empty, 22, UiTheme.Accent);
+                _tileValue[i] = UiKit.Label(p, "MosaicoValor" + i, c + new Vector2(0f, -72f), new Vector2(350f, 36f), string.Empty, 25, UiTheme.Accent);
             }
 
             UiTheme.Frame(p, "Detalle", new Vector2(1355f, 465f), new Vector2(1050f, 730f));
@@ -134,7 +134,7 @@ namespace Football.Game
             _detailNow = UiKit.Label(s, "Actual", new Vector2(1365f, 580f), new Vector2(1000f, 40f), string.Empty, 24, UiTheme.TextDim);
             _detailBar = new UiBar(s, "Avance", new Vector2(1365f, 500f), new Vector2(900f, 36f));
             _detailPercent = UiKit.Label(s, "Porcentaje", new Vector2(1365f, 445f), new Vector2(400f, 40f), string.Empty, 30, UiTheme.Text);
-            _detailHint = UiKit.Label(s, "Consejo", new Vector2(1365f, 300f), new Vector2(900f, 160f), string.Empty, 22, UiTheme.TextDim, TextAnchor.UpperLeft);
+            _detailHint = UiKit.Label(s, "Consejo", new Vector2(1365f, 300f), new Vector2(900f, 160f), string.Empty, 25, UiTheme.TextDim, TextAnchor.UpperLeft);
             _detailHint.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             _summary = CreateGroup(p, "DetalleResumen").gameObject;
@@ -143,18 +143,18 @@ namespace Football.Game
             for (int i = 0; i < 3; i++)
             {
                 float y = 670f - i * 70f;
-                _pillarText[i] = UiKit.Label(r, "Pilar" + i, new Vector2(1060f, y), new Vector2(380f, 40f), string.Empty, 22, UiTheme.Text, TextAnchor.MiddleLeft);
+                _pillarText[i] = UiKit.Label(r, "Pilar" + i, new Vector2(1060f, y), new Vector2(380f, 40f), string.Empty, 25, UiTheme.Text, TextAnchor.MiddleLeft);
                 _pillarBars[i] = new UiBar(r, "PilarBarra" + i, new Vector2(1560f, y), new Vector2(560f, 26f));
             }
 
             for (int i = 0; i < FactorRows; i++)
             {
-                _factors[i] = UiKit.Label(r, "Factor" + i, new Vector2(1130f, 440f - i * 34f), new Vector2(520f, 32f), string.Empty, 18, UiTheme.TextDim, TextAnchor.MiddleLeft);
+                _factors[i] = UiKit.Label(r, "Factor" + i, new Vector2(1130f, 440f - i * 34f), new Vector2(520f, 32f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
             }
 
             for (int i = 0; i < SummaryRows; i++)
             {
-                _summaryLines[i] = UiKit.Label(r, "Objetivo" + i, new Vector2(1640f, 440f - i * 56f), new Vector2(480f, 50f), string.Empty, 18, UiTheme.Text, TextAnchor.MiddleLeft);
+                _summaryLines[i] = UiKit.Label(r, "Objetivo" + i, new Vector2(1640f, 440f - i * 56f), new Vector2(480f, 50f), string.Empty, 22, UiTheme.Text, TextAnchor.MiddleLeft);
             }
         }
 

@@ -127,7 +127,7 @@ namespace Football.Game
 
             if (_back.Contains(p))
             {
-                Host.Open(CareerSection.Menu);
+                Host.Open(Host.TakeBack(CareerSection.Menu));
             }
         }
     }

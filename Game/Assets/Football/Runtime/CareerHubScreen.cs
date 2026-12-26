@@ -22,17 +22,21 @@ namespace Football.Game
     public sealed class CareerHubScreen : CareerPage
     {
         private const int CalendarDays = 5;
-        private const int PageRows = 15;
+        private const int PageRows = 13;
         private const int TableRows = PageRows + 1; // más el encabezado
-        private const float TableRowHeight = 44f;
-        private const float PagerY = 164f;
-        private const int NewsRows = 5;
+        private const float TableRowHeight = 52f;
+        private const int TableFont = 27; // en el teléfono, menos de esto no se lee
+        private const float PagerY = 160f;
+        private const float LeftX = 280f, LeftWidth = 500f;
+        private const int NewsRows = 4;
+        private const int MatterRows = 3;
+        private const float MatterStep = 70f, NewsStep = 97f;
         private const int TabCount = 5;
         private const int CupMode = 3;
         private const int ContinentalMode = 4;
         private int _continentalView; // 0 = tabla del grupo, 1 = mis partidos (se alterna tocando otra vez la solapa)
-        private const int CupRows = 15;
-        private const float CupRowHeight = 40f;
+        private const int CupRows = 11;
+        private const float CupRowHeight = 52f;
         private const float CrestSize = 120f;
         private const float DayWidth = 104f, DayStep = 110f;
 
@@ -40,11 +44,13 @@ namespace Football.Game
         private readonly Text _bannerClub, _bannerCompetition, _date, _round, _weather, _homeName, _awayName, _versus, _noMatch;
         private readonly StarRating _homeStars, _awayStars;
         private readonly UiButton _play, _advance, _accept, _keep;
-        private readonly GameObject _requestGroup, _matchGroup, _spotlightGroup;
-        private readonly Text _newsTitle;
-        private readonly UiButton _newsFilter;
-        private int _newsMode = -1; // tema que se ve en el buzón: -1 todas
-        private readonly Text _spotName, _spotLine, _spotNumber, _progressMatches, _progressGoals;
+        private readonly GameObject _requestGroup, _matchGroup;
+        private readonly Text _mattersTitle, _mattersNone, _newsNone;
+        private readonly UiButton _openInbox;
+        private readonly MatterRow[] _matterRow = new MatterRow[MatterRows];
+        private List<Matter> _matters = new List<Matter>();
+        private readonly HashSet<string> _known = new HashSet<string>(); // asuntos que ya estaban: solo uno nuevo frena el avance de días
+        private readonly Text _progressMatches, _progressGoals;
         private readonly Image _progressMatchesFill, _progressGoalsFill;
         private const float AutoDaySeconds = 1.5f; // un día cada 1,5 s para ver las novedades de cada jornada
         private bool _auto;
@@ -60,7 +66,7 @@ namespace Football.Game
         private bool _reopenPrematch;
         private readonly GameObject _modeChoices;
         private readonly Text _request;
-        private readonly Text[] _news = new Text[NewsRows];
+        private readonly NewsRow[] _news = new NewsRow[NewsRows];
         private readonly Text[] _dayName = new Text[CalendarDays], _dayNumber = new Text[CalendarDays], _dayMatch = new Text[CalendarDays];
         private readonly Image[] _dayCell = new Image[CalendarDays];
         private readonly UiButton[] _tableTabs = new UiButton[TabCount];
@@ -72,6 +78,7 @@ namespace Football.Game
         private readonly TextGrid _cup;
         private readonly UiButton _openCalendar, _openHistory, _openStandings, _openReports;
         private int _cupRound = -1; // -1: la ronda del usuario
+        private int _cupPage;       // página de cruces dentro de la ronda
         private int _autoKind = -1;  // 0 sin partido, 1 liga, 2 copa: al cambiar se elige la tabla que corresponde
 
         // cartel de campeón o de fin de torneo
@@ -87,67 +94,58 @@ namespace Football.Game
             Transform p = Panel;
 
             // Cartel del club y la competición.
-            UiTheme.Frame(p, "Cartel", new Vector2(280f, 915f), new Vector2(500f, 130f));
-            UiKit.Panel(p, "CartelAcento", new Vector2(34f, 915f), new Vector2(8f, 130f), UiTheme.Accent);
-            _bannerCrest = new ClubCrest(p, new Vector2(100f, 915f), 100f);
-            _bannerClub = UiKit.Label(p, "CartelClub", new Vector2(340f, 940f), new Vector2(340f, 50f), string.Empty, 28, UiTheme.Text, TextAnchor.MiddleLeft);
-            _bannerCompetition = UiKit.Label(p, "CartelTorneo", new Vector2(340f, 890f), new Vector2(340f, 40f), string.Empty, 22, UiTheme.Accent, TextAnchor.MiddleLeft);
+            UiTheme.Frame(p, "Cartel", new Vector2(LeftX, 932f), new Vector2(LeftWidth, 96f));
+            UiKit.Panel(p, "CartelAcento", new Vector2(34f, 932f), new Vector2(8f, 96f), UiTheme.Accent);
+            _bannerCrest = new ClubCrest(p, new Vector2(88f, 932f), 78f);
+            _bannerClub = UiKit.Label(p, "CartelClub", new Vector2(332f, 951f), new Vector2(380f, 46f), string.Empty, 29, UiTheme.Text, TextAnchor.MiddleLeft);
+            _bannerCompetition = UiKit.Label(p, "CartelTorneo", new Vector2(332f, 910f), new Vector2(380f, 34f), string.Empty, 23, UiTheme.Accent, TextAnchor.MiddleLeft);
 
-            // Pedido de los socios.
-            _requestGroup = CreateGroup(p, "PedidoSocios").gameObject;
-            Transform r = _requestGroup.transform;
-            UiTheme.FrameEdge(UiTheme.Frame(r, "Pedido", new Vector2(280f, 745f), new Vector2(500f, 180f))).color = UiTheme.Amber; // estado de alerta: solo contorno ámbar
-            _request = UiKit.Label(r, "PedidoTexto", new Vector2(280f, 790f), new Vector2(460f, 80f), string.Empty, 20, UiTheme.Text, TextAnchor.MiddleLeft);
-            _request.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _accept = UiKit.Button(r, "Aceptar", new Vector2(160f, 700f), new Vector2(230f, 64f), Locale.Get("supporters.accept"), 20, UiTheme.AccentDark);
-            _keep = UiKit.Button(r, "Mantener", new Vector2(400f, 700f), new Vector2(230f, 64f), Locale.Get("supporters.keep"), 20, UiTheme.Button);
-
-            // Jugador destacado (ocupa el lugar del pedido de los socios cuando no hay ninguno).
-            _spotlightGroup = CreateGroup(p, "Destacado").gameObject;
-            Transform sp = _spotlightGroup.transform;
-            UiTheme.Frame(sp, "DestacadoFondo", new Vector2(280f, 745f), new Vector2(500f, 180f));
-            UiKit.Label(sp, "DestacadoTitulo", new Vector2(280f, 815f), new Vector2(460f, 30f), Locale.Get("career.spot.title"), 20, UiTheme.Accent, TextAnchor.MiddleLeft);
-            UiKit.Panel(sp, "DestacadoAvatar", new Vector2(115f, 735f), new Vector2(110f, 110f), UiTheme.AccentDark, true);
-            _spotNumber = UiKit.Label(sp, "DestacadoNumero", new Vector2(115f, 735f), new Vector2(100f, 70f), string.Empty, 54, UiTheme.Text);
-            _spotName = UiKit.Label(sp, "DestacadoNombre", new Vector2(345f, 765f), new Vector2(300f, 50f), string.Empty, 28, UiTheme.Text, TextAnchor.MiddleLeft);
-            _spotLine = UiKit.Label(sp, "DestacadoDatos", new Vector2(345f, 710f), new Vector2(300f, 60f), string.Empty, 20, UiTheme.TextDim, TextAnchor.UpperLeft);
-            _spotLine.horizontalOverflow = HorizontalWrapMode.Wrap;
+            // Por resolver: lo que espera una respuesta. No se va hasta que se resuelve.
+            UiTheme.Frame(p, "Asuntos", new Vector2(LeftX, 743f), new Vector2(LeftWidth, 270f));
+            _mattersTitle = UiKit.Label(p, "AsuntosTitulo", new Vector2(LeftX, 853f), new Vector2(460f, 38f), Locale.Get("matter.title"), 27, UiTheme.Amber, TextAnchor.MiddleLeft);
+            _mattersNone = UiKit.Label(p, "SinAsuntos", new Vector2(LeftX, 728f), new Vector2(440f, 130f), Locale.Get("matter.none"), 24, UiTheme.TextDim);
+            _mattersNone.horizontalOverflow = HorizontalWrapMode.Wrap;
+            for (int i = 0; i < MatterRows; i++)
+            {
+                _matterRow[i] = new MatterRow(p, "Asunto" + i, new Vector2(LeftX, 796f - i * MatterStep), new Vector2(480f, 64f), 23);
+            }
 
             // Progreso de la temporada (abajo, bajo el calendario de cinco días).
             Transform pg = CreateGroup(p, "Progreso");
             UiKit.Panel(pg, "ProgresoPartidosFondo", new Vector2(700f, 122f), new Vector2(290f, 14f), UiTheme.Line);
             _progressMatchesFill = UiKit.Panel(pg, "ProgresoPartidos", new Vector2(700f, 122f), new Vector2(0f, 14f), UiTheme.Accent);
-            _progressMatches = UiKit.Label(pg, "ProgresoPartidosTexto", new Vector2(700f, 96f), new Vector2(290f, 30f), string.Empty, 18, UiTheme.TextDim);
+            _progressMatches = UiKit.Label(pg, "ProgresoPartidosTexto", new Vector2(700f, 94f), new Vector2(300f, 34f), string.Empty, 22, UiTheme.TextDim);
             UiKit.Panel(pg, "ProgresoObjetivosFondo", new Vector2(980f, 122f), new Vector2(240f, 14f), UiTheme.Line);
             _progressGoalsFill = UiKit.Panel(pg, "ProgresoObjetivos", new Vector2(980f, 122f), new Vector2(0f, 14f), UiTheme.Gold);
-            _progressGoals = UiKit.Label(pg, "ProgresoObjetivosTexto", new Vector2(980f, 96f), new Vector2(240f, 30f), string.Empty, 18, UiTheme.TextDim);
+            _progressGoals = UiKit.Label(pg, "ProgresoObjetivosTexto", new Vector2(980f, 94f), new Vector2(256f, 34f), string.Empty, 22, UiTheme.TextDim);
 
-            // Buzón.
-            UiTheme.Frame(p, "Buzon", new Vector2(280f, 400f), new Vector2(500f, 440f));
-            _newsTitle = UiKit.Label(p, "BuzonTitulo", new Vector2(180f, 592f), new Vector2(260f, 40f), Locale.Get("career.news"), 26, UiTheme.Accent, TextAnchor.MiddleLeft);
-            _newsFilter = UiKit.Button(p, "BuzonFiltro", new Vector2(422f, 592f), new Vector2(180f, 44f), string.Empty, 16, UiTheme.Button);
-            _openCalendar = UiKit.Button(p, "AbrirCalendario", new Vector2(110f, 122f), new Vector2(160f, 60f), Locale.Get("career.cal.open"), 20, UiTheme.Button);
-            _openStandings = UiKit.Button(p, "AbrirTabla", new Vector2(1510f, 92f), new Vector2(330f, 56f), Locale.Get("career.standings.open"), 22, UiTheme.AccentDark);
-            _openReports = UiKit.Button(p, "AbrirInformes", new Vector2(450f, 122f), new Vector2(160f, 60f), Locale.Get("career.reports.open"), 20, UiTheme.Button);
-            _openHistory = UiKit.Button(p, "AbrirHistorial", new Vector2(280f, 122f), new Vector2(160f, 60f), Locale.Get("career.history.open"), 20, UiTheme.Button);
+            // Noticias: las últimas, con el color de su tema. Todas, en el buzón completo.
+            UiTheme.Frame(p, "Noticias", new Vector2(LeftX, 383f), new Vector2(LeftWidth, 444f));
+            UiKit.Label(p, "NoticiasTitulo", new Vector2(150f, 574f), new Vector2(200f, 38f), Locale.Get("news.title"), 27, UiTheme.Accent, TextAnchor.MiddleLeft);
+            _openInbox = UiKit.Button(p, "AbrirBuzon", new Vector2(400f, 574f), new Vector2(240f, 46f), string.Empty, 22, UiTheme.Button);
+            _newsNone = UiKit.Label(p, "SinNoticias", new Vector2(LeftX, 420f), new Vector2(440f, 60f), Locale.Get("news.none"), 24, UiTheme.TextDim);
             for (int i = 0; i < NewsRows; i++)
             {
-                _news[i] = UiKit.Label(p, "Noticia" + i, new Vector2(280f, 535f - i * 76f), new Vector2(460f, 70f), string.Empty, 19, UiTheme.Text, TextAnchor.MiddleLeft);
-                _news[i].horizontalOverflow = HorizontalWrapMode.Wrap;
+                _news[i] = new NewsRow(p, "Noticia" + i, new Vector2(LeftX, 505f - i * NewsStep), new Vector2(480f, 92f), 25);
             }
+
+            _openCalendar = UiKit.Button(p, "AbrirCalendario", new Vector2(112f, 122f), new Vector2(164f, 62f), Locale.Get("career.cal.open"), 22, UiTheme.Button);
+            _openHistory = UiKit.Button(p, "AbrirHistorial", new Vector2(280f, 122f), new Vector2(164f, 62f), Locale.Get("career.history.open"), 22, UiTheme.Button);
+            _openReports = UiKit.Button(p, "AbrirInformes", new Vector2(448f, 122f), new Vector2(164f, 62f), Locale.Get("career.reports.open"), 22, UiTheme.Button);
+            _openStandings = UiKit.Button(p, "AbrirTabla", new Vector2(1510f, 94f), new Vector2(420f, 58f), Locale.Get("career.standings.open"), 24, UiTheme.AccentDark);
 
             // Tarjeta del próximo partido.
             UiTheme.Frame(p, "Partido", new Vector2(825f, 660f), new Vector2(560f, 640f));
             _date = UiKit.Label(p, "Fecha", new Vector2(825f, 945f), new Vector2(520f, 44f), string.Empty, 28, UiTheme.Text);
-            _round = UiKit.Label(p, "Jornada", new Vector2(825f, 900f), new Vector2(520f, 40f), string.Empty, 22, UiTheme.Accent);
-            _weather = UiKit.Label(p, "Clima", new Vector2(825f, 860f), new Vector2(520f, 36f), string.Empty, 20, UiTheme.TextDim);
+            _round = UiKit.Label(p, "Jornada", new Vector2(825f, 900f), new Vector2(530f, 42f), string.Empty, 25, UiTheme.Accent);
+            _weather = UiKit.Label(p, "Clima", new Vector2(825f, 860f), new Vector2(530f, 38f), string.Empty, 23, UiTheme.TextDim);
             _matchGroup = CreateGroup(p, "Rivales").gameObject;
             Transform m = _matchGroup.transform;
             _homeCrest = new ClubCrest(m, new Vector2(690f, 740f), CrestSize);
             _awayCrest = new ClubCrest(m, new Vector2(960f, 740f), CrestSize);
             _versus = UiKit.Label(m, "Vs", new Vector2(825f, 740f), new Vector2(120f, 60f), "VS", 40, UiTheme.TextDim);
-            _homeName = UiKit.Label(m, "Local", new Vector2(690f, 650f), new Vector2(250f, 40f), string.Empty, 22, UiTheme.Text);
-            _awayName = UiKit.Label(m, "Visitante", new Vector2(960f, 650f), new Vector2(250f, 40f), string.Empty, 22, UiTheme.Text);
+            _homeName = UiKit.Label(m, "Local", new Vector2(690f, 650f), new Vector2(264f, 44f), string.Empty, 25, UiTheme.Text);
+            _awayName = UiKit.Label(m, "Visitante", new Vector2(960f, 650f), new Vector2(264f, 44f), string.Empty, 25, UiTheme.Text);
             _homeStars = new StarRating(m, new Vector2(690f, 600f));
             _awayStars = new StarRating(m, new Vector2(960f, 600f));
             _noMatch = UiKit.Label(p, "SinPartido", new Vector2(825f, 680f), new Vector2(500f, 60f), string.Empty, 28, UiTheme.TextDim);
@@ -159,9 +157,9 @@ namespace Football.Game
             {
                 float x = 825f + (i - CalendarDays / 2) * DayStep;
                 _dayCell[i] = UiTheme.Frame(p, "Dia" + i, new Vector2(x, 235f), new Vector2(DayWidth, 170f));
-                _dayName[i] = UiKit.Label(p, "DiaNombre" + i, new Vector2(x, 295f), new Vector2(DayWidth, 34f), string.Empty, 18, UiTheme.TextDim);
+                _dayName[i] = UiKit.Label(p, "DiaNombre" + i, new Vector2(x, 295f), new Vector2(DayWidth, 34f), string.Empty, 22, UiTheme.TextDim);
                 _dayNumber[i] = UiKit.Label(p, "DiaNumero" + i, new Vector2(x, 250f), new Vector2(DayWidth, 50f), string.Empty, 34, UiTheme.Text);
-                _dayMatch[i] = UiKit.Label(p, "DiaPartido" + i, new Vector2(x, 190f), new Vector2(DayWidth, 50f), string.Empty, 18, UiTheme.Accent);
+                _dayMatch[i] = UiKit.Label(p, "DiaPartido" + i, new Vector2(x, 190f), new Vector2(DayWidth - 6f, 56f), string.Empty, 21, UiTheme.Accent);
             }
 
             // Tabla compacta.
@@ -169,19 +167,20 @@ namespace Football.Game
             string[] keys = { "career.table.tournament", "career.table.annual", "career.table.averages", "career.table.cup", "career.table.continental" };
             for (int i = 0; i < _tableTabs.Length; i++)
             {
-                _tableTabs[i] = UiKit.Button(p, "TablaModo" + i, new Vector2(1205f + i * 148f, 950f), new Vector2(142f, 52f), Locale.Get(keys[i]), 14, UiTheme.Button);
+                _tableTabs[i] = UiKit.Button(p, "TablaModo" + i, new Vector2(1205f + i * 148f, 950f), new Vector2(142f, 56f), Locale.Get(keys[i]), 22, UiTheme.Button);
             }
 
             _tablePrev = UiKit.Button(p, "TablaAnterior", new Vector2(1330f, PagerY), new Vector2(90f, 46f), "<", 28, UiTheme.Button);
             _tableNext = UiKit.Button(p, "TablaSiguiente", new Vector2(1690f, PagerY), new Vector2(90f, 46f), ">", 28, UiTheme.Button);
             _tableRange = UiKit.Label(p, "TablaRango", new Vector2(1510f, PagerY), new Vector2(190f, 40f), string.Empty, 22, UiTheme.TextDim);
-            _table = new TextGrid(p, "Posiciones", new Vector2(1136f, 890f), TableRowHeight, new[] { 1158f, 1295f, 1456f, 1508f, 1560f, 1612f, 1664f, 1716f, 1768f, 1826f },
-                new[] { 44f, 240f, 56f, 52f, 52f, 52f, 52f, 52f, 52f, 60f }, TableRows, 18);
+            _table = new TextGrid(p, "Posiciones", new Vector2(1136f, 890f), TableRowHeight, new[] { 1160f, 1337f, 1531f, 1598f, 1660f, 1722f, 1784f, 1848f },
+                new[] { 48f, 300f, 72f, 62f, 62f, 62f, 62f, 66f }, TableRows, TableFont);
 
             // Cruces de la copa: local, resultado y visitante de cada partido de la ronda.
-            _cupTitle = UiKit.Label(p, "CopaTitulo", new Vector2(1510f, 890f), new Vector2(700f, 40f), string.Empty, 22, UiTheme.Gold);
-            _cup = new TextGrid(p, "Cruces", new Vector2(1140f, 850f), CupRowHeight, new[] { 1330f, 1510f, 1690f }, new[] { 330f, 100f, 330f }, CupRows + 1, 18);
-            _cupBye = UiKit.Label(p, "CopaDirecto", new Vector2(1510f, 205f), new Vector2(700f, 36f), string.Empty, 18, UiTheme.TextDim);
+            _cupTitle = UiKit.Label(p, "CopaTitulo", new Vector2(1510f, 892f), new Vector2(720f, 42f), string.Empty, 27, UiTheme.Gold);
+            _cup = new TextGrid(p, "Cruces", new Vector2(1140f, 842f), CupRowHeight, new[] { 1300f, 1510f, 1720f }, new[] { 316f, 100f, 316f }, CupRows + 1, 25);
+            _cupBye = UiKit.Label(p, "CopaDirecto", new Vector2(1510f, 218f), new Vector2(720f, 50f), string.Empty, 22, UiTheme.TextDim);
+            _cupBye.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             // Cartel de campeón: tapa la central hasta que se toca CONTINUAR.
             _ceremony = CreateGroup(p, "Cartel").gameObject;
@@ -200,6 +199,18 @@ namespace Football.Game
             _ceremonyNext = UiKit.Button(c, "CartelContinuar", new Vector2(760f, 350f), new Vector2(340f, 84f), Locale.Get("ceremony.continue"), 30, UiTheme.AccentDark);
             _ceremonyHistory = UiKit.Button(c, "CartelHistorial", new Vector2(1160f, 350f), new Vector2(340f, 84f), Locale.Get("ceremony.history"), 28, UiTheme.Button);
             _ceremony.SetActive(false);
+
+            // Pedido de los socios: la pregunta que se abre al tocar su renglón en «Para resolver».
+            _requestGroup = CreateGroup(p, "PedidoSocios").gameObject;
+            Transform r = _requestGroup.transform;
+            UiKit.Panel(r, "Velo", new Vector2(960f, 540f), new Vector2(1920f, 1080f), new Color(0f, 0f, 0f, 0.75f));
+            UiTheme.FrameEdge(UiTheme.Frame(r, "Pedido", new Vector2(960f, 560f), new Vector2(1060f, 480f))).color = UiTheme.Amber;
+            UiKit.Label(r, "PedidoTitulo", new Vector2(960f, 740f), new Vector2(940f, 60f), Locale.Get("supporters.title"), 42, UiTheme.Amber);
+            _request = UiKit.Label(r, "PedidoTexto", new Vector2(960f, 600f), new Vector2(940f, 190f), string.Empty, 29, UiTheme.Text);
+            _request.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _accept = UiKit.Button(r, "Aceptar", new Vector2(700f, 400f), new Vector2(480f, 84f), Locale.Get("supporters.accept"), 27, UiTheme.AccentDark);
+            _keep = UiKit.Button(r, "Mantener", new Vector2(1220f, 400f), new Vector2(480f, 84f), Locale.Get("supporters.keep"), 27, UiTheme.Button);
+            _requestGroup.SetActive(false);
 
             // Pantalla previa al partido: camiseta, alineación y modo de juego. Tapa la central hasta que se elige un modo o se vuelve.
             _mode = CreateGroup(p, "ModoPartido").gameObject;
@@ -279,7 +290,8 @@ namespace Football.Game
 
             RefreshMatch(d);
             RefreshCalendar(d);
-            RefreshRequest(d);
+            RefreshMatters(d);
+            RefreshProgress(d);
             RefreshCeremony();
             if (_reopenPrematch)
             {
@@ -481,63 +493,82 @@ namespace Football.Game
             }
         }
 
-        // Buzón: las noticias del tema elegido (todas por defecto); las nuevas, que todavía no se vieron, van marcadas con un punto.
+        // Lo que espera una respuesta: hasta tres renglones y, si hay más, la cuenta en el título (el resto está en el buzón completo).
+        private void RefreshMatters(CareerData d)
+        {
+            _matters = Session.Matters();
+            _mattersTitle.text = _matters.Count > MatterRows ? CareerText.Format("matter.title_more", _matters.Count, MatterRows)
+                : _matters.Count > 0 ? CareerText.Format("matter.title_count", _matters.Count) : Locale.Get("matter.title");
+            _mattersNone.gameObject.SetActive(_matters.Count == 0);
+            for (int i = 0; i < MatterRows; i++)
+            {
+                _matterRow[i].Set(Session, i < _matters.Count ? _matters[i] : null);
+            }
+
+            if (_requestGroup.activeSelf && !Session.SupporterRequestPending)
+            {
+                _requestGroup.SetActive(false);
+            }
+        }
+
+        private static string KeyOf(Matter m) => (int)m.Kind + "|" + m.PlayerId + "|" + m.ClubId + "|" + (m.Kind == MatterKind.Expiring ? 0 : m.Count);
+
+        private void RememberMatters()
+        {
+            _known.Clear();
+            foreach (Matter m in Session.Matters())
+            {
+                _known.Add(KeyOf(m));
+            }
+        }
+
+        // Asunto que no estaba antes de pasar el día (null si no apareció ninguno).
+        private Matter NewMatter() => Session.Matters().Find(m => !_known.Contains(KeyOf(m)));
+
+        /// <summary>Muestra la pregunta de los socios por el precio de la entrada, si sigue pendiente.</summary>
+        public void ShowRequest()
+        {
+            if (!Session.SupporterRequestPending)
+            {
+                return;
+            }
+
+            TicketPreview preview = Session.PreviewNextHome();
+            _request.text = CareerText.Format("supporters.request", CareerText.Price(preview.Price), CareerText.Price(preview.MinIdeal),
+                CareerText.Price(preview.MaxIdeal), Mathf.RoundToInt(Data.Supporters.Unrest));
+            _requestGroup.SetActive(true);
+        }
+
+        // Noticias: primero las nuevas y después las ya vistas, siempre de la más reciente a la más vieja; las menores solo están en el buzón completo.
         private void RefreshNews()
         {
             IReadOnlyList<NewsItem> all = Session.Inbox.Items;
-            int unread = Host.UnreadNews;
-            _newsTitle.text = unread > 0 ? CareerText.Format("career.news.new", unread) : Locale.Get("career.news");
-            _newsTitle.color = unread > 0 ? UiTheme.Warning : UiTheme.Accent;
-            _newsFilter.Label.text = _newsMode < 0 ? Locale.Get("news.cat.all") : Locale.Get("news.cat." + _newsMode);
-            _newsFilter.Background.color = _newsMode < 0 ? UiTheme.Button : UiTheme.Selected;
-            int shown = 0;
-            for (int k = 0; k < all.Count && shown < NewsRows; k++)
+            int unread = Session.Inbox.Unread, shown = 0;
+            _openInbox.Label.text = unread > 0 ? CareerText.Format("news.open_new", unread) : Locale.Get("news.open");
+            _openInbox.Background.color = unread > 0 ? UiTheme.Selected : UiTheme.Button;
+            for (int pass = 0; pass < 2; pass++)
             {
-                if (_newsMode >= 0 && (int)NewsCategories.Of(all[k].Key) != _newsMode)
+                for (int k = 0; k < all.Count && shown < NewsRows; k++)
                 {
-                    continue;
+                    if (all[k].Read == (pass == 1) && !NewsCategories.IsMinor(all[k].Key))
+                    {
+                        _news[shown++].Set(all[k], Host.NewsText(all[k]), Data.Today);
+                    }
                 }
-
-                _news[shown].text = (k < unread ? "● " : string.Empty) + all[k].Date.ToString("dd/MM", CultureInfo.InvariantCulture) + "  " + Host.NewsText(all[k]);
-                _news[shown].color = k < unread ? UiTheme.Warning : UiTheme.Text;
-                shown++;
             }
 
+            _newsNone.gameObject.SetActive(shown == 0);
             for (; shown < NewsRows; shown++)
             {
-                _news[shown].text = string.Empty;
+                _news[shown].Set(null, string.Empty, Data.Today);
             }
         }
 
         private const float BarFullMatches = 290f, BarFullGoals = 240f, MatchesBarX = 700f, GoalsBarX = 980f;
 
-        // Jugador destacado del plantel y progreso de la temporada (partidos jugados y objetivos de la directiva cumplidos).
-        private void RefreshSpotlightAndProgress(CareerData d, bool requestPending)
+        // Progreso de la temporada: partidos jugados y objetivos de la directiva cumplidos.
+        private void RefreshProgress(CareerData d)
         {
-            _spotlightGroup.SetActive(!requestPending && !d.TournamentOnly);
-            if (!d.TournamentOnly)
-            {
-                Player best = null;
-                int bestRating = int.MinValue;
-                foreach (Player p in Session.Squad(d.UserClubId))
-                {
-                    int rating = Session.VisibleRating(p); // la misma media que muestran la plantilla y la ficha
-                    if (rating > bestRating)
-                    {
-                        bestRating = rating;
-                        best = p;
-                    }
-                }
-
-                if (best != null)
-                {
-                    PlayerCondition c = d.Conditions[best.Id];
-                    _spotNumber.text = best.ShirtNumber > 0 ? CareerText.Num(best.ShirtNumber) : string.Empty;
-                    _spotName.text = CareerText.Fit((best.FirstName + " " + best.LastName).Trim(), 20);
-                    _spotLine.text = CareerText.Format("career.spot.line", PlayerLabels.Code(best.Position), bestRating, Mathf.RoundToInt(c.Form));
-                }
-            }
-
             int played = 0, total = 0;
             foreach (Fixture f in d.Fixtures)
             {
@@ -578,29 +609,14 @@ namespace Football.Game
             rect.anchoredPosition = new Vector2(centre - fullWidth * 0.5f, rect.anchoredPosition.y);
         }
 
-        private void RefreshRequest(CareerData d)
-        {
-            bool pending = !d.TournamentOnly && Session.SupporterRequestPending;
-            _requestGroup.SetActive(pending);
-            RefreshSpotlightAndProgress(d, pending);
-            if (!pending)
-            {
-                return;
-            }
-
-            TicketPreview preview = Session.PreviewNextHome();
-            _request.text = CareerText.Format("supporters.request", CareerText.Price(preview.Price), CareerText.Price(preview.MinIdeal),
-                CareerText.Price(preview.MaxIdeal), Mathf.RoundToInt(d.Supporters.Unrest));
-        }
-
         private void FillCup(CareerData d)
         {
             int season = d.Season;
             int rounds = Session.CupRounds(season);
-            _tablePrev.SetVisible(rounds > 1);
-            _tableNext.SetVisible(rounds > 1);
             if (rounds == 0)
             {
+                _tablePrev.SetVisible(false);
+                _tableNext.SetVisible(false);
                 _cupTitle.text = Locale.Get("cup.none");
                 _tableRange.text = string.Empty;
                 return;
@@ -609,13 +625,17 @@ namespace Football.Game
             int round = Mathf.Clamp(_cupRound < 0 ? Session.UserCupRound(season) : _cupRound, 1, rounds);
             List<Fixture> ties = Session.CupFixtures(season, round);
             _cupTitle.text = CareerText.CupStage(ties.Count, round);
-            _tableRange.text = round + " / " + rounds;
+            int pages = Mathf.Max(1, (ties.Count + CupRows - 1) / CupRows);
+            _cupPage = Mathf.Clamp(_cupPage, 0, pages - 1);
+            _tablePrev.SetVisible(round > 1 || _cupPage > 0);
+            _tableNext.SetVisible(round < rounds || _cupPage < pages - 1);
+            _tableRange.text = round + " / " + rounds + (pages > 1 ? "  (" + (_cupPage + 1) + "/" + pages + ")" : string.Empty);
             _cup.SetRow(0, Locale.Get("calendar.col.home"), string.Empty, Locale.Get("calendar.col.away"));
-            for (int k = 0; k < CupRows && k < ties.Count; k++)
+            for (int k = 0; k < CupRows && k + _cupPage * CupRows < ties.Count; k++)
             {
-                Fixture f = ties[k];
+                Fixture f = ties[k + _cupPage * CupRows];
                 int row = k + 1;
-                _cup.SetRow(row, Fit(d.Club(f.HomeClubId).Name, 28), f.IsPlayed ? CareerText.Score(f) : "vs", Fit(d.Club(f.AwayClubId).Name, 28));
+                _cup.SetRow(row, Fit(d.Club(f.HomeClubId).Name, 24), f.IsPlayed ? CareerText.Score(f) : "vs", Fit(d.Club(f.AwayClubId).Name, 24));
                 bool mine = f.HomeClubId == d.UserClubId || f.AwayClubId == d.UserClubId;
                 _cup.Highlight(row, mine);
                 if (f.IsPlayed)
@@ -650,14 +670,14 @@ namespace Football.Game
             {
                 _cupTitle.text = cupName + "  ·  " + CareerText.Format("cont.group", ((char)('A' + group)).ToString());
                 _table.SetRow(0, "#", Locale.Get("career.col.club"), Locale.Get("career.col.points"), Locale.Get("career.col.played"), Locale.Get("career.col.won"),
-                    Locale.Get("career.col.drawn"), Locale.Get("career.col.lost"), Locale.Get("career.col.gf"), Locale.Get("career.col.ga"), Locale.Get("career.col.gd"));
+                    Locale.Get("career.col.drawn"), Locale.Get("career.col.lost"), Locale.Get("career.col.gd"));
                 List<Standing> table = cup.GroupTable(group);
                 for (int i = 0; i < table.Count; i++)
                 {
                     Standing s = table[i];
                     int row = i + 1;
                     _table.SetRow(row, CareerText.Num(i + 1), Fit(cup.Teams[s.ClubId].Name), CareerText.Num(s.Points), CareerText.Num(s.Played), CareerText.Num(s.Won),
-                        CareerText.Num(s.Drawn), CareerText.Num(s.Lost), CareerText.Num(s.GoalsFor), CareerText.Num(s.GoalsAgainst), CareerText.Num(s.GoalDifference));
+                        CareerText.Num(s.Drawn), CareerText.Num(s.Lost), CareerText.Num(s.GoalDifference));
                     _table.Highlight(row, s.ClubId == mine);
                 }
 
@@ -672,13 +692,13 @@ namespace Football.Game
                 ContinentalMatch m = matches[k];
                 int row = k + 1;
                 string score = !m.Played ? "vs" : m.HomeGoals + " - " + m.AwayGoals + (m.HomePenalties + m.AwayPenalties > 0 ? " (" + m.HomePenalties + "-" + m.AwayPenalties + ")" : string.Empty);
-                _cup.SetRow(row, Fit(cup.Teams[m.Home].Name, 28), score, Fit(cup.Teams[m.Away].Name, 28));
+                _cup.SetRow(row, Fit(cup.Teams[m.Home].Name, 24), score, Fit(cup.Teams[m.Away].Name, 24));
                 _cup.Highlight(row, !m.Played && m.Date.Date >= d.Today.Date && matches.FindIndex(x => !x.Played) == k);
             }
         }
 
         /// <summary>Recorta un nombre largo con «…» para que entre en su columna (el nombre completo siempre que entre).</summary>
-        private static string Fit(string name, int max = 26) => name.Length <= max ? name : name.Substring(0, max - 1) + "…";
+        private static string Fit(string name, int max = 24) => name.Length <= max ? name : name.Substring(0, max - 1) + "…";
 
         private void FillTable(CareerData d)
         {
@@ -701,13 +721,12 @@ namespace Football.Game
             bool averages = _tableMode == 2;
             if (averages)
             {
-                _table.SetRow(0, "#", Locale.Get("career.col.club"), string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, string.Empty,
-                    Locale.Get("career.col.average"));
+                _table.SetRow(0, "#", Locale.Get("career.col.club"), string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, Locale.Get("career.col.average"));
             }
             else
             {
                 _table.SetRow(0, "#", Locale.Get("career.col.club"), Locale.Get("career.col.points"), Locale.Get("career.col.played"), Locale.Get("career.col.won"),
-                    Locale.Get("career.col.drawn"), Locale.Get("career.col.lost"), Locale.Get("career.col.gf"), Locale.Get("career.col.ga"), Locale.Get("career.col.gd"));
+                    Locale.Get("career.col.drawn"), Locale.Get("career.col.lost"), Locale.Get("career.col.gd"));
             }
 
             List<AverageRow> rows = averages ? Session.AveragesTable() : null;
@@ -726,18 +745,34 @@ namespace Football.Game
                 int i = first + k, row = k + 1;
                 if (averages)
                 {
-                    _table.SetRow(row, CareerText.Num(i + 1), Fit(d.Club(rows[i].ClubId).Name), string.Empty, string.Empty, string.Empty, string.Empty, string.Empty,
-                        string.Empty, string.Empty, rows[i].Average.ToString("0.000", CultureInfo.InvariantCulture));
+                    _table.SetRow(row, CareerText.Num(i + 1), Fit(d.Club(rows[i].ClubId).Name), string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, rows[i].Average.ToString("0.000", CultureInfo.InvariantCulture));
                     _table.Highlight(row, rows[i].ClubId == d.UserClubId);
                 }
                 else
                 {
                     Standing s = table[i];
                     _table.SetRow(row, CareerText.Num(i + 1), Fit(d.Club(s.ClubId).Name), CareerText.Num(s.Points), CareerText.Num(s.Played), CareerText.Num(s.Won),
-                        CareerText.Num(s.Drawn), CareerText.Num(s.Lost), CareerText.Num(s.GoalsFor), CareerText.Num(s.GoalsAgainst), CareerText.Num(s.GoalDifference));
+                        CareerText.Num(s.Drawn), CareerText.Num(s.Lost), CareerText.Num(s.GoalDifference));
                     _table.Highlight(row, s.ClubId == d.UserClubId);
                 }
             }
+        }
+
+        // Los cruces se pasan de a una página y, al terminar la ronda, a la ronda siguiente (o la anterior).
+        private void StepCup(bool forward)
+        {
+            int rounds = Session.CupRounds(Data.Season);
+            int current = Mathf.Clamp(_cupRound < 0 ? Session.UserCupRound(Data.Season) : _cupRound, 1, Mathf.Max(1, rounds));
+            int pages = Mathf.Max(1, (Session.CupFixtures(Data.Season, current).Count + CupRows - 1) / CupRows);
+            int page = _cupPage + (forward ? 1 : -1);
+            if (page < 0 || page >= pages)
+            {
+                current = Mathf.Clamp(current + (forward ? 1 : -1), 1, Mathf.Max(1, rounds));
+                page = forward ? 0 : int.MaxValue; // hacia atrás se entra por la última página (el relleno la acota)
+            }
+
+            _cupRound = current;
+            _cupPage = page;
         }
 
         private int CurrentPage()
@@ -763,11 +798,33 @@ namespace Football.Game
                 return;
             }
 
-            if (_newsFilter.Contains(p))
+            if (TapRequest(p))
             {
-                _newsMode = _newsMode + 1 >= NewsCategories.Count ? -1 : _newsMode + 1;
-                RefreshNews();
                 return;
+            }
+
+            if (_openInbox.Contains(p))
+            {
+                Host.Open(CareerSection.Inbox);
+                return;
+            }
+
+            for (int i = 0; i < MatterRows; i++)
+            {
+                if (_matterRow[i].Contains(p))
+                {
+                    Host.OpenMatter(_matters[i], CareerSection.Hub);
+                    return;
+                }
+            }
+
+            foreach (NewsRow row in _news)
+            {
+                if (row.Contains(p))
+                {
+                    Host.OpenNews(row.Item, CareerSection.Hub);
+                    return;
+                }
             }
 
             if (_openCalendar.Root.activeSelf && _openCalendar.Contains(p))
@@ -812,9 +869,7 @@ namespace Football.Game
 
             if (_tableMode == CupMode && (_tablePrev.Root.activeSelf && _tablePrev.Contains(p) || _tableNext.Root.activeSelf && _tableNext.Contains(p)))
             {
-                int rounds = Session.CupRounds(Data.Season);
-                int current = _cupRound < 0 ? Session.UserCupRound(Data.Season) : _cupRound;
-                _cupRound = Mathf.Clamp(current + (_tableNext.Contains(p) ? 1 : -1), 1, Mathf.Max(1, rounds));
+                StepCup(_tableNext.Contains(p));
                 Refresh();
                 return;
             }
@@ -829,15 +884,6 @@ namespace Football.Game
             if (_tableNext.Root.activeSelf && _tableNext.Contains(p))
             {
                 _tablePage = CurrentPage() + 1;
-                Refresh();
-                return;
-            }
-
-            if (_requestGroup.activeSelf && (_accept.Contains(p) || _keep.Contains(p)))
-            {
-                bool accept = _accept.Contains(p);
-                Session.AnswerSupporters(accept);
-                Host.SetStatus(Locale.Get(accept ? "supporters.accepted" : "supporters.kept"));
                 Refresh();
                 return;
             }
@@ -882,16 +928,46 @@ namespace Football.Game
             }
 
             _autoTimer = AutoDaySeconds;
+            RememberMatters();
             DayOutcome outcome = Session.AdvanceDay();
-            if (outcome != DayOutcome.Continue)
+            Matter fresh = NewMatter();
+            if (outcome != DayOutcome.Continue || fresh != null)
             {
-                StopAuto(); // un evento, el partido o el fin de temporada frenan el avance
+                StopAuto(); // un evento, el partido, el fin de temporada o algo nuevo por resolver frenan el avance
             }
 
             AfterDay(outcome);
+            if (outcome == DayOutcome.Continue && fresh != null)
+            {
+                Host.SetStatus(CareerText.Format("matter.stopped", InboxText.Describe(Session, fresh)));
+            }
         }
 
         private void StopAuto() => _auto = false;
+
+        // La pregunta de los socios es modal: se contesta con sus botones o se cierra tocando afuera (y sigue pendiente).
+        private bool TapRequest(Vector2 p)
+        {
+            if (!_requestGroup.activeSelf)
+            {
+                return false;
+            }
+
+            if (_accept.Contains(p) || _keep.Contains(p))
+            {
+                bool accept = _accept.Contains(p);
+                Session.AnswerSupporters(accept);
+                Host.SetStatus(Locale.Get(accept ? "supporters.accepted" : "supporters.kept"));
+                _requestGroup.SetActive(false);
+                Refresh();
+            }
+            else if (Mathf.Abs(p.x - 960f) > 530f || Mathf.Abs(p.y - 560f) > 240f)
+            {
+                _requestGroup.SetActive(false);
+            }
+
+            return true;
+        }
 
         /// <inheritdoc />
         public override void SetVisible(bool visible)
@@ -905,11 +981,17 @@ namespace Football.Game
         }
 
         /// <summary>Hay una tarjeta modal abierta (modo de partido o cartel de campeón).</summary>
-        public bool ModalOpen => _mode.activeSelf || _ceremony.activeSelf;
+        public bool ModalOpen => _mode.activeSelf || _ceremony.activeSelf || _requestGroup.activeSelf;
 
         /// <summary>Cierra la tarjeta de modo si está abierta (Atrás); devuelve verdadero si cerró algo.</summary>
         public bool CloseModal()
         {
+            if (_requestGroup.activeSelf)
+            {
+                _requestGroup.SetActive(false);
+                return true;
+            }
+
             if (!_mode.activeSelf)
             {
                 return false;
@@ -929,6 +1011,7 @@ namespace Football.Game
         public void ResetTransient()
         {
             _mode.SetActive(false);
+            _requestGroup.SetActive(false);
             _ceremony.SetActive(false);
             _ceremonies.Clear();
         }

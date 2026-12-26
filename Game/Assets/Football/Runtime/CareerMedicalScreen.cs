@@ -34,12 +34,12 @@ namespace Football.Game
             _grid = new TextGrid(p, "Medico", new Vector2(80f, 868f), 56f, Centres, Widths, Rows + 1, 22);
             _prev = UiKit.Button(p, "Anterior", new Vector2(700f, 120f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
             _next = UiKit.Button(p, "Siguiente", new Vector2(1080f, 120f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
-            _page = UiKit.Label(p, "Pagina", new Vector2(890f, 120f), new Vector2(240f, 56f), string.Empty, 22, UiTheme.TextDim);
+            _page = UiKit.Label(p, "Pagina", new Vector2(890f, 120f), new Vector2(240f, 56f), string.Empty, 25, UiTheme.TextDim);
             _back = UiKit.Button(p, "Volver", new Vector2(250f, 120f), new Vector2(240f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
             UiKit.Label(p, "TituloDetalle", new Vector2(1600f, 885f), new Vector2(440f, 44f), Locale.Get("medical.selected"), 24, UiTheme.Gold);
-            _detail = UiKit.Label(p, "Detalle", new Vector2(1600f, 700f), new Vector2(440f, 300f), Locale.Get("medical.pick"), 22, UiTheme.Text, TextAnchor.UpperLeft);
+            _detail = UiKit.Label(p, "Detalle", new Vector2(1600f, 700f), new Vector2(440f, 300f), Locale.Get("medical.pick"), 25, UiTheme.Text, TextAnchor.UpperLeft);
             _rush = UiKit.Button(p, "Apurar", new Vector2(1600f, 430f), new Vector2(440f, 84f), Locale.Get("medical.rush"), 26, UiTheme.AccentDark);
-            _result = UiKit.Label(p, "Resultado", new Vector2(1600f, 330f), new Vector2(440f, 140f), string.Empty, 20, UiTheme.Warning, TextAnchor.UpperLeft);
+            _result = UiKit.Label(p, "Resultado", new Vector2(1600f, 330f), new Vector2(440f, 140f), string.Empty, 23, UiTheme.Warning, TextAnchor.UpperLeft);
         }
 
         /// <inheritdoc />
@@ -112,7 +112,7 @@ namespace Football.Game
         {
             if (_back.Contains(p))
             {
-                Host.Open(CareerSection.Menu);
+                Host.Open(Host.TakeBack(CareerSection.Menu));
                 return;
             }
 

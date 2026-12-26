@@ -40,9 +40,9 @@ namespace Football.Game
             {
                 float y = 720f - i * 190f;
                 UiKit.Panel(b, "Protagonista" + i, new Vector2(370f, y), new Vector2(600f, 170f), UiTheme.Button);
-                _heroTitle[i] = UiKit.Label(b, "ProtagonistaTitulo" + i, new Vector2(370f, y + 52f), new Vector2(560f, 36f), Locale.Get("recap.hero." + i), 22, UiTheme.TextDim);
+                _heroTitle[i] = UiKit.Label(b, "ProtagonistaTitulo" + i, new Vector2(370f, y + 52f), new Vector2(560f, 36f), Locale.Get("recap.hero." + i), 25, UiTheme.TextDim);
                 _hero[i] = UiKit.Label(b, "ProtagonistaNombre" + i, new Vector2(370f, y + 4f), new Vector2(560f, 50f), string.Empty, 32, UiTheme.Text);
-                _heroDetail[i] = UiKit.Label(b, "ProtagonistaDetalle" + i, new Vector2(370f, y - 48f), new Vector2(560f, 36f), string.Empty, 22, UiTheme.Accent);
+                _heroDetail[i] = UiKit.Label(b, "ProtagonistaDetalle" + i, new Vector2(370f, y - 48f), new Vector2(560f, 36f), string.Empty, 25, UiTheme.Accent);
             }
 
             _nowHead = UiKit.Label(b, "Ahora", new Vector2(1270f, 805f), new Vector2(220f, 40f), string.Empty, 24, UiTheme.Accent);

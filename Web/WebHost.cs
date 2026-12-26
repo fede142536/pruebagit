@@ -398,6 +398,31 @@ namespace Football.Web
             return Finish(engine);
         }
 
+        /// <summary>Para las pruebas automáticas: un equipo hace cambios en este momento, con un lateral, para ver su escena (D-250).</summary>
+        /// <param name="team">Equipo (0 o 1).</param>
+        /// <param name="count">Cuántos a la vez.</param>
+        /// <returns>Los que entran, separados por comas; o por qué no se pudo, empezando con «no».</returns>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string ForceChange(int team, int count)
+        {
+            if (!(Match(out MatchScreen _) is Football.Core.MatchCore.MatchEngine engine)) return "no hay partido";
+            if (engine.Phase != Football.Core.MatchCore.MatchPhase.Playing) return "no está en juego";
+            var names = new System.Collections.Generic.List<string>();
+            Football.Core.MatchCore.TeamState t = engine.Teams[team];
+            for (int b = 0; b < t.Bench.Length && names.Count < count; b++)
+            {
+                if (t.BenchUsed[b] || t.Bench[b].Role == Football.Core.Domain.Position.Goalkeeper) continue;
+                Football.Core.MatchCore.SubstitutionResult r = engine.RequestSubstitution(team, t.Players[t.Players.Length - 1 - names.Count], b);
+                if (r != Football.Core.MatchCore.SubstitutionResult.Accepted) return "no: " + r;
+                names.Add(t.Bench[b].Name);
+            }
+
+            engine.TestStartSetPiece(Football.Core.MatchCore.RestartKind.ThrowIn, team, new Football.Core.Common.Vec2(0f, engine.Pitch.HalfWidth));
+            return string.Join(",", names);
+        }
+
         /// <summary>Para las pruebas automáticas: el partido, recién empezado, termina ya con estos goles, para ver su final (D-235).</summary>
         /// <param name="goals">Goles en orden, cada uno «equipo:parte:minuto», separados por comas.</param>
         /// <param name="knockout">Era una eliminatoria.</param>

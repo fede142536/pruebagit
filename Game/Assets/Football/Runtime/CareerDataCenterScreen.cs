@@ -30,11 +30,11 @@ namespace Football.Game
             UiTheme.Frame(p, "Fondo", new Vector2(960f, 565f), new Vector2(1840f, 810f));
             UiTheme.Heading(p, "Titulo", new Vector2(480f, 932f), new Vector2(700f, 50f), Locale.Get("data.title"), 34, UiTheme.Accent);
             _summary = UiKit.Label(p, "Resumen", new Vector2(420f, 520f), new Vector2(660f, 700f), string.Empty, 25, UiTheme.Text, TextAnchor.UpperLeft);
-            _sort = UiKit.Button(p, "Orden", new Vector2(1560f, 932f), new Vector2(520f, 56f), string.Empty, 22, UiTheme.Button);
+            _sort = UiKit.Button(p, "Orden", new Vector2(1560f, 932f), new Vector2(520f, 56f), string.Empty, 25, UiTheme.Button);
             _grid = new TextGrid(p, "Jugadores", new Vector2(930f, 868f), 58f, Centres, Widths, Rows + 1, 21);
             _prev = UiKit.Button(p, "Anterior", new Vector2(1250f, 120f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
             _next = UiKit.Button(p, "Siguiente", new Vector2(1630f, 120f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
-            _page = UiKit.Label(p, "Pagina", new Vector2(1440f, 120f), new Vector2(240f, 56f), string.Empty, 22, UiTheme.TextDim);
+            _page = UiKit.Label(p, "Pagina", new Vector2(1440f, 120f), new Vector2(240f, 56f), string.Empty, 25, UiTheme.TextDim);
             _back = UiKit.Button(p, "Volver", new Vector2(250f, 120f), new Vector2(240f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
         }
 
@@ -85,7 +85,7 @@ namespace Football.Game
         {
             if (_back.Contains(p))
             {
-                Host.Open(CareerSection.Menu);
+                Host.Open(Host.TakeBack(CareerSection.Menu));
                 return;
             }
 

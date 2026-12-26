@@ -2234,51 +2234,64 @@ namespace Football.Game
             Materials.SetSweat(0f);
             PlayerNames.Reset();
             _teamMarks = new GameObject[_players.Length];
+            _bodyMeshes = new Mesh[_players.Length][];
             for (int i = 0; i < _players.Length; i++)
             {
-                bool home = i < _perTeam;
-                bool keeper = WearsGloves(i);
-                KitColors kit = home ? homeKit : awayKit;
-                if (keeper)
-                {
-                    // Los porteros visten distinto que los jugadores de campo de ambos equipos.
-                    Color gk = home ? new Color(0.55f, 0.85f, 0.15f) : new Color(0.95f, 0.55f, 0.1f);
-                    kit = new KitColors { Shirt = gk, Secondary = gk, Shorts = new Color(0.1f, 0.1f, 0.1f), Socks = gk, Pattern = KitPattern.Solid, Crest = kit.Crest };
-                }
-
-                var look = new PlayerLook
-                {
-                    Shirt = kit.Shirt,
-                    Secondary = kit.Secondary,
-                    Pattern = kit.Pattern,
-                    Shorts = kit.Shorts,
-                    Socks = kit.Socks,
-                    Skin = SkinTones[(i * 7 + 3) % SkinTones.Length],
-                    Hair = HairColors[(i * 5 + 1) % HairColors.Length],
-                    Boots = BootColors[(i * BootStep + 2) % BootColors.Length],
-                    // Aspecto determinista: cada jugador tiene siempre el mismo peinado y barba.
-                    HairStyle = (i * 13 + 5) % HairStyles,
-                    FacialHair = FacialHairFor(i),
-                    FaceVariant = (i * FaceStep + 1) % FaceAtlas.Looks,
-                    Number = _shirtNumbers != null && i < _shirtNumbers.Length ? _shirtNumbers[i] : 0,
-                    NameSlot = _shirtNames != null && i < _shirtNames.Length ? PlayerNames.Register(_shirtNames[i]) : 0,
-                    Crest = kit.Crest,
-                    Keeper = keeper,
-                    Gloves = home ? new Color(0.95f, 0.9f, 0.2f) : new Color(0.25f, 0.8f, 0.95f)
-                };
-                // Contextura: los arqueros, algo más altos; el resto varía un poco (determinista, sin azar).
-                float build = keeper ? KeeperBuild : MinBuild + (i * BuildStep % BuildSteps) * BuildRange / (BuildSteps - 1);
-                // En la cancha grande los jugadores se ven chicos: se agrandan un poco y cada uno lleva una marca de su equipo en el piso
-                // (celeste el tuyo, rojo el rival), para distinguirlos aunque las camisetas se parezcan.
-                build *= PlayerScale;
-                _players[i] = new PlayerModel(_root.transform, "Jugador" + i, look, i * 0.7f, build, _meshes);
-                Transform mark = Shape("MarcaEquipo", MeshKit.Disc, home ? HomeMarkColor : AwayMarkColor, Vector3.zero, new Vector3(TeamMarkScale, 1f, TeamMarkScale));
-                mark.SetParent(_players[i].Root, false);
-                mark.localPosition = new Vector3(0f, TeamMarkHeight, 0f);
-                _teamMarks[i] = mark.gameObject;
+                BuildPlayer(i, i, _shirtNumbers != null && i < _shirtNumbers.Length ? _shirtNumbers[i] : 0, _shirtNames != null && i < _shirtNames.Length ? _shirtNames[i] : null);
             }
 
             PlayerNames.Publish(); // los apellidos de la espalda, ya anotados, a la textura global
+        }
+
+        /// <summary>Arma la figura de un lugar del partido: al empezar, el titular; con un cambio, el que entra.</summary>
+        /// <param name="i">Lugar en el partido.</param>
+        /// <param name="person">Quién es, para el aspecto: la misma persona sale siempre igual.</param>
+        /// <param name="number">Dorsal.</param>
+        /// <param name="name">Nombre, para la espalda.</param>
+        private void BuildPlayer(int i, int person, int number, string name)
+        {
+            bool home = i < _perTeam;
+            bool keeper = WearsGloves(i);
+            KitColors kit = home ? _homeKit : _awayKit;
+            if (keeper)
+            {
+                // Los porteros visten distinto que los jugadores de campo de ambos equipos.
+                Color gk = home ? new Color(0.55f, 0.85f, 0.15f) : new Color(0.95f, 0.55f, 0.1f);
+                kit = new KitColors { Shirt = gk, Secondary = gk, Shorts = new Color(0.1f, 0.1f, 0.1f), Socks = gk, Pattern = KitPattern.Solid, Crest = kit.Crest };
+            }
+
+            var look = new PlayerLook
+            {
+                Shirt = kit.Shirt,
+                Secondary = kit.Secondary,
+                Pattern = kit.Pattern,
+                Shorts = kit.Shorts,
+                Socks = kit.Socks,
+                Skin = SkinTones[(person * 7 + 3) % SkinTones.Length],
+                Hair = HairColors[(person * 5 + 1) % HairColors.Length],
+                Boots = BootColors[(person * BootStep + 2) % BootColors.Length],
+                // Aspecto determinista: cada jugador tiene siempre el mismo peinado y barba.
+                HairStyle = (person * 13 + 5) % HairStyles,
+                FacialHair = FacialHairFor(person),
+                FaceVariant = (person * FaceStep + 1) % FaceAtlas.Looks,
+                Number = number,
+                NameSlot = string.IsNullOrEmpty(name) ? 0 : PlayerNames.Register(name),
+                Crest = kit.Crest,
+                Keeper = keeper,
+                Gloves = home ? new Color(0.95f, 0.9f, 0.2f) : new Color(0.25f, 0.8f, 0.95f)
+            };
+            // Contextura: los arqueros, algo más altos; el resto varía un poco (determinista, sin azar).
+            float build = keeper ? KeeperBuild : MinBuild + (person * BuildStep % BuildSteps) * BuildRange / (BuildSteps - 1);
+            // En la cancha grande los jugadores se ven chicos: se agrandan un poco y cada uno lleva una marca de su equipo en el piso
+            // (celeste el tuyo, rojo el rival), para distinguirlos aunque las camisetas se parezcan.
+            build *= PlayerScale;
+            int first = _meshes.Count;
+            _players[i] = new PlayerModel(_root.transform, "Jugador" + i, look, i * 0.7f, build, _meshes);
+            _bodyMeshes[i] = _meshes.GetRange(first, _meshes.Count - first).ToArray();
+            Transform mark = Shape("MarcaEquipo", MeshKit.Disc, home ? HomeMarkColor : AwayMarkColor, Vector3.zero, new Vector3(TeamMarkScale, 1f, TeamMarkScale));
+            mark.SetParent(_players[i].Root, false);
+            mark.localPosition = new Vector3(0f, TeamMarkHeight, 0f);
+            _teamMarks[i] = mark.gameObject;
         }
 
         private const int BootStep = 5; // paso primo con la cantidad de colores: cada jugador su botín, repartidos parejo
@@ -2506,6 +2519,7 @@ namespace Football.Game
             AdvanceEntrance(deltaTime);
             AdvanceChampions(deltaTime);
             AdvanceEnding(deltaTime);
+            AdvanceChange(deltaTime);
             _confetti?.Update(deltaTime, _camPosition);
             _grass?.Update(deltaTime);
             _rain?.Update(deltaTime, new Vector2(Mathf.Lerp(previous.BallX, current.BallX, alpha), Mathf.Lerp(previous.BallY, current.BallY, alpha)),
@@ -2578,6 +2592,19 @@ namespace Football.Game
                     }
 
                     walkAction = _endShot == EndingShot.Hug && speed > 0f ? PlayerAction.CelebrateRun : PlayerAction.Idle;
+                }
+
+                if (_changing)
+                {
+                    if (!ChangePose(i, model, deltaTime, out x, out y, out heading, out speed))
+                    {
+                        model.SetVisible(false);
+                        _visible[i] = false;
+                        JoinHug(i, NoHug);
+                        continue;
+                    }
+
+                    walkAction = PlayerAction.Idle;
                 }
 
                 if (_walkOff)
@@ -2693,6 +2720,10 @@ namespace Football.Game
             else if (_ending)
             {
                 EndingOfficials(deltaTime);
+            }
+            else if (_changing)
+            {
+                ChangeExtras(deltaTime);
             }
             else
             {
@@ -3007,6 +3038,10 @@ namespace Football.Game
             {
                 EndingCamera(out position, out lookAt);
             }
+            else if (_changing)
+            {
+                ChangeCamera(out position, out lookAt);
+            }
             else if (CelebrationPoseCamera(deltaTime, out position, out lookAt))
             {
                 _camReady = true; // planos del festejo: el goleador, la hinchada y el abrazo
@@ -3075,7 +3110,7 @@ namespace Football.Game
 
             if (_nearStand != null)
             {
-                bool wantNear = (_replayAngle != NoReplay || _review || _cameraMode == CameraPro) && SeesNearSide(position, lookAt) || _teamIntro && _shot != EntranceShot.Faces && _shot != EntranceShot.Backs || _introTime < _introDuration || CelebrationCloseUp || ChampionsNeedNearStand || EndingNeedsNearStand; // la tribuna del lateral de la cámara solo se ve mientras la cámara mira hacia ahí
+                bool wantNear = (_replayAngle != NoReplay || _review || _cameraMode == CameraPro) && SeesNearSide(position, lookAt) || _teamIntro && _shot != EntranceShot.Faces && _shot != EntranceShot.Backs || _introTime < _introDuration || CelebrationCloseUp || ChampionsNeedNearStand || EndingNeedsNearStand || _changing; // la tribuna del lateral de la cámara solo se ve mientras la cámara mira hacia ahí
                 if (_nearStand.gameObject.activeSelf != wantNear)
                 {
                     _nearStand.gameObject.SetActive(wantNear);
@@ -3763,6 +3798,7 @@ namespace Football.Game
             FreeFans();
             Object.Destroy(_root);
             _stage?.Destroy();
+            _changeBoard?.Destroy();
             for (int i = 0; i < _meshes.Count; i++)
             {
                 Object.Destroy(_meshes[i]); // las mallas creadas por código no se liberan solas con el objeto

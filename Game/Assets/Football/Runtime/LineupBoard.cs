@@ -24,12 +24,18 @@ namespace Football.Game
             public Image Plate;
             /// <summary>Apellido, debajo de la ficha.</summary>
             public Text Name;
+            /// <summary>Barra de energía bajo el apellido (fondo y relleno).</summary>
+            public Image EnergyBack, EnergyFill;
+            /// <summary>Placa y porcentaje de energía, arriba a la derecha de la ficha.</summary>
+            public Image EnergyPlate;
+            /// <summary>Porcentaje de energía.</summary>
+            public Text Energy;
         }
 
         /// <summary>Textos de una fila de jugador, en columnas: puesto, nombre y media.</summary>
         private struct RowTexts
         {
-            public Text Role, Name, Rating;
+            public Text Role, Name, Rating, Energy;
         }
 
         private const float PitchCenterX = 540f, PitchCenterY = 470f, PitchWidth = 930f, PitchHeight = 860f;
@@ -38,7 +44,9 @@ namespace Football.Game
         private const float KeeperMargin = 95f, AttackMargin = 90f, SideMargin = 90f; // de los puestos al borde de la cancha
         private const float NameMaxWidth = 146f, PlateHeight = 40f, PlatePadding = 20f; // el ancho no se escala: es lo que hay entre dos centrales
         private const int NameFont = 33, RoleFont = 23, RatingFont = 36, RowFont = 28; // letra ancha y grande: los nombres son lo que más se lee
-        private const float RowRoleWidth = 66f, RowRatingWidth = 56f, RowPadding = 14f;
+        private const float RowRoleWidth = 66f, RowRatingWidth = 56f, RowEnergyWidth = 66f, RowPadding = 14f;
+        private const float EnergyWidth = 118f, EnergyHeight = 9f, EnergyPlateWidth = 72f, EnergyPlateHeight = 32f; // energía de la ficha: barra bajo el nombre y porcentaje al costado
+        private const int EnergyFont = 25;
         private static readonly Color PlateColor = new Color(0.03f, 0.05f, 0.1f, 0.82f);
 
         private readonly Vector2 _scale, _offset;
@@ -126,6 +134,13 @@ namespace Football.Game
                 token.Name = UiKit.Label(parent, "NombreTitular" + i, Vector2.zero, new Vector2(NameMaxWidth - 6f, PlateHeight * _size), string.Empty, Font(NameFont), Color.white);
                 token.Name.font = UiArt.Body; // la de títulos es angosta e inclinada: a este tamaño no se lee
                 UiKit.SetFontSize(token.Name, Font(NameFont));
+                token.EnergyBack = UiKit.Panel(parent, "EnergiaFondo" + i, Vector2.zero, new Vector2(EnergyWidth * _size, EnergyHeight * _size), PlateColor);
+                token.EnergyFill = UiKit.Panel(parent, "EnergiaBarra" + i, Vector2.zero, new Vector2(EnergyWidth * _size, EnergyHeight * _size), UiTheme.Accent);
+                token.EnergyFill.rectTransform.pivot = new Vector2(0f, 0.5f);
+                token.EnergyPlate = UiKit.Panel(parent, "EnergiaPlaca" + i, Vector2.zero, new Vector2(EnergyPlateWidth * _size, EnergyPlateHeight * _size), PlateColor);
+                token.Energy = UiKit.Label(parent, "Energia" + i, Vector2.zero, new Vector2(EnergyPlateWidth * _size, EnergyPlateHeight * _size), string.Empty, Font(EnergyFont), UiTheme.Accent);
+                token.Energy.font = UiArt.Button;
+                ShowEnergy(token, false);
                 Tokens[i] = token;
             }
 
@@ -147,10 +162,12 @@ namespace Football.Game
             float height = Mathf.Min(RowHeight, _rowStep - RowGap);
             UiButton row = UiKit.Button(parent, name, At(new Vector2(x, RowTop)) - new Vector2(0f, index * _rowStep), new Vector2(RowWidth, height), string.Empty, Font(24), UiTheme.Button);
             Transform t = row.Root.transform;
-            float nameWidth = RowWidth - 2f * RowPadding - RowRoleWidth - RowRatingWidth, y = height * 0.5f;
+            float nameWidth = RowWidth - 2f * RowPadding - RowRoleWidth - RowRatingWidth - RowEnergyWidth, y = height * 0.5f;
             texts.Role = UiKit.Label(t, "Puesto", new Vector2(RowPadding + RowRoleWidth * 0.5f, y), new Vector2(RowRoleWidth, height), string.Empty, 24, UiTheme.AccentText, TextAnchor.MiddleLeft);
             texts.Name = UiKit.Label(t, "Nombre", new Vector2(RowPadding + RowRoleWidth + nameWidth * 0.5f, y), new Vector2(nameWidth, height), string.Empty, RowFont, Color.white, TextAnchor.MiddleLeft);
             texts.Rating = UiKit.Label(t, "Media", new Vector2(RowWidth - RowPadding - RowRatingWidth * 0.5f, y), new Vector2(RowRatingWidth, height), string.Empty, RowFont, Color.white, TextAnchor.MiddleRight);
+            texts.Energy = UiKit.Label(t, "Energia", new Vector2(RowWidth - RowPadding - RowRatingWidth - RowEnergyWidth * 0.5f, y), new Vector2(RowEnergyWidth, height), string.Empty, EnergyFont, UiTheme.Accent);
+            texts.Energy.font = UiArt.Button;
             texts.Rating.font = UiArt.Button;
             UiKit.SetFontSize(texts.Rating, Mathf.RoundToInt(RowFont * UiArt.NarrowScale));
             return row;
@@ -161,17 +178,29 @@ namespace Football.Game
         /// <param name="role">Código del puesto.</param>
         /// <param name="name">Nombre (con su estado si no está disponible).</param>
         /// <param name="rating">Media ya escrita.</param>
-        public void SetBench(int i, string role, string name, string rating) => Write(_benchTexts[i], role, name, rating);
+        /// <param name="energy">Energía de 0 a 1 (null = no se muestra).</param>
+        public void SetBench(int i, string role, string name, string rating, float? energy = null) => Write(_benchTexts[i], role, name, rating, energy);
 
         /// <summary>Escribe una fila de no convocado.</summary>
         /// <param name="i">Fila.</param>
         /// <param name="role">Código del puesto.</param>
         /// <param name="name">Nombre (con su estado si no está disponible).</param>
         /// <param name="rating">Media ya escrita.</param>
-        public void SetReserve(int i, string role, string name, string rating) => Write(_reserveTexts[i], role, name, rating);
+        /// <param name="energy">Energía de 0 a 1 (null = no se muestra).</param>
+        public void SetReserve(int i, string role, string name, string rating, float? energy = null) => Write(_reserveTexts[i], role, name, rating, energy);
 
-        private static void Write(RowTexts row, string role, string name, string rating)
+        private static void ShowEnergy(Token token, bool on)
         {
+            token.EnergyBack.gameObject.SetActive(on);
+            token.EnergyFill.gameObject.SetActive(on);
+            token.EnergyPlate.gameObject.SetActive(on);
+            token.Energy.gameObject.SetActive(on);
+        }
+
+        private static void Write(RowTexts row, string role, string name, string rating, float? energy)
+        {
+            row.Energy.text = energy.HasValue ? EnergyText.Percent(energy.Value) : string.Empty;
+            row.Energy.color = EnergyText.ColorOf(energy ?? 1f);
             row.Role.text = role;
             row.Name.text = name;
             row.Rating.text = rating;
@@ -209,7 +238,8 @@ namespace Football.Game
         /// <param name="fill">Color de la ficha.</param>
         /// <param name="ratingColor">Color del número.</param>
         /// <param name="ring">Color del anillo (selección o aviso); null = sin anillo.</param>
-        public void SetToken(int i, Vector2 position, string role, string name, int rating, Color fill, Color ratingColor, Color? ring = null)
+        /// <param name="energy">Energía de 0 a 1 (null = no se muestra).</param>
+        public void SetToken(int i, Vector2 position, string role, string name, int rating, Color fill, Color ratingColor, Color? ring = null, float? energy = null)
         {
             Token token = Tokens[i];
             token.Ring.gameObject.SetActive(ring.HasValue);
@@ -236,6 +266,25 @@ namespace Football.Game
             token.Name.text = name;
             token.Plate.rectTransform.anchoredPosition = below;
             token.Plate.rectTransform.sizeDelta = new Vector2(Mathf.Min(NameMaxWidth, token.Name.preferredWidth + PlatePadding * _size), PlateHeight * _size);
+            ShowEnergy(token, energy.HasValue);
+            if (!energy.HasValue)
+            {
+                return;
+            }
+
+            Color tint = EnergyText.ColorOf(energy.Value);
+            float width = Mathf.Max(EnergyWidth * _size, token.Plate.rectTransform.sizeDelta.x), height = EnergyHeight * _size;
+            Vector2 bar = below - new Vector2(0f, (PlateHeight + EnergyHeight) * 0.5f * _size);
+            token.EnergyBack.rectTransform.anchoredPosition = bar;
+            token.EnergyBack.rectTransform.sizeDelta = new Vector2(width, height);
+            token.EnergyFill.rectTransform.anchoredPosition = bar - new Vector2(width * 0.5f, 0f);
+            token.EnergyFill.rectTransform.sizeDelta = new Vector2(width * Mathf.Clamp01(energy.Value), height);
+            token.EnergyFill.color = tint;
+            Vector2 corner = position + new Vector2(TokenSize * 0.5f + EnergyPlateWidth * 0.18f, TokenSize * 0.36f) * _size;
+            token.EnergyPlate.rectTransform.anchoredPosition = corner;
+            Place(token.Energy, corner);
+            token.Energy.text = EnergyText.Percent(energy.Value);
+            token.Energy.color = tint;
         }
 
         /// <summary>Oculta las fichas que sobran (formaciones de menos de once).</summary>
@@ -249,6 +298,7 @@ namespace Football.Game
                 Tokens[i].Role.gameObject.SetActive(false);
                 Tokens[i].Plate.gameObject.SetActive(false);
                 Tokens[i].Name.gameObject.SetActive(false);
+                ShowEnergy(Tokens[i], false);
             }
         }
 

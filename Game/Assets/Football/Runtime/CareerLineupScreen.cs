@@ -70,20 +70,20 @@ namespace Football.Game
             // Misma vista que la alineación del amistoso (cancha con fichas, suplentes y no convocados), ajustada al alto que deja la barra de la carrera.
             _board = new LineupBoard(p, MaxBench, ReserveRows, BoardScale, BoardOffset, BoardSize, true, BoardRowStep);
             _board.Title.text = Locale.Get("lineup.title_career");
-            _board.Hint.text = Locale.Get("lineup.hint");
+            _board.Hint.text = Locale.Get("lineup.hint_career");
             _bench = _board.Bench;
             _reserves = _board.Reserves;
             _board.Auto.Label.text = Locale.Get("lineup.auto");
             _board.Done.Label.text = Locale.Get("career.back");
             _prev = UiKit.Button(p, "Anterior", new Vector2(1675f - 130f, 285f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
             _next = UiKit.Button(p, "Siguiente", new Vector2(1675f + 130f, 285f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
-            _page = UiKit.Label(p, "Pagina", new Vector2(1675f, 285f), new Vector2(140f, 50f), string.Empty, 22, UiTheme.TextDim);
-            _mode = UiKit.Label(p, "Modo", new Vector2(1265f, 285f), new Vector2(390f, 40f), string.Empty, 22, UiTheme.Amber);
+            _page = UiKit.Label(p, "Pagina", new Vector2(1675f, 285f), new Vector2(140f, 50f), string.Empty, 25, UiTheme.TextDim);
+            _mode = UiKit.Label(p, "Modo", new Vector2(1265f, 285f), new Vector2(390f, 40f), string.Empty, 25, UiTheme.Amber);
             _board.BenchHeader.text = Locale.Get("lineup.bench").ToUpperInvariant();
             _board.ReservesHeader.text = Locale.Get("lineup.reserves").ToUpperInvariant();
             for (int i = 0; i < _tabs.Length; i++)
             {
-                _tabs[i] = UiKit.Button(p, "Solapa" + i, new Vector2(PanelLeft + 89f + i * TabStep, 950f), new Vector2(178f, 54f), Locale.Get("lineup.tab" + i), 22, UiTheme.Button);
+                _tabs[i] = UiKit.Button(p, "Solapa" + i, new Vector2(PanelLeft + 89f + i * TabStep, 950f), new Vector2(178f, 54f), Locale.Get("lineup.tab" + i), 25, UiTheme.Button);
             }
 
             // Táctica e instrucciones comparten las mismas cinco filas: nombre, para qué sirve y un botón que recorre las opciones.
@@ -92,13 +92,13 @@ namespace Football.Game
             {
                 float y = 780f - i * 104f;
                 _optionName[i] = UiKit.Label(_optionPanel, "Nombre" + i, new Vector2(PanelLeft + 210f, y + 20f), new Vector2(420f, 44f), string.Empty, 28, UiTheme.Text, TextAnchor.MiddleLeft);
-                _optionHint[i] = UiKit.Label(_optionPanel, "Ayuda" + i, new Vector2(PanelLeft + 210f, y - 24f), new Vector2(420f, 48f), string.Empty, 18, UiTheme.TextDim, TextAnchor.UpperLeft);
+                _optionHint[i] = UiKit.Label(_optionPanel, "Ayuda" + i, new Vector2(PanelLeft + 210f, y - 24f), new Vector2(420f, 48f), string.Empty, 22, UiTheme.TextDim, TextAnchor.UpperLeft);
                 _option[i] = UiKit.Button(_optionPanel, "Opcion" + i, new Vector2(PanelLeft + PanelWidth - 145f, y), new Vector2(290f, 68f), string.Empty, 26, UiTheme.Button);
             }
 
             _takerPanel = CreateGroup(p, "Pateadores");
             _takers = new TextGrid(_takerPanel, "Pateador", new Vector2(PanelLeft, 805f), 46f, TakerCentres, TakerWidths, PenaltyRows + 1, 21);
-            UiKit.Label(_takerPanel, "AyudaPenales", new Vector2(PanelLeft + PanelWidth * 0.5f, 371f), new Vector2(PanelWidth, 90f), Locale.Get("penalties.hint"), 18, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            UiKit.Label(_takerPanel, "AyudaPenales", new Vector2(PanelLeft + PanelWidth * 0.5f, 371f), new Vector2(PanelWidth, 90f), Locale.Get("penalties.hint"), 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
             _takerUp = UiKit.Button(_takerPanel, "Subir", new Vector2(PanelLeft + 82f, 285f), new Vector2(156f, 56f), Locale.Get("penalties.up"), 24, UiTheme.AccentDark);
             _takerDown = UiKit.Button(_takerPanel, "Bajar", new Vector2(PanelLeft + 246f, 285f), new Vector2(156f, 56f), Locale.Get("penalties.down"), 24, UiTheme.AccentDark);
         }
@@ -188,7 +188,7 @@ namespace Football.Game
                 bool offPosition = PlayerRatings.LineOf(pl.Position) != PlayerRatings.LineOf(slot.Role);
                 // Ficha del color del club con número blanco o negro; selección, no disponible y fuera de posición, en el anillo.
                 Color? ring = selected ? UiTheme.Accent : !Available(pl.Id) ? LineupBoard.UnavailableRing : offPosition ? LineupBoard.OffPositionRing : (Color?)null;
-                _board.SetToken(i, _board.SlotPosition(slot.X, slot.Y), PlayerLabels.Code(slot.Role), PlayerLabels.Surname(pl.LastName), shown, kit, LineupBoard.ReadableOn(kit), ring);
+                _board.SetToken(i, _board.SlotPosition(slot.X, slot.Y), PlayerLabels.Code(slot.Role), PlayerLabels.Surname(pl.LastName), shown, kit, LineupBoard.ReadableOn(kit), ring, Data.Conditions[pl.Id].Fitness);
             }
 
             _board.Rating.text = CareerText.Format("lineup.rating", (sum / Mathf.Max(1, _starterIds.Count)).ToString("0.0", NumberText.Format));
@@ -295,7 +295,7 @@ namespace Football.Game
                 if (i < _benchIds.Count)
                 {
                     Player pl = PlayerOf(_benchIds[i]);
-                    _board.SetBench(i, PlayerLabels.Code(pl.Position), Name(pl) + StatusTag(pl.Id), CareerText.Num(Session.VisibleRating(pl)));
+                    _board.SetBench(i, PlayerLabels.Code(pl.Position), Name(pl) + StatusTag(pl.Id), CareerText.Num(Session.VisibleRating(pl)), Data.Conditions[pl.Id].Fitness);
                     _bench[i].Background.color = selected ? UiTheme.Selected : Available(pl.Id) ? UiTheme.Button : Unavailable;
                 }
                 else
@@ -317,7 +317,7 @@ namespace Football.Game
 
                 Player pl = PlayerOf(_reserveIds[index]);
                 bool selected = _selectedGroup == Group.Reserve && _selectedIndex == index;
-                _board.SetReserve(i, PlayerLabels.Code(pl.Position), Name(pl) + StatusTag(pl.Id), CareerText.Num(Session.VisibleRating(pl)));
+                _board.SetReserve(i, PlayerLabels.Code(pl.Position), Name(pl) + StatusTag(pl.Id), CareerText.Num(Session.VisibleRating(pl)), Data.Conditions[pl.Id].Fitness);
                 _reserves[i].Background.color = selected ? UiTheme.Selected : Available(pl.Id) ? UiTheme.Button : Unavailable;
             }
 

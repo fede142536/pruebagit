@@ -28,6 +28,8 @@ namespace Football.Game
         private const float RowTop = 760f;
         private const float RowStep = 56f;
         private const float NameWidth = 120f; // lo que hay entre dos centrales
+        private const float EnergyWidth = 84f, EnergyHeight = 9f, EnergyDrop = 31f; // barra de energía bajo el nombre
+        private const float RowEnergyWidth = 84f;
 
         private static readonly Color RowColor = UiTheme.Button;
         private static readonly Color Selected = UiTheme.Selected;
@@ -47,6 +49,8 @@ namespace Football.Game
         private readonly Image[] _dotRings = new Image[MaxRows];            // anillo de cada punto: selección, cambio pedido o expulsado
         private readonly UiButton[] _dots = new UiButton[MaxRows];     // los mismos jugadores sobre la cancha, en su puesto de la formación
         private readonly Text[] _dotNames = new Text[MaxRows];
+        private readonly Image[] _dotEnergyBack = new Image[MaxRows], _dotEnergy = new Image[MaxRows]; // barra de energía bajo cada nombre de la cancha
+        private readonly Text[] _fieldEnergy = new Text[MaxRows], _benchEnergy = new Text[MaxBench]; // porcentaje a la derecha de cada renglón
         private readonly UiButton _formationPrevious, _formationNext, _back, _defensive, _corners, _marking, _freeKicks, _manMark;
         private static string[] FreeKickLabels => Locale.Many("tac.fk", 4);
         private static string[] CornerLabels => Locale.Many("tac.co", 7);
@@ -79,17 +83,19 @@ namespace Football.Game
             _marking = UiKit.Button(t, "Marca", new Vector2(1620f, 895f), new Vector2(440f, 52f), string.Empty, 22, UiTheme.Button);
             _manMark = UiKit.Button(t, "MarcaPersonal", new Vector2(1620f, 1015f), new Vector2(440f, 52f), string.Empty, 22, UiTheme.Button);
             _status = UiKit.Label(t, "Cupos", new Vector2(960f, 850f), new Vector2(1400f, 44f), string.Empty, 28, UiTheme.Text);
-            UiKit.Label(t, "EnCampo", new Vector2(FieldX, 805f), new Vector2(RowWidth, 36f), Locale.Get("tac.field_header"), 17, UiTheme.AccentText);
-            UiKit.Label(t, "Suplentes", new Vector2(BenchX, 805f), new Vector2(RowWidth, 36f), Locale.Get("tac.bench_header"), 17, UiTheme.AccentText);
+            UiKit.Label(t, "EnCampo", new Vector2(FieldX, 805f), new Vector2(RowWidth, 36f), Locale.Get("tac.field_header"), 23, UiTheme.AccentText);
+            UiKit.Label(t, "Suplentes", new Vector2(BenchX, 805f), new Vector2(RowWidth, 36f), Locale.Get("tac.bench_header"), 23, UiTheme.AccentText);
             BuildPitch(t);
             for (int i = 0; i < MaxRows; i++)
             {
                 _field[i] = Row(t, "Campo" + i, FieldX, i);
+                _fieldEnergy[i] = RowEnergy(_field[i]);
             }
 
             for (int i = 0; i < MaxBench; i++)
             {
                 _bench[i] = Row(t, "Banco" + i, BenchX, i);
+                _benchEnergy[i] = RowEnergy(_bench[i]);
             }
 
             for (int i = 0; i < MaxRows; i++)
@@ -97,6 +103,9 @@ namespace Football.Game
                 _dotRings[i] = UiKit.Panel(t, "AnilloPunto" + i, Vector2.zero, new Vector2(DotSize + 2f * DotRing, DotSize + 2f * DotRing), Color.clear, true);
                 _dots[i] = UiKit.Button(t, "Punto" + i, Vector2.zero, new Vector2(DotSize, DotSize), string.Empty, 22, DefenderDot, true);
                 _dotNames[i] = UiKit.Label(t, "NombrePunto" + i, Vector2.zero, new Vector2(NameWidth, 30f), string.Empty, 23, Color.white);
+                _dotEnergyBack[i] = UiKit.Panel(t, "EnergiaFondo" + i, Vector2.zero, new Vector2(EnergyWidth, EnergyHeight), new Color(0f, 0f, 0f, 0.6f));
+                _dotEnergy[i] = UiKit.Panel(t, "EnergiaPunto" + i, Vector2.zero, new Vector2(EnergyWidth, EnergyHeight), UiTheme.Accent);
+                _dotEnergy[i].rectTransform.pivot = new Vector2(0f, 0.5f);
             }
 
             _message = UiKit.Label(t, "Aviso", new Vector2(960f, 75f), new Vector2(1300f, 40f), string.Empty, 26, UiTheme.Warning);
@@ -167,9 +176,25 @@ namespace Football.Game
 
         private static UiButton Row(Transform parent, string name, float x, int index)
         {
-            UiButton row = UiKit.Button(parent, name, new Vector2(x, RowTop - index * RowStep), new Vector2(RowWidth, 50f), string.Empty, 22, RowColor);
+            UiButton row = UiKit.Button(parent, name, new Vector2(x, RowTop - index * RowStep), new Vector2(RowWidth, 50f), string.Empty, 27, RowColor);
             UiKit.NameFont(row, 24);
+            RectTransform label = row.Label.rectTransform; // el nombre deja lugar a la energía, a la derecha del renglón
+            label.sizeDelta = new Vector2(RowWidth - RowEnergyWidth, label.sizeDelta.y);
+            label.anchoredPosition = new Vector2((RowWidth - RowEnergyWidth) * 0.5f, label.anchoredPosition.y);
             return row;
+        }
+
+        private static Text RowEnergy(UiButton row)
+        {
+            Text text = UiKit.Label(row.Root.transform, "Energia", new Vector2(RowWidth - RowEnergyWidth * 0.5f, 25f), new Vector2(RowEnergyWidth - 8f, 46f), string.Empty, 28, UiTheme.Accent);
+            text.font = UiArt.Button;
+            return text;
+        }
+
+        private static void WriteEnergy(Text text, float share)
+        {
+            text.text = EnergyText.Percent(share);
+            text.color = EnergyText.ColorOf(share);
         }
 
         /// <summary>Abre el panel para el partido en curso (equipo 0, el de la persona).</summary>
@@ -359,6 +384,13 @@ namespace Football.Game
             PlayerMatchView incoming = pending ? _engine.PendingIncoming(0, p.Index) : null;
             _dots[i].Label.text = Mathf.RoundToInt(RosterFactory.DisplayRating(incoming != null ? incoming.Attributes : p.Attr, p.Role)).ToString();
             _dots[i].Label.color = LineupBoard.ReadableOn(_kit);
+            float energy = EnergyOf(p, incoming);
+            Vector2 bar = at - new Vector2(EnergyWidth * 0.5f, DotSize * 0.5f + EnergyDrop);
+            _dotEnergyBack[i].rectTransform.anchoredPosition = bar + new Vector2(EnergyWidth * 0.5f, 0f);
+            _dotEnergy[i].rectTransform.anchoredPosition = bar;
+            _dotEnergy[i].rectTransform.sizeDelta = new Vector2(EnergyWidth * energy, EnergyHeight);
+            _dotEnergy[i].color = EnergyText.ColorOf(energy);
+            WriteEnergy(_fieldEnergy[i], energy);
             _dotNames[i].text = PlayerLabels.Surname(incoming != null ? incoming.Name : p.Name);
             _dots[i].Background.color = _kit; // siempre del color del club (número en blanco o negro); el estado va en el anillo
             Color? ring = i == _selected ? UiTheme.Accent : pending ? LineupBoard.OffPositionRing : p.SentOff ? LineupBoard.UnavailableRing : (Color?)null;
@@ -369,6 +401,10 @@ namespace Football.Game
                 _dotRings[i].rectTransform.anchoredPosition = at;
             }
         }
+
+        // Energía que hay en ese puesto: la del que juega o, con un cambio pedido, la del que entra.
+        private float EnergyOf(MatchPlayer p, PlayerMatchView incoming) =>
+            Mathf.Clamp01(incoming != null ? MatchPlayer.StartStamina(_engine.Config.Player, incoming.Fitness) : p.Stamina);
 
         private void Refresh()
         {
@@ -395,6 +431,8 @@ namespace Football.Game
                 }
 
                 _dotNames[i].gameObject.SetActive(used);
+                _dotEnergyBack[i].gameObject.SetActive(used);
+                _dotEnergy[i].gameObject.SetActive(used);
                 if (!used)
                 {
                     continue;
@@ -410,8 +448,7 @@ namespace Football.Game
                 }
                 else
                 {
-                    _field[i].Label.text = "  " + p.Number + "  " + p.Name + "  ·  " + UiTheme.Code(p.Role) + "  ·  " + Locale.Get("tac.stamina") + " "
-                                           + Mathf.RoundToInt(p.Stamina * 100f) + "%" + (pending ? "  " + Locale.Get("tac.tag.out") : string.Empty) + (p.SentOff ? "  " + Locale.Get("tac.tag.sentoff") : string.Empty) + (p.Injured ? "  " + Locale.Get("tac.tag.injured") : string.Empty) + (p.ManMark != null ? "  › " + p.ManMark.Number : string.Empty);
+                    _field[i].Label.text = "  " + p.Number + "  " + p.Name + "  ·  " + UiTheme.Code(p.Role) + (pending ? "  " + Locale.Get("tac.tag.out") : string.Empty) + (p.SentOff ? "  " + Locale.Get("tac.tag.sentoff") : string.Empty) + (p.Injured ? "  " + Locale.Get("tac.tag.injured") : string.Empty) + (p.ManMark != null ? "  › " + p.ManMark.Number : string.Empty);
                 }
                 _field[i].Background.color = i == _selected ? Selected : pending ? Pending : p.SentOff ? Unavailable : RowColor;
                 PlaceDot(i, p, pending);
@@ -430,6 +467,7 @@ namespace Football.Game
                 bool unavailable = team.BenchUsed[i];
                 bool entering = _engine.IsPendingIn(0, i);
                 _bench[i].Label.text = "  " + b.Number + "  " + b.Name + "   ·   " + UiTheme.Code(b.Role) + (entering ? "   " + Locale.Get("tac.tag.in") : unavailable ? "   " + Locale.Get("tac.tag.used") : string.Empty);
+                WriteEnergy(_benchEnergy[i], MatchPlayer.StartStamina(_engine.Config.Player, b.Fitness));
                 _bench[i].Background.color = entering ? Pending : unavailable ? Unavailable : RowColor;
             }
         }

@@ -186,8 +186,7 @@ namespace Football.Core.Career
                 if (cond.InjuryDays <= 0 && cond.AwayDays <= 0 && rng.NextFloat() < chance)
                 {
                     cond.InjuryDays = Math.Max(1, (int)Math.Ceiling(rng.NextInt(cfg.InjuryDays[0], cfg.InjuryDays[1] + 1) * saving));
-                    _bus.Publish(new PlayerInjured { PlayerId = p.Id, Days = cond.InjuryDays });
-                    _inbox.Post("news.training_injury", p.Id.ToString(Inv));
+                    _inbox.Post("news.training_out", p.Id.ToString(Inv), cond.InjuryDays.ToString(Inv)); // una sola noticia por lesión, con los días
                 }
             }
 

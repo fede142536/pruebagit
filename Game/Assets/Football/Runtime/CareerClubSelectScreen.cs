@@ -107,14 +107,14 @@ namespace Football.Game
             UiTheme.Heading(p, "Titulo", new Vector2(520f, 1020f), new Vector2(420f, 80f), Locale.Get("career.pick_club"), 50, UiTheme.Text);
             _filter = UiKit.Button(p, "Filtro", new Vector2(1610f, 1020f), new Vector2(270f, 70f), string.Empty, 24, UiTheme.Button);
             _counter = UiKit.Label(p, "Contador", new Vector2(1845f, 1020f), new Vector2(110f, 60f), string.Empty, 28, UiTheme.TextDim);
-            _size = UiKit.Button(p, "CantidadPrimera", new Vector2(1265f, 1020f), new Vector2(400f, 70f), string.Empty, 20, UiTheme.Button);
-            _mode = UiKit.Button(p, "Modalidad", new Vector2(905f, 1020f), new Vector2(290f, 70f), string.Empty, 20, UiTheme.AccentDark);
+            _size = UiKit.Button(p, "CantidadPrimera", new Vector2(1265f, 1020f), new Vector2(400f, 70f), string.Empty, 23, UiTheme.Button);
+            _mode = UiKit.Button(p, "Modalidad", new Vector2(905f, 1020f), new Vector2(290f, 70f), string.Empty, 23, UiTheme.AccentDark);
 
             // Ficha del club.
             UiTheme.Frame(p, "Ficha", new Vector2(330f, 545f), new Vector2(580f, 760f));
             _flag = new FlagView(p, new Vector2(110f, 885f), new Vector2(84f, 54f));
             _flag.Set(NationFlag.All[0]);
-            _league = UiKit.Label(p, "Liga", new Vector2(370f, 885f), new Vector2(400f, 40f), Locale.Get("career.league"), 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            _league = UiKit.Label(p, "Liga", new Vector2(370f, 885f), new Vector2(400f, 40f), Locale.Get("career.league"), 25, UiTheme.TextDim, TextAnchor.MiddleLeft);
             _crest = new ClubCrest(p, new Vector2(330f, 665f), CrestSize);
             _prev = UiKit.Button(p, "Anterior", new Vector2(95f, 665f), new Vector2(90f, 120f), "<", 54, UiTheme.Button);
             _next = UiKit.Button(p, "Siguiente", new Vector2(565f, 665f), new Vector2(90f, 120f), ">", 54, UiTheme.Button);
@@ -123,7 +123,7 @@ namespace Football.Game
             _tier = UiKit.Label(p, "Jerarquia", new Vector2(330f, 345f), new Vector2(540f, 40f), string.Empty, 24, UiTheme.Gold);
             _division = UiKit.Label(p, "Division", new Vector2(330f, 298f), new Vector2(540f, 40f), string.Empty, 24, UiTheme.Accent);
             _stadium = UiKit.Label(p, "Estadio", new Vector2(330f, 250f), new Vector2(540f, 44f), string.Empty, 26, UiTheme.Text);
-            _capacity = UiKit.Label(p, "Capacidad", new Vector2(330f, 205f), new Vector2(540f, 40f), string.Empty, 22, UiTheme.TextDim);
+            _capacity = UiKit.Label(p, "Capacidad", new Vector2(330f, 205f), new Vector2(540f, 40f), string.Empty, 25, UiTheme.TextDim);
 
             // Expectativas de la directiva.
             UiTheme.Frame(p, "Expectativas", new Vector2(960f, 545f), new Vector2(640f, 760f));
@@ -134,20 +134,20 @@ namespace Football.Game
                 // Etiqueta de prioridad: solo contorno (nunca relleno), como en el manual.
                 _badgeEdge[i] = UiKit.Panel(p, "PrioridadBorde" + i, new Vector2(745f, y), new Vector2(160f, 56f), UiTheme.Line);
                 _badge[i] = UiKit.Panel(p, "Prioridad" + i, new Vector2(745f, y), new Vector2(156f, 52f), new Color(0.04f, 0.075f, 0.06f, 1f));
-                _priority[i] = UiKit.Label(p, "PrioridadTexto" + i, new Vector2(745f, y), new Vector2(160f, 56f), string.Empty, 22, Color.white);
+                _priority[i] = UiKit.Label(p, "PrioridadTexto" + i, new Vector2(745f, y), new Vector2(160f, 56f), string.Empty, 25, Color.white);
                 _objective[i] = UiKit.Label(p, "Objetivo" + i, new Vector2(1035f, y + 16f), new Vector2(400f, 36f), string.Empty, 24, UiTheme.Text, TextAnchor.MiddleLeft);
-                _target[i] = UiKit.Label(p, "Meta" + i, new Vector2(1035f, y - 20f), new Vector2(400f, 34f), string.Empty, 19, UiTheme.TextDim, TextAnchor.MiddleLeft);
+                _target[i] = UiKit.Label(p, "Meta" + i, new Vector2(1035f, y - 20f), new Vector2(400f, 34f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
             }
 
             // Historia, dinero y camisetas.
             UiTheme.Frame(p, "Historia", new Vector2(1590f, 545f), new Vector2(580f, 760f));
             _founded = UiKit.Label(p, "Fundacion", new Vector2(1590f, 885f), new Vector2(540f, 44f), string.Empty, 28, UiTheme.Accent);
-            _history = UiKit.Label(p, "HistoriaTexto", new Vector2(1590f, 770f), new Vector2(520f, 170f), string.Empty, 20, UiTheme.Text, TextAnchor.UpperLeft);
+            _history = UiKit.Label(p, "HistoriaTexto", new Vector2(1590f, 770f), new Vector2(520f, 170f), string.Empty, 23, UiTheme.Text, TextAnchor.UpperLeft);
             _history.horizontalOverflow = HorizontalWrapMode.Wrap;
             _budget = UiKit.Label(p, "Presupuesto", new Vector2(1590f, 640f), new Vector2(540f, 40f), string.Empty, 24, UiTheme.Text, TextAnchor.MiddleLeft);
             _value = UiKit.Label(p, "Valor", new Vector2(1590f, 595f), new Vector2(540f, 40f), string.Empty, 24, UiTheme.Text, TextAnchor.MiddleLeft);
-            UiKit.Label(p, "Titular", new Vector2(1460f, 530f), new Vector2(240f, 36f), Locale.Get("career.kit_home"), 22, UiTheme.TextDim);
-            UiKit.Label(p, "Alternativa", new Vector2(1720f, 530f), new Vector2(240f, 36f), Locale.Get("career.kit_away"), 22, UiTheme.TextDim);
+            UiKit.Label(p, "Titular", new Vector2(1460f, 530f), new Vector2(240f, 36f), Locale.Get("career.kit_home"), 25, UiTheme.TextDim);
+            UiKit.Label(p, "Alternativa", new Vector2(1720f, 530f), new Vector2(240f, 36f), Locale.Get("career.kit_away"), 25, UiTheme.TextDim);
             _home = new KitView(p, new Vector2(1460f, 355f), new Vector2(240f, 300f));
             _away = new KitView(p, new Vector2(1720f, 355f), new Vector2(240f, 300f));
 
