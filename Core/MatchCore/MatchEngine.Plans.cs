@@ -88,7 +88,7 @@ namespace Football.Core.MatchCore
                 : Config.Tuning.DefendWidthBase + Config.Tuning.DefendWidthStyle * style.Width;
             float y = slot.Y * dir * Pitch.HalfWidth * Config.Tuning.AnchorWidthUse * width * DutyWidth(duty, state);
             y = MathUtil.Clamp(y, -Pitch.HalfWidth + Config.Tuning.SideMargin, Pitch.HalfWidth - Config.Tuning.SideMargin);
-            y += (Ball.Pos.Y - y) * ai.BallShiftY * (state == PlayState.Loose ? Config.Tuning.LooseShiftFactor : 1f);
+            y += (Ball.Pos.Y - y) * (state == PlayState.Defending && FullSided ? Config.Block.BallShiftY : ai.BallShiftY) * (state == PlayState.Loose ? Config.Tuning.LooseShiftFactor : 1f);
 
             if (state == PlayState.Defending && team.WingGuard != 0)
             {
@@ -254,6 +254,7 @@ namespace Football.Core.MatchCore
             }
             MatchPlayer first = null, second = null;
             float firstDistance = float.MaxValue, secondDistance = float.MaxValue;
+            float firstCost = float.MaxValue, secondCost = float.MaxValue;
             for (int i = team.FirstOutfield; i < team.Players.Length; i++)
             {
                 MatchPlayer p = team.Players[i];
@@ -263,17 +264,21 @@ namespace Football.Core.MatchCore
                 }
 
                 float d = Vec2.Distance(p.Pos, Owner.Pos);
-                if (d < firstDistance)
+                float cost = PressCost(p, d, trigger);
+                if (cost < firstCost)
                 {
                     second = first;
                     secondDistance = firstDistance;
+                    secondCost = firstCost;
                     first = p;
                     firstDistance = d;
+                    firstCost = cost;
                 }
-                else if (d < secondDistance)
+                else if (cost < secondCost)
                 {
                     second = p;
                     secondDistance = d;
+                    secondCost = cost;
                 }
             }
 
@@ -471,6 +476,7 @@ namespace Football.Core.MatchCore
 
             team.Chaser = best;
             team.InterceptPoint = bestPoint;
+            JumpOnReceiver(team);
         }
 
         /// <summary>
@@ -683,7 +689,7 @@ namespace Football.Core.MatchCore
                 {
                     // Contiene a distancia y solo se lanza a por el balón cuando la entrada tiene buenas opciones.
                     float distance = Vec2.Distance(p.Pos, Owner.Pos);
-                    speed = distance > ai.PressSprintDistance ? 1f : run;
+                    speed = PressSpeed(team, distance, run);
                     p.WantsTackle = AiShouldTackle(p, team);
                     target = p.WantsTackle || p == team.Presser2
                         ? Owner.Pos + Owner.Velocity * Config.Tuning.PresserLeadTime
@@ -704,7 +710,7 @@ namespace Football.Core.MatchCore
                     float laneWeight = ai.MarkLaneShare * (1f - MathUtil.Clamp01(Vec2.Distance(mark, Owner.Pos) / ai.MarkLaneRange));
                     Vec2 markDirection = Vec2.Lerp((goal - mark).Normalized, (Owner.Pos - mark).Normalized, laneWeight).Normalized;
                     Vec2 goalSide = mark + markDirection * ai.MarkDistance;
-                    target = Vec2.Lerp(p.Anchor, goalSide, p.MarkTarget == p.ManMark ? ai.ManMarkBlend : ai.MarkBlend);
+                    target = Vec2.Lerp(p.Anchor, goalSide, p.MarkTarget == p.ManMark ? ai.ManMarkBlend : MarkWeight(p.MarkTarget));
                     if (p.MarkTarget == p.ManMark)
                     {
                         speed = Vec2.Distance(p.Pos, mark) > ai.ManMarkSprintDistance ? 1f : run; // marca personal: no lo pierde de vista
@@ -745,14 +751,19 @@ namespace Football.Core.MatchCore
                 // Un jugador que solo mantiene su posición no corre sin parar: si ya está cerca se queda quieto y,
                 // si está a poca distancia, camina.
                 float away = Vec2.Distance(p.Pos, target);
-                if (away < ai.HoldRadius)
+                bool ordered = FullSided && ownerTeam >= 0 && ownerTeam != p.Team; // sin la pelota, el bloque se cierra: no se vuelve caminando
+                if (away < (ordered ? Config.Block.HoldRadius : ai.HoldRadius))
                 {
                     target = p.Pos;
                     speed = 0f;
                 }
-                else if (away < ai.WalkDistance)
+                else if (away < (ordered ? Config.Block.WalkDistance : ai.WalkDistance))
                 {
                     speed = MathF.Min(speed, ai.WalkFraction);
+                }
+                else if (ordered)
+                {
+                    speed = RecoverySpeed(p, team, target, speed);
                 }
             }
 

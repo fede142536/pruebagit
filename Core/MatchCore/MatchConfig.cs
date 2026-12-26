@@ -394,7 +394,7 @@ namespace Football.Core.MatchCore
         /// <summary>Fracción de la velocidad punta al trotar.</summary>
         public float JogFraction = 0.6f;
         /// <summary>Gasto de resistencia por segundo a máxima velocidad.</summary>
-        public float StaminaDrainSprint = 0.0246f;
+        public float StaminaDrainSprint = 0.013f;
         /// <summary>Gasto de resistencia por segundo al trotar.</summary>
         public float StaminaDrainJog = 0.00296f;
         /// <summary>Recuperación de resistencia por segundo parado.</summary>
@@ -476,7 +476,7 @@ namespace Football.Core.MatchCore
         /// <summary>Desvío aleatorio del balón tras un mal control (rad, desviación típica).</summary>
         public float MiscontrolNoise = 0.5f;
         /// <summary>Radio en el que un jugador bloquea un balón rápido.</summary>
-        public float BlockRadius = 0.55f;
+        public float BlockRadius = 0.45f;
         /// <summary>Fracción de velocidad que conserva un balón que rebota en un jugador.</summary>
         public float DeflectionSpeedFactor = 0.45f;
         /// <summary>Dispersión angular del rebote (rad).</summary>
@@ -558,7 +558,7 @@ namespace Football.Core.MatchCore
         /// <summary>Altura del centro de la esfera de alcance del portero (m).</summary>
         public float KeeperReachHeight = 1.0f;
         /// <summary>Probabilidad base de parada cuando el balón entra en el alcance.</summary>
-        public float KeeperSaveBase = 0.92f;
+        public float KeeperSaveBase = 0.88f;
         /// <summary>Variación de la parada según la habilidad del portero (±).</summary>
         public float KeeperSaveSkillSpread = 0.30f;
         /// <summary>Velocidad de tiro a partir de la cual la parada se vuelve más difícil (m/s).</summary>
@@ -1070,7 +1070,7 @@ namespace Football.Core.MatchCore
         /// <summary>Peso de perder el balón (valor de la posesión rival en ese punto).</summary>
         public float LossWeight = 0.8f;
         /// <summary>Premio de utilidad a pasarle a un compañero solo (sin rival cerca de donde recibe): se reparte entre los pases, centrado en el promedio, según qué tan libre está cada uno.</summary>
-        public float FreeTeammateWeight = 0.06f;
+        public float FreeTeammateWeight = 0.08f;
         /// <summary>Distancia (m) al rival más cercano desde la que un compañero cuenta como totalmente libre para <see cref="FreeTeammateWeight"/>.</summary>
         public float FreeTeammateRange = 8f;
 
@@ -1101,7 +1101,7 @@ namespace Football.Core.MatchCore
         /// <summary>Velocidad máxima de un pase raso (m/s).</summary>
         public float PassMaxSpeed = 26f;
         /// <summary>Error angular típico de un pase con Passing = 1 (grados).</summary>
-        public float PassAngleErrorDeg = 7f;
+        public float PassAngleErrorDeg = 5.6f;
         /// <summary>Error relativo de velocidad de un pase.</summary>
         public float PassSpeedError = 0.05f;
         /// <summary>Segundos por delante del receptor a los que se apunta el pase.</summary>
@@ -1122,7 +1122,7 @@ namespace Football.Core.MatchCore
         /// <summary>Velocidad máxima de un tiro (m/s).</summary>
         public float ShotSpeedMax = 31f;
         /// <summary>Error angular típico de un tiro con Shooting = 1 (grados).</summary>
-        public float ShotAngleErrorDeg = 3.5f;
+        public float ShotAngleErrorDeg = 3f;
         /// <summary>Cuánto empeora la puntería de un pase o remate si el jugador mira para otro lado (fracción extra de error con el cuerpo de espaldas al destino).</summary>
         public float KickTurnError = 0.6f;
         /// <summary>Error típico de la elevación (grados).</summary>
@@ -1246,11 +1246,11 @@ namespace Football.Core.MatchCore
         /// <summary>Distancia al poseedor desde la que el que contiene puede lanzarse a entrar (m).</summary>
         public float TackleEngageDistance = 2.6f;
         /// <summary>Probabilidad mínima de ganar el balón para que la IA entre (con presión media).</summary>
-        public float TackleChanceThreshold = 0.30f;
+        public float TackleChanceThreshold = 0.34f;
         /// <summary>Cuánto baja ese umbral un equipo de presión máxima (y sube uno de presión mínima).</summary>
         public float TackleThresholdPressSpread = 0.10f;
         /// <summary>Distancia por detrás del que presiona a la que se sitúa el compañero que cubre (m).</summary>
-        public float CoverDepth = 7f;
+        public float CoverDepth = 8f;
         /// <summary>Distancia máxima de un defensor al punto de cobertura para asignarle esa tarea (m).</summary>
         public float CoverRadius = 18f;
 
@@ -1663,6 +1663,10 @@ namespace Football.Core.MatchCore
         public ReceptionConfig Reception = new ReceptionConfig();
         /// <summary>Variedad de remates.</summary>
         public FinishingConfig Finishing = new FinishingConfig();
+        /// <summary>Presión y orden del equipo que defiende, en cancha de once.</summary>
+        public BlockConfig Block = new BlockConfig();
+        /// <summary>Conducción de la IA con espacio, en cancha de once.</summary>
+        public CarryConfig Carry = new CarryConfig();
         /// <summary>La atajada: cuándo se lanza el arquero y dónde toca la pelota.</summary>
         public SaveConfig Saves = new SaveConfig();
         /// <summary>Localía.</summary>
@@ -1750,8 +1754,10 @@ namespace Football.Core.MatchCore
                             FullbackDuty = PlayerDuty.Defensive, StrikerDuty = PlayerDuty.TargetMan }
         };
 
-        /// <summary>Fracción del gasto de resistencia de la cancha grande que se usa en la cancha cerrada.</summary>
+        /// <summary>Fracción del gasto de resistencia al trotar de la cancha grande que se usa en la cancha cerrada.</summary>
         public const float IndoorStaminaDrainFactor = 0.4f;
+        /// <summary>Gasto de resistencia al correr en la cancha cerrada (no cambia con el ajuste de la grande).</summary>
+        public const float IndoorStaminaDrainSprint = 0.00984f;
         /// <summary>Probabilidad base de falta en la cancha chica.</summary>
         public const float SmallPitchFoulBase = 0.16f;
 
@@ -1790,7 +1796,7 @@ namespace Football.Core.MatchCore
             p.Walls = true;
 
             // Tres jugadores que corren todo el partido: gastan menos por segundo para terminar cansados, no agotados.
-            c.Player.StaminaDrainSprint *= IndoorStaminaDrainFactor;
+            c.Player.StaminaDrainSprint = IndoorStaminaDrainSprint;
             c.Player.StaminaDrainJog *= IndoorStaminaDrainFactor;
 
             // Arco de 2,4 × 1,4 sin arquero: el modelo de xG de cancha grande sobrestima; se recalibra con 200 partidos.
@@ -1848,6 +1854,12 @@ namespace Football.Core.MatchCore
             c.Player.IdleTurnScale = 1f;
             c.Player.StumbleMinImpact = 3f;
             a.MarkDistance = 1.5f;
+            c.Player.BlockRadius = 0.55f; // y su forma de tapar, de entrar y de pasar (D-254)
+            a.TackleChanceThreshold = 0.30f;
+            a.PassAngleErrorDeg = 7f;
+            a.FreeTeammateWeight = 0.06f;
+            c.Tuning.PassRecvPressureMin = 0.55f;
+            c.Tuning.PassPressureRange = 6f;
             a.PressTrigger = 9f;
             a.PressSprintDistance = 5f;
             a.CoverDepth = 4f;
@@ -1976,11 +1988,11 @@ namespace Football.Core.MatchCore
         /// <summary>Constante de ajuste del motor (Owner).</summary>
         public float PressureRange = 4f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>
-        public float PassPressureRange = 6f;
+        public float PassPressureRange = 5f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>
         public float PassLaneMin = 0.3f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>
-        public float PassRecvPressureMin = 0.55f;
+        public float PassRecvPressureMin = 0.35f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>
         public float SafeMarginToLine = 0f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>

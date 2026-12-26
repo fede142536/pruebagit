@@ -90,6 +90,10 @@ namespace Football.Core.MatchCore
                 // La persona no pidió soltar la pelota: sin rival cerca nunca se escapa sola, y con uno cerca es menos probable.
                 rate = NearestOpponentDistance(p.Pos, p.Team) < c.HumanHeavyTouchRange ? rate * c.HumanHeavyTouchScale : 0f;
             }
+            else
+            {
+                rate *= LoneTouchScale(p);
+            }
 
             if (_rng.NextFloat() < rate * dt)
             {

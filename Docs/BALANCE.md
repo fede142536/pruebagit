@@ -632,3 +632,35 @@ El 23 % de las atajadas cuenta como paradón y el 42 % son de pie. La columna D-
 | Córners por equipo | 1,35 | 1,32 | |
 
 Los cabezazos y tiros de primera de la persona se miden aparte (400 jugadas de cada tipo) y están en las decisiones.
+
+## Presión, orden y ataque de la máquina (26/12/2026, D-254 y D-255)
+
+Laboratorio propio: cancha de 11, dificultad Profesional, partidos completos con una persona simulada que juega con un solo jugador por vez («normal», y «buena» si además elige bien los pases).
+
+| Métrica | Antes | Ahora |
+|---|---|---|
+| Rival más cercano al que lleva la pelota («normal») | 5,4 m | **4,9 m** |
+| Tiempo con un rival a menos de 3 m («normal» / «buena») | 22 % / 19 % | **29 % / 26 %** |
+| Lo mismo, máquina contra máquina | 41 % | **57 %** |
+| Desorden de la línea de fondo cuando la persona ataca | 6,9–7,3 m | **5,1 m** |
+| Jugadas con 3 rivales o menos detrás de la pelota | 21 % | **9 %** |
+| Delantero solo contra el arco que termina en tiro | 47–48 % | **64 %** |
+| Delantero solo que la pasa en vez de encarar | 20–30 % | **3 %** |
+| Pases hacia atrás en campo rival | 27–32 % | **22 %** |
+| Pases hacia adelante | 44 % | **49 %** |
+| Avance con la pelota en los pies | 2,5–2,6 m/s | **2,9 m/s** |
+
+La presión depende de la dificultad: contra la persona «buena», de la más fácil a la más difícil, tiene un rival a menos de 3 m el 18, 21, 26, 28 y 30 % del tiempo (antes, 17–19 % en todas).
+
+Máquina contra máquina:
+
+| Métrica | Antes | Ahora | Objetivo |
+|---|---|---|---|
+| Goles por partido (total) | 2,76 | **2,69** | 2,5 – 2,9 |
+| Acierto de pase | 83,7 % | 83,0 % | 82–87 % |
+| Córners por equipo | 1,32 | 1,34 | |
+| Quites por equipo | 11,1 | 14,3 | |
+| Faltas por equipo | 2,8 | 3,6 | |
+| Energía al final | 57 % | 60 % | |
+
+Goles, pases y córners: 600 partidos con el armado de la prueba de los cien partidos (la columna «Antes» es la de la sección anterior); lo demás, 240 partidos de `HeadlessSim`.

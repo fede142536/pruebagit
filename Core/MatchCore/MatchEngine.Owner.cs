@@ -168,6 +168,7 @@ namespace Football.Core.MatchCore
             TeamState team = Teams[p.Team];
             float dir = team.AttackDirection;
             float currentProgress = Pitch.Progress(dir, origin.X);
+            float passerRival = NearestOpponentDistance(origin, p.Team);
             int firstPass = _optionCount;
             for (int i = 0; i < team.Players.Length && _optionCount < MaxOptions; i++)
             {
@@ -205,6 +206,7 @@ namespace Football.Core.MatchCore
                 float utility = success * value - (1f - success) * ai.LossWeight * lost;
                 float gain = Pitch.Progress(dir, point.X) - currentProgress;
                 utility += Config.Tuning.DirectnessWeight * (EffectiveDirectness(team) - 0.5f) * gain;
+                utility -= BackPassPenalty(gain, currentProgress, passerRival);
                 utility += ai.FocusWeight * team.Style.AttackFocus * RightSide(team, point);
                 utility += _rng.NextGaussian(0f, noiseSigma);
 
@@ -391,6 +393,11 @@ namespace Football.Core.MatchCore
                 return;
             }
 
+            if (!clockDown && RunAtGoal(p, pos, goal, goalDistance))
+            {
+                return;
+            }
+
             bool mustShoot = MustShoot(p, pos, goal, goalDistance, opponentDistance); // siempre: también lleva la cuenta del tiempo en el área
             if (!clockDown)
             {
@@ -412,6 +419,7 @@ namespace Football.Core.MatchCore
             }
 
             AddPassOptions(p, pos, ai.PassMaxDistance, noise);
+            AddThroughOptions(p, pos, noise);
             AddCutbackBonus(p, pos);
             if (!clockDown)
             {
@@ -617,6 +625,7 @@ namespace Football.Core.MatchCore
                 bool approaching = Pitch.Progress(dir, pos.X) >= ai.FinalThirdProgress && !Pitch.InPenaltyArea(Teams[1 - p.Team].DefendedEnd, pos);
                 float dribbleBase = ai.DribbleBase * (approaching ? ai.FinalThirdDribbleScale : 1f);
                 float success = (dribbleBase + ai.DribbleSkillSpread * skill) * (0.35f + 0.65f * MathUtil.Clamp01(free / ai.DribbleSafeDistance));
+                success = MathF.Min(1f, success + OpenCarry(free));
                 float utility = success * Threat(dir, end) - (1f - success) * ai.LossWeight * lostHere
                                 + ai.DribbleBias + _rng.NextGaussian(0f, noiseSigma);
                 // Con rivales cerca se conduce al trote para no perder el control.
@@ -933,6 +942,7 @@ namespace Football.Core.MatchCore
             _passTeam = p.Team;
             _passTarget = _passActive ? target : null;
             _receiveBy = -1;
+            ForgetJump();
 
             if (kind == KickKind.Shot)
             {
