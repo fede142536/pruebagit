@@ -2328,7 +2328,7 @@ Cuatro correcciones de aspecto. No cambian el juego, el balance ni las partidas 
 - Cada brazo busca al compañero que tiene de su lado y **lo rodea de verdad**: el hombro, el codo y la muñeca se acomodan en cada cuadro hasta que la mano queda apoyada en la espalda del otro, con la palma plana.
 - Un brazo va por arriba del hombro y el otro por abajo. Si por abajo atravesaría las costillas, va por arriba. Si sobra brazo, la mano sigue por la espalda, para que el codo no salga en punta; si no llega, descansa en el hombro.
 - Vale para la ronda del gol, los dos amigos, el DT con el suplente, la montonera del campeón, los finales y el saludo con el rival. Al cambiar de compañero, primero baja el brazo.
-- En el núcleo: cada compañero toma el lugar más cercano, sin cruzarse; en 3 contra 3 los dos lo abrazan de frente y no por la espalda; los amigos primero frenan y se miran, y recién ahí se abrazan.
+- En el núcleo: cada compañero toma el lugar más cercano, sin cruzarse, y los que esperaban al lado **trotan** esos dos pasos (`CloseFactor`) en vez de salir en un pique, inclinados; en 3 contra 3 los dos lo abrazan de frente y no por la espalda; los amigos primero frenan y se miran, y recién ahí se abrazan.
 - Los gestos entran y salen suaves (`PlayerModel.Act`).
 
 **Sombras** (`FootShade`, `Materials.SetShadowDepth`)
@@ -2336,5 +2336,7 @@ Cuatro correcciones de aspecto. No cambian el juego, el balance ni las partidas 
 - La sombra proyectada ahora depende del clima: plena con sol, a la mitad con nublado, más clara con lluvia y algo más clara de noche. Antes era igual de dura siempre.
 
 **Medido** en un programa aparte, con el cuerpo real: en las 7 formaciones del juego (ronda de 1 a 4, amigos, montonera de 4 y de 10) los brazos no entran en el cuerpo del otro (menos de 1 cm). En 60 rondas al azar, más desparejas, el promedio del peor brazo de cada una es 1,5 cm, y 3 pasan de 3 cm (máximo 7). Los valores están en `view_tuning.json` (`Hug`, `Shade`).
+
+**Costo** en el festejo de un gol, en la computadora de desarrollo y contra la página anterior: de 0,4–0,9 a 0,3–1,0 ms por cuadro, los mismos triángulos y hasta 12 dibujos más. En el A13 no está medido.
 
 **Visto** en la versión web, en todos esos casos. **Sin ver** en Unity ni en el A13.

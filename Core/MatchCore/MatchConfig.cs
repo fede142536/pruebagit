@@ -762,6 +762,8 @@ namespace Football.Core.MatchCore
         public float ChaseDistance = 3f;
         /// <summary>Con qué parte de su velocidad lo sigue el que está más cerca que <see cref="ChaseDistance"/>.</summary>
         public float ChaseFactor = 0.55f;
+        /// <summary>Al ir a abrazarlo desde al lado (a menos de esta distancia de su lugar, en metros) trotan con esta parte de su velocidad: no salen en un pique para hacer dos pasos.</summary>
+        public float CloseDistance = 3.5f, CloseFactor = 0.42f;
         /// <summary>Compañeros que se abrazan pegados al goleador; los demás saltan alrededor.</summary>
         public int HugMates = 4;
         /// <summary>Distancia del abrazo (m).</summary>

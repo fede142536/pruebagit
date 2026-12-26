@@ -193,7 +193,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
         // Los córners no hacen esperar: el propio se puede sacar enseguida, el rival sale solo y mientras tanto el reloj del partido no corre.
         for (const [team, side] of [[0, 1], [0, -1], [1, 1], [1, -1]]) {
           const [out, taken] = await page.evaluate(([team, side]) => {
-            const ask = (t, s) => { const m = /^(.*?) ?([\d.]+)?$/.exec(__E.ForceCorner(t, s)); return { what: m[1], minute: +m[2] }; };
+            const ask = (t, s) => { const m = /^(.*?) ?([\d.]+)?$/.exec(__E.ForceCorner(t, s)); return { what: m[1].startsWith('se juega') ? 'se juega' : m[1], minute: +m[2] }; }; // después de «se juega» puede venir el detalle de la jugada
             for (let i = 0; i < 1500; i++) { if (!/^no hay/.test(ask(team, side).what)) break; if (i % 90 === 89) touch(400, 200); step(1); }
             let from = null; for (let i = 0; i < 60 * 6; i++) { step(1, 1 / 60); const now = ask(-1, 0); if (!from && now.what !== 'se juega') from = { at: i, minute: now.minute }; if (from && now.what === (team ? 'se juega' : 'espera a la persona')) return [from, { at: i, minute: now.minute }]; }
             return [from, null];

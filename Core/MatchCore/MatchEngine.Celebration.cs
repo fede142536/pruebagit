@@ -258,7 +258,10 @@ namespace Football.Core.MatchCore
                 MatchPlayer mate = _celebrationMates[k];
                 bool onTop = !_posing && Vec2.Distance(mate.Pos, scorer.Pos) < c.ChaseDistance;
                 mate.Target = MateSpot(k, scorer);
-                mate.SpeedFactor = _celebrationClock < k * c.MateDelay ? 0f : onTop ? c.ChaseFactor : 1f;
+                float away = Vec2.Distance(mate.Pos, mate.Target);
+                bool beside = _hugging && away < c.CloseDistance;
+                float jog = MathF.Min(1f, c.CloseFactor / MathUtil.Clamp(away / Config.Player.ArriveRadius, 0.25f, 1f)); // tope de velocidad: el freno de llegada (PlayerMotion) ya achica la del que está cerca
+                mate.SpeedFactor = _celebrationClock < k * c.MateDelay ? 0f : beside ? jog : onTop ? c.ChaseFactor : 1f;
             }
         }
 

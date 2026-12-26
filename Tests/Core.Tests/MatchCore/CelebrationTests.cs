@@ -179,6 +179,24 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void ThoseWaitingBesideHim_JogToTheHug()
+        {
+            MatchEngine e = Goal(CelebrationStyle.Corner);
+            float fastest = 0f;
+            MatchPlayer[] beside = null;
+            Run(e, e.Celebration.Seconds - 0.2f, () =>
+            {
+                if (e.Celebrator.Action == PlayerAction.Hug)
+                {
+                    beside ??= e.Teams[0].Players.Where(p => p != e.Celebrator && Vec2.Distance(p.Pos, e.Celebrator.Pos) < 3f && p.Speed < 1f).ToArray();
+                    fastest = beside.Select(p => p.Speed).Append(fastest).Max();
+                }
+            });
+            Assert.That(beside, Is.Not.Empty);
+            Assert.That(fastest, Is.InRange(1f, 4.5f), "para dos pasos no salen en un pique");
+        }
+
+        [Test]
         public void TheHug_ClosesAllAroundTheScorer()
         {
             MatchEngine e = Goal(CelebrationStyle.HandToEar);
@@ -190,7 +208,7 @@ namespace Football.Core.Tests.MatchCore
             for (int i = 0; i < angles.Length; i++)
             {
                 float gap = i + 1 < angles.Length ? angles[i + 1] - angles[i] : angles[0] + 2f * MathF.PI - angles[i];
-                Assert.That(gap * 180f / MathF.PI, Is.InRange(40f, 130f), "repartidos (cada uno frena a unos 20 cm de su lugar): ninguno encima de otro ni un lado vacío");
+                Assert.That(gap * 180f / MathF.PI, Is.InRange(50f, 125f), "repartidos: ninguno encima de otro ni un lado vacío");
             }
 
             Assert.That(inner.Select(p => Vec2.Dot(Vec2.FromAngle(p.Heading), (scorer.Pos - p.Pos).Normalized)), Is.All.GreaterThan(0.7f), "todos mirando al goleador");
