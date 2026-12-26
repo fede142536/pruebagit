@@ -188,19 +188,19 @@ namespace Football.Game
             return p;
         }
 
-        /// <summary>El árbitro: «se terminó», cruzando y abriendo los brazos delante del cuerpo.</summary>
-        /// <param name="time">Reloj (s).</param>
+        /// <summary>El árbitro: una palma en alto para frenarlos y el otro brazo señalando el vestuario.</summary>
+        /// <param name="time">Reloj (s): insiste.</param>
         public static FigurePose Enough(float time)
         {
-            float open = FanPoses.Wave(time * EnoughRate), side = Mathf.Lerp(-0.13f, 0.5f, open);
+            float push = FanPoses.Wave(time * EnoughRate), point = FanPoses.Wave(time * EnoughRate + 0.4f);
             FigurePose p = FanPoses.Standing(1f);
-            p.Trunk = new Vector3(-3f, 0f, 0f);
+            p.Trunk = new Vector3(-5f, -8f, 0f);
             p.Head = new Vector3(2f, 9f * Mathf.Sin(time * 2.7f), 0f); // dice que no con la cabeza
-            p.HandL = new Vector3(-side, 1.12f, 0.33f);
-            p.HandR = new Vector3(side, 1.07f, 0.36f);
-            p.ElbowL = new Vector3(-1f, -0.6f, -0.3f);
-            p.ElbowR = new Vector3(1f, -0.6f, -0.3f);
-            p.WristL = p.WristR = new Vector3(-55f, 0f, 0f);
+            p.HandR = new Vector3(0.1f, 1.36f + 0.05f * push, 0.38f + 0.06f * push);
+            p.ElbowR = new Vector3(1f, -1f, -0.2f);
+            p.WristR = new Vector3(-80f, 0f, 0f);
+            p.HandL = new Vector3(-0.4f, 1.24f + 0.1f * point, -0.34f);
+            p.ElbowL = new Vector3(-0.5f, -1f, 0.1f);
             return p;
         }
 

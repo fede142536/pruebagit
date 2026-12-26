@@ -2213,5 +2213,5 @@ Ganar un clásico en el último minuto y empatar un amistoso terminaban igual: s
 - **Un cartel** al pie muestra escudos, resultado y una frase («¡El clásico es de Boca Juniors!»), con textos en los dos idiomas. La rivalidad de los amistosos y torneos sale del archivo de equipos solo para esto: no se la pasa al partido.
 - **El árbitro ya no es una miniatura.** En el 11 contra 11 los jugadores se agrandan un 22 % y los árbitros habían quedado en tamaño real. La explicación que se dio antes (que se veía chico por estar lejos) era incorrecta. Los DT siguen en tamaño real, como los suplentes del banco.
 - **Medido** (página sin compilar por adelantado, sin placa de video): hasta 153.000 triángulos, contra 208.000 de la fiesta de campeón.
-- **Probado** con `MatchEndingTests` y en Chromium con `Web/sesion.js final`, que va en `--probar`: tres finales enteros hasta el resumen y dos salteados. El sonido se midió con un analizador de frecuencias.
+- **Probado** con `MatchEndingTests` y en Chromium con `Web/sesion.js final`, que va en `--probar`: tres finales enteros hasta el resumen y dos salteados. `--probar` corre ahora de a diez navegadores: con los veinte a la vez se agotaba la memoria de la computadora. El sonido se midió con un analizador de frecuencias.
 - **Sin ver** en el Galaxy A13 ni en Unity.

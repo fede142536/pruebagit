@@ -63,7 +63,7 @@ namespace Football.Game
         };
         private static readonly float[] BeatenTurns = { 32f, 150f, 60f, -30f, 20f, 160f, 40f, -120f, 170f, 100f, -150f };
         // Alrededor del árbitro (m, desde él; x hacia la derecha de la cámara).
-        private static readonly Vector2[] ProtestSpots = { new Vector2(-0.98f, 0f), new Vector2(-0.62f, 0.95f), new Vector2(0.5f, 1.05f), new Vector2(-1.5f, 0.06f), new Vector2(-3.4f, 2.6f), new Vector2(2.9f, 3.9f), new Vector2(-5.2f, 5.5f) };
+        private static readonly Vector2[] ProtestSpots = { new Vector2(-1.22f, 0f), new Vector2(-0.72f, 1.0f), new Vector2(0.55f, 1.15f), new Vector2(-1.76f, 0.06f), new Vector2(-3.4f, 2.6f), new Vector2(2.9f, 3.9f), new Vector2(-5.2f, 5.5f) };
         private static readonly Vector2[] PairSpots = { new Vector2(0f, 0f), new Vector2(-2.5f, 2.5f), new Vector2(2.7f, 3.1f), new Vector2(-0.5f, 6.4f), new Vector2(5.3f, 7.4f), new Vector2(-5.6f, 7f) };
 
         private readonly EndingTuning _t;
