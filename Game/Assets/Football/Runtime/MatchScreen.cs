@@ -44,7 +44,8 @@ namespace Football.Game
         private readonly Text _homeName, _awayName, _score, _clock, _banner, _hint, _warning, _addedLabel;
         private readonly Image _addedPanel;
         private int _shownAdded = -1;
-        private static readonly string[] AddedTexts = { string.Empty, "+1", "+2", "+3", "+4", "+5", "+6", "+7", "+8", "+9" };
+        private int _rivalPlan; // lo último que se anunció del rival: con todo (1), cuidando (−1) o jugando normal (0)
+        private static readonly string[] AddedTexts = { string.Empty, "+1", "+2", "+3", "+4", "+5", "+6", "+7", "+8", "+9", "+10" };
         private readonly GameObject[] _pauseBase;
         private bool _stallShown;
         private readonly GameObject _pausePanel;
@@ -731,6 +732,7 @@ namespace Football.Game
             _view.EndWalkOff();
             _shownHome = _shownAway = _shownSecond = -1;
             _shownAdded = -1;
+            _rivalPlan = 0;
             _banner.text = string.Empty;
             // El marcador pone primero al dueño de casa: con el usuario de visitante (modo carrera) el rival va a la izquierda.
             _homeName.text = ShortName(hostIsSecondTeam ? awayTeam : homeTeam);
@@ -1772,7 +1774,12 @@ namespace Football.Game
                         // El detalle (minuto, jugador, equipo) va en la placa; el aviso grande solo celebra.
                         text = ownGoal ? Locale.Get("mx.own_goal") : Locale.Get("mx.goal");
                         break;
-                    case MatchEventType.Offside: text = Locale.Get("mx.offside"); _audio.Whistle(); _audio.React(ReactMild, true); break;
+                    case MatchEventType.Offside:
+                        text = Locale.Get("mx.offside");
+                        _audio.Whistle();
+                        _audio.React(ReactMild, true);
+                        _view.ShowOffside(e.X, e.Y);
+                        break;
                     case MatchEventType.Advantage: text = Locale.Get("mx.advantage"); break; // el árbitro deja seguir: sin silbato
                     case MatchEventType.Foul:
                         if (AdvantageFollows(_eventsSeen))
@@ -1868,8 +1875,16 @@ namespace Football.Game
 
                         if (e.Team == 1)
                         {
+                            // «A atacar» es ir con todo; que salga a jugar es lo de siempre y no se anuncia.
                             Mentality m = _engine.Teams[1].Mentality;
-                            ShowCoach(string.Format(Locale.Get(m > Mentality.Balanced ? "mx.rival_attack" : m < Mentality.Balanced ? "mx.rival_defend" : "mx.rival_balance"),
+                            int plan = m >= Mentality.VeryAttacking ? 1 : m < Mentality.Balanced ? -1 : 0;
+                            if (plan == _rivalPlan)
+                            {
+                                break;
+                            }
+
+                            _rivalPlan = plan;
+                            ShowCoach(string.Format(Locale.Get(plan > 0 ? "mx.rival_attack" : plan < 0 ? "mx.rival_defend" : "mx.rival_balance"),
                                 _awayTeam.Name.ToUpperInvariant()));
                         }
 
@@ -1971,7 +1986,11 @@ namespace Football.Game
                 _shownAdded = added;
                 _addedLabel.text = AddedTexts[Mathf.Clamp(added, 0, AddedTexts.Length - 1)];
                 _addedPanel.gameObject.SetActive(added > 0);
-                // Los minutos agregados ya se ven en el marcador (cuadro a la derecha del reloj): no se repiten con un cartel grande.
+                if (added > 0 && !Automatic)
+                {
+                    // Los minutos quedan en el marcador (cuadro a la derecha del reloj); acá, una vez, de dónde salen.
+                    ShowCoach(string.Format(Locale.Get("mx.added"), added, Locale.Get("mx.added." + (int)_engine.MainLostTime)));
+                }
             }
 
             if (!Automatic)
@@ -2078,6 +2097,7 @@ namespace Football.Game
             _restartHelpShown = waiting;
             _hint.text = !waiting ? string.Empty
                 : kind == RestartKind.Corner ? Locale.Get("mx.help.corner")
+                : _engine.CurrentRestart.Offside ? Locale.Get("mx.help.offside")
                 : kind == RestartKind.FreeKick ? Locale.Get("mx.help.freekick")
                 : kind == RestartKind.Penalty ? Locale.Get("mx.shootout_help")
                 : Locale.Get("mx.help.restart");

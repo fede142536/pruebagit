@@ -1,4 +1,6 @@
 using System.Linq;
+using Football.Core.Common;
+using Football.Core.Domain;
 using Football.Core.MatchCore;
 using NUnit.Framework;
 
@@ -70,6 +72,7 @@ namespace Football.Core.Tests.MatchCore
             }
 
             var calm = new MatchConfig();
+            calm.Rules.StoppageClockShare = calm.Rules.StoppagePerExtraSubstitution = 0f;
             calm.Rules.StoppagePerGoal = calm.Rules.StoppagePerSubstitution = calm.Rules.StoppagePerInjury = 0f;
             calm.Rules.StoppagePerRedCard = calm.Rules.StoppagePerYellowCard = calm.Rules.StoppagePerPenalty = 0f;
             var busy = new MatchConfig();
@@ -83,6 +86,61 @@ namespace Football.Core.Tests.MatchCore
 
             Assert.That(calmTotal, Is.EqualTo(10 * calm.Rules.MinAddedMinutes), "sin hechos, el mínimo en cada parte");
             Assert.That(busyTotal, Is.GreaterThan(calmTotal));
+        }
+
+        [Test]
+        public void HoldingTheBallAtAGoalKick_IsGivenBackAsAddedTime()
+        {
+            // El tiempo que se pierde antes de sacar se repone; sacar enseguida no suma nada.
+            float Lost(int hold)
+            {
+                MatchEngine e = MatchEngineTests.NewEngine(21);
+                e.TestBeginOpenPlay();
+                e.SetHuman(0, true);
+                e.TestStartSetPiece(RestartKind.GoalKick, 0, new Vec2(-e.Teams[0].AttackDirection * (e.Pitch.HalfLength - 5.5f), 0f));
+                int waiting = 0;
+                for (int t = 0; t < 2400 && e.Phase == MatchPhase.SetPiece; t++)
+                {
+                    waiting += e.AwaitingHumanRestart ? 1 : 0;
+                    e.SetInput(0, new MatchInput { SkipWait = waiting == 0, Pass = waiting > hold });
+                    e.Tick();
+                }
+
+                return e.LostMinutes(LostTimeCause.Delays);
+            }
+
+            float quick = Lost(1), slow = Lost(5 * 60);
+            Assert.That(quick, Is.LessThan(0.2f), "sin demora, casi nada");
+            Assert.That(slow, Is.GreaterThan(quick + 0.2f), "cinco segundos de más con la pelota quieta");
+        }
+
+        [Test]
+        public void SubstitutionsMadeTogether_CostAlmostTheSameAsOne()
+        {
+            MatchEngine e = MatchEngineTests.NewEngine(22);
+            RulesConfig r = e.Config.Rules;
+            e.TestLoseTime(MatchEventType.Substitution);
+            e.TestLoseTime(MatchEventType.Substitution);
+            e.TestLoseTime(MatchEventType.Substitution);
+            Assert.That(e.LostMinutes(LostTimeCause.Substitutions), Is.EqualTo(r.StoppagePerSubstitution + 2f * r.StoppagePerExtraSubstitution).Within(1e-4f));
+            e.TestLoseTime(MatchEventType.Injury);
+            Assert.That(e.MainLostTime, Is.EqualTo(LostTimeCause.Injuries), "lo que más tiempo hizo perder");
+        }
+
+        [Test]
+        public void AddedTime_ChangesFromMatchToMatch()
+        {
+            var seen = new System.Collections.Generic.HashSet<int>();
+            for (ulong seed = 40; seed < 52; seed++)
+            {
+                MatchEngine e = MatchEngineTests.NewEngine(seed);
+                MatchEngineTests.RunToEnd(e);
+                seen.Add(e.FirstHalfAdded);
+                seen.Add(e.AddedMinutes + 100);
+            }
+
+            Assert.That(seen.Count(m => m < 100), Is.GreaterThanOrEqualTo(3), "distintos minutos en el primer tiempo");
+            Assert.That(seen.Count(m => m > 100), Is.GreaterThanOrEqualTo(3), "y en el segundo");
         }
 
         [Test]

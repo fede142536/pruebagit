@@ -65,7 +65,58 @@ namespace Football.Core.Tests.MatchCore
         [TestCase(RestartKind.KickOff)]
         public void HumanPass_AtGoalKickAndKickOff_ReachesATeammate(RestartKind kind)
         {
-            Assert.That(HumanPassKept(kind, 30), Is.GreaterThanOrEqualTo(25), "el pase de la persona en el saque llega a un compañero casi siempre");
+            Assert.That(HumanPassKept(kind, 60), Is.GreaterThanOrEqualTo(49), "el pase de la persona en el saque llega a un compañero casi siempre");
+        }
+
+        [Test]
+        public void HumanThrowIn_NeverGoesStraightOut_AndUsuallyReachesATeammate()
+        {
+            // Antes, sacar cerca de la raya dejaba la pelota afuera en el acto: desaparecía y sacaba el rival (1 de cada 4 apuntando a 80°).
+            int thrown = 0, kept = 0;
+            foreach (float side in new[] { -1f, 1f })
+            {
+                foreach (float along in new[] { -80f, -45f, 0f, 45f, 80f })
+                {
+                    for (ulong seed = 1; seed <= 14; seed++)
+                    {
+                        MatchEngine e = MatchEngineTests.NewEngine(3000 + seed);
+                        e.TestBeginOpenPlay();
+                        foreach (MatchPlayer p in e.Players)
+                        {
+                            e.TestPlace(p, e.TestAnchor(p, p.Team == 0));
+                        }
+
+                        e.SetHuman(0, true);
+                        var at = new Vec2(-42f + 6f * seed, side * e.Pitch.HalfWidth);
+                        e.TestStartSetPiece(RestartKind.ThrowIn, 0, at);
+                        MatchPlayer taker = e.Taker;
+                        e.TestPlace(taker, at + new Vec2(0f, side * (seed % 2 == 0 ? 3f : -3f))); // llega de afuera o de adentro
+                        bool sent = false;
+                        for (int t = 0; t < 900 && !(sent && e.Phase == MatchPhase.Playing && e.Owner != null && e.Owner != taker); t++)
+                        {
+                            var input = new MatchInput();
+                            if (!sent && e.AwaitingHumanRestart)
+                            {
+                                input.Move = Vec2.FromAngle(new Vec2(0f, -side).Angle + along * MathUtil.Deg2Rad);
+                                input.Pass = seed % 3 != 0;
+                                input.Cross = seed % 3 == 0;
+                                input.PassPower = input.CrossPower = 0.4f;
+                                sent = true;
+                            }
+
+                            e.SetInput(0, input);
+                            e.Tick();
+                            Assert.That(e.Phase == MatchPhase.SetPiece && e.CurrentRestart.Kind == RestartKind.ThrowIn && e.CurrentRestart.Team == 1, Is.False,
+                                "lateral para el rival sin que nadie la tocara: lado " + side + ", " + along + "°, semilla " + seed);
+                        }
+
+                        thrown++;
+                        kept += e.Owner != null && e.Owner.Team == 0 ? 1 : 0;
+                    }
+                }
+            }
+
+            Assert.That(kept, Is.GreaterThanOrEqualTo((int)(thrown * 0.65f)), "de " + thrown + " laterales");
         }
 
         [Test]

@@ -17,6 +17,10 @@ namespace Football.Core.MatchCore
             _planTimer = 0f;
         }
 
+        internal void TestLoseTime(MatchEventType type) => CountLostTime(type);
+
+        internal void TestRivalPush(int team, float seconds) => _push[team] = seconds;
+
         internal Vec2 TestPassPoint(Vec2 origin, MatchPlayer receiver) => PassTargetPoint(origin, receiver);
 
         /// <summary>Punto al que va un marcador sin tarea urgente que marca a <paramref name="mark"/> mientras el rival tiene el balón.</summary>

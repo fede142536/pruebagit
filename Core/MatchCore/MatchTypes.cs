@@ -45,10 +45,13 @@ namespace Football.Core.MatchCore
         public Vec2 Position;
         /// <summary>Tiro libre indirecto (fuera de juego o pelota a tierra tras una lesión): no se puede patear directo al arco.</summary>
         public bool Indirect;
+        /// <summary>Tiro libre por un fuera de juego: se anuncia como offside y se saca enseguida, sin barrera ni escena de tiro libre.</summary>
+        public bool Offside;
 
         /// <summary>Crea un saque.</summary>
-        public Restart(RestartKind kind, int team, Vec2 position, bool indirect = false)
+        public Restart(RestartKind kind, int team, Vec2 position, bool indirect = false, bool offside = false)
         {
+            Offside = offside;
             Kind = kind;
             Team = team;
             Position = position;

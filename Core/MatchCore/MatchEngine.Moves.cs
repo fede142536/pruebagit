@@ -297,7 +297,7 @@ namespace Football.Core.MatchCore
                 return;
             }
 
-            float limit = team.OffsideLine - dir * Config.Ai.OffsideMargin;
+            float limit = RunLimit(team);
             float x = best.Pos.X + dir * m.CallAhead;
             if (dir * x > dir * limit)
             {

@@ -611,10 +611,19 @@ namespace Football.Core.MatchCore
                     // Pase de un saque: manda la seguridad. Gana el compañero libre de marca, con el camino despejado y cerca; la dirección apuntada solo desempata.
                     float lane = MathUtil.Clamp01(MathF.Min(LaneClearance(origin, t.Pos, p.Team), 5f) / 5f);
                     score = 1.4f * cos - d / 30f + 1.6f * MathUtil.Clamp01(NearestOpponentDistance(t.Pos, p.Team) / 7f) + 1.2f * lane;
-                    if (_restart.Kind == RestartKind.ThrowIn && (t == _throwSupportA || t == _throwSupportB))
+                    if (_restart.Kind == RestartKind.ThrowIn)
                     {
-                        score += 1.5f; // en el lateral, los dos que se ofrecen vienen corriendo a buscarla: ahí va el pase
+                        score -= Config.Tuning.ThrowInDistanceCost * d; // con la mano llega alto y lento: cuanto más lejos, más la cortan
+                        if (t == _throwSupportA || t == _throwSupportB)
+                        {
+                            score += 1.5f; // los dos que se ofrecen vienen corriendo a buscarla: ahí va el pase
+                        }
                     }
+                }
+
+                if (!_offsideExempt && Config.Rules.Offside && InOffsidePosition(team, t.Pos.X, origin.X, team.OffsideLine))
+                {
+                    score -= Config.Tuning.HumanOffsideTargetCost; // con otro compañero en esa dirección, el pase va al habilitado
                 }
 
                 if (through)

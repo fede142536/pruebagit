@@ -11,14 +11,14 @@ namespace Football.Core.Tests.MatchCore
 {
     public class MatchEngineTests
     {
-        internal static MatchEngine NewEngine(ulong seed, int homeStyle = 0, int awayStyle = 0, float rating = 65f, MatchConfig cfg = null)
+        internal static MatchEngine NewEngine(ulong seed, int homeStyle = 0, int awayStyle = 0, float rating = 65f, MatchConfig cfg = null, int awayDifficulty = 2)
         {
             cfg = cfg ?? new MatchConfig();
             var rng = new SeededRandom(seed);
             IRandom teams = rng.Fork("teams");
             MatchTeamSetup home = RosterFactory.CreateTeam(teams, "H", rating, Formations.F442, cfg.Styles[homeStyle]);
             MatchTeamSetup away = RosterFactory.CreateTeam(teams, "A", rating, Formations.F433, cfg.Styles[awayStyle]);
-            return new MatchEngine(cfg, rng.Fork("engine"), home, away);
+            return new MatchEngine(cfg, rng.Fork("engine"), home, away, 2, awayDifficulty);
         }
 
         internal static void RunToEnd(MatchEngine e)

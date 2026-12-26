@@ -66,7 +66,7 @@ namespace Football.Core.MatchCore
         {
             TeamState team = Teams[p.Team];
             float dir = team.AttackDirection;
-            float limit = team.OffsideLine - dir * Config.Ai.OffsideMargin;
+            float limit = RunLimit(team);
             if (dir * target.X > dir * limit && dir * target.X > dir * Ball.Pos.X)
             {
                 target.X = dir * MathF.Max(dir * limit, dir * Ball.Pos.X);

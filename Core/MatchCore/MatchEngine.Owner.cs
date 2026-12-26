@@ -697,7 +697,7 @@ namespace Football.Core.MatchCore
             DifficultyProfile diff = Teams[p.Team].Difficulty;
             float pressure = 1f + 0.6f * (1f - MathUtil.Clamp01(NearestOpponentDistance(origin, p.Team) / Config.Tuning.PressureRange));
             float errorScale = human ? diff.PlayerErrorScale : diff.PassErrorScale;
-            float sigma = ai.PassAngleErrorDeg * MathUtil.Deg2Rad * (1f - 0.8f * skill) * (1f + distance / 40f) * pressure * errorScale
+            float sigma = ai.PassAngleErrorDeg * MathUtil.Deg2Rad * (1f - 0.8f * skill) * (1f + distance / 40f) * pressure * errorScale * RivalPassError(Teams[p.Team])
                           * FatigueError(p) * TalkError(p) * RivalryPressure(p) * CrowdError(p);
             sigma *= TurnedAwayFactor(p, delta.Angle) * WeakFootFactor(p, delta.Angle);
             if (driven)
@@ -719,9 +719,10 @@ namespace Football.Core.MatchCore
             bool throwIn = _restartKick && _restart.Kind == RestartKind.ThrowIn;
             if (throwIn)
             {
+                angle = KeepThrowInside(angle);
                 // Saque de banda: con las manos, el balón sale desde arriba de la cabeza y describe un arco (no rueda desde los pies).
                 loft = Config.Rules.ThrowInLoftDeg * MathUtil.Deg2Rad;
-                speed = Ballistics.LobSpeed(distance, loft, Config.Ball);
+                speed = Ballistics.ThrowSpeed(distance, loft, Config.Rules.ThrowInReleaseHeight - Config.Rules.ThrowInArrivalHeight, Config.Ball);
             }
             else if (forceLob && distance >= moves.LobPassMinDistance)
             {
@@ -993,9 +994,16 @@ namespace Football.Core.MatchCore
             for (int i = 0; i < team.Players.Length; i++)
             {
                 MatchPlayer t = team.Players[i];
-                _offsideFlag[t.Index] = t != kicker && !t.SentOff
-                                        && Rules.IsOffsidePosition(team.AttackDirection, t.Pos.X, Ball.Pos.X, line);
+                _offsideFlag[t.Index] = t != kicker && !t.SentOff && InOffsidePosition(team, t.Pos.X, Ball.Pos.X, line);
             }
         }
+
+        /// <summary>Está adelantado por más que la tolerancia: en línea, o por el largo de un pie, se deja seguir.</summary>
+        private bool InOffsidePosition(TeamState team, float playerX, float ballX, float line) =>
+            Rules.IsOffsidePosition(team.AttackDirection, playerX - team.AttackDirection * Config.Rules.OffsideTolerance, ballX, line);
+
+        /// <summary>Hasta dónde se adelantan los que esperan un pase: los de la IA se arriesgan; los de la persona se quedan habilitados.</summary>
+        private float RunLimit(TeamState team) =>
+            team.OffsideLine - team.AttackDirection * (team.IsHuman ? Config.Ai.HumanTeamOffsideMargin : Config.Ai.OffsideMargin);
     }
 }

@@ -2934,7 +2934,7 @@ namespace Football.Game
         private void UpdateCornerView(MatchSnapshot s)
         {
             int taker = s.TakerIndex;
-            _freeKickView = s.Restart == RestartKind.FreeKick;
+            _freeKickView = s.Restart == RestartKind.FreeKick && !s.Offside;
             _cornerView = s.Phase == MatchPhase.SetPiece && (s.Restart == RestartKind.Corner || (_freeKickView && s.BoxRestart)) && taker >= 0
                 && Mathf.Abs(s.PlayerX[taker] - s.BallX) < CornerTakerNear && Mathf.Abs(s.PlayerY[taker] - s.BallY) < CornerTakerNear;
             if (_cornerView)
@@ -3773,6 +3773,11 @@ namespace Football.Game
                 _officials.ShowCard(new Vector2(ToEngineX(_heads[player]), ToEngineY(_heads[player])), red);
             }
         }
+
+        /// <summary>El juez de línea marca un fuera de juego.</summary>
+        /// <param name="x">Lugar, a lo largo de la cancha (m, motor).</param>
+        /// <param name="y">Lugar, a lo ancho (m, motor).</param>
+        public void ShowOffside(float x, float y) => _officials?.RaiseFlag(new Vector2(x, y));
 
         /// <summary>Quita la pizarra táctica.</summary>
         public void HideFormationBoard()

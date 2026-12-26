@@ -142,6 +142,7 @@ namespace Football.Core.MatchCore
             _shotLive = false;
             _striker = null;
             _restart = restart;
+            _deadSeconds = 0f;
             _ballTeam = restart.Team; // recibir un saque propio no es una recuperación
             Teams[0].LastPasser = Teams[0].LastReceiver = Teams[1].LastPasser = Teams[1].LastReceiver = null;
             bool lingers = (restart.Kind == RestartKind.ThrowIn || restart.Kind == RestartKind.GoalKick || restart.Kind == RestartKind.Corner)
@@ -155,7 +156,7 @@ namespace Football.Core.MatchCore
             }
 
             Phase = MatchPhase.SetPiece;
-            _phaseTimer = RestartDelayFor(restart.Kind)
+            _phaseTimer = (restart.Offside ? Config.Rules.OffsideRestartDelay : RestartDelayFor(restart.Kind))
                           * TimeWasteFactor(Teams[restart.Team]);
             _takerTimeout = Config.Rules.TakerTimeout;
             _humanRestartTimer = 0f;
@@ -198,7 +199,11 @@ namespace Football.Core.MatchCore
                 case RestartKind.Penalty: type = MatchEventType.Penalty; break;
             }
 
-            AddEvent(type, restart.Team, _taker != null ? _taker.Index : -1, restart.Position);
+            if (!restart.Offside) // el offside ya se anunció: un «tiro libre» encima lo tapaba y parecía una falta
+            {
+                AddEvent(type, restart.Team, _taker != null ? _taker.Index : -1, restart.Position);
+            }
+
             UpdateSetPieceTargets();
             _planTimer = Config.Ai.DecisionInterval;
         }
@@ -326,12 +331,17 @@ namespace Football.Core.MatchCore
                 }
 
                 _takerArrived = true; // llegó: se queda quieto donde está y se da vuelta
+                bool throwIn = _restart.Kind == RestartKind.ThrowIn;
+                if (throwIn)
+                {
+                    SettleAtTheLine(dt);
+                }
+
                 _taker.Target = _taker.Pos;
                 _taker.SpeedFactor = 0f;
 
                 TeamState team = Teams[_taker.Team];
                 bool facing = FaceRestartTarget(dt);
-                bool throwIn = _restart.Kind == RestartKind.ThrowIn;
                 if (!_pendingExec)
                 {
                     if (HumanTakes(team))
@@ -548,15 +558,35 @@ namespace Football.Core.MatchCore
             return MathF.Abs(MathUtil.AngleDiff(to.Angle, _taker.Heading)) <= r.TakerFaceTolerance || _faceTimer >= r.TakerFaceTimeout;
         }
 
-        /// <summary>Lateral: el balón va en las manos del que saca, arriba de su cabeza (sale de ahí).</summary>
+        /// <summary>Lateral: el que saca llegó a un paso de su lugar; se acomoda junto a la raya mientras se da vuelta.</summary>
+        private void SettleAtTheLine(float dt)
+        {
+            Vec2 left = TakerSpot() - _taker.Pos;
+            float step = Config.Rules.ThrowInSettleSpeed * dt;
+            _taker.Pos = left.Length <= step ? TakerSpot() : _taker.Pos + left.Normalized * step;
+        }
+
+        /// <summary>
+        /// Lateral: el balón va en las manos del que saca, arriba de su cabeza (sale de ahí). Nunca queda del otro lado de la raya: si no, al soltarlo
+        /// ya estaba afuera y el saque era del rival.
+        /// </summary>
         private void HoldThrowInBall()
         {
             Vec2 hands = _taker.Pos + Vec2.FromAngle(_taker.Heading) * Config.Tuning.ThrowInHandsForward;
+            hands.Y = MathUtil.Clamp(hands.Y, -Pitch.HalfWidth, Pitch.HalfWidth);
             Ball.Pos = new Vec3(hands.X, hands.Y, Config.Rules.ThrowInReleaseHeight);
             Ball.Vel = Vec3.Zero;
             _prevBallPos = Ball.Pos;
         }
 
+
+        /// <summary>Dirección de un lateral, siempre hacia adentro de la cancha: como mínimo, <see cref="RulesConfig.ThrowInMinInwardDeg"/> desde la raya.</summary>
+        private float KeepThrowInside(float angle)
+        {
+            float inward = (_restart.Position.Y > 0f ? -0.5f : 0.5f) * MathF.PI;
+            float widest = 0.5f * MathF.PI - Config.Rules.ThrowInMinInwardDeg * MathUtil.Deg2Rad;
+            return inward + MathUtil.Clamp(MathUtil.AngleDiff(angle, inward), -widest, widest);
+        }
 
         private float _humanRestartTimer;
 
@@ -591,6 +621,7 @@ namespace Football.Core.MatchCore
         private void BeginRestartKick(MatchPlayer t)
         {
             _restartKick = true;
+            SettleDeadBall();
             Phase = MatchPhase.Playing;
             _planTimer = 0f;
             t.ActionTimer = 0f;
@@ -689,6 +720,10 @@ namespace Football.Core.MatchCore
                 float penaltyPower = input.ShootPower > 0f ? MathUtil.Clamp01(input.ShootPower) : Config.Tuning.PenaltyPower;
                 KickShot(t, penaltyPower, true, HumanAimY(t, team, input), true);
             }
+            else if (kind == RestartKind.ThrowIn)
+            {
+                HumanThrowIn(t, team, input);
+            }
             else if (input.Shoot && kind == RestartKind.FreeKick && !_restart.Indirect)
             {
                 KickShot(t, input.ShootPower > 0f ? input.ShootPower : Config.Tuning.FreeKickPower, true, HumanAimY(t, team, input));
@@ -704,35 +739,21 @@ namespace Football.Core.MatchCore
             {
                 float power = input.Shoot ? MathUtil.Clamp01(input.ShootPower) : 1f;
                 Vec2 point = Pitch.Clamp(at + aim * MathUtil.Lerp(r.SetPieceLongMin, r.SetPieceLongMax, power), -Config.Tuning.SafeMarginToLine);
-                if (kind == RestartKind.ThrowIn)
-                {
-                    KickPass(t, at + aim * Config.Tuning.ThrowInMaxDistance, null, false, true, Config.Tuning.ThrowInMaxSpeed);
-                }
-                else
-                {
-                    bool box = Pitch.InPenaltyArea(team.AttackDirection, point);
-                    KickCross(t, point, true, 0f, box ? KickKind.Cross : KickKind.Clearance); // el pelotazo que cae en el área es un centro: lo van a buscar
-                    _crossFromSetPiece = box;
-                }
+                bool box = Pitch.InPenaltyArea(team.AttackDirection, point);
+                KickCross(t, point, true, 0f, box ? KickKind.Cross : KickKind.Clearance); // el pelotazo que cae en el área es un centro: lo van a buscar
+                _crossFromSetPiece = box;
             }
             else if (input.Cross)
             {
                 float power = input.CrossPower > 0f ? MathUtil.Clamp01(input.CrossPower) : 0.5f;
                 float distance = MathUtil.Lerp(r.SetPieceCrossMin, r.SetPieceCrossMax, power);
-                if (kind == RestartKind.ThrowIn)
-                {
-                    KickPass(t, at + aim * MathF.Min(distance, Config.Tuning.ThrowInMaxDistance), null, false, true, Config.Tuning.ThrowInMaxSpeed);
-                }
-                else
-                {
-                    KickCross(t, Pitch.Clamp(at + aim * distance, -Config.Tuning.SafeMarginToLine), true, kind == RestartKind.Corner ? CornerSpin(team, at) : 0f);
-                    _crossFromSetPiece = true;
-                }
+                KickCross(t, Pitch.Clamp(at + aim * distance, -Config.Tuning.SafeMarginToLine), true, kind == RestartKind.Corner ? CornerSpin(team, at) : 0f);
+                _crossFromSetPiece = true;
             }
             else
             {
                 // PASE en un saque (de arco, tiro libre, córner): jugada corta y rasa a un compañero cercano; el pelotazo es el centro (o el modificador alto).
-                float reach = kind == RestartKind.ThrowIn || input.Lob ? float.MaxValue
+                float reach = input.Lob ? float.MaxValue
                     : kind == RestartKind.GoalKick ? Config.Moves.GoalKickPassDistance : Config.Moves.RestartShortPassDistance;
                 // El pase de un saque busca al compañero con un cono más abierto que el de juego: si no, no encontraba a nadie y el balón se regalaba.
                 bool found = ChooseHumanTarget(t, team, input, input.Through, 0f, out Vec2 point, out MatchPlayer target, reach, Config.Moves.RestartPassAngleDeg, true);
@@ -741,24 +762,28 @@ namespace Football.Core.MatchCore
                     ChooseHumanTarget(t, team, input, input.Through, 0f, out point, out target, reach, 180f, true); // sin nadie en la dirección apuntada: el más conveniente de todos
                 }
 
-                if (kind == RestartKind.ThrowIn)
-                {
-                    Vec2 toPoint = point - at;
-                    if (toPoint.Length > Config.Tuning.ThrowInMaxDistance)
-                    {
-                        point = at + toPoint.Normalized * Config.Tuning.ThrowInMaxDistance;
-                        target = null;
-                    }
-
-                    KickPass(t, point, target, false, true, Config.Tuning.ThrowInMaxSpeed, passScale);
-                }
-                else
-                {
-                    KickPass(t, point, target, input.Lob, true, float.MaxValue, passScale, input.Lob, input.Finesse && !input.Lob);
-                }
+                KickPass(t, point, target, input.Lob, true, float.MaxValue, passScale, input.Lob, input.Finesse && !input.Lob);
             }
 
             _offsideExempt = false;
+        }
+
+        /// <summary>
+        /// Lateral de la persona: con la mano siempre va a un compañero de los que están hacia donde apunta, con la fuerza justa para que le llegue.
+        /// PASE busca al más libre; los demás botones, a uno que esté lejos (un jugador fuerte llega hasta el área). Al bulto solo si no hay nadie.
+        /// </summary>
+        private void HumanThrowIn(MatchPlayer thrower, TeamState team, MatchInput input)
+        {
+            ThrowInLimits(thrower, _restart.Position, out float reach, out float speed);
+            bool far = input.Cross || input.Shoot || input.Clear || input.Through;
+            float cone = Config.Moves.RestartPassAngleDeg;
+            if (!(far && ChooseHumanTarget(thrower, team, input, false, Config.Tuning.ThrowInFarFrom, out Vec2 point, out MatchPlayer target, reach, cone, true))
+                && !ChooseHumanTarget(thrower, team, input, false, 0f, out point, out target, reach, cone, true))
+            {
+                ChooseHumanTarget(thrower, team, input, false, 0f, out point, out target, reach, 180f, true); // sin nadie en esa dirección: el más conveniente de todos
+            }
+
+            KickPass(thrower, point, target, false, true, speed);
         }
 
         /// <summary>Efecto del centro de un córner: se abre alejándose del arco, se patee de la punta que se patee y para el lado que se ataque.</summary>
@@ -872,7 +897,7 @@ namespace Football.Core.MatchCore
         {
             Teams[p.Team].Stats.Offsides++;
             AddEvent(MatchEventType.Offside, p.Team, p.Index, p.Pos);
-            StartSetPiece(new Restart(RestartKind.FreeKick, 1 - p.Team, Pitch.Clamp(p.Pos, Config.Tuning.OffsideFreeKickClamp), true)); // el fuera de juego se sanciona con tiro libre indirecto
+            StartSetPiece(new Restart(RestartKind.FreeKick, 1 - p.Team, Pitch.Clamp(p.Pos, Config.Tuning.OffsideFreeKickClamp), true, true)); // el fuera de juego se sanciona con tiro libre indirecto
         }
     }
 }

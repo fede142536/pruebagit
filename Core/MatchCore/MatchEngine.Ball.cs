@@ -521,7 +521,7 @@ namespace Football.Core.MatchCore
                 Teams[p.Team].Stats.Tackles++;
                 p.Stats.Tackles++;
                 float tackling = p.Skill(AttributeId.Tackling);
-                float winChance = ContextTackleChance(p, owner, out bool behind, out bool front) * OwnerEvasionScale(owner, p) + (human ? rules.HumanTackleBonus : 0f) + CrowdTackle(p);
+                float winChance = ContextTackleChance(p, owner, out bool behind, out bool front) * OwnerEvasionScale(owner, p) * RivalKeepsBall(owner) + (human ? rules.HumanTackleBonus : 0f) + CrowdTackle(p);
                 // De frente y mirando al balón es una entrada limpia casi siempre; por detrás, falta fácil.
                 float foulChance = Rules.FoulChance(rules, tackling, p.Skill(AttributeId.Aggression)) * RivalryFouls(p)
                                    * (behind ? rules.StandingBehindFoulMultiplier : front ? rules.FrontTackleFoulMultiplier : 1f) * HumanFouls(p);

@@ -493,6 +493,48 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(e.CurrentRestart.Kind, Is.EqualTo(RestartKind.FreeKick));
             Assert.That(e.CurrentRestart.Team, Is.EqualTo(1), "tiro libre para el equipo que defiende");
             Assert.That(e.CurrentRestart.Position.X, Is.GreaterThan(30f), "en el lugar del receptor");
+            Assert.That(e.CurrentRestart.Offside, Is.True, "se cobra como offside");
+            Assert.That(Count(e, MatchEventType.FreeKick), Is.Zero, "el aviso de tiro libre no tapa al de offside");
+            TickUntil(e, () => e.Phase == MatchPhase.Playing, 1200);
+            Assert.That(e.Phase, Is.EqualTo(MatchPhase.Playing), "se saca y sigue");
+        }
+
+        [Test]
+        public void PassToAPlayerAFootAhead_IsNotOffside()
+        {
+            // En la duda no hay offside: 20 cm por delante del penúltimo defensor se deja seguir; un metro, no.
+            MatchEngine e = PassScenario(new Vec2(40f, 0f), secondDefenderX: 39.8f);
+            TickUntil(e, () => e.Owner == e.Players[9] || Count(e, MatchEventType.Offside) > 0, 600);
+            Assert.That(Count(e, MatchEventType.Offside), Is.Zero);
+
+            e = PassScenario(new Vec2(40f, 0f), secondDefenderX: 39f);
+            TickUntil(e, () => e.Owner == e.Players[9] || Count(e, MatchEventType.Offside) > 0, 600);
+            Assert.That(Count(e, MatchEventType.Offside), Is.EqualTo(1));
+        }
+
+        [Test]
+        public void HumanPass_GoesToTheTeammateOnside_WhenThereIsOneInThatDirection()
+        {
+            MatchEngine e = Isolated(9);
+            for (int i = 0; i < 22; i++)
+            {
+                e.TestPlace(e.Players[i], i < 11 ? new Vec2(-50f + 4f * i, -30f) : new Vec2(20f, i % 2 == 0 ? 25f : -25f));
+            }
+
+            e.TestPlace(e.Players[11], new Vec2(50f, 0f));
+            e.TestPlace(e.Players[8], new Vec2(0f, 0f));
+            e.TestPlace(e.Players[9], new Vec2(24f, 0f));    // adelantado, justo hacia donde se apunta
+            e.TestPlace(e.Players[10], new Vec2(18f, 6f));   // habilitado, un poco al costado
+            e.TestGiveBall(e.Players[8]);
+            e.SetHuman(0, true);
+            for (int i = 0; i < 3; i++)
+            {
+                e.Tick(); // las líneas de offside se calculan con el plan del equipo
+            }
+
+            e.SetInput(0, new MatchInput { Move = new Vec2(1f, 0f), Pass = true });
+            e.Tick();
+            Assert.That(e.TestPassTarget, Is.SameAs(e.Players[10]));
         }
 
         [Test]

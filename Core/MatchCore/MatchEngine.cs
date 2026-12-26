@@ -162,7 +162,6 @@ namespace Football.Core.MatchCore
             return MathF.Abs(Ball.Pos.X) > Pitch.HalfLength * (1f - Config.Rules.DangerZoneFraction);
         }
 
-        private float _stoppage;       // minutos que sumaron los hechos de la parte
         private bool _addedDecided;
         private int _addedMinutes;
 
@@ -217,6 +216,11 @@ namespace Football.Core.MatchCore
 
                 int difference = team.Stats.Goals - Teams[1 - t].Stats.Goals;
                 Mentality mentality = Tactics.Adaptive(difference, Minute, Config.Ai, out PressLevel pressing);
+                if (FacesHuman(team))
+                {
+                    ReactToTheMatch(team, ref mentality);
+                }
+
                 SetTactics(t, mentality, pressing);
                 AdaptWing(t);
             }
@@ -300,6 +304,7 @@ namespace Football.Core.MatchCore
                 if (!ClockWaits && !longCelebration)
                 {
                     HalfElapsed += _dt;
+                    CountDeadBall(_dt);
                 }
 
                 if (HalfElapsed >= HalfLength)
@@ -307,8 +312,7 @@ namespace Football.Core.MatchCore
                     if (!_addedDecided)
                     {
                         // Termina la hora reglamentaria: se anuncian los minutos que sumaron los hechos de la parte.
-                        RulesConfig r = Config.Rules;
-                        _addedMinutes = Half > 2 ? 0 : Math.Min(r.MaxAddedMinutes, Math.Max(r.MinAddedMinutes, (int)Math.Ceiling(_stoppage)));
+                        _addedMinutes = DecideAddedMinutes();
                         _addedDecided = true;
                     }
 
@@ -389,19 +393,7 @@ namespace Football.Core.MatchCore
         {
             Momentum?.OnEvent(type, team);
             Events.Add(new MatchEvent { Type = type, Team = team, PlayerIndex = playerIndex, Minute = Minute, Half = Half, X = at.X, Y = at.Y, Great = great });
-            if (!_addedDecided)
-            {
-                RulesConfig r = Config.Rules;
-                switch (type)
-                {
-                    case MatchEventType.Goal: _stoppage += r.StoppagePerGoal; break;
-                    case MatchEventType.Substitution: _stoppage += r.StoppagePerSubstitution; break;
-                    case MatchEventType.Injury: _stoppage += r.StoppagePerInjury; break;
-                    case MatchEventType.RedCard: _stoppage += r.StoppagePerRedCard; break;
-                    case MatchEventType.YellowCard: _stoppage += r.StoppagePerYellowCard; break;
-                    case MatchEventType.Penalty: _stoppage += r.StoppagePerPenalty; break;
-                }
-            }
+            CountLostTime(type);
         }
 
         private void TickPlaying(float dt)
@@ -424,6 +416,7 @@ namespace Football.Core.MatchCore
             UpdateMoveTimers(dt);
             SampleHeat();
             SampleAttackZone(dt);
+            UpdateRivalPush(dt);
             UpdateAdvantage(dt);
             UpdateHumanControl(dt);
             _planTimer -= dt;
@@ -766,7 +759,7 @@ namespace Football.Core.MatchCore
                     SecondHalfAdded = _addedMinutes;
                 }
 
-                _stoppage = 0f;
+                ForgetLostTime();
                 _addedDecided = false;
                 _addedMinutes = 0;
                 Half++;
@@ -783,7 +776,7 @@ namespace Football.Core.MatchCore
             }
 
             FirstHalfAdded = _addedMinutes;
-            _stoppage = 0f;
+            ForgetLostTime();
             _addedDecided = false;
             _addedMinutes = 0;
             Half = 2;

@@ -40,6 +40,21 @@ namespace Football.Core.MatchCore
             return MathF.Sqrt(distance * c.Gravity / sin2) * c.LobDragCompensation;
         }
 
+        /// <summary>
+        /// Velocidad total de salida de un lateral: el balón sale desde arriba de la cabeza y llega al compañero a la altura en la que lo puede
+        /// controlar. Con la cuenta de un pase desde el piso (<see cref="LobSpeed"/>) le pasaba por arriba y seguía de largo hasta un rival.
+        /// </summary>
+        /// <param name="distance">Distancia horizontal al compañero (m).</param>
+        /// <param name="loftAngle">Ángulo de elevación (rad).</param>
+        /// <param name="drop">Metros que baja el balón entre las manos y el punto de llegada.</param>
+        /// <param name="c">Parámetros del balón.</param>
+        public static float ThrowSpeed(float distance, float loftAngle, float drop, BallConfig c)
+        {
+            float cos = MathF.Cos(loftAngle);
+            float fall = MathF.Max(MinSinDouble, distance * MathF.Tan(loftAngle) + MathF.Max(0f, drop));
+            return distance / cos * MathF.Sqrt(c.Gravity / (2f * fall)) * c.LobDragCompensation;
+        }
+
         /// <summary>Da al balón una velocidad de salida.</summary>
         /// <param name="ball">Balón a patear.</param>
         /// <param name="direction">Dirección horizontal (se normaliza).</param>

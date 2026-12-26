@@ -817,10 +817,21 @@ namespace Football.Core.MatchCore
         public float FatigueReferenceHalf = 180f;
         /// <summary>Multiplicador del desgaste sobre lo calibrado (1 = el de antes; más alto, jugadores más cansados al final).</summary>
         public float FatigueFactor = 1.25f;
-        /// <summary>Minutos que suma al final de la parte cada gol (festejo y saque del medio).</summary>
-        public float StoppagePerGoal = 0.75f;
-        /// <summary>Minutos que suma cada cambio.</summary>
+        /// <summary>
+        /// Parte del tiempo perdido con el reloj corriendo (festejos, saques demorados) que el árbitro repone: 1 = todo. En el fútbol real se
+        /// repone algo más de la mitad.
+        /// </summary>
+        public float StoppageClockShare = 0.6f;
+        /// <summary>Segundos reales que tarda normalmente un lateral, un saque de arco y un tiro libre: solo lo que pasa de ahí es tiempo perdido.</summary>
+        public float ThrowInUsualSeconds = 3f, GoalKickUsualSeconds = 4f, FreeKickUsualSeconds = 4f;
+        /// <summary>Minutos fijos que suma cada gol (volver al medio), además de lo que duró el festejo con el reloj corriendo.</summary>
+        public float StoppagePerGoal = 0.25f;
+        /// <summary>Minutos que suma un cambio.</summary>
         public float StoppagePerSubstitution = 0.5f;
+        /// <summary>Minutos que suma cada cambio de más hecho en la misma parada.</summary>
+        public float StoppagePerExtraSubstitution = 0.1f;
+        /// <summary>Dos cambios a menos de estos minutos de partido son de la misma parada.</summary>
+        public float SameStopMinutes = 1.5f;
         /// <summary>Minutos que suma cada lesión.</summary>
         public float StoppagePerInjury = 1.5f;
         /// <summary>Minutos que suma cada expulsión.</summary>
@@ -829,6 +840,8 @@ namespace Football.Core.MatchCore
         public float StoppagePerYellowCard = 0.25f;
         /// <summary>Minutos que suma cada penal (ejecución y reclamos).</summary>
         public float StoppagePerPenalty = 1f;
+        /// <summary>Criterio del árbitro: variación (desvío) entre lo que se perdió y lo que da.</summary>
+        public float StoppageJudgement = 0.15f;
         /// <summary>
         /// Pasado el tiempo agregado, la jugada en curso se deja terminar. Los laterales y saques de arco cortan enseguida. Si el juego
         /// sigue después de estos minutos de partido y el balón está lejos de las dos áreas, se corta; con una jugada de gol (balón
@@ -842,7 +855,11 @@ namespace Football.Core.MatchCore
         /// <summary>Mínimo de minutos agregados que se anuncian al final de cada parte.</summary>
         public int MinAddedMinutes = 1;
         /// <summary>Máximo de minutos agregados.</summary>
-        public int MaxAddedMinutes = 7;
+        public int MaxAddedMinutes = 10;
+        /// <summary>Metros de tolerancia del juez de línea: en la duda, no hay fuera de juego.</summary>
+        public float OffsideTolerance = 0.35f;
+        /// <summary>Espera antes de reanudar tras un fuera de juego (s).</summary>
+        public float OffsideRestartDelay = 1f;
         /// <summary>Espera antes de ejecutar un saque (s): tiro libre y otros.</summary>
         public float RestartDelay = 1.4f;
         /// <summary>Espera antes de un saque lateral, para que los compañeros se acerquen (s).</summary>
@@ -866,6 +883,13 @@ namespace Football.Core.MatchCore
         public float KickoffAimDeg = 100f;
         /// <summary>Ángulo máximo del lateral respecto de la perpendicular a la banda (grados): siempre hacia adentro.</summary>
         public float ThrowInAimDeg = 80f;
+        /// <summary>
+        /// Ángulo mínimo hacia adentro (grados desde la línea) con el que sale un lateral: sacar casi paralelo a la raya, con el error del que
+        /// saca, dejaba la pelota afuera en el mismo instante y el árbitro se la daba al rival.
+        /// </summary>
+        public float ThrowInMinInwardDeg = 12f;
+        /// <summary>Velocidad (m/s) con la que el que saca el lateral se acomoda junto a la raya si llegó un poco pasado.</summary>
+        public float ThrowInSettleSpeed = 1.2f;
         /// <summary>Ángulo máximo del córner respecto de la diagonal hacia el campo (grados).</summary>
         public float CornerAimDeg = 45f;
         /// <summary>Ángulo máximo del saque de arco respecto del frente (grados).</summary>
@@ -940,6 +964,8 @@ namespace Football.Core.MatchCore
         public float SlideRecovery = 0.6f;
         /// <summary>Ángulo de salida del balón en un saque de banda (grados).</summary>
         public float ThrowInLoftDeg = 28f;
+        /// <summary>Altura a la que el balón de un lateral le llega al compañero (m): al pie o a la rodilla.</summary>
+        public float ThrowInArrivalHeight = 0.4f;
         /// <summary>Altura desde la que sale el balón en un saque de banda (metros): por encima de la cabeza.</summary>
         public float ThrowInReleaseHeight = 2f;
         /// <summary>Probabilidad extra de ganar el balón con una barrida.</summary>
@@ -955,11 +981,11 @@ namespace Football.Core.MatchCore
         /// <summary>Tiempo entre entradas de un mismo jugador (s).</summary>
         public float TackleCooldown = 1.0f;
         /// <summary>Tiempo entre entradas del jugador que controla la persona (s): más corto para que presionar responda.</summary>
-        public float HumanTackleCooldown = 0.6f;
+        public float HumanTackleCooldown = 1f;
         /// <summary>Probabilidad extra de ganar el balón en las entradas de la persona (ayuda de control táctil).</summary>
-        public float HumanTackleBonus = 0.25f;
+        public float HumanTackleBonus = 0.05f;
         /// <summary>Alcance de la entrada de la persona (m): algo mayor que el de la IA, porque con el joystick y la cámara cuesta más acertar la distancia.</summary>
-        public float HumanTackleRange = 1.7f;
+        public float HumanTackleRange = 1.4f;
         /// <summary>Probabilidad base de ganar el balón en una entrada.</summary>
         public float TackleWinBase = 0.28f;
         /// <summary>Peso de la diferencia Tackling − Dribbling en la entrada.</summary>
@@ -1179,6 +1205,11 @@ namespace Football.Core.MatchCore
         public float SupportSearchRadius = 8f;
         /// <summary>Distancia de la línea de fuera de juego a la que se queda el delantero (m).</summary>
         public float OffsideMargin = -6f;
+        /// <summary>
+        /// Lo mismo para los compañeros de la persona: se quedan estos metros habilitados. La persona no elige cuándo corre cada uno, así que un
+        /// offside tiene que ser por su pase tardío, no porque un compañero se quedó parado adelantado.
+        /// </summary>
+        public float HumanTeamOffsideMargin = 0.6f;
         /// <summary>Distancia a la que un delantero se adelanta a su ancla para desmarcarse (m).</summary>
         public float RunAhead = 10f;
 
@@ -1385,6 +1416,8 @@ namespace Football.Core.MatchCore
         public float PlayerErrorScale = 1f;
         /// <summary>Fuerza del auto-apuntado de pases del jugador humano (0..1).</summary>
         public float PassAssist = 0.6f;
+        /// <summary>Cuánto reacciona el rival de la persona a cómo viene el partido (<see cref="RivalConfig"/>): 0 = nada.</summary>
+        public float Reaction = 1f;
     }
 
     /// <summary>Parámetros del «momento» del partido (<see cref="MatchMomentum"/>): cuánto suma cada jugada y qué tan rápido se enfría.</summary>
@@ -1665,6 +1698,8 @@ namespace Football.Core.MatchCore
         public FinishingConfig Finishing = new FinishingConfig();
         /// <summary>Presión y orden del equipo que defiende, en cancha de once.</summary>
         public BlockConfig Block = new BlockConfig();
+        /// <summary>La IA contra una persona: lectura de la presión y reacción cuando la dominan.</summary>
+        public RivalConfig Rival = new RivalConfig();
         /// <summary>Conducción de la IA con espacio, en cancha de once.</summary>
         public CarryConfig Carry = new CarryConfig();
         /// <summary>La atajada: cuándo se lanza el arquero y dónde toca la pelota.</summary>
@@ -1713,11 +1748,11 @@ namespace Football.Core.MatchCore
         /// <summary>Niveles de dificultad: Principiante, Amateur, Profesional, Mundial, Leyenda.</summary>
         public DifficultyProfile[] Difficulties =
         {
-            new DifficultyProfile { Name = "Beginner",     ReactionScale = 1.8f, PassErrorScale = 1.6f, ShotErrorScale = 1.6f, PressScale = 0.6f, DecisionNoiseScale = 2.0f, PlayerErrorScale = 0.5f, PassAssist = 0.9f },
-            new DifficultyProfile { Name = "Amateur",      ReactionScale = 1.35f, PassErrorScale = 1.3f, ShotErrorScale = 1.3f, PressScale = 0.8f, DecisionNoiseScale = 1.5f, PlayerErrorScale = 0.7f, PassAssist = 0.75f },
+            new DifficultyProfile { Name = "Beginner",     ReactionScale = 1.8f, PassErrorScale = 1.6f, ShotErrorScale = 1.6f, PressScale = 0.6f, DecisionNoiseScale = 2.0f, PlayerErrorScale = 0.5f, PassAssist = 0.9f, Reaction = 0.3f },
+            new DifficultyProfile { Name = "Amateur",      ReactionScale = 1.35f, PassErrorScale = 1.3f, ShotErrorScale = 1.3f, PressScale = 0.8f, DecisionNoiseScale = 1.5f, PlayerErrorScale = 0.7f, PassAssist = 0.75f, Reaction = 0.6f },
             new DifficultyProfile { Name = "Professional", ReactionScale = 1.0f, PassErrorScale = 1.0f, ShotErrorScale = 1.0f, PressScale = 1.0f, DecisionNoiseScale = 1.0f, PlayerErrorScale = 0.85f, PassAssist = 0.6f },
-            new DifficultyProfile { Name = "World Class",  ReactionScale = 0.8f, PassErrorScale = 0.8f, ShotErrorScale = 0.8f, PressScale = 1.15f, DecisionNoiseScale = 0.6f, PlayerErrorScale = 1.0f, PassAssist = 0.4f },
-            new DifficultyProfile { Name = "Legend",       ReactionScale = 0.65f, PassErrorScale = 0.65f, ShotErrorScale = 0.65f, PressScale = 1.3f, DecisionNoiseScale = 0.3f, PlayerErrorScale = 1.0f, PassAssist = 0.2f }
+            new DifficultyProfile { Name = "World Class",  ReactionScale = 0.8f, PassErrorScale = 0.8f, ShotErrorScale = 0.8f, PressScale = 1.15f, DecisionNoiseScale = 0.6f, PlayerErrorScale = 1.0f, PassAssist = 0.4f, Reaction = 1.2f },
+            new DifficultyProfile { Name = "Legend",       ReactionScale = 0.65f, PassErrorScale = 0.65f, ShotErrorScale = 0.65f, PressScale = 1.3f, DecisionNoiseScale = 0.3f, PlayerErrorScale = 1.0f, PassAssist = 0.2f, Reaction = 1.3f }
         };
 
         /// <summary>Estilos de juego disponibles.</summary>
@@ -1977,6 +2012,8 @@ namespace Football.Core.MatchCore
         public float HumanCrossProgressFactor = 0.9f;
         /// <summary>Constante de ajuste del motor (Human).</summary>
         public float PressLead = 0.25f;
+        /// <summary>Cuánto pierde un compañero en fuera de juego al elegir a quién va el pase de la persona (1 ≈ 60° de diferencia con lo apuntado).</summary>
+        public float HumanOffsideTargetCost = 1f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>
         public float NoLaneThreat = -10f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>
@@ -2132,7 +2169,11 @@ namespace Football.Core.MatchCore
         /// <summary>Constante de ajuste del motor (Referee).</summary>
         public float ThrowInMaxSpeed = 14f;
         /// <summary>Constante de ajuste del motor (Referee).</summary>
-        public float ThrowInMaxDistance = 25f;
+        public float ThrowInMaxDistance = 20f;
+        /// <summary>Cuánto pierde un compañero por cada metro de distancia al elegir a quién va el lateral de la persona.</summary>
+        public float ThrowInDistanceCost = 0.08f;
+        /// <summary>Lateral largo de la persona (centro, tiro o pase filtrado): busca un compañero a esta distancia o más (m).</summary>
+        public float ThrowInFarFrom = 12f;
         /// <summary>Lateral largo (último tercio, lanzador fuerte): alcance máximo del pase.</summary>
         public float ThrowLongMaxDistance = 34f;
         /// <summary>Lateral largo: velocidad máxima del balón.</summary>

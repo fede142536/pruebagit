@@ -152,17 +152,26 @@
     "MinutesPerHalf": 45,
     "FatigueReferenceHalf": 180,
     "FatigueFactor": 1.25,
-    "StoppagePerGoal": 0.75,
+    "StoppageClockShare": 0.6,
+    "ThrowInUsualSeconds": 3,
+    "GoalKickUsualSeconds": 4,
+    "FreeKickUsualSeconds": 4,
+    "StoppagePerGoal": 0.25,
     "StoppagePerSubstitution": 0.5,
+    "StoppagePerExtraSubstitution": 0.1,
+    "SameStopMinutes": 1.5,
     "StoppagePerInjury": 1.5,
     "StoppagePerRedCard": 1,
     "StoppagePerYellowCard": 0.25,
     "StoppagePerPenalty": 1,
+    "StoppageJudgement": 0.15,
     "EndPlaySoftMinutes": 0.75,
     "EndPlayHardMinutes": 6,
     "DangerZoneFraction": 0.5,
     "MinAddedMinutes": 1,
-    "MaxAddedMinutes": 7,
+    "MaxAddedMinutes": 10,
+    "OffsideTolerance": 0.35,
+    "OffsideRestartDelay": 1,
     "RestartDelay": 1.4,
     "ThrowInDelay": 1.6,
     "GoalKickDelay": 1.2,
@@ -173,6 +182,8 @@
     "CornerInputGrace": 0.2,
     "KickoffAimDeg": 100,
     "ThrowInAimDeg": 80,
+    "ThrowInMinInwardDeg": 12,
+    "ThrowInSettleSpeed": 1.2,
     "CornerAimDeg": 45,
     "GoalKickAimDeg": 100,
     "SetPieceCrossMin": 12,
@@ -210,6 +221,7 @@
     "SlideReach": 1.8,
     "SlideRecovery": 0.6,
     "ThrowInLoftDeg": 28,
+    "ThrowInArrivalHeight": 0.4,
     "ThrowInReleaseHeight": 2,
     "SlideWinBonus": 0.15,
     "SlideFoulMultiplier": 2,
@@ -217,9 +229,9 @@
     "SlideKnockSpeed": 6,
     "TackleRange": 1.3,
     "TackleCooldown": 1,
-    "HumanTackleCooldown": 0.6,
-    "HumanTackleBonus": 0.25,
-    "HumanTackleRange": 1.7,
+    "HumanTackleCooldown": 1,
+    "HumanTackleBonus": 0.05,
+    "HumanTackleRange": 1.4,
     "TackleWinBase": 0.28,
     "TackleSkillWeight": 0.5,
     "TackleFacingWeight": 0.12,
@@ -368,6 +380,7 @@
     "SupportCandidates": 6,
     "SupportSearchRadius": 8,
     "OffsideMargin": -6,
+    "HumanTeamOffsideMargin": 0.6,
     "RunAhead": 10,
     "KeeperMaxHold": 3,
     "HumanKeeperMaxHold": 6,
@@ -560,6 +573,7 @@
     "HumanBlindDistance": 15,
     "HumanCrossProgressFactor": 0.9,
     "PressLead": 0.25,
+    "HumanOffsideTargetCost": 1,
     "NoLaneThreat": -10,
     "OffsideAwarenessBase": 0,
     "OffsideAwarenessSkill": 0.1,
@@ -637,7 +651,9 @@
     "KickoffMateGap": 3,
     "TakerOffset": 0.8,
     "ThrowInMaxSpeed": 14,
-    "ThrowInMaxDistance": 25,
+    "ThrowInMaxDistance": 20,
+    "ThrowInDistanceCost": 0.08,
+    "ThrowInFarFrom": 12,
     "ThrowLongMaxDistance": 34,
     "ThrowLongMaxSpeed": 20,
     "ThrowLongMinStrength": 0.7,
@@ -891,6 +907,19 @@
     "WalkDistance": 6,
     "BallShiftY": 0.22
   },
+  "Rival": {
+    "AttackProgress": 0.55,
+    "MemorySeconds": 60,
+    "EvenSeconds": 6,
+    "PushWeight": 1,
+    "GoalWeight": 0.3,
+    "AllOutDrive": 0.15,
+    "AllOutUntil": 0.05,
+    "EaseDrive": 0.3,
+    "KeepBall": 0.5,
+    "Sharpness": 0.4,
+    "Ease": 1
+  },
   "Carry": {
     "RunMaxDistance": 55,
     "RunTimeShare": 0.85,
@@ -1046,7 +1075,8 @@
       "PressScale": 0.6,
       "DecisionNoiseScale": 2,
       "PlayerErrorScale": 0.5,
-      "PassAssist": 0.9
+      "PassAssist": 0.9,
+      "Reaction": 0.3
     },
     {
       "Name": "Amateur",
@@ -1056,7 +1086,8 @@
       "PressScale": 0.8,
       "DecisionNoiseScale": 1.5,
       "PlayerErrorScale": 0.7,
-      "PassAssist": 0.75
+      "PassAssist": 0.75,
+      "Reaction": 0.6
     },
     {
       "Name": "Professional",
@@ -1066,7 +1097,8 @@
       "PressScale": 1,
       "DecisionNoiseScale": 1,
       "PlayerErrorScale": 0.85,
-      "PassAssist": 0.6
+      "PassAssist": 0.6,
+      "Reaction": 1
     },
     {
       "Name": "World Class",
@@ -1076,7 +1108,8 @@
       "PressScale": 1.15,
       "DecisionNoiseScale": 0.6,
       "PlayerErrorScale": 1,
-      "PassAssist": 0.4
+      "PassAssist": 0.4,
+      "Reaction": 1.2
     },
     {
       "Name": "Legend",
@@ -1086,7 +1119,8 @@
       "PressScale": 1.3,
       "DecisionNoiseScale": 0.3,
       "PlayerErrorScale": 1,
-      "PassAssist": 0.2
+      "PassAssist": 0.2,
+      "Reaction": 1.3
     }
   ],
   "Styles": [

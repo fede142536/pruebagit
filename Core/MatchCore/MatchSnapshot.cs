@@ -42,6 +42,8 @@ namespace Football.Core.MatchCore
         public int SaverIndex;
         /// <summary>Tipo de saque en curso (si la fase es de saque).</summary>
         public RestartKind Restart;
+        /// <summary>El saque es por un fuera de juego (un tiro libre que se saca enseguida, sin escena).</summary>
+        public bool Offside;
         /// <summary>Quién saca, o -1.</summary>
         public int TakerIndex;
 
@@ -107,6 +109,7 @@ namespace Football.Core.MatchCore
 
             SaverIndex = engine.Saver != null ? engine.Saver.Index : -1;
             Restart = engine.CurrentRestart.Kind;
+            Offside = engine.CurrentRestart.Offside;
             TakerIndex = engine.Taker != null ? engine.Taker.Index : -1;
 
             BallX = engine.Ball.Pos.X;

@@ -14,7 +14,7 @@ namespace Football.Core.MatchCore
     /// </summary>
     public sealed partial class MatchEngine
     {
-        private const int PictureVersion = 2;      // si se agrega un dato: subir la versión y leerlo solo cuando esté
+        private const int PictureVersion = 3;      // si se agrega un dato: subir la versión y leerlo solo cuando esté
         private const int MaxPictureItems = 4096;  // más que esto es un archivo dañado
         private const float LegacyTiredness = 0.35f; // cansancio de quien jugó 90 minutos, para los partidos guardados sin foto
 
@@ -29,7 +29,7 @@ namespace Football.Core.MatchCore
                 w.Write(PictureVersion);
                 w.Write(Half);
                 w.Write(HalfElapsed);
-                w.Write(_stoppage);
+                w.Write(LostTotal());
                 w.Write(_addedDecided);
                 w.Write(_addedMinutes);
                 w.Write(FirstHalfAdded);
@@ -43,6 +43,12 @@ namespace Football.Core.MatchCore
                 w.Write(restart.Team);
                 Write(w, restart.Position);
                 w.Write(restart.Indirect);
+                w.Write(restart.Offside);
+                for (int i = 0; i < _lost.Length; i++)
+                {
+                    w.Write(_lost[i]);
+                }
+
                 for (int t = 0; t < 2; t++)
                 {
                     WriteTeam(w, Teams[t]);
@@ -120,7 +126,14 @@ namespace Football.Core.MatchCore
                     ExtraTimePlayed = r.ReadBoolean();
                     var point = (ResumePoint)r.ReadByte();
                     SetToss(version > 1 ? r.ReadByte() & 1 : 0, version > 1 && !r.ReadBoolean() ? -1f : 1f); // antes de la 2 no había sorteo
-                    var restart = new Restart((RestartKind)r.ReadByte(), r.ReadInt32(), ReadVec(r), r.ReadBoolean());
+                    var restart = new Restart((RestartKind)r.ReadByte(), r.ReadInt32(), ReadVec(r), r.ReadBoolean(), version > 2 && r.ReadBoolean());
+                    var lost = new float[_lost.Length];
+                    lost[(int)LostTimeCause.Delays] = stoppage; // antes de la 3 no se sabía por qué
+                    for (int i = 0; version > 2 && i < lost.Length; i++)
+                    {
+                        lost[i] = r.ReadSingle();
+                    }
+
                     var corners = new int[2];
                     for (int t = 0; t < 2; t++)
                     {
@@ -154,7 +167,7 @@ namespace Football.Core.MatchCore
                         Teams[t].Stats.Corners = corners[t];
                     }
 
-                    _stoppage = stoppage;
+                    lost.CopyTo(_lost, 0);
                     return true;
                 }
             }

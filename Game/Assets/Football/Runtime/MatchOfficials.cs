@@ -173,6 +173,20 @@ namespace Football.Game
             _cardTimer = CardShowSeconds;
         }
 
+        private const float FlagSeconds = 2.6f;
+        private float _flagTimer;
+        private int _flagSide;
+        private Vector2 _flagAt;
+
+        /// <summary>El juez de línea de ese lado se para a la altura del fuera de juego y levanta el banderín.</summary>
+        /// <param name="at">Lugar de la infracción (plano del motor).</param>
+        public void RaiseFlag(Vector2 at)
+        {
+            _flagAt = at;
+            _flagSide = at.x < 0f ? 0 : 1;
+            _flagTimer = FlagSeconds;
+        }
+
         private void AttachCards(PlayerModel model)
         {
             _yellowCard = AttachCard(model, new Color(0.98f, 0.84f, 0.1f));
@@ -285,7 +299,7 @@ namespace Football.Game
         /// <summary>Corte de escena (córner): el árbitro y los asistentes aparecen donde les toca en vez de cruzar la cancha corriendo.</summary>
         public void CutTo()
         {
-            _cardTimer = 0f;
+            _cardTimer = _flagTimer = 0f;
             _referee.Initialised = false;
             for (int i = 0; i < _assistants.Length; i++)
             {
@@ -590,9 +604,15 @@ namespace Football.Game
         {
             float sign = index == 0 ? -1f : 1f;
             float lo = sign < 0f ? -_halfL : -AssistantHalfOverlap, hi = sign < 0f ? AssistantHalfOverlap : _halfL;
-            var target = new Vector2(Mathf.Clamp(ball.x, lo, hi), sign * (_halfW + AssistantMargin));
-            Run(f, target, AssistantTopSpeed, ball, deltaTime);
-            Pose(f, PlayerAction.Idle, ball, deltaTime);
+            bool flag = _flagTimer > 0f && index == _flagSide;
+            if (flag)
+            {
+                _flagTimer -= deltaTime;
+            }
+
+            var target = new Vector2(Mathf.Clamp(flag ? _flagAt.x : ball.x, lo, hi), sign * (_halfW + AssistantMargin));
+            Run(f, target, AssistantTopSpeed, flag ? _flagAt : ball, deltaTime);
+            Pose(f, flag ? PlayerAction.ShowCard : PlayerAction.Idle, flag ? _flagAt : ball, deltaTime); // el mismo brazo en alto de la tarjeta, con el banderín
         }
 
         private const int ActingSeed = 23;
