@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|titulo|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|titulo|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -436,6 +436,24 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
         else if (t[0] === '?') { await tap(new RegExp(t.slice(1)), false); await step(4); } else { await tap(new RegExp(t)); await step(4); }
       }
       await step(20); await shot('guion'); console.log((await labels()).map(l => l.t).join(' | ')); },
+    // Los pases fuera de fecha: en marzo se acuerda una venta, el jugador se queda y se va recién con el libro abierto. Y el dorsal: se elige en la grilla y solo cambian dos.
+    async pases() {
+      const all = async () => (await labels()).map(l => l.t).join(' | ');
+      await tap(/^MODO CARRERA/); await tap(/^NUEVA CARRERA/); await tap(/^ELEGIR CLUB/); await tap(/^DIRIGIR ESTE CLUB/); await step(30); await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20);
+      const numbers = async () => new Map((await labels()).map(l => /^(\d+)  (\D+)$/.exec(l.t)).filter(Boolean).map(m => [m[2], +m[1]]));
+      await tap(/^PLANTILLA$/); await tap(/^PLANTEL/); await step(4); const before = await numbers(); await tap(/^DORSAL/); await step(3); await shot('dorsal'); await tap(/^2$/); await step(3); const note = await all(); await shot('dorsal-ocupado');
+      if (!/El 2 lo lleva/.test(note)) throw new Error('la grilla no dice quién lleva el número'); await tap(/^PONERLE EL 2/); await step(4); const after = await numbers(), moved = [...before].filter(([who, n]) => after.has(who) && after.get(who) !== n);
+      if (moved.length < 1 || moved.length > 2) throw new Error('cambiaron ' + moved.length + ' dorsales: ' + JSON.stringify(moved)); await shot('dorsal-listo');
+      const go = async days => { await tap(/^TEMPORADA$/); await tap(/^CALENDARIO/); await tap(/^SIMULAR$/); for (let i = 0; i < (days - 30) / 7; i++) await tap(/^\+$/); await tap(/^EMPEZAR/); await step(30); await tap(/^CERRAR/); await step(160); };
+      const list = async () => { await tap(/^TRASPASOS$/); await step(3); if (await has(/^TRANSFERIBLES Y/)) await tap(/^TRANSFERIBLES Y/); await step(3); };
+      await list(); const mine = (await labels()).map(l => l.t).filter(t => /^\S+ \S+$/.test(t) && /[a-zé]$/.test(t) && !/^Elegí/.test(t)).slice(0, 6); for (const who of mine) { await tap(new RegExp('^' + who + '$')); await step(2); await tap(/^EN VENTA: NO/); await step(2); }
+      await go(44); await list(); if (!/Libro cerrado: abre el 01\/07/.test(await all())) throw new Error('en marzo el libro tenía que estar cerrado: ' + (await all()).slice(0, 300));
+      await tap(/^OFERTAS/); await step(3); const names = (await labels()).map(l => l.t), sold = mine.find(who => names.includes(who)); if (!sold) throw new Error('no llegó ninguna oferta fuera de fecha: ' + names.join(' | ').slice(0, 400));
+      await tap(new RegExp('^' + sold + '$')); await step(3); await shot('oferta'); await tap(/^ACEPTAR/); await step(3); if (!/Acordado: se hace el 01\/07/.test(await all())) throw new Error('no quedó acordado: ' + (await all()).slice(0, 400));
+      await tap(/^ACORDADOS/); await step(3); await tap(new RegExp('^' + sold + '$')); await step(3); await shot('acordado'); await tap(/^TRANSFERIBLES/); await step(3); if (!(await has(new RegExp('^' + sold + '$')))) throw new Error('se fue antes de tiempo');
+      await go(128); await list(); if (!/Libro ABIERTO hasta el 31\/08/.test(await all())) throw new Error('en julio el libro tenía que estar abierto: ' + (await all()).slice(0, 300));
+      await tap(/^ACORDADOS/); await step(3); if (await has(new RegExp('^' + sold + '$'))) throw new Error('sigue acordado con el libro abierto'); await tap(/^TRANSFERIBLES/); await step(3); if (await has(new RegExp('^' + sold + '$'))) throw new Error('el pase no se hizo'); await shot('julio'); console.log('dorsales que cambiaron:', JSON.stringify(moved), '· vendido en marzo y entregado en julio:', sold);
+    },
     async menus() { await wander(600, /MODO CARRERA|^JUGAR|PRUEBA DE REND|IMPORTAR|EXPORTAR/); await shot('menus-fin'); }
   };
   let failed = null;

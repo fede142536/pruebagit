@@ -19,7 +19,7 @@ namespace Football.Game
         /// <summary>Fecha sin el año («01/07»).</summary>
         public static string ShortDate(System.DateTime day) => day.ToString("dd/MM", System.Globalization.CultureInfo.InvariantCulture);
 
-        /// <summary>Libro de pases: hasta cuándo está abierto o cuándo abre.</summary>
+        /// <summary>Libro de pases, en dos líneas: hasta cuándo está abierto o cuándo abre.</summary>
         /// <param name="session">Partida.</param>
         public static string TransferWindow(Football.Core.Career.CareerSession session) => session.TransferWindowOpen
             ? Format("career.window_open", ShortDate(session.TransferWindowEnd)) : Format("career.window_closed", ShortDate(session.NextTransferDate));

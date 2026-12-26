@@ -279,21 +279,6 @@ namespace Football.Core.Career
 
         // ------------------------------------------------------------------ responder
 
-        /// <summary>Acepta o rechaza una oferta recibida (una venta se acepta sin cláusula de recompra).</summary>
-        /// <param name="offer">Oferta pendiente.</param>
-        /// <param name="accept">Verdadero para aceptar.</param>
-        public void Respond(PendingOffer offer, bool accept)
-        {
-            if (accept)
-            {
-                Accept(offer);
-            }
-            else
-            {
-                Reject(offer);
-            }
-        }
-
         /// <summary>
         /// Acepta una oferta: con el libro abierto el jugador se va en el momento; si no, queda acordado y se va cuando abra. Una venta puede llevar cláusula de recompra: el monto es un múltiplo del precio de venta (como mínimo
         /// <see cref="CareerConfig.BuybackMinFactor"/>) y dura hasta <paramref name="buybackYears"/> años.

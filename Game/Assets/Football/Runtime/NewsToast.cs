@@ -40,6 +40,14 @@ namespace Football.Game
             _root.SetActive(true);
         }
 
+        /// <summary>Resume en un solo aviso las noticias que se juntaron.</summary>
+        /// <param name="count">Cuántas son.</param>
+        public void ShowMany(int count)
+        {
+            Show(string.Empty, CareerText.Format("news.toast.many", count));
+            _tag.text = Locale.Get("news.toast.several");
+        }
+
         /// <summary>Se retira sola; se llama cada cuadro.</summary>
         /// <param name="deltaTime">Segundos del cuadro.</param>
         public void Tick(float deltaTime)

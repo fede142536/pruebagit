@@ -155,7 +155,7 @@ namespace Football.Game
             _squadGrid.Clear();
             _offerGrid.Clear();
             _loanGrid.Clear();
-            _window.text = CareerText.TransferWindow(Session);
+            _window.text = CareerText.TransferWindow(Session).Replace('\n', ' ');
             switch (_tabIndex)
             {
                 case 0: FillSquad(); break;
@@ -340,9 +340,9 @@ namespace Football.Game
                 : o.Kind == DealKind.Loan ? CareerText.Format("transfers.terms.loan", CareerText.Percent(o.WageShare))
                 : CareerText.Format("transfers.terms.loan_buy", CareerText.Percent(o.WageShare), CareerText.Money(o.PurchaseFee), CareerText.Num((int)o.MinMinutes));
             _info.text = buyer.Name + "\n" + terms + (o.Listed ? string.Empty : "\n" + Locale.Get("transfers.unlisted"));
-            int days = Session.OfferDaysLeft(o);
-            _hint.text = Session.TransferWindowOpen ? CareerText.Format("transfers.offer_open", days)
-                : CareerText.Format("transfers.offer_closed", days, CareerText.Date(Session.NextTransferDate)); // se puede aceptar igual: queda acordado
+            string left = InboxText.DaysLeft(Session.OfferDaysLeft(o));
+            _hint.text = Session.TransferWindowOpen ? CareerText.Format("transfers.offer_open", left)
+                : CareerText.Format("transfers.offer_closed", left, CareerText.Date(Session.NextTransferDate)); // se puede aceptar igual: queda acordado
             _accept.SetVisible(true);
             _reject.SetVisible(true);
             if (o.Kind == DealKind.Sale)

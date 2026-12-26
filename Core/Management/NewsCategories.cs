@@ -31,12 +31,12 @@ namespace Football.Core.Management
         // Avisos que siempre llegan, aunque se apague su tema: sin ellos la carrera pierde partes importantes.
         private static readonly HashSet<string> Mandatory = new HashSet<string> { "news.manager_sacked", "news.season_end", "news.job_offers" };
 
-        // Lo que pasa en otros clubes y los datos de color: están en el buzón, pero no se anuncian ni cuentan como sin leer.
+        // Lo que pasa en otros clubes, los datos de color y lo que el usuario acaba de acordar en pantalla: están en el buzón, pero no se anuncian ni cuentan como sin leer.
         private static readonly HashSet<string> Minor = new HashSet<string>
         {
             "news.record", "news.ai_deal", "news.ai_sacked", "news.press_link", "news.press_rumor_in", "news.agent_paid", "news.training_gain", "news.retired",
             "news.relegated", "news.promoted", "news.qualified", "news.champion", "news.cup_champion", "news.libertadores", "news.sudamericana",
-            "news.cont_champion", "news.cont_runner_up"
+            "news.cont_champion", "news.cont_runner_up", "news.deal_agreed_in", "news.deal_agreed_out"
         };
 
         private static Dictionary<string, NewsCategory> Build()
@@ -70,7 +70,7 @@ namespace Football.Core.Management
         /// <param name="key">Clave.</param>
         public static NewsCategory Of(string key) => TryOf(key, out NewsCategory c) ? c : NewsCategory.Competition;
 
-        /// <summary>La noticia es menor: de otros clubes o de color.</summary>
+        /// <summary>La noticia es menor: de otros clubes, de color o de algo que el usuario acaba de hacer.</summary>
         /// <param name="key">Clave.</param>
         public static bool IsMinor(string key) => Minor.Contains(key ?? string.Empty);
 

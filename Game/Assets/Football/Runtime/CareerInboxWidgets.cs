@@ -53,8 +53,12 @@ namespace Football.Game
 
         /// <summary>Plazo del asunto («quedan 3 días»), o vacío si no tiene.</summary>
         /// <param name="m">Asunto.</param>
-        public static string Deadline(Matter m) => m.DaysLeft < 0 ? string.Empty : m.DaysLeft == 0 ? Locale.Get("matter.days.zero")
-            : m.DaysLeft == 1 ? Locale.Get("matter.days.one") : CareerText.Format("matter.days.many", m.DaysLeft);
+        public static string Deadline(Matter m) => m.DaysLeft < 0 ? string.Empty : DaysLeft(m.DaysLeft);
+
+        /// <summary>Días que quedan para algo: «vence hoy», «queda 1 día» o «quedan 3 días».</summary>
+        /// <param name="days">Días.</param>
+        public static string DaysLeft(int days) =>
+            days <= 0 ? Locale.Get("matter.days.zero") : days == 1 ? Locale.Get("matter.days.one") : CareerText.Format("matter.days.many", days);
 
         /// <summary>Fecha de una noticia: «Hoy», «Ayer» o el día.</summary>
         /// <param name="date">Fecha de la noticia.</param>

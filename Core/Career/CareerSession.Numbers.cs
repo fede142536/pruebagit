@@ -55,11 +55,15 @@ namespace Football.Core.Career
         /// <param name="number">Dorsal.</param>
         public Player ShirtNumberHolder(int number) => Data.Players.Values.FirstOrDefault(p => p.ClubId == Data.UserClubId && p.ShirtNumber == number);
 
-        /// <summary>Primer dorsal libre del club del usuario después de uno dado; si no queda ninguno más arriba, el primero desde el 2 (0 si están todos ocupados).</summary>
-        /// <param name="after">Dorsal desde el que se busca.</param>
-        public int NextFreeShirtNumber(int after)
+        /// <summary>
+        /// A qué dorsal pasa el que lleva uno cuando otro se lo toma: el siguiente libre (contando el que deja el que lo toma); si no queda ninguno más arriba,
+        /// el primero desde el 2 (0 si están todos ocupados).
+        /// </summary>
+        /// <param name="after">Dorsal que se toma.</param>
+        /// <param name="takerId">Jugador que lo toma.</param>
+        public int NextFreeShirtNumber(int after, int takerId)
         {
-            var used = new HashSet<int>(Data.Players.Values.Where(p => p.ClubId == Data.UserClubId).Select(p => p.ShirtNumber));
+            var used = new HashSet<int>(Data.Players.Values.Where(p => p.ClubId == Data.UserClubId && p.Id != takerId).Select(p => p.ShirtNumber)) { after };
             int next = Enumerable.Range(after + 1, Math.Max(0, MaxShirtNumber - after)).FirstOrDefault(n => !used.Contains(n));
             return next != 0 ? next : Enumerable.Range(2, MaxShirtNumber - 1).FirstOrDefault(n => !used.Contains(n));
         }
@@ -85,7 +89,7 @@ namespace Football.Core.Career
             Player holder = ShirtNumberHolder(number);
             if (holder != null)
             {
-                int free = NextFreeShirtNumber(number);
+                int free = NextFreeShirtNumber(number, playerId);
                 holder.ShirtNumber = free != 0 ? free : p.ShirtNumber; // sin ninguno libre no queda otra que cambiarlos entre ellos
             }
 

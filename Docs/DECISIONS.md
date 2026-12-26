@@ -2450,7 +2450,7 @@ D-247 a D-252 se vieron en la versión web. **Sin ver** en Unity ni en el A13.
 
 - **La causa**: los botones − y + guardaban cada número por el que se pasaba. Para ir del 9 al 15 había que cruzar el 10, el 11, el 12…, y en cada paso se intercambiaba con el que lo llevaba.
 - **Ahora** el botón DORSAL abre una grilla del 1 al 99: los libres se ven claros y los ocupados, apagados. Al tocar uno ocupado dice quién lo lleva y a qué número pasa. No cambia nada hasta confirmar.
-- El que pierde el número toma el **siguiente libre** hacia arriba (si no queda ninguno, el primero libre desde el 2). Nadie más se mueve.
+- El que pierde el número toma el **siguiente libre** hacia arriba, contando el que se acaba de dejar: si el 17 toma el 10, el otro pasa al 17. Si no queda ninguno más arriba, toma el primero libre desde el 2. Nadie más se mueve. Los de la Reserva también ocupan número.
 
 Archivo nuevo: `ShirtNumberDialog.cs`. Pruebas: `ShirtNumberTests`.
 
@@ -2484,5 +2484,6 @@ Valores en `match.json` (`Carry`). Pruebas: `BlockTests`. Los goles por partido 
 - **Ofertas fuera de fecha**: llegan menos seguido (40 % de lo habitual), y cualquier oferta vale 30 días.
 - **A la vista**: TRASPASOS tiene la solapa ACORDADOS, el plantel muestra «Se va 01/07» y arriba dice hasta cuándo está abierto el libro o qué día abre.
 - **No dependen del libro**: los jugadores libres, las rescisiones y los precontratos por vencimiento.
+- **Avisos**: si se juntan más de tres noticias (por ejemplo, al simular un mes), un solo cartel dice cuántas hay y al tocarlo abre el buzón, en vez de pasar de a una tapando la pantalla. Lo que el usuario acaba de acordar no se anuncia de nuevo: ya lo dice el pie.
 
-Valores en `career.json` (`TransferWindowMonths`, `ClosedWindowOfferScale`, `OfferValidDays`, `SoldAheadYears`). Archivo nuevo: `CareerSession.Agreed.cs`. Las partidas guardadas siguen sirviendo. Pruebas: `AgreedDealTests`.
+Valores en `career.json` (`TransferWindowMonths`, `ClosedWindowOfferScale`, `OfferValidDays`, `SoldAheadYears`). Archivo nuevo: `CareerSession.Agreed.cs`. Las partidas guardadas siguen sirviendo. Pruebas: `AgreedDealTests` y el plan `pases` de `Tools/build-web.sh --probar`, que cambia un dorsal, vende en marzo y comprueba que el jugador se va recién en julio.

@@ -87,7 +87,7 @@ namespace Football.Game
             Player holder = _session.ShirtNumberHolder(_picked);
             bool changes = _picked != own;
             _note.text = !changes ? Locale.Get("shirt.pick")
-                : holder == null ? CareerText.Format("shirt.free", _picked) : CareerText.Format("shirt.taken", _picked, holder.LastName, _session.NextFreeShirtNumber(_picked));
+                : holder == null ? CareerText.Format("shirt.free", _picked) : CareerText.Format("shirt.taken", _picked, holder.LastName, _session.NextFreeShirtNumber(_picked, _playerId));
             _note.color = changes && holder != null ? UiTheme.Amber : UiTheme.TextDim;
             _confirm.SetVisible(changes);
             _confirm.Label.text = CareerText.Format("shirt.confirm", _picked);

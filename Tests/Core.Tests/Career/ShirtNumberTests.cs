@@ -53,12 +53,24 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
+        public void TheNumberLeftByTheOneWhoTakesIt_CountsAsFree()
+        {
+            CareerSession s = New();
+            List<Player> club = s.Data.Players.Values.Where(p => p.ClubId == s.Data.UserClubId).ToList();
+            Assert.That(Enumerable.Range(1, 17).All(n => s.ShirtNumberHolder(n) != null), Is.True);
+            Player taker = club.Single(p => p.ShirtNumber == 17), holder = club.Single(p => p.ShirtNumber == 10);
+            Assert.That(s.NextFreeShirtNumber(10, taker.Id), Is.EqualTo(17), "lo que avisa la pantalla");
+            Assert.That(s.SetShirtNumber(taker.Id, 10), Is.True);
+            Assert.That(holder.ShirtNumber, Is.EqualTo(17), "el 17 quedó libre: es el siguiente después del 10");
+        }
+
+        [Test]
         public void WithNothingFreeAbove_TheHolderGoesToTheFirstFreeFromTheTwo()
         {
             CareerSession s = New();
             List<Player> club = s.Data.Players.Values.Where(p => p.ClubId == s.Data.UserClubId).OrderBy(p => p.Id).ToList();
             s.SetShirtNumber(club[0].Id, 99);
-            int free = Enumerable.Range(2, 98).First(n => club.All(p => p.ShirtNumber != n));
+            int free = Enumerable.Range(2, 98).First(n => club.All(p => p == club[1] || p.ShirtNumber != n)); // el que deja el que lo toma también vale
             Assert.That(s.SetShirtNumber(club[1].Id, 99), Is.True);
             Assert.That(club[0].ShirtNumber, Is.EqualTo(free));
             Assert.That(club.Select(p => p.ShirtNumber), Is.Unique);

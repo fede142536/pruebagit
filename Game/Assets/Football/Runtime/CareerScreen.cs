@@ -117,7 +117,9 @@ namespace Football.Game
         private readonly Image _badge;
         private readonly Text _badgeText;
         private int _newsSeen, _unreadNews;
+        private const int MaxToasts = 3;
         private readonly Queue<NewsItem> _toastQueue = new Queue<NewsItem>(); // novedades que faltan anunciar: salen de a una, ninguna se pisa
+        private int _toastSummary; // si se juntan muchas (por ejemplo, al simular un mes), un solo aviso dice cuántas hay
         private readonly CareerInboxScreen _inboxPage;
         private readonly CareerContractsScreen _contracts;
         private readonly CareerTransfersScreen _transfers;
@@ -356,6 +358,7 @@ namespace Football.Game
             _session = session;
             CareerText.UseCurrency(session.Currency, session.PesosPerDollar);
             _newsSeen = session.Inbox.Chronological.Count;   // lo que ya hay no es «nuevo»: solo avisan las noticias que lleguen de ahora en más
+            _toastSummary = 0;
             _toastQueue.Clear();
             _toast.Hide();
             _startPanel.SetActive(false);
@@ -507,6 +510,10 @@ namespace Football.Game
                     Vintage = _clubPage.Vintage;
                     Action = action;
                     break;
+                case CareerAction.AutoSave:
+                    RefreshHeader(); // algo cambió (por ejemplo, se simuló un mes): la fecha y la plata del pie, al día
+                    Action = action;
+                    break;
                 default:
                     Action = action;
                     break;
@@ -583,6 +590,12 @@ namespace Football.Game
                     }
                 }
 
+                if (_toastQueue.Count > MaxToasts)
+                {
+                    _toastSummary = _toastQueue.Count;
+                    _toastQueue.Clear();
+                }
+
                 _newsSeen = all.Count;
                 _newsListed = listed;
                 _unreadNews = _session.Inbox.Unread;
@@ -594,13 +607,19 @@ namespace Football.Game
 
             if (listed)
             {
+                _toastSummary = 0;
                 _toastQueue.Clear();
                 _toast.Hide();
                 return;
             }
 
             _toast.Tick(Time.unscaledDeltaTime);
-            if (!_toast.Visible && _toastQueue.Count > 0)
+            if (!_toast.Visible && _toastSummary > 0)
+            {
+                _toast.ShowMany(_toastSummary);
+                _toastSummary = 0;
+            }
+            else if (!_toast.Visible && _toastQueue.Count > 0)
             {
                 NewsItem next = _toastQueue.Dequeue();
                 _toast.Show(Locale.Get("news.cat." + (int)NewsCategories.Of(next.Key)), NewsText(next), _toastQueue.Count);
@@ -858,6 +877,7 @@ namespace Football.Game
 
                 if (_toast.Contains(p))
                 {
+                    _toastSummary = 0;
                     _toastQueue.Clear();
                     _toast.Hide();
                     Open(CareerSection.Inbox); // tocar el aviso abre el buzón
@@ -1334,7 +1354,6 @@ namespace Football.Game
             }
             _search = UiKit.Button(p, "Buscar", new Vector2(1500f, 945f), new Vector2(200f, 70f), Locale.Get("career.search"), 28, UiTheme.AccentDark);
             _windowText = UiKit.Label(p, "Libro", new Vector2(1750f, 945f), new Vector2(260f, 70f), string.Empty, 23, UiTheme.Gold);
-            _windowText.horizontalOverflow = HorizontalWrapMode.Wrap;
 
             // Segunda fila: buscador por nombre (se escribe con el teclado) y filtro de jugadores libres.
             _nameField = UiKit.Button(p, "Nombre", new Vector2(390f, 868f), new Vector2(640f, 64f), string.Empty, 26, UiTheme.Button);
@@ -1597,7 +1616,16 @@ namespace Football.Game
             {
                 if (_accept[i].Contains(p) || _reject[i].Contains(p))
                 {
-                    _session.Respond(offers[i], _accept[i].Contains(p));
+                    PendingOffer answered = offers[i];
+                    if (_accept[i].Contains(p))
+                    {
+                        SetStatus(CareerText.Outcome(_session, _session.Accept(answered)));
+                    }
+                    else
+                    {
+                        _session.Reject(answered);
+                    }
+
                     return;
                 }
             }
