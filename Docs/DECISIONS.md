@@ -2215,3 +2215,14 @@ Ganar un clásico en el último minuto y empatar un amistoso terminaban igual: s
 - **Medido** (página sin compilar por adelantado, sin placa de video): hasta 153.000 triángulos, contra 208.000 de la fiesta de campeón.
 - **Probado** con `MatchEndingTests` y en Chromium con `Web/sesion.js final`, que va en `--probar`: tres finales enteros hasta el resumen y dos salteados. `--probar` corre ahora de a diez navegadores: con los veinte a la vez se agotaba la memoria de la computadora. El sonido se midió con un analizador de frecuencias.
 - **Sin ver** en el Galaxy A13 ni en Unity.
+
+## D-236 · La banda sale del hombro izquierdo — Aceptada (corrección del usuario, 26/12/2026)
+La banda de River bajaba del hombro derecho del jugador. En las fotos de camisetas que subió el usuario (River y las dos de Banfield) y en el escudo baja del **hombro izquierdo a la cadera derecha**, adelante y atrás.
+
+- **Causa**: en el modelo, la izquierda del jugador es −X. La banda y las mitades se habían escrito pensando en la derecha de quien mira.
+- **Corregido** en el cuerpo real, el de reserva, la camiseta de los menús (`KitSprite`), banderas, trapos y telones (`BannerArt`) y el escudo dibujado (`ClubCrest`). Alcanza a River, Banfield, Vasco da Gama y Danubio.
+- **Mitades (Newell's)**: tenía el mismo error, solo en la cancha. El negro va del lado izquierdo del jugador, como en la foto.
+- **Escudo del pecho y número**: ahora la banda les pasa por debajo, y del mismo color se perdían. Las camisetas con banda usan tinta neutra (negra en River), con su contorno.
+- **Probado** con `Tools/SkinCheck` en los dos cuerpos: mide de qué lado cae el color. Fallaba antes de la corrección.
+
+**Prueba de rendimiento en el Galaxy A13** (página, versión del 26/12 anterior a D-235; captura del usuario): 29,7 FPS de media con límite de 30, fotograma medio 33,4 ms y p99 33,5 ms, sin recolecciones de basura, con las 15.606 personas del público. Calidad Media con el regulador en el escalón 1 (render al 78 %, sin suavizado de bordes). Cumple el número de B2 (p99 ≤ 40 ms), pero en una prueba de un minuto y no de cinco. Las asignaciones (8,9 KB/s) siguen sin llegar a cero (B3).

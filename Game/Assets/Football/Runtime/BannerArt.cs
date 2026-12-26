@@ -177,8 +177,8 @@ namespace Football.Game
                     return v > 0.34f && v < 0.66f ? kit.Secondary : kit.Shirt;
                 case KitPattern.BandCenter:
                     return v > 0.34f && v < 0.66f ? (v > 0.46f && v < 0.54f ? kit.Tertiary : kit.Secondary) : kit.Shirt;
-                case KitPattern.Sash:
-                    return Mathf.Abs(u - v) < 0.18f ? kit.Secondary : kit.Shirt;
+                case KitPattern.Sash: // de arriba a la derecha a abajo a la izquierda, como en la camiseta
+                    return Mathf.Abs(u + v - 1f) < 0.18f ? kit.Secondary : kit.Shirt;
                 case KitPattern.Chevron:
                     return Mathf.Abs(u - 0.5f) * 1.2f < v - 0.25f && Mathf.Abs(u - 0.5f) * 1.2f > v - 0.5f ? kit.Secondary : kit.Shirt;
                 case KitPattern.Halves:

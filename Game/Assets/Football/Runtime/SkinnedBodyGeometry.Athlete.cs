@@ -30,7 +30,7 @@ namespace Football.Game
         private const float HeelShade = 0.78f, StrapContrast = 0.5f;
         private const int RegionCount = (int)AthleteRegion.Lapel + 1;
         private const float DarkBootLimit = 0.55f, SoleOnDark = 0.82f, SoleOnLight = 0.16f;
-        // Diseños de la camiseta (m, en el cuerpo en reposo): rayas, franja, banda cruzada y V.
+        // Diseños de la camiseta (m, en el cuerpo en reposo): rayas, franja, banda cruzada y V. La izquierda del jugador es −X.
         private const int SleevesPattern = 6, MaxCutPieces = 24;
         private const float PatternStripeHalf = 0.042f, PatternStripeStep = 0.14f, PatternBandLow = 1.255f, PatternBandHigh = 1.4f;
         private const float PatternSashRise = 0.75f, PatternSashHalf = 0.055f, PatternSashCentreY = 1.27f, PatternChevronHalf = 0.042f, PatternChevronY = 1.31f;
@@ -485,9 +485,9 @@ namespace Football.Game
                     planes[n++] = new Vector4(0f, 1f, 0f, PatternBandLow);
                     planes[n++] = new Vector4(0f, 1f, 0f, PatternBandHigh);
                     break;
-                case 3: // banda cruzada: x − subida·(y − centro) = ±mitad
-                    planes[n++] = new Vector4(1f, -PatternSashRise, 0f, -PatternSashRise * PatternSashCentreY - PatternSashHalf);
-                    planes[n++] = new Vector4(1f, -PatternSashRise, 0f, -PatternSashRise * PatternSashCentreY + PatternSashHalf);
+                case 3: // banda cruzada, del hombro izquierdo a la cadera derecha: x + subida·(y − centro) = ±mitad
+                    planes[n++] = new Vector4(1f, PatternSashRise, 0f, PatternSashRise * PatternSashCentreY - PatternSashHalf);
+                    planes[n++] = new Vector4(1f, PatternSashRise, 0f, PatternSashRise * PatternSashCentreY + PatternSashHalf);
                     break;
                 case 4: // V: cada brazo solo se corta de su lado (la guarda evita partir triángulos del otro lado), más el tope en y = centro
                     planes[n++] = new Vector4(0f, 1f, 0f, PatternChevronY);
@@ -518,11 +518,11 @@ namespace Football.Game
                 case 2:
                     return p.y > PatternBandLow && p.y < PatternBandHigh;
                 case 3:
-                    return Mathf.Abs((p.y - PatternSashCentreY) * PatternSashRise - p.x) < PatternSashHalf;
+                    return Mathf.Abs((p.y - PatternSashCentreY) * PatternSashRise + p.x) < PatternSashHalf;
                 case 4:
                     return p.y < PatternChevronY && Mathf.Abs(Mathf.Abs(p.x) - (PatternChevronY - p.y) * PatternChevronSlope) < PatternChevronHalf;
-                case 5:
-                    return p.x > 0f;
+                case 5: // el segundo color, del lado izquierdo del jugador
+                    return p.x < 0f;
                 default:
                     return false;
             }

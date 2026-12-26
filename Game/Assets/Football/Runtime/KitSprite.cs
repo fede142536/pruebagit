@@ -231,9 +231,9 @@ namespace Football.Game
                     }
 
                     return y >= CenterBandFrom + CenterBandInset && y <= CenterBandTo - CenterBandInset ? kit.Tertiary : kit.Secondary;
-                case KitPattern.Sash:
+                case KitPattern.Sash: // del hombro izquierdo de quien la usa (a la derecha de la imagen) a la cadera derecha
                     float angle = SashAngle * Mathf.Deg2Rad;
-                    return Mathf.Abs((x - ShirtGeoW * 0.5f) * Mathf.Cos(angle) + (y - SashCenterY) * Mathf.Sin(angle)) < SashHalfWidth ? kit.Secondary : kit.Shirt;
+                    return Mathf.Abs((x - ShirtGeoW * 0.5f) * Mathf.Cos(angle) - (y - SashCenterY) * Mathf.Sin(angle)) < SashHalfWidth ? kit.Secondary : kit.Shirt;
                 case KitPattern.Chevron:
                     return Mathf.Abs(y - (ChevronBase + ChevronSlope * Mathf.Abs(x - ShirtGeoW * 0.5f))) < ChevronHalfThickness ? kit.Secondary : kit.Shirt;
                 case KitPattern.Halves:

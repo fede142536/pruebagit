@@ -16,7 +16,7 @@ namespace Football.Game
         Stripes,
         /// <summary>Franja horizontal en el pecho.</summary>
         Band,
-        /// <summary>Banda diagonal.</summary>
+        /// <summary>Banda diagonal: del hombro izquierdo de quien la usa a la cadera derecha.</summary>
         Sash,
         /// <summary>V en el pecho (como la de Vélez).</summary>
         Chevron,

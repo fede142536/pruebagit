@@ -259,6 +259,7 @@ namespace Football.Game
         private const float BraidsFlag = 3f;
         private const float FaceFlag = 2f, FaceFrontZ = 0.02f;   // marca de «cara» en el canal de decales y z mínima (cabeza sin escala) del frente
         private const float InkDark = 0.07f, InkLight = 0.96f, InkContrast = 0.35f;
+        private const int SashPattern = 3; // la banda cruzada (KitPattern.Sash)
 
         // ---- perfiles (en metros; tronco desde el suelo, el resto en el espacio de su articulación) ----
 
@@ -606,7 +607,8 @@ namespace Football.Game
             // Tinta: el color secundario si contrasta con la camiseta; si no, blanco u oscuro según la luminosidad.
             Color shirt = _spec.Shirt, second = _spec.Secondary;
             float diff = Mathf.Abs(shirt.grayscale - second.grayscale);
-            Color ink = diff >= InkContrast ? second : (shirt.grayscale > 0.5f ? new Color(InkDark, InkDark, InkDark) : new Color(InkLight, InkLight, InkLight));
+            bool crossed = _spec.Pattern == SashPattern; // la banda pasa por debajo del escudo y del número: con su mismo color se perderían
+            Color ink = diff >= InkContrast && !crossed ? second : (shirt.grayscale > 0.5f ? new Color(InkDark, InkDark, InkDark) : new Color(InkLight, InkLight, InkLight));
             _ink = new Vector3(ink.r, ink.g, ink.b);
         }
 
@@ -1090,8 +1092,8 @@ namespace Football.Game
                 case 2: // franja horizontal
                     BandAround(chest + 0.07f, chest - 0.05f, color);
                     break;
-                case 3: // banda cruzada
-                    Strip(top - 0.02f, bottom, y => (y - 1.24f) * 0.75f, 0.045f, color);
+                case 3: // banda cruzada: del hombro izquierdo (−X) a la cadera derecha
+                    Strip(top - 0.02f, bottom, y => (1.24f - y) * 0.75f, 0.045f, color);
                     break;
                 case 4: // V
                     for (int side = -1; side <= 1; side += 2)
@@ -1101,8 +1103,8 @@ namespace Football.Game
                     }
 
                     break;
-                case 5: // mitades
-                    Strip(top, bottom, y => 0.15f, 0.15f, color);
+                case 5: // mitades: el segundo color, del lado izquierdo
+                    Strip(top, bottom, y => -0.15f, 0.15f, color);
                     break;
             }
         }

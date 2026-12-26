@@ -60,7 +60,7 @@ namespace Football.Game
 
             _band = UiKit.Panel(field, "Franja", new Vector2(fieldSize.x * 0.5f, fieldSize.y * 0.45f), new Vector2(fieldSize.x, fieldSize.y * 0.28f), Color.black);
             _sash = UiKit.Panel(field, "Banda", fieldSize * 0.5f, new Vector2(fieldSize.x * 0.26f, fieldSize.y * 2f), Color.black);
-            _sash.transform.localRotation = Quaternion.Euler(0f, 0f, 35f);
+            _sash.transform.localRotation = Quaternion.Euler(0f, 0f, -35f); // de arriba a la derecha a abajo a la izquierda, como en la camiseta
             _half = UiKit.Panel(field, "Mitad", new Vector2(fieldSize.x * 0.75f, fieldSize.y * 0.5f), new Vector2(fieldSize.x * 0.5f, fieldSize.y), Color.black);
             for (int i = 0; i < _chevron.Length; i++)
             {

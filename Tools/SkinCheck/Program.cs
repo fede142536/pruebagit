@@ -109,6 +109,39 @@ static class P
         return null;
     }
 
+    // De qué lado del jugador cae el color secundario entre dos alturas del torso (−X es su izquierda): el promedio de x.
+    static float TrimSide(SkinnedBodyGeometry g, float side, float low, float high)
+    {
+        float sum = 0f; int n = 0;
+        for (int i = 0; i < g.Vertices.Count; i++)
+        {
+            Vector3 v = g.Vertices[i]; Color c = g.Colors[i];
+            if (v.z * side <= 0f || v.y < low || v.y > high || Math.Abs(v.x) > 0.2f || c.r < 0.5f || c.g > 0.2f) continue;
+            sum += v.x; n++;
+        }
+        return n == 0 ? float.NaN : sum / n;
+    }
+
+    // Como en las camisetas de verdad: la banda baja del hombro izquierdo del jugador a la cadera derecha (adelante y atrás) y, por mitades, el segundo color va del lado izquierdo.
+    static void ShirtSideChecks(string body, params int[] lods)
+    {
+        foreach (int lod in lods)
+        {
+            BodySpec sash = Spec(0, 0, 3), halves = Spec(0, 0, 5);
+            sash.Secondary = halves.Secondary = new Color(1f, 0f, 0f);
+            var g = SkinnedBodyGeometry.Build(sash, lod);
+            Check(!g.DecalInk.Where((ink, i) => g.DecalUv[i].z == 1f || g.DecalUv[i].z == -1f).Any(ink => ink.x > 0.5f && ink.y < 0.2f), $"{body}, LOD{lod}: el escudo y el número no se pintan del color de la banda, que les pasa por debajo");
+            foreach (float side in new[] { 1f, -1f })
+            {
+                float top = TrimSide(g, side, 1.34f, 1.44f), bottom = TrimSide(g, side, 1.02f, 1.16f);
+                Check(top < -0.03f && bottom > 0.03f, $"{body}, LOD{lod}: la banda va del hombro izquierdo a la cadera derecha ({(side > 0f ? "pecho" : "espalda")}: arriba {top:0.00}, abajo {bottom:0.00})");
+            }
+
+            float black = TrimSide(SkinnedBodyGeometry.Build(halves, lod), 1f, 1.1f, 1.4f);
+            Check(black < -0.03f, $"{body}, LOD{lod}: por mitades, el segundo color va del lado izquierdo del jugador ({black:0.00})");
+        }
+    }
+
     // El cuerpo real (Resources/Athlete/athlete.bytes): esqueleto, pesos, regiones, textura, caras y peinados, con todos los diseños de camiseta y en los dos niveles.
     static void AthleteChecks(AthleteBody body)
     {
@@ -145,6 +178,7 @@ static class P
             Console.WriteLine("    por pieza: " + string.Join(" ", Enumerable.Range(0, parts.Triangles.Count / 3).GroupBy(t => parts.Group[parts.Triangles[t * 3]]).Select(g => g.Count())));
         }
 
+        ShirtSideChecks("cuerpo real", 0, 1);
         var figure = SkinnedBodyGeometry.Build(Spec(0, 0, 1, false, 9, 1), 0);
         var used = new HashSet<int>(figure.Bone0);
         float top = figure.Vertices.Max(v => v.y), chin = SkinnedBodyGeometry.BindPositions[(int)BodyBone.Head].y;
@@ -239,6 +273,8 @@ static class P
         var body = SkinnedBodyGeometry.Build(Spec(0, 1, 1), 0);
         var low = SkinnedBodyGeometry.Build(Spec(0, 1, 1), 1);
         Console.WriteLine($"Vértices: LOD0 {body.Vertices.Count}, LOD1 {low.Vertices.Count}; calculados por dibujo {Shaded(body.Triangles)} y {Shaded(low.Triangles)}");
+
+        ShirtSideChecks("cuerpo procedural", 0); // de lejos no lleva diseño
 
         // 2) Pesos válidos de dos huesos, en los dos niveles.
         foreach (var g in new[] { body, low })
