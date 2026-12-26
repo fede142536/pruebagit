@@ -664,3 +664,17 @@ Máquina contra máquina:
 | Energía al final | 57 % | 60 % | |
 
 Goles, pases y córners: 600 partidos con el armado de la prueba de los cien partidos (la columna «Antes» es la de la sección anterior); lo demás, 240 partidos de `HeadlessSim`.
+
+## Presión contra una persona (D-260, 26/12/2026)
+90 jugadas por columna en cancha de 11, dificultad Profesional: la persona recibe y aguanta la pelota. «Antes» es la versión anterior a D-254.
+
+| Métrica (rival equilibrado) | Antes | D-254 | Ahora |
+|---|---|---|---|
+| Rival más cercano al recibir | 6,5 m | 6,0 m | **5,3 m** |
+| Medio segundo después | 5,5 m | 4,4 m | **3,4 m** |
+| Jugadas en que llega un segundo rival a menos de 5 m | 60 % | 58 % | **71 %** |
+| Cuánto tarda ese segundo | 3,7 s | 3,8 s | **3,1 s** |
+
+Por estilo: con un rival que juega a **defenderse**, el segundo llegaba en el 0–1 % de las jugadas y ahora en el **80 %**; con uno de **contraataque**, el más cercano a medio segundo pasó de 4,5 m a 3,3 m.
+
+**Ritmo**: con tiempos de 5 minutos todo el partido corre al 60 % de la velocidad de los de 3, así que la presión se siente más lenta que con tiempos de 2 o 3.

@@ -246,7 +246,8 @@ namespace Football.Core.MatchCore
         private void PlanDefense(TeamState team)
         {
             AiConfig ai = Config.Ai;
-            float trigger = ai.PressTrigger * (0.5f + team.Style.PressIntensity) * team.Difficulty.PressScale;
+            float intensity = PressIntensity(team);
+            float trigger = ai.PressTrigger * (0.5f + intensity) * team.Difficulty.PressScale;
             bool counterPress = team.CounterPressTimer > 0f;
             if (counterPress)
             {
@@ -287,7 +288,7 @@ namespace Football.Core.MatchCore
                 team.Presser = first;
             }
 
-            if (second != null && (counterPress || team.Style.PressIntensity >= Config.Tuning.PressSecondIntensity) && secondDistance <= trigger * Config.Tuning.PressSecondFactor)
+            if (second != null && (counterPress || intensity >= Config.Tuning.PressSecondIntensity) && secondDistance <= trigger * Config.Tuning.PressSecondFactor)
             {
                 team.Presser2 = second;
             }

@@ -85,6 +85,40 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(e.Teams[1].Presser, Is.SameAs(mid), "el volante está más lejos pero el que sale es él");
         }
 
+        // La pelota la tiene el equipo 0 en el medio, con dos rivales a 12 y a 17 metros y los demás lejos: ¿salen los dos?
+        private static bool TwoGoOut(bool person, int difficulty)
+        {
+            var cfg = new MatchConfig();
+            var rng = new SeededRandom(5);
+            MatchTeamSetup home = RosterFactory.CreateTeam(rng.Fork("home"), "H", 65f, Formations.F442, cfg.Styles[0]);
+            MatchTeamSetup away = RosterFactory.CreateTeam(rng.Fork("away"), "A", 65f, Formations.F433, cfg.Styles[0]);
+            var e = new MatchEngine(cfg, rng.Fork("engine"), home, away, awayDifficulty: difficulty);
+            e.SetHuman(0, person);
+            e.TestBeginOpenPlay();
+            float dir = e.Teams[1].AttackDirection;
+            foreach (MatchPlayer p in e.Players)
+            {
+                e.TestPlace(p, new Vec2(dir * 45f, p.Index % 11 * 2f - 10f));
+            }
+
+            MatchPlayer owner = e.Teams[0].Players[9];
+            MatchPlayer[] rivals = e.Teams[1].Players.Where(p => !p.IsKeeper && p.Role != Position.CenterBack && p.Role != Position.LeftBack && p.Role != Position.RightBack).Take(2).ToArray();
+            e.TestPlace(owner, Vec2.Zero);
+            e.TestGiveBall(owner);
+            e.TestPlace(rivals[0], new Vec2(-dir * 12f, 0f));
+            e.TestPlace(rivals[1], new Vec2(0f, 17f));
+            e.Tick();
+            return e.Teams[1].Presser == rivals[0] && e.Teams[1].Presser2 == rivals[1];
+        }
+
+        [Test]
+        public void AgainstAPerson_TwoRivalsGoOut_FromProfessionalUp()
+        {
+            Assert.That(TwoGoOut(true, 2), Is.True, "contra una persona, en Profesional");
+            Assert.That(TwoGoOut(false, 2), Is.False, "máquina contra máquina no cambia");
+            Assert.That(TwoGoOut(true, 0), Is.False, "en Principiante no aprietan de a dos");
+        }
+
         [Test]
         public void AnAttackerAloneAgainstTheKeeper_RunsAndShoots([Range(1, 12)] int seed)
         {

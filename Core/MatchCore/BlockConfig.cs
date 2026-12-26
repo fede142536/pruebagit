@@ -31,6 +31,11 @@ namespace Football.Core.MatchCore
         public float NearMarkBlend = 0.65f;
         /// <summary>Distancia (m) entre el marcado y el balón desde la que la marca ya es la normal.</summary>
         public float NearMarkRange = 24f;
+        /// <summary>
+        /// Intensidad de presión que se suma a la del estilo cuando la pelota la tiene una persona (0..1, en Profesional; crece y baja con la dificultad): salen de más lejos,
+        /// va también un segundo y saltan más seguido sobre el que va a recibir (D-260).
+        /// </summary>
+        public float HumanPressBoost = 0.35f;
         /// <summary>Un jugador adelantado estos metros respecto de su lugar, sin la pelota, vuelve corriendo.</summary>
         public float RecoverRunDistance = 4f;
         /// <summary>Uno adelantado estos metros, o más, vuelve a máxima velocidad (los delanteros solo corren).</summary>

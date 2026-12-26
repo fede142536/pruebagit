@@ -883,6 +883,7 @@
     "ReceiverPressGap": 1.2,
     "NearMarkBlend": 0.65,
     "NearMarkRange": 24,
+    "HumanPressBoost": 0.35,
     "RecoverRunDistance": 4,
     "RecoverSprintDistance": 12,
     "RecoverRunSpeed": 0.7,

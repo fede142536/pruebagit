@@ -41,6 +41,11 @@ namespace Football.Core.MatchCore
         /// <summary>Empuje de la presión según la dificultad: 1 en Profesional, mucho menos en los niveles fáciles.</summary>
         private static float PressDrive(TeamState team) => team.Difficulty.PressScale * team.Difficulty.PressScale;
 
+        /// <summary>Intensidad con la que un equipo sale a presionar: la de su estilo y, si enfrente juega una persona en cancha de once, un extra según la dificultad.</summary>
+        /// <param name="team">Equipo que defiende.</param>
+        private float PressIntensity(TeamState team) => FullSided && !team.IsHuman && Teams[1 - team.Index].IsHuman
+            ? MathUtil.Clamp01(team.Style.PressIntensity + Config.Block.HumanPressBoost * PressDrive(team)) : team.Style.PressIntensity;
+
         private bool _jumpRolled;  // ya se decidió si alguien sale a buscar al receptor de este pase
         private bool _jumpOn;
         private float _passAge;    // segundos desde el último golpeo
@@ -68,7 +73,7 @@ namespace Football.Core.MatchCore
             if (!_jumpRolled)
             {
                 _jumpRolled = true;
-                _jumpOn = _rng.NextFloat() < b.ReceiverPressChance * (0.5f + team.Style.PressIntensity) * PressDrive(team);
+                _jumpOn = _rng.NextFloat() < b.ReceiverPressChance * (0.5f + PressIntensity(team)) * PressDrive(team);
             }
 
             if (!_jumpOn || _passAge < b.ReceiverPressDelay * team.Difficulty.ReactionScale)
@@ -83,7 +88,7 @@ namespace Football.Core.MatchCore
             }
 
             MatchPlayer jumper = null;
-            float best = b.ReceiverPressRange * (0.5f + team.Style.PressIntensity) * PressDrive(team);
+            float best = b.ReceiverPressRange * (0.5f + PressIntensity(team)) * PressDrive(team);
             for (int i = team.FirstOutfield; i < team.Players.Length; i++)
             {
                 MatchPlayer p = team.Players[i];

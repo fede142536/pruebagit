@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Collections.Generic;
 using System.Reflection;
 #if BROWSER
@@ -383,6 +384,39 @@ namespace Football.Web
             Football.Core.Data.KitPairing kits = home ? KitColors.Pair(own, other) : KitColors.Pair(other, own);
             KitColors ownKit = KitColors.From(Football.Core.Data.KitContrast.KitOf(own, home ? kits.First : kits.Second)), otherKit = KitColors.From(Football.Core.Data.KitContrast.KitOf(other, home ? kits.Second : kits.First));
             return screen.BeginCareer(own, other, null, null, ownKit, otherKit, 1, 3, StadiumLook.Full, home) ? string.Empty : screen.LastError;
+        }
+
+        /// <summary>Para las pruebas automáticas y los videos: quién tiene la pelota y a qué distancia (m) están los rivales de campo más cercanos (D-254).</summary>
+        /// <returns>«equipo x y dirección | d1 d2 d3…», con los rivales de más cerca a más lejos; vacío si nadie la tiene o no se está jugando.</returns>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string PressInfo()
+        {
+            if (!(Match(out _) is Football.Core.MatchCore.MatchEngine engine) || engine.Phase != Football.Core.MatchCore.MatchPhase.Playing || engine.Owner == null) return string.Empty;
+            Football.Core.MatchCore.MatchPlayer owner = engine.Owner;
+            int team = System.Array.IndexOf(engine.Teams[0].Players, owner) >= 0 ? 0 : 1;
+            float[] gaps = engine.Teams[1 - team].Players.Skip(1).Select(p => Football.Core.Common.Vec2.Distance(p.Pos, owner.Pos)).OrderBy(d => d).ToArray();
+            return FormattableString.Invariant($"{team} {owner.Pos.X:F1} {owner.Pos.Y:F1} {engine.Teams[team].AttackDirection} | ") + string.Join(" ", gaps.Select(d => d.ToString("F1", System.Globalization.CultureInfo.InvariantCulture)));
+        }
+
+        /// <summary>Para los videos: los dos equipos se paran en su dibujo y el jugador de campo más cercano a un punto queda con la pelota (D-254).</summary>
+        /// <param name="team">Equipo que la tiene (0 = el del usuario).</param>
+        /// <param name="x">Metros hacia el arco rival, desde el medio.</param>
+        /// <param name="y">Metros hacia un costado.</param>
+        /// <returns>Vacío si se pudo.</returns>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string ForceBall(int team, float x, float y)
+        {
+            if (!(Match(out _) is Football.Core.MatchCore.MatchEngine engine) || engine.Phase != Football.Core.MatchCore.MatchPhase.Playing) return "no hay juego en curso";
+            var at = new Football.Core.Common.Vec2(engine.Teams[team].AttackDirection * x, y);
+            Football.Core.MatchCore.MatchPlayer owner = engine.Teams[team].Players.Skip(1).OrderBy(p => Football.Core.Common.Vec2.Distance(engine.TestAnchor(p, true), at)).First();
+            engine.TestPlaceBall(new Football.Core.Common.Vec3(at.X, at.Y, 0f), default, owner);
+            foreach (Football.Core.MatchCore.MatchPlayer p in engine.Players) engine.TestPlace(p, p == owner ? at : engine.TestAnchor(p, p.Team == team));
+            engine.TestGiveBall(owner);
+            return string.Empty;
         }
 
         /// <summary>Para las pruebas automáticas: el partido en curso termina con el usuario ganando por un gol y, si se dice, un título (D-234).</summary>
