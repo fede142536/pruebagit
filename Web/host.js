@@ -17,6 +17,16 @@
   function isMusic(n) { return n.startsWith('Audio/music_'); }
   const SONG_RATE = 24000;         // muestras por segundo: alcanza para una tribuna y ocupa la mitad de memoria
   const songs = new Map(JSON.parse($('songs').textContent).map(n => [n, (isMusic(n) ? 'musica/' : 'cantos/') + n.split('/').pop() + '.mp3']));
+  // Los sonidos y las imágenes que pesan van en «recursos» y se bajan mientras abre la página (D-233). Si alguno no llega, el juego usa su reemplazo.
+  const BESIDE_TRIES = 3, BESIDE_PAUSE = 1000, BESIDE_WAIT = 20000; // intentos, pausa entre ellos y lo más que se espera con el juego ya listo (milisegundos)
+  const pause = ms => new Promise(ok => setTimeout(ok, ms));
+  let closed = false; // el juego ya abrió: una imagen que llega tarde no se usa; un sonido, sí
+  const beside = Promise.all(Object.entries(JSON.parse($('beside').textContent)).map(async ([n, url]) => {
+    for (let i = 1; ; i++) {
+      try { const r = await fetch(url); if (!r.ok) throw new Error('respuesta ' + r.status); const d = new Uint8Array(await r.arrayBuffer()); if (!closed || n.startsWith('Audio/')) files.set(n, d); return; }
+      catch (e) { if (i === BESIDE_TRIES) return console.warn('No llegó ' + url + ': ' + (e?.message || e)); await pause(BESIDE_PAUSE * i); }
+    }
+  }));
   const bytes = n => files.get(n) || (text.has(n) ? (files.set(n, encoder.encode(text.get(n))), files.get(n)) : null);
   const spanish = true; // la página es para jugar en castellano, aunque el navegador o la app de Claude estén en inglés
   const words = {};
@@ -347,11 +357,12 @@
     try {
       if (!Gfx.start(canvas)) return message(words.no_webgl, words.reload, () => location.reload());
       const faces = [['P0', 'Barlow-Medium'], ['P1', 'BarlowCondensed-Bold'], ['P2', 'BarlowCondensed-ExtraBoldItalic']].map(([n, f]) => { const face = new FontFace(n, bytes('Fonts/' + f)); document.fonts.add(face); return face.load(); });
-      const pictures = [...files.keys()].filter(n => /^(MiniStadium|Athlete\/detail)/.test(n)).map(async n => images.set(n, await createImageBitmap(new Blob([bytes(n)]), { imageOrientation: 'flipY', premultiplyAlpha: 'none' })));
+      const picture = async n => images.set(n, await createImageBitmap(new Blob([bytes(n)]), { imageOrientation: 'flipY', premultiplyAlpha: 'none' }));
       const saved = store.open().then(s => cloud.merge(s));
       const core = await loadCore(imports);
       heap = core.heap; Gfx.heap(heap); globalThis.__heapBytes = () => heap.u8().buffer.byteLength;
-      await Promise.all([...faces, ...pictures]);
+      await Promise.race([beside, pause(BESIDE_WAIT)]); closed = true;
+      await Promise.all([...faces, ...[...files.keys()].filter(n => /^(MiniStadium|Athlete\/detail)/.test(n)).map(picture)]);
       for (const [n, v] of await saved) core.exports.Restore(n, v);
       E = globalThis.__E = core.exports; layout(); E.Boot(); E.Frame(.016);
       message(cloud.ready ? words.hint_cloud : store.works ? words.hint : words.no_storage, words.play, play_);

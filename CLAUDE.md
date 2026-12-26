@@ -66,7 +66,7 @@ Reglas:
   elimina un archivo de `Game/Assets`, mencionarlo explícitamente.
 - Su proyecto está en `C:\Users\Charly\Juego de futbol` (Unity 6.6, plantilla Universal 3D con Input System).
 - Versión para Windows (notebook con Intel HD Graphics 4000, sin Unity): `CONSTRUIR_WINDOWS.bat` deja `Builds\POTRERO_Windows.zip`; pasos en `Docs/COMO_PROBAR_EN_WINDOWS.md` (D-111).
-- Versión para el navegador del celular, sin notebook: página privada en claude.ai; pasos en `Docs/COMO_JUGAR_EN_EL_NAVEGADOR.md` (D-215). Sin los escudos ni las fotos que aportó el usuario; los temas de las hinchadas (D-226) y las canciones de los menús (D-231) sí, por su pedido: van al lado, en `Builds/cantos` y `Builds/musica`, y se suben con la página. **Nunca hacerla pública ni compartirla.**
+- Versión para el navegador del celular, sin notebook: página privada en claude.ai; pasos en `Docs/COMO_JUGAR_EN_EL_NAVEGADOR.md` (D-215). Sin los escudos ni las fotos que aportó el usuario; los temas de las hinchadas (D-226) y las canciones de los menús (D-231) sí, por su pedido: van al lado, en `Builds/cantos` y `Builds/musica`, y se suben con la página junto con `Builds/recursos` (D-233: sonidos e imágenes que pesan; la página sola no puede pasar de 16 MB). **Nunca hacerla pública ni compartirla.**
 
 ## Flujo de trabajo y git
 

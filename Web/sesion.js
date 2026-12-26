@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -17,6 +17,8 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   // Los temas de las hinchadas, que en la página van al lado.
   const served = []; let online = true;
   await page.route('http://potrero.test/cantos/*', r => { const f = path.join(path.dirname(html), 'cantos', path.basename(new URL(r.request().url()).pathname)); if (!online) return r.abort(); served.push(path.basename(f)); return r.fulfill({ path: f, contentType: 'audio/mpeg' }); });
+  // Los sonidos y las imágenes que pesan, que se bajan mientras abre la página (D-233).
+  let lost = false; await page.route('http://potrero.test/recursos/*', r => lost ? r.abort() : r.fulfill({ path: path.join(path.dirname(html), 'recursos', path.basename(new URL(r.request().url()).pathname)) }));
   const played = []; // canciones de los menús
   await page.route('http://potrero.test/musica/*', r => { const f = path.join(path.dirname(html), 'musica', path.basename(new URL(r.request().url()).pathname)); if (!online) return r.abort(); played.push(path.basename(f, '.mp3')); return r.fulfill({ path: f, contentType: 'audio/mpeg' }); });
   if (plan === 'musica') await page.addInitScript(() => { // escucha lo que sale por el parlante
@@ -163,6 +165,12 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       console.log('canciones pedidas:', played.join(', ')); if (new Set(played).size !== 6) throw new Error('faltan canciones de los menús');
       online = false; await open(); await begin(); await step(300); console.log('sin internet, volumen', await hears());
       problems.splice(0, problems.length, ...problems.filter(p => !/Sonido Audio|ERR_FAILED/.test(p)));
+    },
+    // Si no llega nada de «recursos», el juego abre igual con sus reemplazos: hinchada sintética, piso liso y los menús con las otras canciones.
+    async recursos() {
+      lost = true; await open(); await tap(/^POTRERO 3 CONTRA 3/); await tap(/^CONTINUAR/, false); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/, false); await step(150); await play(120); await shot('sin-recursos');
+      if (!await has(/^\d+:\d\d$/)) throw new Error('el partido no arrancó'); const missing = problems.filter(p => /No llegó recursos|ERR_FAILED/.test(p)); problems.splice(0, problems.length, ...problems.filter(p => !missing.includes(p)));
+      if (missing.filter(p => /No llegó/.test(p)).length !== 5) throw new Error('no avisó qué faltó: ' + missing.join(' | '));
     },
     async cancha() {
       await tap(/^POTRERO 3 CONTRA 3/); await tap(/^CONTINUAR/, false); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/, false); await step(150); await shot('cancha');

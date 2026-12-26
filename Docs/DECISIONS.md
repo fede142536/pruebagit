@@ -2169,3 +2169,13 @@ Si entraba una llamada el partido quedaba en pausa, pero si el teléfono cerraba
 - **De paso**: el toque para saltar la espera en una pelota parada (D-146) nunca llegaba al motor; ahora llega, y solo cuenta en una parte libre de la pantalla (ni un botón ni el joystick). La ayuda del saque ya no se lee detrás de la pausa.
 
 Probado con `MatchTapeTests` (partidos al azar cortados en seis momentos, incluidos el alargue y la tanda de penales: terminan igual que el original) y en Chromium cerrando la página en pleno partido (`Web/sesion.js retomar` y `pendiente`). **Sin probar** en el A13 ni en Unity.
+
+## D-233 · Los sonidos y las imágenes que pesan van al lado de la página — Aceptada (pedido del usuario, 26/12/2026)
+La página no puede pasar de 16 MB (16.777.216 bytes) y quedaban 54 KB: no entraba nada nuevo.
+
+- Salieron cinco archivos a `recursos/`: el ambiente y el grito de la tribuna, `music_menu` y las dos texturas de la cancha cerrada (1,2 MB, que adentro ocupaban 1,6). **Se bajan mientras la página abre**, a la vez que el motor, con tres intentos cada uno.
+- **Solo va afuera lo que el juego sabe reemplazar** si no llega: hinchada sintética, piso liso, otra canción. El motor, los datos, los cuerpos y los movimientos siguen adentro, así que la página abre igual. `Athlete/detail` (756 KB) queda adentro a propósito: sin esa imagen los jugadores vuelven al cuerpo simple.
+- Reemplaza lo dicho en D-231: `music_menu` ya no viene adentro, pero se baja al abrir y queda en memoria, así que sigue sonando si después se corta internet.
+- `bundle.py` dice cuánto lugar queda y avisa si baja de 512 KB. Si hace falta más: el motor (`dotnet.native.wasm`) ocupa 6,9 MB.
+
+Probado en Chromium con los archivos y sin ninguno (`Web/sesion.js recursos`).
