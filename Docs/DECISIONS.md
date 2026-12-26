@@ -2592,3 +2592,12 @@ Valores en `career.json` (`Counter…`). Las ofertas de las partidas ya empezada
 **Encontrado al probar: los marcados en rojo podían no ser los que descienden.** Con promedios iguales, la tabla desempataba por un orden y el descenso por otro. Ahora hay uno solo (`AveragesOrder`): a igual promedio baja el peor ubicado en la tabla anual. Vale para la tabla, los descensos, la promoción y la importancia de los partidos. Es una simplificación: en la realidad se juega un desempate.
 
 Archivo nuevo: `StandingsBoard.cs`. Pruebas: `CareerStandingsTests`, `CompetitionTests` y el plan `tabla` de `--probar`, que cuenta los puestos, busca las columnas y falla si hay un nombre cortado.
+
+## D-267 · Una oferta que se ve, se puede firmar — Aceptada (corrección, 26/12/2026)
+Encontrado al probar D-266. Un club podía ofertar por un extranjero **sin tener cupo**: la oferta quedaba en la lista y al aceptarla respondía «ya no vale». Con Boca, que tiene muchos extranjeros, pasaba seguido.
+
+- Un club solo oferta por quien puede inscribir y pagar.
+- Si después se queda sin cupo o gasta el dinero, retira la oferta al día siguiente (o en el momento, si fue por otro trato con el mismo club) y el buzón dice el motivo.
+- Pedir más tampoco contesta «la oferta queda en…» si ya no la puede cumplir.
+
+Pruebas: `CounterOfferTests`.

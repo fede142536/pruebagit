@@ -69,6 +69,32 @@ namespace Football.Core.Career
 
         private bool CanBeWanted(Player p) => LoanOf(p.Id) == null && AgreedDealOf(p.Id) == null && !RetiresBeforeTheWindow(p);
 
+        // Por qué una oferta ya no se puede firmar (clave de la noticia), o null si sigue en pie: el comprador se quedó sin cupo de extranjeros o sin presupuesto.
+        private string FallenKey(PendingOffer o, Player p) =>
+            WouldBreakForeignQuota(p, o.Offer.BuyerClubId) ? "news.offer_fell_quota"
+            : o.Kind == DealKind.Sale && FreeBudget(o.Offer.BuyerClubId) < o.Offer.Fee ? "news.offer_fell_budget" : null;
+
+        /// <summary>Retira de la mesa las ofertas que el comprador ya no puede cumplir y lo avisa: lo que queda en la lista siempre se puede firmar.</summary>
+        private void DropFallenOffers()
+        {
+            for (int i = _offers.Count - 1; i >= 0; i--)
+            {
+                PendingOffer o = _offers[i];
+                if (!Data.Players.TryGetValue(o.Offer.PlayerId, out Player p) || p.ClubId != Data.UserClubId)
+                {
+                    _offers.RemoveAt(i);
+                    continue;
+                }
+
+                string key = FallenKey(o, p);
+                if (key != null)
+                {
+                    _offers.RemoveAt(i);
+                    _inbox.Post(key, Data.Club(o.Offer.BuyerClubId).Name, FullName(p));
+                }
+            }
+        }
+
         private void RivalOffers()
         {
             if (Data.TournamentOnly)
@@ -110,7 +136,7 @@ namespace Football.Core.Career
             Club buyer = others[_dayRng.NextInt(0, others.Count)];
             long budget = FreeBudget(buyer.Id);
             IEnumerable<Player> candidates = Squad(Data.UserClubId)
-                .Where(p => !Data.Listings.ContainsKey(p.Id) && CanBeWanted(p) && _offers.All(o => o.Offer.PlayerId != p.Id) && _market.Value(p, Data.Today) * 0.6 <= budget);
+                .Where(p => !Data.Listings.ContainsKey(p.Id) && CanBeWanted(p) && _offers.All(o => o.Offer.PlayerId != p.Id) && !WouldBreakForeignQuota(p, buyer.Id) && _market.Value(p, Data.Today) * 0.6 <= budget);
             Player target = TransferMarket.AiTarget(ProfileOf(buyer.Id), candidates, Data.Today);
             if (target == null)
             {
@@ -139,7 +165,7 @@ namespace Football.Core.Career
             CareerConfig cc = _cfg.Career;
             bool loan = l.ForLoan && (!l.ForSale || _dayRng.Chance(cc.ListedLoanShare));
             long value = _market.Value(p, Data.Today);
-            List<Club> candidates = Data.Clubs.Where(c => c.Id != Data.UserClubId && (loan || FreeBudget(c.Id) >= value * 0.6)).ToList();
+            List<Club> candidates = Data.Clubs.Where(c => c.Id != Data.UserClubId && !WouldBreakForeignQuota(p, c.Id) && (loan || FreeBudget(c.Id) >= value * 0.6)).ToList();
             if (candidates.Count == 0)
             {
                 return;
@@ -294,9 +320,9 @@ namespace Football.Core.Career
                 return DealOutcome.Expired;
             }
 
-            if (WouldBreakForeignQuota(p, offer.Offer.BuyerClubId))
+            if (FallenKey(offer, p) != null)
             {
-                _offers.Remove(offer); // el comprador ya no tiene cupo de extranjeros: la oferta cae
+                _offers.Remove(offer); // el comprador ya no puede cumplirla
                 return DealOutcome.Expired;
             }
 
@@ -305,12 +331,6 @@ namespace Football.Core.Career
                 if (buybackYears > 0 && buybackFactor < _cfg.Career.BuybackMinFactor)
                 {
                     return DealOutcome.BuybackTooLow;
-                }
-
-                if (FreeBudget(offer.Offer.BuyerClubId) < offer.Offer.Fee)
-                {
-                    _offers.Remove(offer);
-                    return DealOutcome.Expired;
                 }
 
                 if (!offer.Listed && offer.Stance == PlayerStance.WantsStay)

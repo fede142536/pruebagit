@@ -566,6 +566,7 @@ namespace Football.Core.Career
             Data.Today = _simClock.Today;
             _dayRng = DayRandom();
             CompleteAgreedDeals();
+            DropFallenOffers();
             _inbox.MarkReadBefore(Data.Today.AddDays(-_cfg.Career.NewsFreshDays));
             RestAllSquads();
             InternationalDay();

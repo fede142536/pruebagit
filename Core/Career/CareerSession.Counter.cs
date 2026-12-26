@@ -62,7 +62,7 @@ namespace Football.Core.Career
         /// <param name="ask">Lo que se pide, en la unidad de <see cref="AmountOf"/>.</param>
         public CounterAnswer Counter(PendingOffer offer, long ask)
         {
-            if (!_offers.Contains(offer) || !Data.Players.TryGetValue(offer.Offer.PlayerId, out Player p) || p.ClubId != Data.UserClubId)
+            if (!_offers.Contains(offer) || !Data.Players.TryGetValue(offer.Offer.PlayerId, out Player p) || p.ClubId != Data.UserClubId || FallenKey(offer, p) != null)
             {
                 _offers.Remove(offer);
                 return CounterAnswer.Expired;

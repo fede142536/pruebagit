@@ -48,6 +48,8 @@
   "news.result": "Result: {0} {1} - {2} {3}.",
   "news.scout_report": "Scout report: we now know {0} at {1} %.",
   "news.offer_received": "{0} offer {2} for {1}. Answer from the Market screen.",
+  "news.offer_fell_quota": "{0} withdrew their offer for {1}: their foreign player quota is full.",
+  "news.offer_fell_budget": "{0} withdrew their offer for {1}: they already spent that money on someone else.",
   "news.deal_agreed_in": "Agreed: {0} arrives from {1} on {2}, when the transfer window opens.",
   "news.deal_agreed_out": "Agreed: {0} leaves for {1} on {2}, when the transfer window opens.",
   "news.deal_failed": "The agreed deal for {0} fell through: it was no longer possible.",

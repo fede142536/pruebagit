@@ -48,6 +48,8 @@
   "news.result": "Resultado: {0} {1} - {2} {3}.",
   "news.scout_report": "Informe del ojeador: ya conocemos al {1} % a {0}.",
   "news.offer_received": "{0} ofrece {2} por {1}. Respondé desde Mercado.",
+  "news.offer_fell_quota": "{0} retiró su oferta por {1}: se quedó sin cupo de extranjeros.",
+  "news.offer_fell_budget": "{0} retiró su oferta por {1}: ya gastó ese dinero en otro jugador.",
   "news.deal_agreed_in": "Acordado: {0} llega desde {1} el {2}, cuando abra el libro de pases.",
   "news.deal_agreed_out": "Acordado: {0} se va a {1} el {2}, cuando abra el libro de pases.",
   "news.deal_failed": "Se cayó el pase acordado de {0}: ya no se podía hacer.",

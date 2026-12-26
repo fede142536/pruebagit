@@ -80,6 +80,7 @@ namespace Football.Core.Career
             if (TransferWindowOpen)
             {
                 Execute(deal);
+                DropFallenOffers();
                 return DealOutcome.Done;
             }
 
@@ -88,6 +89,7 @@ namespace Football.Core.Career
             bool arrives = deal.Offer.BuyerClubId == Data.UserClubId;
             _inbox.Post(arrives ? "news.deal_agreed_in" : "news.deal_agreed_out", FullName(Data.Players[id]), Data.Club(arrives ? deal.Offer.SellerClubId : deal.Offer.BuyerClubId).Name,
                 NextTransferDate.ToString(DateFormat, CultureInfo.InvariantCulture));
+            DropFallenOffers(); // lo comprometido puede dejar al comprador sin plata o sin cupo para sus otras ofertas
             return DealOutcome.Agreed;
         }
 

@@ -184,6 +184,65 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
+        public void AnOfferOnTheTable_CanAlwaysBeSigned()
+        {
+            int seen = 0;
+            for (int seed = 1; seed <= 4; seed++)
+            {
+                CareerSession s = CareerSession.NewGame(CareerSessionTests.Argentina(), "Boca Juniors", 2026, seed, new CareerConfigs(), false, null, 20); // muchos extranjeros: el comprador necesita cupo
+                foreach (Player p in s.Squad(s.Data.UserClubId).ToList())
+                {
+                    s.Data.Listings[p.Id] = new TransferListing { PlayerId = p.Id, ForSale = true };
+                }
+
+                for (int day = 0; day < 75; day++)
+                {
+                    if (s.AdvanceDay() == DayOutcome.UserMatchToday)
+                    {
+                        s.SimulateUserMatch();
+                    }
+
+                    foreach (PendingOffer o in s.Offers.Where(o => o.Kind == DealKind.Sale))
+                    {
+                        seen++;
+                        Assert.That(s.Data.Finances[o.Offer.BuyerClubId].TransferBudget, Is.GreaterThanOrEqualTo(o.Offer.Fee), "semilla " + seed + ", día " + day + ": la oferta sigue en la mesa y el club ya no puede pagarla");
+                        Assert.That(s.WouldBreakForeignQuota(s.Data.Players[o.Offer.PlayerId], o.Offer.BuyerClubId), Is.False, "semilla " + seed + ", día " + day + ": la oferta sigue en la mesa y el club ya no tiene cupo");
+                    }
+                }
+            }
+
+            Assert.That(seen, Is.GreaterThan(100));
+        }
+
+        [Test]
+        public void AnOfferTheBuyerCannotKeep_IsWithdrawnTheNextDay_WithItsReason()
+        {
+            CareerSession s = NewSession();
+            PendingOffer poor = Add(s, 2, 4), full = Add(s, 3, 5), fine = Add(s, 4, 6);
+            s.Data.Finances[poor.Offer.BuyerClubId].TransferBudget = poor.Offer.Fee - 1;
+            Player wanted = s.Data.Players[full.Offer.PlayerId];
+            foreach (Player p in s.Squad(full.Offer.BuyerClubId).Append(wanted))
+            {
+                p.Nationality = "Uruguay";
+            }
+
+            s.AdvanceDay();
+            Assert.That(s.Offers, Has.No.Member(poor).And.No.Member(full).And.Member(fine));
+            Assert.That(s.Inbox.Chronological.Select(n => n.Key), Has.Member("news.offer_fell_budget").And.Member("news.offer_fell_quota"));
+        }
+
+        [Test]
+        public void AskingAClubThatRanOutOfMoney_FindsNoOffer()
+        {
+            CareerSession s = NewSession();
+            PendingOffer o = Add(s, 2, 4);
+            long fee = o.Offer.Fee;
+            s.Data.Finances[o.Offer.BuyerClubId].TransferBudget = fee - 1;
+            Assert.That(s.Counter(o, fee * 11 / 10), Is.EqualTo(CounterAnswer.Expired), "no puede decir que la oferta queda como estaba y después no firmarla");
+            Assert.That(s.Offers, Has.No.Member(o));
+        }
+
+        [Test]
         public void TheReview_PutsTheOfferInContext()
         {
             CareerSession s = NewSession();
