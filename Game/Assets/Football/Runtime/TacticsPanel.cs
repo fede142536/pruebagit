@@ -52,6 +52,7 @@ namespace Football.Game
         private static string[] CornerLabels => Locale.Many("tac.co", 7);
         private readonly Text _formation, _status, _message;
         private MatchEngine _engine;
+        private MatchTape _tape;
         private int _selected = -1;
 
         /// <summary>Se pidió volver al menú de pausa.</summary>
@@ -172,9 +173,12 @@ namespace Football.Game
         }
 
         /// <summary>Abre el panel para el partido en curso (equipo 0, el de la persona).</summary>
+        /// <param name="engine">Motor.</param>
+        /// <param name="tape">Cinta por la que pasan las órdenes (así el partido se puede retomar).</param>
         /// <param name="kit">Color de la camiseta del equipo: las fichas de la cancha se pintan con él, como en la pantalla de alineación.</param>
-        public void Show(MatchEngine engine, Color kit)
+        public void Show(MatchEngine engine, MatchTape tape, Color kit)
         {
+            _tape = tape;
             _kit = kit;
             _engine = engine;
             _selected = -1;
@@ -234,16 +238,15 @@ namespace Football.Game
             }
             else if (_corners.Contains(point))
             {
-                _engine.SetSetPieces(0, (CornerRoutine)(((int)team.Corners + 1) % CornerLabels.Length), team.Marking);
+                _tape.SetSetPieces((CornerRoutine)(((int)team.Corners + 1) % CornerLabels.Length), team.Marking, team.FreeKicks);
             }
             else if (_freeKicks.Contains(point))
             {
-                _engine.SetSetPieces(0, team.Corners, team.Marking, (FreeKickRoutine)(((int)team.FreeKicks + 1) % FreeKickLabels.Length));
+                _tape.SetSetPieces(team.Corners, team.Marking, (FreeKickRoutine)(((int)team.FreeKicks + 1) % FreeKickLabels.Length));
             }
             else if (_marking.Contains(point))
             {
-                _engine.SetSetPieces(0, team.Corners,
-                    team.Marking == SetPieceMarking.Zonal ? SetPieceMarking.ManToMan : SetPieceMarking.Zonal);
+                _tape.SetSetPieces(team.Corners, team.Marking == SetPieceMarking.Zonal ? SetPieceMarking.ManToMan : SetPieceMarking.Zonal, team.FreeKicks);
             }
 
             else if (_manMark.Contains(point))
@@ -260,7 +263,7 @@ namespace Football.Game
                 }
                 else
                 {
-                    _message.text = _engine.SwapPositions(team.Players[_selected], team.Players[tapped])
+                    _message.text = _tape.SwapPositions(team.Players[_selected], team.Players[tapped])
                         ? Locale.Get("tac.swapped")
                         : Locale.Get("tac.keeperswap");
                     _selected = -1;
@@ -280,7 +283,7 @@ namespace Football.Game
                     continue;
                 }
 
-                SubstitutionResult result = _engine.RequestSubstitution(0, team.Players[_selected], i);
+                SubstitutionResult result = _tape.RequestSubstitution(team.Players[_selected], i);
                 _message.text = Describe(result);
                 _selected = -1;
             }
@@ -305,7 +308,7 @@ namespace Football.Game
                 next++;
             }
 
-            _engine.SetManMark(marker, next < rivals.Players.Length ? rivals.Players[next] : null);
+            _tape.SetManMark(marker, next < rivals.Players.Length ? rivals.Players[next] : null);
         }
 
         private void CycleFormation(int step)
@@ -314,7 +317,7 @@ namespace Football.Game
             Formation[] list = team.Players.Length == Formations.Indoor3.Slots.Length ? Formations.Indoor : Formations.All;
             int current = System.Array.IndexOf(list, team.Formation);
             Formation next = list[((current < 0 ? 0 : current) + step + list.Length) % list.Length];
-            _engine.SetFormation(0, next);
+            _tape.SetFormation(next);
         }
 
         /// <summary>Formación sin balón: la misma que con balón, o cualquiera de las otras con los mismos puestos.</summary>
@@ -326,7 +329,7 @@ namespace Football.Game
             for (int k = 1; k <= list.Length; k++)
             {
                 Formation next = list[(System.Array.IndexOf(list, current) + k + list.Length) % list.Length];
-                if (_engine.SetDefensiveFormation(0, next == team.Formation ? null : next))
+                if (_tape.SetDefensiveFormation(next == team.Formation ? null : next))
                 {
                     return;
                 }

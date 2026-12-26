@@ -15,7 +15,7 @@ namespace Football.Core.Tests.MatchCore
     {
         private static readonly JsonSerializerOptions Json = new JsonSerializerOptions { IncludeFields = true };
 
-        private static string RepoFile(params string[] parts)
+        internal static string RepoFile(params string[] parts)
         {
             string dir = AppContext.BaseDirectory;
             while (dir != null)

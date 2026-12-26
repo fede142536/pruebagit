@@ -30,6 +30,7 @@ namespace Football.Game
         private ResultScreen _result;
         private State _state;
         private LoadingScreen _loading;
+        private ResumePrompt _resume; // al abrir el juego: quedó un partido a medias
         private bool _lastWasBenchmark;
         private bool _indoor;
         private GameAudio _audio;
@@ -71,7 +72,13 @@ namespace Football.Game
             _result = new ResultScreen(transform, _pointers);
             _career = new CareerController(new CareerScreen(transform, _pointers));
             _loading = new LoadingScreen(transform);
+            _resume = new ResumePrompt(transform, _pointers);
             Go(State.MainMenu);
+            MatchResume.Load();
+            if (MatchResume.Pending != null)
+            {
+                _resume.Show(MatchResume.Pending);
+            }
         }
 
         /// <summary>
@@ -117,10 +124,20 @@ namespace Football.Game
             if (paused && _state == State.Match)
             {
                 _match.PauseIfPlaying(); // al volver, el partido espera en pausa
+                _match.SaveProgress(); // y si el sistema cierra el juego, se retoma desde acá
             }
             else if (paused && _state == State.Career)
             {
                 _career.AutoSave(); // el sistema puede cerrar la aplicación en segundo plano sin avisar
+            }
+        }
+
+        // En la computadora se puede cerrar la ventana en pleno partido.
+        private void OnApplicationQuit()
+        {
+            if (_state == State.Match)
+            {
+                _match.SaveProgress();
             }
         }
 
@@ -257,17 +274,24 @@ namespace Football.Game
         /// <param name="spectate">Vista táctica: la IA juega por los dos equipos y la persona solo mira.</param>
         private void StartCareerMatch(bool spectate = false)
         {
+            if (_career.HasHalfPlayedMatch)
+            {
+                ContinueMatch(MatchResume.Pending, true); // ya se había empezado: sigue donde quedó
+                return;
+            }
+
             _career.PrepareMatch(out MatchTeamSetup user, out MatchTeamSetup rival, out TeamDefinition userTeam, out TeamDefinition rivalTeam);
             // Las dos camisetas (la propia y la del rival) las elige la persona en la pantalla previa al partido; por defecto sale la titular de cada uno y, si se confunden, el rival usa la alternativa.
             KitColors userKit = KitColors.From(_career.KitChoice == 1 ? userTeam.Away : userTeam.Home);
             KitColors rivalKit = KitColors.From(_career.RivalKitChoice == 1 ? rivalTeam.Away : rivalTeam.Home);
+            _career.AutoSave(); // el partido a medias vale para la partida tal como está ahora
 
             _careerMatch = true;
             Go(State.Match);
             _match.ShootoutOrder = _career.ShootoutOrder;
             _match.AggregateLead = _career.AggregateLead;
             if (_match.BeginCareer(userTeam, rivalTeam, user, rival, userKit, rivalKit, _settings.Difficulty, TeamCatalog.HalfMinutes[_settings.Length],
-                    _career.MatchStadium(), _career.UserIsHome, spectate, _career.MatchIsKnockout))
+                    _career.MatchStadium(), _career.UserIsHome, spectate, _career.MatchIsKnockout, _career.Bookmark()))
             {
                 return;
             }
@@ -275,6 +299,71 @@ namespace Football.Game
             _careerMatch = false;
             Go(State.Career);
             _career.Resume();
+        }
+
+        /// <summary>Sigue un partido a medias.</summary>
+        /// <param name="match">Partido.</param>
+        /// <param name="open">La partida de la carrera ya está abierta.</param>
+        private void ContinueMatch(MatchBookmark match, bool open)
+        {
+            bool career = match.Mode == BookmarkMode.Career || match.Mode == BookmarkMode.Tournament;
+            TeamDefinition team, rival;
+            bool ready = true;
+            if (career)
+            {
+                team = rival = null;
+                ready = open || _career.Reopen(match);
+                if (ready)
+                {
+                    _career.PrepareMatch(out _, out _, out team, out rival); // deja la partida lista para recibir el resultado; los equipos salen de lo guardado
+                }
+            }
+            else
+            {
+                team = System.Array.Find(TeamCatalog.AllTeams, t => t.Name == match.Clubs[0]);
+                rival = System.Array.Find(TeamCatalog.AllTeams, t => t.Name == match.Clubs[1]);
+                ready = team != null && rival != null;
+                _indoor = match.Mode == BookmarkMode.Indoor;
+                _friendly.Indoor = _indoor;
+            }
+
+            _lastWasBenchmark = false;
+            _careerMatch = career && ready;
+            if (ready)
+            {
+                Go(State.Match);
+                if (_match.Continue(match, team, rival))
+                {
+                    _mainMenu.SetError(null);
+                    return;
+                }
+            }
+
+            // El partido ya se jugó en su partida, o el juego se actualizó y no sale igual: se juega de nuevo desde el principio.
+            _careerMatch = false;
+            MatchResume.Clear();
+            Go(State.MainMenu);
+            _mainMenu.SetError(Locale.Get(!ready ? "resume.gone" : career ? "resume.failed_career" : "resume.failed"));
+        }
+
+        private void AnswerResume()
+        {
+            ResumeChoice choice = _resume.Update();
+            if (choice == ResumeChoice.None)
+            {
+                return;
+            }
+
+            _resume.Hide();
+            MatchBookmark match = MatchResume.Pending;
+            if (choice == ResumeChoice.Resume)
+            {
+                _loading.Run(() => ContinueMatch(match, false));
+            }
+            else if (match.Mode == BookmarkMode.Friendly || match.Mode == BookmarkMode.Indoor)
+            {
+                MatchResume.Clear(); // el de la carrera sigue esperando en su partida
+            }
         }
 
         private Texture2D _cursorTexture;
@@ -355,6 +444,12 @@ namespace Football.Game
                 {
                     _mainMenu.ShowClubs(_title.Clubs);
                 }
+            }
+
+            if (_resume.Visible)
+            {
+                AnswerResume();
+                return;
             }
 
             switch (_state)
@@ -522,6 +617,11 @@ namespace Football.Game
 
                 case State.Match:
                     _match.Update(Time.unscaledDeltaTime);
+                    if (!_careerMatch && !_galleryMatch && !_match.IsPractice && (_match.QuitRequested || _match.Finished))
+                    {
+                        MatchResume.Clear(); // terminó o se abandonó (el de la carrera se descarta al guardar el resultado)
+                    }
+
                     if (_galleryMatch && (_match.QuitRequested || _match.Finished))
                     {
                         _galleryMatch = false;

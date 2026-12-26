@@ -143,6 +143,27 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(skipped, Is.LessThan(30), "casi de inmediato");
         }
 
+        /// <summary>El toque de la persona llega al motor por SetInput: antes se perdía ahí y solo andaba en la prueba de arriba.</summary>
+        [Test]
+        public void SkipWait_ReachesTheEngineThroughTheInput()
+        {
+            int Ticks(bool tap)
+            {
+                MatchEngine e = CornerSetUp(CornerRoutine.Mixed, SetPieceMarking.Zonal, out _);
+                e.SetHuman(1, true); // saca el rival: la persona solo espera
+                int n = 0;
+                for (; e.Phase == MatchPhase.SetPiece && n < 60 * 30; n++)
+                {
+                    e.SetInput(1, new MatchInput { SkipWait = tap && n == 0 });
+                    e.Tick();
+                }
+
+                return n;
+            }
+
+            Assert.That(Ticks(true), Is.LessThan(Ticks(false)));
+        }
+
         private static MatchEngine CornerSetUp(CornerRoutine routine, SetPieceMarking marking, out float postSide)
         {
             MatchEngine e = MatchEngineTests.NewEngine(6);

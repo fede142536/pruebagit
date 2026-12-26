@@ -2156,3 +2156,16 @@ Dura 37 s (antes 41,5).
 - **Privacidad**: igual que en D-226, son grabaciones de terceros que aportó el usuario; se suben solo porque la página es privada.
 
 Probado en Chromium escuchando la salida (`Web/sesion.js musica`): suenan las seis, una tras otra, y sin internet la de adentro; también dentro de un marco aislado como el de claude.ai. Falta oírla en el A13.
+
+## D-232 · Un partido a medias se retoma donde quedó — Aceptada (pedido del usuario, 26/12/2026)
+Si entraba una llamada el partido quedaba en pausa, pero si el teléfono cerraba la página había que jugarlo de nuevo.
+
+- **No se guarda la foto del partido, se guarda lo que se hizo**: la semilla, los equipos tal como salieron y cada orden de la persona (joystick, botones, cambios, táctica, gritos, charlas). Al volver se arma el mismo partido y se repite lo jugado sin dibujarlo. El motor es determinista, así que queda exactamente igual, y no hay que guardar a mano los cientos de datos internos del motor.
+- `MatchTape` graba y repite: **toda orden de la persona pasa por ahí**, nunca directo a `_engine` (una prueba revisa `MatchScreen` y `TacticsPanel`). `MatchBookmark` es el archivo: unos 140 KB en un partido entero, 200 si llega a los penales. Al terminar de repetir se compara `StateHash`; si no coincide (el juego se actualizó), se avisa y el partido se juega de nuevo.
+- **Se guarda** al ir a segundo plano, al terminar y cada 20 s en la primera pelota parada. Hay uno solo, el último.
+- **Al abrir el juego** aparece un aviso con el resultado y el minuto. En los amistosos se sigue o se descarta. En la carrera y el torneo se puede dejar para después: el botón de ese día pasa a decir SEGUIR PARTIDO y va directo. Siempre vuelve en pausa.
+- `partido.curso` no va a la copia de la cuenta ni a la del archivo: con otro procesador los decimales pueden redondear distinto. Se borra al terminar o abandonar el partido, al simularlo o al borrar la partida.
+- El entrenamiento, la prueba de rendimiento y la galería no se retoman.
+- **De paso**: el toque para saltar la espera en una pelota parada (D-146) nunca llegaba al motor; ahora llega, y solo cuenta en una parte libre de la pantalla (ni un botón ni el joystick). La ayuda del saque ya no se lee detrás de la pausa.
+
+Probado con `MatchTapeTests` (partidos al azar cortados en seis momentos, incluidos el alargue y la tanda de penales: terminan igual que el original) y en Chromium cerrando la página en pleno partido (`Web/sesion.js retomar` y `pendiente`). **Sin probar** en el A13 ni en Unity.

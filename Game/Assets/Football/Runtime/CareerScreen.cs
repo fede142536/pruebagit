@@ -130,6 +130,9 @@ namespace Football.Game
         /// <summary>Acción pedida este fotograma.</summary>
         public CareerAction Action { get; private set; }
 
+        /// <inheritdoc />
+        public System.Func<bool> HalfPlayed { get; set; } = () => false;
+
         /// <summary>Club elegido para la partida nueva (índice de <see cref="TeamCatalog.Teams"/>).</summary>
         public int ChosenTeam { get; private set; }
 

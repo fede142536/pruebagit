@@ -1,0 +1,216 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using System.Text.RegularExpressions;
+using Football.Core.Common;
+using Football.Core.Domain;
+using Football.Core.MatchCore;
+using NUnit.Framework;
+
+namespace Football.Core.Tests.MatchCore
+{
+    /// <summary>Partido a medias: grabado y repetido, tiene que quedar en el mismo instante y seguir igual.</summary>
+    public sealed class MatchTapeTests
+    {
+        private const int FramesPerTick = 2;   // la pantalla va más lento que el motor
+
+        private static MatchBookmark NewMatch(ulong seed, bool knockout = false)
+        {
+            var cfg = new MatchConfig();
+            IRandom teams = new SeededRandom(seed).Fork("teams");
+            var b = new MatchBookmark { Seed = seed, Knockout = knockout, Weather = MatchWeather.Rain, Stadium = "Potrero", Attendance = 0.8f, Tiers = 2, ShootoutOrder = null };
+            b.Teams[0] = RosterFactory.CreateTeam(teams, "Boca", 70f, Formations.F442, cfg.Styles[0]);
+            b.Teams[1] = RosterFactory.CreateTeam(teams, "River", 66f, Formations.F433, cfg.Styles[1]);
+            for (int t = 0; t < 2; t++)
+            {
+                MatchTeamSetup reserves = RosterFactory.CreateTeam(teams, "Banco", 60f, Formations.F442, cfg.Styles[0]);
+                for (int i = 0; i < reserves.Players.Length; i++)
+                {
+                    reserves.Players[i].Id += 5000 * (t + 1);
+                }
+
+                b.Teams[t].Bench = reserves.Players;
+            }
+
+            return b;
+        }
+
+        private static MatchEngine Build(MatchBookmark b)
+        {
+            var cfg = new MatchConfig();
+            cfg.ApplyWeather(b.Weather);
+            var e = new MatchEngine(cfg, new SeededRandom(b.Seed).Fork("engine"), b.Teams[0], b.Teams[1]) { ExtraTimeAllowed = b.Knockout, ManualHalfTime = true };
+            e.SetHuman(0, true);
+            return e;
+        }
+
+        // Una persona que toca de todo: joystick, botones y órdenes del DT. Lo decide un azar propio, así que se puede repetir.
+        private static void Play(MatchEngine e, MatchTape tape, IRandom hand, ref Vec2 move, int ticks)
+        {
+            for (int n = 0; n < ticks && !(e.IsFinished && !e.EndedTied); n++)
+            {
+                if (e.AwaitingSecondHalf)
+                {
+                    tape.GiveTeamTalk((TeamTalk)hand.NextInt(0, 3), out _);
+                    tape.RequestSubstitution(e.Teams[0].Players[hand.NextInt(1, 11)], hand.NextInt(0, e.Teams[0].Bench.Length));
+                    tape.StartSecondHalf();
+                }
+
+                if (e.IsFinished)
+                {
+                    if (!tape.BeginShootout(new[] { e.Teams[0].Players[9].PlayerId }, 1))
+                    {
+                        return;
+                    }
+                }
+
+                if (n % FramesPerTick == 0)
+                {
+                    if (hand.NextFloat() < 0.05f)
+                    {
+                        move = Vec2.FromAngle(hand.NextFloat() * 6.2831f) * hand.NextFloat();
+                    }
+
+                    tape.SetInput(new MatchInput
+                    {
+                        Move = move, Sprint = hand.NextFloat() < 0.3f, Press = hand.NextFloat() < 0.3f, Contain = hand.NextFloat() < 0.05f, Shield = hand.NextFloat() < 0.05f,
+                        Pass = hand.NextFloat() < 0.03f, Through = hand.NextFloat() < 0.01f, Cross = hand.NextFloat() < 0.01f, Shoot = hand.NextFloat() < 0.02f,
+                        ShootPower = hand.NextFloat(), PassPower = hand.NextFloat(), CrossPower = hand.NextFloat(), Tackle = hand.NextFloat() < 0.01f, Slide = hand.NextFloat() < 0.01f,
+                        Switch = hand.NextFloat() < 0.01f, Skill = hand.NextFloat() < 0.01f, OneTwo = hand.NextFloat() < 0.01f, Call = hand.NextFloat() < 0.01f,
+                        SkipWait = hand.NextFloat() < 0.01f, TacticStep = hand.NextFloat() < 0.001f ? -1 : 0, Finesse = hand.NextFloat() < 0.1f, Lob = hand.NextFloat() < 0.1f
+                    });
+                }
+
+                if (hand.NextFloat() < 0.002f)
+                {
+                    TeamState own = e.Teams[0];
+                    switch (hand.NextInt(0, 9))
+                    {
+                        case 0: tape.Shout((TouchlineShout)hand.NextInt(0, 6)); break;
+                        case 1: tape.SetTactics((Mentality)hand.NextInt(-2, 3), (PressLevel)hand.NextInt(-1, 2)); break;
+                        case 2: tape.SwapPositions(own.Players[hand.NextInt(1, 11)], own.Players[hand.NextInt(1, 11)]); break;
+                        case 3: tape.RequestSubstitution(own.Players[hand.NextInt(1, 11)], hand.NextInt(0, own.Bench.Length)); break;
+                        case 4: tape.SetManMark(own.Players[hand.NextInt(1, 11)], hand.NextInt(0, 2) == 0 ? null : e.Teams[1].Players[hand.NextInt(1, 11)]); break;
+                        case 5: tape.SetFormation(Formations.All[hand.NextInt(0, Formations.All.Length)]); break;
+                        case 6: tape.SetDefensiveFormation(hand.NextInt(0, 2) == 0 ? null : Formations.F352); break;
+                        case 7: tape.SetSetPieces((CornerRoutine)hand.NextInt(0, 3), SetPieceMarking.Zonal, (FreeKickRoutine)hand.NextInt(0, 2)); break;
+                        default: tape.SetPassAssist(hand.NextFloat()); break;
+                    }
+                }
+
+                if (e.Phase == MatchPhase.GoalPause && hand.NextFloat() < 0.02f)
+                {
+                    tape.SkipCelebration();
+                }
+
+                tape.Tick();
+            }
+        }
+
+        [TestCase(11UL, 2500)]
+        [TestCase(12UL, 12000)]
+        [TestCase(13UL, 21000)]
+        [TestCase(14UL, 24500)]
+        [TestCase(55UL, 29000, true)]        // alargue
+        [TestCase(88UL, 36000, true, true)]  // en plena tanda de penales
+        public void Resumed_IsTheSameMatch_AndGoesOnTheSame(ulong seed, int played, bool extraTime = false, bool shootout = false)
+        {
+            MatchBookmark b = NewMatch(seed, true);
+            MatchEngine original = Build(b);
+            var tape = new MatchTape(original);
+            var hand = new SeededRandom(seed + 100);
+            Vec2 move = Vec2.Zero;
+            Play(original, tape, hand, ref move, played);
+            b.Mark(original, tape);
+            Assert.That(b.Minute > 90, Is.EqualTo(extraTime || seed == 14), "el corte cae donde se quería");
+            Assert.That(original.ShootoutActive, Is.EqualTo(shootout));
+
+            MatchBookmark read = MatchBookmark.FromBytes(b.ToBytes());
+            Assert.That(read, Is.Not.Null);
+            MatchEngine again = Build(read);
+            MatchTape resumed = MatchTape.Replay(again, read.Tape, read.Ticks, read.Hash);
+            Assert.That(resumed, Is.Not.Null, "la repetición quedó en otro lado");
+            Assert.That(resumed.ToArray(), Is.EqualTo(tape.ToArray()), "sigue grabando desde donde estaba");
+            Assert.That(again.Events.Count, Is.EqualTo(original.Events.Count));
+
+            // Lo que falta, con la misma mano en los dos: tienen que terminar igual.
+            var left = new SeededRandom(seed + 200);
+            var right = new SeededRandom(seed + 200);
+            Vec2 moveAgain = move;
+            Play(original, tape, left, ref move, 6000);
+            Play(again, resumed, right, ref moveAgain, 6000);
+            Assert.That(again.StateHash(), Is.EqualTo(original.StateHash()));
+            TestContext.Out.WriteLine($"minuto {read.Minute}, {read.Goals[0]}-{read.Goals[1]}, cinta {read.Tape.Length} bytes, archivo {b.ToBytes().Length}");
+        }
+
+        [Test]
+        public void ADamagedOrForeignTape_IsRejected()
+        {
+            MatchBookmark b = NewMatch(21);
+            MatchEngine e = Build(b);
+            var tape = new MatchTape(e);
+            var hand = new SeededRandom(5);
+            Vec2 move = Vec2.Zero;
+            Play(e, tape, hand, ref move, 3000);
+            b.Mark(e, tape);
+            Assert.That(MatchTape.Replay(Build(b), b.Tape, b.Ticks, b.Hash + 1), Is.Null, "otro estado");
+            Assert.That(MatchTape.Replay(Build(b), b.Tape.Take(b.Tape.Length - 1).ToArray(), b.Ticks, b.Hash), Is.Null, "cortada");
+            for (int i = 0; i < 40; i++)
+            {
+                var broken = (byte[])b.Tape.Clone();
+                broken[hand.NextInt(0, broken.Length)] ^= 0xFF;
+                Assert.DoesNotThrow(() => MatchTape.Replay(Build(b), broken, b.Ticks, b.Hash));
+            }
+
+            byte[] file = b.ToBytes();
+            Assert.That(MatchBookmark.FromBytes(file.Take(file.Length / 2).ToArray()), Is.Null);
+            Assert.That(MatchBookmark.FromBytes(new byte[0]), Is.Null);
+            Assert.That(MatchBookmark.FromBytes(null), Is.Null);
+        }
+
+        [Test]
+        public void Bookmark_KeepsEverything()
+        {
+            MatchBookmark b = NewMatch(3);
+            b.Mode = BookmarkMode.Career;
+            b.Slot = 2;
+            b.FixtureId = -1007;
+            b.Date = new DateTime(2026, 5, 3).Ticks;
+            b.AggregateLead = -1;
+            b.ShootoutOrder = new[] { 9, 7 };
+            b.UserIsHome = false;
+            b.Kits[1] = "1|FF0000";
+            b.Clubs[0] = "Boca Juniors";
+            b.Teams[0].Duties = new PlayerDuty[11];
+            b.Teams[0].Rivalry = RivalryLevel.Classic;
+            b.Teams[0].HomeSupport = 0.7f;
+            MatchBookmark r = MatchBookmark.FromBytes(b.ToBytes());
+            Assert.That(r.ToBytes(), Is.EqualTo(b.ToBytes()));
+            Assert.That(r.IsFor(false, 2, -1007, new DateTime(2026, 5, 3)), Is.True);
+            Assert.That(r.IsFor(false, 1, -1007, new DateTime(2026, 5, 3)), Is.False, "otra ranura");
+            Assert.That(r.IsFor(true, 2, -1007, new DateTime(2026, 5, 3)), Is.False, "el torneo es otra partida");
+            Assert.That(r.IsFor(false, 2, -1007, new DateTime(2026, 5, 4)), Is.False, "otro día");
+            Assert.That(r.Teams[0].Formation, Is.SameAs(Formations.F442));
+            Assert.That(r.Teams[1].Players[4].Attributes[AttributeId.Pace], Is.EqualTo(b.Teams[1].Players[4].Attributes[AttributeId.Pace]));
+        }
+
+        /// <summary>Si a TeamStyle, MatchTeamSetup o PlayerMatchView se les suma un dato, hay que guardarlo también en MatchBookmark (y subir su versión).</summary>
+        [TestCase(typeof(TeamStyle), 15)]
+        [TestCase(typeof(MatchTeamSetup), 13)]
+        [TestCase(typeof(PlayerMatchView), 8)]
+        public void EveryFieldOfTheTeams_IsKnownToTheBookmark(Type type, int known) =>
+            Assert.That(type.GetFields(BindingFlags.Public | BindingFlags.Instance).Length, Is.EqualTo(known));
+
+        /// <summary>Una orden que vaya directo al motor no queda en la cinta y el partido no se podría retomar.</summary>
+        [TestCase("MatchScreen.cs")]
+        [TestCase("TacticsPanel.cs")]
+        public void TheScreens_GiveEveryOrderThroughTheTape(string file)
+        {
+            string path = TeamBuilderTests.RepoFile("Game", "Assets", "Football", "Runtime", file);
+            MatchCollection direct = Regex.Matches(File.ReadAllText(path),
+                @"_engine\.(Tick|SetInput|SkipCelebration|BeginShootout|Shout|StartSecondHalf|SetTactics|GiveTeamTalk|SetSetPieces|SwapPositions|RequestSubstitution|CancelPendingSubstitutions|SetManMark|SetFormation|SetDefensiveFormation|SetDuty)\(|HumanPassAssist =");
+            Assert.That(direct.Select(m => m.Value), Is.Empty);
+        }
+    }
+}

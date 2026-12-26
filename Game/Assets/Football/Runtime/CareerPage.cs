@@ -79,6 +79,9 @@ namespace Football.Game
         /// <summary>Pide una acción al controlador (jugar, empezar, cargar, salir).</summary>
         void Request(CareerAction action);
 
+        /// <summary>El partido de hoy quedó a medias: se sigue, no se empieza.</summary>
+        System.Func<bool> HalfPlayed { get; }
+
         /// <summary>Elige una ranura de partida y pide una acción sobre ella (continuar, crear una nueva o borrar).</summary>
         void SelectSlot(int slot, CareerAction action);
 

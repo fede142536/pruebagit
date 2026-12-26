@@ -60,6 +60,7 @@ namespace Football.Core.MatchCore
             current.Charge |= input.Charge;
             current.Call |= input.Call;
             current.OneTwo |= input.OneTwo;
+            current.SkipWait |= input.SkipWait;
             current.TacticStep += input.TacticStep;
             if (input.Tackle || input.Slide)
             {
@@ -129,7 +130,7 @@ namespace Football.Core.MatchCore
             {
                 TeamState team = Teams[t];
                 MatchInput i = team.Input;
-                i.Switch = i.Keeper = i.Skill = i.Charge = i.Call = i.OneTwo = false;
+                i.Switch = i.Keeper = i.Skill = i.Charge = i.Call = i.OneTwo = i.SkipWait = false;
                 i.TacticStep = 0;
                 team.DefendBufferTimer -= _dt;
                 if (team.DefendBufferTimer <= 0f)

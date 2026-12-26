@@ -126,10 +126,10 @@
       globalThis.claude?.use?.('downloads').then(d => { this.downloads = d; }, () => { });
     },
     say(t) { $('note').textContent = t; },
-    /** Todo lo guardado (carreras, torneo, camisetas, marcas y ajustes) en un solo archivo de texto. */
+    /** Todo lo guardado (carreras, torneo, camisetas, marcas y ajustes) en un solo archivo de texto. El partido a medias no: en otro aparato no saldría igual (D-232). */
     async pack() {
       const saved = {};
-      for (const n of Object.keys(store.when)) { const v = await store.get(n); if (v != null) saved[n] = { fecha: store.when[n], datos: await cloud.squeeze(v) }; }
+      for (const n of Object.keys(store.when)) { const v = n === 'partido.curso' ? null : await store.get(n); if (v != null) saved[n] = { fecha: store.when[n], datos: await cloud.squeeze(v) }; }
       return Object.keys(saved).length ? JSON.stringify({ juego: 'POTRERO', formato: 1, fecha: Date.now(), archivos: saved }) : null;
     },
     async save() {

@@ -576,6 +576,7 @@ namespace Football.Game
         public MatchInput Read(PointerInput pointers, float realTime)
         {
             _now = realTime;
+            FreeTap = false;
             if (_justSwapped)
             {
                 _justSwapped = false;
@@ -720,6 +721,10 @@ namespace Football.Game
                     _joystick = Vector2.zero;
                     OnHeld(id, canvasPoint);
                 }
+                else
+                {
+                    FreeTap = true;
+                }
 
                 return;
             }
@@ -732,8 +737,14 @@ namespace Football.Game
                 _joystickBase.SetActive(true);
                 _joystickBaseRect.anchoredPosition = canvasPoint;
                 _joystickKnob.anchoredPosition = new Vector2(JoystickRadius, JoystickRadius);
+                return;
             }
+
+            FreeTap = true;
         }
+
+        /// <summary>En este cuadro se tocó una parte libre de la pantalla: ni un botón ni el joystick.</summary>
+        public bool FreeTap { get; private set; }
 
         private void OnHeld(int id, Vector2 canvasPoint)
         {

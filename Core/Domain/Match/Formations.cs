@@ -140,5 +140,9 @@ namespace Football.Core.Domain
 
         /// <summary>Todas las formaciones.</summary>
         public static readonly Formation[] All = { F442, F433, F4231, F352, F4312 };
+
+        /// <summary>Formación con ese nombre (también las de la cancha cerrada), o null.</summary>
+        /// <param name="name">Nombre, p. ej. "4-4-2".</param>
+        public static Formation Find(string name) => System.Array.Find(All, f => f.Name == name) ?? (Indoor3.Name == name ? Indoor3 : IndoorKeeper.Name == name ? IndoorKeeper : null);
     }
 }

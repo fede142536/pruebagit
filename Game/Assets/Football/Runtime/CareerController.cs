@@ -47,6 +47,7 @@ namespace Football.Game
         public CareerController(CareerScreen screen)
         {
             _screen = screen;
+            _screen.HalfPlayed = () => HasHalfPlayedMatch;
         }
 
         /// <summary>Abre el modo (elección de club, con la opción de continuar si hay partida guardada).</summary>
@@ -237,6 +238,29 @@ namespace Football.Game
             rivalTeam = Definition(_userIsHome ? f.AwayClubId : f.HomeClubId);
         }
 
+        /// <summary>A qué partido de la partida corresponde el que se va a jugar, para poder retomarlo.</summary>
+        public MatchBookmark Bookmark() => new MatchBookmark
+        {
+            Mode = _tournament ? BookmarkMode.Tournament : BookmarkMode.Career, Slot = _tournament ? 0 : _slot,
+            FixtureId = Session.PendingUserFixture.Id, Date = Session.PendingUserFixture.Date.Ticks
+        };
+
+        /// <summary>El partido a medias es el que toca jugar hoy en esta partida.</summary>
+        public bool HasHalfPlayedMatch => MatchResume.Matches(_tournament, _slot, Session);
+
+        /// <summary>Abre la partida guardada a la que pertenece un partido a medias.</summary>
+        /// <param name="match">Partido a medias.</param>
+        /// <returns>Falso si la partida ya no está o no es ese el partido que le toca.</returns>
+        public bool Reopen(MatchBookmark match)
+        {
+            _tournament = match.Mode == BookmarkMode.Tournament;
+            _slot = match.Slot;
+            Session = null;
+            _screen.Configure(Configs().Career);
+            Load();
+            return HasHalfPlayedMatch;
+        }
+
         /// <summary>Carga el resultado del partido jugado en 3D y guarda.</summary>
         /// <param name="report">Informe del motor (lado 0 = usuario).</param>
         public void CompleteMatch(MatchReport report)
@@ -321,6 +345,7 @@ namespace Football.Game
             }
 
             Session = null;
+            MatchResume.DropStale(_tournament, _slot, null);
             if (_tournament)
             {
                 _screen.ShowStart(true, 0, false);
@@ -338,6 +363,7 @@ namespace Football.Game
             try
             {
                 CareerSlots.Delete(Application.persistentDataPath, slot);
+                MatchResume.DropStale(false, slot, null);
                 ShowSlots(0);
                 _screen.SetStatus(string.Format(NumberText.Format, Locale.Get("slots.deleted"), slot));
             }
@@ -399,6 +425,7 @@ namespace Football.Game
             {
                 Session.SyncData();
                 CareerFile.Save(SavePath, Session.Data);
+                MatchResume.DropStale(_tournament, _slot, Session); // se jugó o se simuló: el partido a medias ya no va
                 if (announce)
                 {
                     _screen.SetStatus(Locale.Get("career.saved"));

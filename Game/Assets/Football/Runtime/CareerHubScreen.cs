@@ -443,6 +443,7 @@ namespace Football.Game
             }
 
             _play.SetVisible(today);
+            _play.Label.text = Locale.Get(Host.HalfPlayed() ? "career.resume" : "career.play");
             bool canAdvance = !today && !Session.TournamentOver;
             if (!canAdvance)
             {
@@ -840,7 +841,11 @@ namespace Football.Game
                 return;
             }
 
-            if (_play.Contains(p))
+            if (_play.Contains(p) && Host.HalfPlayed())
+            {
+                Host.Request(CareerAction.Play); // ya se eligieron camisetas, alineación y modo: sigue donde quedó
+            }
+            else if (_play.Contains(p))
             {
                 OpenModeChoice();
             }

@@ -101,6 +101,66 @@ namespace Football.Game
         /// <summary>El partido terminó y pasó la pausa final.</summary>
         public bool Finished { get; private set; }
 
+        // ------------------------------------------------------------------ partido a medias
+        private const float KeepSeconds = 20f;   // cada cuánto se guarda, en la próxima pelota parada: lo más que se pierde si el sistema mata el juego sin avisar
+        private MatchTape _tape;                 // toda orden al motor pasa por acá, para poder repetir el partido
+        private MatchBookmark _bookmark;         // null en lo que no se retoma (entrenamiento, prueba de rendimiento, galería)
+        private float _unsaved;
+        private bool _endSaved;
+
+        /// <summary>Guarda por dónde va el partido, para poder retomarlo si el sistema cierra el juego.</summary>
+        public void SaveProgress()
+        {
+            if (_bookmark == null || _engine == null || _view == null || _tape.Ticks == 0)
+            {
+                return;
+            }
+
+            _unsaved = 0f;
+            _bookmark.Mark(_engine, _tape);
+            MatchResume.Save(_bookmark);
+        }
+
+        private void KeepProgress(float deltaTime)
+        {
+            _unsaved += deltaTime;
+            if (_engine.IsFinished ? !_endSaved : _unsaved >= KeepSeconds && _engine.Phase == MatchPhase.SetPiece)
+            {
+                _endSaved = _engine.IsFinished;
+                SaveProgress();
+            }
+        }
+
+        /// <summary>Sigue un partido a medias: lo arma igual, repite lo jugado y queda en pausa en ese instante.</summary>
+        /// <param name="match">Partido a medias.</param>
+        /// <param name="team">Club de la persona.</param>
+        /// <param name="rival">Rival.</param>
+        /// <returns>Verdadero si se pudo; si no, el motivo queda en <see cref="LastError"/>.</returns>
+        public bool Continue(MatchBookmark match, TeamDefinition team, TeamDefinition rival)
+        {
+            try
+            {
+                _spectator = match.Spectate;
+                _knockout = match.Knockout;
+                _careerUserIsHome = match.UserIsHome;
+                ShootoutOrder = match.ShootoutOrder;
+                AggregateLead = match.AggregateLead;
+                var look = new StadiumLook { Attendance = match.Attendance, Name = match.Stadium, Tiers = match.Tiers, StandsWork = match.StandsWork, Weather = match.Weather };
+                BeginUnsafe(team, rival, null, null, MatchResume.ReadKit(match.Kits[0]), MatchResume.ReadKit(match.Kits[1]), match.Difficulty, match.HalfMinutes, false,
+                    match.Mode == BookmarkMode.Indoor, match.Teams[0], match.Teams[1], look, !match.UserIsHome, null, match);
+                LastError = null;
+                return true;
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning("Football: no se pudo retomar el partido (" + e.Message + ")");
+                LastError = e.Message;
+                End();
+                _engine = null;
+                return false;
+            }
+        }
+
         /// <summary>El jugador pidió volver al menú.</summary>
         public bool QuitRequested { get; private set; }
 
@@ -288,7 +348,9 @@ namespace Football.Game
 
                 _spectator = false;
                 _knockout = false;
-                BeginUnsafe(home, away, homeSquad, awaySquad, homeKit, awayKit, difficulty, halfMinutes, benchmark, indoor);
+                AggregateLead = 0;
+                BeginUnsafe(home, away, homeSquad, awaySquad, homeKit, awayKit, difficulty, halfMinutes, benchmark, indoor,
+                    bookmark: benchmark ? null : new MatchBookmark { Mode = indoor ? BookmarkMode.Indoor : BookmarkMode.Friendly });
                 LastError = null;
                 return true;
             }
@@ -366,16 +428,19 @@ namespace Football.Game
         /// <param name="stadium">Público, tribunas y obras del estadio del partido.</param>
         /// <returns>Verdadero si arrancó; si no, el motivo queda en <see cref="LastError"/>.</returns>
         /// <param name="userIsHome">El usuario juega de local; si es visitante, el estadio, la tribuna, el marcador y la hinchada son los del rival.</param>
+        /// <param name="spectate">La IA juega por los dos y la persona mira.</param>
+        /// <param name="knockout">Eliminatoria.</param>
+        /// <param name="bookmark">A qué partido de la carrera corresponde, para poder retomarlo.</param>
         public bool BeginCareer(TeamDefinition userTeam, TeamDefinition rivalTeam, MatchTeamSetup user, MatchTeamSetup rival,
-            KitColors userKit, KitColors rivalKit, int difficulty, int halfMinutes, StadiumLook stadium, bool userIsHome = true, bool spectate = false, bool knockout = false)
+            KitColors userKit, KitColors rivalKit, int difficulty, int halfMinutes, StadiumLook stadium, bool userIsHome = true, bool spectate = false, bool knockout = false,
+            MatchBookmark bookmark = null)
         {
             try
             {
                 _spectator = spectate;
                 _knockout = knockout;
                 _careerUserIsHome = userIsHome;
-                BeginUnsafe(userTeam, rivalTeam, null, null, userKit, rivalKit, difficulty, halfMinutes, false, false, user, rival, stadium, !userIsHome);
-                _engine.AggregateLead = AggregateLead;
+                BeginUnsafe(userTeam, rivalTeam, null, null, userKit, rivalKit, difficulty, halfMinutes, false, false, user, rival, stadium, !userIsHome, null, bookmark);
                 LastError = null;
                 return true;
             }
@@ -435,9 +500,11 @@ namespace Football.Game
 
         private void BeginUnsafe(TeamDefinition homeTeam, TeamDefinition awayTeam, SquadSelection homeSquad, SquadSelection awaySquad,
             KitColors homeKit, KitColors awayKit, int difficulty, int halfMinutes, bool benchmark, bool indoor,
-            MatchTeamSetup prebuiltHome = null, MatchTeamSetup prebuiltAway = null, StadiumLook? stadium = null, bool hostIsSecondTeam = false, PracticeDrill? drill = null)
+            MatchTeamSetup prebuiltHome = null, MatchTeamSetup prebuiltAway = null, StadiumLook? stadium = null, bool hostIsSecondTeam = false, PracticeDrill? drill = null,
+            MatchBookmark bookmark = null)
         {
             _drill = drill;
+            bool resuming = bookmark != null && bookmark.Ticks > 0;
             _controls.IgnoreHeldButtons(); // el ✕ con el que se tocó JUGAR no salta la presentación ni saca del medio al soltarlo
             _hostIsSecondTeam = hostIsSecondTeam;
             _homeTeam = homeTeam;
@@ -479,7 +546,7 @@ namespace Football.Game
                 _speed = config.Rules.HalfDuration / (halfMinutes * 60f) * _settings.SpeedFactor;
             }
 
-            ulong seed = benchmark ? BenchmarkSeed : (ulong)DateTime.Now.Ticks;
+            ulong seed = benchmark ? BenchmarkSeed : resuming ? bookmark.Seed : (ulong)DateTime.Now.Ticks;
             var rng = new SeededRandom(seed);
             IRandom teams = rng.Fork("teams");
             MatchTeamSetup home = prebuiltHome ?? TeamBuilder.Build(homeTeam, config, teams.Fork("home"), homeSquad);
@@ -500,13 +567,31 @@ namespace Football.Game
 
             _engine = new MatchEngine(config, rng.Fork("engine"), home, away, difficulty, difficulty);
             _engine.ExtraTimeAllowed = _knockout && !benchmark;
-            _identityShown = false;
-            _rainShown = false;
+            _engine.AggregateLead = AggregateLead;
+            _identityShown = resuming;
+            _rainShown = resuming;
             _engine.ManualHalfTime = !benchmark; // en el descanso el partido espera a que salgas del menú (el benchmark sigue solo)
             _engine.SetHuman(0, !benchmark && !_spectator);
             if (IsPractice)
             {
                 _engine.BeginPractice(drill.Value, _practiceOptions);
+            }
+
+            _unsaved = 0f;
+            _endSaved = false;
+            _bookmark = bookmark;
+            if (resuming)
+            {
+                _tape = MatchTape.Replay(_engine, bookmark.Tape, bookmark.Ticks, bookmark.Hash) ?? throw new InvalidOperationException("La repetición no dio el mismo partido.");
+                if (_engine.Phase == MatchPhase.GoalPause)
+                {
+                    _tape.SkipCelebration(); // el festejo ya se vio: se saca del medio
+                }
+            }
+            else
+            {
+                _tape = new MatchTape(_engine, bookmark != null);
+                Describe(bookmark, seed, home, away, homeKit, awayKit, difficulty, halfMinutes, look, hostIsSecondTeam);
             }
 
             _view?.Destroy();
@@ -530,7 +615,7 @@ namespace Football.Game
             _previous.CopyFrom(_engine);
             _current.CopyFrom(_engine);
             _accumulator = 0f;
-            _eventsSeen = 0;
+            _eventsSeen = _engine.Events.Count; // en un partido retomado, lo que ya pasó no se anuncia de nuevo
             _errorsShown = 0;
             _stalledSeconds = 0f;
             _lastTick = -1;
@@ -548,8 +633,8 @@ namespace Football.Game
             _weatherTint.color = look.Weather == MatchWeather.Rain ? RainTint : look.Weather == MatchWeather.Cloudy ? CloudyTint : look.Weather == MatchWeather.Night ? NightTint : Color.clear;
             _homeSetup = home;
             _awaySetup = away;
-            bool presentation = !benchmark && _engine.PlayersPerTeam == FullTeam;
-            _introTimer = benchmark || presentation ? 0f : IntroSeconds;
+            bool presentation = !benchmark && !resuming && _engine.PlayersPerTeam == FullTeam;
+            _introTimer = benchmark || presentation || resuming ? 0f : IntroSeconds;
             if (presentation)
             {
                 // 11 contra 11: presentación táctica de TV (local y visitante) y después la bajada de cámara.
@@ -559,13 +644,13 @@ namespace Football.Game
             {
                 _introTimer = 0f; // se empieza a practicar enseguida
             }
-            else if (!benchmark)
+            else if (!benchmark && !resuming)
             {
                 FillLineupCard();
                 _view.PlayIntro(IntroSeconds);
             }
 
-            _lineupCard.SetActive(!benchmark && !presentation && !IsPractice);
+            _lineupCard.SetActive(!benchmark && !presentation && !IsPractice && !resuming);
             _lastBallSpeed = 0f;
             AudioListener.pause = false;
             _audio.StartCrowd(IsBoca(hostIsSecondTeam ? awayTeam : homeTeam)); // los cánticos de La 12 son de local: solo suenan si Boca es el dueño de casa
@@ -602,6 +687,7 @@ namespace Football.Game
             _hintTimer = 0f;
             _hint.text = string.Empty;
             _benchmarkShown = -1;
+            _hint.gameObject.SetActive(true);
 
             ApplyLiveSettings();
             ApplyControlsVisibility(); // con la presentación en marcha: sin marcador ni botones encima
@@ -616,6 +702,41 @@ namespace Football.Game
             Application.targetFrameRate = _settings.TargetFps;
             RefreshPauseLabels();
             UpdateHud(); // el marcador y el reloj parten de 0 - 0 y 00:00: durante la presentación no se actualizan y se veía el resultado del partido anterior
+            if (resuming && !_engine.IsFinished)
+            {
+                _view.Render(_previous, _current, 1f, -1, -1, 0f);
+                SetPaused(true); // se sigue cuando la persona esté lista
+            }
+        }
+
+        // Anota en el partido a medias todo lo que hace falta para armarlo otra vez igual.
+        private void Describe(MatchBookmark bookmark, ulong seed, MatchTeamSetup home, MatchTeamSetup away, KitColors homeKit, KitColors awayKit, int difficulty, int halfMinutes,
+            StadiumLook look, bool hostIsSecondTeam)
+        {
+            if (bookmark == null)
+            {
+                return;
+            }
+
+            bookmark.Seed = seed;
+            bookmark.Spectate = _spectator;
+            bookmark.Knockout = _knockout;
+            bookmark.UserIsHome = !hostIsSecondTeam;
+            bookmark.AggregateLead = AggregateLead;
+            bookmark.ShootoutOrder = ShootoutOrder;
+            bookmark.Difficulty = difficulty;
+            bookmark.HalfMinutes = halfMinutes;
+            bookmark.Weather = look.Weather;
+            bookmark.Attendance = look.Attendance;
+            bookmark.Stadium = look.Name;
+            bookmark.Tiers = look.Tiers;
+            bookmark.StandsWork = look.StandsWork;
+            bookmark.Teams[0] = home;
+            bookmark.Teams[1] = away;
+            bookmark.Clubs[0] = _homeTeam.Name;
+            bookmark.Clubs[1] = _awayTeam.Name;
+            bookmark.Kits[0] = MatchResume.Describe(homeKit);
+            bookmark.Kits[1] = MatchResume.Describe(awayKit);
         }
 
         /// <summary>Resumen de lo ocurrido, para la pantalla final.</summary>
@@ -975,7 +1096,7 @@ namespace Football.Game
                     _celebrationTimer = 0f;
                     _view.Focus(-1);
                     _view.EndCelebration();
-                    _engine.SkipCelebration(); // al volver de la repetición se saca del medio enseguida
+                    _tape.SkipCelebration(); // al volver de la repetición se saca del medio enseguida
                     if (_replayAfterCelebration)
                     {
                         StartReplay();
@@ -990,6 +1111,7 @@ namespace Football.Game
             }
 
             int steps = Step(deltaTime, input);
+            KeepProgress(deltaTime);
             AllocProbe.Mark(AllocProbe.Part.Engine);
             HandleEvents();
             UpdateCutFade(deltaTime);
@@ -1068,7 +1190,7 @@ namespace Football.Game
             if (_engine.IsFinished && !_benchmark && _knockout && _engine.EndedTied && !_engine.ShootoutActive && _celebrationTimer <= 0f)
             {
                 // Eliminatoria empatada tras la prórroga: la tanda de penales se juega en la cancha (primero patea el local de la carrera).
-                _engine.BeginShootout(ShootoutOrder, null, _careerUserIsHome ? 0 : 1);
+                _tape.BeginShootout(ShootoutOrder, _careerUserIsHome ? 0 : 1);
             }
 
             UpdateShootoutHud();
@@ -1169,12 +1291,12 @@ namespace Football.Game
 
             if (_engine.Teams[0].Shout == shout)
             {
-                _engine.Shout(0, TouchlineShout.None); // repetir la orden la cancela
+                _tape.Shout(TouchlineShout.None); // repetir la orden la cancela
                 ShowCoach(Locale.Get("mx.shout_off"));
                 return;
             }
 
-            _engine.Shout(0, shout);
+            _tape.Shout(shout);
             ShowCoach(string.Format(Locale.Get("mx.shoutbanner"), ShoutLabels[(int)shout]));
         }
 
@@ -1306,8 +1428,8 @@ namespace Football.Game
             bool humanHadBall = _engine.Owner != null && _engine.Owner.Team == 0 && _engine.Teams[0].Controlled == _engine.Owner;
             if (!Automatic)
             {
-                input.SkipWait = _engine.Phase == MatchPhase.SetPiece && !_engine.AwaitingHumanRestart && TappedThisFrame(); // un toque salta la espera
-                _engine.SetInput(0, input);
+                input.SkipWait = _engine.Phase == MatchPhase.SetPiece && !_engine.AwaitingHumanRestart && _controls.FreeTap; // un toque en una parte libre de la pantalla salta la espera
+                _tape.SetInput(input);
             }
 
             _accumulator += Mathf.Min(deltaTime, MaxFrameTime) * _speed;
@@ -1318,7 +1440,7 @@ namespace Football.Game
                 MatchSnapshot swap = _previous;
                 _previous = _current;
                 _current = swap;
-                _engine.Tick();
+                _tape.Tick();
                 _current.CopyFrom(_engine);
                 _accumulator -= tick;
                 steps++;
@@ -2080,7 +2202,7 @@ namespace Football.Game
                 _card.Hide();
                 if (_engine != null && _engine.AwaitingSecondHalf)
                 {
-                    _engine.StartSecondHalf(); // sale del descanso: los equipos se acomodan para el saque del medio
+                    _tape.StartSecondHalf(); // sale del descanso: los equipos se acomodan para el saque del medio
                     _plate.Show(Locale.Get("match.second_half"), new Color(0.3f, 0.75f, 1f), Locale.Get("match.second_half_detail"), Color.white);
                 }
             }
@@ -2091,6 +2213,7 @@ namespace Football.Game
             }
 
             _pausePanel.SetActive(paused);
+            _hint.gameObject.SetActive(!paused); // la ayuda se leía detrás del panel de táctica
             SetPauseBaseVisible(true);
             if (paused && _stallShown)
             {
@@ -2296,7 +2419,7 @@ namespace Football.Game
             {
                 if (_mentalityOptions[i].Contains(point))
                 {
-                    _engine.SetTactics(0, (Mentality)(i - 2), own.Pressing);
+                    _tape.SetTactics((Mentality)(i - 2), own.Pressing);
                     return true;
                 }
             }
@@ -2305,7 +2428,7 @@ namespace Football.Game
             {
                 if (_pressingOptions[i].Contains(point))
                 {
-                    _engine.SetTactics(0, own.Mentality, (PressLevel)(i - 1));
+                    _tape.SetTactics(own.Mentality, (PressLevel)(i - 1));
                     return true;
                 }
             }
@@ -2418,21 +2541,21 @@ namespace Football.Game
                 }
                 else if (!IsPractice && _shoutButton.Contains(point) && _engine != null)
                 {
-                    _engine.Shout(0, (TouchlineShout)_shoutChoice);
+                    _tape.Shout((TouchlineShout)_shoutChoice);
                     ShowCoach(string.Format(Locale.Get("mx.shoutbanner"), ShoutLabels[_shoutChoice]));
                     _shoutChoice = _shoutChoice % (ShoutLabels.Length - 1) + 1;
                     RefreshPauseLabels();
                 }
                 else if (TalkTapped(point, out int talk) && _engine != null)
                 {
-                    _engine.GiveTeamTalk(0, (TeamTalk)talk, out TalkReaction reaction);
+                    _tape.GiveTeamTalk((TeamTalk)talk, out TalkReaction reaction);
                     ShowCoach(string.Format(Locale.Get("mx.talkbanner"), TalkLabels[talk],
                         Locale.Get(reaction == TalkReaction.Positive ? "mx.talk.pos" : reaction == TalkReaction.Negative ? "mx.talk.neg" : "mx.talk.none")));
                     RefreshPauseLabels();
                 }
                 else if (!IsPractice && _squadButton.Contains(point) && _engine != null)
                 {
-                    _tacticsPanel.Show(_engine, _homeKit.Shirt);
+                    _tacticsPanel.Show(_engine, _tape, _homeKit.Shirt);
                     SetPauseBaseVisible(false);
                 }
                 else if (_resume.Contains(point))
@@ -2529,7 +2652,7 @@ namespace Football.Game
             _debug.SetVisible(_settings.ShowDebug || _benchmark);
             if (_engine != null)
             {
-                _engine.Teams[0].HumanPassAssist = GameSettings.AssistValues[_settings.PassAssist];
+                _tape.SetPassAssist(GameSettings.AssistValues[_settings.PassAssist]);
             }
 
             ApplyCamera(); // la vista táctica usa la cámara elegida (antes quedaba fija desde arriba)

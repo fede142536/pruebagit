@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -111,6 +111,15 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   };
 
   const GO = [/^SALIR AL MENÚ/, /^JUGAR$/, /^JUGAR PARTIDO/, /^AVANZAR/, /^CONTINUAR|^SEGUIR/];
+  // Partidos a medias: el reloj del partido; cerrar la página en pleno partido y volver a abrirla; arrancar a jugar, y seguir desde donde quedó.
+  const clock = async () => (await labels()).map(l => l.t).find(t => /^\d+:\d\d$/.test(t));
+  const close = async () => { await page.evaluate(() => __E.Hidden(true)); const at = await clock(); await page.waitForTimeout(800); await open(); await step(5); return at; };
+  const kick = async () => { await step(60); await tap(/^SALTAR/, false); await step(20); await page.evaluate(() => touch(400, 200)); await step(120); };
+  const resume = async (at, name, go) => {
+    const from = Date.now(); if (!await has(/^REANUDAR/)) { await tap(go); await step(6); } const took = Date.now() - from, now = await clock(); await shot(name + '-pausa');
+    console.log(name + ': se fue en', at, '- volvió en', now, '-', took, 'ms'); if (now !== at) throw new Error('no volvió al mismo momento'); if (!await has(/^REANUDAR/)) throw new Error('no volvió en pausa');
+    await tap(/^REANUDAR/); await play(300); const later = await clock(); await shot(name + '-sigue'); if (later === now) throw new Error('el partido no siguió');
+  };
   const PLANS = {
     async partido() {
       await tap(/^PARTIDO AMISTOSO/); await shot('equipos'); await tap(/^CONTINUAR/); await tap(/^2$/, false); await shot('ajustes'); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/);
@@ -264,6 +273,25 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     },
     // El motor solo, sin dibujar: canchas, lluvia, alargue y penales con varias semillas.
     async motor() { for (let i = 1; i < 60 && left() > 0; i++) console.log(await page.evaluate(i => __E.Rehearse(i, i % 4 === 0, i % 3 === 0), i)); },
+    // Un partido a medias (D-232): se cierra la página en pleno partido y, al volver, sigue en el mismo segundo; el descartado no vuelve.
+    async retomar() {
+      await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick(); await play(+option('--jugado') || 600);
+      let at = await close(); if (!await has(/SIN TERMINAR/)) throw new Error('no avisa del partido a medias: ' + (await labels()).map(l => l.t).join(' | ')); await shot('aviso'); await resume(at, 'amistoso', /^SEGUIR JUGANDO/);
+      at = await close(); await resume(at, 'otra vez', /^SEGUIR JUGANDO/); await close(); await tap(/^DESCARTAR/); await step(200); await page.waitForTimeout(800); await open(); await step(5); if (await has(/SIN TERMINAR/)) throw new Error('volvió uno descartado');
+    },
+    // El de la carrera espera en su partida: se puede dejar para después y sigue al tocar JUGAR (D-232).
+    async pendiente() {
+      for (const re of [/^MODO CARRERA/, /^NUEVA CARRERA/, /^ELEGIR CLUB/, /^DIRIGIR ESTE CLUB/]) { await tap(re); await step(20); }
+      await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20); await tap(/^ESCONDER LA GUÍA/, false); await tap(/^CENTRAL$/); await step(20);
+      for (let i = 0; ; i++) {
+        const all = await labels(), go = GO.find(re => all.some(l => re.test(l.t))), choice = all.some(l => l.t === 'RESOLVER') && all.filter(l => /^[1-3]$/.test(l.t)).pop();
+        if (option('--ver')) console.log(all.map(l => l.t).join(' | ').slice(0, 400), '->', go);
+        if (all.some(l => /^SALTAR|^Toca la pantalla/.test(l.t))) break; if (i > 300) throw new Error('no llegó al partido: ' + all.map(l => l.t).join(' | ').slice(-900));
+        if (choice) { await page.evaluate(([x, y]) => touch(x, y), [choice.x, choice.y]); await step(5); await tap(/^RESOLVER/); } else if (go) await tap(go); await step(20);
+      }
+      await kick(); await play(600); const at = await close(); if (!await has(/^AHORA NO/)) throw new Error('no avisa del partido de la carrera'); await shot('aviso-carrera'); await tap(/^AHORA NO/); await step(5);
+      await tap(/^MODO CARRERA/); await step(20); await tap(/^CONTINUAR/); await step(30); await shot('central'); await resume(at, 'carrera', /^SEGUIR PARTIDO/);
+    },
     // Toca los textos pedidos, en orden (separados por «>»), y muestra lo que quedó a la vista.
     async guion() { for (const t of (option('--toques') || '').split('>').filter(Boolean)) await tap(new RegExp(t)); await step(20); await shot('guion'); console.log((await labels()).map(l => l.t).join(' | ')); },
     async menus() { await wander(600, /MODO CARRERA|^JUGAR|PRUEBA DE REND|IMPORTAR|EXPORTAR/); await shot('menus-fin'); }
