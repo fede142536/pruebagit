@@ -176,7 +176,8 @@ namespace Football.Game
                 }
             }
 
-            _showroom.SetKit(ChestCrests.Wear(KitColors.From(_kit.ToDefinition()), null)); // es la titular: el escudo cambia con sus colores
+            KitColors edited = KitColors.From(_kit.ToDefinition());
+            _showroom.SetKit(ChestCrests.Wear(edited, _target, edited)); // es la titular: el escudo dibujado cambia con sus colores
         }
 
         /// <summary>Procesa los toques y gira la vitrina; llamar una vez por fotograma.</summary>

@@ -7,7 +7,7 @@ si alguno no coincide, renómbralo. Faltan Deportivo Madryn y Mitre (Santiago de
 
 El juego usa un escudo dibujado por código para cada club. Si quieres los escudos reales, **los pones tú en tu proyecto de Unity** y el juego los usa solos (en el selector de equipos, la carrera y todos los lugares donde se ve el escudo). Los clubes sin imagen siguen con el escudo dibujado.
 
-**En el pecho de los jugadores** va siempre el escudo dibujado, con los colores del club (D-238): tu imagen se ve en los menús y carteles.
+**En el pecho de los jugadores** también va tu imagen (D-239). El juego le saca los márgenes transparentes y los puntitos sueltos que dejó el recorte, sin tocar tu archivo. Si el club no tiene imagen, va el dibujado. En la versión del navegador van siempre los dibujados, porque tus imágenes no se suben.
 
 ## Dónde ponerlos
 

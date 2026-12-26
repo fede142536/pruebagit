@@ -2258,7 +2258,7 @@ Cuatro correcciones de aspecto. No cambian el juego, el balance ni las partidas 
 **2. El escudo del pecho es el del club, a color** (`ChestCrests`, nuevo). Antes era uno de seis dibujos genéricos en una sola tinta.
 - Una textura compartida de 384×192 con ocho lugares; cuando faltan, se reusa el que hace más que nadie pide. El material de los jugadores sigue siendo uno solo.
 - Lo llevan titulares, arqueros, suplentes con camiseta o buzo y el DT de buzo. Los árbitros llevan una insignia negra y dorada.
-- **Límite**: en Unity, el pecho lleva el escudo dibujado aunque el club tenga la imagen del usuario.
+- En Unity llevaba el escudo dibujado aunque el club tuviera la imagen del usuario; lo cambió D-239.
 
 **3. Camisetas de los menús** (`KitSprite`). De 160×115 a 240×172 píxeles, con volumen, pliegues, costuras, cuello cerrado por detrás y un filo de luz para que las oscuras no se pierdan en el fondo. La forma y la luz se calculan una vez para todas y después cada club solo pone sus colores.
 
@@ -2272,3 +2272,14 @@ Cuatro correcciones de aspecto. No cambian el juego, el balance ni las partidas 
 - **Costo**: dibujando por software el peor plano (jugadores de cerca), 81,3 ms contra 80,6 sin el escudo ni el cambio de la tela, cerca del 1 %.
 - **Memoria**: 184 MB tras dos partidos, igual que antes. La primera versión llegaba a 221: los moldes de los escudos se guardaban con decimales y cada dibujo pedía un borrador nuevo. Ahora son bytes y el borrador se reutiliza.
 - **Sin ver** en el Galaxy A13 ni en Unity.
+
+## D-239 · En Unity, el pecho lleva los escudos que subió el usuario — Aceptada (pedido del usuario, 26/12/2026)
+«Sí, que lleven en el pecho los escudos que subí.» Donde hay imagen en `MisEscudos` (49 clubes), los jugadores, los suplentes y el DT de buzo llevan esa; en los demás clubes sigue el escudo dibujado de D-238. **En la página no cambia nada**: las imágenes del usuario no van ahí.
+
+- **Lectura** (`ChestCrests.Read`): Unity importa las imágenes sin permiso de lectura y comprimidas, así que la placa la copia a una textura temporal y de ahí se leen los píxeles. No depende de cómo esté importada la imagen. Pasa solo cuando aparece un club nuevo (al elegirlo o al armar el partido), nunca durante el juego.
+- **Encaje** (`CrestFit`, nuevo): saca los márgenes transparentes, centra el escudo lo más grande posible sin deformarlo y lo achica promediando.
+- **Restos del recorte**: las imágenes tienen puntitos sueltos alrededor. Se borra toda pieza suelta menor al 1,2 % de la principal. En las 49, el resto más grande mide 0,9 % y la estrella más chica, 1,7 %. Los archivos del usuario no se tocan, y en los menús se ven como están.
+- Si la imagen no se puede leer o está vacía, queda el dibujado.
+- En el editor de camisetas, el escudo de imagen no cambia con los colores; el dibujado sí.
+
+**Probado**: `Tools/SkinCheck` revisa el encaje (proporción, centrado, margen, bordes, estrella y restos). Las 49 imágenes, por el mismo código, encuentran su club y no pisan a los demás. Compila contra las librerías de Unity 2021. **Sin ver** en Unity ni en el Galaxy A13: la copia a través de la placa es lo único que aquí se reemplazó por una equivalente.

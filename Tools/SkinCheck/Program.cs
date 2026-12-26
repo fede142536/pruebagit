@@ -278,6 +278,50 @@ static class P
         }
     }
 
+    // El escudo que pone el usuario, encajado en su lugar del pecho (CrestFit): sin márgenes, centrado, sin deformar y sin bordes de otro color.
+    static void CrestFitChecks()
+    {
+        const int cell = 96, margin = 3, stride = 2 * cell;
+        const float aspect = 0.82f;
+        var green = new Color32(10, 200, 30, 255);
+        foreach (var (w, h, name) in new[] { (100, 200, "angosto"), (200, 100, "ancho"), (82, 100, "justo") })
+        {
+            // Un rectángulo verde corrido hacia una esquina de una imagen de 256, con el fondo transparente pintado de violeta: ese color no debe asomar.
+            var picture = Enumerable.Repeat(new Color32(255, 0, 255, 0), 256 * 256).ToArray();
+            for (int y = 20; y < 20 + h; y++)
+                for (int x = 5; x < 5 + w; x++) picture[y * 256 + x] = green;
+            var pixels = Enumerable.Repeat(new Color32(1, 2, 3, 255), stride * cell).ToArray();
+            Check(CrestFit.Into(picture, 256, 256, aspect, pixels, stride, cell, 0, cell, margin), $"escudo {name}: debe encajar");
+            var solid = Enumerable.Range(0, cell * cell).Where(i => pixels[i / cell * stride + cell + i % cell].a > 127).ToArray();
+            int left = solid.Min(i => i % cell), right = solid.Max(i => i % cell), bottom = solid.Min(i => i / cell), top = solid.Max(i => i / cell);
+            float shape = (right - left + 1) * aspect / (top - bottom + 1); // la celda se estira al parche, que mide 0,82 de ancho por 1 de alto
+            Console.WriteLine($"  Escudo {name}: columnas {left}–{right}, filas {bottom}–{top}, proporción {shape:0.00} (la imagen: {(float)w / h:0.00})");
+            Check(Math.Abs(shape * h / w - 1f) < 0.03f, $"escudo {name}: no se deforma (más que el redondeo a píxeles)");
+            Check(Math.Abs(left - (cell - 1 - right)) <= 1 && Math.Abs(bottom - (cell - 1 - top)) <= 1, $"escudo {name}: va centrado");
+            Check(left >= margin && bottom >= margin && (left == margin || bottom == margin), $"escudo {name}: llena su lugar y respeta el margen");
+            Check(Enumerable.Range(0, cell * cell).Select(i => pixels[i / cell * stride + cell + i % cell]).All(p => p.r == green.r && p.g == green.g && p.b == green.b), $"escudo {name}: el borde no toma otro color");
+            Check(Enumerable.Range(0, cell * cell).Select(i => pixels[i / cell * stride + i % cell]).All(p => p.r == 1 && p.a == 255), $"escudo {name}: no pisa el lugar de al lado");
+        }
+
+        // Un escudo de 100×100 con una estrella arriba (400 px, el 4 %) y dos restos del recorte (el 0,8 % y un punto): la estrella queda y los restos no, ni siquiera para medirlo.
+        var crumbs = new Color32[256 * 256];
+        void Block(int x0, int y0, int w, int h) { for (int y = y0; y < y0 + h; y++) for (int x = x0; x < x0 + w; x++) crumbs[y * 256 + x] = green; }
+        Block(80, 60, 100, 100);
+        Block(120, 170, 20, 20);
+        Block(5, 5, 8, 10);
+        Block(250, 250, 1, 1);
+        var clean = new Color32[cell * cell];
+        CrestFit.Into(crumbs, 256, 256, aspect, clean, cell, 0, 0, cell, margin);
+        int[] rows = Enumerable.Range(0, cell).Where(y => Enumerable.Range(0, cell).Any(x => clean[y * cell + x].a > 127)).ToArray();
+        float tall = (rows[^1] - rows[0] + 1f) / Enumerable.Range(0, cell).Count(x => Enumerable.Range(0, cell).Any(y => clean[y * cell + x].a > 127)) / aspect;
+        Console.WriteLine($"  Escudo con estrella y restos: {tall:0.00} de alto por ancho (escudo y estrella: 1,30)");
+        Check(Math.Abs(tall / 1.3f - 1f) < 0.03f, "los restos del recorte se van y la estrella se queda");
+        Check(Enumerable.Range(rows[0], rows.Length).Any(y => !rows.Contains(y)), "entre el escudo y la estrella hay un espacio");
+
+        var untouched = new Color32[cell * cell];
+        Check(!CrestFit.Into(new Color32[64], 8, 8, aspect, untouched, cell, 0, 0, cell, margin), "una imagen vacía no sirve de escudo");
+    }
+
     static void Main(string[] args)
     {
         // --athlete ruta: instala el cuerpo real (Resources/Athlete/athlete.bytes) y lo revisa; con --ply ruta [lod] escribe la malla con color, para mirarla fuera de Unity.
@@ -434,6 +478,8 @@ static class P
         for (int c = 0; c < 16; c++)
             Check(c >= 10 ? coverage[c] == 0 : coverage[c] > 300, "celda " + c);
         Check(Enumerable.Range(0, 10).Select(d => coverage[d]).Distinct().Count() >= 8, "los dígitos deben ser distintos");
+
+        CrestFitChecks();
 
         // 7) Proporciones.
         float topY = body.Vertices.Max(v => v.y), chin = SkinnedBodyGeometry.BindPositions[5].y;

@@ -270,6 +270,7 @@ namespace UnityEngine
         private FilterMode _filter = FilterMode.Bilinear;
         private TextureWrapMode _wrap = TextureWrapMode.Repeat;
         internal bool Dirty;
+        internal virtual Color32[] Read() => null;
         public int width { get; internal set; }
         public int height { get; internal set; }
         public int anisoLevel { get; set; } = 1;
@@ -306,6 +307,7 @@ namespace UnityEngine
         private byte[] Data => _pixels ??= new byte[width * height * (Single ? 1 : 4)];
         private bool Single => _format == TextureFormat.R8 || _format == TextureFormat.Alpha8;
         public bool isReadable => true;
+        internal override Color32[] Read() => File == null && !_gone ? GetPixels32() : null;
 
         public void SetPixels32(Color32[] c)
         {
@@ -333,6 +335,7 @@ namespace UnityEngine
             return c;
         }
 
+        public void ReadPixels(Rect from, int x, int y, bool mips = true) => SetPixels32(RenderTexture.active.Copied ?? new Color32[width * height]);
         public Color GetPixel(int x, int y) { int i = (Mathf.Clamp(y, 0, height - 1) * width + Mathf.Clamp(x, 0, width - 1)) * 4; return Single ? Color.white : (Color)new Color32(Data[i], Data[i + 1], Data[i + 2], Data[i + 3]); }
         public void LoadRawTextureData(byte[] b) => _pixels = b;
         public byte[] GetRawTextureData() => Data;
@@ -362,6 +365,10 @@ namespace UnityEngine
         public int antiAliasing { get; set; } = 1;
         public bool useMipMap { get; set; }
         public bool autoGenerateMips { get; set; } = true;
+        internal Color32[] Copied;
+        public static RenderTexture active { get; set; }
+        public static RenderTexture GetTemporary(int w, int h, int depth, RenderTextureFormat format, RenderTextureReadWrite space) => new RenderTexture(w, h, depth);
+        public static void ReleaseTemporary(RenderTexture t) => t.Copied = null;
         public RenderTexture(int w, int h, int depth) { width = w; height = h; }
         public bool Create() { Js.TargetCreate(Id, width, height, antiAliasing, useMipMap ? 1 : 0); return true; }
         public bool IsCreated() => !Destroyed;
@@ -370,6 +377,21 @@ namespace UnityEngine
 
         /// <summary>Avisa que ya no se dibuja más en ella: la página suelta la profundidad y las muestras del suavizado, y se queda con la imagen.</summary>
         public void DiscardContents(bool color, bool depth) { if (depth && !color) Js.TargetSeal(Id); }
+    }
+
+    public enum RenderTextureFormat { ARGB32 }
+    public enum RenderTextureReadWrite { Default, Linear, sRGB }
+
+    /// <summary>Copia de una textura a otra. En la web solo sirve para leer texturas armadas por el juego: las del paquete las decodifica el navegador y quedan vacías (los escudos
+    /// del usuario, lo único que se lee así, no van en la página).</summary>
+    public static class Graphics
+    {
+        public static void Blit(Texture source, RenderTexture target)
+        {
+            Color32[] from = source.Read(), to = new Color32[target.width * target.height];
+            for (int i = 0; from != null && i < to.Length; i++) to[i] = from[i / target.width * source.height / target.height * source.width + i % target.width * source.width / target.width];
+            target.Copied = to;
+        }
     }
 
     /// <summary>Recorte de una textura para la interfaz.</summary>
