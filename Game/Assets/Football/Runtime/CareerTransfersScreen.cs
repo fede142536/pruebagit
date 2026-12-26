@@ -13,10 +13,10 @@ namespace Football.Game
     /// «Cesiones» muestra los jugadores cedidos, los prestados al club y las cláusulas de recompra que se pueden ejercer; «Acordados», los pases que se
     /// cerraron con el libro cerrado y se hacen cuando abra. Sin lógica de juego: todo lo resuelve <see cref="CareerSession"/>.
     /// </summary>
-    public sealed class CareerTransfersScreen : CareerPage
+    public sealed partial class CareerTransfersScreen : CareerPage
     {
         private const int Rows = 11;
-        private const int Tabs = 4, AgreedTab = 3;
+        private const int Tabs = 4, OffersTab = 1, AgreedTab = 3;
         private const float PriceStep = 0.1f;
         private const float MinPriceFactor = 0.2f;
         private static readonly int[] BuybackYears = { 0, 1, 2, 3 };
@@ -32,7 +32,7 @@ namespace Football.Game
         private readonly TextGrid _squadGrid, _offerGrid, _loanGrid;
         private readonly UiButton _back, _pagePrev, _pageNext;
         private readonly UiButton _sale, _loan, _priceMinus, _pricePlus, _unlist;
-        private readonly UiButton _accept, _reject, _talk, _keep, _buybackYears, _buybackFactor, _exercise;
+        private readonly UiButton _exercise;
         private readonly Text _window, _page, _name, _info, _price, _result, _hint;
         private List<Player> _players = new List<Player>();
         private readonly List<LoanLine> _lines = new List<LoanLine>();
@@ -48,12 +48,11 @@ namespace Football.Game
         }
 
         /// <summary>Deja elegida la solapa de ofertas recibidas para la próxima vez que se muestre.</summary>
-        public void ShowOffers()
+        /// <param name="offer">Oferta a revisar; null = la primera.</param>
+        public void ShowOffers(PendingOffer offer = null)
         {
-            _tabIndex = 1; // ofertas recibidas
-            _offset = 0;
-            _selected = -1;
-            _talking = false;
+            _tabIndex = OffersTab;
+            _wanted = offer;
         }
 
         /// <summary>Crea la pantalla (oculta).</summary>
@@ -89,14 +88,6 @@ namespace Football.Game
             _pricePlus = UiKit.Button(p, "PrecioMas", new Vector2(1795f, 640f), new Vector2(90f, 62f), "+", 34, UiTheme.Button);
             _unlist = UiKit.Button(p, "SacarDeLista", new Vector2(1545f, 455f), new Vector2(600f, 62f), Locale.Get("transfers.unlist"), 24, UiTheme.Button);
 
-            // Pestaña 1: ofertas.
-            _accept = UiKit.Button(p, "Aceptar", new Vector2(1400f, 540f), new Vector2(290f, 64f), Locale.Get("career.accept"), 24, UiTheme.AccentDark);
-            _reject = UiKit.Button(p, "Rechazar", new Vector2(1700f, 540f), new Vector2(290f, 64f), Locale.Get("career.reject"), 24, UiTheme.Button);
-            _talk = UiKit.Button(p, "Hablar", new Vector2(1545f, 455f), new Vector2(600f, 62f), Locale.Get("transfers.talk"), 24, UiTheme.Button);
-            _keep = UiKit.Button(p, "Quedarse", new Vector2(1545f, 380f), new Vector2(600f, 62f), string.Empty, 25, UiTheme.AccentDark);
-            _buybackYears = UiKit.Button(p, "RecompraAnios", new Vector2(1400f, 640f), new Vector2(290f, 62f), string.Empty, 25, UiTheme.Button);
-            _buybackFactor = UiKit.Button(p, "RecompraMonto", new Vector2(1700f, 640f), new Vector2(290f, 62f), string.Empty, 25, UiTheme.Button);
-
             // Pestaña 2: recompra.
             _exercise = UiKit.Button(p, "Recomprar", new Vector2(1545f, 540f), new Vector2(600f, 64f), Locale.Get("transfers.exercise"), 26, UiTheme.AccentDark);
 
@@ -104,6 +95,7 @@ namespace Football.Game
             _result.horizontalOverflow = HorizontalWrapMode.Wrap;
             _hint = UiKit.Label(p, "Ayuda", new Vector2(1545f, 205f), new Vector2(600f, 80f), string.Empty, 22, UiTheme.TextDim);
             _hint.horizontalOverflow = HorizontalWrapMode.Wrap;
+            BuildOffer(p); // pestaña 1: en CareerTransfersScreen.Offer.cs
         }
 
         /// <inheritdoc />
@@ -111,13 +103,25 @@ namespace Football.Game
         {
             if (visible)
             {
-                _offset = 0;
-                _selected = -1;
-                _talking = false;
-                _result.text = string.Empty;
+                StartTab();
+                _wanted = null;
             }
 
             base.SetVisible(visible);
+        }
+
+        // Al entrar a una solapa se empieza de cero; en la de ofertas ya queda abierta la que se pidió (o la primera), lista para revisar.
+        private void StartTab()
+        {
+            _offset = 0;
+            _selected = -1;
+            _talking = _countering = false;
+            _result.text = string.Empty;
+            if (_tabIndex == OffersTab && Session != null && Offers.Count > 0)
+            {
+                _selected = Mathf.Max(0, Offers.ToList().IndexOf(_wanted));
+                _offset = _selected / Rows * Rows;
+            }
         }
 
         private static string Name(Player p) => (p.FirstName + " " + p.LastName).Trim();
@@ -266,12 +270,13 @@ namespace Football.Game
 
         private void HideAll()
         {
-            foreach (UiButton b in new[] { _sale, _loan, _priceMinus, _pricePlus, _unlist, _accept, _reject, _talk, _keep, _buybackYears, _buybackFactor, _exercise })
+            foreach (UiButton b in new[] { _sale, _loan, _priceMinus, _pricePlus, _unlist, _exercise })
             {
                 b.SetVisible(false);
             }
 
             _price.text = string.Empty;
+            HideOffer();
         }
 
         private void RefreshDetail()
@@ -290,7 +295,7 @@ namespace Football.Game
             switch (_tabIndex)
             {
                 case 0: DetailSquad(_players[_selected]); break;
-                case 1: DetailOffer(Offers[_selected]); break;
+                case OffersTab: DetailOffer(Offers[_selected]); break;
                 default: DetailLine(_lines[_selected]); break;
             }
         }
@@ -331,42 +336,6 @@ namespace Football.Game
             }
         }
 
-        private void DetailOffer(PendingOffer o)
-        {
-            Player pl = Data.Players[o.Offer.PlayerId];
-            Club buyer = Data.Club(o.Offer.BuyerClubId);
-            _name.text = Name(pl);
-            string terms = o.Kind == DealKind.Sale ? CareerText.Format("transfers.terms.sale", CareerText.Money(o.Offer.Fee))
-                : o.Kind == DealKind.Loan ? CareerText.Format("transfers.terms.loan", CareerText.Percent(o.WageShare))
-                : CareerText.Format("transfers.terms.loan_buy", CareerText.Percent(o.WageShare), CareerText.Money(o.PurchaseFee), CareerText.Num((int)o.MinMinutes));
-            _info.text = buyer.Name + "\n" + terms + (o.Listed ? string.Empty : "\n" + Locale.Get("transfers.unlisted"));
-            string left = InboxText.DaysLeft(Session.OfferDaysLeft(o));
-            _hint.text = Session.TransferWindowOpen ? CareerText.Format("transfers.offer_open", left)
-                : CareerText.Format("transfers.offer_closed", left, CareerText.Date(Session.NextTransferDate)); // se puede aceptar igual: queda acordado
-            _accept.SetVisible(true);
-            _reject.SetVisible(true);
-            if (o.Kind == DealKind.Sale)
-            {
-                _buybackYears.SetVisible(true);
-                _buybackFactor.SetVisible(BuybackYears[_yearsIndex] > 0);
-                _buybackYears.Label.text = BuybackYears[_yearsIndex] == 0 ? Locale.Get("transfers.buyback_none") : CareerText.Format("transfers.buyback_years", BuybackYears[_yearsIndex]);
-                _buybackFactor.Label.text = CareerText.Format("transfers.buyback_fee", CareerText.Money((long)(o.Offer.Fee * BuybackFactors[_factorIndex])));
-            }
-
-            if (!o.Listed)
-            {
-                _talk.SetVisible(true);
-                if (_talking)
-                {
-                    PlayerTalk talk = Session.TalkAbout(o);
-                    _result.text = Locale.Get("transfers.stance." + talk.Stance.ToString().ToLowerInvariant());
-                    bool canKeep = talk.Stance != PlayerStance.WantsOut;
-                    _keep.SetVisible(canKeep);
-                    _keep.Label.text = talk.Stance == PlayerStance.Open ? CareerText.Format("transfers.keep_raise", CareerText.Money(talk.KeepWage), talk.KeepYears) : Locale.Get("transfers.keep");
-                }
-            }
-        }
-
         private void DetailLine(LoanLine l)
         {
             Player pl = Data.Players[l.PlayerId];
@@ -386,7 +355,7 @@ namespace Football.Game
             if (_back.Contains(p)) { Host.Open(Host.TakeBack(CareerSection.Market)); return; }
             for (int i = 0; i < Tabs; i++)
             {
-                if (_tab[i].Contains(p)) { _tabIndex = i; _offset = 0; _selected = -1; _talking = false; _result.text = string.Empty; Refresh(); return; }
+                if (_tab[i].Contains(p)) { _tabIndex = i; StartTab(); Refresh(); return; }
             }
 
             if (_pagePrev.Contains(p) && _offset >= Rows) { _offset -= Rows; _selected = -1; }
@@ -397,7 +366,7 @@ namespace Football.Game
                 if (row >= 0 && _offset + row < Count)
                 {
                     _selected = _offset + row;
-                    _talking = false;
+                    _talking = _countering = false;
                     _result.text = string.Empty;
                 }
             }
@@ -415,7 +384,7 @@ namespace Football.Game
             switch (_tabIndex)
             {
                 case 0: return TapSquad(_players[_selected], p);
-                case 1: return TapOffer(Offers[_selected], p);
+                case OffersTab: return TapOffer(Offers[_selected], p);
                 default: return TapLine(_lines[_selected], p);
             }
         }
@@ -432,33 +401,6 @@ namespace Football.Game
                 float factor = _pricePlus.Contains(p) ? 1f + PriceStep : 1f - PriceStep;
                 long min = (long)(Session.Market.Value(pl, Data.Today) * MinPriceFactor);
                 Session.SetListing(pl.Id, true, loan, System.Math.Max(min, (long)(l.AskingPrice * factor)));
-                return true;
-            }
-
-            return false;
-        }
-
-        private bool TapOffer(PendingOffer o, Vector2 p)
-        {
-            if (_buybackYears.Root.activeSelf && _buybackYears.Contains(p)) { _yearsIndex = (_yearsIndex + 1) % BuybackYears.Length; return true; }
-            if (_buybackFactor.Root.activeSelf && _buybackFactor.Contains(p)) { _factorIndex = (_factorIndex + 1) % BuybackFactors.Length; return true; }
-            if (_talk.Root.activeSelf && _talk.Contains(p)) { _talking = !_talking; return true; }
-            if (_reject.Contains(p))
-            {
-                Session.Reject(o);
-                Done(string.Empty);
-                return true;
-            }
-
-            if (_accept.Contains(p))
-            {
-                Report(Session.Accept(o, o.Kind == DealKind.Sale ? BuybackYears[_yearsIndex] : 0, BuybackFactors[_factorIndex]));
-                return true;
-            }
-
-            if (_keep.Root.activeSelf && _keep.Contains(p))
-            {
-                Report(Session.KeepWithRaise(o));
                 return true;
             }
 
@@ -483,7 +425,7 @@ namespace Football.Game
             if (clearSelection)
             {
                 _selected = -1;
-                _talking = false;
+                _talking = _countering = false;
             }
 
             _result.text = message;

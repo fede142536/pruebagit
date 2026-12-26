@@ -35,7 +35,7 @@ namespace Football.Core.Career
                 o.Offer.PlayerId.ToString(Inv), o.Offer.BuyerClubId.ToString(Inv), o.Offer.SellerClubId.ToString(Inv), o.Offer.Fee.ToString(Inv),
                 o.Offer.SellOnShare.ToString("R", Inv), o.Offer.AppearanceBonus.ToString(Inv), o.Offer.ReleaseClause.ToString(Inv), o.Received.Ticks.ToString(Inv),
                 ((int)o.Kind).ToString(Inv), o.WageShare.ToString("R", Inv), o.PurchaseFee.ToString(Inv), o.MinMinutes.ToString("R", Inv),
-                o.Listed ? "1" : "0", ((int)o.Stance).ToString(Inv))));
+                o.Listed ? "1" : "0", ((int)o.Stance).ToString(Inv), o.FirstAmount.ToString(Inv), o.Rounds.ToString(Inv), o.Final ? "1" : "0")));
             Data.Ops.Blobs[ScoutsKey] = string.Join(";", _scoutAssignments.OrderBy(k => k.Key).Select(k => k.Key.ToString(Inv) + "|" + k.Value.ToString(Inv)));
             Data.Ops.Blobs[CeremoniesKey] = string.Join(";", _ceremonies.Select(c => string.Join("|",
                 c.CompetitionId.ToString(Inv), c.Season.ToString(Inv), ((int)c.Kind).ToString(Inv), Clean(c.Name), c.Finished ? "1" : "0",
@@ -64,7 +64,7 @@ namespace Football.Core.Career
             _ceremonies.Clear();
             Safely(() =>
             {
-                foreach (string[] f in Records(OffersKey, 14))
+                foreach (string[] f in Records(OffersKey, OfferFields, FirstOfferFields))
                 {
                     if (!Data.Players.ContainsKey(int.Parse(f[0], Inv)))
                     {
@@ -79,7 +79,9 @@ namespace Football.Core.Career
                             SellOnShare = float.Parse(f[4], Inv), AppearanceBonus = long.Parse(f[5], Inv), ReleaseClause = long.Parse(f[6], Inv)
                         },
                         Received = new DateTime(long.Parse(f[7], Inv)), Kind = (DealKind)int.Parse(f[8], Inv), WageShare = float.Parse(f[9], Inv),
-                        PurchaseFee = long.Parse(f[10], Inv), MinMinutes = float.Parse(f[11], Inv), Listed = f[12] == "1", Stance = (PlayerStance)int.Parse(f[13], Inv)
+                        PurchaseFee = long.Parse(f[10], Inv), MinMinutes = float.Parse(f[11], Inv), Listed = f[12] == "1", Stance = (PlayerStance)int.Parse(f[13], Inv),
+                        FirstAmount = f.Length > FirstOfferFields ? long.Parse(f[14], Inv) : 0, Rounds = f.Length > FirstOfferFields ? int.Parse(f[15], Inv) : 0,
+                        Final = f.Length > FirstOfferFields && f[16] == "1"
                     });
                 }
             });
@@ -119,7 +121,10 @@ namespace Football.Core.Career
             }
         }
 
-        private IEnumerable<string[]> Records(string key, int fields)
+        // Campos de una oferta guardada: los de ahora y los de antes de las contraofertas.
+        private const int OfferFields = 17, FirstOfferFields = 14;
+
+        private IEnumerable<string[]> Records(string key, int fields, int before = 0)
         {
             if (!Data.Ops.Blobs.TryGetValue(key, out string text) || text.Length == 0)
             {
@@ -129,7 +134,7 @@ namespace Football.Core.Career
             foreach (string record in text.Split(';'))
             {
                 string[] f = record.Split('|');
-                if (f.Length == fields)
+                if (f.Length == fields || f.Length == before)
                 {
                     yield return f; // un registro dañado se ignora: no impide cargar la partida
                 }

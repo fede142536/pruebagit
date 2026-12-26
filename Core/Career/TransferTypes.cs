@@ -48,6 +48,53 @@ namespace Football.Core.Career
         ForeignQuota
     }
 
+    /// <summary>Qué respondió un club a una contraoferta.</summary>
+    public enum CounterAnswer
+    {
+        /// <summary>Acepta lo pedido: falta la firma.</summary>
+        Accepted,
+        /// <summary>Mejora su oferta, sin llegar a lo pedido.</summary>
+        Improved,
+        /// <summary>Mejora su oferta y no va a mejorarla más.</summary>
+        LastWord,
+        /// <summary>No sube: ya ofreció lo que podía.</summary>
+        Refused,
+        /// <summary>Se levantó de la mesa y retiró la oferta.</summary>
+        WalkedAway,
+        /// <summary>La oferta ya no vale.</summary>
+        Expired
+    }
+
+    /// <summary>Cómo le va a caer a un club lo que se le pide.</summary>
+    public enum CounterMood
+    {
+        /// <summary>Un poco más de lo que ofreció.</summary>
+        Reasonable,
+        /// <summary>Bastante más: regatea.</summary>
+        Ambitious,
+        /// <summary>Tanto que se puede levantar de la mesa.</summary>
+        Risky
+    }
+
+    /// <summary>Una oferta recibida puesta en contexto, para decidir con datos.</summary>
+    public sealed class OfferReview
+    {
+        /// <summary>Valor de mercado del jugador.</summary>
+        public long Value;
+        /// <summary>Lo ofrecido frente a su valor (0,1 = un 10 % más); 0 en una cesión sin compra.</summary>
+        public float OverValue;
+        /// <summary>Puesto por media dentro del plantel (1 = el mejor) y entre los de su misma posición.</summary>
+        public int SquadRank, PositionRank;
+        /// <summary>Partidos, goles y asistencias de la temporada.</summary>
+        public int Matches, Goals, Assists;
+        /// <summary>Nota media de la temporada (0 si no jugó).</summary>
+        public float Rating;
+        /// <summary>Años de contrato que le quedan.</summary>
+        public int ContractYears;
+        /// <summary>Sueldo semanal que se ahorra el club.</summary>
+        public long Wage;
+    }
+
     /// <summary>Un jugador del usuario puesto en la lista de transferibles o cedibles, con el precio que se pide.</summary>
     public sealed class TransferListing
     {

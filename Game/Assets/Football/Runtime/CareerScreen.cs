@@ -197,7 +197,7 @@ namespace Football.Game
         private int _signYearsValue = 3;
         private Text _feeText;
         private readonly Text[] _offerLines = new Text[OfferRows];
-        private readonly UiButton[] _accept = new UiButton[OfferRows], _reject = new UiButton[OfferRows];
+        private readonly UiButton[] _review = new UiButton[OfferRows], _accept = new UiButton[OfferRows], _reject = new UiButton[OfferRows];
 
         // inicio del Torneo
         private Text _startTitle, _startClub;
@@ -1402,8 +1402,9 @@ namespace Football.Game
             {
                 float y = 315f - i * 95f;
                 _offerLines[i] = UiKit.Label(p, "Recibida" + i, new Vector2(1660f, y), new Vector2(460f, 40f), string.Empty, 26, UiTheme.Text);
-                _accept[i] = UiKit.Button(p, "Aceptar" + i, new Vector2(1550f, y - 40f), new Vector2(200f, 44f), Locale.Get("career.accept"), 23, UiTheme.AccentDark);
-                _reject[i] = UiKit.Button(p, "Rechazar" + i, new Vector2(1770f, y - 40f), new Vector2(200f, 44f), Locale.Get("career.reject"), 23, UiTheme.Button);
+                _review[i] = UiKit.Button(p, "Revisar" + i, new Vector2(1508f, y - 40f), new Vector2(146f, 44f), Locale.Get("career.review"), 22, UiTheme.Selected);
+                _accept[i] = UiKit.Button(p, "Aceptar" + i, new Vector2(1660f, y - 40f), new Vector2(146f, 44f), Locale.Get("career.accept"), 22, UiTheme.AccentDark);
+                _reject[i] = UiKit.Button(p, "Rechazar" + i, new Vector2(1812f, y - 40f), new Vector2(146f, 44f), Locale.Get("career.reject"), 22, UiTheme.Button);
             }
         }
 
@@ -1494,6 +1495,7 @@ namespace Football.Game
                 _offerLines[i].text = show
                     ? Format(offers[i].Kind == DealKind.Sale ? "career.offer_line" : "career.offer_line_loan", d.Club(offers[i].Offer.BuyerClubId).ShortName, ShortName(d.Players[offers[i].Offer.PlayerId]), Money(offers[i].Offer.Fee))
                     : i == 0 ? Locale.Get("market.no_offers") : string.Empty;
+                _review[i].SetVisible(show);
                 _accept[i].SetVisible(show);
                 _reject[i].SetVisible(show);
             }
@@ -1626,6 +1628,13 @@ namespace Football.Game
             IReadOnlyList<PendingOffer> offers = _session.Offers;
             for (int i = 0; i < OfferRows && i < offers.Count; i++)
             {
+                if (_review[i].Contains(p))
+                {
+                    _transfers.ShowOffers(offers[i]); // con todos los datos, y para pedir más
+                    OpenFrom(CareerSection.Transfers, CareerSection.Market);
+                    return;
+                }
+
                 if (_accept[i].Contains(p) || _reject[i].Contains(p))
                 {
                     PendingOffer answered = offers[i];

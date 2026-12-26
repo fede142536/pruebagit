@@ -69,6 +69,24 @@ namespace Football.Core.Career
         public int KeepYears = 3;
         /// <summary>Moral que gana quien se queda con la mejora.</summary>
         public float KeepMoraleBonus = 10f;
+        /// <summary>Contraoferta: cuánto más que su primera oferta llega a pagar un club, como fracción, por perfil de club (comprador, canterano, defensivo): lo mínimo y lo máximo.</summary>
+        public float[] CounterRoomMin = { 0.12f, 0.05f, 0.03f }, CounterRoomMax = { 0.45f, 0.3f, 0.22f };
+        /// <summary>Por mucho que lo quiera, un club no llega a pagar más que este múltiplo de su valor de mercado (salvo que ya lo haya ofrecido).</summary>
+        public float CounterMostOverValue = 1.7f;
+        /// <summary>En una cesión, puntos del sueldo que puede sumar como mucho el club que lo recibe.</summary>
+        public int CounterWagePoints = 40;
+        /// <summary>Cuántas veces se sienta a negociar un club: la última respuesta es su última palabra.</summary>
+        public int CounterRounds = 3;
+        /// <summary>Parte del camino hasta lo pedido (o hasta su límite) que recorre en cada respuesta.</summary>
+        public float CounterMeet = 0.6f;
+        /// <summary>Pedirle más que este múltiplo de su límite puede hacer que se levante de la mesa, con esta probabilidad.</summary>
+        public float CounterWalkAway = 1.35f, CounterWalkAwayChance = 0.65f;
+        /// <summary>Cuánto cambia el pedido con cada toque (fracción de la oferta) y puntos de sueldo en una cesión.</summary>
+        public float CounterStep = 0.05f;
+        /// <summary>Puntos del sueldo que cambia el pedido con cada toque en una cesión.</summary>
+        public int CounterWageStep = 10;
+        /// <summary>Pedido, como múltiplo de la oferta: hasta el primero suena razonable y hasta el segundo, ambicioso; más arriba, se pueden levantar.</summary>
+        public float[] CounterMoods = { 1.12f, 1.4f };
         /// <summary>Clubes que descienden por promedios al terminar la temporada.</summary>
         public int RelegatedClubs = 2;
         /// <summary>Ingreso anual estimado por punto de reputación sobre el piso (para ajustar la masa salarial inicial al tamaño del club).</summary>

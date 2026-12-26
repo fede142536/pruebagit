@@ -44,6 +44,28 @@
   "KeepRaise": 0.2,
   "KeepYears": 3,
   "KeepMoraleBonus": 10,
+  "CounterRoomMin": [
+    0.12,
+    0.05,
+    0.03
+  ],
+  "CounterRoomMax": [
+    0.45,
+    0.3,
+    0.22
+  ],
+  "CounterMostOverValue": 1.7,
+  "CounterWagePoints": 40,
+  "CounterRounds": 3,
+  "CounterMeet": 0.6,
+  "CounterWalkAway": 1.35,
+  "CounterWalkAwayChance": 0.65,
+  "CounterStep": 0.05,
+  "CounterWageStep": 10,
+  "CounterMoods": [
+    1.12,
+    1.4
+  ],
   "RelegatedClubs": 2,
   "RevenuePerReputation": 330000000,
   "RevenueFloorReputation": 30,

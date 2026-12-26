@@ -115,6 +115,12 @@ namespace Football.Core.Career
         public bool Listed;
         /// <summary>Qué piensa el jugador de irse (solo en los que no estaban en la lista).</summary>
         public PlayerStance Stance = PlayerStance.Open;
+        /// <summary>Lo primero que ofreció el club (en la unidad de <see cref="CareerSession.AmountOf"/>): de ahí sale hasta dónde puede llegar.</summary>
+        public long FirstAmount;
+        /// <summary>Contraofertas que ya respondió el club.</summary>
+        public int Rounds;
+        /// <summary>El club ya dijo su última palabra: se acepta o se rechaza.</summary>
+        public bool Final;
     }
 
     /// <summary>
