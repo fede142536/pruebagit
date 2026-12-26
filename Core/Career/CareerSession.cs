@@ -143,10 +143,10 @@ namespace Football.Core.Career
             }
 
             _market = new TransferMarket(_cfg.Management);
-            int nextPlayer = data.Players.Count == 0 ? 1 : data.Players.Keys.Max() + 1;
+            int nextPlayer = data.Players.Keys.Where(id => !OutsideMarket.Owns(id)).DefaultIfEmpty(0).Max() + 1; // los de afuera de la liga tienen su propia numeración
             if (data.Ops.Blobs.TryGetValue(YouthNextIdKey, out string savedNext) && int.TryParse(savedNext, NumberStyles.Integer, CultureInfo.InvariantCulture, out int saved))
             {
-                nextPlayer = Math.Max(nextPlayer, saved); // la partida cargada sigue numerando igual que la que se guardó
+                nextPlayer = OutsideMarket.Owns(saved) ? nextPlayer : Math.Max(nextPlayer, saved); // la partida cargada sigue numerando igual que la que se guardó
             }
 
             int nextStaff = data.Staff.Count == 0 ? 1 : data.Staff.Max(s => s.Id) + 1;
@@ -203,7 +203,7 @@ namespace Football.Core.Career
             ManagerProfile manager = null, int primeraSize = 0)
         {
             CareerConfig cc = configs.Career;
-            TeamDefinition[] foreign = db.Teams.Where(t => t.IsForeign).ToArray(); // clubes de otras ligas: no juegan la liga argentina, solo son rivales de copa
+            TeamDefinition[] everyone = db.Teams; // los de otras ligas no juegan la liga argentina: son rivales de copa y venden jugadores
             db = new TeamDatabase { Source = db.Source, Updated = db.Updated, Notes = db.Notes, Rivalries = db.Rivalries, FreeAgents = db.FreeAgents, Teams = db.Teams.Where(t => !t.IsForeign).ToArray() };
             var rng = new SeededRandom((ulong)(uint)seed);
             var market = new TransferMarket(configs.Management);
@@ -341,7 +341,7 @@ namespace Football.Core.Career
             }
 
             var session = new CareerSession(data, configs);
-            session.SetForeignTeams(foreign);
+            session.SetMarketTeams(everyone);
             session.SeedContinental(data.Clubs.Where(c => data.PrimeraSize == 0 || c.Division == 1).OrderByDescending(c => strength[c.Id]).Select(c => c.Id).ToList());
             session.AssignIdentities(data.Clubs.Select(c => c.Id).ToList(), data.Clubs.ToDictionary(c => c.Id, c => db.Teams[c.Id - 1].Style ?? BalancedStyle));
             session.StartSeason();
@@ -1068,7 +1068,7 @@ namespace Football.Core.Career
             AgeOutReserve(); // los que superan la edad de la reserva firman contrato de primera o se van
             ProcessLoansAtSeasonEnd(); // los prestados vuelven (o se compran) antes de los retiros y los contratos
             ExpireBuybacks();
-            List<Player> active = Data.Players.Values.Where(p => p.ClubId.HasValue).ToList();
+            List<Player> active = Data.Players.Values.Where(p => p.ClubId > 0).ToList(); // los de afuera de la liga no se simulan
             List<Player> retired = _history.SeasonEnd(active, Data.Today, _dayRng.Fork("retiros"), out List<StaffMember> newStaff,
                 p => Data.Conditions.TryGetValue(p.Id, out PlayerCondition rc) && rc.RetiringAtEnd); // se retiran los que avisaron al empezar la temporada
             foreach (Player p in retired)
@@ -1089,6 +1089,7 @@ namespace Football.Core.Career
             }
 
             ProcessExpiredContracts();
+            ReleaseOutsidersWithPreContract();
             CompletePreContracts();
 
             foreach (Club club in Data.Clubs)
@@ -1114,6 +1115,7 @@ namespace Football.Core.Career
 
             _inbox.Post("news.season_end", Data.Season.ToString(CultureInfo.InvariantCulture));
             Data.Season++;
+            RefreshOutsiders();
             StartSeason();
             CompleteAgreedDeals(); // si la temporada nueva arranca con el libro abierto, los que estaban acordados ya se ven en el plantel
         }
@@ -1162,17 +1164,20 @@ namespace Football.Core.Career
 
         // ------------------------------------------------------------------ ojeadores y mercado
 
-        /// <summary>Manda al ojeador del club a seguir a un jugador ajeno; el informe llega en <see cref="CareerConfig.ScoutDays"/> días.</summary>
+        /// <summary>Manda al ojeador del club a seguir a un jugador ajeno y lo suma a la lista de ojeo; el informe llega en <see cref="CareerConfig.ScoutDays"/> días.</summary>
         /// <param name="playerId">Jugador.</param>
         /// <returns>Falso si el jugador es propio o ya se lo sigue.</returns>
         public bool SendScout(int playerId)
         {
-            if (!Data.Players.TryGetValue(playerId, out Player p) || p.ClubId == Data.UserClubId || _scoutAssignments.ContainsKey(playerId))
+            Player p = PlayerOf(playerId);
+            if (p == null || p.ClubId == Data.UserClubId || _scoutAssignments.ContainsKey(playerId))
             {
                 return false;
             }
 
+            BringIn(playerId);
             _scoutAssignments[playerId] = _cfg.Career.ScoutDays;
+            AddToShortlist(playerId); // lo que se manda a mirar queda en la lista de ojeo, para encontrarlo cuando llega el informe (con la lista llena, el ojeador va igual)
             return true;
         }
 
@@ -1182,13 +1187,18 @@ namespace Football.Core.Career
             int ability = Data.Staff.Find(s => s.ClubId == Data.UserClubId && s.Role == StaffRole.Scout)?.Ability ?? 1;
             foreach (int playerId in _scoutAssignments.Keys.ToList())
             {
+                if (!Data.Players.TryGetValue(playerId, out Player p))
+                {
+                    _scoutAssignments.Remove(playerId); // se retiró mientras lo miraban
+                    continue;
+                }
+
                 int days = Math.Min(week, _scoutAssignments[playerId]);
                 _scouting.Scout(Data.UserClubId, playerId, days, ability);
                 _scoutAssignments[playerId] -= days;
                 if (_scoutAssignments[playerId] <= 0)
                 {
                     _scoutAssignments.Remove(playerId);
-                    Player p = Data.Players[playerId];
                     _inbox.Post("news.scout_report", FullName(p), Num((int)Math.Round(_scouting.Knowledge(Data.UserClubId, playerId) * 100f)));
                 }
             }
@@ -1205,11 +1215,12 @@ namespace Football.Core.Career
         public OfferResponse MakeOffer(int playerId, long fee, out long counter)
         {
             counter = 0;
-            Player p = Data.Players[playerId];
             if (CheckOffer(playerId, fee) != OfferBlock.None)
             {
                 return OfferResponse.Rejected;
             }
+
+            Player p = BringIn(playerId);
 
             var offer = new TransferOffer { PlayerId = playerId, BuyerClubId = Data.UserClubId, SellerClubId = p.ClubId.Value, Fee = fee };
             OfferResponse response = _market.Evaluate(offer, p, ProfileOf(p.ClubId.Value), Data.Today, out counter);
@@ -1226,8 +1237,8 @@ namespace Football.Core.Career
         /// <param name="fee">Monto ofrecido.</param>
         public OfferBlock CheckOffer(int playerId, long fee)
         {
-            Player p = Data.Players[playerId];
-            if (!p.ClubId.HasValue || p.ClubId == Data.UserClubId || LoanOf(playerId) != null || RetiresBeforeTheWindow(p))
+            Player p = PlayerOf(playerId);
+            if (p == null || !p.ClubId.HasValue || p.ClubId == Data.UserClubId || LoanOf(playerId) != null || RetiresBeforeTheWindow(p))
             {
                 return OfferBlock.NotForSale;
             }
@@ -1282,13 +1293,14 @@ namespace Football.Core.Career
         /// <returns>Falso si no hay cláusula, ya tiene un pase acordado o no alcanza el presupuesto.</returns>
         public bool PayReleaseClause(int playerId)
         {
-            Player p = Data.Players[playerId];
-            long clause = p.Contract?.ReleaseClause ?? 0;
+            Player p = PlayerOf(playerId);
+            long clause = p?.Contract?.ReleaseClause ?? 0;
             if (clause <= 0 || CheckOffer(playerId, clause) != OfferBlock.None)
             {
                 return false;
             }
 
+            BringIn(playerId);
             Close(new AgreedDeal { Offer = new TransferOffer { PlayerId = playerId, BuyerClubId = Data.UserClubId, SellerClubId = p.ClubId.Value, Fee = clause } });
             return true;
         }
@@ -1296,7 +1308,7 @@ namespace Football.Core.Career
         private void Transfer(TransferOffer offer)
         {
             Player p = Data.Players[offer.PlayerId];
-            ClubFinances buyer = Data.Finances[offer.BuyerClubId], seller = Data.Finances[offer.SellerClubId];
+            ClubFinances buyer = Data.Finances[offer.BuyerClubId];
             buyer.TransferBudget = Math.Max(0, buyer.TransferBudget - offer.Fee);
             buyer.Record(Data.Today, FinanceCategory.Transfers, -offer.Fee);
             if (offer.BuyerClubId == Data.UserClubId)
@@ -1304,8 +1316,13 @@ namespace Football.Core.Career
                 PayAgent(p, AgentCommissionOnFee(p, offer.Fee)); // el representante cobra aparte, de la caja
             }
 
-            seller.TransferBudget += offer.Fee;
-            seller.Record(Data.Today, FinanceCategory.Transfers, offer.Fee);
+            if (Data.Finances.TryGetValue(offer.SellerClubId, out ClubFinances seller)) // de los clubes de afuera de la liga no se llevan las cuentas
+            {
+                seller.TransferBudget += offer.Fee;
+                seller.Record(Data.Today, FinanceCategory.Transfers, offer.Fee);
+            }
+
+            LeavesClub(p, offer.SellerClubId);
             p.ClubId = offer.BuyerClubId;
             LeaveReserve(p.Id); // en el club nuevo no es juvenil de su reserva
             p.JoinedOn = Data.Today;
@@ -1321,41 +1338,6 @@ namespace Football.Core.Career
             }
 
             _bus.Publish(new TransferCompleted { PlayerId = p.Id, BuyerClubId = offer.BuyerClubId, SellerClubId = offer.SellerClubId, Fee = offer.Fee });
-        }
-
-        /// <summary>
-        /// Búsqueda de jugadores ajenos por puesto, edad y media visible (la que ven los ojeadores: el centro del rango).
-        /// </summary>
-        /// <param name="position">Puesto (null = cualquiera).</param>
-        /// <param name="minAge">Edad mínima.</param>
-        /// <param name="maxAge">Edad máxima.</param>
-        /// <param name="minRating">Media visible mínima.</param>
-        /// <param name="maxRating">Media visible máxima.</param>
-        /// <param name="maxValue">Valor de mercado máximo.</param>
-        /// <param name="name">Texto a buscar en el nombre o el apellido (sin importar mayúsculas ni tildes); vacío = todos.</param>
-        public List<Player> Search(Position? position, int minAge, int maxAge, int minRating, int maxRating, long maxValue, string name = null)
-        {
-            string needle = Normalize(name);
-            return Data.Players.Values
-                .Where(p => (p.ClubId.HasValue && p.ClubId != Data.UserClubId || IsFreeAgent(p)) && (!position.HasValue || p.Position == position.Value))
-                .Where(p => needle.Length == 0 || Normalize(p.FirstName + " " + p.LastName).Contains(needle))
-                .Where(p => p.AgeOn(Data.Today) >= minAge && p.AgeOn(Data.Today) <= maxAge)
-                .Where(p => VisibleRating(p) >= minRating && VisibleRating(p) <= maxRating && _market.Value(p, Data.Today) <= maxValue)
-                .OrderByDescending(VisibleRating).ToList();
-        }
-
-        /// <summary>Media que ve el usuario: exacta para los propios, aproximada (según los ojeadores) para los ajenos.</summary>
-        public int VisibleRating(Player p)
-        {
-            int real = (int)Math.Round(RosterFactory.DisplayRating(p.Attributes, p.Position));
-            if (p.ClubId == Data.UserClubId)
-            {
-                return real;
-            }
-
-            (int min, int max) = _scouting.Range(Data.UserClubId, p, AttributeId.Finishing);
-            float width = (max - min) * (1f - _scouting.Knowledge(Data.UserClubId, p.Id));
-            return (int)Math.Round(real + width * ((p.Id * 37 % 11) / 10f - 0.5f) * 0.5f);
         }
 
         // ------------------------------------------------------------------ club
@@ -1391,7 +1373,7 @@ namespace Football.Core.Career
         public List<Player> Squad(int clubId) => Data.Players.Values.Where(p => p.ClubId == clubId && !IsInReserve(p.Id)).OrderBy(p => p.Id).ToList();
 
         /// <summary>Perfil de mercado de un club (comprador, vendedor de juveniles o defensivo), fijo por club.</summary>
-        public static ClubProfile ProfileOf(int clubId) => (ClubProfile)(clubId % Enum.GetValues(typeof(ClubProfile)).Length);
+        public static ClubProfile ProfileOf(int clubId) => (ClubProfile)(Math.Abs(clubId) % Enum.GetValues(typeof(ClubProfile)).Length);
 
         /// <summary>Clásico entre dos clubes.</summary>
         public RivalryLevel RivalryBetween(int a, int b) =>

@@ -470,7 +470,7 @@ namespace Football.Core.Career
         /// </summary>
         internal void AnnounceRetirements()
         {
-            foreach (Player p in Data.Players.Values.Where(x => x.ClubId.HasValue).OrderBy(x => x.Id))
+            foreach (Player p in Data.Players.Values.Where(x => x.ClubId > 0).OrderBy(x => x.Id))
             {
                 if (!Data.Conditions.TryGetValue(p.Id, out PlayerCondition cond))
                 {

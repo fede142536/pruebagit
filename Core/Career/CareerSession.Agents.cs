@@ -101,7 +101,8 @@ namespace Football.Core.Career
         /// <param name="playerId">Jugador de otro club con el contrato por vencer.</param>
         public PreContractResult SignPreContract(int playerId)
         {
-            if (!Data.Players.TryGetValue(playerId, out Player p) || !p.ClubId.HasValue || p.ClubId == Data.UserClubId || p.Contract == null)
+            Player p = PlayerOf(playerId);
+            if (p == null || !p.ClubId.HasValue || p.ClubId == Data.UserClubId || p.Contract == null)
             {
                 return PreContractResult.NotAvailable;
             }
@@ -137,6 +138,7 @@ namespace Football.Core.Career
                 return PreContractResult.NoBudget;
             }
 
+            BringIn(playerId);
             PayAgent(p, cost);
             _preContracts[playerId] = new PreContract { PlayerId = playerId, Years = AgentCfg.PreContractYears, Wage = wage };
             SyncAgents();

@@ -247,6 +247,8 @@ namespace Football.Core.Career
         public AiWorldConfig AiWorld = new AiWorldConfig();
         /// <summary>Lista de ojeo y objetivos de fichaje.</summary>
         public ShortlistConfig Shortlist = new ShortlistConfig();
+        /// <summary>Clubes de afuera de las ligas de la partida que venden jugadores.</summary>
+        public OutsideMarketConfig Outside = new OutsideMarketConfig();
         /// <summary>Reclutamiento de juveniles en las provincias.</summary>
         public RecruitingConfig Recruiting = new RecruitingConfig();
         /// <summary>Representantes, precontratos y cierre de la ventana de pases.</summary>

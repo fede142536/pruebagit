@@ -58,15 +58,22 @@ namespace Football.Core.Career
         /// <param name="targetPrice">Precio máximo (0 = sin tope).</param>
         public bool AddToShortlist(int playerId, int priority = 2, long targetPrice = 0)
         {
-            if (_shortlist.ContainsKey(playerId) || _shortlist.Count >= MaxShortlist || !Data.Players.TryGetValue(playerId, out Player p) || p.ClubId == Data.UserClubId)
+            Player p = PlayerOf(playerId);
+            if (p == null || _shortlist.ContainsKey(playerId) || _shortlist.Count >= MaxShortlist || p.ClubId == Data.UserClubId)
             {
                 return false;
             }
 
+            BringIn(playerId);
             _shortlist[playerId] = new ShortlistEntry { PlayerId = playerId, Priority = Math.Max(1, Math.Min(3, priority)), TargetPrice = Math.Max(0, targetPrice), Notified = StateOf(p) };
             SyncShortlist();
             return true;
         }
+
+        /// <summary>Cómo va el ojeo de un jugador: días que faltan para el informe (−1 si nadie lo está mirando) y cuánto se lo conoce (0–1).</summary>
+        /// <param name="playerId">Jugador.</param>
+        public (int DaysLeft, float Knowledge) ScoutingOf(int playerId) =>
+            (_scoutAssignments.TryGetValue(playerId, out int days) ? days : -1, _scouting.Knowledge(Data.UserClubId, playerId));
 
         /// <summary>Quita un jugador de la lista.</summary>
         /// <param name="playerId">Jugador.</param>
@@ -175,6 +182,8 @@ namespace Football.Core.Career
         }
 
         internal void TestShortlistWeek() => ShortlistWeek();
+
+        internal void TestWeeklyScouting() => WeeklyScouting();
 
         private void SyncShortlist()
         {

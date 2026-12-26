@@ -369,6 +369,7 @@ namespace Football.Core.Career
                 PlayerId = p.Id, OwnerClubId = ownerId, BorrowerClubId = borrowerId, Start = Data.Today, BorrowerWageShare = share,
                 Obligation = obligation, PurchaseFee = fee, MinMinutes = minMinutes
             });
+            LeavesClub(p, ownerId);
             p.ClubId = borrowerId;
             p.ShirtNumber = 0;
             FixShirtNumbers(Data, borrowerId);
@@ -387,7 +388,8 @@ namespace Football.Core.Career
         public DealOutcome RequestLoan(int playerId, float wageShare, bool obligation)
         {
             CareerConfig cc = _cfg.Career;
-            if (!Data.Players.TryGetValue(playerId, out Player p) || !p.ClubId.HasValue || p.ClubId == Data.UserClubId || LoanOf(playerId) != null || p.Contract == null
+            Player p = PlayerOf(playerId);
+            if (p == null || !p.ClubId.HasValue || p.ClubId == Data.UserClubId || LoanOf(playerId) != null || p.Contract == null
                 || IsInReserve(playerId) || AgreedDealOf(playerId) != null || RetiresBeforeTheWindow(p)) // los juveniles de la reserva ajena no se ceden
             {
                 return DealOutcome.Expired;
@@ -400,7 +402,8 @@ namespace Football.Core.Career
 
             int owner = p.ClubId.Value;
             float mine = PlayerRatings.Overall(p.Attributes, p.Position);
-            int rank = Squad(owner).Count(q => q.Id != p.Id && PlayerRatings.Overall(q.Attributes, q.Position) > mine);
+            OutsideClub outside = _outside?.ClubOf(owner);
+            int rank = (outside != null ? OutsideSquad(outside) : Squad(owner)).Count(q => q.Id != p.Id && PlayerRatings.Overall(q.Attributes, q.Position) > mine);
             bool youth = ProfileOf(owner) == ClubProfile.YouthSeller && p.AgeOn(Data.Today) <= 21;
             if ((rank < cc.LoanLenderRank && !youth) || wageShare < cc.LoanWageShareMin)
             {
@@ -419,6 +422,7 @@ namespace Football.Core.Career
                 return DealOutcome.NoBudget;
             }
 
+            BringIn(playerId);
             return Close(new AgreedDeal
             {
                 Offer = new TransferOffer { PlayerId = playerId, BuyerClubId = Data.UserClubId, SellerClubId = owner }, Kind = obligation ? DealKind.LoanObligation : DealKind.Loan,

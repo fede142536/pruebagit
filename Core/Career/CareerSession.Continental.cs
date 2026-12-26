@@ -114,8 +114,11 @@ namespace Football.Core.Career
         /// <param name="teams">Clubes de otras ligas (los que no lo son se ignoran).</param>
         public void SetForeignTeams(IEnumerable<TeamDefinition> teams) => _foreignTeams = (teams ?? Enumerable.Empty<TeamDefinition>()).Where(t => t != null && t.IsForeign && t.Players != null && t.Players.Length >= TeamBuilder.MinPlayers).ToArray();
 
+        /// <summary>El plantel de hoy de un club de otra liga: sin los que se vendieron y con los años que pasaron.</summary>
+        private TeamDefinition TeamToday(TeamDefinition t) => _outside == null ? t : _outside.TeamIn(t, Data.Season);
+
         /// <summary>Fuerza de un club de otra liga en la escala de las copas: media de sus 14 mejores jugadores.</summary>
-        private static float ForeignStrength(TeamDefinition t) => (float)t.Players.OrderByDescending(p => p.Rating).Take(14).Average(p => p.Rating);
+        private float ForeignStrength(TeamDefinition t) => (float)TeamToday(t).Players.OrderByDescending(p => p.Rating).Take(14).Average(p => p.Rating);
 
         /// <summary>Participantes de otras ligas de una copa: primero los importados con plantel real, después los genéricos de la configuración (sin repetir nombre).</summary>
         private IEnumerable<ContinentalTeam> ForeignPool(ContinentalConfig cfg, int cup)
@@ -294,7 +297,11 @@ namespace Football.Core.Career
         /// <summary>Da de alta como clubes (solo para mostrar su nombre) los rivales extranjeros de las copas en juego.</summary>
         private void RegisterForeignClubs()
         {
-            Data.ForeignClubs.Clear();
+            foreach (int id in Data.ForeignClubs.Keys.Where(id => !OutsideMarket.IsOutsideClub(id)).ToList())
+            {
+                Data.ForeignClubs.Remove(id);
+            }
+
             foreach (ContinentalCup cup in _cups)
             {
                 for (int i = 0; i < cup.Teams.Count; i++)
@@ -383,7 +390,7 @@ namespace Football.Core.Career
             TeamDefinition real = _foreignTeams.FirstOrDefault(d => string.Equals(d.Name, t.Name, StringComparison.OrdinalIgnoreCase));
             if (real != null)
             {
-                return RealForeignSetup(real, rng, baseId);
+                return RealForeignSetup(TeamToday(real), rng, baseId);
             }
 
             Formation formation = TeamBuilder.ParseFormation(_cfg.Career.Formation);

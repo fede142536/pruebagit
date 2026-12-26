@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Data.Common;
+using System.Linq;
 using Football.Core.Career;
 using Football.Core.Domain;
 using Football.Core.Management;
@@ -116,6 +117,14 @@ namespace Football.Core.Persistence
 
         private void SaveClubs(CareerData data, DbTransaction tx)
         {
+            // Los clubes de afuera de la liga que tienen un jugador seguido o cedido: solo para que la referencia exista (la partida los recompone de su propio registro).
+            foreach (int id in data.Players.Values.Where(p => p.ClubId < 0).Select(p => p.ClubId.Value).Distinct().OrderByDescending(id => id))
+            {
+                Club c = data.Club(id);
+                SqlHelper.Execute(Connection, "INSERT INTO clubs (id, name, short_name, country, primary_color, secondary_color, transfer_budget, wage_budget, division) VALUES (@id, @name, @short, @country, '', '', 0, 0, @division)", tx,
+                    ("@id", id), ("@name", c?.Name ?? id.ToString(System.Globalization.CultureInfo.InvariantCulture)), ("@short", c?.ShortName ?? string.Empty), ("@country", c?.Country ?? string.Empty), ("@division", c?.Division ?? 1));
+            }
+
             foreach (Club c in data.Clubs)
             {
                 SqlHelper.Execute(Connection,
@@ -153,7 +162,7 @@ namespace Football.Core.Persistence
 
         private void LoadClubs(CareerData data)
         {
-            Read("SELECT id, name, short_name, country, primary_color, secondary_color, stadium_id, transfer_budget, wage_budget, division FROM clubs ORDER BY id",
+            Read("SELECT id, name, short_name, country, primary_color, secondary_color, stadium_id, transfer_budget, wage_budget, division FROM clubs WHERE id > 0 ORDER BY id",
                 r => data.Clubs.Add(new Club
                 {
                     Id = r.GetInt32(0), Name = r.GetString(1), ShortName = r.GetString(2), Country = r.GetString(3), PrimaryColor = r.GetString(4),

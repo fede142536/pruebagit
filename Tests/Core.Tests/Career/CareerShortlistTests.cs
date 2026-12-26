@@ -34,6 +34,38 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
+        public void SendingTheScout_PutsThePlayerOnTheList_WithItsProgress()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(108);
+            Player p = Foreign(s);
+            Assert.That(s.ScoutingOf(p.Id).DaysLeft, Is.EqualTo(-1), "nadie lo mira");
+            float before = s.ScoutingOf(p.Id).Knowledge;
+            Assert.That(s.SendScout(p.Id), Is.True);
+            Assert.That(s.IsOnShortlist(p.Id), Is.True, "ojear lo suma a la lista");
+            Assert.That(s.ScoutingOf(p.Id).DaysLeft, Is.EqualTo(s.Config.Career.ScoutDays));
+            Assert.That(s.SendScout(p.Id), Is.False, "ya lo están mirando");
+            for (int week = 0; week < 3; week++)
+            {
+                s.TestWeeklyScouting();
+            }
+
+            Assert.That(s.ScoutingOf(p.Id).DaysLeft, Is.EqualTo(-1), "el informe ya llegó");
+            Assert.That(s.ScoutingOf(p.Id).Knowledge, Is.GreaterThan(before));
+            Assert.That(s.Inbox.Items.Any(n => n.Key == "news.scout_report"), Is.True);
+            Assert.That(s.IsOnShortlist(p.Id), Is.True, "sigue en la lista cuando llega el informe");
+        }
+
+        [Test]
+        public void WithTheListFull_TheScoutGoesAnyway()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(109);
+            s.Config.Career.Shortlist.MaxEntries = 0;
+            Player p = Foreign(s);
+            Assert.That(s.SendScout(p.Id), Is.True);
+            Assert.That(s.IsOnShortlist(p.Id), Is.False);
+        }
+
+        [Test]
         public void ListSortsByPriority()
         {
             CareerSession s = CareerSessionTests.NewCareer(102);

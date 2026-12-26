@@ -531,6 +531,31 @@
     "MaxEntries": 25,
     "ExpiringDays": 180
   },
+  "Outside": {
+    "ContractYears": [
+      1,
+      4
+    ],
+    "RenewalYears": 3,
+    "PeakAge": 25,
+    "GrowthPerYear": 1.8,
+    "DeclineAge": 31,
+    "DeclinePerYear": 1.3,
+    "RetireAge": 37,
+    "KeeperRetireAge": 40,
+    "NewcomerAge": [
+      17,
+      20
+    ],
+    "NewcomerGap": 8,
+    "NewcomerPotential": 10,
+    "ReplacementAge": [
+      22,
+      27
+    ],
+    "RatingSpread": 3,
+    "RegularAge": 23
+  },
   "Recruiting": {
     "MaxRecruiters": 5,
     "PoolSize": 8,
