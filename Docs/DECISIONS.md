@@ -2283,3 +2283,40 @@ Cuatro correcciones de aspecto. No cambian el juego, el balance ni las partidas 
 - En el editor de camisetas, el escudo de imagen no cambia con los colores; el dibujado sí.
 
 **Probado**: `Tools/SkinCheck` revisa el encaje (proporción, centrado, margen, bordes, estrella y restos). Las 49 imágenes, por el mismo código, encuentran su club y no pisan a los demás. Compila contra las librerías de Unity 2021. **Sin ver** en Unity ni en el Galaxy A13: la copia a través de la placa es lo único que aquí se reemplazó por una equivalente.
+
+## D-240 · Cabecear los centros de jugada, córner y tiro libre — Aceptada (pedido del usuario, 26/12/2026)
+«Permite cabecear cuando reciben un centro de jugada, corner o tiro libre.» Antes casi no se podía: en un tiro libre nunca, y en un córner según el lado que se atacara.
+
+**Causas encontradas.** El motor calculaba la caída sin el freno del aire (en un córner erraba hasta 10 m), así que el jugador elegido esperaba donde la pelota no caía. El efecto del córner salía hacia un lado u otro según el arco. En los tiros libres nadie iba al área.
+
+**Cómo queda, para la persona**
+- **Mientras viene el centro**, un aro en el césped marca dónde cae, el botón TIRO pasa a decir **CABEZAZO** y la cámara encuadra el área y el arco. La orden se puede dar antes de que llegue: queda guardada.
+- **TIRO** cabecea al arco, **PASE** la baja a un compañero. Sin apretar nada, nadie cabecea: la controla (D-112). Defendiendo, cualquier botón de patear o PRESIÓN la despeja.
+- **El centro** busca al compañero mejor ubicado para cabecear, donde va a estar cuando caiga. En un córner o tiro libre, sin tocar el joystick, un toque va al mejor ubicado y cargar el botón, al que está más lejos; con el joystick se elige el lugar, como siempre.
+- **Tiro libre a menos de 40 m**: la escena se corta y los jugadores ya están en el área, como en los córners (D-215). Si hubo tarjeta, primero se ve.
+- **El salto**: el que cabecea despega lo que le falta para llegar a la pelota (hasta 46 cm). La animación lo hacía parado.
+
+**Medido** (400 jugadas de cada una, contra una defensa de la máquina): llega a cabecear en 44 % de los centros abiertos, 44 % de los córners y 55 % de los tiros libres (antes 9–24 %, 0–31 % y 0 %). Terminan en gol 12–18 %, 7–12 % y 19–24 %. La pelota se toca a unos 20 cm de la cabeza; antes, a 60–85.
+
+**Equilibrio entre máquinas** en `Docs/BALANCE.md`: casi igual. La prueba de los cien partidos apuntaba a 2,5 goles, un valor viejo: ahora al medido, 2,75.
+
+## D-241 · Tiro y pase de primera, sin acomodarse — Aceptada (pedido del usuario, 26/12/2026)
+«Perfecciona el tiro o pase de primera, sin tener que esperar a acomodarse o recibir bien la pelota.»
+
+- **Vale apretar antes**: con un pase o un centro en viaje hacia el jugador, el botón (apretado o mantenido) queda en espera hasta 3 s y sale **en el primer contacto**, con la fuerza cargada hasta ahí. Con la pelota suelta, sin un pase propio en viaje, la orden no se guarda: así no vuelve el pase que salía solo (D-112).
+- **Va a buscarla**: el jugador se mueve al punto donde se cruza con la pelota, aunque el joystick apunte al arco para dirigir el tiro. Antes, apuntar lo alejaba de la pelota.
+- **De aire**: si viene entre la rodilla y el pecho, es volea; más alta, cabezazo.
+- **Cuesta algo**: el error es mayor cuanto más rápida venga la pelota, cuanto más haya que girar y cuanto menos técnica tenga el jugador.
+- Si se aprieta después de recibir, el control de la persona dura 0,03 s: sale casi enseguida.
+
+**Medido** (400 pases por caso): sin joystick sale de primera entre el 83 y el 98 % (antes 0–85 %); con el joystick apuntando al arco, entre el 58 y el 94 % (antes 0–3 %), salvo el pase muy lento, que se lo lleva el rival. Todo en `MatchConfig.FirstTime` y `Data/balance/match.json`. Archivo nuevo: `MatchEngine.FirstTime.cs`.
+
+**Partidos a medias**: uno guardado con la versión anterior no se puede retomar, porque el motor cambió. La carrera no se toca.
+
+## D-242 · Los escudos de los menús, sin puntitos — Aceptada (pedido del usuario, 26/12/2026)
+«Limpia también los puntitos de los escudos en los menús.» Los escudos que subió el usuario ahora se limpian una sola vez, al mostrarse, y de ahí los usan los menús, la carrera y el pecho (`CrestLibrary.Find`, `CrestFit.Clean`). **Los archivos no se tocan**, y si se reemplaza uno, se limpia solo.
+
+- Además de las piezas sueltas (D-239), se borran las motitas unidas al escudo por píxeles casi transparentes: las piezas se cuentan solo con píxeles firmes. Las estrellas y los laureles quedan.
+- De los 49 escudos, 44 tenían algo que borrar. Tarda hasta 3 ms por escudo en la máquina de pruebas, más la lectura desde la placa. La galería cuenta los escudos sin limpiarlos.
+- Los bordes dentados son del recorte de unas hojas chicas (40–60 píxeles por escudo): eso solo mejora con imágenes más grandes.
+- La página no cambia: ahí van los dibujados. **Sin ver** en Unity.

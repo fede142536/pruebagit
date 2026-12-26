@@ -4,14 +4,33 @@ using UnityEngine;
 namespace Football.Game
 {
     /// <summary>
-    /// Encaja la imagen de un escudo en su lugar de la textura del pecho (<see cref="ChestCrests"/>): le saca los puntitos sueltos que deja un recorte y los márgenes transparentes, la
-    /// centra lo más grande posible sin deformarla y la achica promediando, para que un escudo de 256 píxeles se siga leyendo en 90. Solo cuentas sobre píxeles: no usa texturas ni la
-    /// placa gráfica.
+    /// Prepara la imagen de un escudo. Para todos los lugares donde se ve le saca los puntitos sueltos que deja un recorte (<see cref="Clean"/>); para el pecho
+    /// (<see cref="ChestCrests"/>), además, le saca los márgenes transparentes, la centra lo más grande posible sin deformarla y la achica promediando, para que un escudo de 256 píxeles
+    /// se siga leyendo en 90. Solo cuentas sobre píxeles: no usa texturas ni la placa gráfica.
     /// </summary>
     public static class CrestFit
     {
         private const byte Visible = 8; // por debajo, un píxel se toma como fondo: los bordes de un recorte suelen dejar restos casi invisibles
+        private const byte Firm = 128; // por encima, un píxel es del dibujo y no del borde suavizado
+        private const float SoftEdge = 0.016f; // ancho del borde suavizado que se conserva (parte del lado de la imagen)
+        private const int Kept = -1, Dropped = -2; // marcas de los píxeles que quedan y de los que se borran
         private const float LoosePiece = 0.012f; // una pieza suelta más chica que esta parte de la principal es un resto del recorte; las estrellas de los escudos miden más
+
+        /// <summary>Borra los restos sueltos del recorte y le da a lo transparente el color del borde más cercano: así, al achicarse, no aparece un halo.</summary>
+        /// <param name="picture">Imagen, fila por fila desde abajo; se modifica.</param>
+        /// <param name="width">Ancho de la imagen.</param>
+        /// <param name="height">Alto de la imagen.</param>
+        /// <returns>Falso si no había nada que borrar.</returns>
+        public static bool Clean(Color32[] picture, int width, int height)
+        {
+            if (!Tidy(picture, width, height))
+            {
+                return false;
+            }
+
+            Bleed(picture, width, 0, 0, width, height);
+            return true;
+        }
 
         /// <summary>Dibuja la imagen en un lugar cuadrado de la textura. El resto del lugar queda transparente, con el color del borde más cercano: así, al achicarse, no aparece un halo.</summary>
         /// <param name="picture">Imagen, fila por fila desde abajo. Se le borran los restos del recorte.</param>
@@ -47,54 +66,91 @@ namespace Football.Game
                 }
             }
 
-            Bleed(pixels, stride, x0, y0, cell);
+            Bleed(pixels, stride, x0, y0, cell, cell);
             return true;
         }
 
-        // Separa la imagen en piezas que se tocan y borra las muy chicas.
-        private static void Tidy(Color32[] picture, int width, int height)
+        // Separa la imagen en piezas que se tocan y borra las muy chicas. Las piezas se cuentan solo con los píxeles firmes: muchas motitas están unidas al escudo por un puente casi
+        // transparente. Los demás píxeles son el borde suavizado, y quedan solo si están cerca de una pieza que quedó. Falso si no había nada que borrar.
+        private static bool Tidy(Color32[] picture, int width, int height)
         {
-            var piece = new int[picture.Length]; // a qué pieza pertenece cada píxel; 0 = fondo
+            var piece = new int[picture.Length]; // a qué pieza pertenece cada píxel; 0 = ninguna
             var pending = new int[picture.Length];
             var sizes = new List<int> { 0 };
-            int largest = 0;
+            int largest = 0, count = 0, id = 0;
+            byte floor = Firm;
             for (int start = 0; start < picture.Length; start++)
             {
-                if (piece[start] != 0 || picture[start].a <= Visible)
+                if (piece[start] != 0 || picture[start].a <= Firm)
                 {
                     continue;
                 }
 
-                int id = sizes.Count, size = 0, count = 0;
+                int size = 0;
+                id = sizes.Count;
                 Reach(start);
                 while (count > 0)
                 {
-                    int at = pending[--count], x = at % width;
+                    int at = pending[--count];
                     size++;
-                    if (x > 0) Reach(at - 1);
-                    if (x < width - 1) Reach(at + 1);
-                    if (at >= width) Reach(at - width);
-                    if (at < picture.Length - width) Reach(at + width);
+                    Around(at);
                 }
 
                 sizes.Add(size);
                 largest = Mathf.Max(largest, size);
+            }
 
-                void Reach(int pixel)
+            // Los que quedan avanzan de a un paso por el borde suavizado.
+            for (int i = 0; i < picture.Length; i++)
+            {
+                if (piece[i] > 0)
                 {
-                    if (piece[pixel] == 0 && picture[pixel].a > Visible)
+                    piece[i] = sizes[piece[i]] < largest * LoosePiece ? Dropped : Kept;
+                    if (piece[i] == Kept)
                     {
-                        piece[pixel] = id;
-                        pending[count++] = pixel;
+                        pending[count++] = i;
                     }
                 }
             }
 
+            id = Kept;
+            floor = Visible;
+            int steps = Mathf.Max(1, Mathf.RoundToInt(Mathf.Max(width, height) * SoftEdge));
+            for (int step = 0, from = 0; step < steps; step++)
+            {
+                for (int to = count; from < to; from++)
+                {
+                    Around(pending[from]);
+                }
+            }
+
+            bool found = false;
             for (int i = 0; i < picture.Length; i++)
             {
-                if (sizes[piece[i]] < largest * LoosePiece)
+                if (piece[i] != Kept)
                 {
+                    found |= picture[i].a > Visible;
                     picture[i] = default;
+                }
+            }
+
+            return found;
+
+            void Around(int at)
+            {
+                int x = at % width;
+                if (x > 0) Reach(at - 1);
+                if (x < width - 1) Reach(at + 1);
+                if (at >= width) Reach(at - width);
+                if (at < picture.Length - width) Reach(at + width);
+            }
+
+            void Reach(int pixel)
+            {
+                if (piece[pixel] == 0 && picture[pixel].a > floor)
+                {
+                    piece[pixel] = id;
+                    pending[count++] = pixel;
                 }
             }
         }
@@ -144,22 +200,22 @@ namespace Football.Game
         }
 
         // Dos pasadas, una hacia cada esquina: cada píxel transparente toma el color de su vecino ya pintado.
-        private static void Bleed(Color32[] pixels, int stride, int x0, int y0, int cell)
+        private static void Bleed(Color32[] pixels, int stride, int x0, int y0, int width, int height)
         {
-            var painted = new bool[cell * cell];
+            var painted = new bool[width * height];
             for (int i = 0; i < painted.Length; i++)
             {
-                painted[i] = pixels[(y0 + i / cell) * stride + x0 + i % cell].a > 0;
+                painted[i] = pixels[(y0 + i / width) * stride + x0 + i % width].a > 0;
             }
 
             for (int i = 0; i < painted.Length; i++)
             {
-                Take(i, i % cell > 0 ? i - 1 : -1, i - cell);
+                Take(i, i % width > 0 ? i - 1 : -1, i - width);
             }
 
             for (int i = painted.Length - 1; i >= 0; i--)
             {
-                Take(i, i % cell < cell - 1 ? i + 1 : -1, i + cell);
+                Take(i, i % width < width - 1 ? i + 1 : -1, i + width);
             }
 
             void Take(int to, int side, int row)
@@ -170,8 +226,8 @@ namespace Football.Game
                     return;
                 }
 
-                Color32 c = pixels[(y0 + from / cell) * stride + x0 + from % cell];
-                pixels[(y0 + to / cell) * stride + x0 + to % cell] = new Color32(c.r, c.g, c.b, 0);
+                Color32 c = pixels[(y0 + from / width) * stride + x0 + from % width];
+                pixels[(y0 + to / width) * stride + x0 + to % width] = new Color32(c.r, c.g, c.b, 0);
                 painted[to] = true;
             }
         }

@@ -364,7 +364,7 @@ namespace Football.Game
             int real = 0;
             for (int i = 0; i < all.Length; i++)
             {
-                if (CrestLibrary.Find(all[i]) != null)
+                if (CrestLibrary.Has(all[i]))
                 {
                     real++;
                 }
@@ -381,7 +381,7 @@ namespace Football.Game
                 }
 
                 cell.Crest.Set(all[index]);
-                bool hasImage = CrestLibrary.Find(all[index]) != null;
+                bool hasImage = CrestLibrary.Has(all[index]);
                 cell.Name.text = TeamCatalog.ScoreboardName(all[index]);
                 cell.Source.text = Locale.Get(hasImage ? "gal.crest.real" : "gal.crest.drawn");
                 cell.Source.color = hasImage ? UiTheme.AccentText : UiTheme.Warning;

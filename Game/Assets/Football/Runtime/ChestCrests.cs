@@ -14,7 +14,6 @@ namespace Football.Game
         public const int Columns = 4, Rows = 2;
 
         private const int Cell = 96, Margin = 3, Slots = Columns * Rows, Width = Columns * Cell, Height = Rows * Cell;
-        private const int MinRead = 256, MaxRead = 512; // tamaño al que se lee la imagen del usuario: una muy chica se suaviza y una enorme no gasta de más
         private const string PictureKey = "imagen:";
         private static readonly int CrestsId = Shader.PropertyToID("_FootballCrests");
         private static readonly string[] Keys = new string[Slots];
@@ -79,7 +78,7 @@ namespace Football.Game
                 System.Array.Clear(_pixels, (y0 + y) * Width + x0, Cell); // que no quede nada del escudo anterior
             }
 
-            if (picture == null || !CrestFit.Into(Read(picture, out int width, out int height), width, height, CrestArt.Aspect, _pixels, Width, x0, y0, Cell, Margin))
+            if (picture == null || !CrestFit.Into(CrestLibrary.Read(picture, out int width, out int height), width, height, CrestArt.Aspect, _pixels, Width, x0, y0, Cell, Margin))
             {
                 const int side = Cell - 2 * Margin;
                 CrestArt.Paint(home, false, _pixels, Width, x0 + Margin, y0 + Margin, side, side);
@@ -87,28 +86,6 @@ namespace Football.Game
 
             _texture.SetPixels32(_pixels);
             _texture.Apply(true, false);
-        }
-
-        // Unity importa las imágenes sin permiso de lectura y, en el teléfono, comprimidas: la placa la copia a una textura temporal y de ahí se leen los píxeles. Frena la placa un
-        // instante, así que solo pasa la primera vez que aparece un club (al elegirlo o al armar el partido), nunca durante el juego.
-        private static Color32[] Read(Texture picture, out int width, out int height)
-        {
-            int longest = Mathf.Max(picture.width, picture.height);
-            float scale = Mathf.Clamp(longest, MinRead, MaxRead) / (float)longest;
-            width = Mathf.Max(1, Mathf.RoundToInt(picture.width * scale));
-            height = Mathf.Max(1, Mathf.RoundToInt(picture.height * scale));
-
-            RenderTexture before = RenderTexture.active;
-            RenderTexture copy = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB); // sRGB: los colores llegan como están en el archivo
-            Graphics.Blit(picture, copy);
-            RenderTexture.active = copy;
-            var readable = new Texture2D(width, height, TextureFormat.RGBA32, false);
-            readable.ReadPixels(new Rect(0f, 0f, width, height), 0, 0, false);
-            RenderTexture.active = before;
-            RenderTexture.ReleaseTemporary(copy);
-            Color32[] pixels = readable.GetPixels32();
-            Object.Destroy(readable);
-            return pixels;
         }
     }
 }

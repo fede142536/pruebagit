@@ -5,9 +5,9 @@
 escudo mide 40–60 px), se ven borrosos de cerca; los de la hoja de la Primera Nacional se identificaron a ojo y los 17 que figuran ahí pueden estar mal asignados:
 si alguno no coincide, renómbralo. Faltan Deportivo Madryn y Mitre (Santiago del Estero). Para reemplazar uno, pon tu PNG con el mismo nombre.
 
-El juego usa un escudo dibujado por código para cada club. Si quieres los escudos reales, **los pones tú en tu proyecto de Unity** y el juego los usa solos (en el selector de equipos, la carrera y todos los lugares donde se ve el escudo). Los clubes sin imagen siguen con el escudo dibujado.
+El juego usa un escudo dibujado por código para cada club. Si quieres los escudos reales, **los pones tú en tu proyecto de Unity** y el juego los usa solos (en el selector de equipos, la carrera y todos los lugares donde se ve el escudo). Los clubes sin imagen siguen con el escudo dibujado. Los **puntitos sueltos** que deja un recorte se borran solos al mostrarlo, en todos lados (D-242): no hace falta limpiar el archivo.
 
-**En el pecho de los jugadores** también va tu imagen (D-239). El juego le saca los márgenes transparentes y los puntitos sueltos que dejó el recorte, sin tocar tu archivo. Si el club no tiene imagen, va el dibujado. En la versión del navegador van siempre los dibujados, porque tus imágenes no se suben.
+**En el pecho de los jugadores** también va tu imagen (D-239). El juego le saca los márgenes transparentes, sin tocar tu archivo. Si el club no tiene imagen, va el dibujado. En la versión del navegador van siempre los dibujados, porque tus imágenes no se suben.
 
 ## Dónde ponerlos
 
