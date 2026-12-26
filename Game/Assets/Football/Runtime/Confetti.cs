@@ -16,6 +16,7 @@ namespace Football.Game
         private const float FallSpeed = 2.2f;
         private const float Size = 0.35f;
         private const float Sway = 0.6f;
+        private const float NearCamera = 12f;
 
         private readonly List<Mesh> _meshes = new List<Mesh>();
         private readonly List<GameObject> _objects = new List<GameObject>();
@@ -52,7 +53,7 @@ namespace Football.Game
                     triangles[t + 5] = v + 3;
                 }
 
-                Fill(origins, 0f);
+                Fill(origins, 0f, Vector3.zero);
                 mesh.SetVertices(_vertices);
                 mesh.SetTriangles(triangles, 0);
                 mesh.bounds = new Bounds(Vector3.zero, new Vector3(halfLength * 2f + 40f, 60f, halfWidth * 2f + 40f));
@@ -95,7 +96,9 @@ namespace Football.Game
         }
 
         /// <summary>Anima los papelitos; tras unos segundos se apagan.</summary>
-        public void Update(float deltaTime)
+        /// <param name="deltaTime">Segundos del cuadro.</param>
+        /// <param name="camera">Dónde está la cámara: los que le pasan cerca se achican, porque taparían media pantalla.</param>
+        public void Update(float deltaTime, Vector3 camera)
         {
             if (_time > Duration)
             {
@@ -112,12 +115,12 @@ namespace Football.Game
                     continue;
                 }
 
-                Fill(_origins[c], _time);
+                Fill(_origins[c], _time, camera);
                 _meshes[c].SetVertices(_vertices);
             }
         }
 
-        private void Fill(Vector3[] origins, float time)
+        private void Fill(Vector3[] origins, float time, Vector3 camera)
         {
             _vertices.Clear();
             for (int i = 0; i < origins.Length; i++)
@@ -127,8 +130,9 @@ namespace Football.Game
                 float wobble = Mathf.Sin(time * 3f + i) * Sway;
                 var p = new Vector3(o.x + wobble, y, o.z + Mathf.Cos(time * 2.3f + i) * Sway);
                 float spin = time * 4f + i;
-                var a = new Vector3(Mathf.Cos(spin), Mathf.Sin(spin * 0.7f), Mathf.Sin(spin)) * (Size * 0.5f);
-                var b = new Vector3(-Mathf.Sin(spin), 0.3f, Mathf.Cos(spin)) * (Size * 0.5f);
+                float half = Size * 0.5f * Mathf.Clamp01((p - camera).magnitude / NearCamera);
+                var a = new Vector3(Mathf.Cos(spin), Mathf.Sin(spin * 0.7f), Mathf.Sin(spin)) * half;
+                var b = new Vector3(-Mathf.Sin(spin), 0.3f, Mathf.Cos(spin)) * half;
                 _vertices.Add(p - a - b);
                 _vertices.Add(p - a + b);
                 _vertices.Add(p + a + b);

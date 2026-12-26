@@ -203,6 +203,7 @@ namespace Football.Game
             Safe("papelitos", () => _confetti = new Confetti(_root.transform, pitch.HalfLength, pitch.HalfWidth,
                 new[] { homeKit.Shirt, awayKit.Shirt, Color.white }, _meshes));
             Safe("humo", BuildCrowdEffects);
+            Safe("entrada", BuildEntrance);
         }
 
         private void Safe(string step, System.Action action)
@@ -1078,7 +1079,7 @@ namespace Football.Game
                     c = Color.Lerp(c, Color.white, 0.07f);
                 }
 
-                StaticShape("Escalon", MeshKit.Box, c, new Vector3(0f, top * 0.5f, -(halfW + off)), new Vector3(lateralLen, top, StepDepth));
+                NearStep(c, top, -(halfW + off), lateralLen);
             }
 
             float wallOff = NearStandGap + StandFront + steps * StepDepth + WallThickness * 0.5f;
@@ -1108,7 +1109,8 @@ namespace Football.Game
             float crowdLength = 2f * halfL + CrowdLateralExtra;
             for (int k = 0; k < steps; k++)
             {
-                CrowdRow(crowd, k / StepsPerTier, new Vector3(0f, StepTop(k), -(halfW + NearStandGap + StepOffset(k))), crowdLength, true, spacing, mixed, FanMix.Side, ref seed, _look.Attendance);
+                CrowdRow(crowd, k / StepsPerTier, new Vector3(0f, StepTop(k), -(halfW + NearStandGap + StepOffset(k))), crowdLength, true, spacing, mixed, FanMix.Side, ref seed, _look.Attendance,
+                    Materials.PlayerShaderAvailable && StepTop(k) < MangaClearance ? MangaOpening : 0f);
             }
 
             FinishCrowd(crowd, _nearStand, CrowdEnd.Lateral, 3f * CrowdSections * CrowdSectionLag, Vector3.right);
@@ -1661,6 +1663,12 @@ namespace Football.Game
                 }
             }
 
+            if (people)
+            {
+                BuildTunnel();
+                return;
+            }
+
             // Túnel de vestuarios: en el centro de la banda, entre los dos bancos (un hueco oscuro con techo).
             StaticShape("Tunel", MeshKit.Box, new Color(0.02f, 0.02f, 0.03f), new Vector3(0f, 1.25f, z - 1.2f), new Vector3(TunnelHalfWidth * 2f, 2.5f, 0.4f));
             StaticShape("Tunel", MeshKit.Box, roof, new Vector3(0f, 2.7f, z - 0.5f), new Vector3(TunnelHalfWidth * 2f + 0.6f, 0.25f, 1.8f));
@@ -1695,7 +1703,7 @@ namespace Football.Game
         private const uint SeatHash = 2654435761u;
         private const float SeatHashRange = 16777216f; // 2^24: los 24 bits altos del hash
 
-        private void CrowdRow(CrowdBlock block, int band, Vector3 center, float length, bool alongX, float spacing, Color[] palette, FanMix mix, ref int seed, float fill)
+        private void CrowdRow(CrowdBlock block, int band, Vector3 center, float length, bool alongX, float spacing, Color[] palette, FanMix mix, ref int seed, float fill, float clear = 0f)
         {
             bool merged = Materials.PlayerShaderAvailable;
             // El detalle cuesta triángulos: baja = cajas; media = torso con hombros, cabeza y pelo; alta = también cabeza con mentón y brazos en alto.
@@ -1714,6 +1722,11 @@ namespace Football.Game
                 if (OnAisle(along, length))
                 {
                     continue; // pasillo
+                }
+
+                if (Mathf.Abs(along) < clear)
+                {
+                    continue; // por ahí pasa la manga
                 }
 
                 Vector3 p = alongX ? new Vector3(along, 0f, 0f) : new Vector3(0f, 0f, along);
@@ -2294,6 +2307,11 @@ namespace Football.Game
             }
 
             float far = PlayerModel.FarDistance * (GraphicsQuality.Level >= GraphicsQuality.PcLevel ? GraphicsQuality.PcDetailScale : 1f);
+            if (_teamIntro)
+            {
+                far *= Entrance.DetailShare; // en la entrada están los 25 juntos y cerca: solo los de adelante llevan todo el detalle
+            }
+
             float limit = model.IsFar ? far - LodHysteresis : far;
             model.SetFar((position - _camera.transform.position).sqrMagnitude > limit * limit);
         }
@@ -2353,336 +2371,6 @@ namespace Football.Game
         /// <param name="passTarget">Índice del receptor previsto del pase, o -1.</param>
         /// <param name="deltaTime">Tiempo del fotograma.</param>
         /// <param name="switchTarget">Jugador que tomarías con CAMBIAR, o -1.</param>
-        // ------------------------------------------------------------------ introducción de TV
-
-        private const float IntroRowInset = 10f;          // las filas de la foto quedan a esta distancia de la banda de los bancos
-        private const float IntroRowGap = 1.35f;          // separación entre jugadores de la fila
-        private const float IntroTeamCenterX = 9f;        // el local, a un lado del centro; el visitante, al otro
-        private const float IntroAerialSeconds = 2f;      // plano aéreo antes de que salga el primero
-        private const float IntroHostDelay = 0f;          // los dos equipos salen juntos, de a pares (como en las transmisiones); con un valor mayor el local sale después
-        private const float IntroTunnelSeconds = 3.4f;     // la toma de la boca del túnel dura esto, a partir de que sale el trío arbitral
-        private const float IntroTunnelSide = 1.5f, IntroTunnelHeight = 2.6f, IntroTunnelDistance = 7f, IntroTunnelLook = 1.3f; // por encima de las cabezas: los jugadores pasan por debajo, no a través de la cámara
-        private const float IntroOfficialsLead = 1.2f;   // el trío arbitral sale este tiempo antes que el primer jugador
-        private const float IntroGap = 0.28f;             // entre un jugador y el siguiente al salir del túnel
-        private const float IntroWalkSpeed = 3.1f;        // m/s al salir del túnel (trote suave)
-        private const int IntroGroupSize = 3;              // grupo de presentación cuando la formación no sirve (cancha cerrada); si no, línea por línea
-        private const float IntroGroupSeconds = 2.4f;      // cada grupo se queda este tiempo frente a la cámara
-        private const float IntroGroupTail = 0.7f;         // y al final la cámara se abre un momento para ver al equipo completo
-        private const float IntroGroupDistance = 6.6f, IntroGroupHeight = 1.5f, IntroGroupLook = 1.2f;
-        private const float IntroRunSpeed = 4.4f;         // m/s hacia su posición de saque
-        private const float IntroRunJitter = 0.7f;        // no arrancan todos a la vez
-        private const float IntroEndPause = 0.4f;
-        private const float IntroPhotoDistance = 14f;     // la cámara de la foto, a esta distancia de la fila
-        private const float IntroPhotoHeight = 1.9f;
-        private const float IntroWideHeight = 7f, IntroWideDistance = 25f; // la toma general abarca las dos filas
-        private const float IntroCameraResponse = 2.6f;
-        private bool _teamIntro;
-        private float _teamIntroTime;
-        private float[] _tiSlotX, _tiSlotY, _tiStart, _tiArrive, _tiKickX, _tiKickY, _tiRunStart, _tiRunSeconds;
-        private float _tiPhotoFirst, _tiPhotoSecond, _tiRunBegin, _tiEnd;
-        private int _tiFirstTeam, _tiSecondTeam;
-
-        /// <summary>Terminó la introducción (ya están en sus posiciones de saque).</summary>
-        public bool TeamIntroDone { get; private set; }
-
-        /// <summary>Equipo (índice del motor) que se está presentando ahora en la placa de TV, o -1; cambia a lo largo de la secuencia.</summary>
-        public int IntroTeamShown { get; private set; } = -1;
-
-        /// <summary>Hay una introducción en curso.</summary>
-        public bool TeamIntroRunning => _teamIntro;
-
-        /// <summary>La introducción está en la salida del túnel (plano aéreo y toma general): ahí va el cartel del partido; después, las alineaciones.</summary>
-        public bool IntroWalkOut { get; private set; }
-
-        private int[][] _tiLines;   // por equipo: cuántos jugadores tiene cada línea que se presenta (arquero, defensores, mediocampistas, delanteros)
-
-        /// <summary>
-        /// Líneas de la formación a presentar, en el orden de los puestos: «4-4-2» da 1, 4, 4, 2 (el arquero va solo). Si el nombre no sirve (cancha cerrada, o la
-        /// suma no da los jugadores del equipo) se presenta de a tres.
-        /// </summary>
-        /// <param name="formation">Nombre de la formación.</param>
-        /// <param name="players">Jugadores del equipo.</param>
-        public static int[] IntroLinesFor(string formation, int players)
-        {
-            var lines = new System.Collections.Generic.List<int>();
-            int total = 0;
-            if (!string.IsNullOrEmpty(formation))
-            {
-                foreach (string part in formation.Split('-'))
-                {
-                    if (!int.TryParse(part, out int count) || count <= 0)
-                    {
-                        total = -1;
-                        break;
-                    }
-
-                    lines.Add(count);
-                    total += count;
-                }
-            }
-
-            if (total == players - 1)
-            {
-                lines.Insert(0, 1);
-                return lines.ToArray();
-            }
-
-            var fallback = new System.Collections.Generic.List<int>();
-            for (int left = players; left > 0; left -= IntroGroupSize)
-            {
-                fallback.Add(Mathf.Min(IntroGroupSize, left));
-            }
-
-            return fallback.ToArray();
-        }
-
-        private float PresentSeconds(int team) => _tiLines[team].Length * IntroGroupSeconds + IntroGroupTail;
-
-        /// <summary>Se está presentando un grupo de jugadores de a tres frente a la cámara.</summary>
-        public bool IntroPresenting { get; private set; }
-
-        /// <summary>Equipo (índice del motor) del grupo que se presenta.</summary>
-        public int IntroGroupTeam { get; private set; }
-
-        /// <summary>Primer jugador del grupo (posición dentro del equipo, 0 = arquero).</summary>
-        public int IntroGroupFirst { get; private set; }
-
-        /// <summary>Cuántos jugadores tiene el grupo (hasta tres).</summary>
-        public int IntroGroupLength { get; private set; }
-
-        /// <summary>
-        /// Lugar de un jugador en el dibujo de la formación, entre 0 y 1: <paramref name="lateral"/> de lado a lado y <paramref name="depth"/> del arco propio (0) al ataque (1),
-        /// calculado con las posiciones de saque. Solo vale una vez empezada la introducción.
-        /// </summary>
-        /// <param name="team">Equipo del motor.</param>
-        /// <param name="k">Posición dentro del equipo.</param>
-        /// <param name="lateral">Posición lateral.</param>
-        /// <param name="depth">Profundidad.</param>
-        public bool IntroSlot(int team, int k, out float lateral, out float depth)
-        {
-            lateral = 0.5f;
-            depth = 0f;
-            if (_tiKickX == null || k < 0 || k >= _perTeam)
-            {
-                return false;
-            }
-
-            float mean = 0f, min = float.MaxValue, max = float.MinValue;
-            for (int j = 0; j < _perTeam; j++)
-            {
-                float x = _tiKickX[team * _perTeam + j];
-                mean += x;
-                min = Mathf.Min(min, Mathf.Abs(x));
-                max = Mathf.Max(max, Mathf.Abs(x));
-            }
-
-            float attack = mean <= 0f ? 1f : -1f;                       // hacia dónde ataca (el equipo que está en la mitad negativa ataca hacia +x)
-            int i = team * _perTeam + k;
-            float own = _tiKickX[i] * attack;                            // creciente hacia el ataque
-            float lo = -max, hi = -min;                                  // los jugadores están todos del lado propio
-            depth = hi > lo ? Mathf.Clamp01((own - lo) / (hi - lo)) : 0.5f;
-            lateral = Mathf.Clamp01(0.5f + _tiKickY[i] * attack / (2f * _pitch.HalfWidth * 0.8f));
-            return true;
-        }
-
-        /// <summary>
-        /// Empieza la introducción de TV: el visitante y después el local salen del túnel en fila y se ubican en dos filas frente a la cámara, cada equipo
-        /// posa para la foto y por último todos corren a su posición de saque. Es solo visual: el motor espera.
-        /// </summary>
-        /// <param name="kickoff">Posiciones de saque (donde terminan los jugadores).</param>
-        /// <param name="hostIsSecondTeam">El dueño de casa es el segundo equipo del motor.</param>
-        /// <param name="homeFormation">Formación del primer equipo del motor (para presentarlo por líneas).</param>
-        /// <param name="awayFormation">Formación del segundo equipo del motor.</param>
-        public void BeginTeamIntro(MatchSnapshot kickoff, bool hostIsSecondTeam, string homeFormation = null, string awayFormation = null)
-        {
-            ShowMarks(false);
-            _tiLines = new[] { IntroLinesFor(homeFormation, _perTeam), IntroLinesFor(awayFormation, _perTeam) };
-            int n = _players.Length;
-            _tiSlotX = new float[n]; _tiSlotY = new float[n]; _tiStart = new float[n]; _tiArrive = new float[n];
-            _tiKickX = new float[n]; _tiKickY = new float[n]; _tiRunStart = new float[n]; _tiRunSeconds = new float[n];
-            int host = hostIsSecondTeam ? 1 : 0;
-            _tiFirstTeam = 1 - host;   // sale primero el visitante
-            _tiSecondTeam = host;
-            float rowY = -(_pitch.HalfWidth - IntroRowInset);
-            Vector2 mouth = TunnelMouth;
-            float lastArrive = 0f;
-            for (int i = 0; i < n; i++)
-            {
-                int team = i < _perTeam ? 0 : 1;
-                int k = i % _perTeam;
-                bool isHost = team == host;
-                float centerX = (isHost ? 1f : -1f) * IntroTeamCenterX;
-                _tiSlotX[i] = centerX + (k - (_perTeam - 1) * 0.5f) * IntroRowGap;
-                _tiSlotY[i] = rowY;
-                float teamStart = IntroAerialSeconds + (isHost ? IntroHostDelay : 0f);
-                _tiStart[i] = teamStart + k * IntroGap;
-                float dx = _tiSlotX[i] - mouth.x, dy = _tiSlotY[i] - mouth.y;
-                _tiArrive[i] = _tiStart[i] + Mathf.Sqrt(dx * dx + dy * dy) / IntroWalkSpeed;
-                lastArrive = Mathf.Max(lastArrive, _tiArrive[i]);
-                _tiKickX[i] = kickoff.PlayerX[i];
-                _tiKickY[i] = kickoff.PlayerY[i];
-            }
-
-            _tiPhotoFirst = lastArrive + 0.4f;
-            _tiPhotoSecond = _tiPhotoFirst + PresentSeconds(_tiFirstTeam);
-            _tiRunBegin = _tiPhotoSecond + PresentSeconds(_tiSecondTeam);
-            float end = _tiRunBegin;
-            for (int i = 0; i < n; i++)
-            {
-                float jitter = ((i * 37) % 11) / 10f;
-                _tiRunStart[i] = _tiRunBegin + IntroRunJitter * jitter;
-                float dx = _tiKickX[i] - _tiSlotX[i], dy = _tiKickY[i] - _tiSlotY[i];
-                _tiRunSeconds[i] = Mathf.Sqrt(dx * dx + dy * dy) / IntroRunSpeed;
-                end = Mathf.Max(end, _tiRunStart[i] + _tiRunSeconds[i]);
-            }
-
-            _tiEnd = end + IntroEndPause;
-            _teamIntro = true;
-            TeamIntroDone = false;
-            IntroTeamShown = -1;
-            _teamIntroTime = 0f;
-            _camReady = false;
-        }
-
-        /// <summary>Corta la introducción (la persona la saltó o terminó): los jugadores quedan donde dice el motor.</summary>
-        public void EndTeamIntro()
-        {
-            ShowMarks(true);
-            _teamIntro = false;
-            TeamIntroDone = false;
-            IntroTeamShown = -1;
-            IntroPresenting = false;
-            IntroWalkOut = false;
-            _camReady = false; // la transmisión retoma desde su toma
-        }
-
-        private bool IntroPose(int i, out float x, out float y, out float heading, out float speed)
-        {
-            float t = _teamIntroTime;
-            Vector2 mouth = TunnelMouth;
-            x = mouth.x; y = mouth.y; heading = 0f; speed = 0f;
-            if (t < _tiStart[i])
-            {
-                return false; // todavía en el túnel
-            }
-
-            float faceCamera = 90f; // hacia +Y del motor: la cámara está del lado del campo, mirando al túnel
-            if (t < _tiArrive[i])
-            {
-                float u = Mathf.Clamp01((t - _tiStart[i]) / Mathf.Max(_tiArrive[i] - _tiStart[i], 1e-3f));
-                float jitter = (((i * 13) % 5) - 2) * TunnelHalfWidth * 0.2f;
-                x = Mathf.Lerp(mouth.x + jitter, _tiSlotX[i], u);
-                y = Mathf.Lerp(mouth.y, _tiSlotY[i], u);
-                heading = Mathf.Atan2(_tiSlotY[i] - mouth.y, _tiSlotX[i] - mouth.x - jitter) * Mathf.Rad2Deg;
-                speed = IntroWalkSpeed;
-                return true;
-            }
-
-            if (t < _tiRunStart[i])
-            {
-                x = _tiSlotX[i]; y = _tiSlotY[i]; heading = faceCamera; speed = 0f; // posan mirando a cámara
-                return true;
-            }
-
-            float run = (t - _tiRunStart[i]) / Mathf.Max(_tiRunSeconds[i], 1e-3f);
-            if (run >= 1f)
-            {
-                x = _tiKickX[i]; y = _tiKickY[i];
-                heading = Mathf.Atan2(0f - _tiKickY[i], 0f - _tiKickX[i]) * Mathf.Rad2Deg;
-                return true;
-            }
-
-            float e = run * run * (3f - 2f * run);
-            x = Mathf.Lerp(_tiSlotX[i], _tiKickX[i], e);
-            y = Mathf.Lerp(_tiSlotY[i], _tiKickY[i], e);
-            heading = Mathf.Atan2(_tiKickY[i] - _tiSlotY[i], _tiKickX[i] - _tiSlotX[i]) * Mathf.Rad2Deg;
-            speed = IntroRunSpeed;
-            return true;
-        }
-
-        /// <summary>Cámara de la introducción según el momento: aérea, general sobre las filas, foto de cada equipo y vuelta a la transmisión.</summary>
-        private void IntroCamera(float deltaTime, out Vector3 position, out Vector3 lookAt)
-        {
-            float t = _teamIntroTime;
-            float rowY = -(_pitch.HalfWidth - IntroRowInset);
-            float s = _cameraScale;
-            Vector3 targetPos, targetLook;
-            IntroTeamShown = -1;
-            IntroPresenting = false;
-            IntroWalkOut = t < _tiPhotoFirst;
-            if (t < IntroAerialSeconds)
-            {
-                targetPos = new Vector3(0f, IntroHeight * 0.55f * s, -IntroHeight * 0.45f * s);
-                targetLook = new Vector3(0f, 0f, -_pitch.HalfWidth * 0.5f);
-            }
-            else if (t < IntroAerialSeconds + IntroTunnelSeconds)
-            {
-                // Toma de la boca del túnel: cerca y apenas por encima de las cabezas, mientras salen el trío arbitral y los primeros pares.
-                Vector2 mouth = TunnelMouth;
-                targetPos = new Vector3(mouth.x + IntroTunnelSide, IntroTunnelHeight, mouth.y + IntroTunnelDistance * s);
-                targetLook = new Vector3(mouth.x, IntroTunnelLook, mouth.y);
-            }
-            else if (t < _tiPhotoFirst)
-            {
-                targetPos = new Vector3(0f, IntroWideHeight * s, rowY + IntroWideDistance * s);
-                targetLook = new Vector3(0f, 1.1f, rowY - 1f);
-            }
-            else if (t < _tiRunBegin)
-            {
-                // Presentación: la cámara va línea por línea (arquero, defensores, mediocampistas, delanteros; cada una un rato), y al final se abre un momento para ver al equipo completo.
-                bool first = t < _tiPhotoSecond;
-                int team = first ? _tiFirstTeam : _tiSecondTeam;
-                float u = t - (first ? _tiPhotoFirst : _tiPhotoSecond);
-                int[] lines = _tiLines[team];
-                int g = Mathf.Min(lines.Length - 1, (int)(u / IntroGroupSeconds));
-                bool tail = u >= lines.Length * IntroGroupSeconds;
-                int firstK = 0;
-                for (int j = 0; j < g; j++)
-                {
-                    firstK += lines[j];
-                }
-
-                int length = lines[g];
-                float centre = TeamCenterX(team) + (firstK + (length - 1) * 0.5f - (_perTeam - 1) * 0.5f) * IntroRowGap;
-                if (tail)
-                {
-                    centre = TeamCenterX(team);
-                    targetPos = new Vector3(centre, IntroPhotoHeight, rowY + IntroPhotoDistance * s);
-                    targetLook = new Vector3(centre, 1.2f, rowY);
-                }
-                else
-                {
-                    targetPos = new Vector3(centre, IntroGroupHeight, rowY + IntroGroupDistance * s * Mathf.Max(1f, length / (float)IntroGroupSize)); // una línea de cuatro o cinco necesita más distancia que un trío
-                    targetLook = new Vector3(centre, IntroGroupLook, rowY);
-                }
-
-                IntroTeamShown = team;
-                IntroPresenting = !tail;
-                IntroGroupTeam = team;
-                IntroGroupFirst = firstK;
-                IntroGroupLength = length;
-            }
-            else
-            {
-                CameraTuning c = ViewTuning.Current.Camera;
-                targetPos = new Vector3(0f, c.Height * s, -c.Distance * s);
-                targetLook = new Vector3(0f, 0f, 2f);
-            }
-
-            float blend = 1f - Mathf.Exp(-IntroCameraResponse * deltaTime);
-            _camPosition = _camReady ? Vector3.Lerp(_camPosition, targetPos, blend) : targetPos;
-            _camLook = _camReady ? Vector3.Lerp(_camLook, targetLook, blend) : targetLook;
-            _camReady = true;
-            position = _camPosition;
-            lookAt = _camLook;
-        }
-
-        private float TeamCenterX(int team)
-        {
-            bool isHost = team == (_tiSecondTeam);
-            return (isHost ? 1f : -1f) * IntroTeamCenterX;
-        }
-
         // ------------------------------------------------------------------ salida al vestuario
 
         private const float WalkInsetFromLine = 4f;       // los dos equipos se saludan a esta distancia de la banda de los bancos
@@ -2697,9 +2385,6 @@ namespace Football.Game
 
         /// <summary>Todos los jugadores ya entraron al túnel.</summary>
         public bool WalkOffDone { get; private set; }
-
-        /// <summary>Boca del túnel de vestuarios (engine X, Y): en el medio de la banda de los bancos, detrás de los carteles.</summary>
-        private Vector2 TunnelMouth => new Vector2(0f, -(_pitch.HalfWidth + BoardDistance + 1.3f));
 
         /// <summary>
         /// Empieza la salida del campo al terminar el partido: cada jugador deja de correr y camina hacia la banda de los bancos, los dos equipos se
@@ -2808,16 +2493,8 @@ namespace Football.Game
                 _walkOffTime += deltaTime;
             }
 
-            if (_teamIntro)
-            {
-                _teamIntroTime += deltaTime;
-                if (_teamIntroTime >= _tiEnd)
-                {
-                    TeamIntroDone = true;
-                }
-            }
-
-            _confetti?.Update(deltaTime);
+            AdvanceEntrance(deltaTime);
+            _confetti?.Update(deltaTime, _camPosition);
             _grass?.Update(deltaTime);
             _rain?.Update(deltaTime, new Vector2(Mathf.Lerp(previous.BallX, current.BallX, alpha), Mathf.Lerp(previous.BallY, current.BallY, alpha)),
                 _camera != null ? _camera.transform.position : Vector3.zero);
@@ -2859,13 +2536,7 @@ namespace Football.Game
                 PlayerAction walkAction = current.PlayerAction[i];
                 if (_teamIntro)
                 {
-                    if (!IntroPose(i, out x, out y, out heading, out speed))
-                    {
-                        model.SetVisible(false);
-                        _visible[i] = false;
-                        continue;
-                    }
-
+                    EntrancePose(i, model, deltaTime, out x, out y, out heading, out speed);
                     walkAction = PlayerAction.Idle;
                 }
 
@@ -2890,9 +2561,6 @@ namespace Football.Game
                     _heads[i] = ToUnity(x, y, NameHeight);
                     continue;
                 }
-
-                // Presentación de los equipos: mientras posan frente a la cámara, firmes (brazos caídos, como los árbitros formados).
-                model.Attention = _teamIntro && _teamIntroTime >= _tiArrive[i] && _teamIntroTime < _tiRunStart[i];
 
                 // Ángulo hacia el balón relativo a la orientación (positivo = a la izquierda en el plano del motor).
                 float toBall = Mathf.Atan2(by - y, bx - x) * Mathf.Rad2Deg;
@@ -2942,7 +2610,15 @@ namespace Football.Game
                     _partyPosing = action != PlayerAction.CelebrateRun;
                 }
 
-                EmbraceFriend(i, model, action, deltaTime);
+                if (_teamIntro)
+                {
+                    relative = 0f; // en la entrada mira al frente: la pelota la lleva el árbitro
+                    lookPitch = 0f;
+                }
+                else
+                {
+                    EmbraceFriend(i, model, action, deltaTime);
+                }
 
                 UpdateDetail(model, ToUnity(x, y, 0f));
                 LivingTuning living = ViewTuning.Current.Living;
@@ -2966,9 +2642,7 @@ namespace Football.Game
 
             if (_teamIntro)
             {
-                // Los árbitros encabezan la salida: salen un instante antes que los jugadores y esperan frente a la cámara.
-                float rowY = -(_pitch.HalfWidth - IntroRowInset);
-                _officials?.IntroUpdate(_teamIntroTime, IntroAerialSeconds - IntroOfficialsLead, TunnelMouth, new Vector2(0f, rowY), _tiRunBegin, Vector2.zero, deltaTime);
+                EntranceOfficials(deltaTime);
             }
             else
             {
@@ -2988,7 +2662,13 @@ namespace Football.Game
 
             if (_ball != null)
             {
-                Vector3 ballPosition = ToUnity(bx, by, bz + BallVisualSize * 0.5f);
+                float size = BallSize;
+                if (_ball.localScale.x != size)
+                {
+                    _ball.localScale = new Vector3(size, size, size);
+                }
+
+                Vector3 ballPosition = ToUnity(bx, by, bz + size * 0.5f);
                 if (_inHands > 0f && _ballInHands >= 0)
                 {
                     ballPosition = Vector3.Lerp(ballPosition, _handsAt, _inHands); // agarrada en la estirada: va con las manos, no por su cuenta
@@ -2997,7 +2677,18 @@ namespace Football.Game
                     by = ballPosition.z;
                 }
 
-                RollBall(ballPosition);
+                if (BallInRefereeHands)
+                {
+                    ballPosition = _officials.BallHold;
+                    bz = ballPosition.y;
+                    bx = ballPosition.x;
+                    by = ballPosition.z;
+                }
+                else
+                {
+                    RollBall(ballPosition);
+                }
+
                 _ball.localPosition = ballPosition;
                 float shadow = 0.5f * Mathf.Clamp(1f - bz * 0.08f, 0.3f, 1f);
                 _ballShadow.localScale = new Vector3(shadow, 1f, shadow);
@@ -3234,7 +2925,7 @@ namespace Football.Game
             Vector3 position, lookAt;
             if (_teamIntro)
             {
-                IntroCamera(deltaTime, out position, out lookAt);
+                EntranceCamera(deltaTime, scale, c, out position, out lookAt);
             }
             else if (CelebrationPoseCamera(deltaTime, out position, out lookAt))
             {
@@ -3304,7 +2995,7 @@ namespace Football.Game
 
             if (_nearStand != null)
             {
-                bool wantNear = _teamIntro || _introTime < _introDuration || CelebrationCloseUp; // la tribuna del lateral de la cámara solo se ve mientras la cámara mira hacia ahí
+                bool wantNear = _teamIntro && _shot != EntranceShot.Faces && _shot != EntranceShot.Backs || _introTime < _introDuration || CelebrationCloseUp; // la tribuna del lateral de la cámara solo se ve mientras la cámara mira hacia ahí
                 if (_nearStand.gameObject.activeSelf != wantNear)
                 {
                     _nearStand.gameObject.SetActive(wantNear);

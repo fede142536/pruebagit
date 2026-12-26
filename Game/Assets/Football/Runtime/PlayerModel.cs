@@ -921,12 +921,24 @@ namespace Football.Game
         /// <summary>Cuánto manda <see cref="ActPose"/> (0 = nada; 1 = del todo). Se pone antes de <see cref="Pose"/>.</summary>
         public float ActWeight { get; set; }
 
+        /// <summary>El gesto es solo de la cintura para arriba: las piernas siguen caminando o firmes.</summary>
+        public bool ActUpper { get; set; }
+
+        /// <summary>Hubo un corte de cámara y aparece en otro lado: el cuerpo no gira hasta el rumbo nuevo, ya está así.</summary>
+        public void Cut() => _hasShownHeading = false;
+
         private void Act()
         {
             FigureSolver.Solve(ActPose, ActLocal, ActWorld, ActPoints);
-            for (int b = 0; b < _bones.Length; b++)
+            int first = ActUpper ? (int)BodyBone.Spine : 0, last = ActUpper ? (int)BodyBone.WristR : _bones.Length - 1;
+            for (int b = first; b <= last; b++)
             {
                 _bones[b].localRotation = Quaternion.Slerp(_bones[b].localRotation, ActLocal[b], ActWeight);
+            }
+
+            if (ActUpper)
+            {
+                return;
             }
 
             Transform root = _bones[(int)BodyBone.Root], pelvis = _bones[(int)BodyBone.Pelvis];

@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|rendimiento|cantos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -109,6 +109,16 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await tap(/^PARTIDO AMISTOSO/); await shot('equipos'); await tap(/^CONTINUAR/); await tap(/^2$/, false); await shot('ajustes'); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/);
       await step(60); if (await page.evaluate(() => __E.Body()) !== 'real') throw new Error('los jugadores salen con el cuerpo liviano'); await shot('presentacion'); await tap(/^SALTAR/, false); await step(20); await shot('entrada'); await step(200); await page.evaluate(() => touch(400, 200)); await step(120);
       console.log('final:', await untilEnd(12, 'partido'));
+    },
+    // La entrada de los equipos sin tocar nada (D-230): los dos clubes, las formaciones de ambos y la pelota en juego sola, sin hacer esperar de más.
+    async entrada() {
+      await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await step(60); await tap(/^SALTAR/, false);
+      let seconds = 0, versus = false; const lineups = new Set();
+      while (seconds < 45 && !(await has(/^PASE$/))) {
+        await step(15); seconds += .5; const all = (await labels()).map(l => l.t); versus = versus || all.includes('V');
+        if (all.some(t => /^SUPLENTES/.test(t))) lineups.add(all.find(t => /^SUPLENTES/.test(t))); if (seconds % 3 === 0) await shot('entrada-' + String(seconds).padStart(2, '0'));
+      }
+      console.log('la entrada dura', seconds, 's'); if (seconds >= 45) throw new Error('la entrada no termina'); if (!versus || lineups.size !== 2) throw new Error('faltó presentar a los equipos');
     },
     // La prueba de rendimiento, entera: avisa antes de congelarse, dice cuánto lleva y termina con el informe.
     async rendimiento() {

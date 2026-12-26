@@ -2121,3 +2121,28 @@ Dos errores vistos en el Galaxy A13, en la página. **«estadio: OutOfMemoryExce
 **Teclado de costado**: la app de Claude deja el teléfono parado y el juego se dibuja acostado, pero el teclado de Android sale parado y tapaba el campo. En ese caso la página usa un teclado propio acostado como el juego (`keys` en `Web/host.js`): letras, eñe, acentos, guion y apóstrofe; lo que ya estaba escrito queda marcado y la primera letra lo reemplaza. Con el teléfono de costado sigue el teclado del teléfono.
 
 `Tools/build-web.sh --probar` suma los planes `memoria` y `teclado`, y corre todos con un límite de 256 MB.
+
+## D-230 · La entrada de los equipos: manga, recibimiento, saludo de capitanes y arenga — Aceptada (pedido del usuario, 25/12/2026)
+«Rediseña la entrada de los equipos, hazla más emocionante y auténtica». Reemplaza la de D-116 (salían trotando de un cajón, posaban y corrían a sus puestos). Es un guion de nueve tomas con corte, como una transmisión; un toque la salta en cualquier momento.
+
+| Toma | Qué se ve | Segundos |
+|---|---|---|
+| Caras | Adentro de la manga: los dos equipos en fila, la cámara pasa entre ellos y uno se persigna, otro salta, otro se acomoda | 2,7 |
+| Espaldas | Desde atrás, con los nombres y dorsales, hacia la luz de la cancha | 2,3 |
+| Salida | A ras del césped: el árbitro con la pelota en las manos, los capitanes saludando, bengalas, humo y papelitos | 4,6 |
+| Popular | El telón que se despliega y la hinchada saltando; aparece la franja con los dos clubes | 3,2 |
+| Aérea | Los dos equipos caminando a formarse a cada lado de los árbitros | 2,9 |
+| Formaciones | Línea por línea, con los carteles de siempre | hasta 11,5 |
+| Sorteo | Los capitanes se dan la mano y el árbitro tira la moneda | 3,4 |
+| Arenga | La ronda del local, por fuera y desde el piso mirando hacia arriba | 3,4 |
+| A la cancha | Corren a sus puestos y la cámara baja a la del partido | 3 |
+
+Dura 37 s (antes 41,5).
+
+- **Partes**: `EntranceScript` (guion, lugares y cámaras; cuentas puras), `EntrancePoses` (gestos), `InflatableTunnel` (la manga con los colores del local; reemplaza al cajón también en la salida del final), `PaperRain` (papelitos) y `MatchView.Entrance`. Todas las cifras están en `ViewTuning.Entrance` y en la sección `Entrance` de `view_tuning.json`.
+- **Sonido**: adentro de la manga la hinchada se oye apagada y se escuchan los tapones; al salir estalla la cancha. Usa el tema del local si está.
+- **Se mantiene lo pedido antes**: sin niños de la mano (D-120), sin nombres flotando ni marcador viejo (D-116), firmes y con los brazos abajo al formarse (D-101), toda la hinchada del local (D-54). La pelota tiene su tamaño real en estas tomas (en el partido se dibuja agrandada).
+- **Papelitos pegados a la cámara**: los del comienzo (se notaba en el 3 contra 3) tapaban media pantalla; ahora se achican al acercarse.
+- **Medido** (página completa, sin placa de video): 0,3 a 0,8 ms de programa por cuadro (antes 0,3 a 0,7) y 269.000 triángulos en la toma más cargada (antes 258.000). Solo los jugadores más cercanos llevan todo el detalle (`DetailShare`): sin eso eran 396.000. Memoria: 184 MB tras dos partidos, igual que en D-229.
+- `Tools/build-web.sh --probar` suma el plan `entrada`: la mira entera sin tocar nada y exige que presente a los dos equipos y termine sola.
+- **Sin ver** en el Galaxy A13 ni en Unity.

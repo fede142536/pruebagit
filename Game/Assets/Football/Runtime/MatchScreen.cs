@@ -857,12 +857,13 @@ namespace Football.Game
                     ApplyControlsVisibility();
                     if (_settings.TeamIntro && !_benchmark)
                     {
-                        // Introducción de TV: salen del túnel, posan y corren a sus puestos (un toque la salta).
-                        _view.BeginTeamIntro(_current, _hostIsSecondTeam, _engine.Teams[0].Formation.Name, _engine.Teams[1].Formation.Name);
+                        // La entrada de los equipos: la manga, el recibimiento, las formaciones, el sorteo y la arenga (un toque la salta).
+                        _view.BeginTeamIntro(_current, _hostIsSecondTeam, _engine.Teams[0].Formation.Name, _engine.Teams[1].Formation.Name, CaptainOf(_homeSetup), CaptainOf(_awaySetup));
                         ApplyControlsVisibility();
-                        _introShownTeam = -2;
                         _hint.text = Locale.Get("intro.skip");
-                        _hintTimer = 0f;
+                        _hintTimer = ViewTuning.Current.Entrance.HintSeconds;
+                        _entranceShot = null;
+                        _entranceLine = -1;
                     }
                     else
                     {
@@ -901,7 +902,9 @@ namespace Football.Game
                 {
                     _view.EndTeamIntro();
                     ApplyControlsVisibility();
+                    _audio.Muffle = 1f;
                     _hint.text = string.Empty;
+                    _hintTimer = 0f;
                     _plate.Hide();
                     _introTimer = 0f;
                     _lineupCard.SetActive(false);
@@ -915,7 +918,6 @@ namespace Football.Game
                         // Presentación por líneas (arquero, defensores, mediocampistas, delanteros): las alineaciones reemplazan a la placa mientras los jugadores están en cámara.
                         _plate.Hide();
                         _matchupCard.Hide();
-                        _introShownTeam = -2;
                         int t = _view.IntroGroupTeam;
                         _introLineup.Show(_view, t, _view.IntroGroupFirst, _view.IntroGroupLength, t == 0 ? _homeSetup : _awaySetup, t == 0 ? _homeTeam : _awayTeam,
                             t == 0 ? _homeKit : _awayKit, _engine.Teams[t].Formation.Name);
@@ -924,16 +926,17 @@ namespace Football.Game
                     {
                         _introLineup.Hide();
                         _plate.Hide();
-                        _introShownTeam = -2;
-                        _matchupCard.Show(_hostIsSecondTeam ? _awayTeam : _homeTeam, _hostIsSecondTeam ? _homeTeam : _awayTeam, _stadiumName);
+                        _matchupCard.Show(_hostIsSecondTeam ? _awayTeam : _homeTeam, _hostIsSecondTeam ? _homeTeam : _awayTeam,
+                            (_hostIsSecondTeam ? _awayKit : _homeKit).Shirt, (_hostIsSecondTeam ? _homeKit : _awayKit).Shirt, _stadiumName);
                     }
                     else
                     {
                         _introLineup.Hide();
                         _matchupCard.Hide();
-                        ShowIntroPlate(_view.IntroTeamShown);
                     }
 
+                    EntranceSound();
+                    UpdateHint(deltaTime, input);
                     IntroAmbience(deltaTime);
                     _view.Render(_previous, _current, 1f, -1, -1, deltaTime);
                     return;
@@ -1981,27 +1984,61 @@ namespace Football.Game
             }
         }
 
-        private int _introShownTeam = -2;
+        private EntranceShot? _entranceShot;
+        private int _entranceLine = -1;
 
-        /// <summary>Placa de TV del equipo que presenta la introducción (cambia a lo largo de la secuencia) y un rugido de la hinchada al aparecer.</summary>
-        private void ShowIntroPlate(int team)
+        /// <summary>Sonido de la entrada, a cada corte: la cancha apagada y los tapones en la manga, el estallido al salir y una ovación cuando presentan al local y en la arenga.</summary>
+        private void EntranceSound()
         {
-            if (team == _introShownTeam)
+            EntranceShot shot = _view.EntranceShotNow;
+            if (_entranceShot != shot)
             {
-                return;
+                _entranceShot = shot;
+                bool inside = shot < EntranceShot.Out;
+                _audio.Muffle = inside ? ViewTuning.Current.Entrance.TunnelVolume : 1f;
+                if (inside)
+                {
+                    _audio.Studs();
+                }
+                else if (shot == EntranceShot.Out)
+                {
+                    _audio.Welcome(1f);
+                }
+                else if (shot == EntranceShot.Huddle)
+                {
+                    _audio.React(ReactStrong, false);
+                }
             }
 
-            _introShownTeam = team;
-            if (team < 0)
+            if (_view.IntroPresenting && _view.IntroGroupTeam != _entranceLine)
             {
-                return;
+                _entranceLine = _view.IntroGroupTeam;
+                if ((_entranceLine == 0) != _hostIsSecondTeam)
+                {
+                    _audio.React(ReactMedium, false);
+                }
+            }
+        }
+
+        /// <summary>Capitán de un equipo: el jugador de campo con más temple y mejores decisiones (encabeza la fila y va al sorteo).</summary>
+        /// <param name="setup">Los once.</param>
+        /// <returns>Posición dentro del equipo.</returns>
+        private static int CaptainOf(MatchTeamSetup setup)
+        {
+            int best = 0;
+            float most = -1f;
+            for (int k = 1; k < setup.Players.Length; k++)
+            {
+                AttributeSet a = setup.Players[k].Attributes;
+                float lead = a[AttributeId.Composure] + a[AttributeId.Decisions];
+                if (lead > most)
+                {
+                    most = lead;
+                    best = k;
+                }
             }
 
-            bool host = (team == 0) != _hostIsSecondTeam;
-            TeamDefinition definition = team == 0 ? _homeTeam : _awayTeam;
-            KitColors kit = team == 0 ? _homeKit : _awayKit;
-            _plate.Show(Locale.Get(host ? "intro.home" : "intro.away"), new Color(0.3f, 0.75f, 1f), definition.Name.ToUpperInvariant() + "  ·  " + _engine.Teams[team].Formation.Name, kit.Shirt);
-            _audio.React(ReactMedium, false);
+            return best;
         }
 
         /// <summary>Contorno oscuro para que un aviso se lea también sobre el público y el césped.</summary>

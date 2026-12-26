@@ -5,21 +5,20 @@ using Football.Core.Data;
 namespace Football.Game
 {
     /// <summary>
-    /// Cartel del partido de las transmisiones (escudo, nombre, «V», nombre, escudo) que aparece mientras los equipos salen del túnel. Se crea una vez y se muestra o
-    /// se oculta; solo presenta, no toca el motor. Va abajo, donde no tapa las caras.
+    /// Cartel del partido de las transmisiones: una franja baja con el escudo y el nombre de cada club, la «V» en el medio y el estadio abajo. Aparece con el recibimiento de la
+    /// popular. Se crea una vez y se muestra o se oculta; solo presenta, no toca el motor. Va al pie de la pantalla, donde no tapa nada.
     /// </summary>
     public sealed class MatchupCard
     {
-        private static readonly Color Dim = new Color(0.04f, 0.06f, 0.09f, 0.82f);
-        private static readonly Color Accent = new Color(0.3f, 0.75f, 1f);
-        private const float IconSmall = 44f, IconCorner = 54f, RoleIconY = 100f, RoleTextWidth = 150f, VenueIconX = 190f, VenueTextX = 150f;
-        private static readonly Color CutColor = new Color(0.06f, 0.09f, 0.12f, 1f);
-        private const float CenterX = 960f, CenterY = 215f, Width = 1180f, Height = 290f, CrestSize = 150f, CrestOffset = 470f, NameOffset = 215f, NameWidth = 330f;
+        private static readonly Color Dim = new Color(0.04f, 0.06f, 0.09f, 0.9f), VenueDim = new Color(0.02f, 0.03f, 0.05f, 0.9f), Soft = new Color(0.8f, 0.88f, 0.92f), Middle = new Color(0.95f, 0.96f, 0.98f);
+        private static readonly Color CutColor = new Color(0.06f, 0.09f, 0.12f, 1f), Ink = new Color(0.05f, 0.07f, 0.1f);
+        private const float CenterX = 960f, CenterY = 176f, Width = 1240f, Height = 104f, VersusWidth = 92f, StripeWidth = 14f;
+        private const float CrestSize = 128f, CrestInset = 96f, NameInset = 175f, NameGap = 24f, VenueY = 100f, VenueHeight = 44f, VenueWidth = 560f, IconSize = 30f, IconInset = 34f;
 
-        private readonly GameObject _root;
+        private readonly GameObject _root, _venueGroup;
         private readonly ClubCrest _left, _right;
-        private readonly Text _leftName, _rightName, _versus, _venue;
-        private readonly IconView _homeIcon, _awayIcon, _venueIcon, _tunnelIcon, _whistleIcon;
+        private readonly Text _leftName, _rightName, _venue;
+        private readonly Image _leftStripe, _rightStripe;
 
         /// <summary>Hay un cartel visible.</summary>
         public bool Visible => _root.activeSelf;
@@ -28,43 +27,44 @@ namespace Football.Game
         /// <param name="parent">Área de diseño del lienzo del partido.</param>
         public MatchupCard(Transform parent)
         {
-            _root = new GameObject("CartelDelPartido", typeof(RectTransform));
-            _root.transform.SetParent(parent, false);
-            var rect = (RectTransform)_root.transform;
+            _root = Group(parent, "CartelDelPartido");
+            Transform r = _root.transform;
+            float left = CenterX - Width * 0.5f, right = CenterX + Width * 0.5f, nameWidth = Width * 0.5f - NameInset - VersusWidth * 0.5f - NameGap;
+            UiKit.Panel(r, "Fondo", new Vector2(CenterX, CenterY), new Vector2(Width, Height), Dim);
+            _leftStripe = UiKit.Panel(r, "FranjaLocal", new Vector2(left + StripeWidth * 0.5f, CenterY), new Vector2(StripeWidth, Height), Color.white);
+            _rightStripe = UiKit.Panel(r, "FranjaVisitante", new Vector2(right - StripeWidth * 0.5f, CenterY), new Vector2(StripeWidth, Height), Color.white);
+            UiKit.Panel(r, "Centro", new Vector2(CenterX, CenterY), new Vector2(VersusWidth, Height), Middle);
+            UiKit.Label(r, "Versus", new Vector2(CenterX, CenterY), new Vector2(VersusWidth, Height), "V", 54, Ink, TextAnchor.MiddleCenter);
+            _left = new ClubCrest(r, new Vector2(left + CrestInset, CenterY), CrestSize);
+            _right = new ClubCrest(r, new Vector2(right - CrestInset, CenterY), CrestSize);
+            _leftName = UiKit.Label(r, "Local", new Vector2(left + NameInset + nameWidth * 0.5f, CenterY), new Vector2(nameWidth, Height), string.Empty, 44, Color.white, TextAnchor.MiddleCenter);
+            _rightName = UiKit.Label(r, "Visitante", new Vector2(right - NameInset - nameWidth * 0.5f, CenterY), new Vector2(nameWidth, Height), string.Empty, 44, Color.white, TextAnchor.MiddleCenter);
+            _venueGroup = Group(r, "Sede");
+            Transform v = _venueGroup.transform;
+            UiKit.Panel(v, "FondoEstadio", new Vector2(CenterX, VenueY), new Vector2(VenueWidth, VenueHeight), VenueDim);
+            new IconView(v, "IconoEstadio", new Vector2(CenterX - VenueWidth * 0.5f + IconInset, VenueY), IconSize).Set(TileIconKind.Stadium, Soft, CutColor);
+            _venue = UiKit.Label(v, "Estadio", new Vector2(CenterX + IconInset * 0.5f, VenueY), new Vector2(VenueWidth - IconInset * 2f, VenueHeight), string.Empty, 28, Soft, TextAnchor.MiddleCenter);
+            _root.SetActive(false);
+        }
+
+        private static GameObject Group(Transform parent, string name)
+        {
+            var group = new GameObject(name, typeof(RectTransform));
+            group.transform.SetParent(parent, false);
+            var rect = (RectTransform)group.transform;
             rect.anchorMin = rect.anchorMax = Vector2.zero;
             rect.pivot = Vector2.zero;
             rect.sizeDelta = UiKit.Reference;
-            Transform r = _root.transform;
-            UiKit.Panel(r, "Fondo", new Vector2(CenterX, CenterY), new Vector2(Width, Height), Dim);
-            UiKit.Panel(r, "Franja", new Vector2(CenterX, CenterY - Height * 0.5f + 5f), new Vector2(Width, 10f), Accent);
-            _left = new ClubCrest(r, new Vector2(CenterX - CrestOffset, CenterY), CrestSize);
-            _right = new ClubCrest(r, new Vector2(CenterX + CrestOffset, CenterY), CrestSize);
-            _leftName = UiKit.Label(r, "Local", new Vector2(CenterX - NameOffset, CenterY), new Vector2(NameWidth, 120f), string.Empty, 44, Color.white, TextAnchor.MiddleCenter);
-            _rightName = UiKit.Label(r, "Visitante", new Vector2(CenterX + NameOffset, CenterY), new Vector2(NameWidth, 120f), string.Empty, 44, Color.white, TextAnchor.MiddleCenter);
-            _versus = UiKit.Label(r, "Versus", new Vector2(CenterX, CenterY + 20f), new Vector2(120f, 120f), "V", 72, Accent, TextAnchor.MiddleCenter);
-            float venueY = CenterY - Height * 0.5f + 34f;
-            _venue = UiKit.Label(r, "Estadio", new Vector2(CenterX - VenueTextX + 260f, venueY), new Vector2(520f, 44f), string.Empty, 30, new Color(0.8f, 0.9f, 0.85f), TextAnchor.MiddleLeft);
-            _venueIcon = new IconView(r, "IconoEstadio", new Vector2(CenterX - VenueIconX, venueY), IconSmall);
-            _venueIcon.Set(TileIconKind.Stadium, Accent, CutColor);
-            // Quién es local y quién visitante, bajo cada escudo; y, en las esquinas, el túnel y el silbato de la salida.
-            _homeIcon = new IconView(r, "IconoLocal", new Vector2(CenterX - CrestOffset - 45f, CenterY - RoleIconY), IconSmall);
-            _homeIcon.Set(TileIconKind.Home, Accent, CutColor);
-            _awayIcon = new IconView(r, "IconoVisitante", new Vector2(CenterX + CrestOffset - 45f, CenterY - RoleIconY), IconSmall);
-            _awayIcon.Set(TileIconKind.Away, Accent, CutColor);
-            UiKit.Label(r, "TextoLocal", new Vector2(CenterX - CrestOffset + 55f, CenterY - RoleIconY), new Vector2(RoleTextWidth, 36f), Locale.Get("intro.home"), 22, new Color(0.8f, 0.9f, 0.85f), TextAnchor.MiddleLeft);
-            UiKit.Label(r, "TextoVisitante", new Vector2(CenterX + CrestOffset + 55f, CenterY - RoleIconY), new Vector2(RoleTextWidth, 36f), Locale.Get("intro.away"), 22, new Color(0.8f, 0.9f, 0.85f), TextAnchor.MiddleLeft);
-            _tunnelIcon = new IconView(r, "IconoTunel", new Vector2(CenterX - Width * 0.5f + 50f, CenterY + Height * 0.5f - 46f), IconCorner);
-            _tunnelIcon.Set(TileIconKind.Tunnel, new Color(1f, 1f, 1f, 0.55f), CutColor);
-            _whistleIcon = new IconView(r, "IconoSilbato", new Vector2(CenterX + Width * 0.5f - 50f, CenterY + Height * 0.5f - 46f), IconCorner);
-            _whistleIcon.Set(TileIconKind.Whistle, new Color(1f, 1f, 1f, 0.55f), CutColor);
-            _root.SetActive(false);
+            return group;
         }
 
         /// <summary>Muestra el cartel con los dos clubes (el dueño de casa a la izquierda).</summary>
         /// <param name="home">Club local.</param>
         /// <param name="away">Club visitante.</param>
+        /// <param name="homeColor">Color del local.</param>
+        /// <param name="awayColor">Color del visitante.</param>
         /// <param name="venue">Nombre del estadio (nulo o vacío si no se conoce).</param>
-        public void Show(TeamDefinition home, TeamDefinition away, string venue = null)
+        public void Show(TeamDefinition home, TeamDefinition away, Color homeColor, Color awayColor, string venue = null)
         {
             if (!_root.activeSelf)
             {
@@ -72,7 +72,11 @@ namespace Football.Game
                 _right.Set(away);
                 _leftName.text = home.Name.ToUpperInvariant();
                 _rightName.text = away.Name.ToUpperInvariant();
-                _venue.text = string.IsNullOrEmpty(venue) ? string.Empty : venue.ToUpperInvariant();
+                _leftStripe.color = homeColor;
+                _rightStripe.color = awayColor;
+                bool named = !string.IsNullOrEmpty(venue);
+                _venue.text = named ? venue.ToUpperInvariant() : string.Empty;
+                _venueGroup.SetActive(named);
                 _root.SetActive(true);
             }
         }

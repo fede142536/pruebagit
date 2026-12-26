@@ -52,11 +52,11 @@ namespace Football.Game
             rect.sizeDelta = UiKit.Reference;
             Transform r = _root.transform;
 
-            _header = UiKit.Panel(r, "Cabecera", new Vector2(PanelX, 990f), new Vector2(PitchW + 20f, 84f), Dim);
-            _crest = new ClubCrest(r, new Vector2(PanelX - PitchW * 0.5f + 40f, 990f), 64f);
-            _name = UiKit.Label(r, "Equipo", new Vector2(PanelX + 40f, 996f), new Vector2(PitchW - 120f, 56f), string.Empty, 40, Color.white, TextAnchor.MiddleLeft);
-            _formation = UiKit.Label(r, "Formacion", new Vector2(PanelX + 40f, 958f), new Vector2(PitchW - 120f, 36f), string.Empty, 28, new Color(0.8f, 0.9f, 0.85f), TextAnchor.MiddleLeft);
-            _formationIcon = new IconView(r, "IconoFormacion", new Vector2(PanelX + PitchW * 0.5f - 30f, 990f), FormationIconSize);
+            _header = UiKit.Panel(r, "Cabecera", new Vector2(PanelX, 984f), new Vector2(PitchW + 20f, 104f), Dim);
+            _crest = new ClubCrest(r, new Vector2(PanelX - PitchW * 0.5f + 40f, 984f), 76f);
+            _name = UiKit.Label(r, "Equipo", new Vector2(PanelX + 40f, 1002f), new Vector2(PitchW - 120f, 56f), string.Empty, 40, Color.white, TextAnchor.MiddleLeft);
+            _formation = UiKit.Label(r, "Formacion", new Vector2(PanelX + 40f, 957f), new Vector2(PitchW - 120f, 36f), string.Empty, 28, new Color(0.8f, 0.9f, 0.85f), TextAnchor.MiddleLeft);
+            _formationIcon = new IconView(r, "IconoFormacion", new Vector2(PanelX + PitchW * 0.5f - 34f, 984f), FormationIconSize);
             UiKit.Panel(r, "Campo", new Vector2(PanelX, PitchY), new Vector2(PitchW + 20f, PitchH + 20f), Dim);
             UiKit.Panel(r, "Cesped", new Vector2(PanelX, PitchY), new Vector2(PitchW, PitchH), Pitch);
             DrawPitchLines(r);

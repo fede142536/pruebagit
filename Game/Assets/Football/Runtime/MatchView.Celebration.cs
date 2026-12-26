@@ -164,6 +164,10 @@ namespace Football.Game
                 float back = Mathf.Clamp01((_partyTime - t.SurgeHold) / Mathf.Max(0.1f, t.SurgeReturn));
                 _surge = _party.Intensity * Mathf.SmoothStep(0f, 1f, _partyTime / Mathf.Max(0.1f, t.SurgeSeconds)) * (1f - Mathf.SmoothStep(0f, 1f, back));
             }
+            else if (_teamIntro)
+            {
+                CheerEntrance(deltaTime);
+            }
             else
             {
                 _cheerLevel = Mathf.MoveTowards(_cheerLevel, 0f, deltaTime / CheerSettleSeconds);

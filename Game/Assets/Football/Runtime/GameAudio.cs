@@ -70,7 +70,10 @@ namespace Football.Game
         private float _reactTimer, _reactLength, _reactIntensity, _reactCooldown;
         private int _bocaActive;
         private float _cheerTimer, _echoTimer, _hushTimer, _hush = 1f, _musicTarget, _musicLevel;
-        private readonly AudioClip _kick, _whistle, _longWhistle, _post, _net, _cheer;
+        private readonly AudioClip _kick, _whistle, _longWhistle, _post, _net, _cheer, _studs;
+        private const float StudsGain = 0.5f, MuffleRate = 5f, StudsSeconds = 2.4f;
+        private const int StudSteps = 30;
+        private float _muffled = 1f;
         private float _crowdTarget = CrowdBase;
         private float _crowdLevel;
 
@@ -106,6 +109,21 @@ namespace Football.Game
             _post = SynthPost();
             _net = SynthNet(rng);
             _cheer = SynthCheer(rng);
+            _studs = SynthStuds(rng);
+        }
+
+        /// <summary>Volumen de la gente (0 a 1): baja cuando la cámara está adentro de la manga, como si la cancha sonara del otro lado de la lona.</summary>
+        public float Muffle { get; set; } = 1f;
+
+        /// <summary>Tapones sobre el piso duro: los dos equipos esperando o saliendo por la manga.</summary>
+        public void Studs() => _effects.PlayOneShot(_studs, StudsGain * Fx);
+
+        /// <summary>El grito de la hinchada cuando los equipos pisan la cancha.</summary>
+        /// <param name="intensity">Fuerza, de 0 a 1: alarga el grito.</param>
+        public void Welcome(float intensity)
+        {
+            Muffle = _muffled = 1f;
+            Roar(intensity);
         }
 
         private static AudioSource NewSource(GameObject owner, bool loop)
@@ -158,6 +176,7 @@ namespace Football.Game
             _echoSource.Stop();
             _cheerTimer = _echoTimer = _hushTimer = 0f;
             _hush = 1f;
+            Muffle = _muffled = 1f;
             _react.Stop();
             _bocaSources[0].Stop();
             _bocaSources[1].Stop();
@@ -383,8 +402,8 @@ namespace Football.Game
                 _bocaLevel[other] = Mathf.MoveTowards(_bocaLevel[other], 1f, step);
             }
 
-            _bocaSources[0].volume = _bocaLevel[0] * stadium * _voiceGain[0] * _hush;
-            _bocaSources[1].volume = _bocaLevel[1] * stadium * _voiceGain[1] * _hush;
+            _bocaSources[0].volume = _bocaLevel[0] * stadium * _voiceGain[0] * _hush * _muffled;
+            _bocaSources[1].volume = _bocaLevel[1] * stadium * _voiceGain[1] * _hush * _muffled;
             if (_bocaCrossing && _bocaLevel[_bocaActive] <= 0f)
             {
                 active.Stop();
@@ -426,7 +445,8 @@ namespace Football.Game
             float target = CrowdBase + CrowdNearGoal * Mathf.Clamp01((closenessToGoal - 0.55f) / 0.45f);
             _crowdTarget = Mathf.Max(target, _crowdTarget - deltaTime * 0.3f); // tras un gol, el estruendo baja despacio
             _crowdLevel = Mathf.Lerp(_crowdLevel, _crowdTarget, 1f - Mathf.Exp(-CrowdFade * deltaTime));
-            _crowd.volume = _crowdLevel * _hush * GameSettings.Volume(_settings.StadiumVolume);
+            _muffled = Mathf.MoveTowards(_muffled, Muffle, MuffleRate * deltaTime);
+            _crowd.volume = _crowdLevel * _hush * _muffled * GameSettings.Volume(_settings.StadiumVolume);
             if (_matchRunning && !_crowd.isPlaying && !AudioListener.pause)
             {
                 _crowd.time = _presentationRng.NextFloat() * Mathf.Max(0f, _crowd.clip.length - 1f); // el archivo se acabó: otro punto al azar
@@ -507,6 +527,12 @@ namespace Football.Game
                 return;
             }
 
+            Roar(intensity);
+        }
+
+        /// <summary>El estallido de la hinchada, con su eco.</summary>
+        private void Roar(float intensity)
+        {
             _hushTimer = 0f;
             _hush = 1f;
             if (_cheerClip != null)
@@ -537,6 +563,30 @@ namespace Football.Game
             AudioClip clip = AudioClip.Create(name, data.Length, 1, Rate, false);
             clip.SetData(data, 0);
             return clip;
+        }
+
+        /// <summary>Muchos tapones golpeando el piso a destiempo: cada uno es un chasquido corto con un cuerpo grave.</summary>
+        private static AudioClip SynthStuds(IRandom rng)
+        {
+            var d = new float[(int)(Rate * StudsSeconds)];
+            for (int k = 0; k < StudSteps; k++)
+            {
+                int at = (int)(d.Length * 0.95f * (k + rng.NextFloat()) / StudSteps), length = (int)(Rate * 0.05f);
+                float gain = 0.25f + 0.55f * rng.NextFloat(), tone = 900f + 1500f * rng.NextFloat(), body = 140f + 60f * rng.NextFloat();
+                for (int i = 0; i < length && at + i < d.Length; i++)
+                {
+                    float t = i / (float)Rate;
+                    float click = (rng.NextFloat() * 2f - 1f) * Mathf.Exp(-t * 420f) + 0.5f * Mathf.Sin(2f * Mathf.PI * tone * t) * Mathf.Exp(-t * 260f);
+                    d[at + i] += gain * (click + 0.45f * Mathf.Sin(2f * Mathf.PI * body * t) * Mathf.Exp(-t * 90f));
+                }
+            }
+
+            for (int i = 0; i < d.Length; i++)
+            {
+                d[i] = Mathf.Clamp(d[i], -1f, 1f);
+            }
+
+            return Make("Tapones", d);
         }
 
         private static AudioClip SynthKick(IRandom rng)

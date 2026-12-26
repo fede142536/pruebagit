@@ -24,6 +24,11 @@ namespace Football.Game
         private readonly Color[] _plumeColor;
         private readonly System.Func<uint, Vector3> _seat;
         private float _time, _length, _strength;
+        private const uint EntranceSeed = 90210u;
+        private const float NearSize = 0.62f, NearHead = 3.5f, FlareAside = 1.4f; // junto a la manga el humo es más chico, y al cortar a la cancha ya venía saliendo
+
+        private float _emit = PlumeSeconds;
+        private int _nearPlumes;
         private bool _on;
         private uint _seed;
 
@@ -107,6 +112,8 @@ namespace Football.Game
             }
 
             _seed = seed;
+            _emit = PlumeSeconds;
+            _nearPlumes = 0;
             for (int i = 0; i < _plumes; i++)
             {
                 _plumeAt[i] = i == 0 ? near : _seat(FanHash(seed + (uint)i * 31u));
@@ -123,6 +130,35 @@ namespace Football.Game
             _strength = strength;
             _on = true;
             _object.SetActive(true);
+        }
+
+        /// <summary>Recibimiento: dos columnas de humo a los lados de la manga, y el resto del humo, las bengalas y los destellos en las tribunas, durante toda la salida.</summary>
+        /// <param name="first">Color principal del club.</param>
+        /// <param name="second">Color secundario.</param>
+        /// <param name="seconds">Duración (s).</param>
+        /// <param name="strength">Intensidad de 0 a 1.</param>
+        /// <param name="left">Columna de un lado de la manga.</param>
+        /// <param name="right">Columna del otro lado.</param>
+        public void BeginEntrance(Color first, Color second, float seconds, float strength, Vector3 left, Vector3 right)
+        {
+            if (_object == null)
+            {
+                return;
+            }
+
+            Begin(first, second, seconds, strength, EntranceSeed, left);
+            _emit = seconds;
+            _nearPlumes = Mathf.Min(2, _plumes);
+            if (_plumes > 1)
+            {
+                _plumeAt[1] = right;
+            }
+
+            if (_flares > 1)
+            {
+                _flareAt[0] = left + new Vector3(FlareAside, FlareHeight, 0f);
+                _flareAt[1] = right + new Vector3(-FlareAside, FlareHeight, 0f);
+            }
         }
 
         /// <summary>Apaga todo (por ejemplo, al sacar del medio).</summary>
@@ -157,17 +193,18 @@ namespace Football.Game
             int q = 0;
             for (int i = 0; i < _plumes; i++)
             {
+                float clock = _nearPlumes > 0 ? _time + NearHead : _time, size = i < _nearPlumes ? NearSize : 1f;
                 for (int k = 0; k < PuffsPerPlume; k++)
                 {
                     // Cada bocanada nace, sube, se agranda y se deshace; al morir vuelve a nacer mientras dure la columna.
-                    float cycle = (_time - k * PuffLife / PuffsPerPlume) / PuffLife, age = cycle - Mathf.Floor(cycle);
+                    float cycle = (clock - k * PuffLife / PuffsPerPlume) / PuffLife, age = cycle - Mathf.Floor(cycle);
                     float born = _time - age * PuffLife;
-                    float show = cycle < 0f || born > PlumeSeconds ? 0f : Mathf.Clamp01(age * 6f) * (1f - age);
+                    float show = cycle < 0f || born > _emit ? 0f : Mathf.Clamp01(age * 6f) * (1f - age);
                     float sway = k * 2.4f + i * 1.7f;
                     Vector3 at = _plumeAt[i] + new Vector3(Mathf.Sin(sway) * PuffDrift * (0.4f + age * 2f), 1.2f + age * PuffLife * PuffRise, Mathf.Cos(sway * 1.3f) * PuffDrift * (0.4f + age * 2.6f));
                     Color c = Color.Lerp(_plumeColor[i], White, PuffLight + 0.08f * (k % 3));
                     c.a = PuffAlpha * show * fade;
-                    Quad(ref q, at, right, up, Mathf.Lerp(PuffStart, PuffEnd, Mathf.Sqrt(age)), c);
+                    Quad(ref q, at, right, up, Mathf.Lerp(PuffStart, PuffEnd, Mathf.Sqrt(age)) * size, c);
                 }
             }
 

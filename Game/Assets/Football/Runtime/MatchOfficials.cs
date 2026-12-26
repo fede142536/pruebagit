@@ -267,63 +267,95 @@ namespace Football.Game
             }
         }
 
-        private static readonly Vector2[] IntroOffsets = { new Vector2(0f, 0f), new Vector2(-1.7f, -0.8f), new Vector2(1.7f, -0.8f) };   // el árbitro al frente y los asistentes a los lados, un paso atrás
-        private const float IntroPoseSpeed = 3.1f, IntroRunSpeed = 8f;   // caminando hasta el punto de parada; trotando hasta su puesto
+        /// <summary>El árbitro y los dos asistentes.</summary>
+        public const int Trio = 3;
 
-        /// <summary>
-        /// Presentación de los equipos: el árbitro y los dos asistentes salen del túnel antes que los jugadores, caminan hasta el punto de parada, esperan firmes
-        /// mirando a la cámara y, en cuanto empieza la carrera hacia las posiciones, siguen hasta el centro del campo.
-        /// </summary>
-        /// <param name="time">Segundos de la introducción.</param>
-        /// <param name="start">Segundo en que salen del túnel.</param>
-        /// <param name="mouth">Boca del túnel (plano del motor).</param>
-        /// <param name="stop">Donde esperan, frente a la cámara.</param>
-        /// <param name="release">Segundo en que siguen hacia <paramref name="center"/>.</param>
-        /// <param name="center">Centro del campo.</param>
+        private const float EntranceLook = 10f;
+
+        private Figure OfficialOf(int official) => official == 0 ? _referee : _assistants[official - 1];
+
+        /// <summary>Puesto de un asistente al empezar el partido (plano del motor).</summary>
+        /// <param name="assistant">0 o 1.</param>
+        public Vector2 AssistantPost(int assistant) => new Vector2((assistant == 0 ? -0.5f : 0.5f) * _halfL, (assistant == 0 ? -1f : 1f) * (_halfW + AssistantMargin));
+
+        /// <summary>Entrada de los equipos: coloca y anima a uno de los tres donde dice el guion.</summary>
+        /// <param name="official">0 el árbitro, 1 y 2 los asistentes.</param>
+        /// <param name="at">Lugar (plano del motor).</param>
+        /// <param name="heading">Rumbo (grados del motor).</param>
+        /// <param name="speed">Velocidad (m/s).</param>
+        /// <param name="act">Gesto.</param>
+        /// <param name="weight">Cuánto manda el gesto (0 a 1).</param>
+        /// <param name="upper">El gesto es solo de la cintura para arriba.</param>
+        /// <param name="attention">Formado: firme, con los brazos caídos.</param>
+        /// <param name="cut">Hubo un corte de cámara: aparece ahí, sin giros.</param>
         /// <param name="deltaTime">Tiempo del cuadro (s).</param>
-        public void IntroUpdate(float time, float start, Vector2 mouth, Vector2 stop, float release, Vector2 center, float deltaTime)
+        public void Entrance(int official, Vector2 at, float heading, float speed, in FigurePose act, float weight, bool upper, bool attention, bool cut, float deltaTime)
+        {
+            Figure f = OfficialOf(official);
+            if (f == null)
+            {
+                return;
+            }
+
+            f.Model.SetVisible(true);
+            f.Position = at;
+            f.Initialised = true;
+            f.Speed = speed;
+            f.Heading = heading;
+            f.Model.ActPose = act;
+            f.Model.ActWeight = weight;
+            f.Model.ActUpper = upper;
+            f.Model.Attention = attention;
+            if (cut)
+            {
+                f.Turn = 0f;
+                f.Model.Cut();
+            }
+
+            float rad = heading * Mathf.Deg2Rad;
+            Pose(f, PlayerAction.Idle, at + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * EntranceLook, deltaTime);
+        }
+
+        /// <summary>Los técnicos esperan en su área durante la entrada.</summary>
+        /// <param name="visible">Se los ve.</param>
+        /// <param name="deltaTime">Tiempo del cuadro (s).</param>
+        public void EntranceManagers(bool visible, float deltaTime)
         {
             _frame++;
-            Figure[] trio = { _referee, _assistants[0], _assistants[1] };
-            float walkSeconds = Mathf.Max(0.1f, (stop - mouth).magnitude / IntroPoseSpeed);
-            for (int i = 0; i < trio.Length; i++)
+            _clock += deltaTime;
+            for (int side = 0; side < _managers.Length; side++)
             {
-                Figure f = trio[i];
-                if (f == null)
+                if (_managers[side] == null)
                 {
                     continue;
                 }
 
-                bool emerged = time >= start;
-                f.Model.SetVisible(emerged);
-                if (!emerged)
+                _managers[side].Model.SetVisible(visible);
+                if (visible)
                 {
-                    continue;
+                    UpdateManager(_managers[side], side, Vector2.zero, deltaTime);
                 }
-
-                Vector2 spot = stop + IntroOffsets[i];
-                // El árbitro termina en el centro; cada asistente, en su línea de banda (como en el juego), listo antes del saque.
-                Vector2 goal = i == 0 ? center : new Vector2(center.x, (i == 1 ? -1f : 1f) * (_halfW + AssistantMargin));
-                Vector2 from = mouth + new Vector2(IntroOffsets[i].x * 0.5f, 0f);
-                float walk = Mathf.Clamp01((time - start) / walkSeconds);
-                Vector2 position = Vector2.Lerp(from, spot, walk);
-                float moving = walk < 1f ? IntroPoseSpeed : 0f;
-                Vector2 heading = spot - from;
-                if (time >= release)
-                {
-                    float run = Mathf.Clamp01((time - release) / Mathf.Max(0.1f, (goal - spot).magnitude / IntroRunSpeed));
-                    position = Vector2.Lerp(spot, goal, run);
-                    moving = run < 1f ? IntroRunSpeed : 0f;
-                    heading = goal - spot;
-                }
-
-                f.Position = position;
-                f.Initialised = true;
-                f.Speed = moving;
-                f.Heading = moving > 0f ? Mathf.Atan2(heading.y, heading.x) * Mathf.Rad2Deg : 90f;
-                Pose(f, PlayerAction.Idle, position + new Vector2(Mathf.Cos(f.Heading * Mathf.Deg2Rad), Mathf.Sin(f.Heading * Mathf.Deg2Rad)) * 10f, deltaTime);
             }
         }
+
+        /// <summary>Terminó la entrada: sin gestos ni firmes, cada uno sigue desde donde está.</summary>
+        public void EndEntrance()
+        {
+            for (int o = 0; o < Trio; o++)
+            {
+                Figure f = OfficialOf(o);
+                if (f != null)
+                {
+                    f.Model.ActWeight = 0f;
+                    f.Model.ActUpper = false;
+                    f.Model.Attention = false;
+                    f.Initialised = false;
+                }
+            }
+        }
+
+        /// <summary>Dónde queda la pelota que el árbitro lleva en las manos (mundo).</summary>
+        public Vector3 BallHold => _referee.Model.HandsCentre;
 
         private void SetVisible(bool visible)
         {

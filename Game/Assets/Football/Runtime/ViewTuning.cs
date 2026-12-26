@@ -229,6 +229,80 @@ namespace Football.Game
         public int[] CameraFlashes = { 4, 8, 12, 18 };
     }
 
+    /// <summary>Entrada de los equipos a la cancha (se lee de <c>Resources/view_tuning.json</c>): el guion lo arma <see cref="EntranceScript"/>.</summary>
+    [Serializable]
+    public sealed class EntranceTuning
+    {
+        /// <summary>Duración de cada toma (s): caras en la manga, espaldas en la manga, salida, popular, vista desde lo alto.</summary>
+        public float FacesSeconds = 2.7f, BacksSeconds = 2.3f, OutSeconds = 4.6f, StandSeconds = 3.2f, SkySeconds = 2.9f;
+        /// <summary>Duración (s): cada línea presentada (y lo más que pueden durar todas juntas), el sorteo, la arenga y la corrida a los puestos.</summary>
+        public float LineSeconds = 1.4f, LinesMost = 11.5f, TossSeconds = 3.4f, HuddleSeconds = 3.4f, RunSeconds = 3f;
+        /// <summary>Boca de la manga: metros afuera de la línea de banda. Largo de la manga (m).</summary>
+        public float MouthOutside = 3.3f, TunnelLength = 16f;
+        /// <summary>Las dos filas: distancia al medio, del primero a la boca, entre uno y otro, y cuánto se desparejan (m).</summary>
+        public float FileOffset = 0.86f, FileFirst = 2.5f, FileGap = 0.95f, FileUneven = 0.035f;
+        /// <summary>Árbitros al frente: distancia a la boca, separación a los lados y cuánto más atrás van los asistentes (m).</summary>
+        public float OfficialFirst = 0.75f, OfficialGap = 0.8f, OfficialBehind = 0.45f;
+        /// <summary>Paso con el que salen (m/s) y cuánto antes del corte a la cancha se ponen en marcha (s).</summary>
+        public float WalkSpeed = 1.7f, WalkLead = 0.7f;
+        /// <summary>Formados: metros hacia adentro de la banda, centro de cada equipo, entre jugadores, y lugar de los asistentes.</summary>
+        public float RowInset = 10f, TeamCenter = 9f, RowGap = 1.35f, OfficialRowGap = 1.1f, OfficialRowBack = 0.35f;
+        /// <summary>Velocidad máxima para llegar a formarse y para correr al puesto (m/s).</summary>
+        public float JoinSpeed = 1.9f, RunSpeed = 5f;
+        /// <summary>Presentación: distancia a un trío, altura de la cámara, altura a la que mira y respuesta (1/s).</summary>
+        public float LineDistance = 6.6f, LineHeight = 1.5f, LineLook = 1.2f, LineResponse = 7f;
+        /// <summary>Caras: profundidad en la manga al empezar y al terminar, altura, cuánto mira hacia abajo y hacia adentro, y vaivén (m).</summary>
+        public float FacesFrom = 9.4f, FacesTo = 1.2f, FacesHeight = 1.66f, FacesDip = 0.16f, FacesAhead = 3f, FacesSway = 0.06f;
+        /// <summary>Espaldas: metros detrás del último al empezar y al terminar, altura y altura a la que mira.</summary>
+        public float BacksBehind = 3.4f, BacksBehindTo = 2.5f, BacksHeight = 1.95f, BacksLook = 1.5f;
+        /// <summary>Salida: posición de la cámara respecto de la boca, al empezar y al terminar (m).</summary>
+        public float OutSide = 2.7f, OutSideTo = 3.4f, OutHeight = 0.55f, OutHeightTo = 1.5f, OutDistance = 5.4f, OutDistanceTo = 9.4f;
+        /// <summary>Salida: hacia dónde mira al empezar y al terminar (m).</summary>
+        public float OutLook = 1.65f, OutLookTo = 1.75f, OutLookSide = 0.3f, OutLookAhead = 1.4f;
+        /// <summary>Popular: posición de la cámara respecto de la línea de fondo, al empezar y al terminar (m).</summary>
+        public float StandDistance = 4.2f, StandDistanceTo = 19f, StandHeight = 2.9f, StandHeightTo = 7f, StandAlong = 5f;
+        /// <summary>Popular: profundidad y alturas a las que mira (m).</summary>
+        public float StandDepth = 7f, StandLook = 4.4f, StandLookTo = 6.4f;
+        /// <summary>Desde lo alto: posición de la cámara respecto de la boca, al empezar y al terminar (m).</summary>
+        public Vector3 SkyFrom = new Vector3(13f, 7.5f, 21f), SkyTo = new Vector3(-7f, 12.5f, 34f);
+        /// <summary>Desde lo alto: altura a la que mira y metros delante de la boca (m).</summary>
+        public float SkyLook = 1.2f, SkyAhead = 4f;
+        /// <summary>Sorteo: entre capitanes, lugar del árbitro y de los asistentes (m).</summary>
+        public float TossGap = 1.08f, TossReferee = 0.85f, TossOfficialGap = 1.25f, TossOfficialBack = 0.35f;
+        /// <summary>Sorteo: ángulo de la cámara al empezar y al terminar (grados), distancia, altura y altura a la que mira (m).</summary>
+        public float TossAngle = -24f, TossAngleTo = 6f, TossDistance = 4.4f, TossDistanceTo = 3.5f, TossHeight = 1.5f, TossLook = 1.22f;
+        /// <summary>Sorteo: cuánto dura el apretón de manos y segundos de la moneda en el aire; altura a la que sube (m).</summary>
+        public float ShakeSeconds = 1.7f, CoinSeconds = 1.1f, CoinRise = 0.95f;
+        /// <summary>Ronda: lugar en su mitad (parte del medio largo y metros a lo ancho) y radio (m).</summary>
+        public float HuddleAlong = 0.3f, HuddleAcross = -4f, HuddleRadius = 0.98f;
+        /// <summary>Ronda desde afuera: cuánto dura (s), ángulo y giro (grados), distancia, altura y altura a la que mira (m).</summary>
+        public float HuddleOrbitSeconds = 1.7f, HuddleAngle = -30f, HuddleOrbit = 16f, HuddleDistance = 4.3f, HuddleHeight = 1.15f, HuddleLook = 1.15f;
+        /// <summary>Ronda desde el medio: ángulo y giro (grados), cuánto se corre la cámara, altura, y hacia dónde mira (m).</summary>
+        public float InsideAngle = 90f, InsideSpin = 14f, InsideOff = 0.25f, InsideHeight = 0.14f, InsideLean = 0.4f, InsideLook = 1.5f;
+        /// <summary>Corrida a los puestos: de dónde baja la cámara respecto de la de juego (m).</summary>
+        public Vector3 KickoffFrom = new Vector3(0f, 9f, -5f);
+        /// <summary>Temblor de cámara al hombro (m) y sacudón con el grito de la salida (m).</summary>
+        public float Handheld = 0.022f, Roar = 0.09f;
+        /// <summary>Grito de la hinchada mientras los recibe (0–1) y mientras se forman.</summary>
+        public float Welcome = 1f, Settled = 0.42f;
+        /// <summary>Avalancha de la popular en el recibimiento (0–1).</summary>
+        public float Surge = 0.55f;
+        /// <summary>Humo: metros a cada lado de la boca y hacia atrás, y fuerza (0–1).</summary>
+        public float SmokeSide = 5.2f, SmokeBack = 1.6f, SmokeStrength = 0.85f;
+        /// <summary>Papelitos que caen a la vez según la calidad gráfica, y su tamaño (m).</summary>
+        public int[] Papers = { 90, 300, 420, 700 };
+        /// <summary>Tamaño de los papelitos (m).</summary>
+        public float PaperSize = 0.12f;
+        /// <summary>Volumen de la hinchada dentro de la manga (0–1).</summary>
+        public float TunnelVolume = 0.32f;
+        /// <summary>Parte de la distancia normal hasta la que un jugador se dibuja con todo el detalle.</summary>
+        public float DetailShare = 0.5f;
+        /// <summary>Diámetro de la pelota en las tomas de cerca (m): el reglamentario.</summary>
+        public float BallSize = 0.22f;
+        /// <summary>Segundos que se ve la ayuda para saltar la entrada.</summary>
+        public float HintSeconds = 4f;
+    }
+
     /// <summary>Aspecto del césped del partido (se lee de <c>Resources/view_tuning.json</c>): textura procedural con franjas, manchones, veta y desgaste.</summary>
     [Serializable]
     public sealed class PitchTuning
@@ -526,6 +600,8 @@ namespace Football.Game
         public StadiumTuning Stadium = new StadiumTuning();
         /// <summary>Festejos de gol.</summary>
         public CelebrationTuning Celebration = new CelebrationTuning();
+        /// <summary>Entrada de los equipos a la cancha.</summary>
+        public EntranceTuning Entrance = new EntranceTuning();
         /// <summary>Vida de los jugadores sobre la animación.</summary>
         public LivingTuning Living = new LivingTuning();
         /// <summary>El porte de los jugadores: hacia dónde ponen el cuerpo y qué hacen con las manos.</summary>
