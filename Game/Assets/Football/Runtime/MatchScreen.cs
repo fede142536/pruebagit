@@ -48,7 +48,10 @@ namespace Football.Game
         private readonly GameObject[] _pauseBase;
         private bool _stallShown;
         private readonly GameObject _pausePanel;
-        private readonly UiButton _resume, _quit, _quick, _quickBack, _reviewButton, _pauseCamera;
+        private readonly UiButton _resume, _quit, _quick, _quickBack, _reviewButton, _pauseCamera, _leaveSave, _leaveQuit, _leaveStay;
+        private const float LeaveVeil = 0.82f;
+        private readonly GameObject _leavePanel;   // salir del partido: dejarlo pendiente o abandonarlo
+        private readonly Text _leaveNote, _pauseNote;
         private readonly CameraPanel _cameraPanel;
         private bool _cameraFromPause;
         private readonly MatchReview _review;
@@ -116,6 +119,12 @@ namespace Football.Game
         private MatchBookmark _bookmark;         // null en lo que no se retoma (entrenamiento, prueba de rendimiento, galería)
         private float _unsaved;
         private bool _endSaved;
+
+        /// <summary>El partido en curso, si es de los que se pueden seguir después (null en el entrenamiento, la prueba de rendimiento y la galería).</summary>
+        public MatchBookmark Bookmark => _bookmark;
+
+        /// <summary>Al pedir la salida (<see cref="QuitRequested"/>) eligió dejar el partido pendiente.</summary>
+        public bool LeftPending { get; private set; }
 
         /// <summary>Guarda por dónde va el partido, para poder retomarlo si el sistema cierra el juego.</summary>
         public void SaveProgress()
@@ -279,6 +288,20 @@ namespace Football.Game
             _reviewButton.Label.color = UiTheme.AccentStrong;
             _quit = UiKit.Button(dim.transform, "Salir", new Vector2(330f, 290f), new Vector2(520f, 92f), Locale.Get("mx.quit"), 30, UiTheme.Button);
             _quit.Label.color = UiTheme.Danger;
+            _pauseNote = UiKit.Label(dim.transform, "NotaPausa", new Vector2(960f, 110f), new Vector2(1760f, 50f), string.Empty, 30, UiTheme.AccentStrong);
+            Vector2 centre = UiKit.Reference * 0.5f;
+            Image leave = UiKit.Panel(dim.transform, "PanelSalir", centre, UiKit.Reference, Color.clear);
+            _leavePanel = leave.gameObject;
+            UiKit.Panel(leave.transform, "Velo", centre, UiKit.FullScreenSize, new Color(0f, 0f, 0f, LeaveVeil));
+            UiTheme.Frame(leave.transform, "Caja", centre, new Vector2(1240f, 520f)).color = UiTheme.Card;
+            UiKit.Label(leave.transform, "Titulo", centre + new Vector2(0f, 180f), new Vector2(1140f, 60f), Locale.Get("mx.leave.title"), 42, UiTheme.Text).fontStyle = FontStyle.Bold;
+            _leaveNote = UiKit.Label(leave.transform, "Nota", centre + new Vector2(0f, 95f), new Vector2(1140f, 90f), string.Empty, 27, UiTheme.Body);
+            _leaveSave = UiKit.Button(leave.transform, "Guardar", centre + new Vector2(280f, -30f), new Vector2(520f, 110f), Locale.Get("mx.leave.save"), 36, UiTheme.Accent);
+            _leaveSave.Label.color = UiTheme.OnAccent;
+            _leaveQuit = UiKit.Button(leave.transform, "Abandonar", centre + new Vector2(-280f, -30f), new Vector2(520f, 110f), Locale.Get("mx.leave.quit"), 32, UiTheme.Button);
+            _leaveQuit.Label.color = UiTheme.Danger;
+            _leaveStay = UiKit.Button(leave.transform, "Quedarse", centre + new Vector2(0f, -170f), new Vector2(520f, 86f), Locale.Get("resume.go"), 30, UiTheme.Button);
+            _leavePanel.SetActive(false);
             Image tacticBack = UiKit.Panel(dim.transform, "FondoTactica", new Vector2(1560f, 560f), new Vector2(700f, 740f), UiTheme.Panel);
             Text tacticTitle = UiKit.Label(dim.transform, "TituloTactica", new Vector2(1560f, 880f), new Vector2(620f, 50f), Locale.Get("mx.tactic"), 34, UiTheme.AccentStrong, TextAnchor.MiddleLeft);
             Text mentalityLabel = UiKit.Label(dim.transform, "EtiquetaMentalidad", new Vector2(1560f, 805f), new Vector2(620f, 36f), Locale.Get("mx.mentality"), 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
@@ -520,7 +543,8 @@ namespace Football.Game
             MatchBookmark bookmark = null, float? speedFactor = null)
         {
             _drill = drill;
-            bool resuming = bookmark != null && bookmark.Ticks > 0;
+            bool resuming = bookmark != null && bookmark.Teams[0] != null; // uno recién empezado todavía no los tiene (los anota Describe)
+            LeftPending = false;
             _controls.IgnoreHeldButtons(); // el ✕ con el que se tocó JUGAR no salta la presentación ni saca del medio al soltarlo
             _hostIsSecondTeam = hostIsSecondTeam;
             _homeTeam = homeTeam;
@@ -583,13 +607,29 @@ namespace Football.Game
                 (hostIsSecondTeam ? away : home).HomeSupport = look.Attendance; // en la carrera, la localía ya viene calculada
             }
 
-            _engine = new MatchEngine(config, rng.Fork("engine"), home, away, difficulty, difficulty);
-            _engine.ExtraTimeAllowed = _knockout && !benchmark;
-            _engine.AggregateLead = AggregateLead;
+            MatchEngine Create(ulong engineSeed)
+            {
+                var engine = new MatchEngine(config, new SeededRandom(engineSeed).Fork("engine"), home, away, difficulty, difficulty)
+                {
+                    ExtraTimeAllowed = _knockout && !benchmark, AggregateLead = AggregateLead,
+                    ManualHalfTime = !benchmark // en el descanso el partido espera a que salgas del menú (el benchmark sigue solo)
+                };
+                engine.SetHuman(0, !benchmark && !_spectator);
+                return engine;
+            }
+
             _identityShown = resuming;
             _rainShown = resuming;
-            _engine.ManualHalfTime = !benchmark; // en el descanso el partido espera a que salgas del menú (el benchmark sigue solo)
-            _engine.SetHuman(0, !benchmark && !_spectator);
+            bool sameInstant = true;
+            if (resuming)
+            {
+                _tape = bookmark.Resume(Create, out _engine, out sameInstant) ?? throw new InvalidOperationException("El partido guardado está dañado.");
+            }
+            else
+            {
+                _engine = Create(seed);
+            }
+
             if (IsPractice)
             {
                 _engine.BeginPractice(drill.Value, _practiceOptions);
@@ -600,7 +640,6 @@ namespace Football.Game
             _bookmark = bookmark;
             if (resuming)
             {
-                _tape = MatchTape.Replay(_engine, bookmark.Tape, bookmark.Ticks, bookmark.Hash) ?? throw new InvalidOperationException("La repetición no dio el mismo partido.");
                 if (_engine.Phase == MatchPhase.GoalPause)
                 {
                     _tape.SkipCelebration(); // el festejo ya se vio: se saca del medio
@@ -725,6 +764,10 @@ namespace Football.Game
             {
                 _view.Render(_previous, _current, 1f, -1, -1, 0f);
                 SetPaused(true); // se sigue cuando la persona esté lista
+                if (!sameInstant)
+                {
+                    _pauseNote.text = Locale.Get("resume.updated"); // el juego cambió desde que se guardó: mismo minuto y resultado, con la pelota parada
+                }
             }
         }
 
@@ -941,7 +984,11 @@ namespace Football.Game
             AllocProbe.Mark(AllocProbe.Part.Controls);
             if (_controls.PauseDown || _pointers.Keyboard.PauseDown)
             {
-                if (_paused && _cameraPanel.Visible)
+                if (_paused && _leavePanel.activeSelf)
+                {
+                    _leavePanel.SetActive(false);
+                }
+                else if (_paused && _cameraPanel.Visible)
                 {
                     CloseCameraPanel();
                 }
@@ -2360,6 +2407,7 @@ namespace Football.Game
                 _tacticsPanel.Hide();
                 _quickPanel.SetActive(false);
                 _cameraPanel.Hide();
+                _pauseNote.text = string.Empty;
             }
 
             _paused = paused;
@@ -2678,6 +2726,12 @@ namespace Football.Game
                     continue;
                 }
 
+                if (_leavePanel.activeSelf)
+                {
+                    AnswerLeave(point);
+                    return;
+                }
+
                 bool submenu = _quickPanel.activeSelf || _tacticsPanel.Visible;
                 SetPauseBaseVisible(!submenu);
                 if (_quickPanel.activeSelf)
@@ -2733,16 +2787,48 @@ namespace Football.Game
                 {
                     OpenReview();
                 }
+                else if (_quit.Contains(point) && _bookmark != null && !_engine.IsFinished)
+                {
+                    _leaveNote.text = Locale.Get(_bookmark.Mode == BookmarkMode.Career || _bookmark.Mode == BookmarkMode.Tournament ? "mx.leave.note_career" : "mx.leave.note_friendly");
+                    _leavePanel.SetActive(true);
+                    _leavePanel.transform.SetAsLastSibling();
+                    return;
+                }
                 else if (_quit.Contains(point))
                 {
-                    SetPaused(false);
-                    QuitRequested = true;
+                    Leave(false);
                 }
                 else if (_engine != null && TacticOptionTapped(point))
                 {
                     RefreshPauseLabels();
                 }
             }
+        }
+
+        // Salir de un partido en juego: antes lo perdía (o lo simulaba) sin preguntar.
+        private void AnswerLeave(Vector2 point)
+        {
+            if (_leaveSave.Contains(point))
+            {
+                SaveProgress();
+                Leave(true);
+            }
+            else if (_leaveQuit.Contains(point))
+            {
+                Leave(false);
+            }
+            else if (_leaveStay.Contains(point))
+            {
+                _leavePanel.SetActive(false);
+            }
+        }
+
+        private void Leave(bool pending)
+        {
+            _leavePanel.SetActive(false);
+            SetPaused(false);
+            LeftPending = pending;
+            QuitRequested = true;
         }
 
         // ---- Calidad automática ---------------------------------------------------------------------------------------------

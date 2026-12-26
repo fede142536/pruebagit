@@ -253,7 +253,10 @@ namespace Football.Game
         };
 
         /// <summary>El partido a medias es el que toca jugar hoy en esta partida.</summary>
-        public bool HasHalfPlayedMatch => MatchResume.Matches(_tournament, _slot, Session);
+        public bool HasHalfPlayedMatch => MatchResume.IsNext(_tournament, _slot, Session);
+
+        /// <summary>El partido a medias de esta partida (ver <see cref="HasHalfPlayedMatch"/>).</summary>
+        public MatchBookmark HalfPlayedMatch => MatchResume.Of(_tournament, _slot);
 
         /// <summary>Abre la partida guardada a la que pertenece un partido a medias.</summary>
         /// <param name="match">Partido a medias.</param>
@@ -274,6 +277,15 @@ namespace Football.Game
         {
             Session.CompleteUserMatch(_userIsHome ? report : Swapped(report));
             Save(false);
+        }
+
+        /// <summary>El usuario salió y dejó el partido pendiente: avisa cómo seguirlo.</summary>
+        public void LeaveMatchPending()
+        {
+            if (HasHalfPlayedMatch)
+            {
+                _screen.SetStatus(string.Format(Locale.Get("career.left_pending"), HalfPlayedMatch.Minute));
+            }
         }
 
         /// <summary>El usuario abandonó el partido: el resultado se simula para que la temporada siga.</summary>

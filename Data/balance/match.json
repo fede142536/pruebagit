@@ -816,6 +816,20 @@
     "CrossAssist": 0.8,
     "CrossMateRange": 20
   },
+  "Reception": {
+    "StickSpeed": 0.9,
+    "RunOnSeconds": 0.6,
+    "RunOnCost": 2,
+    "RunOnMinBallSpeed": 3,
+    "RivalMargin": 0.3,
+    "LooseBallRange": 5,
+    "LooseSeconds": 0.6,
+    "LooseRange": 2.5,
+    "LooseAwayCos": -0.2,
+    "Reach": 1.25,
+    "PassSpeed": 1.3,
+    "FreeTouchError": 0.35
+  },
   "Finishing": {
     "MinPlayers": 8,
     "CloseRange": 10,

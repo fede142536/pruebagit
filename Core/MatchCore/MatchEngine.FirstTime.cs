@@ -46,7 +46,8 @@ namespace Football.Core.MatchCore
 
         /// <summary>
         /// El que va a recibir sale solo a buscar el balón: un centro, siempre (el joystick apunta el cabezazo); un pase, si la orden ya está
-        /// pedida (el joystick apunta el golpeo) o si la persona no toca el joystick. Antes se quedaba clavado y el balón le pasaba por al lado.
+        /// pedida (el joystick apunta el golpeo), si la persona no toca el joystick o si lo mueve (el joystick elige dónde lo recibe, ver
+        /// <see cref="ReceptionPoint"/>). Antes se quedaba clavado, o corría para otro lado, y el balón le pasaba por al lado.
         /// </summary>
         /// <param name="p">Jugador que maneja la persona.</param>
         /// <param name="team">Su equipo.</param>
@@ -80,7 +81,14 @@ namespace Football.Core.MatchCore
                 }
             }
 
-            if (ordered ? !IsPassComingTo(p.Team) : !mine || p == _oneTwoRunner || input.Move.Length > Config.Tuning.HumanMoveDeadZone)
+            bool stick = input.Move.Length > Config.Tuning.HumanMoveDeadZone;
+            if (stick && !ordered)
+            {
+                speed = input.Sprint ? 1f : Config.Reception.StickSpeed;
+                return p != _oneTwoRunner && (mine ? ReceptionPoint(p, input.Move, out point) : LooseBallNear(p, input.Move, out point));
+            }
+
+            if (ordered ? !IsPassComingTo(p.Team) : !mine || p == _oneTwoRunner)
             {
                 return false;
             }

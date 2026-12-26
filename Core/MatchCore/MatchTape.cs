@@ -283,6 +283,30 @@ namespace Football.Core.MatchCore
             return engine.StateHash() == hash ? result : null;
         }
 
+        /// <summary>
+        /// Aplica de una vez los cambios de una grabación que siguen valiendo aunque el partido no salga igual: táctica, dibujo, puestos y sustituciones
+        /// (no los controles ni lo que depende del momento).
+        /// </summary>
+        /// <param name="engine">Motor con la pelota parada.</param>
+        /// <param name="tape">Grabación; si está dañada, valen los cambios leídos hasta ahí.</param>
+        internal static void RepeatChanges(MatchEngine engine, byte[] tape)
+        {
+            var hand = new MatchTape(engine, false);
+            try
+            {
+                var reader = new Reader(tape);
+                while (reader.More)
+                {
+                    reader.Number();
+                    hand.Apply((Op)reader.Byte(), reader, true);
+                }
+            }
+            catch (Exception e) when (e is IndexOutOfRangeException || e is ArgumentException || e is InvalidOperationException || e is NullReferenceException)
+            {
+                // grabación cortada: el partido sigue con lo que se pudo leer
+            }
+        }
+
         private void Run(int ticks)
         {
             for (int i = 0; i < ticks; i++)
@@ -291,7 +315,7 @@ namespace Football.Core.MatchCore
             }
         }
 
-        private void Apply(Op op, Reader r)
+        private void Apply(Op op, Reader r, bool changesOnly = false)
         {
             switch (op)
             {
@@ -301,8 +325,17 @@ namespace Football.Core.MatchCore
                     var y = (sbyte)r.Byte();
                     bool power = (keys & Keys.Power) != 0;
                     byte shoot = power ? r.Byte() : (byte)0, pass = power ? r.Byte() : (byte)0, cross = power ? r.Byte() : (byte)0;
-                    SetInput(Unpack(keys, x, y, shoot, pass, cross, (keys & Keys.Preset) != 0 ? (sbyte)r.Byte() : 0));
+                    int preset = (keys & Keys.Preset) != 0 ? (sbyte)r.Byte() : 0;
+                    if (!changesOnly)
+                    {
+                        SetInput(Unpack(keys, x, y, shoot, pass, cross, preset));
+                    }
+
                     break;
+                case Op.SkipCelebration when changesOnly: break;
+                case Op.SecondHalf when changesOnly: break;
+                case Op.Shout when changesOnly: r.Byte(); break;
+                case Op.Talk when changesOnly: r.Byte(); break;
                 case Op.SkipCelebration: SkipCelebration(); break;
                 case Op.Shootout:
                     int count = (int)r.Number() - 1;
@@ -317,7 +350,12 @@ namespace Football.Core.MatchCore
                         order[i] = (int)r.Number();
                     }
 
-                    BeginShootout(order, r.Byte());
+                    int first = r.Byte();
+                    if (!changesOnly)
+                    {
+                        BeginShootout(order, first);
+                    }
+
                     break;
                 case Op.Shout: Shout((TouchlineShout)r.Byte()); break;
                 case Op.SecondHalf: StartSecondHalf(); break;

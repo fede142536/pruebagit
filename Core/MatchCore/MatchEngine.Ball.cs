@@ -133,12 +133,12 @@ namespace Football.Core.MatchCore
                 float distance = MathUtil.DistancePointSegment(p.Pos, from, to, out float along);
                 float firstTouch = p.Skill(AttributeId.FirstTouch);
                 float radius = p.IsKeeper && !KeeperAway(p) ? c.ControlRadius + Config.Tuning.KeeperHandReach : c.ControlRadius;
-                if (distance > radius)
+                if (distance > radius && !StretchesForIt(p, distance))
                 {
                     continue;
                 }
 
-                float maxControl = c.ControlMaxBallSpeed * (1f + c.ControlSpeedSpread * (2f * firstTouch - 1f));
+                float maxControl = MaxControlSpeed(p, firstTouch);
                 if (ballSpeed <= maxControl)
                 {
                     float score = distance - 0.3f * firstTouch;
@@ -173,6 +173,14 @@ namespace Football.Core.MatchCore
             }
         }
 
+        /// <summary>Velocidad máxima del balón que puede controlar; el pase de un compañero que espera la persona se amortigua mejor.</summary>
+        private float MaxControlSpeed(MatchPlayer p, float firstTouch)
+        {
+            PlayerConfig c = Config.Player;
+            float speed = c.ControlMaxBallSpeed * (1f + c.ControlSpeedSpread * (2f * firstTouch - 1f));
+            return _passActive && _passTarget == p && Teams[p.Team].IsHuman && Teams[p.Team].Controlled == p ? speed * Config.Reception.PassSpeed : speed;
+        }
+
         private int _possessionTeam = -1;
 
         /// <summary>
@@ -183,7 +191,7 @@ namespace Football.Core.MatchCore
         {
             PlayerConfig c = Config.Player;
             float firstTouch = p.Skill(AttributeId.FirstTouch);
-            float maxControl = c.ControlMaxBallSpeed * (1f + c.ControlSpeedSpread * (2f * firstTouch - 1f));
+            float maxControl = MaxControlSpeed(p, firstTouch);
             float relative = MathUtil.Clamp01(ballSpeed / MathF.Max(maxControl, 0.1f));
             TeamState team = Teams[p.Team];
             float difficulty = team.IsHuman && team.Controlled == p ? team.Difficulty.PlayerErrorScale : team.Difficulty.PassErrorScale;
@@ -191,6 +199,10 @@ namespace Football.Core.MatchCore
             if (NearestOpponentDistance(p.Pos, p.Team) < c.MiscontrolPressureRange)
             {
                 chance *= 1f + c.MiscontrolPressureWeight;
+            }
+            else if (team.IsHuman && team.Controlled == p)
+            {
+                chance *= Config.Reception.FreeTouchError; // solo y maneja la persona: casi nunca se le va
             }
 
             return _rng.NextFloat() < chance;

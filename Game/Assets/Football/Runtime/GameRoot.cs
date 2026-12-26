@@ -76,9 +76,9 @@ namespace Football.Game
             _resume = new ResumePrompt(transform, _pointers);
             Go(State.MainMenu);
             MatchResume.Load();
-            if (MatchResume.Pending != null)
+            if (MatchResume.Latest != null)
             {
-                _resume.Show(MatchResume.Pending);
+                _resume.Show(MatchResume.Latest);
             }
         }
 
@@ -268,7 +268,7 @@ namespace Football.Game
         {
             if (_career.HasHalfPlayedMatch)
             {
-                ContinueMatch(MatchResume.Pending, true); // ya se había empezado: sigue donde quedó
+                ContinueMatch(_career.HalfPlayedMatch, true); // ya se había empezado: sigue donde quedó
                 return;
             }
 
@@ -343,12 +343,14 @@ namespace Football.Game
                 }
             }
 
-            // El partido ya se jugó en su partida, o el juego se actualizó y no sale igual: se juega de nuevo desde el principio.
+            // El partido ya se jugó en su partida o el archivo está dañado: se juega de nuevo desde el principio.
             _careerMatch = false;
-            MatchResume.Clear();
+            MatchResume.Clear(match);
             Go(State.MainMenu);
             _mainMenu.SetError(Locale.Get(!ready ? "resume.gone" : career ? "resume.failed_career" : "resume.failed"));
         }
+
+        private bool _startingFriendly; // el aviso salió al querer empezar otro amistoso
 
         private void AnswerResume()
         {
@@ -359,14 +361,17 @@ namespace Football.Game
             }
 
             _resume.Hide();
-            MatchBookmark match = MatchResume.Pending;
+            MatchBookmark match = _resume.Match;
+            bool starting = _startingFriendly;
+            _startingFriendly = false;
             if (choice == ResumeChoice.Resume)
             {
                 _loading.Run(() => ContinueMatch(match, false));
             }
-            else if (match.Mode == BookmarkMode.Friendly || match.Mode == BookmarkMode.Indoor)
+            else if (starting)
             {
-                MatchResume.Clear(); // el de la carrera sigue esperando en su partida
+                MatchResume.Clear(match);
+                Go(State.Teams); // descartado: arma el amistoso nuevo
             }
         }
 
@@ -471,7 +476,16 @@ namespace Football.Game
                     {
                         _indoor = _mainMenu.Choice == MainMenuChoice.Indoor;
                         _friendly.Indoor = _indoor;
-                        Go(State.Teams);
+                        if (MatchResume.Friendly != null)
+                        {
+                            _mainMenu.Show(); // olvida el toque: el menú queda atrás del aviso
+                            _startingFriendly = true;
+                            _resume.Show(MatchResume.Friendly, true); // hay uno a medias: seguirlo o descartarlo antes de armar otro
+                        }
+                        else
+                        {
+                            Go(State.Teams);
+                        }
                     }
                     else if (_mainMenu.Choice == MainMenuChoice.Settings)
                     {
@@ -621,9 +635,9 @@ namespace Football.Game
 
                 case State.Match:
                     _match.Update(Time.unscaledDeltaTime);
-                    if (!_careerMatch && !_galleryMatch && !_match.IsPractice && (_match.QuitRequested || _match.Finished))
+                    if (!_careerMatch && _match.Bookmark != null && (_match.Finished || (_match.QuitRequested && !_match.LeftPending)))
                     {
-                        MatchResume.Clear(); // terminó o se abandonó (el de la carrera se descarta al guardar el resultado)
+                        MatchResume.Clear(_match.Bookmark); // terminó o se abandonó (el de la carrera se descarta al guardar el resultado)
                     }
 
                     if (_galleryMatch && (_match.QuitRequested || _match.Finished))
@@ -643,6 +657,10 @@ namespace Football.Game
                             if (_match.MatchOver)
                             {
                                 _career.CompleteMatch(_match.BuildReport()); // el pitazo final ya sonó: vale lo que se jugó
+                            }
+                            else if (_match.LeftPending)
+                            {
+                                _career.LeaveMatchPending();
                             }
                             else
                             {

@@ -1655,6 +1655,8 @@ namespace Football.Core.MatchCore
         public AerialConfig Aerial = new AerialConfig();
         /// <summary>Juego de primera: patear, volear o cabecear sin controlar antes.</summary>
         public FirstTimeConfig FirstTime = new FirstTimeConfig();
+        /// <summary>Recepción de los pases del jugador que maneja la persona.</summary>
+        public ReceptionConfig Reception = new ReceptionConfig();
         /// <summary>Variedad de remates.</summary>
         public FinishingConfig Finishing = new FinishingConfig();
         /// <summary>La atajada: cuándo se lanza el arquero y dónde toca la pelota.</summary>

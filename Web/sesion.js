@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|ajustes|campeon|final|titulo|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|titulo|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -112,7 +112,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     return false;
   };
 
-  const GO = [/^SALIR AL MENÚ/, /^JUGAR$/, /^JUGAR PARTIDO/, /^AVANZAR/, /^CONTINUAR|^SEGUIR/];
+  const GO = [/^ABANDONAR EL PARTIDO/, /^SALIR AL MENÚ/, /^JUGAR$/, /^JUGAR PARTIDO/, /^AVANZAR/, /^CONTINUAR|^SEGUIR/];
   // Partidos a medias: el reloj del partido; cerrar la página en pleno partido y volver a abrirla; arrancar a jugar, y seguir desde donde quedó.
   const clock = async () => (await labels()).map(l => l.t).find(t => /^\d+:\d\d$/.test(t));
   const close = async () => { await page.evaluate(() => __E.Hidden(true)); const at = await clock(); await page.waitForTimeout(800); await open(); await step(5); return at; };
@@ -181,7 +181,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       const force = (team, style) => page.evaluate(([team, style]) => { for (let i = 0; i < 1500; i++) { const r = __E.ForceGoal(team, style); if (!/^no hay/.test(r)) return r; if (i % 90 === 89) touch(400, 200); step(1); } return 'nunca se volvió a jugar: ' + labels().map(l => l.t).join('|'); }, [team, style]);
       const goal = () => page.evaluate(() => { for (let i = 0; i < 90; i++) { step(1); if (labels().some(l => /GO+L!/.test(l.t))) return true; } return false; });
       for (const [court, styles] of [[/^PARTIDO AMISTOSO/, [[0, 1], [1, 2], [0, 3], [1, 4], [0, 5], [1, 5], [0, 6]]], [/^POTRERO 3 CONTRA 3/, [[0, 1], [1, 2], [0, 5]]]]) {
-        await open(); await step(5); if (await tap(/^DESCARTAR/, false)) console.log('descartado el partido que quedó a medias'); await tap(court); await tap(/^CONTINUAR/, false); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/, false); await step(60); await tap(/^SALTAR/, false); await step(20); await page.evaluate(() => touch(400, 200)); await step(90);
+        await open(); await step(5); await tap(/^AHORA NO/, false); await step(5); await tap(court); await step(5); if (await tap(/^DESCARTAR/, false)) console.log('descartado el partido que quedó a medias'); await step(5); await tap(/^CONTINUAR/, false); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/, false); await step(60); await tap(/^SALTAR/, false); await step(20); await page.evaluate(() => touch(400, 200)); await step(90);
         for (const [team, style] of styles) {
           const what = await force(team, style); if (/^nunca|^no hay/.test(what)) throw new Error(what);
           const yes = await goal(); console.log((/3 CONTRA/.test(court) ? '3v3 ' : '') + (team ? 'visitante ' : 'local ') + what + (yes ? '' : ' (no fue gol)'));
@@ -285,7 +285,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     async retomar() {
       await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick(); await play(+option('--jugado') || 600);
       let at = await close(); if (!await has(/SIN TERMINAR/)) throw new Error('no avisa del partido a medias: ' + (await labels()).map(l => l.t).join(' | ')); await shot('aviso'); await resume(at, 'amistoso', /^SEGUIR JUGANDO/);
-      at = await close(); await resume(at, 'otra vez', /^SEGUIR JUGANDO/); await close(); await tap(/^DESCARTAR/); await step(200); await page.waitForTimeout(800); await open(); await step(5); if (await has(/SIN TERMINAR/)) throw new Error('volvió uno descartado');
+      at = await close(); await resume(at, 'otra vez', /^SEGUIR JUGANDO/); await close(); await tap(/^AHORA NO/); await step(5); await tap(/^PARTIDO AMISTOSO/); await step(5); await shot('al-empezar-otro'); await tap(/^DESCARTAR/); await step(200); await page.waitForTimeout(800); await open(); await step(5); if (await has(/SIN TERMINAR/)) throw new Error('volvió uno descartado');
     },
     // El de la carrera espera en su partida: se puede dejar para después y sigue al tocar JUGAR (D-232).
     async pendiente() {
@@ -299,6 +299,34 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       }
       await kick(); await play(600); const at = await close(); if (!await has(/^AHORA NO/)) throw new Error('no avisa del partido de la carrera'); await shot('aviso-carrera'); await tap(/^AHORA NO/); await step(5);
       await tap(/^MODO CARRERA/); await step(20); await tap(/^CONTINUAR/); await step(30); await shot('central'); await resume(at, 'carrera', /^SEGUIR PARTIDO/);
+    },
+    // Un partido guardado con una versión anterior del juego, donde el motor hacía otra cosa, sigue desde el mismo minuto (D-246).
+    async version() {
+      await page.evaluate(v => new Promise((ok, no) => { const o = indexedDB.open('potrero', 1); o.onsuccess = () => { const t = o.result.transaction('files', 'readwrite'); t.objectStore('files').put(v, 'partido.curso'); t.oncomplete = ok; t.onerror = no; }; }),
+        fs.readFileSync(path.join(__dirname, 'muestras', 'partido-pagina-anterior.b64'), 'utf8'));
+      await open(); await step(5); if (!await has(/^Amistoso · minuto 56$/)) throw new Error('no avisa del partido a medias'); await shot('aviso');
+      await tap(/^SEGUIR JUGANDO/); await step(6); await shot('vuelta'); if (!await has(/^El juego se actualizó/)) throw new Error('no avisa que sigue en otra versión');
+      await resume('56:00', 'de otra versión', /^nada/); if (await has(/^El juego se actualizó/)) throw new Error('el aviso quedó en el partido');
+      console.log('final:', await untilEnd(12, 'partido'));
+    },
+    // Salir desde la pausa pregunta (D-246): guardado queda pendiente, abandonado se pierde, y el amistoso y el de la carrera no se pisan.
+    async salir() {
+      const leave = async re => { await key('Escape'); await step(5); if (!await has(/^SALIR AL MENÚ/)) { await key('Escape'); await step(5); } await tap(/^SALIR AL MENÚ/); await step(5); await shot('salir'); const at = await clock(); await tap(re); await step(20); return at; };
+      const none = async what => { if (await has(/SIN TERMINAR/)) throw new Error(what); };
+      await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick(); await play(400);
+      const friendly = await leave(/^GUARDAR Y SALIR/); await none('avisó apenas salió');
+      for (const re of [/^MODO CARRERA/, /^NUEVA CARRERA/, /^ELEGIR CLUB/, /^DIRIGIR ESTE CLUB/]) { await tap(re); await step(20); }
+      await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20); await tap(/^ESCONDER LA GUÍA/, false); await tap(/^CENTRAL$/); await step(20);
+      for (let i = 0; ; i++) {
+        const all = await labels(), go = GO.find(re => all.some(l => re.test(l.t))), choice = all.some(l => l.t === 'RESOLVER') && all.filter(l => /^[1-3]$/.test(l.t)).pop();
+        if (all.some(l => /^SALTAR|^Toca la pantalla/.test(l.t))) break; if (i > 300) throw new Error('no llegó al partido: ' + all.map(l => l.t).join(' | ').slice(-900));
+        if (choice) { await page.evaluate(([x, y]) => touch(x, y), [choice.x, choice.y]); await step(5); await tap(/^RESOLVER/); } else if (go) await tap(go); await step(20);
+      }
+      await kick(); await play(500); const career = await leave(/^GUARDAR Y SALIR/); await shot('carrera'); if (!await has(/^Partido guardado en el minuto/)) throw new Error('no dice que quedó guardado');
+      await open(); await step(5); if (!await has(/^Modo Carrera · minuto/)) throw new Error('no avisa del último'); await tap(/^AHORA NO/); await step(5);
+      await tap(/^PARTIDO AMISTOSO/); await step(5); await resume(friendly, 'el amistoso', /^SEGUIR JUGANDO/); await leave(/^ABANDONAR/);
+      await tap(/^PARTIDO AMISTOSO/); await step(5); await none('siguió uno abandonado'); if (!await has(/^CONTINUAR/)) throw new Error('no se puede empezar otro'); await open(); await step(5);
+      await tap(/^AHORA NO/); await step(5); await tap(/^MODO CARRERA/); await step(20); await tap(/^CONTINUAR/); await step(30); await resume(career, 'el de la carrera', /^SEGUIR PARTIDO/);
     },
     // Los ajustes de los partidos de una carrera ya empezada (D-244): se cambian antes de un partido, el partido los usa, quedan guardados, los generales no se tocan y, a medias, la dificultad sigue.
     async ajustes() {

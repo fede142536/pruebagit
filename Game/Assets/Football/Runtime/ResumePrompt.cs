@@ -50,19 +50,24 @@ namespace Football.Game
             _root.SetActive(false);
         }
 
+        /// <summary>Partido por el que se pregunta.</summary>
+        public MatchBookmark Match { get; private set; }
+
         /// <summary>Está a la vista.</summary>
         public bool Visible => _root.activeSelf;
 
         /// <summary>Muestra cómo iba el partido (primero el dueño de casa, como en el marcador).</summary>
         /// <param name="match">Partido a medias.</param>
-        public void Show(MatchBookmark match)
+        /// <param name="starting">Se está por empezar otro amistoso: hay que seguir este o descartarlo.</param>
+        public void Show(MatchBookmark match, bool starting = false)
         {
+            Match = match;
             int first = match.UserIsHome ? 0 : 1;
             bool career = match.Mode == BookmarkMode.Career || match.Mode == BookmarkMode.Tournament;
             _score.text = string.Format(Locale.Get("resume.score"), match.Clubs[first].ToUpperInvariant(), match.Goals[first], match.Goals[1 - first], match.Clubs[1 - first].ToUpperInvariant());
             _detail.text = string.Format(Locale.Get("resume.detail"), Locale.Get("resume.mode." + match.Mode.ToString().ToLowerInvariant()), match.Minute);
-            _note.text = Locale.Get(career ? "resume.note_career" : "resume.note_friendly");
-            _later.Label.text = Locale.Get(career ? "resume.later" : "resume.discard");
+            _note.text = Locale.Get(starting ? "resume.note_starting" : career ? "resume.note_career" : "resume.note_friendly");
+            _later.Label.text = Locale.Get(starting ? "resume.discard" : "resume.later");
             _root.SetActive(true);
         }
 

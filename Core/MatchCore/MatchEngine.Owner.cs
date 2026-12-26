@@ -932,6 +932,7 @@ namespace Football.Core.MatchCore
             _passActive = kind == KickKind.Pass || kind == KickKind.Cross;
             _passTeam = p.Team;
             _passTarget = _passActive ? target : null;
+            _receiveBy = -1;
 
             if (kind == KickKind.Shot)
             {

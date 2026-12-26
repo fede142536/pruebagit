@@ -176,6 +176,9 @@ namespace Football.Core.MatchCore
             _items[Count++] = e;
         }
 
+        /// <summary>Deja el registro vacío.</summary>
+        internal void Clear() => Count = 0;
+
         /// <summary>Cuenta los eventos de un tipo y equipo.</summary>
         /// <param name="type">Tipo.</param>
         /// <param name="team">Equipo, o -1 para ambos.</param>

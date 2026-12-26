@@ -481,53 +481,69 @@ namespace Football.Core.MatchCore
         private float InterceptTime(MatchPlayer p, out Vec2 point)
         {
             AiConfig ai = Config.Ai;
-            Vec2 start = Ball.Pos.Horizontal;
-            Vec2 velocity = Ball.Vel.Horizontal;
-            float speed = velocity.Length;
-            Vec2 direction = velocity.Normalized;
-            float decel = Config.Ball.RollDeceleration;
             float runSpeed = p.TopSpeed * Config.Tuning.InterceptPlayerSpeed;
-            point = start;
-
-            bool airborne = PredictLanding(out _, out float landTime);
-            float playableFrom = 0f;
-            Vec2 landing = start;
-            float groundSpeed = speed;
-            if (airborne)
-            {
-                float g = Config.Ball.Gravity;
-                float over = Ball.Pos.Z - Config.Player.ControlMaxHeight;
-                if (over > 0f || Ball.Vel.Z > 0f)
-                {
-                    float discriminant = Ball.Vel.Z * Ball.Vel.Z + 2f * g * over;
-                    playableFrom = discriminant > 0f ? MathF.Max(0f, (Ball.Vel.Z + MathF.Sqrt(discriminant)) / g) : landTime;
-                    playableFrom = MathF.Min(playableFrom, landTime);
-                }
-
-                landing = start + velocity * landTime;
-                groundSpeed = speed * Config.Ball.BounceFriction;
-            }
-
-            float stopTime = groundSpeed / decel;
+            BallPath path = PredictBall();
+            point = path.Start;
             for (float t = ai.InterceptStep; t <= ai.InterceptHorizon; t += ai.InterceptStep)
             {
-                if (airborne && t <= landTime)
-                {
-                    point = start + velocity * t;
-                }
-                else
-                {
-                    float tt = MathF.Min(t - (airborne ? landTime : 0f), stopTime);
-                    point = (airborne ? landing : start) + direction * (groundSpeed * tt - 0.5f * decel * tt * tt);
-                }
-
-                if (t >= playableFrom && Vec2.Distance(p.Pos, point) / runSpeed <= t)
+                point = path.At(t);
+                if (t >= path.PlayableFrom && Vec2.Distance(p.Pos, point) / runSpeed <= t)
                 {
                     return t;
                 }
             }
 
             return ai.InterceptHorizon + Vec2.Distance(p.Pos, point) / runSpeed;
+        }
+
+        /// <summary>Camino que va a hacer el balón si nadie lo toca: vuelo recto hasta que cae y después rueda frenándose.</summary>
+        private struct BallPath
+        {
+            public Vec2 Start, Velocity, Direction, Landing;
+            public bool Airborne;
+            public float LandTime, PlayableFrom, GroundSpeed, Decel, StopTime;
+
+            public Vec2 At(float t)
+            {
+                if (Airborne && t <= LandTime)
+                {
+                    return Start + Velocity * t;
+                }
+
+                float tt = MathF.Min(t - (Airborne ? LandTime : 0f), StopTime);
+                return (Airborne ? Landing : Start) + Direction * (GroundSpeed * tt - 0.5f * Decel * tt * tt);
+            }
+
+            public float SpeedAt(float t) => Airborne && t <= LandTime ? Velocity.Length : MathF.Max(0f, GroundSpeed - Decel * (t - (Airborne ? LandTime : 0f)));
+        }
+
+        private BallPath PredictBall()
+        {
+            Vec2 velocity = Ball.Vel.Horizontal;
+            float speed = velocity.Length;
+            var path = new BallPath
+            {
+                Start = Ball.Pos.Horizontal, Velocity = velocity, Direction = velocity.Normalized, Landing = Ball.Pos.Horizontal, GroundSpeed = speed,
+                Decel = Config.Ball.RollDeceleration
+            };
+            path.Airborne = PredictLanding(out _, out path.LandTime);
+            if (path.Airborne)
+            {
+                float g = Config.Ball.Gravity;
+                float over = Ball.Pos.Z - Config.Player.ControlMaxHeight;
+                if (over > 0f || Ball.Vel.Z > 0f)
+                {
+                    float discriminant = Ball.Vel.Z * Ball.Vel.Z + 2f * g * over;
+                    path.PlayableFrom = discriminant > 0f ? MathF.Max(0f, (Ball.Vel.Z + MathF.Sqrt(discriminant)) / g) : path.LandTime;
+                    path.PlayableFrom = MathF.Min(path.PlayableFrom, path.LandTime);
+                }
+
+                path.Landing = path.Start + velocity * path.LandTime;
+                path.GroundSpeed = speed * Config.Ball.BounceFriction;
+            }
+
+            path.StopTime = path.GroundSpeed / path.Decel;
+            return path;
         }
 
         private void RunPlayerAi(float dt)

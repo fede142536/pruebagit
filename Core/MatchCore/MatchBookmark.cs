@@ -20,12 +20,13 @@ namespace Football.Core.MatchCore
 
     /// <summary>
     /// Partido a medias: todo lo que hace falta para armarlo otra vez igual (semilla, equipos y ajustes) más la <see cref="MatchTape"/> con lo que se jugó.
-    /// El lado 0 es siempre el de la persona.
+    /// El lado 0 es siempre el de la persona. Lleva también una foto (<see cref="MatchEngine.TakePicture"/>) para seguirlo aunque el juego se haya actualizado.
     /// </summary>
     public sealed class MatchBookmark
     {
         private const int Magic = 0x4D504650;      // «PFPM»
-        private const int Version = 1;
+        private const int Version = 2, FirstVersion = 1, PictureSince = 2; // la 1 no tenía foto del partido ni la hora: se sigue leyendo
+        private const ulong NextSeed = 6364136223846793005UL;
         private const int MaxPlayers = 64, MaxTape = 1 << 24;   // más que esto es un archivo dañado
 
         /// <summary>Modo.</summary>
@@ -79,6 +80,12 @@ namespace Football.Core.MatchCore
         public ulong Hash;
         /// <summary>Grabación (<see cref="MatchTape.ToArray"/>).</summary>
         public byte[] Tape = new byte[0];
+        /// <summary>Foto del partido al guardar, para cuando la repetición ya no da lo mismo; null si lo guardó una versión sin fotos.</summary>
+        public byte[] Picture;
+        /// <summary>Foto desde la que arranca la cinta (el partido ya pasó por una actualización), o null si arranca del comienzo.</summary>
+        public byte[] Base;
+        /// <summary>Cuándo se guardó (<see cref="DateTime.Ticks"/>, hora universal; 0 = no se sabe).</summary>
+        public long SavedAt;
 
         /// <summary>Anota por dónde va el partido.</summary>
         /// <param name="engine">Motor.</param>
@@ -91,6 +98,57 @@ namespace Football.Core.MatchCore
             Ticks = tape.Ticks;
             Hash = engine.StateHash();
             Tape = tape.ToArray();
+            Picture = engine.TakePicture();
+        }
+
+        /// <summary>
+        /// Arma el partido y lo deja donde quedó. Primero repite la cinta, que da el mismo instante; si el juego se actualizó y sale otro partido, sigue
+        /// desde la foto: mismo minuto, resultado, jugadores y estadísticas, con la pelota parada.
+        /// </summary>
+        /// <param name="create">Crea el motor sin avanzar, con los equipos y ajustes del partido y la semilla que recibe.</param>
+        /// <param name="engine">Motor listo para seguir, o null.</param>
+        /// <param name="exact">Quedó en el mismo instante (falso = sigue desde la foto).</param>
+        /// <returns>La cinta para seguir grabando, o null si el archivo está dañado.</returns>
+        public MatchTape Resume(Func<ulong, MatchEngine> create, out MatchEngine engine, out bool exact)
+        {
+            exact = true;
+            engine = create(Seed);
+            if (Base == null || engine.RestorePicture(Base))
+            {
+                MatchTape same = MatchTape.Replay(engine, Tape, Ticks, Hash);
+                if (same != null)
+                {
+                    return same;
+                }
+            }
+
+            exact = false;
+            ulong seed = unchecked(Seed * NextSeed + (ulong)Ticks + 1UL); // si no, el azar de lo que falta repetiría el del comienzo
+            engine = create(seed);
+            if (Picture == null)
+            {
+                engine.RestoreScore(Minute, Goals, Tape);
+            }
+            else if (!engine.RestorePicture(Picture))
+            {
+                engine = null;
+                return null;
+            }
+
+            // Desde acá empieza otra cinta. Hasta que se vuelva a guardar vale el archivo anterior, que da este mismo punto.
+            Base = Picture = engine.TakePicture();
+            Seed = seed;
+            Tape = new byte[0];
+            Ticks = 0;
+            engine = create(seed);
+            if (!engine.RestorePicture(Base))
+            {
+                engine = null;
+                return null;
+            }
+
+            Hash = engine.StateHash();
+            return new MatchTape(engine);
         }
 
         /// <summary>Es el partido de la carrera (o el torneo) de esa ranura, ese día y ese cruce.</summary>
@@ -149,6 +207,9 @@ namespace Football.Core.MatchCore
                 w.Write(Hash);
                 w.Write(Tape.Length);
                 w.Write(Tape);
+                WriteBlock(w, Picture);
+                WriteBlock(w, Base);
+                w.Write(SavedAt);
                 w.Flush();
                 return stream.ToArray();
             }
@@ -163,7 +224,13 @@ namespace Football.Core.MatchCore
             {
                 using (var r = new BinaryReader(new MemoryStream(bytes ?? new byte[0]), Encoding.UTF8))
                 {
-                    if (r.ReadInt32() != Magic || r.ReadInt32() != Version)
+                    if (r.ReadInt32() != Magic)
+                    {
+                        return null;
+                    }
+
+                    int version = r.ReadInt32();
+                    if (version < FirstVersion || version > Version)
                     {
                         return null;
                     }
@@ -201,6 +268,13 @@ namespace Football.Core.MatchCore
                     b.Hash = r.ReadUInt64();
                     int length = Count(r.ReadInt32(), MaxTape);
                     b.Tape = r.ReadBytes(length);
+                    if (version >= PictureSince)
+                    {
+                        b.Picture = ReadBlock(r);
+                        b.Base = ReadBlock(r);
+                        b.SavedAt = r.ReadInt64();
+                    }
+
                     return b.Tape.Length == length ? b : null;
                 }
             }
@@ -208,6 +282,27 @@ namespace Football.Core.MatchCore
             {
                 return null;
             }
+        }
+
+        private static void WriteBlock(BinaryWriter w, byte[] block)
+        {
+            w.Write(block == null ? -1 : block.Length);
+            if (block != null)
+            {
+                w.Write(block);
+            }
+        }
+
+        private static byte[] ReadBlock(BinaryReader r)
+        {
+            int length = Count(r.ReadInt32(), MaxTape);
+            if (length < 0)
+            {
+                return null;
+            }
+
+            byte[] block = r.ReadBytes(length);
+            return block.Length == length ? block : throw new InvalidDataException("Archivo cortado.");
         }
 
         private static int Count(int value, int most) => value <= most ? value : throw new InvalidDataException("Cantidad inválida.");

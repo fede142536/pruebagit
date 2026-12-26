@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using Football.Core.Career;
 using Football.Core.MatchCore;
@@ -8,32 +9,86 @@ using UnityEngine;
 namespace Football.Game
 {
     /// <summary>
-    /// El partido a medias guardado en el aparato: si entra una llamada y el sistema cierra el juego, al volver se sigue desde ahí. Hay uno solo, el último.
-    /// Es de este aparato: no va a la copia de la cuenta (otro procesador podría redondear distinto y el partido no saldría igual).
+    /// Partidos a medias guardados en el aparato: si entra una llamada y el sistema cierra el juego, o si la persona sale y lo deja para después, se siguen
+    /// desde ahí. Hay uno por cada partida de la carrera, uno del torneo y uno de los amistosos: jugar uno no pisa los otros.
+    /// Son de este aparato: no van a la copia de la cuenta.
     /// </summary>
     internal static class MatchResume
     {
-        private const string FileName = "partido.curso";
+        private const string FriendlyFile = "partido.curso";   // el nombre de siempre: antes había uno solo, de cualquier modo
+        private const string TournamentFile = "partido-torneo.curso", CareerFile = "partido-carrera{0}.curso";
         private const char KitSeparator = ';';
 
-        /// <summary>Partido a medias, o null.</summary>
-        public static MatchBookmark Pending { get; private set; }
+        private static readonly Dictionary<string, MatchBookmark> Matches = new Dictionary<string, MatchBookmark>();
 
-        private static string FilePath => Path.Combine(Application.persistentDataPath, FileName);
+        /// <summary>El último partido que quedó a medias, de cualquier modo, o null.</summary>
+        public static MatchBookmark Latest
+        {
+            get
+            {
+                MatchBookmark latest = null;
+                foreach (MatchBookmark match in Matches.Values)
+                {
+                    if (latest == null || match.SavedAt > latest.SavedAt)
+                    {
+                        latest = match;
+                    }
+                }
 
-        /// <summary>Lee el partido a medias al abrir el juego.</summary>
+                return latest;
+            }
+        }
+
+        /// <summary>El amistoso (o potrero) a medias, o null.</summary>
+        public static MatchBookmark Friendly => Matches.TryGetValue(FriendlyFile, out MatchBookmark match) ? match : null;
+
+        /// <summary>El partido a medias de una partida guardada, o null.</summary>
+        /// <param name="tournament">Modo Torneo.</param>
+        /// <param name="slot">Ranura.</param>
+        public static MatchBookmark Of(bool tournament, int slot) =>
+            Matches.TryGetValue(tournament ? TournamentFile : NameOf(BookmarkMode.Career, slot), out MatchBookmark match) ? match : null;
+
+        private static string NameOf(BookmarkMode mode, int slot) =>
+            mode == BookmarkMode.Career ? string.Format(CareerFile, slot) : mode == BookmarkMode.Tournament ? TournamentFile : FriendlyFile;
+
+        private static string PathOf(string name) => Path.Combine(Application.persistentDataPath, name);
+
+        /// <summary>Lee los partidos a medias al abrir el juego.</summary>
         public static void Load()
         {
-            Pending = null;
+            Matches.Clear();
+            Read(FriendlyFile);
+            Read(TournamentFile);
+            for (int slot = 1; slot <= CareerSlots.Count; slot++)
+            {
+                Read(NameOf(BookmarkMode.Career, slot));
+            }
+        }
+
+        private static void Read(string name)
+        {
             try
             {
-                if (File.Exists(FilePath))
+                if (!File.Exists(PathOf(name)))
                 {
-                    Pending = MatchBookmark.FromBytes(File.ReadAllBytes(FilePath));
-                    if (Pending == null)
-                    {
-                        File.Delete(FilePath); // dañado o de otra versión
-                    }
+                    return;
+                }
+
+                MatchBookmark match = MatchBookmark.FromBytes(File.ReadAllBytes(PathOf(name)));
+                string own = match == null ? name : NameOf(match.Mode, match.Slot);
+                if (match != null)
+                {
+                    Matches[own] = match;
+                }
+
+                if (own != name)
+                {
+                    Write(own, match); // de cuando había uno solo: pasa a su lugar
+                }
+
+                if (match == null || own != name)
+                {
+                    File.Delete(PathOf(name)); // dañado, de una versión más nueva, o ya copiado a su lugar
                 }
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
@@ -46,10 +101,12 @@ namespace Football.Game
         /// <param name="bookmark">Partido.</param>
         public static void Save(MatchBookmark bookmark)
         {
-            Pending = bookmark;
+            string name = NameOf(bookmark.Mode, bookmark.Slot);
+            bookmark.SavedAt = DateTime.UtcNow.Ticks;
+            Matches[name] = bookmark;
             try
             {
-                AtomicSave.WriteFile(FilePath, temp => File.WriteAllBytes(temp, bookmark.ToBytes()), 0);
+                Write(name, bookmark);
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
             {
@@ -57,15 +114,19 @@ namespace Football.Game
             }
         }
 
+        private static void Write(string name, MatchBookmark bookmark) => AtomicSave.WriteFile(PathOf(name), temp => File.WriteAllBytes(temp, bookmark.ToBytes()), 0);
+
         /// <summary>El partido terminó, se abandonó o se descartó.</summary>
-        public static void Clear()
+        /// <param name="bookmark">Partido.</param>
+        public static void Clear(MatchBookmark bookmark)
         {
-            Pending = null;
+            string name = NameOf(bookmark.Mode, bookmark.Slot);
+            Matches.Remove(name);
             try
             {
-                if (File.Exists(FilePath))
+                if (File.Exists(PathOf(name)))
                 {
-                    File.Delete(FilePath);
+                    File.Delete(PathOf(name));
                 }
             }
             catch (Exception e) when (e is IOException || e is UnauthorizedAccessException)
@@ -80,9 +141,10 @@ namespace Football.Game
         /// <param name="session">Partida, o null si ya no existe.</param>
         public static void DropStale(bool tournament, int slot, CareerSession session)
         {
-            if (Pending != null && Pending.IsOfSave(tournament, slot) && !Matches(tournament, slot, session))
+            MatchBookmark match = Of(tournament, slot);
+            if (match != null && !IsNext(tournament, slot, session))
             {
-                Clear();
+                Clear(match);
             }
         }
 
@@ -90,8 +152,11 @@ namespace Football.Game
         /// <param name="tournament">Modo Torneo.</param>
         /// <param name="slot">Ranura.</param>
         /// <param name="session">Partida.</param>
-        public static bool Matches(bool tournament, int slot, CareerSession session) => Pending != null && session?.PendingUserFixture != null
-            && Pending.IsFor(tournament, slot, session.PendingUserFixture.Id, session.PendingUserFixture.Date);
+        public static bool IsNext(bool tournament, int slot, CareerSession session)
+        {
+            MatchBookmark match = Of(tournament, slot);
+            return match != null && session?.PendingUserFixture != null && match.IsFor(tournament, slot, session.PendingUserFixture.Id, session.PendingUserFixture.Date);
+        }
 
         /// <summary>Camiseta como texto, para guardarla.</summary>
         /// <param name="kit">Camiseta.</param>

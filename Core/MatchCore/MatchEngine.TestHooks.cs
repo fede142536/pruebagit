@@ -67,6 +67,15 @@ namespace Football.Core.MatchCore
             _passActive = true;
             _passTeam = passer.Team;
             _passTarget = target;
+            _receiveBy = -1;
+        }
+
+        /// <summary>Marca (o desmarca) a un jugador en fuera de juego para el envío que vuela.</summary>
+        internal void TestFlagOffside(MatchPlayer p)
+        {
+            _offsideActive = true;
+            _offsideTeam = p.Team;
+            _offsideFlag[p.Index] = true;
         }
 
         internal bool TestPassInFlight => _passActive;

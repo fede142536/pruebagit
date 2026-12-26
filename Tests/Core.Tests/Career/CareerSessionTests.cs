@@ -94,6 +94,30 @@ namespace Football.Core.Tests.Career
             Assert.That(s.Data.Conditions.Values.Any(c => c.SeasonMinutes > 0), Is.True, "el informe actualiza el plantel");
         }
 
+        /// <summary>Un partido a medias de antes de D-246 sigue con el resultado pero sin saber quién hizo los goles: la carrera lo tiene que aceptar igual.</summary>
+        [Test]
+        public void CompleteUserMatch_AcceptsAMatchResumedWithoutItsScorers()
+        {
+            CareerSession s = NewCareer();
+            s.AdvanceToNextMatch();
+            s.PrepareUserMatch(out MatchTeamSetup home, out MatchTeamSetup away);
+            var engine = new Football.Core.MatchCore.MatchEngine(new Football.Core.MatchCore.MatchConfig(),
+                new Football.Core.Common.SeededRandom(3), home, away);
+            engine.RestoreScore(80, new[] { 2, 1 }, System.Array.Empty<byte>());
+            while (!engine.IsFinished)
+            {
+                engine.Tick();
+            }
+
+            MatchReport report = engine.BuildReport();
+            Fixture mine = s.PendingUserFixture;
+            s.CompleteUserMatch(report);
+            Assert.That(mine.HomeGoals, Is.GreaterThanOrEqualTo(2));
+            Assert.That(mine.AwayGoals, Is.GreaterThanOrEqualTo(1));
+            Assert.That(s.PendingUserFixture, Is.Null);
+            Assert.That(s.Data.Conditions.Values.Any(c => c.SeasonMinutes >= 90), Is.True, "cuenta el partido entero, no solo lo que faltaba");
+        }
+
         [Test]
         public void AFullSeason_EndsWithRelegationQualifiersRetirementsAndYouth_ThenTheNextSeasonStarts()
         {

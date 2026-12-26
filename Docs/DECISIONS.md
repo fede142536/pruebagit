@@ -2160,7 +2160,7 @@ Probado en Chromium escuchando la salida (`Web/sesion.js musica`): suenan las se
 ## D-232 · Un partido a medias se retoma donde quedó — Aceptada (pedido del usuario, 26/12/2026)
 Si entraba una llamada el partido quedaba en pausa, pero si el teléfono cerraba la página había que jugarlo de nuevo.
 
-- **No se guarda la foto del partido, se guarda lo que se hizo**: la semilla, los equipos tal como salieron y cada orden de la persona (joystick, botones, cambios, táctica, gritos, charlas). Al volver se arma el mismo partido y se repite lo jugado sin dibujarlo. El motor es determinista, así que queda exactamente igual, y no hay que guardar a mano los cientos de datos internos del motor.
+- **No se guarda la foto del partido, se guarda lo que se hizo** (desde D-246, las dos cosas): la semilla, los equipos tal como salieron y cada orden de la persona (joystick, botones, cambios, táctica, gritos, charlas). Al volver se arma el mismo partido y se repite lo jugado sin dibujarlo. El motor es determinista, así que queda exactamente igual, y no hay que guardar a mano los cientos de datos internos del motor.
 - `MatchTape` graba y repite: **toda orden de la persona pasa por ahí**, nunca directo a `_engine` (una prueba revisa `MatchScreen` y `TacticsPanel`). `MatchBookmark` es el archivo: unos 140 KB en un partido entero, 200 si llega a los penales. Al terminar de repetir se compara `StateHash`; si no coincide (el juego se actualizó), se avisa y el partido se juega de nuevo.
 - **Se guarda** al ir a segundo plano, al terminar y cada 20 s en la primera pelota parada. Hay uno solo, el último.
 - **Al abrir el juego** aparece un aviso con el resultado y el minuto. En los amistosos se sigue o se descarta. En la carrera y el torneo se puede dejar para después: el botón de ese día pasa a decir SEGUIR PARTIDO y va directo. Siempre vuelve en pausa.
@@ -2354,3 +2354,36 @@ Cuatro correcciones de aspecto. No cambian el juego, el balance ni las partidas 
 - Al salir de la pantalla se guarda solo.
 
 **Probado** en la versión web con el plan `ajustes` de `--probar`: se cambian antes de un partido, el partido los usa, siguen al cerrar y abrir la página, y un amistoso no los toca. Archivos nuevos: `CareerMatchOptions.cs` y `CareerMatchOptionsScreen.cs`. **Sin ver** en Unity ni en el A13.
+
+## D-245 · Recepción de pases en movimiento — Aceptada (pedido del usuario, 26/12/2026)
+«Muchas veces me muevo y no recibe por más que esté muy cerca de la pelota.»
+
+**Causa.** Sin tocar el joystick, el que iba a recibir buscaba la pelota solo. Al tocarlo, corría a donde apuntaba el joystick **sin mirar la pelota**: con la pelota viniendo de atrás o de costado, un toque alcanzaba para que le pasara a medio metro. Medido con el mismo pase de 15 m, llegaba a su pie el 92 % quieto, el 74 % yendo hacia la pelota, el 29 % corriendo adelante, el 5 % en diagonal y el 0 % hacia los costados.
+
+**Ahora** (`MatchEngine.Reception`):
+- El joystick **elige en qué punto del camino de la pelota la recibe**, entre los que alcanza a llegar: para adelante la espera más lejos, hacia ella sale a buscarla. Si apunta a otro lado, va al punto más cercano a lo que pide.
+- Si un rival llega antes a ese punto, sale a buscarla antes.
+- **Pelota suelta a un paso**: el joystick más o menos en esa dirección se corrige hacia ella. No vale para los pases ni los tiros del rival, ni si la persona se aleja.
+- Si la pelota ya le pasa por al lado, **estira la pierna** (1,25 m), y puede controlar un pase algo más fuerte, con más riesgo de que se le escape.
+- Tiene un límite de tiempo desde el pase: no se queda corriendo delante de la pelota. En fuera de juego no la busca.
+- Es solo para el jugador que maneja la persona. Sigue sin pasar nada que no pida (D-112), y la máquina no cambia.
+
+**Medido** con el mismo pase: del 98 al 100 % en todas las direcciones, en 1,05 a 1,38 s. En partidos completos, con una mano al azar en el joystick contra la máquina, los pases que llegan a su destinatario pasan del 22 % al 66 % y los que corta el rival, del 63 % al 29 %. Una persona no juega al azar: esos números sirven para comparar, no para anticipar.
+
+Valores en `Data/balance/match.json` (`Reception`). Pruebas: `ReceptionTests`. **Sin probar** con los dedos en el A13.
+
+## D-246 · El partido pendiente sobrevive a las actualizaciones y a salir del juego — Aceptada (pedido del usuario, 26/12/2026)
+«Quiero reanudar un partido pendiente y no me deja.»
+
+**Causa.** Un partido a medias se retomaba **repitiendo lo jugado** (D-232), y eso solo da lo mismo con la misma versión del motor. Cada actualización que lo tocaba (los cabezazos y el tiro de primera, por ejemplo) dejaba el partido guardado sin salida y lo borraba. Reproducido: guardado con la página anterior y abierto en la nueva, contestaba «Ese partido ya no se puede retomar». Además:
+- Salir desde la pausa borraba el amistoso, y el de la carrera lo simulaba, sin preguntar.
+- Había un solo lugar: jugar un amistoso pisaba el pendiente de la carrera.
+
+**Ahora**
+- **Foto del partido** (`MatchEngine.Picture`): junto con lo jugado se guarda el estado (marcador, reloj, posiciones, cansancio, tarjetas, cambios, estadísticas). Primero se intenta la repetición exacta, que da el mismo instante. Si la versión cambió, sigue desde la foto: mismo minuto, resultado y jugadores, con la pelota parada para el que la tenía. En pausa avisa que el juego se actualizó.
+- **Los guardados antes de esto**, que no tienen foto, también siguen: con el minuto, el resultado y los cambios y la táctica que hizo la persona, desde un saque del medio y con un cansancio estimado. No vuelven los goleadores, las tarjetas ni los cambios del rival.
+- **Un pendiente por cada partida de la carrera, uno del torneo y uno de amistoso** (`MatchResume`). Al abrir el juego pregunta por el último; los demás esperan en su lugar.
+- **Salir pregunta**: GUARDAR Y SALIR, ABANDONAR EL PARTIDO o SEGUIR JUGANDO. En la carrera, abandonar simula el resultado, y lo dice.
+- Al entrar a Partido amistoso con uno pendiente, ofrece seguirlo o descartarlo.
+
+**Probado** con `MatchTapeTests` (incluye un archivo de la versión anterior y cortes en juego, alargue y penales) y en la versión web con `--probar`: `salir` (amistoso y carrera pendientes a la vez) y `version` (retoma un partido guardado con la página anterior). **Sin ver** en Unity ni en el A13. Un partido que la versión anterior ya descartó no se recupera.

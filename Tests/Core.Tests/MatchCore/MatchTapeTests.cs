@@ -114,7 +114,7 @@ namespace Football.Core.Tests.MatchCore
         [TestCase(13UL, 21000)]
         [TestCase(14UL, 24500)]
         [TestCase(50UL, 29000, true)]        // alargue
-        [TestCase(271UL, 32500, true, true)]  // en plena tanda de penales
+        [TestCase(45UL, 32500, true, true)]  // en plena tanda de penales
         public void Resumed_IsTheSameMatch_AndGoesOnTheSame(ulong seed, int played, bool extraTime = false, bool shootout = false)
         {
             MatchBookmark b = NewMatch(seed, true);
@@ -202,6 +202,119 @@ namespace Football.Core.Tests.MatchCore
         [TestCase(typeof(PlayerMatchView), 8)]
         public void EveryFieldOfTheTeams_IsKnownToTheBookmark(Type type, int known) =>
             Assert.That(type.GetFields(BindingFlags.Public | BindingFlags.Instance).Length, Is.EqualTo(known));
+
+        /// <summary>Lo mismo con la foto del partido (MatchEngine.Picture): un dato nuevo se guarda ahí y se sube su versión.</summary>
+        [TestCase(typeof(TeamStats), 21)]
+        [TestCase(typeof(PlayerMatchStats), 17)]
+        [TestCase(typeof(ShotRecord), 13)]
+        [TestCase(typeof(MatchEvent), 8)]
+        public void EveryFieldOfTheStatistics_IsKnownToThePicture(Type type, int known) =>
+            Assert.That(type.GetFields(BindingFlags.Public | BindingFlags.Instance).Length, Is.EqualTo(known));
+
+        // El mismo partido en otra versión del juego: cambia algo del motor y la repetición deja de dar lo mismo.
+        private static MatchEngine BuildUpdated(MatchBookmark b, ulong seed)
+        {
+            var cfg = new MatchConfig();
+            cfg.ApplyWeather(b.Weather);
+            cfg.Player.ControlRadius += 0.05f;
+            var e = new MatchEngine(cfg, new SeededRandom(seed).Fork("engine"), b.Teams[0], b.Teams[1]) { ExtraTimeAllowed = b.Knockout, ManualHalfTime = true };
+            e.SetHuman(0, true);
+            return e;
+        }
+
+        private static string Line(MatchReport r) => string.Join("\n", r.Teams.Select(t => t.Name + " " + Fields(t.Stats) + string.Join(",", t.Heat) + "|" + string.Join(",", t.AttackZones)
+            + "\n" + string.Join("\n", t.Players.Select(p => $"{p.PlayerId} {p.Name} {p.Role} {p.Started} {p.Minutes:0.000} {p.StaminaLeft:0.000} {p.Rating:0.00} {Fields(p.Stats)}")))
+            .Concat(r.Shots.Select(s => Fields(s))));
+
+        private static string Fields(object o) => string.Join(" ", o.GetType().GetFields(BindingFlags.Public | BindingFlags.Instance).Select(f => f.Name + "=" + f.GetValue(o)));
+
+        [TestCase(11UL, 2500)]
+        [TestCase(12UL, 12000)]
+        [TestCase(13UL, 21000)]
+        [TestCase(14UL, 24500)]
+        [TestCase(50UL, 29000)]     // alargue
+        [TestCase(45UL, 32500)]    // en plena tanda de penales
+        public void AfterAnUpdate_TheMatchGoesOnFromTheSameMinuteAndScore(ulong seed, int played)
+        {
+            MatchBookmark b = NewMatch(seed, true);
+            MatchEngine original = Build(b);
+            var tape = new MatchTape(original);
+            var hand = new SeededRandom(seed + 100);
+            Vec2 move = Vec2.Zero;
+            Play(original, tape, hand, ref move, played);
+            b.Mark(original, tape);
+
+            MatchBookmark read = MatchBookmark.FromBytes(b.ToBytes());
+            Assert.That(MatchTape.Replay(BuildUpdated(read, read.Seed), read.Tape, read.Ticks, read.Hash), Is.Null, "con otro motor sale otro partido");
+            MatchTape go = read.Resume(s => BuildUpdated(read, s), out MatchEngine again, out bool exact);
+            Assert.That(go, Is.Not.Null);
+            Assert.That(exact, Is.False);
+            Assert.That(again.Half, Is.EqualTo(original.Half));
+            Assert.That(again.Minute, Is.EqualTo(original.Minute));
+            Assert.That(again.AddedMinutes, Is.EqualTo(original.AddedMinutes));
+            Assert.That(again.AwaitingSecondHalf, Is.EqualTo(original.AwaitingSecondHalf));
+            Assert.That(again.Events.Count, Is.EqualTo(original.Events.Count));
+            if (!original.ShootoutActive)
+            {
+                Assert.That(Line(again.BuildReport()), Is.EqualTo(Line(original.BuildReport())), "jugadores, cambios, tarjetas y estadísticas");
+            }
+
+            for (int t = 0; t < 2; t++)
+            {
+                Assert.That(again.SubstitutionsLeft(t), Is.EqualTo(original.SubstitutionsLeft(t)));
+                Assert.That(again.Teams[t].Players.Select(p => (p.PlayerId, p.Spot, p.Yellows, p.SentOff, p.Injured, p.Role)), Is.EqualTo(
+                    original.Teams[t].Players.Select(p => (p.PlayerId, p.Spot, p.Yellows, p.SentOff, p.Injured, p.Role))));
+                Assert.That(Fields(again.Teams[t].Style), Is.EqualTo(Fields(original.Teams[t].Style)));
+                Assert.That(again.Teams[t].AttackDirection, Is.EqualTo(original.ShootoutActive ? again.Teams[t].AttackDirection : original.Teams[t].AttackDirection));
+            }
+
+            // Sigue, se vuelve a guardar y ahora la cinta nueva da el instante exacto.
+            Play(again, go, hand, ref move, 3000);
+            read.Mark(again, go);
+            MatchBookmark later = MatchBookmark.FromBytes(read.ToBytes());
+            Assert.That(later.Resume(s => BuildUpdated(later, s), out MatchEngine third, out bool same), Is.Not.Null);
+            Assert.That(same, Is.True);
+            Assert.That(third.StateHash(), Is.EqualTo(again.StateHash()));
+            Play(again, go, hand, ref move, 40000);
+            Assert.That(again.IsFinished, Is.True, "se puede terminar");
+            Assert.DoesNotThrow(() => again.BuildReport());
+        }
+
+        /// <summary>
+        /// Partidos a medias guardados de verdad por versiones anteriores: siempre se tienen que poder seguir. Con cada cambio del formato se suma una muestra.
+        /// </summary>
+        [TestCase("partido-v1.curso")]
+        [TestCase("partido-v2.curso")]
+        public void ASavedMatchFromAnOlderVersion_CanAlwaysBeResumed(string file)
+        {
+            MatchBookmark b = MatchBookmark.FromBytes(File.ReadAllBytes(TeamBuilderTests.RepoFile("Tests", "Core.Tests", "Samples", file)));
+            Assert.That(b, Is.Not.Null);
+            int[] goals = (int[])b.Goals.Clone();
+            int at = b.Minute;
+            MatchTape tape = b.Resume(s => BuildUpdated(b, s), out MatchEngine e, out _);
+            Assert.That(tape, Is.Not.Null);
+            Assert.That((int)e.Minute, Is.EqualTo(at));
+            Assert.That(new[] { e.Teams[0].Stats.Goals, e.Teams[1].Stats.Goals }, Is.EqualTo(goals));
+            Assert.That(e.Teams[0].Players[9].Stamina, Is.LessThan(0.95f), "llega cansado, no fresco");
+            Vec2 move = Vec2.Zero;
+            Play(e, tape, new SeededRandom(4), ref move, 40000);
+            Assert.That(e.IsFinished, Is.True);
+            Assert.DoesNotThrow(() => e.BuildReport());
+        }
+
+        [Test, Explicit("Solo para guardar una muestra al cambiar el formato")]
+        public void WriteSample()
+        {
+            MatchBookmark b = NewMatch(12, true);
+            MatchEngine e = Build(b);
+            var tape = new MatchTape(e);
+            Vec2 move = Vec2.Zero;
+            Play(e, tape, new SeededRandom(112), ref move, 19000);
+            b.Mark(e, tape);
+            string folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "muestra.curso");
+            File.WriteAllBytes(folder, b.ToBytes());
+            TestContext.Out.WriteLine($"{folder}: minuto {b.Minute}, {b.Goals[0]}-{b.Goals[1]}, cambios {e.Teams[0].SubstitutionsUsed}, cansancio {e.Teams[0].Players.Average(p => p.Stamina):0.00}, foto {b.ToBytes().Length}");
+        }
 
         /// <summary>Una orden que vaya directo al motor no queda en la cinta y el partido no se podría retomar.</summary>
         [TestCase("MatchScreen.cs")]
