@@ -2194,7 +2194,7 @@ Ganar un título terminaba igual que cualquier partido: los equipos se iban al v
 - **Sin ver** en el Galaxy A13 ni en Unity.
 
 ## D-235 · El final del partido cuenta cómo terminó — Aceptada (pedido del usuario, 26/12/2026)
-Ganar un clásico en el último minuto y empatar un amistoso terminaban igual: saludo en dos filas junto a la banda y salida al vestuario, casi siempre fuera de cuadro. Ahora, después del pitazo, hay entre una y cuatro tomas que dependen del resultado (de 8 a 14 segundos). Un toque las salta.
+Ganar un clásico en el último minuto y empatar un amistoso terminaban igual: saludo en dos filas junto a la banda y salida al vestuario, casi siempre fuera de cuadro. Ahora, después del pitazo, hay entre una y cuatro tomas que dependen del resultado (de 4 a 15 segundos). Un toque las salta.
 
 - **Lo decide el núcleo** (`MatchEnding.Read`, con el partido terminado): quién ganó (en una eliminatoria, quién sigue), qué tuvo de especial y con qué ánimo quedó cada equipo. Por orden: penales, gol decisivo desde el minuto 85, remontada de dos goles, clásico, eliminatoria, goleada por cuatro. Los límites están en `Ending`, en `match.json`. No usa el azar ni cambia el partido: el equilibrio es el mismo.
 - **Las tomas** (`EndingScript`):
