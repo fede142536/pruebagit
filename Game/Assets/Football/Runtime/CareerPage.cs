@@ -210,6 +210,11 @@ namespace Football.Game
             return found ?? ForeignKits.TeamFor(club.Name, club.ShortName);
         }
 
+        /// <summary>Nombre de un club para una columna angosta: el completo si entra; si no, el común («Gimnasia LP»), nunca cortado con puntos suspensivos.</summary>
+        /// <param name="club">Club.</param>
+        /// <param name="max">Letras que entran.</param>
+        public static string ClubLabel(Club club, int max) => club.Name.Length <= max ? club.Name : TeamOf(club).CardName;
+
         /// <summary>Camisetas de relleno para los clubes extranjeros de las copas (el archivo de equipos solo tiene los argentinos): colores estables sacados del nombre.</summary>
         public static class ForeignKits
         {

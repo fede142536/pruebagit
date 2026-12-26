@@ -48,14 +48,15 @@ namespace Football.Core.Career
         /// <param name="mode">0 = torneo en juego, 1 = tabla anual, 2 = promedios.</param>
         /// <param name="rankIndex">Puesto en la tabla (0 = primero).</param>
         /// <param name="clubId">Club del puesto.</param>
-        public TableZone ZoneOf(int mode, int rankIndex, int clubId)
+        /// <param name="relegated">Clubes que hoy descenderían (<see cref="RelegationCandidates"/>), para no volver a calcularlos en cada puesto; null = los calcula.</param>
+        public TableZone ZoneOf(int mode, int rankIndex, int clubId, HashSet<int> relegated = null)
         {
             if (UserDivision == 2)
             {
                 return mode != 2 && rankIndex < _cfg.Career.PromotedClubs ? TableZone.Promotion : TableZone.None;
             }
 
-            if (RelegationCandidates().Contains(clubId))
+            if ((relegated ?? RelegationCandidates()).Contains(clubId))
             {
                 return TableZone.Relegation;
             }

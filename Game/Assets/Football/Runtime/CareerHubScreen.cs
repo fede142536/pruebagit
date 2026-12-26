@@ -745,13 +745,13 @@ namespace Football.Game
                 int i = first + k, row = k + 1;
                 if (averages)
                 {
-                    _table.SetRow(row, CareerText.Num(i + 1), Fit(d.Club(rows[i].ClubId).Name), string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, rows[i].Average.ToString("0.000", CultureInfo.InvariantCulture));
+                    _table.SetRow(row, CareerText.Num(i + 1), ClubLabel(d.Club(rows[i].ClubId), StandingsBoard.NameLength), string.Empty, string.Empty, string.Empty, string.Empty, string.Empty, rows[i].Average.ToString("0.000", CultureInfo.InvariantCulture));
                     _table.Highlight(row, rows[i].ClubId == d.UserClubId);
                 }
                 else
                 {
                     Standing s = table[i];
-                    _table.SetRow(row, CareerText.Num(i + 1), Fit(d.Club(s.ClubId).Name), CareerText.Num(s.Points), CareerText.Num(s.Played), CareerText.Num(s.Won),
+                    _table.SetRow(row, CareerText.Num(i + 1), ClubLabel(d.Club(s.ClubId), StandingsBoard.NameLength), CareerText.Num(s.Points), CareerText.Num(s.Played), CareerText.Num(s.Won),
                         CareerText.Num(s.Drawn), CareerText.Num(s.Lost), CareerText.Num(s.GoalDifference));
                     _table.Highlight(row, s.ClubId == d.UserClubId);
                 }

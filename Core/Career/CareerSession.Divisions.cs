@@ -45,8 +45,7 @@ namespace Football.Core.Career
             }
 
             int challenger = second[cc.PromotedClubs].ClubId;
-            List<int> bestToWorst = BuildAverages().Worst(primera, season);
-            bestToWorst.Reverse();
+            List<int> bestToWorst = AveragesOrder(BuildAverages(), season);
             int defender = bestToWorst[primera.Count - cc.PlayoffFromBottom - 1];
             DateTime first = leagues.Max(f => f.Date).AddDays(cc.PlayoffDelayDays);
             int nextId = Data.Fixtures.Max(f => f.Id) + 1;
@@ -88,7 +87,7 @@ namespace Football.Core.Career
         {
             CareerConfig cc = _cfg.Career;
             int season = Data.Season;
-            List<int> relegated = BuildAverages().Worst(PrimeraIds(), season).Take(cc.RelegatedClubs).ToList();
+            List<int> relegated = WorstAverages(cc.RelegatedClubs);
             List<int> promoted = Table(f => f.CompetitionId == CompetitionInfo.IdOf(season, TournamentKind.NacionalB)).Take(cc.PromotedClubs).Select(s => s.ClubId).ToList();
             int winner = PromotionWinner(season);
             List<Fixture> legs = Data.Fixtures.Where(f => f.CompetitionId == CompetitionInfo.IdOf(season, TournamentKind.Promotion)).OrderBy(f => f.Round).ToList();

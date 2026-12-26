@@ -53,6 +53,10 @@ namespace Football.Core.Career
         public int ClubId;
         /// <summary>Puntos por partido en las temporadas que cuentan.</summary>
         public float Average;
+        /// <summary>Puntos sumados en esas temporadas.</summary>
+        public int Points;
+        /// <summary>Partidos jugados en esas temporadas.</summary>
+        public int Played;
     }
 
     /// <summary>
@@ -965,12 +969,34 @@ namespace Football.Core.Career
         /// <summary>Clubes de Primera esta temporada (todos si no hay divisiones).</summary>
         private List<int> PrimeraIds() => Data.Clubs.Where(c => Data.PrimeraSize == 0 || c.Division == 1).Select(c => c.Id).ToList();
 
-        /// <summary>Tabla de promedios: puntos por partido de las últimas temporadas (la en curso incluida).</summary>
+        /// <summary>Tabla de promedios: puntos por partido de las últimas temporadas (la en curso incluida). Los últimos de esta tabla son los que descienden.</summary>
         public List<AverageRow> AveragesTable()
         {
             AveragesTable averages = BuildAverages();
-            return Data.Clubs.Where(c => Data.PrimeraSize == 0 || c.Division == 1).Select(c => new AverageRow { ClubId = c.Id, Average = averages.Average(c.Id, Data.Season) })
-                .OrderByDescending(r => r.Average).ToList();
+            return AveragesOrder(averages, Data.Season).Select(id =>
+            {
+                (int points, int played) = averages.Totals(id, Data.Season);
+                return new AverageRow { ClubId = id, Average = averages.Average(id, Data.Season), Points = points, Played = played };
+            }).ToList();
+        }
+
+        /// <summary>
+        /// Clubes de Primera de mejor a peor promedio. A igual promedio queda más abajo el peor ubicado en la tabla anual: el mismo orden vale para la tabla que se ve,
+        /// los descensos y la promoción.
+        /// </summary>
+        private List<int> AveragesOrder(AveragesTable averages, int season)
+        {
+            List<int> annual = AnnualTable(season, 1).Select(s => s.ClubId).ToList();
+            return PrimeraIds().OrderByDescending(id => averages.Average(id, season)).ThenBy(id => annual.Contains(id) ? annual.IndexOf(id) : int.MaxValue).ThenBy(id => id).ToList();
+        }
+
+        /// <summary>Clubes que descienden por los promedios: los últimos de <see cref="AveragesOrder"/>, el peor primero.</summary>
+        /// <param name="count">Cuántos.</param>
+        private List<int> WorstAverages(int count)
+        {
+            List<int> order = AveragesOrder(BuildAverages(), Data.Season);
+            order.Reverse();
+            return order.Take(count).ToList();
         }
 
         private List<Standing> Table(Func<Fixture, bool> filter) => Ranked(Data.Fixtures.Where(filter).ToList());
@@ -1036,8 +1062,7 @@ namespace Football.Core.Career
             }
             else
             {
-                List<int> ids = Data.Clubs.Select(c => c.Id).ToList();
-                foreach (int clubId in BuildAverages().Worst(ids, Data.Season).Take(cc.RelegatedClubs))
+                foreach (int clubId in WorstAverages(cc.RelegatedClubs))
                 {
                     ClubFinances fin = Data.Finances[clubId];
                     fin.Reputation = Math.Max(MinReputation, fin.Reputation - ReputationStepForRelegation);

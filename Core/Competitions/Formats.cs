@@ -40,9 +40,18 @@ namespace Football.Core.Competitions
         /// <summary>Promedio de un club hasta la temporada indicada (incluida).</summary>
         public float Average(int clubId, int upToSeason)
         {
+            (int points, int played) = Totals(clubId, upToSeason);
+            return played > 0 ? (float)points / played : 0f;
+        }
+
+        /// <summary>Puntos y partidos de un club en las temporadas que cuentan, hasta la indicada (incluida).</summary>
+        /// <param name="clubId">Club.</param>
+        /// <param name="upToSeason">Última temporada.</param>
+        public (int points, int played) Totals(int clubId, int upToSeason)
+        {
             if (!_seasons.TryGetValue(clubId, out var bySeason))
             {
-                return 0f;
+                return (0, 0);
             }
 
             int points = 0, played = 0;
@@ -52,7 +61,7 @@ namespace Football.Core.Competitions
                 played += season.Value.played;
             }
 
-            return played > 0 ? (float)points / played : 0f;
+            return (points, played);
         }
 
         /// <summary>Clubes de peor a mejor promedio (los primeros son los que descienden).</summary>

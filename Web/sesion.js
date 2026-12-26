@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|offside|titulo|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|offside|tabla|titulo|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -438,6 +438,19 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
         else if (t[0] === '?') { await tap(new RegExp(t.slice(1)), false); await step(4); } else { await tap(new RegExp(t)); await step(4); }
       }
       await step(20); await shot('guion'); console.log((await labels()).map(l => l.t).join(' | ')); },
+    // La tabla completa: todos los clubes de Primera a la vista a la vez, con todas las columnas y sin nombres cortados.
+    async tabla() {
+      await tap(/^MODO CARRERA/); await tap(/^NUEVA CARRERA/); await tap(/^ELEGIR CLUB/); await tap(/^DIRIGIR ESTE CLUB/); await step(30); await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20);
+      const texts = async () => (await labels()).map(l => l.t);
+      await go(44); await tap(/^CENTRAL$/); await step(6); await tap(/^ESCONDER LA GUÍA$/, false); await step(4); await tap(/^TABLA COMPLETA$/); await step(6);
+      for (const [tab, columns] of [['TORNEO', 'PTS PJ PG PE PP GF GC DG'], ['ANUAL', 'PTS PJ PG PE PP GF GC DG'], ['PROMEDIOS', 'PTS PJ PROM']]) {
+        await tap(new RegExp('^' + tab + '$')); await step(4); await shot(tab.toLowerCase()); const all = await texts(), clubs = Math.max(...all.filter(t => /^\d+$/.test(t)).map(Number));
+        for (let i = 1; i <= clubs; i++) if (!all.includes(String(i))) throw new Error(tab + ': falta el puesto ' + i);
+        if (clubs < 20) throw new Error(tab + ': solo ' + clubs + ' clubes'); if (all.some(t => t.includes('…'))) throw new Error(tab + ': hay nombres cortados: ' + all.filter(t => t.includes('…')).join(', '));
+        for (const c of columns.split(' ')) if (all.filter(t => t === c).length !== 2) throw new Error(tab + ': falta la columna ' + c); console.log(tab + ':', clubs, 'clubes a la vista');
+      }
+      await tap(/^GOLEADORES$/); await step(4); await shot('goleadores'); if (!await has(/^MÁXIMOS ASISTIDORES$/)) throw new Error('no están los asistidores'); await tap(/^VOLVER$/); await step(4); if (!await has(/^TABLA COMPLETA$/)) throw new Error('VOLVER no vuelve a la Central');
+    },
     // Los pases fuera de fecha: en marzo se acuerda una venta, el jugador se queda y se va recién con el libro abierto. Y el dorsal: se elige en la grilla y solo cambian dos.
     async pases() {
       const all = async () => (await labels()).map(l => l.t).join(' | ');

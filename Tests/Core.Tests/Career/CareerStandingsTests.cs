@@ -58,6 +58,45 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
+        public void Tables_HaveEveryClubOfTheDivision_AndTheirNumbersAddUp()
+        {
+            CareerSession s = PlayedSeasonPart(6, 6);
+            int clubs = s.Data.Clubs.Count(c => s.Data.PrimeraSize == 0 || c.Division == s.UserDivision);
+            foreach (var table in new[] { s.TournamentTable(), s.AnnualTable() })
+            {
+                Assert.That(table.Select(r => r.ClubId).Distinct().Count(), Is.EqualTo(clubs));
+                Assert.That(table.All(r => r.Won + r.Drawn + r.Lost == r.Played), Is.True);
+            }
+
+            var averages = s.AveragesTable();
+            Assert.That(averages.Count, Is.EqualTo(clubs));
+            Assert.That(averages.All(r => r.Played == 0 ? r.Average == 0f : System.Math.Abs(r.Average - (float)r.Points / r.Played) < 1e-5f), Is.True);
+            var relegated = s.RelegationCandidates();
+            Assert.That(averages.Select((r, i) => s.ZoneOf(2, i, r.ClubId, relegated)), Is.EqualTo(averages.Select((r, i) => s.ZoneOf(2, i, r.ClubId))));
+        }
+
+        [Test]
+        public void EqualAverages_AreBrokenByTheAnnualTable_AndTheLastOnesAreTheMarkedOnes()
+        {
+            for (int seed = 6; seed < 9; seed++)
+            {
+                CareerSession s = PlayedSeasonPart(seed, 4); // pocas fechas: muchos promedios iguales
+                var averages = s.AveragesTable();
+                var annual = s.AnnualTable().Select(r => r.ClubId).ToList();
+                for (int i = 1; i < averages.Count; i++)
+                {
+                    Assert.That(averages[i].Average, Is.LessThanOrEqualTo(averages[i - 1].Average));
+                    if (averages[i].Average == averages[i - 1].Average)
+                    {
+                        Assert.That(annual.IndexOf(averages[i].ClubId), Is.GreaterThan(annual.IndexOf(averages[i - 1].ClubId)), "a igual promedio, abajo el peor de la anual");
+                    }
+                }
+
+                Assert.That(s.RelegationCandidates(), Is.EquivalentTo(averages.Skip(averages.Count - 2).Select(r => r.ClubId)));
+            }
+        }
+
+        [Test]
         public void Leaders_AreOrderedAndOnlyCountPlayersWithGoalsOrAssists()
         {
             CareerSession s = PlayedSeasonPart(5, 12);

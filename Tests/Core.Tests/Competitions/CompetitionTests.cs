@@ -152,6 +152,8 @@ namespace Football.Core.Tests.Competitions
             averages.Record(2, 2026, 30, 38); // recién ascendido
             Assert.That(averages.Average(1, 2026), Is.EqualTo(150f / 114f).Within(1e-5));
             Assert.That(averages.Average(2, 2026), Is.EqualTo(30f / 38f).Within(1e-5));
+            Assert.That(averages.Totals(1, 2026), Is.EqualTo((150, 114)), "los puntos y partidos que se muestran son los del promedio");
+            Assert.That(averages.Totals(99, 2026), Is.EqualTo((0, 0)));
             Assert.That(averages.Worst(new[] { 1, 2 }, 2026)[0], Is.EqualTo(2));
         }
 

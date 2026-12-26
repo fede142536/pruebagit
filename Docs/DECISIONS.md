@@ -2578,3 +2578,17 @@ Valores en `match.json` (`Player`). Prueba: `MovementTests`. `athlete.bytes` cre
 - En una cesión se negocia el porcentaje del sueldo; en una con compra, el precio.
 
 Valores en `career.json` (`Counter…`). Las ofertas de las partidas ya empezadas se conservan. Archivos nuevos: `CareerSession.Counter.cs` y `CareerTransfersScreen.Offer.cs`. Pruebas: `CounterOfferTests` y el plan `pases`.
+
+## D-266 · La tabla completa, completa — Aceptada (pedido del usuario, 26/12/2026)
+«La tabla completa no lo está» (captura de su carrera: 13 clubes de 20, sin ganados, empatados ni perdidos, y nombres cortados).
+
+- **Todos los clubes a la vez, sin páginas**: en dos mitades, una al lado de la otra. La letra no se achica (D-252): sale del alto de la fila, y con 20 clubes las filas son más altas que antes (75 contra 51). Con 30 clubes quedan casi igual (51,6).
+- **Todas las columnas**: PTS, PJ, PG, PE, PP, GF, GC y DG. Los promedios ahora muestran también los puntos y los partidos que se dividen.
+- **Zonas**: una franja de color por puesto en vez de una columna entera, y arriba qué significa cada color.
+- **Goleadores y asistidores** pasan a su propia solapa, con los diez primeros de cada uno (antes, cinco).
+- **Nombres sin cortar**: si el completo no entra, va el nombre común de D-237 («Gimnasia LP», «Gimnasia (Mza.)»). También en la tabla de la Central.
+- **VOLVER** pasa arriba a la derecha, para darle el alto de la pantalla a la tabla.
+
+**Encontrado al probar: los marcados en rojo podían no ser los que descienden.** Con promedios iguales, la tabla desempataba por un orden y el descenso por otro. Ahora hay uno solo (`AveragesOrder`): a igual promedio baja el peor ubicado en la tabla anual. Vale para la tabla, los descensos, la promoción y la importancia de los partidos. Es una simplificación: en la realidad se juega un desempate.
+
+Archivo nuevo: `StandingsBoard.cs`. Pruebas: `CareerStandingsTests`, `CompetitionTests` y el plan `tabla` de `--probar`, que cuenta los puestos, busca las columnas y falla si hay un nombre cortado.
