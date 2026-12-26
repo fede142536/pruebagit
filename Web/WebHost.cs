@@ -328,32 +328,69 @@ namespace Football.Web
             return string.Empty;
         }
 
-        /// <summary>
-        /// Para las pruebas automáticas: el partido en curso termina con el usuario ganando un título (D-234). Con un rival, antes lo juega de visitante en su cancha, como pasa en la
-        /// carrera: devuelve «de visitante» y hay que llamar de nuevo sin rival cuando empiece.
-        /// </summary>
-        /// <param name="title">Título que gana; vacío para que lo decida la partida (gana por un gol, y si era una final es campeón).</param>
-        /// <param name="rival">Dueño de casa, o vacío.</param>
+        /// <summary>Para las pruebas automáticas: empieza ya un partido contra ese rival, de local o en su cancha, como pasa en la carrera.</summary>
+        /// <param name="team">Equipo del usuario; vacío para seguir con el elegido.</param>
+        /// <param name="rival">Nombre del rival.</param>
+        /// <param name="home">El usuario es local.</param>
 #if BROWSER
         [JSExport]
 #endif
-        internal static string ForceTitle(string title, string rival)
+        internal static string ForceMatch(string team, string rival, bool home)
         {
             const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
-            var screen = typeof(GameRoot).GetField("_match", hidden)?.GetValue(s_root?.GetComponent<GameRoot>()) as MatchScreen;
-            var engine = typeof(MatchScreen).GetField("_engine", hidden)?.GetValue(screen) as Football.Core.MatchCore.MatchEngine;
-            if (engine == null) return "sin partido";
-            if (rival.Length > 0)
-            {
-                var own = (Football.Core.Data.TeamDefinition)typeof(MatchScreen).GetField("_homeTeam", hidden).GetValue(screen);
-                Football.Core.Data.TeamDefinition host = System.Array.Find(TeamCatalog.AllTeams, t => t.Name == rival);
-                if (host == null) return "no existe " + rival;
-                return screen.BeginCareer(own, host, null, null, KitColors.From(own.Home), KitColors.From(host.Home), 1, 3, StadiumLook.Full, false) ? "de visitante" : screen.LastError;
-            }
+            if (!(typeof(GameRoot).GetField("_match", hidden)?.GetValue(s_root?.GetComponent<GameRoot>()) is MatchScreen screen)) return "sin partido";
+            Football.Core.Data.TeamDefinition own = System.Array.Find(TeamCatalog.AllTeams, t => t.Name == team) ?? (Football.Core.Data.TeamDefinition)typeof(MatchScreen).GetField("_homeTeam", hidden).GetValue(screen);
+            Football.Core.Data.TeamDefinition other = System.Array.Find(TeamCatalog.AllTeams, t => t.Name == rival);
+            if (other == null) return "no existe " + rival;
+            return screen.BeginCareer(own, other, null, null, KitColors.From(own.Home), KitColors.From(home ? other.Away : other.Home), 1, 3, StadiumLook.Full, home) ? string.Empty : screen.LastError;
+        }
 
+        /// <summary>Para las pruebas automáticas: el partido en curso termina con el usuario ganando por un gol y, si se dice, un título (D-234).</summary>
+        /// <param name="title">Título que gana; vacío para que lo decida la partida (si era una final, es campeón).</param>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string ForceTitle(string title)
+        {
+            if (!(Match(out MatchScreen screen) is Football.Core.MatchCore.MatchEngine engine)) return "sin partido";
             engine.Teams[0].Stats.Goals = engine.Teams[1].Stats.Goals + 1;
             if (title.Length > 0) screen.TitleWith = (own, other, shots, otherShots) => own > other ? title : null;
-            typeof(Football.Core.MatchCore.MatchEngine).GetProperty("Phase", hidden)?.SetValue(engine, Football.Core.MatchCore.MatchPhase.Finished);
+            return Finish(engine);
+        }
+
+        /// <summary>Para las pruebas automáticas: el partido, recién empezado, termina ya con estos goles, para ver su final (D-235).</summary>
+        /// <param name="goals">Goles en orden, cada uno «equipo:parte:minuto», separados por comas.</param>
+        /// <param name="knockout">Era una eliminatoria.</param>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string ForceEnding(string goals, bool knockout)
+        {
+            if (!(Match(out MatchScreen screen) is Football.Core.MatchCore.MatchEngine engine)) return "sin partido";
+            const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+            foreach (string goal in goals.Split(',', System.StringSplitOptions.RemoveEmptyEntries))
+            {
+                string[] g = goal.Split(':');
+                int team = int.Parse(g[0]);
+                engine.Teams[team].Stats.Goals++;
+                engine.Events.Add(new Football.Core.MatchCore.MatchEvent { Type = Football.Core.MatchCore.MatchEventType.Goal, Team = team, PlayerIndex = -1, Half = int.Parse(g[1]), Minute = int.Parse(g[2]) });
+            }
+
+            typeof(MatchScreen).GetField("_eventsSeen", hidden).SetValue(screen, engine.Events.Count); // no se festejan: ya pasaron
+            typeof(MatchScreen).GetField("_knockout", hidden).SetValue(screen, knockout);
+            return Finish(engine);
+        }
+
+        private static Football.Core.MatchCore.MatchEngine Match(out MatchScreen screen)
+        {
+            const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+            screen = typeof(GameRoot).GetField("_match", hidden)?.GetValue(s_root?.GetComponent<GameRoot>()) as MatchScreen;
+            return screen == null ? null : typeof(MatchScreen).GetField("_engine", hidden)?.GetValue(screen) as Football.Core.MatchCore.MatchEngine;
+        }
+
+        private static string Finish(Football.Core.MatchCore.MatchEngine engine)
+        {
+            typeof(Football.Core.MatchCore.MatchEngine).GetProperty("Phase")?.SetValue(engine, Football.Core.MatchCore.MatchPhase.Finished);
             return string.Empty;
         }
 

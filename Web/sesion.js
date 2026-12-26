@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|campeon|titulo|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|campeon|final|titulo|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -303,11 +303,29 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     // La fiesta de campeón (D-234): entera, con el cartel y hasta el resultado; y salteada con un toque.
     async campeon() {
       const END = /^FINAL DEL PARTIDO/;
-      const begin = async () => { await step(5); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick(); await play(60); const no = await page.evaluate(() => __E.ForceTitle('Apertura 2027', '')); if (no) throw new Error(no); };
+      const begin = async () => { await step(5); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick(); await play(60); const no = await page.evaluate(() => __E.ForceTitle('Apertura 2027')); if (no) throw new Error(no); };
       await begin(); await step(90); if (await has(END)) throw new Error('no hubo fiesta'); await page.evaluate(() => { const c = document.getElementById('c'); touch(c.width / 2, c.height / 2); }); await step(30); if (!await has(END)) throw new Error('el toque no la saltó');
       await close(); await begin(); let seconds = 0, card = 0;
       for (; seconds < 60 && !await has(END); seconds += .5) { await step(15); if ((await labels()).some(l => /^¡CAMPEÓN!/.test(l.t))) card++; if (seconds % 3 === 0) await shot('fiesta-' + String(seconds).padStart(2, '0')); }
       console.log('la fiesta duró', seconds, 's, el cartel', card / 2, 's'); if (!card || seconds < 20 || seconds >= 60) throw new Error('la fiesta no salió entera');
+    },
+    // El final de un partido según cómo terminó: entero, con su cartel, hasta el resumen; y salteado con un toque. En la cancha grande, de visitante y en el 3 contra 3.
+    async final() {
+      const END = /^FINAL DEL PARTIDO/; let first = true;
+      const go = async (mode, rival, home, goals, phrase, whole) => {
+        if (!first) await close(); first = false; await step(5); await tap(mode); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick();
+        if (rival) { const no = await page.evaluate(([r, h]) => __E.ForceMatch('Boca Juniors', r, h), [rival, home]); if (no) throw new Error(no); await kick(); }
+        const no = await page.evaluate(g => __E.ForceEnding(g, false), goals); if (no) throw new Error(no); await step(80); // el pitazo, un segundo y medio, y el cartel
+        if (!(await has(phrase))) throw new Error('no se ve ' + phrase + ' entre: ' + (await labels()).map(l => l.t).join(' | ').slice(0, 400));
+        if (await has(/^ESPRINT/)) throw new Error('quedaron los botones a la vista');
+        await shot('final'); if (!whole) { await page.evaluate(() => { const c = document.getElementById('c'); touch(c.width / 2, c.height / 2); }); await step(20); if (!await has(END)) throw new Error('el toque no lo saltó: ' + phrase); return; }
+        let s = 0; for (; s < 30 && !await has(END); s += .5) { await step(15); if (s % 2 === 0) await shot('final'); } if (s < 6 || s >= 30) throw new Error('el final duró ' + s + ' s'); console.log(String(phrase), 'duró', s + 2.6, 's');
+      };
+      await go(/^PARTIDO AMISTOSO/, 'River Plate', true, '1:1:20,0:2:60,0:2:92', /lo ganó sobre la hora!$/, true); // abrazo, banco, saludo y de frente
+      await go(/^PARTIDO AMISTOSO/, 'Racing Club', true, '1:1:20,1:1:22,0:1:23,1:2:93', /./, true);               // derrota: el que se sienta y el aplauso
+      await go(/^PARTIDO AMISTOSO/, 'River Plate', false, '0:1:30', /^¡El clásico es de/, true);                    // de visitante: la tribuna muda y la ronda
+      await go(/^PARTIDO AMISTOSO/, 'Rosario Central', true, '0:1:30,1:2:40', /^Empate$/, false);
+      await go(/^POTRERO 3 CONTRA 3/, null, true, '0:1:20', /^¡?(Triunfo de|El clásico)/, false);
     },
     // Un torneo de verdad, ganando todos los partidos: la fiesta tiene que salir en el que da el título, y en ningún otro.
     async titulo() {
@@ -316,7 +334,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
         const all = await labels(), go = GO.find(re => all.some(l => re.test(l.t)));
         if (option('--ver')) console.log(all.map(l => l.t).join(' | ').slice(0, 300), '->', go);
         if (!all.some(l => /^SALTAR|^Toca la pantalla/.test(l.t))) { if (go) await tap(go); await step(10); continue; }
-        await kick(); await page.evaluate(() => __E.ForceTitle('', '')); games++;
+        await kick(); await page.evaluate(() => __E.ForceTitle('')); games++;
         for (let k = 0; k < 40 && !title; k++) { await step(15); const now = (await labels()).map(l => l.t); if (now.some(t => /para saltar la fiesta/.test(t))) title = 'campeón'; if (now.some(t => GO.some(re => re.test(t)))) break; }
       }
       if (!title) throw new Error('no hubo fiesta en ' + games + ' partidos'); await step(300); await shot('titulo'); console.log('campeón en el partido', games, (await labels()).map(l => l.t).join(' | ').slice(0, 200));
