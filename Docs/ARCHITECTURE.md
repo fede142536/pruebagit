@@ -169,7 +169,7 @@ Implementada en `Game/Assets/Football/Runtime` (Fase 1; **sin ejecutar aún en U
 | `FanWardrobe`, `FanPoses`, `FigurePose`, `FigureBaker`, `StudioPhoto`, `CrowdAtlas`, `LiveFans` | Hinchada: personas vestidas y posadas que se fotografían una vez al armar el estadio; en la tribuna cada una es un rectángulo animado por `FootballCrowdSprite.shader`, y en los festejos las primeras filas son figuras 3D (D-223) |
 | `ManagerStage`, `CoachActing`, `ManagerPortraits` | Creación del DT: escenario con estadio, gestos (los comparten los DT de `MatchOfficials`) y retratos (D-223) |
 | `CelebrationCamera`, `BenchHuddle` | Festejos: reparto de planos (solo cuentas) y el banco abrazado con el DT (D-224) |
-| `EntranceScript`, `ChampionScript` (con sus `…Poses`), `InflatableTunnel`, `ChampionStage`, `SolidBuilder`, `PaperRain` | Entrada de los equipos (D-230) y fiesta de campeón (D-234): guion, lugares y cámaras en cuentas puras; gestos y escenografía aparte |
+| `EntranceScript`, `ChampionScript`, `EndingScript` (con sus `…Poses`), `InflatableTunnel`, `ChampionStage`, `SolidBuilder`, `PaperRain` | Entrada de los equipos (D-230), fiesta de campeón (D-234) y final del partido según cómo terminó (D-235; lo lee `MatchEnding` en el núcleo): guion, lugares y cámaras en cuentas puras; gestos y escenografía aparte |
 | `StandBanners`, `BannerCanvas`, `BrushFont`, `ClothSheet`, `ClubWords` | Trapos, banderas y telón: se pintan una vez al armar el estadio, con los apodos de `Resources/crowd_words.json` (D-224) |
 | `StadiumLook` | Ocupación, anillos de tribuna y andamios del estadio; lo comparten `MatchView` y la vista isométrica |
 

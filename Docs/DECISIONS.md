@@ -1562,7 +1562,7 @@ El usuario aportó el modelo «Mini Stadium» (Sketchfab, sparshgupta, CC Attrib
 
 ## D-187 — Árbitros: sin árbitros en el 3 vs 3 y distancia a los jugadores
 
-En la cancha cerrada (3 vs 3, `Config.Walls`) no se crean árbitros, asistentes ni directores técnicos (el asistente quedaba dentro de la cancha). En el 11 vs 11 el árbitro aparta su punto de los jugadores (`MatchOfficials.KeepClearOfPlayers`, 3,5 m). La «miniatura» no es una escala distinta (los árbitros usan escala 1): se veía pequeño por estar lejos de la cámara. Sin verificar en Unity.
+En la cancha cerrada (3 vs 3, `Config.Walls`) no se crean árbitros, asistentes ni directores técnicos (el asistente quedaba dentro de la cancha). En el 11 vs 11 el árbitro aparta su punto de los jugadores (`MatchOfficials.KeepClearOfPlayers`, 3,5 m). La «miniatura» no es una escala distinta (los árbitros usan escala 1): se veía pequeño por estar lejos de la cámara. (Incorrecto: los jugadores están agrandados y los árbitros no lo estaban; corregido en D-235.) Sin verificar en Unity.
 
 ## D-188 — Cámara: no entra en la tribuna cercana
 
@@ -2191,4 +2191,27 @@ Ganar un título terminaba igual que cualquier partido: los equipos se iban al v
 - **Correr con los brazos en alto**: el torso de un gesto ya no sigue la inclinación de la carrera (`ActSteady`); antes los brazos terminaban apuntando hacia adelante.
 - **Medido** (página completa, sin placa de video): 0,5 a 0,9 ms de programa por cuadro y hasta 208.000 triángulos, menos que la entrada de los equipos (269.000). La página pesa 15,2 millones de bytes.
 - **Probado** con `CareerTitlesTests` y en Chromium: `Web/sesion.js campeon` (entera y salteada; va en `--probar`) y `titulo`, que juega el modo Torneo ganando todos los partidos: la fiesta salió en la fecha 14, al asegurar el Apertura, y en ninguna otra. `titulo` tarda más de un minuto y se corre aparte.
+- **Sin ver** en el Galaxy A13 ni en Unity.
+
+## D-235 · El final del partido cuenta cómo terminó — Aceptada (pedido del usuario, 26/12/2026)
+Ganar un clásico en el último minuto y empatar un amistoso terminaban igual: saludo en dos filas junto a la banda y salida al vestuario, casi siempre fuera de cuadro. Ahora, después del pitazo, hay entre una y cuatro tomas que dependen del resultado (de 8 a 14 segundos). Un toque las salta.
+
+- **Lo decide el núcleo** (`MatchEnding.Read`, con el partido terminado): quién ganó (en una eliminatoria, quién sigue), qué tuvo de especial y con qué ánimo quedó cada equipo. Por orden: penales, gol decisivo desde el minuto 85, remontada de dos goles, clásico, eliminatoria, goleada por cuatro. Los límites están en `Ending`, en `match.json`. No usa el azar ni cambia el partido: el equilibrio es el mismo.
+- **Las tomas** (`EndingScript`):
+
+| Cómo terminó | De local | De visitante |
+|---|---|---|
+| Triunfo sobre la hora, por penales, dado vuelta, clásico o eliminatoria | montonera, banco abrazado con el DT, saludo de la mano a la popular, los mismos de frente | montonera, banco, la tribuna muda, media ronda saltando delante de ella |
+| Triunfo común o goleada | saludo a la popular y de frente | media ronda y saludo con el rival |
+| Empate sobre la hora a favor | montonera y aplauso a la gente | montonera y saludo con el rival |
+| Empate | saludo con el rival y aplauso a la gente | saludo con el rival |
+| Derrota común | uno sentado en el césped y otro que lo consuela; aplauso a la gente | lo mismo, y saludo con el rival |
+| Derrota que duele | el que se sienta, la protesta al árbitro (clásico, sobre la hora o eliminatoria) y la tribuna que sufre | el que se sienta y la protesta |
+
+- **En la cancha cerrada** va solo la primera toma, con la cámara más cerca y sin árbitro. Si se gana un título sigue la fiesta de D-234. El entrenamiento y la prueba de rendimiento no cambian.
+- **La gente** es del dueño de casa (D-54). Hay hinchas de cerca que ahora también saben sufrir y aplaudir (`CrowdFeeling`). El sonido suma una silbatina y un aplauso sintetizados: se chifla cuando el local pierde un partido que duele y también **durante el partido, pidiendo la hora**, si gana por uno en el tiempo agregado.
+- **Un cartel** al pie muestra escudos, resultado y una frase («¡El clásico es de Boca Juniors!»), con textos en los dos idiomas. La rivalidad de los amistosos y torneos sale del archivo de equipos solo para esto: no se la pasa al partido.
+- **El árbitro ya no es una miniatura.** En el 11 contra 11 los jugadores se agrandan un 22 % y los árbitros habían quedado en tamaño real. La explicación que se dio antes (que se veía chico por estar lejos) era incorrecta. Los DT siguen en tamaño real, como los suplentes del banco.
+- **Medido** (página sin compilar por adelantado, sin placa de video): hasta 153.000 triángulos, contra 208.000 de la fiesta de campeón.
+- **Probado** con `MatchEndingTests` y en Chromium con `Web/sesion.js final`, que va en `--probar`: tres finales enteros hasta el resumen y dos salteados. El sonido se midió con un analizador de frecuencias.
 - **Sin ver** en el Galaxy A13 ni en Unity.
