@@ -41,7 +41,7 @@ namespace Football.Game
             public Vector3 Seat;
         }
 
-        private const int DistinctBodies = 12, FarBody = 1;
+        private const int DistinctBodies = 12;
         private const uint ShirtShare = 55u; // de cada cien, los que seguro llevan una camiseta del club
         private const float PairGap = 0.25f, ScarfLength = 0.86f, ScarfWidth = 0.15f, ScarfDroop = 0.22f, ScarfLag = 0.9f, ScaleFrom = 0.93f, ScaleSpan = 0.09f, FaceSpread = 16f, SurgeForward = 0.3f;
         private static readonly int GapId = Shader.PropertyToID("_FootballCrowdGap");
@@ -81,7 +81,7 @@ namespace Football.Game
             {
                 FanLook look = looks[b * looks.Length / bodies];
                 shirts += look.Style == FanStyle.First || look.Style == FanStyle.Second ? 1 : 0; // van primeros
-                mesh[b] = PlayerModel.BuildMesh(SkinnedBodyGeometry.Build(look.Spec, FarBody), out materials);
+                mesh[b] = PlayerModel.BuildMesh(SkinnedBodyGeometry.Build(look.Spec, SkinnedBodyGeometry.FarLod), out materials);
                 meshes.Add(mesh[b]);
             }
 

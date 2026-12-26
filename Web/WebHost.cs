@@ -248,7 +248,7 @@ namespace Football.Web
 
         /// <summary>Manda la pelota afuera desde un rival para que haya un córner, y cuenta en qué está el saque.</summary>
         /// <param name="team">Equipo que saca el córner (0 o 1), o −1 para solo preguntar.</param>
-        /// <param name="side">Banderín: 1 el del fondo, −1 el de este lado; 2 y −2, tiro libre lateral de ese lado. Al preguntar, 9 dice dónde cae el centro.</param>
+        /// <param name="side">Banderín: 1 el del fondo, −1 el de este lado; 2 y −2, tiro libre lateral de ese lado; 5, un pase a un delantero adelantado (fuera de juego). Al preguntar, 9 dice dónde cae el centro.</param>
         /// <returns>«no hay juego en curso», «sale», «espera a la persona», «saca la máquina» o «se juega», y el minuto del partido.</returns>
 #if BROWSER
         [JSExport]
@@ -266,6 +266,18 @@ namespace Football.Web
                 {
                     engine.TestStartSetPiece(Football.Core.MatchCore.RestartKind.FreeKick, team, new Football.Core.Common.Vec2(end * (engine.Pitch.HalfLength - 24f), side * 11f));
                     return "tiro libre";
+                }
+
+                if (side == 5)
+                {
+                    Football.Core.MatchCore.MatchPlayer passer = engine.Teams[team].Players[8], ahead = engine.Teams[team].Players[9];
+                    engine.TestPlace(passer, new Football.Core.Common.Vec2(end * 14f, 2f));
+                    engine.TestPlace(ahead, new Football.Core.Common.Vec2(end * 36f, 4f));
+                    for (int i = 1; i < 11; i++) engine.TestPlace(engine.Teams[1 - team].Players[i], new Football.Core.Common.Vec2(end * (i < 5 ? 26f : 8f), (i % 2 == 0 ? 1f : -1f) * (10f + i)));
+                    engine.TestPlaceBall(new Football.Core.Common.Vec3(passer.Pos.X + end, passer.Pos.Y, 0f), new Football.Core.Common.Vec3(end * 19f, 1.8f, 0f), passer);
+                    engine.TestMarkPass(passer, ahead);
+                    engine.TestFlagOffside(ahead);
+                    return "pase al adelantado";
                 }
 
                 engine.TestPlaceBall(new Football.Core.Common.Vec3(end * (engine.Pitch.HalfLength - 0.6f), side * 9f, 0.3f), new Football.Core.Common.Vec3(end * 9f, side * 2f, 0f), engine.Teams[1 - team].Players[3]);
@@ -305,7 +317,7 @@ namespace Football.Web
             object view = typeof(MatchScreen).GetField("_view", hidden)?.GetValue(screen);
             if (view != null && typeof(MatchView).GetField("_players", hidden)?.GetValue(view) is PlayerModel[] models)
             {
-                foreach (PlayerModel model in models) model?.SetFar(false);
+                foreach (PlayerModel model in models) model?.SetDetail(0);
             }
         }
 

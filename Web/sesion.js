@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|titulo|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|offside|titulo|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -450,12 +450,28 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await list(); const mine = (await labels()).map(l => l.t).filter(t => /^\S+ \S+$/.test(t) && /[a-zé]$/.test(t) && !/^Elegí/.test(t)).slice(0, 6); for (const who of mine) { await tap(new RegExp('^' + who + '$')); await step(2); await tap(/^EN VENTA: NO/); await step(2); }
       await go(44); await list(); if (!/Libro cerrado: abre el 01\/07/.test(await all())) throw new Error('en marzo el libro tenía que estar cerrado: ' + (await all()).slice(0, 300));
       await tap(/^OFERTAS/); await step(3); const names = (await labels()).map(l => l.t), sold = mine.find(who => names.includes(who)); if (!sold) throw new Error('no llegó ninguna oferta fuera de fecha: ' + names.join(' | ').slice(0, 400));
-      await tap(new RegExp('^' + sold + '$')); await step(3); await shot('oferta'); await tap(/^ACEPTAR/); await step(3); if (!/Acordado: se hace el 01\/07/.test(await all())) throw new Error('no quedó acordado: ' + (await all()).slice(0, 400));
+      await tap(new RegExp('^' + sold + '$')); await step(3); await shot('oferta'); if (!(await has(/te dan \d+ % (más|menos)/))) throw new Error('la oferta no dice cuánto pagan frente al valor');
+      await tap(/^PEDIR MÁS$/); await step(3); await shot('pedir'); if (!(await has(/^Suena razonable$/))) throw new Error('no avisa cómo cae el pedido'); await tap(/^ENVIAR PEDIDO$/); await step(3); await shot('respuesta');
+      if (!/Aceptan!|suben a|Suben a|No suben más/.test(await all())) throw new Error('el club no respondió: ' + (await all()).slice(0, 500)); if (await has(/^DEJARLO ASÍ$/)) { await tap(/^DEJARLO ASÍ$/); await step(3); } await tap(/^ACEPTAR/); await step(3); if (!/Acordado: se hace el 01\/07/.test(await all())) throw new Error('no quedó acordado: ' + (await all()).slice(0, 400));
       await tap(/^ACORDADOS/); await step(3); await tap(new RegExp('^' + sold + '$')); await step(3); await shot('acordado'); await tap(/^TRANSFERIBLES/); await step(3); if (!(await has(new RegExp('^' + sold + '$')))) throw new Error('se fue antes de tiempo');
       await go(128); await list(); if (!/Libro ABIERTO hasta el 31\/08/.test(await all())) throw new Error('en julio el libro tenía que estar abierto: ' + (await all()).slice(0, 300));
       await tap(/^ACORDADOS/); await step(3); if (await has(new RegExp('^' + sold + '$'))) throw new Error('sigue acordado con el libro abierto'); await tap(/^TRANSFERIBLES/); await step(3); if (await has(new RegExp('^' + sold + '$'))) throw new Error('el pase no se hizo'); await shot('julio'); console.log('dorsales que cambiaron:', JSON.stringify(moved), '· vendido en marzo y entregado en julio:', sold);
     },
     // El mercado: primero los filtros (liga, equipo, posición, edad y media), después la lista; ojear deja al jugador en la lista de ojeo, el informe llega y desde ahí se negocia. Y se ficha a un argentino de un club de la Libertadores.
+    // Fuera de juego: se cobra como tal (cartel, bandera del línea y ayuda) y no como un tiro libre cualquiera, a favor y en contra.
+    async offside() {
+      await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^2$/, false); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick();
+      for (const team of [0, 1]) {
+        const seen = await page.evaluate(async team => {
+          let said = ''; for (let i = 0; i < 900; i++) { said = __E.ForceCorner(team, 5); if (said === 'pase al adelantado') break; if (i % 60 === 59) touch(400, 200); step(1); }
+          for (let i = 0; i < 240; i++) { step(1, 1 / 60); const all = labels().map(l => l.t); if (all.some(t => /OFFSIDE|FUERA DE JUEGO/i.test(t))) return { all }; }
+          return { all: null, said, now: labels().map(l => l.t).join(' | ') };
+        }, team);
+        if (!seen.all) { await shot('offside-no'); throw new Error('no se cobró el offside del equipo ' + team + ': ' + seen.said + ' · ' + seen.now); } await step(25); await shot('offside-' + team);
+        if (seen.all.concat((await labels()).map(l => l.t)).some(t => /TIRO LIBRE/i.test(t))) throw new Error('lo anuncia como tiro libre: ' + seen.all.join(' | '));
+        await step(70); await shot('offside-' + team + '-saque'); await tap(/^PASE$/, false); await step(60);
+      }
+    },
     async mercado() {
       const all = async () => (await labels()).map(l => l.t).join(' | '), timed = [];
       const pick = async re => { const t = Date.now(); await tap(re); timed.push(Date.now() - t); await step(3); };

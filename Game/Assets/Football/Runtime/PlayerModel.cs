@@ -61,8 +61,8 @@ namespace Football.Game
 
     /// <summary>
     /// Figura humana: una malla con un <see cref="SkinnedMeshRenderer"/> de 20 huesos (<see cref="BodyBone"/>, más cuatro auxiliares con el cuerpo real) armada por
-    /// <see cref="SkinnedBodyGeometry"/> en dos niveles de detalle (LOD0 de ~6.500 triángulos y LOD1 de ~1.000 con el cuerpo real; ~2.900 y ~900 con el procedural; mismo esqueleto: el
-    /// partido pasa al LOD1 pasada <see cref="FarDistance"/> desde la cámara). Animación procedural sin basura por fotograma: zancada acompasada con la
+    /// <see cref="SkinnedBodyGeometry"/> en tres niveles de detalle con el cuerpo real (~6.500, ~2.300 y ~1.000 triángulos) y dos con el procedural (~2.900 y ~900), todos sobre el mismo esqueleto: el
+    /// partido elige según la distancia a la cámara (<see cref="FarDistance"/>, <see cref="MiddleDistance"/>). Animación procedural sin basura por fotograma: zancada acompasada con la
     /// velocidad del suelo, giro de pelvis y contragiro del pecho, inclinación de las curvas repartida entre pelvis y columna,
     /// brazos en oposición y gestos de patada, barrida, estirada, achique, saque de banda y festejo, todo suavizado con
     /// amortiguación exponencial (<c>1 − e^(−λ·dt)</c>) para que los cambios de estado tengan peso. Durante el apoyo de cada paso el
@@ -165,8 +165,11 @@ namespace Football.Game
         private const float HalfPi = Mathf.PI * 0.5f;
         private const float StillAmplitude = 2f;        // grados: por debajo, el jugador está parado
 
-        /// <summary>Distancia a la cámara (m) desde la que el partido pasa al LOD1 (se usa con histéresis de 2 m). A esa distancia las dos mallas ya no se distinguen.</summary>
+        /// <summary>Distancia a la cámara (m) desde la que el partido deja la malla completa (se usa con histéresis de 2 m).</summary>
         public const float FarDistance = 16f;
+
+        /// <summary>Distancia a la cámara (m) desde la que alcanza la malla más liviana. La cámara del partido está a unos 30 m de la jugada: hasta acá se usa la intermedia, porque con la liviana el cuerpo se veía cuadrado.</summary>
+        public const float MiddleDistance = 46f;
 
         /// <summary>Raíz del jugador, a la altura de los pies.</summary>
         public readonly Transform Root;
@@ -178,7 +181,7 @@ namespace Football.Game
         private readonly Transform _armL, _armR, _elbowL, _elbowR, _wristL, _wristR;
         private readonly Transform _shadow;
         private readonly FootShade _shade;
-        private readonly SkinnedMeshRenderer _near, _far;
+        private readonly SkinnedMeshRenderer[] _levels = new SkinnedMeshRenderer[SkinnedBodyGeometry.FarLod + 1]; // el del medio falta con el cuerpo procedural
         private readonly ClothSway _sway;
         private readonly ClipPlayer _clips;
         private readonly LivingPose _living;
@@ -188,7 +191,7 @@ namespace Football.Game
         private readonly float[] _pinEnable = new float[2];
         private readonly Vector3[] _pinPosition = new Vector3[2];
         private bool _hasPose;
-        private bool _isFar;
+        private int _level;
         private readonly float _pelvisHeight;
         private readonly float _armOutDegrees;   // cuánto se abre el brazo del cuerpo en reposo (pose en A del cuerpo importado; 0 en el procedural)
         private readonly float _ankleHeight;
@@ -301,13 +304,18 @@ namespace Football.Game
             _shinLength = Vector3.Distance(SkinnedBodyGeometry.BindPositions[(int)BodyBone.KneeL], SkinnedBodyGeometry.BindPositions[(int)BodyBone.AnkleL]);
             _ankleHeight = SkinnedBodyGeometry.BindPositions[(int)BodyBone.AnkleL].y;
 
-            // Dos niveles de detalle sobre el mismo esqueleto: se alterna encendiendo y apagando el renderer (el apagado no se anima ni se dibuja).
+            // Varios niveles de detalle sobre el mismo esqueleto: se alterna encendiendo y apagando el renderer (el apagado no se anima ni se dibuja).
             BodySpec spec = SpecOf(look);
             _sway = SkinnedBodyGeometry.UsesAthlete && Materials.PlayerShaderAvailable ? new ClothSway(_bones) : null; // la tela suelta solo la tiene el cuerpo real
             SkinnedBodyGeometry.FaceTextured = Materials.PlayerShaderAvailable; // sin el shader de jugadores no hay textura de cara: los rasgos van por vértice
-            _near = CreateRenderer(SkinnedBodyGeometry.Build(spec, 0), "MallaLOD0", ownedMeshes);
-            _far = CreateRenderer(SkinnedBodyGeometry.Build(spec, 1), "MallaLOD1", ownedMeshes);
-            _far.enabled = false;
+            for (int lod = 0; lod < _levels.Length; lod++)
+            {
+                if (lod != SkinnedBodyGeometry.MiddleLod || SkinnedBodyGeometry.UsesAthlete)
+                {
+                    _levels[lod] = CreateRenderer(SkinnedBodyGeometry.Build(spec, lod), LevelNames[lod], ownedMeshes);
+                    _levels[lod].enabled = lod == 0;
+                }
+            }
         }
 
         private SkinnedMeshRenderer CreateRenderer(SkinnedBodyGeometry geometry, string name, List<Mesh> ownedMeshes)
@@ -331,27 +339,30 @@ namespace Football.Game
         }
 
         /// <summary>
-        /// Cambia entre el detalle completo (LOD0) y el simplificado (LOD1). Solo toca los renderers cuando el estado cambia.
+        /// Elige el nivel de detalle. Solo toca los renderers cuando el estado cambia.
         /// </summary>
-        /// <param name="far">Verdadero para usar el LOD1 (jugador lejos de la cámara).</param>
-        public void SetFar(bool far)
+        /// <param name="level">0 = completo, <see cref="SkinnedBodyGeometry.MiddleLod"/> o <see cref="SkinnedBodyGeometry.FarLod"/>.</param>
+        public void SetDetail(int level)
         {
-            if (_isFar == far)
+            level = _levels[level] == null ? SkinnedBodyGeometry.FarLod : level;
+            if (_level == level)
             {
                 return;
             }
 
-            _isFar = far;
-            _near.enabled = !far;
-            _far.enabled = far;
-            if (far)
+            _levels[_level].enabled = false;
+            _levels[level].enabled = true;
+            _level = level;
+            if (level > 0)
             {
                 _shade.Follow(false, 0f);
             }
         }
 
-        /// <summary>Está dibujado con el LOD1.</summary>
-        public bool IsFar => _isFar;
+        /// <summary>Nivel de detalle con que está dibujado.</summary>
+        public int Detail => _level;
+
+        private static readonly string[] LevelNames = { "MallaLOD0", "MallaLOD1", "MallaLOD2" };
 
         private Transform Bone(BodyBone bone) => _bones[(int)bone];
 
@@ -471,7 +482,7 @@ namespace Football.Game
         }
 
         /// <summary>Alguna cámara lo ve (en el último fotograma): fuera de cuadro no hace falta animarlo en cada fotograma.</summary>
-        public bool OnCamera => _near != null && _near.isVisible || _far != null && _far.isVisible;
+        public bool OnCamera => _levels[_level] != null && _levels[_level].isVisible;
 
         /// <summary>Cuelga un objeto de un hueso (el banderín del asistente en la mano); sigue al hueso cuando se anima.</summary>
         /// <param name="bone">Hueso.</param>
@@ -917,7 +928,7 @@ namespace Football.Game
 
             FollowHalfTurns();
             _sway?.Update(deltaTime);
-            _shade.Follow(!disc && !_isFar, Airborne);
+            _shade.Follow(!disc && _level == 0, Airborne);
         }
 
         /// <summary>Cuánto levantó el salto a la raíz del piso (m), para que la sombra de contacto no salte con ella. Se pone antes de <see cref="Pose"/>.</summary>

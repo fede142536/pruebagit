@@ -12,7 +12,7 @@ namespace Football.Game
         /// <summary>Suplentes por banco.</summary>
         public const int PerBench = 5;
 
-        private const int PerEnd = 3, FarBody = 1, NearBody = 0;
+        private const int PerEnd = 3, NearBody = 0;
         private const float SeatPitch = 1.2f, StandUp = 0.75f, HopHeight = 0.16f, HopRate = 2.3f, VestShare = 0.62f, SeatForward = 0.13f;
         private static readonly Color Bib = new Color(0.86f, 0.33f, 0.08f), OtherBib = new Color(0.55f, 0.86f, 0.12f), Press = new Color(0.93f, 0.55f, 0.06f), Dark = new Color(0.09f, 0.09f, 0.11f), Lens = new Color(0.83f, 0.82f, 0.78f), Denim = new Color(0.16f, 0.2f, 0.3f);
         private static readonly int[] Hair = { 0, 1, 7, 5, 9, 4, 3, 1, 0, 8 };
@@ -41,7 +41,7 @@ namespace Football.Game
             var baker = new FigureBaker();
             for (int i = 0; i < PerBench; i++)
             {
-                bodies[i] = SkinnedBodyGeometry.Build(Substitute(kit, team, i), FarBody);
+                bodies[i] = SkinnedBodyGeometry.Build(Substitute(kit, team, i), SkinnedBodyGeometry.FarLod);
                 float open = 0.03f + 0.02f * (i % 3);
                 FigurePose pose = i % PerBench == 1 ? FanPoses.Seated(0.95f, open) : i % PerBench == 3 ? FanPoses.SeatedCrossed(open) : FanPoses.Seated(0.12f + 0.16f * (i % 3), open);
                 baker.Add(bodies[i], pose, seat + Along(i, team) + Vector3.forward * SeatForward, (i * 7 + team * 3) % 5 * 6f - 12f, 1f);

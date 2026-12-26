@@ -1,4 +1,4 @@
-"""baja.py: de las piezas finas a las mallas livianas (cerca y lejos) con pesos, UV y dobladillos, y la textura de detalle (relieve en RG, sombra de contacto en B). Guarda baja.npz y detalle.png."""
+"""baja.py: de las piezas finas a las mallas livianas (de cerca, intermedia y de lejos) con pesos, UV y dobladillos, y la textura de detalle (relieve en RG, sombra de contacto en B). Guarda baja.npz y detalle.png."""
 
 import sys, time
 import numpy as np, bpy, mh, tela
@@ -19,17 +19,17 @@ c = np.load('cuerpo.npz')
 bones = c['bones']
 b = mh.Base()
 ropa.clear()
-TARGET = {  # triángulos de cada pieza, de cerca y de lejos, antes de cortarla por los límites de color
-    'camiseta': (900, 170),
-    'short': (400, 84),
-    'media': (110, 18),
-    'antebrazo': (84, 18),
-    'mano': (300, 28),
-    'guante': (280, 28),
-    'botin': (290, 46),
+LEVELS = (0, 1, 2)  # de cerca, intermedia y de lejos
+TARGET = {  # triángulos de cada pieza en cada nivel, antes de cortarla por los límites de color
+    'camiseta': (900, 430, 170),
+    'short': (400, 200, 84),
+    'media': (110, 56, 18),
+    'antebrazo': (84, 44, 18),
+    'mano': (300, 84, 28),
+    'guante': (280, 84, 28),
+    'botin': (290, 120, 46),
 }
-COLLAR = (22, 9)
-KNEE = (((0.455, 0.505, 0.527, 0.548, 0.572, 0.600, 0.640, 0.735), 10), ((0.470, 0.540, 0.600, 0.735), 6))  # piel de la rodilla: alturas (m) de los anillos y columnas
+KNEE = (((0.455, 0.505, 0.527, 0.548, 0.572, 0.600, 0.640, 0.735), 10), ((0.462, 0.515, 0.550, 0.595, 0.735), 8), ((0.470, 0.540, 0.600, 0.735), 6))  # piel de la rodilla: alturas (m) de los anillos y columnas
 REGION = dict(skin=0, shirt=1, sleeve=2, collar=3, shorts=4, sock=5, stripe=6, boot=7, sole=8, heel=9, glove=10, strap=11)
 ss = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((x - a) / (b - a), 0, 1))
 
@@ -427,10 +427,10 @@ def tucked(name, v, lod):
     r, q = np.zeros_like(v), np.zeros(len(v))
     if name == 'rodilla':  # el borde de abajo, adentro de la media, y el de arriba, adentro del short
         r = (v - thigh_axis(v)) * [1, 0, 1]
-        q = (1 - ss(v[:, 1], (0.478, 0.505)[lod], (0.500, 0.565)[lod])) * (0.004, 0.016)[lod] + ss(v[:, 1], 0.64, 0.735) * HIDDEN
+        q = (1 - ss(v[:, 1], (0.478, 0.490, 0.505)[lod], (0.500, 0.528, 0.565)[lod])) * (0.004, 0.009, 0.016)[lod] + ss(v[:, 1], 0.64, 0.735) * HIDDEN
     elif name in ('short', 'pantalon'):  # la cintura, debajo de la camiseta: que no asome al agacharse
         r = (v - [0, 0, -0.01]) * [1, 0, 1]
-        q = ss(v[:, 1], 0.862, 0.905) * (0.020, 0.032)[lod]
+        q = ss(v[:, 1], 0.862, 0.905) * (0.020, 0.026, 0.032)[lod]
     v = v - r / np.maximum(np.linalg.norm(r, axis=1, keepdims=True), 1e-6) * q[:, None]
     if name == 'rodilla':
         return beneath(v, thigh_axis(v), ss(v[:, 1], 0.605, 0.63), 'short', lod)
@@ -446,7 +446,7 @@ def thigh_axis(v):
     return bones[13] + (bones[12] - bones[13]) * ((v[:, 1] - bones[13][1]) / (bones[12][1] - bones[13][1]))[:, None]
 
 
-def beneath(v, axis, cover, garment, lod, gap=(0.005, 0.009)):
+def beneath(v, axis, cover, garment, lod, gap=(0.005, 0.0065, 0.009)):
     """Mete la piel que tapa una prenda (cover: 0 a la vista, 1 tapada) por debajo de esa prenda ya aligerada, midiendo desde el hueso hacia afuera: si no, asomaba por sus caras planas."""
     g = next(o for o in out if o['part'] == PARTS.index(garment) and o['lod'] == lod)
     tree = BVHTree.FromPolygons(g['v'].tolist(), g['t'].tolist())
@@ -485,15 +485,15 @@ def far_collar(shirt):
 
 for pi, name in enumerate(PARTS):
     par = Param(pi) if name != 'cuello' else None
-    for lod in (0, 1):
+    for lod in LEVELS:
         if name == 'cuello' and lod:
-            v, t, nn, W = far_collar(next(o for o in out if o['part'] == PARTS.index('camiseta') and o['lod']))
+            v, t, nn, W = far_collar(next(o for o in out if o['part'] == PARTS.index('camiseta') and o['lod'] == lod))
             nn /= np.linalg.norm(nn, axis=1, keepdims=True)
             u = np.full((len(t), 3, 2), -2.0)
             reg = np.full(len(t), REGION['collar'])
         elif name == 'cuello':
             # La banda se arma con pocos puntos sobre la misma curva y toma las UV por fila y ángulo.
-            n = COLLAR[lod]
+            n = 22
             v, f, rows = alta.collar(np.load('borde-cuello.npy'), n, 0)
             d_ = (v - v.mean(0)) * [1, 0, 1]
             v = v + (d_ / np.maximum(np.linalg.norm(d_, axis=1, keepdims=True), 1e-6) * 0.007 + [0, 0.006, 0]) * lod
@@ -548,7 +548,7 @@ for pi, name in enumerate(PARTS):
                 if not lod:  # de lejos la raya de la media llega hasta el borde: un corte menos
                     v, W, t = split(v, W, t, None, np.array([0, 0.478, 0]), np.array([0, 1.0, 0]), True)
                 v, W, t = split(v, W, t, None, np.array([0, 0.452, 0]), np.array([0, 1.0, 0]), True)
-            if name == 'botin' and not lod:
+            if name == 'botin' and lod < 2:
                 v, W, t = split(v, W, t, None, SOLE, SOLE_UP, True)
             seat = (
                 lambda q, m: q
@@ -562,7 +562,7 @@ for pi, name in enumerate(PARTS):
                     v, W, t = split(v, W, t, None, np.array([0, 0.102, 0]), np.array([0, 1.0, 0]), True)
                 q_ = v - [bones[14][0], 0, bones[14][2]]
                 r_ = np.hypot(q_[:, 0], q_[:, 2])
-                most = MOUTH(np.degrees(np.arctan2(q_[:, 0], q_[:, 2]))) - (0.0035, 0.0060)[lod]
+                most = MOUTH(np.degrees(np.arctan2(q_[:, 0], q_[:, 2]))) - (0.0035, 0.0045, 0.0060)[lod]
                 v = seat(v, np.maximum(r_ - most, 0) * (1 - ss(v[:, 1], 0.1025, 0.135)))
             if name == 'botin':
                 r_ = sorted({i for e_ in rims(t) for i in e_})
@@ -579,7 +579,7 @@ for pi, name in enumerate(PARTS):
                 v, t, body_ = level(v, t, side_[t].sum(1) <= 0, () if lod else BEND)
                 near_ = arm_tree.query(v)[1]
                 W = clothes(v, weigh(v, k['sl'][near_], 0.02), arm_d[near_])
-            nn = normals_from(out[-1], v) if lod else smooth_normals(v, t)
+            nn = normals_from(next(o for o in out if o['part'] == pi and o['lod'] == 0), v) if lod else smooth_normals(v, t)
             cen = v[t].mean(1)
             lab = par.label(cen)
             reg = np.full(len(t), dict(camiseta=1, short=4, media=5, rodilla=0, antebrazo=0, mano=0, guante=10, botin=7)[name])
@@ -589,7 +589,7 @@ for pi, name in enumerate(PARTS):
                 reg[(cen[:, 1] > 0.452) & ((cen[:, 1] < 0.478) | (lod > 0))] = REGION['stripe']
             if name == 'botin':
                 low_ = (cen - SOLE) @ SOLE_UP < 0
-                if lod:  # sin el corte de la suela, los triángulos del costado quedan del color del botín
+                if lod == 2:  # sin el corte de la suela, los triángulos del costado quedan del color del botín
                     low_ &= (
                         np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]])[:, 1]
                         / np.maximum(np.linalg.norm(np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]), axis=1), 1e-12)
@@ -604,13 +604,13 @@ for pi, name in enumerate(PARTS):
         out.append(dict(part=pi, lod=lod, v=v, n=nn, t=t, u=u, W=W, reg=reg))
         print(name, lod, len(v), 'v', len(t), 't', round(time.time() - t0, 1), flush=True)
 
-for name, target in (('manga', (1200, 180)), ('pantalon', (1000, 140))):
+for name, target in (('manga', (1200, 480, 180)), ('pantalon', (1000, 380, 140))):
     fv, k = (lambda r: (r[0], dict(f=np.array([list(q) if len(q) == 4 else list(q) + [-1] for q in r[1]]), sl=r[2]['sl'] if name == 'manga' else None)))(alta.load(name))
     ff = tri_of(k['f'])
     fv = ironed(fv, ff, 12)  # estas prendas no llevan la textura de pliegues: quedan los grandes, y los que se doblaban sobre sí mismos (se veían como un tajo) se alisan
     tree = cKDTree(fv)
     fine_n = smooth_normals(fv, ff)
-    for lod in (0, 1):
+    for lod in LEVELS:
         v, t = lighten(fv, ff, target[lod], lod, name == 'manga')
         if name == 'manga' and not lod:
             v, t, _ = level(v, t, k['sl'][tree.query(v)[1]][t].max(1) < 0.5)
@@ -744,6 +744,6 @@ print(
             for o in out
             if o['lod'] == l and o['part'] < len(PARTS) and PARTS[o['part']] != 'guante'
         )
-        for l in (0, 1)
+        for l in LEVELS
     ],
 )

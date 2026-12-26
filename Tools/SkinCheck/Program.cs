@@ -191,14 +191,14 @@ static class P
         }
     }
 
-    // El cuerpo real (Resources/Athlete/athlete.bytes): esqueleto, pesos, regiones, textura, caras y peinados, con todos los diseños de camiseta y en los dos niveles.
+    // El cuerpo real (Resources/Athlete/athlete.bytes): esqueleto, pesos, regiones, textura, caras y peinados, con todos los diseños de camiseta y en los tres niveles.
     static void AthleteChecks(AthleteBody body)
     {
         Console.WriteLine($"Cuerpo real: huesos {body.Bones.Length}, caras {AthleteBody.Faces}");
         Check(body.Bones.Length == SkinnedBodyGeometry.BoneCount, "20 huesos");
         Check(body.Bones[(int)BodyBone.ShoulderL].x < 0f && body.Bones[(int)BodyBone.ShoulderR].x > 0f, "el hombro izquierdo va en −X (Unity)");
         Check(SkinnedBodyGeometry.BindPositions == body.Bones, "el esqueleto del juego pasó a ser el del cuerpo real");
-        foreach (int lod in new[] { 0, 1 })
+        foreach (int lod in new[] { 0, 1, 2 })
         {
             int least = int.MaxValue, most = 0, sum = 0, count = 0, vertices = 0, shaded = 0;
             for (int hair = 0; hair < 10; hair++)
@@ -222,13 +222,13 @@ static class P
                     }
 
             Console.WriteLine($"  LOD{lod}: {least}–{most} triángulos con todos los peinados y diseños (media {sum / count}); vértices {vertices / count}, calculados por dibujo {shaded / count}");
-            Check(sum / count <= (lod == 0 ? 6600 : 1050), $"LOD{lod}: presupuesto de triángulos para la gama baja (de lejos se dibujan más de treinta a la vez)");
+            Check(sum / count <= (lod == 0 ? 6600 : lod == 1 ? 2600 : 1050), $"LOD{lod}: presupuesto de triángulos para la gama baja (en la cancha se dibujan más de veinte a la vez)");
             var parts = SkinnedBodyGeometry.Build(Spec(0, 0, 1, false, 9, 1), lod);
             Console.WriteLine("    por pieza: " + string.Join(" ", Enumerable.Range(0, parts.Triangles.Count / 3).GroupBy(t => parts.Group[parts.Triangles[t * 3]]).Select(g => g.Count())));
         }
 
-        ShirtSideChecks("cuerpo real", 0, 1);
-        foreach (int lod in new[] { 0, 1 })
+        ShirtSideChecks("cuerpo real", 0, 1, 2);
+        foreach (int lod in new[] { 0, 1, 2 })
         {
             double plain = OpenEdges(SkinnedBodyGeometry.Build(Spec(0, 0, 0), lod));
             for (int pattern = 1; pattern <= 7; pattern++)
@@ -238,13 +238,13 @@ static class P
             }
         }
 
-        foreach (int lod in new[] { 0, 1 })
+        foreach (int lod in new[] { 0, 1, 2 })
         {
             BodySpec v = Spec(0, 0, 4);
             v.Secondary = new Color(1f, 0f, 0f);
             var g = SkinnedBodyGeometry.Build(v, lod);
             float shoulders = TrimSpread(g, 1f, 1.36f, 1.44f), vertex = TrimSpread(g, 1f, 1.2f, 1.28f);
-            Check(shoulders > 0.07f && vertex < 0.05f, $"LOD{lod}: la V baja de los hombros y se junta en el pecho (arriba {shoulders:0.00}, abajo {vertex:0.00})");
+            Check(shoulders > 0.07f && vertex < 0.5f * shoulders, $"LOD{lod}: la V baja de los hombros y se junta en el pecho (arriba {shoulders:0.00}, abajo {vertex:0.000})");
             Check(float.IsNaN(TrimSpread(g, -1f, 1.1f, 1.4f)), $"LOD{lod}: la V no pasa por la espalda, donde va el número");
         }
 

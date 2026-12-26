@@ -139,9 +139,10 @@ def arm_frame(g, v):
     return axis, down, v - axis
 
 
-def jacket(g, lod):
+def jacket(g, level):
+    lod = min(level, 1)  # la intermedia tiene las mismas piezas que la de lejos, con más puntos
     R, kit = g['REGION'], Kit(g['smooth_normals'])
-    v, t, W, fine, sleeve = base(g, 'saco', (1800, 260)[lod], lod, 30)
+    v, t, W, fine, sleeve = base(g, 'saco', (1800, 640, 260)[level], lod, 30)
     own = Surface(v, t, W)
     # Puño de la camisa: lo último de la manga.
     B, ID = g['bones'], g['ID']
@@ -170,9 +171,9 @@ def jacket(g, lod):
         reg[arm & (arm_frame(g, c)[1] > end - 0.014)] = R['collar']
     kit.add(v, t, W, reg, fine(v))
     # Camisa: lo que asoma por la abertura.
-    n = (7, 3)[lod]
+    n = (7, 5, 3)[level]
     under = lambda ys: [[own.front(x * (gap(y) + 0.030), min(y, 1.480), -0.008) for x in np.linspace(-1, 1, n)] for y in ys]
-    bib = under(np.linspace(1.07, 1.480, (11, 4)[lod]))
+    bib = under(np.linspace(1.07, 1.480, (11, 6, 4)[level]))
     kit.grid(bib + [[(g['BODY_SURFACE'].front(x * 0.070, 1.512, 0.004)[0], w) for x, (_, w) in zip(np.linspace(-1, 1, n), bib[-1])]], R['collar'], AHEAD)  # y termina debajo del cuello
     kit.grid(under((0.86, 0.96, 1.07)), R['shorts'], AHEAD)
     # Corbata: nudo y pala.
@@ -183,7 +184,7 @@ def jacket(g, lod):
     # Cuello de la camisa, doblado, con las puntas a los lados del nudo.
     high = lambda a: 1.527 + 0.079 * ss(abs(a), 10, 120)
     skin = g['BODY_SURFACE']
-    turn = np.linspace(3.5, 356.5, (25, 9)[lod])
+    turn = np.linspace(3.5, 356.5, (25, 15, 9)[level])
     rows = [[], [], [], []]
     for a in turn:
         a = a if a < 180 else a - 360
@@ -209,7 +210,7 @@ def jacket(g, lod):
             rows.append([own.front(s * (x + w * q - 0.0015), y + (0.012 if k > 0.7 and q == 1 and w > 0.05 else 0), (0.0015 + 0.0050 * h) * (1 + lod)) for q, h in ((0, 0.4), (0.5, 1.1), (1, 0.7))])
         kit.grid(rows, R['lapel'], AHEAD)
     around = []
-    for a in np.linspace(24, 336, (23, 9)[lod]):
+    for a in np.linspace(24, 336, (23, 15, 9)[level]):
         a = a if a < 180 else a - 360
         side, f = np.sign(a), 1 - ss(abs(a), 24, 62)
         y = 1.498 + 0.090 * ss(abs(a), 24, 125)
@@ -243,9 +244,10 @@ def jacket(g, lod):
 STRIPE, ZIP = 0.010, 0.0035  # media franja y medio cierre (m)
 
 
-def track_top(g, lod):
+def track_top(g, level):
+    lod = min(level, 1)
     R, kit = g['REGION'], Kit(g['smooth_normals'])
-    v, t, W, fine, sleeve = base(g, 'manga', (1300, 220)[lod], lod, 12)
+    v, t, W, fine, sleeve = base(g, 'manga', (1300, 520, 220)[level], lod, 12)
     own = Surface(v, t, W)
 
     def stripe(p):
@@ -269,7 +271,7 @@ def track_top(g, lod):
     neck = np.zeros(W.shape[1])
     neck[ID['Chest']], neck[ID['Neck']] = 0.5, 0.5
     rows = [[], [], [], []]
-    for a in np.linspace(5, 355, (25, 9)[lod]):
+    for a in np.linspace(5, 355, (25, 15, 9)[level]):
         a = a if a < 180 else a - 360
         k = ss(abs(a), 5, 130)
         low, w = own.slope(skin, a, 1.507 + 0.080 * k, 0.020, 0.0025)
@@ -314,7 +316,7 @@ def build(g):
     tri = np.concatenate([f[:, [0, 1, 2]], f[:, [0, 2, 3]]]) if f.ndim == 2 else np.array([t for q in f for t in ([q[:3], [q[0], q[2], q[3]]] if len(q) == 4 else [q])])
     keep = (g['ARM'][tri].max(1) < 0.2) & (g['BODY'][tri][:, :, 1].min(1) > 1.3)
     g['BODY_SURFACE'] = Surface(g['BODY'], tri[keep], g['BW'])
-    for lod in (0, 1):
+    for lod in g['LEVELS']:
         yield 'saco', lod, jacket(g, lod)
         yield 'campera', lod, track_top(g, lod)
         yield 'jogging', lod, track_trousers(g, lod)

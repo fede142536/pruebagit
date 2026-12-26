@@ -34,6 +34,8 @@ namespace Football.Game
         public const int MsaaOffStep = 1;
         /// <summary>Desde este escalón de carga se apaga la sombra proyectada de los jugadores.</summary>
         public const int ShadowOffStep = 2;
+        /// <summary>Desde este escalón de carga los jugadores pasan antes a la malla más liviana.</summary>
+        public const int LightBodiesStep = 3;
         /// <summary>Desde este escalón de carga se adelgaza el público (se oculta parte de las tribunas).</summary>
         public const int ThinCrowdStep = 4;
 

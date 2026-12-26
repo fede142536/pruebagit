@@ -180,8 +180,8 @@ namespace Football.Game
     /// (short, medias, mangas) son capas por encima. El tronco, el cuello y la cabeza llevan oclusión ambiental pintada en el color de
     /// los vértices (sin costo de GPU). La camiseta lleva proyección plana para el dorsal y el escudo (los lee el shader del atlas
     /// <see cref="PlayerAtlasData"/>). La cara tiene cuencas oculares, arco superciliar, pómulos, labios y mentón esculpidos y
-    /// ojos, iris y labios en el color de los vértices; el pelo y la barba son mechones volumétricos. Hay dos niveles de detalle
-    /// (<c>lod</c> 0 completo, 1 simplificado, mismo esqueleto). En el alfa del color va el material (1 piel, 0,75 tela, 0,5 botín,
+    /// ojos, iris y labios en el color de los vértices; el pelo y la barba son mechones volumétricos. Hay tres niveles de detalle
+    /// (<c>lod</c> 0 completo, 1 de media distancia, 2 de lejos; el procedural tiene dos; mismo esqueleto). En el alfa del color va el material (1 piel, 0,75 tela, 0,5 botín,
     /// 0,25 pelo); UV0 = máscaras (x sudor, y pliegues); UV2 = proyección del decal; UV3 = dorsal y escudo; UV4 = color de la tinta.
     /// </summary>
     public sealed partial class SkinnedBodyGeometry
@@ -469,6 +469,12 @@ namespace Football.Game
 
         /// <summary>Nivel de detalle con el que se armó.</summary>
         public int Lod { get; }
+
+        /// <summary>Nivel de detalle con que se ve casi todo el partido: ropa y cuerpo redondeados con un tercio de los triángulos del de cerca (solo el cuerpo real; el procedural usa el de lejos).</summary>
+        public const int MiddleLod = 1;
+
+        /// <summary>Nivel de detalle para lo que se ve chico.</summary>
+        public const int FarLod = 2;
         /// <summary>Posiciones (espacio del jugador, en reposo).</summary>
         public readonly List<Vector3> Vertices = new List<Vector3>();
         /// <summary>Color por vértice con la oclusión ambiental aplicada (alfa = material).</summary>
@@ -564,7 +570,7 @@ namespace Football.Game
         private SkinnedBodyGeometry(int lod)
         {
             Lod = lod;
-            _low = lod > 0;
+            _low = lod > (_athlete != null ? MiddleLod : 0); // el cuerpo procedural tiene solo dos niveles
         }
 
         /// <summary>Cantidad de triángulos.</summary>
@@ -577,7 +583,7 @@ namespace Football.Game
 
         /// <summary>Arma la malla de un jugador.</summary>
         /// <param name="spec">Aspecto.</param>
-        /// <param name="lod">0 = detalle completo (~2.500 triángulos), 1 = simplificado (~800–900).</param>
+        /// <param name="lod">0 = detalle completo, <see cref="MiddleLod"/> o <see cref="FarLod"/>.</param>
         public static SkinnedBodyGeometry Build(BodySpec spec, int lod = 0)
         {
             var g = new SkinnedBodyGeometry(lod) { _spec = spec };

@@ -115,8 +115,8 @@ def renumber(tri, count):
 
 
 w('B', len(B['parts']))
-total = [0, 0]
-for lod in (0, 1):
+total = [0, 0, 0]
+for lod in (0, 1, 2):
     for pi, name in enumerate(B['parts']):
         o = next(q for q in B['out'] if q['part'] == pi and q['lod'] == lod)
         t, u = o['t'], U(o['u']).astype(int)

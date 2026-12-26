@@ -366,8 +366,8 @@ def build(n, detail):
     return dict(I=I, B=B, t=t, u=u, v=v)
 
 
-near, far = build(750, 1.2), build(72, 0.6)
-print('malla', [len(m['t']) for m in (near, far)], [len(m['v']) for m in (near, far)], round(time.time() - t0, 1), flush=True)
+near, middle, far = build(750, 1.2), build(230, 0.9), build(72, 0.6)
+print('malla', [len(m['t']) for m in (near, middle, far)], [len(m['v']) for m in (near, middle, far)], round(time.time() - t0, 1), flush=True)
 
 # ---- Ojos: esfera apoyada en el borde de los párpados.
 R = 0.0122
@@ -420,7 +420,8 @@ def grid(cols, rows):
 
 G = {
     0: grid([0, 14, 28, 40, 50, 58, 65, 78, 84, 94, 104, 112, 126, 144, 162, 180], [0, 0.16, 0.32, 0.48, 0.62, 0.75, 0.86, 0.94, 1.0]),
-    1: grid([0, 40, 65, 90, 112, 145, 180], [0, 0.4, 0.75, 1.0]),
+    1: grid([0, 22, 44, 65, 84, 104, 126, 150, 180], [0, 0.25, 0.5, 0.72, 0.88, 1.0]),
+    2: grid([0, 40, 65, 90, 112, 145, 180], [0, 0.4, 0.75, 1.0]),
 }
 
 # ---- Texturas en el espacio de la cara.
@@ -592,7 +593,7 @@ import pesos
 
 GW = pesos.game_weights(b, W0, names)
 pack = dict(eyes=eyes, eye_radius=R, eye_at=EYE_AT, lods=[])
-for l, m in enumerate((near, far)):
+for l, m in enumerate((near, middle, far)):
     pos = np.array([follow(m['I'], m['B'], v) for v in X])
     pos[:, np.abs(m['v'][:, 0]) < 1e-9, 0] = 0
     w = (GW[m['I']] * m['B'][..., None]).sum(1)

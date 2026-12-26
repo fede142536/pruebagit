@@ -100,7 +100,7 @@ namespace Football.Game
             var baker = new FigureBaker();
             for (int look = 0; look < Looks.Length; look++)
             {
-                SkinnedBodyGeometry body = SkinnedBodyGeometry.Build(Looks[look].Spec, 1);
+                SkinnedBodyGeometry body = SkinnedBodyGeometry.Build(Looks[look].Spec, SkinnedBodyGeometry.FarLod);
                 for (int view = 0; view < Views; view++)
                 {
                     for (int frame = 0; frame < FanPoses.Frames; frame++)

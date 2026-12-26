@@ -75,7 +75,7 @@ namespace Football.Game
     }
 
     /// <summary>
-    /// Cuerpo de futbolista del juego: un cuerpo humano real (malla base de MakeHuman, dominio público) con la ropa simulada como tela que cae, reducido a dos
+    /// Cuerpo de futbolista del juego: un cuerpo humano real (malla base de MakeHuman, dominio público) con la ropa simulada como tela que cae, reducido a tres
     /// niveles de detalle sobre los 20 huesos del juego, y dieciocho caras inventadas que comparten la misma malla. Lo genera <c>Tools/AthleteBuilder</c>; los
     /// pliegues, las costuras, las arrugas y las cejas viven en una textura aparte (<see cref="AthleteSkin"/>). Es opcional: sin el archivo, o en calidad BAJA,
     /// el juego arma el cuerpo con sus anillos procedurales. No depende de Unity más que por <c>Vector3</c>, así que también la lee la herramienta SkinCheck.
@@ -159,7 +159,7 @@ namespace Football.Game
         }
 
         private const string Magic = "ATH1";
-        private const int BoneCount = 20, LodCount = 2;
+        private const int BoneCount = 20, LodCount = 3;
         private const float PositionStep = 1f / 16384f, UvStep = 1f / 65535f, NormalStep = 1f / 127f;
 
         /// <summary>Cantidad de caras: doce para pieles claras y trigueñas y seis para pieles oscuras.</summary>

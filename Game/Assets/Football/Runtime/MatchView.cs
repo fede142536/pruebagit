@@ -110,7 +110,7 @@ namespace Football.Game
         private readonly KitColors[] _hostKits;   // camiseta titular y suplente del dueño de casa: los colores de todo el público
         private readonly int[] _shirtNumbers;
         private readonly string[] _shirtNames;
-        private const float LodHysteresis = 2f;
+        private const float LodHysteresis = 2f, LightBodiesShare = 0.5f;
         private GrassBurst _grass;
         /// <summary>Cantidad de peinados distintos.</summary>
         public const int HairStyles = 10;
@@ -2314,7 +2314,7 @@ namespace Football.Game
             return bucket < BeardBuckets ? 1 : bucket < BeardBuckets + GoateeBuckets ? 2 : 0;
         }
 
-        /// <summary>LOD de dos niveles: pasada <see cref="PlayerModel.FarDistance"/> desde la cámara activa (con 2 m de histéresis) el jugador se dibuja con la malla simplificada.</summary>
+        /// <summary>Nivel de detalle según la distancia a la cámara activa (con 2 m de histéresis): completo de cerca, intermedio en casi toda la cancha y liviano en el fondo o si el aparato no da más.</summary>
         private void UpdateDetail(PlayerModel model, Vector3 position)
         {
             if (_camera == null)
@@ -2322,18 +2322,21 @@ namespace Football.Game
                 return;
             }
 
-            float far = PlayerModel.FarDistance * (GraphicsQuality.Level >= GraphicsQuality.PcLevel ? GraphicsQuality.PcDetailScale : 1f);
+            float near = PlayerModel.FarDistance * (GraphicsQuality.Level >= GraphicsQuality.PcLevel ? GraphicsQuality.PcDetailScale : 1f);
             if (_teamIntro)
             {
-                far *= Entrance.DetailShare; // en la entrada están los 25 juntos y cerca: solo los de adelante llevan todo el detalle
+                near *= Entrance.DetailShare; // en la entrada están los 25 juntos y cerca: solo los de adelante llevan todo el detalle
             }
             else if (Closing)
             {
-                far *= _champions ? Champion.DetailShare : EndingLook.DetailShare;
+                near *= _champions ? Champion.DetailShare : EndingLook.DetailShare;
             }
 
-            float limit = model.IsFar ? far - LodHysteresis : far;
-            model.SetFar((position - _camera.transform.position).sqrMagnitude > limit * limit);
+            float middle = PlayerModel.MiddleDistance * (GraphicsQuality.LoadStep >= GraphicsQuality.LightBodiesStep ? LightBodiesShare : 1f);
+            float distance = (position - _camera.transform.position).magnitude;
+            near -= model.Detail > 0 ? LodHysteresis : 0f;
+            middle -= model.Detail > SkinnedBodyGeometry.MiddleLod ? LodHysteresis : 0f;
+            model.SetDetail(distance <= near ? 0 : distance <= middle ? SkinnedBodyGeometry.MiddleLod : SkinnedBodyGeometry.FarLod);
         }
 
         private void BuildBall()
