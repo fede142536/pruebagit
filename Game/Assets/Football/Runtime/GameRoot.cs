@@ -209,15 +209,7 @@ namespace Football.Game
                 _friendly.Indoor = false;
             }
 
-            KitColors homeKit = _friendly.KitOf(0);
-            KitColors awayKit = _friendly.KitOf(1);
-            if (_friendly.KitsClash)
-            {
-                // Si las camisetas se confunden, el rival usa la otra.
-                Football.Core.Data.TeamDefinition rival = _friendly.Definition(1);
-                awayKit = KitColors.From(_friendly.Kit(1) == 0 ? rival.Away : rival.Home);
-            }
-
+            KitColors homeKit = _friendly.MatchKitOf(0), awayKit = _friendly.MatchKitOf(1);
             Go(State.Match);
             if (_match.Begin(_friendly.Definition(0), _friendly.Definition(1), _friendly.Squad(0), _friendly.Squad(1),
                     homeKit, awayKit, _settings.Difficulty, TeamCatalog.HalfMinutes[_settings.Length], benchmark, _indoor && !benchmark))
@@ -238,9 +230,8 @@ namespace Football.Game
         {
             _lastWasBenchmark = false;
             _careerMatch = false;
-            KitColors awayKit = _friendly.KitsClash ? KitColors.From(_friendly.Kit(1) == 0 ? _friendly.Definition(1).Away : _friendly.Definition(1).Home) : _friendly.KitOf(1);
             Go(State.Match);
-            if (_match.BeginPractice(_friendly.Definition(0), _friendly.Definition(1), _friendly.KitOf(0), awayKit, _settings.Difficulty, drill, options))
+            if (_match.BeginPractice(_friendly.Definition(0), _friendly.Definition(1), _friendly.MatchKitOf(0), _friendly.MatchKitOf(1), _settings.Difficulty, drill, options))
             {
                 _mainMenu.SetError(null);
                 return;
@@ -281,7 +272,7 @@ namespace Football.Game
             }
 
             _career.PrepareMatch(out MatchTeamSetup user, out MatchTeamSetup rival, out TeamDefinition userTeam, out TeamDefinition rivalTeam);
-            // Las dos camisetas (la propia y la del rival) las elige la persona en la pantalla previa al partido; por defecto sale la titular de cada uno y, si se confunden, el rival usa la alternativa.
+            // Las dos camisetas (la propia y la del rival) las elige la persona en la pantalla previa al partido; por defecto, la titular de cada uno y, si se confunden, la combinación que se distingue.
             KitColors userKit = KitColors.From(_career.KitChoice == 1 ? userTeam.Away : userTeam.Home);
             KitColors rivalKit = KitColors.From(_career.RivalKitChoice == 1 ? rivalTeam.Away : rivalTeam.Home);
             _career.AutoSave(); // el partido a medias vale para la partida tal como está ahora

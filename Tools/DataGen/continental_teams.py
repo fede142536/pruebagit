@@ -81,6 +81,21 @@ BY_NUMBER_BR = {'DF': {3: 'DFC', 4: 'DFC', 2: 'LD', 6: 'LI'}, 'MF': BY_NUMBER['M
 NEED = {'DF': ['DFC', 'DFC', 'LD', 'LI', 'DFC', 'DFC', 'LD', 'LI'], 'MF': ['MCD', 'MC', 'MC', 'MCO', 'MCD', 'MC', 'MI', 'MD'], 'FW': ['DC', 'EI', 'ED', 'DC', 'EI', 'ED']}
 
 
+# Cómo se le dice al club cuando el nombre completo no entra en una tarjeta (hasta 15 letras, D-237).
+COMMON = {
+    'Atlético Mineiro': 'Atl. Mineiro',
+    'Atlético Nacional': 'Atl. Nacional',
+    'Universidad de Chile': 'U. de Chile',
+    'Independiente del Valle': 'Ind. del Valle',
+    'Liverpool de Montevideo': 'Liverpool (Mvd)',
+    'Universidad Católica': 'U. Católica',
+    'Universidad Católica del Ecuador': 'U. Católica Ec.',
+    'Defensor Sporting': 'Defensor Sp.',
+    'Montevideo City Torque': 'City Torque',
+    'Nacional de Asunción': 'Nacional (Asu)',
+    'Deportivo Táchira': 'Dep. Táchira',
+}
+
 def text(cell):
     return re.sub(r'\s+', ' ', html.unescape(re.sub('<[^>]+>', '', cell)).replace('\xa0', ' ')).strip()
 
@@ -154,7 +169,7 @@ def build(club, page, fallback):
     shirt2, second2, shorts2 = away.split()
     h = seed(club['Name'])
     return {
-        'Name': club['Name'], 'ShortName': code, 'Style': STYLES[h % 5], 'Formation': ['4-3-3', '4-4-2'][h // 5 % 2],
+        'Name': club['Name'], 'ShortName': code, **({'CommonName': COMMON[club['Name']]} if club['Name'] in COMMON else {}), 'Style': STYLES[h % 5], 'Formation': ['4-3-3', '4-4-2'][h // 5 % 2],
         'Home': {'Shirt': shirt, 'Secondary': second, 'Pattern': pattern, 'Shorts': shorts, 'Socks': socks},
         'Away': {'Shirt': shirt2, 'Secondary': second2, 'Pattern': 'Solid', 'Shorts': shorts2, 'Socks': shirt2},
         'League': club['Country'], 'Cup': 'Libertadores' if club['Cup'] == 0 else 'Sudamericana',

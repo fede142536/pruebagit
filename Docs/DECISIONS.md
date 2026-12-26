@@ -2226,3 +2226,23 @@ La banda de River bajaba del hombro derecho del jugador. En las fotos de camiset
 - **Probado** con `Tools/SkinCheck` en los dos cuerpos: mide de qué lado cae el color. Fallaba antes de la corrección.
 
 **Prueba de rendimiento en el Galaxy A13** (página, versión del 26/12 anterior a D-235; captura del usuario): 29,7 FPS de media con límite de 30, fotograma medio 33,4 ms y p99 33,5 ms, sin recolecciones de basura, con las 15.606 personas del público. Calidad Media con el regulador en el escalón 1 (render al 78 %, sin suavizado de bordes). Cumple el número de B2 (p99 ≤ 40 ms), pero en una prueba de un minuto y no de cinco. Las asignaciones (8,9 KB/s) siguen sin llegar a cero (B3).
+
+## D-237 · Camisetas que no se confunden, la V de Vélez y nombres que se leen — Aceptada (pedido del usuario, 26/12/2026)
+Cuatro correcciones de aspecto. No cambian el juego, el balance ni las partidas guardadas.
+
+**1. La V.** En la cancha, las banderas y el escudo dibujado salía como una «Λ». Ahora baja de los hombros y se junta en el pecho, como en la foto que subió el usuario, y no pasa por la espalda para que se lea el número. El escudo del pecho usa tinta neutra, porque la V le pasa por debajo.
+
+**2. Camisetas que se confunden** (`KitContrast`, en el núcleo).
+- **Antes** se comparaba solo el color principal. No veía que rayas rojas y blancas son iguales a rayas blancas y rojas (Estudiantes–Barracas, Unión–Barracas), y a veces cambiaba al rival por una camiseta peor (Boca–Talleres: los dos oscuros).
+- **Ahora** cuenta los dos colores y cuánta tela ocupa cada uno. La diferencia es cuánto habría que cambiar una camiseta para que quede con los colores de la otra; desde 0,5 se distinguen.
+- **Orden**: titulares si se distinguen; si no, cambia el visitante; si no alcanza, el local; al final, los dos. Si nada alcanza, la combinación más clara. En un amistoso se respeta lo elegido mientras se distinga y la pantalla avisa quién cambia.
+- **Por qué 0,5**: deja a los clásicos con sus titulares (Estudiantes–Gimnasia da 0,53) y separa los pares iguales, que dan menos de 0,1. En los 870 cruces entre los 30 equipos de Primera siempre hay una combinación desde 0,5; con la regla anterior y las mismas camisetas, 142 quedaban por debajo.
+- **Límite conocido**: Estudiantes–Barracas da 0,71, pero los dos llevan rojo. La alternativa era cambiar también al local.
+
+**3. Cinco camisetas según las fotos del usuario**: Vélez suplente (azul noche con la V azul), Huracán titular (mangas rojas), y Lanús, Sarmiento y Godoy Cruz suplentes (blancas lisas).
+
+**4. Nombres** (`TeamDefinition.CommonName`, `CardName`). Los clubes con nombres de más de 15 letras mostraban la sigla dos veces. Ahora llevan un nombre común en los datos: «Gimnasia (Mza.)», «Estudiantes RC», «Ind. Rivadavia». El nombre completo no cambia, porque la carrera busca a los clubes por él.
+
+**Encontrado al probar: la tela se abría.** Al cortar la camiseta por el borde del diseño, un triángulo se partía y su vecino no; con el cuerpo doblado se veía una raja. Con la V había entre 1,4 y 2,8 m de costura abierta, y con rayas o franja entre 0,3 y 0,5 m, en la unión con las mangas. Ahora el corte se decide borde por borde, así los dos vecinos coinciden.
+
+**Probado**: 1017 pruebas del núcleo (todos los cruces de Primera, nombres únicos y que entran). `Tools/SkinCheck` mide la forma de la V y que ningún diseño deje costuras abiertas; las dos mediciones fallaban antes. Fotos en la versión web. Sin ver en el A13 ni en Unity.

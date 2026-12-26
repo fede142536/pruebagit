@@ -123,7 +123,7 @@ namespace Football.Game
         /// <param name="kit">Equipación.</param>
         public void SetKit(KitColors kit)
         {
-            if (_hasKit && _kit.Distance(kit) <= 0f && _kit.Pattern == kit.Pattern)
+            if (_hasKit && _kit.SameAs(kit))
             {
                 return;
             }

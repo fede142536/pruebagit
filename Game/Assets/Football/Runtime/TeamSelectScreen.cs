@@ -275,7 +275,9 @@ namespace Football.Game
 
             _showroom.SetKit(_setup.KitOf(_side));
             _versus.text = _setup.Definition(0).Name.ToUpperInvariant() + "   VS   " + _setup.Definition(1).Name.ToUpperInvariant();
-            _clash.text = _setup.KitsClash ? Locale.Get("team.kitclash") : string.Empty;
+            KitPairing worn = _setup.MatchKits;
+            bool mine = worn.First != _setup.Kit(0), theirs = worn.Second != _setup.Kit(1);
+            _clash.text = mine && theirs ? Locale.Get("team.kitclash.both") : mine ? Locale.Get("team.kitclash.own") : theirs ? Locale.Get("team.kitclash") : string.Empty;
         }
 
         /// <summary>Procesa los toques del fotograma.</summary>

@@ -159,6 +159,7 @@
     {
       "Name": "Atlético Mineiro",
       "ShortName": "CAM",
+      "CommonName": "Atl. Mineiro",
       "Style": "Counter Attack",
       "Formation": "4-4-2",
       "Home": {
@@ -367,6 +368,7 @@
     {
       "Name": "Atlético Nacional",
       "ShortName": "NAL",
+      "CommonName": "Atl. Nacional",
       "Style": "Balanced",
       "Formation": "4-3-3",
       "Home": {
@@ -573,6 +575,7 @@
     {
       "Name": "Universidad de Chile",
       "ShortName": "UCH",
+      "CommonName": "U. de Chile",
       "Style": "High Press",
       "Formation": "4-3-3",
       "Home": {
@@ -727,6 +730,7 @@
     {
       "Name": "Independiente del Valle",
       "ShortName": "IDV",
+      "CommonName": "Ind. del Valle",
       "Style": "Counter Attack",
       "Formation": "4-3-3",
       "Home": {
@@ -934,6 +938,7 @@
     {
       "Name": "Liverpool de Montevideo",
       "ShortName": "LIV",
+      "CommonName": "Liverpool (Mvd)",
       "Style": "High Press",
       "Formation": "4-4-2",
       "Home": {
@@ -1817,6 +1822,7 @@
     {
       "Name": "Universidad Católica",
       "ShortName": "UCA",
+      "CommonName": "U. Católica",
       "Style": "High Press",
       "Formation": "4-3-3",
       "Home": {
@@ -1954,6 +1960,7 @@
     {
       "Name": "Universidad Católica del Ecuador",
       "ShortName": "UCE",
+      "CommonName": "U. Católica Ec.",
       "Style": "Possession",
       "Formation": "4-4-2",
       "Home": {
@@ -2004,6 +2011,7 @@
     {
       "Name": "Defensor Sporting",
       "ShortName": "DEF",
+      "CommonName": "Defensor Sp.",
       "Style": "Possession",
       "Formation": "4-3-3",
       "Home": {
@@ -2055,6 +2063,7 @@
     {
       "Name": "Montevideo City Torque",
       "ShortName": "TOR",
+      "CommonName": "City Torque",
       "Style": "High Press",
       "Formation": "4-4-2",
       "Home": {
@@ -2205,6 +2214,7 @@
     {
       "Name": "Nacional de Asunción",
       "ShortName": "NAS",
+      "CommonName": "Nacional (Asu)",
       "Style": "Balanced",
       "Formation": "4-3-3",
       "Home": {
@@ -2510,6 +2520,7 @@
     {
       "Name": "Deportivo Táchira",
       "ShortName": "TAC",
+      "CommonName": "Dep. Táchira",
       "Style": "Possession",
       "Formation": "4-4-2",
       "Home": {

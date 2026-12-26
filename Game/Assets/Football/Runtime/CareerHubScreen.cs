@@ -947,7 +947,7 @@ namespace Football.Game
             RefreshPrematch();
         }
 
-        /// <summary>Camisetas por defecto: titular para los dos y, si se confunden, el visitante sale con la alternativa.</summary>
+        /// <summary>Camisetas por defecto: titular para los dos; si se confunden, cambia el visitante y, si con eso no alcanza, el local (D-237).</summary>
         private void DefaultKits()
         {
             Host.KitChoice = 0;
@@ -961,17 +961,9 @@ namespace Football.Game
             CareerData d = Data;
             bool home = f.HomeClubId == d.UserClubId;
             TeamDefinition mine = TeamOf(d.Club(d.UserClubId)), theirs = TeamOf(d.Club(home ? f.AwayClubId : f.HomeClubId));
-            if (KitColors.From(mine.Home).Distance(KitColors.From(theirs.Home)) < TeamCatalog.KitClashDistance)
-            {
-                if (home)
-                {
-                    Host.RivalKitChoice = 1;
-                }
-                else
-                {
-                    Host.KitChoice = 1;
-                }
-            }
+            KitPairing kits = home ? KitContrast.Choose(mine, theirs) : KitContrast.Choose(theirs, mine);
+            Host.KitChoice = home ? kits.First : kits.Second;
+            Host.RivalKitChoice = home ? kits.Second : kits.First;
         }
 
         /// <summary>Datos de la pantalla previa: rival, camisetas (con la elegida resaltada y el aviso si se confunden con las del rival) y resumen de la alineación.</summary>
@@ -1001,8 +993,7 @@ namespace Football.Game
                 _kits[1, k].Highlight(rightChoice == k);
             }
 
-            KitColors leftColors = KitColors.From(leftChoice == 1 ? left.Away : left.Home), rightColors = KitColors.From(rightChoice == 1 ? right.Away : right.Home);
-            _kitNote.text = leftColors.Distance(rightColors) < TeamCatalog.KitClashDistance ? Locale.Get("career.prematch.clash") : string.Empty;
+            _kitNote.text = KitContrast.Difference(KitContrast.KitOf(left, leftChoice), KitContrast.KitOf(right, rightChoice)) < KitContrast.Clear ? Locale.Get("career.prematch.clash") : string.Empty;
 
             MatchPreparation.Lineup lineup = Session.UserLineup();
             float average = lineup.Starters.Count == 0 ? 0f : (float)lineup.Starters.Average(x => Session.VisibleRating(x));

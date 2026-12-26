@@ -62,6 +62,8 @@ namespace Football.Core.Data
         public string Name;
         /// <summary>Nombre corto para el marcador (3 o 4 letras).</summary>
         public string ShortName;
+        /// <summary>Cómo se le dice al club cuando el nombre completo no entra (hasta <see cref="CardLength"/> letras: «Gimnasia LP»); vacío si no hace falta.</summary>
+        public string CommonName = string.Empty;
         /// <summary>Estilo de juego: nombre de uno de <c>MatchConfig.Styles</c> (Balanced, Possession, Counter Attack, High Press, Defensive).</summary>
         public string Style = "Balanced";
         /// <summary>Formación: <c>4-4-2</c> o <c>4-3-3</c>.</summary>
@@ -80,6 +82,12 @@ namespace Football.Core.Data
         public string League = string.Empty;
         /// <summary>Copa continental en la que participa un club de otra liga: <c>Libertadores</c>, <c>Sudamericana</c> o vacío (solo amistosos).</summary>
         public string Cup = string.Empty;
+
+        /// <summary>Letras que entran en la tarjeta de un club.</summary>
+        public const int CardLength = 15;
+
+        /// <summary>Nombre para las tarjetas y los carteles angostos: el completo si entra; si no, el común y, a falta de él, la sigla.</summary>
+        public string CardName => Name.Length <= CardLength ? Name : !string.IsNullOrWhiteSpace(CommonName) ? CommonName.Trim() : string.IsNullOrEmpty(ShortName) ? Name : ShortName;
 
         /// <summary>Nombre de la liga argentina (el valor por defecto de <see cref="League"/>).</summary>
         public const string ArgentineLeague = "Argentina";

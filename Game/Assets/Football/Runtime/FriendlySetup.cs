@@ -58,8 +58,16 @@ namespace Football.Game
         public KitColors KitOf(int side) =>
             Football.Game.KitColors.From(Kit(side) == 0 ? Definition(side).Home : Definition(side).Away);
 
-        /// <summary>Las dos camisetas se parecen demasiado.</summary>
-        public bool KitsClash => KitOf(0).Distance(KitOf(1)) < TeamCatalog.KitClashDistance;
+        /// <summary>Con qué sale cada uno: lo elegido si se distingue; si no, cambia el rival y, si con eso no alcanza, tu equipo (D-237).</summary>
+        public KitPairing MatchKits => KitContrast.Choose(Definition(0), Definition(1), Kit(0), Kit(1));
+
+        /// <summary>Colores con los que un lado sale a la cancha.</summary>
+        /// <param name="side">0 el tuyo, 1 el rival.</param>
+        public KitColors MatchKitOf(int side)
+        {
+            KitPairing kits = MatchKits;
+            return Football.Game.KitColors.From(KitContrast.KitOf(Definition(side), side == 0 ? kits.First : kits.Second));
+        }
 
         /// <summary>Pasa al equipo siguiente o anterior de un lado, saltando el del otro lado.</summary>
         public void CycleTeam(int side, int step)

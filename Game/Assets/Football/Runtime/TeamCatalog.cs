@@ -64,14 +64,12 @@ namespace Football.Game
             };
         }
 
+        /// <summary>Es la misma equipación: diseño y todos los colores.</summary>
+        /// <param name="other">La otra.</param>
+        public bool SameAs(KitColors other) => Pattern == other.Pattern && Shirt == other.Shirt && Secondary == other.Secondary && Tertiary == other.Tertiary && Shorts == other.Shorts && Socks == other.Socks;
+
         private static Color Parse(string hex, Color fallback) => ColorUtility.TryParseHtmlString(hex, out Color c) ? c : fallback;
 
-        /// <summary>Diferencia de color entre dos camisetas (0 = iguales), para evitar que se confundan.</summary>
-        public float Distance(KitColors other)
-        {
-            float dr = Shirt.r - other.Shirt.r, dg = Shirt.g - other.Shirt.g, db = Shirt.b - other.Shirt.b;
-            return Mathf.Sqrt(dr * dr + dg * dg + db * db);
-        }
     }
 
     /// <summary>
@@ -80,8 +78,6 @@ namespace Football.Game
     /// </summary>
     public static class TeamCatalog
     {
-        /// <summary>Por debajo de esta diferencia de color, las camisetas se consideran demasiado parecidas.</summary>
-        public const float KitClashDistance = 0.35f;
 
         private const string ResourceName = "teams", ContinentalResourceName = "continental";
         private static TeamDefinition[] _teams, _all;
@@ -285,9 +281,8 @@ namespace Football.Game
             return Locale.Get("style." + (string.IsNullOrEmpty(style) ? "Balanced" : style));
         }
 
-        /// <summary>Nombre para el marcador: el completo si es corto, si no la abreviatura.</summary>
-        public static string ScoreboardName(TeamDefinition team) =>
-            team.Name.Length <= 15 || string.IsNullOrEmpty(team.ShortName) ? team.Name.ToUpperInvariant() : team.ShortName.ToUpperInvariant();
+        /// <summary>Nombre para las tarjetas: el completo si entra; si no, cómo se le dice al club.</summary>
+        public static string ScoreboardName(TeamDefinition team) => team.CardName.ToUpperInvariant();
 
         private static void Load()
         {

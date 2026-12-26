@@ -1570,6 +1570,8 @@
   "keys.waitfor": "Press the key for {0} (Esc cancels)",
   "team.avg": "Rating",
   "team.kitclash": "The shirts look alike: the rival will wear the other kit to tell the teams apart.",
+  "team.kitclash.own": "The shirts look alike: your team will wear the other one to tell the teams apart.",
+  "team.kitclash.both": "The shirts look alike: both teams will wear the other one to tell them apart.",
   "controls.help": "TOUCH: left half to move. Your player\nis the one with the yellow arrow.\n\nFOUR BUTTONS. Slide your finger from them for more moves\n\nATTACKING\nPASS (hold: power) · up: CROSS · down: 1-2\nTHROUGH · up: lofted · down: CALL for a run\nSHOOT (hold and release) · up: CHIP · down: PLACED\nSPRINT (hold) · quick tap: SKILL · down: SHIELD\n\nDEFENDING\nPRESS (hold) · up: 2ND MAN\nSWITCH · up: KEEPER\nTACKLE · up: CHARGE · SPRINT · down: CONTAIN\n\nCross into the box: SHOOT to head it · BOSS: orders\n\nKEYBOARD\nMove {0} {1} {2} {3} · Sprint {4}\nPass {5} · Shoot {6} · Clear {7}\nPress {8} · Slide {9} · 2nd press {10} · Switch {11}\nKeeper {12} · Pause {13}\n(change them in Settings → Keyboard controls)",
   "key.action.0": "UP",
   "key.action.1": "DOWN",

@@ -1570,6 +1570,8 @@
   "keys.waitfor": "Pulsa la tecla para {0} (Esc cancela)",
   "team.avg": "Media",
   "team.kitclash": "Las camisetas se parecen: el rival usará la otra para distinguir a los equipos.",
+  "team.kitclash.own": "Las camisetas se parecen: tu equipo usará la otra para distinguir a los equipos.",
+  "team.kitclash.both": "Las camisetas se parecen: los dos usarán la otra para distinguir a los equipos.",
   "controls.help": "TÁCTIL: mitad izquierda para mover. Tu jugador\nes el de la flecha amarilla.\n\nCUATRO BOTONES. Desliza el dedo desde ellos para más jugadas\n\nATACANDO\nPASE (mantén: potencia) · arriba: CENTRO · abajo: PARED\nFILTRADO · arriba: por alto · abajo: PEDIR desmarque\nTIRO (mantén y suelta) · arriba: GLOBO · abajo: COLOCADO\nESPRINT (mantén) · toque corto: REGATE · abajo: CUERPO\n\nDEFENDIENDO\nPRESIÓN (mantén) · arriba: 2ª MARCA\nCAMBIAR · arriba: ARQUERO\nBARRER · arriba: CHOQUE · ESPRINT · abajo: CONTENER\n\nCentro al área: TIRO para cabecear · DT: órdenes\n\nTECLADO\nMover {0} {1} {2} {3} · Esprint {4}\nPase {5} · Tiro {6} · Despejar {7}\nPresionar {8} · Barrer {9} · 2ª marca {10} · Cambiar {11}\nArquero {12} · Pausa {13}\n(se cambian en Ajustes → Controles de teclado)",
   "key.action.0": "ARRIBA",
   "key.action.1": "ABAJO",

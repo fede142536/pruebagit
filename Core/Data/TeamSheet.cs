@@ -414,7 +414,7 @@ namespace Football.Core.Data
 
         private static TeamDefinition Copy(TeamDefinition t) => new TeamDefinition
         {
-            Name = t.Name, ShortName = t.ShortName, Style = t.Style, Formation = t.Formation, Home = CopyKit(t.Home), Away = CopyKit(t.Away), Players = t.Players,
+            Name = t.Name, ShortName = t.ShortName, CommonName = t.CommonName, Style = t.Style, Formation = t.Formation, Home = CopyKit(t.Home), Away = CopyKit(t.Away), Players = t.Players,
             Club = t.Club, VintageOnly = t.VintageOnly, League = t.League, Cup = t.Cup
         };
 
