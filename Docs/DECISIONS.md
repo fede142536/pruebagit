@@ -2246,3 +2246,25 @@ Cuatro correcciones de aspecto. No cambian el juego, el balance ni las partidas 
 **Encontrado al probar: la tela se abría.** Al cortar la camiseta por el borde del diseño, un triángulo se partía y su vecino no; con el cuerpo doblado se veía una raja. Con la V había entre 1,4 y 2,8 m de costura abierta, y con rayas o franja entre 0,3 y 0,5 m, en la unión con las mangas. Ahora el corte se decide borde por borde, así los dos vecinos coinciden.
 
 **Probado**: 1017 pruebas del núcleo (todos los cruces de Primera, nombres únicos y que entran). `Tools/SkinCheck` mide la forma de la V y que ningún diseño deje costuras abiertas; las dos mediciones fallaban antes. Fotos en la versión web. Sin ver en el A13 ni en Unity.
+
+## D-238 · Camisetas y escudos más vivos — Aceptada (pedido del usuario, 26/12/2026)
+«Haz las camisetas y los escudos más vivos.» Solo cambia el aspecto: ni el juego, ni el balance, ni las partidas guardadas.
+
+**1. Escudos** (`CrestArt`, nuevo). Antes eran catorce rectángulos planos. Ahora es un dibujo con silueta curva, marco de metal con bisel, el diseño de la camiseta adentro, brillo de esmalte y una cinta con las siglas.
+- Usa solo los colores del club: sigue siendo un escudo de fantasía, no el real (D-12). Donde el usuario puso su imagen (`CrestLibrary`), se ve la suya.
+- El marco es del segundo color si es un color vivo; si es blanco o negro, plateado.
+- Por debajo de 40 de alto no lleva siglas, que eran una mancha: va una versión de marco grueso que se reconoce en miniatura.
+
+**2. El escudo del pecho es el del club, a color** (`ChestCrests`, nuevo). Antes era uno de seis dibujos genéricos en una sola tinta.
+- Una textura compartida de 512×256 con ocho lugares; cuando faltan, se reusa el que hace más que nadie pide. El material de los jugadores sigue siendo uno solo.
+- Lo llevan titulares, arqueros, suplentes con camiseta o buzo y el DT de buzo. Los árbitros llevan una insignia negra y dorada.
+- **Límite**: en Unity, el pecho lleva el escudo dibujado aunque el club tenga la imagen del usuario.
+
+**3. Camisetas de los menús** (`KitSprite`). De 160×115 a 240×172 píxeles, con volumen, pliegues, costuras, cuello cerrado por detrás y un filo de luz para que las oscuras no se pierdan en el fondo. La forma y la luz se calculan una vez para todas y después cada club solo pone sus colores.
+
+**4. Color** (`KitColors.Vivid`, ajustable en `view_tuning.json`, sección `Kit`). Cada color de club se acerca a su versión pura y se aclara apenas, con el mismo tono. El blanco, el negro y los grises no cambian. Los datos de los equipos quedan como estaban, tomados de las fotos.
+- La elección de camisetas (D-237) ahora compara los colores que se ven. Con los viejos, tres cruces con equipos del ascenso quedaban por debajo de 0,5. En los 870 de Primera, el mínimo es 0,51.
+- Al retomar un partido se leen los colores ya realzados, sin aplicar el realce dos veces.
+
+**5. En la cancha.** La tela conserva su color a contraluz, donde se apagaba casi a negro. El número va en blanco o negro cuando lo cruza una franja: el amarillo de Boca se perdía sobre la suya.
+

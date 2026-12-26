@@ -76,7 +76,7 @@ namespace Football.Game
             var spec = new BodySpec
             {
                 Shirt = kit.Shirt, Secondary = kit.Secondary, Pattern = (int)kit.Pattern, Shorts = shorts, Socks = kit.Socks, Skin = MatchView.SkinTones[(i * 3 + team * 2 + 1) % 4], Hair = MatchView.HairColors[(i * 2 + team) % 3],
-                HairStyle = Hair[(i + team * PerBench) % Hair.Length], FacialHair = (i + team) % 3, FaceVariant = i * 7 + team * 3 + 1, Boots = MatchView.BootColors[(i * 5 + team) % MatchView.BootColors.Length], Crest = -1
+                HairStyle = Hair[(i + team * PerBench) % Hair.Length], FacialHair = (i + team) % 3, FaceVariant = i * 7 + team * 3 + 1, Boots = MatchView.BootColors[(i * 5 + team) % MatchView.BootColors.Length], Crest = i % 3 == 1 ? 0 : kit.Crest // la pechera tapa el escudo
             };
             if (i % 3 == 1)
             {
@@ -110,7 +110,7 @@ namespace Football.Game
                 var spec = new BodySpec
                 {
                     Shirt = Press, Secondary = Dark, Pattern = (int)KitPattern.Sleeves, LongSleeves = true, Trousers = true, Shorts = k % 2 == 0 ? Denim : Dark, Socks = Dark, Skin = MatchView.SkinTones[(k + end + 1) % 3], Hair = MatchView.HairColors[k % 3],
-                    HairStyle = k == 1 ? SkinnedBodyGeometry.LongStyle : k * 2, FacialHair = k == 0 ? 1 : 0, FaceVariant = 4 + k * 6 + end, Boots = Dark, Crest = -1, Hat = k == 2 ? Headwear.Cap : Headwear.None, HatColor = Dark, Bulk = 0.06f * k, Belly = 0.03f * k
+                    HairStyle = k == 1 ? SkinnedBodyGeometry.LongStyle : k * 2, FacialHair = k == 0 ? 1 : 0, FaceVariant = 4 + k * 6 + end, Boots = Dark, Hat = k == 2 ? Headwear.Cap : Headwear.None, HatColor = Dark, Bulk = 0.06f * k, Belly = 0.03f * k
                 };
                 var feet = new Vector3(end * x, 0f, -halfWidth * (0.25f + 0.2f * k));
                 // Miran a la zona del área: el rumbo sale de adónde está cada uno.

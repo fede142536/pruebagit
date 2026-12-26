@@ -97,11 +97,12 @@ namespace Football.Game
         {
             Color shirt = RefereeShirts[kitIndex];
             bool dark = shirt.grayscale < 0.3f;
-            Color black = new Color(0.07f, 0.07f, 0.08f);
+            Color black = new Color(0.07f, 0.07f, 0.08f), gold = new Color(0.93f, 0.74f, 0.2f);
             return new PlayerLook
             {
                 Shirt = shirt, Secondary = dark ? new Color(0.96f, 0.84f, 0.14f) : black, Pattern = KitPattern.Solid, Shorts = black, Socks = dark ? black : shirt,
-                Skin = MatchView.SkinTones[(variant * 2 + 1) % MatchView.SkinTones.Length], Hair = black, Boots = black, HairStyle = variant % 3, FaceVariant = variant
+                Skin = MatchView.SkinTones[(variant * 2 + 1) % MatchView.SkinTones.Length], Hair = black, Boots = black, HairStyle = variant % 3, FaceVariant = variant,
+                Crest = ChestCrests.Slot(new KitColors { Shirt = black, Secondary = gold, Pattern = KitPattern.Solid }) // la insignia: negra y dorada
             };
         }
 

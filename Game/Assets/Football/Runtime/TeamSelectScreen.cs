@@ -273,7 +273,7 @@ namespace Football.Game
                 _kitButtons[k].Background.color = k == kit ? UiTheme.AccentDark : UiTheme.Button;
             }
 
-            _showroom.SetKit(_setup.KitOf(_side));
+            _showroom.SetKit(ChestCrests.Wear(_setup.KitOf(_side), team));
             _versus.text = _setup.Definition(0).Name.ToUpperInvariant() + "   VS   " + _setup.Definition(1).Name.ToUpperInvariant();
             KitPairing worn = _setup.MatchKits;
             bool mine = worn.First != _setup.Kit(0), theirs = worn.Second != _setup.Kit(1);

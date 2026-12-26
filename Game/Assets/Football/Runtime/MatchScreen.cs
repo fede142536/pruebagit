@@ -523,6 +523,8 @@ namespace Football.Game
             _hostIsSecondTeam = hostIsSecondTeam;
             _homeTeam = homeTeam;
             _awayTeam = awayTeam;
+            homeKit = ChestCrests.Wear(homeKit, homeTeam);
+            awayKit = ChestCrests.Wear(awayKit, awayTeam);
             _benchmark = benchmark;
             if (benchmark)
             {

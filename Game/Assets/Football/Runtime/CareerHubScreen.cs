@@ -961,7 +961,7 @@ namespace Football.Game
             CareerData d = Data;
             bool home = f.HomeClubId == d.UserClubId;
             TeamDefinition mine = TeamOf(d.Club(d.UserClubId)), theirs = TeamOf(d.Club(home ? f.AwayClubId : f.HomeClubId));
-            KitPairing kits = home ? KitContrast.Choose(mine, theirs) : KitContrast.Choose(theirs, mine);
+            KitPairing kits = home ? KitColors.Pair(mine, theirs) : KitColors.Pair(theirs, mine);
             Host.KitChoice = home ? kits.First : kits.Second;
             Host.RivalKitChoice = home ? kits.Second : kits.First;
         }
@@ -993,7 +993,7 @@ namespace Football.Game
                 _kits[1, k].Highlight(rightChoice == k);
             }
 
-            _kitNote.text = KitContrast.Difference(KitContrast.KitOf(left, leftChoice), KitContrast.KitOf(right, rightChoice)) < KitContrast.Clear ? Locale.Get("career.prematch.clash") : string.Empty;
+            _kitNote.text = KitContrast.Difference(KitColors.Shown(KitContrast.KitOf(left, leftChoice)), KitColors.Shown(KitContrast.KitOf(right, rightChoice))) < KitContrast.Clear ? Locale.Get("career.prematch.clash") : string.Empty;
 
             MatchPreparation.Lineup lineup = Session.UserLineup();
             float average = lineup.Starters.Count == 0 ? 0f : (float)lineup.Starters.Average(x => Session.VisibleRating(x));

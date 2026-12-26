@@ -88,11 +88,11 @@ float o=dot(d,n),A=uS[0].w*L*(.35+.65*smoothstep(-.01,.03,o)),f=uS[1].w+aP.y*27.
 gl_Position=uVP*vec4(p,1.);vV=uEye-p;vC=vec4(aC.rgb*uC.rgb,aC.a);
 float low=clamp(1.-p.y/.75,0.,1.),n=fract(sin(dot(floor(p.xz*7.),vec2(12.9898,78.233)))*43758.5453);vDirt=clamp(low*low*uDirt*(.6+.4*n),0.,1.);
 vFold=aP.y*34.+aP.x*20.4+sin(aP.z*17.)*1.5;vM=vec2(aM.x*step(.9,aC.a),fract(aM.y));vT=aT;vD=aD;vI=aI.xyz;vK=aK.xyz;}`,
-    `${LIGHT}uniform float uRim,uSweat;uniform sampler2D uAtlas,uFace,uNames,uDetail;
+    `${LIGHT}uniform float uRim,uSweat;uniform sampler2D uAtlas,uFace,uNames,uDetail,uCrests;
 in vec4 vC;in highp vec3 vN;in highp vec3 vV;in float vDirt;in highp float vFold;in vec2 vM;in highp vec2 vT;in highp vec3 vD;in vec3 vI;in vec3 vK;out vec4 o;
 vec3 ring(vec3 k){return dot(k,vec3(.299,.587,.114))>.5?vec3(.05):vec3(.97);}
 float at(sampler2D t,highp vec2 u){return textureLod(t,u,0.).r;}
-void main(){highp vec3 N=normalize(vN),p1=-dFdx(vV),p2=-dFdy(vV);highp vec2 u1=dFdx(vT),u2=dFdy(vT);vec3 n=N,v=normalize(vV),along=vec3(0.,1.,0.),al=vC.rgb;
+void main(){highp vec3 N=normalize(vN),p1=-dFdx(vV),p2=-dFdy(vV);highp vec2 u1=dFdx(vT),u2=dFdy(vT),c1=dFdx(vD.xy),c2=dFdy(vD.xy);vec3 n=N,v=normalize(vV),along=vec3(0.,1.,0.),al=vC.rgb;
 float id=vC.a,fabric=step(.6,id)*step(id,.9),boots=step(.4,id)*step(id,.6),hair=step(id,.4),skin=step(.9,id),occ=1.,f=vD.z;
 if(vT.x>0.){vec3 d=textureGrad(uDetail,vT,u1,u2).rgb;vec2 t=d.rg*2.-1.;float back=smoothstep(0.,.25,-dot(N,v));occ=d.b*(1.-.7*back);highp vec3 a=cross(p2,N),b=cross(N,p1);highp float s=sign(dot(p1,a));
 highp vec3 T=(a*u1.x+b*u2.x)*s,B=(a*u1.y+b*u2.y)*s;highp float k=inversesqrt(max(max(dot(T,T),dot(B,B)),1e-24));along=normalize(B*k+1e-5);
@@ -100,7 +100,7 @@ n=normalize(T*(k*t.x)+B*(k*t.y)+N*sqrt(max(1.-dot(t,t),.05)));
 if(f>4.5){al=mix(al,vK,vD.x);hair=vD.x;skin-=hair;}else if(f>3.5){vec3 m=textureGrad(uDetail,vT+vec2(.25,0.),u1,u2).rgb;float g=smoothstep(vD.y,vD.y+.25+(1.-vD.x)*.6,m.b)*vD.x;
 al=mix(al,al*vec3(.86,.64,.62),m.g);al=mix(al,vK,g);al=mix(al,vK*.6,m.r*.9);hair=max(g,m.r)*skin;skin-=hair;occ*=1.-.3*g*hair;}}
 float ndl=dot(n,uL),fm=vM.y+step(vM.y,.0001);vec3 sky=mix(vec3(.72,.84,.68),vec3(1.16,1.17,1.24),n.y*.5+.5);
-vec3 diffuse=mix(vec3(1.),clamp((ndl+.5)/1.5,0.,1.)*.95*mix(1.,occ,.6)+.3*occ*sky,uAmt);
+float wr=clamp((ndl+.5)/1.5,0.,1.);vec3 diffuse=mix(vec3(1.),wr*.95*mix(1.,occ,.6)+.3*occ*sky,uAmt)+(1.-wr)*fabric*.17*uAmt;
 float fold=1.-.08*fabric*fm*(.5+.5*sin(vFold))*uAmt;
 float term=clamp(1.-abs(ndl),0.,1.)*skin*.18*uAmt;vec3 h=normalize(uL+v);float nh=max(clamp(dot(n,h),0.,1.),.001);
 float ss=clamp(.3+vM.x*uSweat*.25,0.,1.),sp=skin*pow(nh,mix(6.,60.,ss))*ss*.45+skin*vM.x*uSweat*pow(nh,40.)*.35;
@@ -111,11 +111,11 @@ else if(f>1.5){highp vec2 u=vD.xy;if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){float q=flo
 vec3 c=mix(al,al*vec3(.8,.56,.54),t.g*(1.-e));c=mix(c,vec3(.93,.92,.88),t.g*e*.95);c=mix(c,vec3(.2,.12,.07),clamp(t.b*1.7,0.,1.));
 c=mix(c,vec3(.03),smoothstep(.8,1.,t.b));c=mix(c,vK*.85,t.r*.9);al=c*(1.-(t.a-.05)*.6);}}
 else if(abs(f)>.95){highp vec2 p=vD.xy;float cell=-1.;highp float x=0.;
-if(f<0.){if(vI.x>=-.5){cell=p.x<.5?vI.x:vI.y;x=fract(p.x*2.);}else if(p.x>=.25&&p.x<=.75){cell=vI.y;x=(p.x-.25)*2.;}}else if(vI.z>=-.5){cell=10.+vI.z;x=p.x;}
+if(f<0.){if(vI.x>=-.5){cell=p.x<.5?vI.x:vI.y;x=fract(p.x*2.);}else if(p.x>=.25&&p.x<=.75){cell=vI.y;x=(p.x-.25)*2.;}}else if(vI.z>=-.5&&p.x>=0.&&p.x<=1.&&p.y>=0.&&p.y<=1.){highp float q=floor(vI.z+.5);highp vec2 k=vec2(.25,.5);vec4 t=textureGrad(uCrests,(vec2(mod(q,4.),floor(q*.25))+p*.9375+.03125)*k,c1*k*.9375,c2*k*.9375);al=mix(al,t.rgb,t.a);}
 if(f<0.&&vI.z>=-.5){highp vec2 u=vec2((p.x-.5)/2.25+.5,(p.y-1.)/.23);if(u.x>=0.&&u.x<=1.&&u.y>=0.&&u.y<=1.){u.y=(floor(vI.z+.5)+u.y)/32.;
 highp float a=.9/128.,b=.9/320.;float c=at(uNames,u),r=max(max(at(uNames,u+vec2(a,0.)),at(uNames,u-vec2(a,0.))),max(at(uNames,u+vec2(0.,b)),at(uNames,u-vec2(0.,b))));
 al=mix(al,ring(vK),smoothstep(.2,.5,r)*.94);al=mix(al,vK,smoothstep(.35,.6,c)*.94);}}
-highp float m=f>0.?.05:0.;if(cell>=-.5&&p.x>=-m&&p.x<=1.+m&&p.y>=-.05&&p.y<=1.+m){cell=floor(cell+.5);highp vec2 u=(vec2(mod(cell,4.),floor(cell*.25))+vec2(x,p.y)*.875+.0625)*.25;highp float a=2.4/256.;
+if(cell>=-.5&&p.x>=0.&&p.x<=1.&&p.y>=-.05&&p.y<=1.){cell=floor(cell+.5);highp vec2 u=(vec2(mod(cell,4.),floor(cell*.25))+vec2(x,p.y)*.875+.0625)*.25;highp float a=2.4/256.;
 float c=at(uAtlas,u),r=max(max(at(uAtlas,u+vec2(a,0.)),at(uAtlas,u-vec2(a,0.))),max(at(uAtlas,u+vec2(0.,a)),at(uAtlas,u-vec2(0.,a))));
 al=mix(al,ring(vK),smoothstep(.3,.55,r)*.94);al=mix(al,vK,smoothstep(.42,.58,c)*.94);}}
 vec3 c=mix(al,vec3(.22,.17,.1),vDirt)*diffuse*fold+vC.rgb*vec3(.85,.25,.15)*term+vec3(spec)+vec3(1.,.97,.9)*edge*.22*(1.-skin)+vec3(1.,.58,.38)*edge*.3*skin;
@@ -214,7 +214,7 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
   function resetGlyphs() { rowX = rowY = rowH = 0; full = false; }
 
   // ---------------------------------------------------------------- Fotograma
-  const cam = { vp: new Float32Array(16), eye: new Float32Array(3), stamp: 0 }, G = { rim: 0, dirt: 0, sweat: 0, shadow: 0, amt: 0, time: 0, light: null, crowd: null, pitch: null, mood: null, gap: null, atlas: 0, face: 0, names: 0, detail: 0 };
+  const cam = { vp: new Float32Array(16), eye: new Float32Array(3), stamp: 0 }, G = { rim: 0, dirt: 0, sweat: 0, shadow: 0, amt: 0, time: 0, light: null, crowd: null, pitch: null, mood: null, gap: null, atlas: 0, face: 0, names: 0, detail: 0, crests: 0 };
   const SOLID = ['unlit', 'lit', 'sprite', 'unlit', 'lit', 'fans', 'cloth'], EXTRA = [0, 0, 0, 14, 0, 8, 0]; // programa de cada clase de material y cuántos números propios manda
   let current = null, boundTex = null, bodies = [];
   function use(name) {
@@ -228,7 +228,7 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
       if (u.uAmt) gl.uniform1f(u.uAmt, G.amt);
       if (u.uEye) gl.uniform3fv(u.uEye, cam.eye);
       if (u.uCrowd) { gl.uniform4fv(u.uCrowd, G.crowd); gl.uniform3f(u.uPitch, G.pitch[0], G.pitch[1], G.pitch[2]); gl.uniform4fv(u.uCheer, G.cheer); gl.uniform1f(u.uTime, G.time); if (u.uMood) gl.uniform4fv(u.uMood, G.mood); if (u.uGap) gl.uniform4fv(u.uGap, G.gap); }
-      if (u.uRim) { gl.uniform1f(u.uRim, G.rim); gl.uniform1f(u.uSweat, G.sweat); gl.uniform1i(u.uAtlas, 1); gl.uniform1i(u.uFace, 2); gl.uniform1i(u.uNames, 3); gl.uniform1i(u.uDetail, 4); }
+      if (u.uRim) { gl.uniform1f(u.uRim, G.rim); gl.uniform1f(u.uSweat, G.sweat); gl.uniform1i(u.uAtlas, 1); gl.uniform1i(u.uFace, 2); gl.uniform1i(u.uNames, 3); gl.uniform1i(u.uDetail, 4); gl.uniform1i(u.uCrests, 5); }
       if (u.uDirt) gl.uniform1f(u.uDirt, G.dirt);
       if (u.uT) gl.uniform1i(u.uT, 0);
     }
@@ -256,7 +256,7 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
       const op = I[k++];
       if (op === 2) {
         G.rim = F[k]; G.dirt = F[k + 1]; G.sweat = F[k + 2]; G.shadow = F[k + 3]; G.amt = F[k + 4]; G.time = F[k + 5];
-        G.light = F.slice(k + 6, k + 10); G.crowd = F.slice(k + 10, k + 14); G.pitch = F.slice(k + 14, k + 18); G.cheer = F.slice(k + 18, k + 22); G.mood = F.slice(k + 22, k + 26); G.gap = F.slice(k + 26, k + 30); G.atlas = I[k + 30]; G.face = I[k + 31]; G.names = I[k + 32]; G.detail = I[k + 33]; k += 34;
+        G.light = F.slice(k + 6, k + 10); G.crowd = F.slice(k + 10, k + 14); G.pitch = F.slice(k + 14, k + 18); G.cheer = F.slice(k + 18, k + 22); G.mood = F.slice(k + 22, k + 26); G.gap = F.slice(k + 26, k + 30); G.atlas = I[k + 30]; G.face = I[k + 31]; G.names = I[k + 32]; G.detail = I[k + 33]; G.crests = I[k + 34]; k += 35;
       } else if (op === 1) {
         finish(open);
         const id = I[k], clear = I[k + 1];
@@ -271,7 +271,7 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
         gl.clearColor(F[k + 2], F[k + 3], F[k + 4], F[k + 5]);
         gl.clear((clear ? gl.COLOR_BUFFER_BIT : 0) | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
         cam.vp.set(F.subarray(k + 6, k + 22)); cam.eye.set(F.subarray(k + 22, k + 25)); cam.stamp++; bodies = []; k += 25;
-        bind(1, G.atlas); bind(2, G.face); bind(3, G.names); bind(4, G.detail); boundTex = null;
+        bind(1, G.atlas); bind(2, G.face); bind(3, G.names); bind(4, G.detail); bind(5, G.crests); boundTex = null;
       } else if (op === 3) {
         const m = meshes.get(I[k]), kind = I[k + 3], u = use(SOLID[kind]), tex = I[k + 4];
         if (kind === 2) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); }

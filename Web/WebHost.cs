@@ -342,7 +342,7 @@ namespace Football.Web
             Football.Core.Data.TeamDefinition own = System.Array.Find(TeamCatalog.AllTeams, t => t.Name == team) ?? (Football.Core.Data.TeamDefinition)typeof(MatchScreen).GetField("_homeTeam", hidden).GetValue(screen);
             Football.Core.Data.TeamDefinition other = System.Array.Find(TeamCatalog.AllTeams, t => t.Name == rival);
             if (other == null) return "no existe " + rival;
-            Football.Core.Data.KitPairing kits = home ? Football.Core.Data.KitContrast.Choose(own, other) : Football.Core.Data.KitContrast.Choose(other, own);
+            Football.Core.Data.KitPairing kits = home ? KitColors.Pair(own, other) : KitColors.Pair(other, own);
             KitColors ownKit = KitColors.From(Football.Core.Data.KitContrast.KitOf(own, home ? kits.First : kits.Second)), otherKit = KitColors.From(Football.Core.Data.KitContrast.KitOf(other, home ? kits.Second : kits.First));
             return screen.BeginCareer(own, other, null, null, ownKit, otherKit, 1, 3, StadiumLook.Full, home) ? string.Empty : screen.LastError;
         }

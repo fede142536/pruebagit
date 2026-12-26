@@ -4,7 +4,7 @@ namespace Football.Game
 {
     /// <summary>
     /// Píxeles del atlas de decales de las camisetas (sin Unity, para poder probarlos): 256×256 de un solo canal (R8, 64 KB) en una
-    /// grilla de 4×4 celdas de 64 px. Celdas 0–9: los dígitos; celdas 10–15: seis siluetas de escudo o patrocinador. Cada celda
+    /// grilla de 4×4 celdas de 64 px. Celdas 0–9: los dígitos; el resto, libres (los escudos van aparte, en colores: <see cref="ChestCrests"/>). Cada celda
     /// guarda cobertura (255 = tinta) con los bordes suavizados; el shader la endurece con un umbral. La fila 0 es la de abajo.
     /// </summary>
     public static class PlayerAtlasData
@@ -15,10 +15,6 @@ namespace Football.Game
         public const int Cell = 64;
         /// <summary>Celdas por fila.</summary>
         public const int Columns = Size / Cell;
-        /// <summary>Primera celda de escudos.</summary>
-        public const int FirstCrest = 10;
-        /// <summary>Cantidad de variantes de escudo.</summary>
-        public const int CrestCount = 6;
 
         private const int GlyphWidth = 5, GlyphHeight = 7, GlyphScale = 8;
 
@@ -44,11 +40,6 @@ namespace Football.Game
             for (int d = 0; d < 10; d++)
             {
                 DrawDigit(pixels, d);
-            }
-
-            for (int c = 0; c < CrestCount; c++)
-            {
-                DrawCrest(pixels, FirstCrest + c, c);
             }
 
             for (int cell = 0; cell < Columns * Columns; cell++)
@@ -86,47 +77,6 @@ namespace Football.Game
                         {
                             Put(pixels, digit, ox + col * GlyphScale + dx, oy + (GlyphHeight - 1 - row) * GlyphScale + dy, 255);
                         }
-                    }
-                }
-            }
-        }
-
-        // Siluetas en coordenadas u (−1..1 de izquierda a derecha) y v (0 abajo, 1 arriba).
-        private static bool Inside(int variant, float u, float v)
-        {
-            float au = Math.Abs(u);
-            switch (variant)
-            {
-                case 0: return Shield(au, v);                                                 // escudo clásico
-                case 1: return Shield(au, v) && !(v > 0.5f && v < 0.64f);                     // escudo con franja
-                case 2: { float r = (float)Math.Sqrt(u * u + (v - 0.5f) * (v - 0.5f) * 4f); return r < 0.92f && r > 0.5f || r < 0.28f; } // insignia redonda
-                case 3: return Shield(au, v) && au > 0.16f;                                   // escudo con tajo central
-                case 4: return au + Math.Abs(v - 0.5f) * 1.5f < 0.95f;                        // rombo
-                default: return Math.Abs(v - 0.5f) < 0.2f && au < 0.92f;                      // barra de patrocinador
-            }
-        }
-
-        private static bool Shield(float au, float v)
-        {
-            if (v < 0.04f || v > 0.96f)
-            {
-                return false;
-            }
-
-            float half = v > 0.45f ? 0.84f : 0.84f * (float)Math.Sqrt((v - 0.04f) / 0.41f);
-            return au < half;
-        }
-
-        private static void DrawCrest(byte[] pixels, int cell, int variant)
-        {
-            for (int y = 0; y < Cell; y++)
-            {
-                for (int x = 0; x < Cell; x++)
-                {
-                    float u = (x + 0.5f) / Cell * 2f - 1f, v = (y + 0.5f) / Cell;
-                    if (Inside(variant, u, v))
-                    {
-                        Put(pixels, cell, x, y, 255);
                     }
                 }
             }

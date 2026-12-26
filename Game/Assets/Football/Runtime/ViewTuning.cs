@@ -618,6 +618,16 @@ namespace Football.Game
         public float FullSpeed = 7.5f;
     }
 
+    /// <summary>Fuerza de los colores de los clubes en pantalla (se leen de <c>Resources/view_tuning.json</c>): ver <see cref="KitColors"/>.</summary>
+    [Serializable]
+    public sealed class KitTuning
+    {
+        /// <summary>Cuánto se acerca cada color a su versión pura (0 = igual que en los datos). El blanco, el negro y los grises no cambian.</summary>
+        public float Saturation = 0.45f;
+        /// <summary>Cuánto se aclara un color puro (0 = nada).</summary>
+        public float Lift = 0.14f;
+    }
+
     /// <summary>Vida de los jugadores sobre la animación: mirada, equilibrio y respiración (se leen de <c>Resources/view_tuning.json</c>).</summary>
     [Serializable]
     public sealed class LivingTuning
@@ -722,6 +732,8 @@ namespace Football.Game
         public StrideTuning Stride = new StrideTuning();
         /// <summary>Movimiento propio de la ropa.</summary>
         public ClothTuning Cloth = new ClothTuning();
+        /// <summary>Fuerza de los colores de los clubes.</summary>
+        public KitTuning Kit = new KitTuning();
         /// <summary>La gente de las tribunas.</summary>
         public CrowdTuning Crowd = new CrowdTuning();
 

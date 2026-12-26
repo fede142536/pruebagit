@@ -422,6 +422,7 @@ static class P
             Console.WriteLine($"  Dorsal {number}: decena {d.x}, unidad {d.y}, escudo {d.z}; centro del parche de la espalda uv=({backUv?.x:0.00},{backUv?.y:0.00}) flag {backUv?.z:0.0}; del escudo uv=({crestUv?.x:0.00},{crestUv?.y:0.00}) flag {crestUv?.z:0.0}");
             Check(backUv.HasValue && Math.Abs(backUv.Value.x - 0.5f) < 0.02f && Math.Abs(backUv.Value.y - 0.5f) < 0.02f && backUv.Value.z < -0.9f, "el centro del dorsal debe caer en uv (0,5; 0,5) con bandera de espalda");
             Check(crestUv.HasValue && Math.Abs(crestUv.Value.x - 0.5f) < 0.02f && Math.Abs(crestUv.Value.y - 0.5f) < 0.02f && crestUv.Value.z > 0.9f, "el centro del escudo debe caer en uv (0,5; 0,5) con bandera de pecho");
+            Check(Enumerable.Range(0, g.Vertices.Count).Where(i => g.DecalUv[i].z > 0.95f && g.DecalUv[i].z <= 1f && g.DecalUv[i].x > 0f && g.DecalUv[i].x < 1f && g.DecalUv[i].y > 0f && g.DecalUv[i].y < 1f).All(i => g.DecalData[i].z == 1f), "el escudo pedido (2) debe ir al segundo lugar de la textura");
             Check(d.y == (number > 0 ? number % 10 : -1) && d.x == (number >= 10 ? number / 10 : -1), "dígitos del decal");
         }
 
@@ -431,7 +432,7 @@ static class P
         var coverage = Enumerable.Range(0, 16).Select(c => Enumerable.Range(0, 64 * 64).Count(k => PlayerAtlasData.Sample(atlas, c, k % 64, k / 64) > 127)).ToArray();
         Console.WriteLine($"  Atlas {atlas.Length / 1024} KB; cobertura por celda (px): {string.Join(" ", coverage)}");
         for (int c = 0; c < 16; c++)
-            Check(c < 16 - 0 && (c >= 10 + PlayerAtlasData.CrestCount ? coverage[c] == 0 : coverage[c] > 300), "celda " + c);
+            Check(c >= 10 ? coverage[c] == 0 : coverage[c] > 300, "celda " + c);
         Check(Enumerable.Range(0, 10).Select(d => coverage[d]).Distinct().Count() >= 8, "los dígitos deben ser distintos");
 
         // 7) Proporciones.

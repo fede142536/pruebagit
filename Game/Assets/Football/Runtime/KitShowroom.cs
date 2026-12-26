@@ -138,6 +138,7 @@ namespace Football.Game
                 Pattern = kit.Pattern,
                 Shorts = kit.Shorts,
                 Socks = kit.Socks,
+                Crest = kit.Crest,
                 Skin = _skin,
                 Hair = _hair,
                 Boots = new Color(0.08f, 0.08f, 0.08f)

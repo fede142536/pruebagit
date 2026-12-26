@@ -202,7 +202,7 @@ namespace Football.Game
             int i = Wrap(avatar);
             return new PlayerLook
             {
-                Shirt = top, Secondary = trim, Pattern = KitPattern.Solid, Shorts = legs, Socks = legs, Crest = club.HasValue && !suit ? 0 : -1,
+                Shirt = top, Secondary = trim, Pattern = KitPattern.Solid, Shorts = legs, Socks = legs, Crest = suit ? 0 : club?.Crest ?? 0,
                 Skin = SkinOf(avatar), Hair = HairOf(avatar), HairStyle = Style[i] % MatchView.HairStyles, FacialHair = Beard[i], FaceVariant = Face[i], Glasses = Glasses[i], Bulk = Bulk[i], Belly = Belly[i],
                 Boots = suit ? new Color(0.06f, 0.05f, 0.05f) : Color.white, Trousers = true, LongSleeves = true,
                 Outfit = suit ? Outfit.Suit : Outfit.Tracksuit, Accent = suit ? TieOf(i, club) : trim

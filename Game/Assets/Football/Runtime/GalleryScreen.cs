@@ -272,12 +272,12 @@ namespace Football.Game
         private void RebuildPlayer()
         {
             TeamDefinition team = TeamCatalog.AllTeams[_club];
-            KitColors kit = KitColors.From(_away ? team.Away : team.Home);
+            KitColors kit = ChestCrests.Wear(KitColors.From(_away ? team.Away : team.Home), team);
             Color gloves = new Color(0.95f, 0.9f, 0.2f);
             if (_keeper)
             {
                 Color gk = new Color(0.55f, 0.85f, 0.15f);
-                kit = new KitColors { Shirt = gk, Secondary = gk, Shorts = Black, Socks = gk, Pattern = KitPattern.Solid };
+                kit = new KitColors { Shirt = gk, Secondary = gk, Shorts = Black, Socks = gk, Pattern = KitPattern.Solid, Crest = kit.Crest };
             }
 
             PlayerNames.Reset();
@@ -288,7 +288,7 @@ namespace Football.Game
                 Shirt = kit.Shirt, Secondary = kit.Secondary, Pattern = kit.Pattern, Shorts = kit.Shorts, Socks = kit.Socks,
                 Skin = MatchView.SkinTones[_skin], Hair = MatchView.HairColors[_hairColor], Boots = MatchView.BootColors[_boot],
                 HairStyle = _hairStyle, FacialHair = _facialHair, FaceVariant = _face, Number = SampleNumber, NameSlot = slot,
-                Crest = (int)kit.Pattern % PlayerAtlasData.CrestCount, Keeper = _keeper, Gloves = gloves
+                Crest = kit.Crest, Keeper = _keeper, Gloves = gloves
             });
             ApplyView(_player, _view);
         }
@@ -296,7 +296,7 @@ namespace Football.Game
         private void RebuildStaff()
         {
             TeamDefinition team = TeamCatalog.AllTeams[_staffClub];
-            PlayerLook look = ManagerLooks.Look(_avatar, _outfit, KitColors.From(team.Home));
+            PlayerLook look = ManagerLooks.Look(_avatar, _outfit, ChestCrests.Wear(KitColors.From(team.Home), team));
             look.FaceVariant = _avatar % FaceAtlas.Looks;
             _staff.SetLook(look);
             ApplyView(_staff, _staffView);

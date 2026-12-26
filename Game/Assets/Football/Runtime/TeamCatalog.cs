@@ -43,9 +43,63 @@ namespace Football.Game
         public Color Socks;
         /// <summary>Diseño.</summary>
         public KitPattern Pattern;
+        /// <summary>Escudo que lleva en el pecho (<see cref="ChestCrests"/>, de 1 en adelante); 0 = sin escudo.</summary>
+        public int Crest;
 
-        /// <summary>Convierte la equipación del archivo de datos.</summary>
+        /// <summary>Convierte la equipación del archivo de datos y les da fuerza a los colores para la pantalla (<see cref="Vivid"/>).</summary>
+        /// <param name="kit">Equipación de los datos.</param>
         public static KitColors From(KitDefinition kit)
+        {
+            KitColors k = Exact(kit);
+            k.Shirt = Vivid(k.Shirt);
+            k.Secondary = Vivid(k.Secondary);
+            k.Tertiary = Vivid(k.Tertiary);
+            k.Shorts = Vivid(k.Shorts);
+            k.Socks = Vivid(k.Socks);
+            return k;
+        }
+
+        /// <summary>Un color de club con más fuerza: más puro y apenas más claro, con el mismo tono. El blanco, el negro y los grises quedan iguales (D-238).</summary>
+        /// <param name="c">Color.</param>
+        public static Color Vivid(Color c)
+        {
+            KitTuning t = ViewTuning.Current.Kit;
+            float max = Mathf.Max(c.r, Mathf.Max(c.g, c.b)), min = Mathf.Min(c.r, Mathf.Min(c.g, c.b)), span = max - min;
+            if (span <= 0f)
+            {
+                return c;
+            }
+
+            float s = span / max, value = max + (1f - max) * t.Lift * s, pure = s + (1f - s) * t.Saturation * s;
+            float Channel(float x) => value * (1f - pure * (1f - (x - min) / span));
+            return new Color(Channel(c.r), Channel(c.g), Channel(c.b), c.a);
+        }
+
+        /// <summary>La equipación con los colores que se ven en pantalla, para comparar camisetas (<see cref="KitContrast"/>).</summary>
+        /// <param name="kit">Equipación de los datos.</param>
+        public static KitDefinition Shown(KitDefinition kit)
+        {
+            KitColors k = From(kit);
+            return new KitDefinition
+            {
+                Shirt = "#" + ColorUtility.ToHtmlStringRGB(k.Shirt), Secondary = "#" + ColorUtility.ToHtmlStringRGB(k.Secondary), Tertiary = "#" + ColorUtility.ToHtmlStringRGB(k.Tertiary),
+                Shorts = "#" + ColorUtility.ToHtmlStringRGB(k.Shorts), Socks = "#" + ColorUtility.ToHtmlStringRGB(k.Socks), Pattern = kit.Pattern
+            };
+        }
+
+        /// <summary>Elige las camisetas de un partido (<see cref="KitContrast.Choose"/>) con los colores que se ven en pantalla.</summary>
+        /// <param name="first">Primer equipo (el dueño de casa).</param>
+        /// <param name="second">Segundo equipo.</param>
+        /// <param name="firstKit">Camiseta preferida del primero (0 titular, 1 suplente).</param>
+        /// <param name="secondKit">Camiseta preferida del segundo.</param>
+        public static KitPairing Pair(TeamDefinition first, TeamDefinition second, int firstKit = 0, int secondKit = 0) =>
+            KitContrast.Choose(Shown(first), Shown(second), firstKit, secondKit);
+
+        private static TeamDefinition Shown(TeamDefinition team) => new TeamDefinition { Home = Shown(team.Home), Away = Shown(team.Away) };
+
+        /// <summary>Convierte la equipación con los colores tal cual (los que ya pasaron por <see cref="From"/> y se guardaron).</summary>
+        /// <param name="kit">Equipación.</param>
+        public static KitColors Exact(KitDefinition kit)
         {
             KitPattern pattern;
             if (!Enum.TryParse(kit.Pattern, true, out pattern))
@@ -64,9 +118,9 @@ namespace Football.Game
             };
         }
 
-        /// <summary>Es la misma equipación: diseño y todos los colores.</summary>
+        /// <summary>Es la misma equipación: diseño, escudo y todos los colores.</summary>
         /// <param name="other">La otra.</param>
-        public bool SameAs(KitColors other) => Pattern == other.Pattern && Shirt == other.Shirt && Secondary == other.Secondary && Tertiary == other.Tertiary && Shorts == other.Shorts && Socks == other.Socks;
+        public bool SameAs(KitColors other) => Pattern == other.Pattern && Crest == other.Crest && Shirt == other.Shirt && Secondary == other.Secondary && Tertiary == other.Tertiary && Shorts == other.Shorts && Socks == other.Socks;
 
         private static Color Parse(string hex, Color fallback) => ColorUtility.TryParseHtmlString(hex, out Color c) ? c : fallback;
 

@@ -119,7 +119,7 @@ namespace Football.Game
         public bool LongSleeves;
         /// <summary>Dorsal de la espalda (1–99); 0 o menos = sin dorsal.</summary>
         public int Number;
-        /// <summary>Escudo del pecho: variante del atlas (0–<see cref="PlayerAtlasData.CrestCount"/> − 1); negativo = sin escudo.</summary>
+        /// <summary>Escudo del pecho: su lugar en la textura de escudos (de 1 en adelante); 0 = sin escudo.</summary>
         public int Crest;
         /// <summary>Fila del apellido en la textura de nombres (de 1 en adelante); 0 = sin nombre en la espalda.</summary>
         public int NameSlot;
@@ -254,12 +254,12 @@ namespace Football.Game
 
         // Decales: parche del dorsal (centro, ancho, alto) en la espalda y del escudo en el pecho izquierdo del jugador.
         private const float BackPatchY = 1.285f, BackPatchW = 0.26f, BackPatchH = 0.2f;
-        private const float CrestPatchX = -0.095f, CrestPatchY = 1.34f, CrestPatchW = 0.075f, CrestPatchH = 0.09f;
+        private const float CrestPatchX = -0.095f, CrestPatchY = 1.34f, CrestPatchW = 0.086f, CrestPatchH = 0.105f;
         private const float DecalFlagRamp = 0.04f;
         private const float BraidsFlag = 3f;
         private const float FaceFlag = 2f, FaceFrontZ = 0.02f;   // marca de «cara» en el canal de decales y z mínima (cabeza sin escala) del frente
         private const float InkDark = 0.07f, InkLight = 0.96f, InkContrast = 0.35f;
-        private const int SashPattern = 3, ChevronPattern = 4; // la banda cruzada y la V (KitPattern)
+        private const int BandPattern = 2, SashPattern = 3, ChevronPattern = 4, BandCenterPattern = 7; // la franja, la banda cruzada, la V y la franja con centro (KitPattern)
 
         // ---- perfiles (en metros; tronco desde el suelo, el resto en el espacio de su articulación) ----
 
@@ -501,7 +501,7 @@ namespace Football.Game
         private readonly List<int> _localTris = new List<int>();
         private readonly bool _low;
         private BodySpec _spec;
-        private Vector3 _ink, _crestInk;
+        private Vector3 _ink;
         private int _tens, _units;
         private int _group;
 
@@ -610,10 +610,9 @@ namespace Football.Game
             Color shirt = _spec.Shirt, second = _spec.Secondary;
             float diff = Mathf.Abs(shirt.grayscale - second.grayscale);
             Color plain = shirt.grayscale > 0.5f ? new Color(InkDark, InkDark, InkDark) : new Color(InkLight, InkLight, InkLight), ink = diff >= InkContrast ? second : plain;
-            // La banda pasa por debajo del escudo y del número, y la V, del escudo: con su mismo color se perderían.
-            bool sash = _spec.Pattern == SashPattern;
-            _ink = Vector(sash ? plain : ink);
-            _crestInk = Vector(sash || _spec.Pattern == ChevronPattern ? plain : ink);
+            // La franja y la banda pasan por debajo del número: con su mismo color se perdería.
+            bool crossed = _spec.Pattern == SashPattern || _spec.Pattern == BandPattern || _spec.Pattern == BandCenterPattern;
+            _ink = Vector(crossed ? plain : ink);
         }
 
         // ------------------------------------------------------------------ partes
@@ -1656,9 +1655,9 @@ namespace Football.Game
             }
 
             DecalUv.Add(uv);
-            // z: en el pecho, la variante del escudo; en la espalda, la fila del apellido (−1 = sin nombre).
-            DecalData.Add(new Vector3(_tens, _units, flag < 0f ? _spec.NameSlot - 1 : _spec.Crest));
-            DecalInk.Add(flag < 0f ? _ink : _crestInk);
+            // z: en el pecho, el lugar del escudo; en la espalda, la fila del apellido (−1 = sin).
+            DecalData.Add(new Vector3(_tens, _units, (flag < 0f ? _spec.NameSlot : _spec.Crest) - 1));
+            DecalInk.Add(_ink);
         }
 
         // Colores de iris: la mitad marrones (los más comunes), y avellana, verde, gris azulado y azul.

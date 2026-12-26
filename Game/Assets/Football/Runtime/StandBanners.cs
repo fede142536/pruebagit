@@ -174,7 +174,7 @@ namespace Football.Game
             var spec = new BodySpec
             {
                 Skin = MatchView.SkinTones[person == 0 ? 1 : 2], Hair = MatchView.HairColors[person == 0 ? 1 : 0], HairStyle = person == 0 ? SkinnedBodyGeometry.LongStyle : 4, FacialHair = person == 0 ? 0 : 1,
-                FaceVariant = person == 0 ? 6 : 11, Shirt = _first.Shirt, Secondary = _first.Secondary, Pattern = (int)_first.Pattern, Shorts = _first.Shorts, Socks = _first.Socks, Boots = Ink, Crest = -1
+                FaceVariant = person == 0 ? 6 : 11, Shirt = _first.Shirt, Secondary = _first.Secondary, Pattern = (int)_first.Pattern, Shorts = _first.Shorts, Socks = _first.Socks, Boots = Ink
             };
             var baker = new FigureBaker();
             var feet = new Vector3((area.x + area.width * 0.5f) / Metre, (area.y + Caption) / Metre - Waist, 0f);

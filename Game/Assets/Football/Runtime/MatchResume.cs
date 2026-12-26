@@ -103,7 +103,7 @@ namespace Football.Game
         {
             string[] parts = (text ?? string.Empty).Split(KitSeparator);
             string At(int i) => i < parts.Length ? parts[i] : string.Empty;
-            return KitColors.From(new Football.Core.Data.KitDefinition { Pattern = At(0), Shirt = At(1), Secondary = At(2), Tertiary = At(3), Shorts = At(4), Socks = At(5) });
+            return KitColors.Exact(new Football.Core.Data.KitDefinition { Pattern = At(0), Shirt = At(1), Secondary = At(2), Tertiary = At(3), Shorts = At(4), Socks = At(5) });
         }
 
         private static string Hex(Color color) => "#" + ColorUtility.ToHtmlStringRGB(color);

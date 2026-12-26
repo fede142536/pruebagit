@@ -183,7 +183,7 @@ namespace Football.Game
         {
             DestroyFigure(slot);
             TeamDefinition team = TeamCatalog.Teams[club];
-            KitColors kit = KitColors.From(team.Home);
+            KitColors kit = ChestCrests.Wear(KitColors.From(team.Home), team);
             var look = new PlayerLook
             {
                 Shirt = kit.Shirt,
@@ -191,6 +191,7 @@ namespace Football.Game
                 Pattern = kit.Pattern,
                 Shorts = kit.Shorts,
                 Socks = kit.Socks,
+                Crest = kit.Crest,
                 Skin = MatchView.SkinTones[(club * 3 + slot) % MatchView.SkinTones.Length],
                 Hair = MatchView.HairColors[(club + slot * 2) % MatchView.HairColors.Length],
                 Boots = new Color(0.06f, 0.06f, 0.07f),

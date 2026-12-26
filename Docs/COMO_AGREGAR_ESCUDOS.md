@@ -7,6 +7,8 @@ si alguno no coincide, renómbralo. Faltan Deportivo Madryn y Mitre (Santiago de
 
 El juego usa un escudo dibujado por código para cada club. Si quieres los escudos reales, **los pones tú en tu proyecto de Unity** y el juego los usa solos (en el selector de equipos, la carrera y todos los lugares donde se ve el escudo). Los clubes sin imagen siguen con el escudo dibujado.
 
+**En el pecho de los jugadores** va siempre el escudo dibujado, con los colores del club (D-238): tu imagen se ve en los menús y carteles.
+
 ## Dónde ponerlos
 
 1. En Unity, dentro de `Assets`, crea las carpetas `MisEscudos/Resources/Crests` (la carpeta se llama exactamente `Crests`, dentro de una carpeta `Resources`).

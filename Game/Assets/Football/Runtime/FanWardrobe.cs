@@ -105,7 +105,7 @@ namespace Football.Game
                 var spec = new BodySpec
                 {
                     Skin = MatchView.SkinTones[Skins[i]], Hair = Hairs[i] < 0 ? Grey : MatchView.HairColors[Hairs[i]], HairStyle = HairStyles[i], FacialHair = Beards[i], FaceVariant = i * 5 + 2,
-                    Boots = Shoes[(i * 3 + 1) % Shoes.Length], Shorts = Trousers[(i * 5 + 2) % Trousers.Length], Socks = Color.white, Trousers = !Bare[i], BareLegs = Bare[i], Crest = -1,
+                    Boots = Shoes[(i * 3 + 1) % Shoes.Length], Shorts = Trousers[(i * 5 + 2) % Trousers.Length], Socks = Color.white, Trousers = !Bare[i], BareLegs = Bare[i],
                     Hat = Hats[i], Bulk = Bulks[i], Belly = Bellies[i]
                 };
                 switch (style)

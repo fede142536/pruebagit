@@ -59,7 +59,7 @@ namespace Football.Game
             Football.Game.KitColors.From(Kit(side) == 0 ? Definition(side).Home : Definition(side).Away);
 
         /// <summary>Con qué sale cada uno: lo elegido si se distingue; si no, cambia el rival y, si con eso no alcanza, tu equipo (D-237).</summary>
-        public KitPairing MatchKits => KitContrast.Choose(Definition(0), Definition(1), Kit(0), Kit(1));
+        public KitPairing MatchKits => Football.Game.KitColors.Pair(Definition(0), Definition(1), Kit(0), Kit(1));
 
         /// <summary>Colores con los que un lado sale a la cancha.</summary>
         /// <param name="side">0 el tuyo, 1 el rival.</param>

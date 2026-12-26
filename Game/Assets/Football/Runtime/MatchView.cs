@@ -2240,7 +2240,7 @@ namespace Football.Game
                 {
                     // Los porteros visten distinto que los jugadores de campo de ambos equipos.
                     Color gk = home ? new Color(0.55f, 0.85f, 0.15f) : new Color(0.95f, 0.55f, 0.1f);
-                    kit = new KitColors { Shirt = gk, Secondary = gk, Shorts = new Color(0.1f, 0.1f, 0.1f), Socks = gk, Pattern = KitPattern.Solid };
+                    kit = new KitColors { Shirt = gk, Secondary = gk, Shorts = new Color(0.1f, 0.1f, 0.1f), Socks = gk, Pattern = KitPattern.Solid, Crest = kit.Crest };
                 }
 
                 var look = new PlayerLook
@@ -2259,7 +2259,7 @@ namespace Football.Game
                     FaceVariant = (i * FaceStep + 1) % FaceAtlas.Looks,
                     Number = _shirtNumbers != null && i < _shirtNumbers.Length ? _shirtNumbers[i] : 0,
                     NameSlot = _shirtNames != null && i < _shirtNames.Length ? PlayerNames.Register(_shirtNames[i]) : 0,
-                    Crest = (int)kit.Pattern % PlayerAtlasData.CrestCount,
+                    Crest = kit.Crest,
                     Keeper = keeper,
                     Gloves = home ? new Color(0.95f, 0.9f, 0.2f) : new Color(0.25f, 0.8f, 0.95f)
                 };

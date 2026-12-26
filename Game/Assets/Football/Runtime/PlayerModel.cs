@@ -41,7 +41,7 @@ namespace Football.Game
         public Color Gloves;
         /// <summary>Dorsal de la espalda (1–99); 0 o menos = sin dorsal.</summary>
         public int Number;
-        /// <summary>Escudo del pecho: variante del atlas (0–5); negativo = sin escudo. Por defecto 0 (con escudo).</summary>
+        /// <summary>Escudo del pecho: su lugar en <see cref="ChestCrests"/> (de 1 en adelante); 0 = sin escudo.</summary>
         public int Crest;
         /// <summary>Rostro (0 a <see cref="FaceAtlas.Looks"/> − 1).</summary>
         public int FaceVariant;

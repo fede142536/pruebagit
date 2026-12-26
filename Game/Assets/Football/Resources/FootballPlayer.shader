@@ -136,6 +136,8 @@ Shader "Football/Player"
             SAMPLER(sampler_FootballNames);
             TEXTURE2D(_FootballDetail);       // relieve del cuerpo y máscaras de la cabeza (AthleteSkin.cs)
             SAMPLER(sampler_FootballDetail);
+            TEXTURE2D(_FootballCrests);       // escudos del pecho, en colores: 4 × 2 lugares (ChestCrests.cs)
+            SAMPLER(sampler_FootballCrests);
 
             struct Attributes
             {
@@ -292,6 +294,9 @@ Shader "Football/Player"
             static const half3 FaceLipTone = half3(0.8h, 0.56h, 0.54h), FaceEyeWhite = half3(0.93h, 0.92h, 0.88h), FaceIris = half3(0.2h, 0.12h, 0.07h), FacePupil = half3(0.03h, 0.03h, 0.03h);
             static const float NameWidth = 2.25, NameBottom = 1.0, NameHeight = 0.23, NameRows = 32.0;
             static const float NameRingU = 0.9 / 128.0, NameRingV = 0.9 / 320.0, NumberRing = 2.4 / 256.0, DecalEdge = 0.05; // grosor del contorno, en texeles de cada textura
+            static const half ClothGlow = 0.17h;
+            static const float CrestShare = 120.0 / 128.0;       // lo que ocupa el escudo en su lugar (ChestCrests: margen de 4 px)
+            static const float2 CrestScale = float2(0.25, 0.5);  // 4 columnas y 2 filas
 
             // Contorno de la tinta del dorsal y el nombre: oscuro si la tinta es clara y claro si es oscura, así se lee sobre cualquier franja, raya o banda.
             half3 InkOutline(half3 ink)
@@ -305,6 +310,7 @@ Shader "Football/Player"
                 half3 v = (half3)normalize(input.viewWS);
                 float3 p1 = -ddx(input.viewWS), p2 = -ddy(input.viewWS); // las derivadas van fuera de la rama
                 float2 u1 = ddx(input.detail), u2 = ddy(input.detail);
+                float2 c1 = ddx(input.decalUv.xy), c2 = ddy(input.decalUv.xy);
                 half3 l = _FootballLightDir.xyz;
                 half id = input.color.a;
                 half fabric = step(0.6h, id) * step(id, 0.9h);
@@ -351,6 +357,7 @@ Shader "Football/Player"
                 half wrapped = saturate((ndl + _Wrap) / (1.0h + _Wrap));
                 half3 ambient = lerp(GroundLight, SkyLight, n.y * 0.5h + 0.5h) * (_Ambient * occlusion);
                 half3 diffuse = lerp(half3(1.0h, 1.0h, 1.0h), wrapped * _LightGain * lerp(1.0h, occlusion, ContactShare) + ambient, _FootballLightAmount);
+                diffuse += (1.0h - wrapped) * fabric * ClothGlow * _FootballLightAmount; // la tela deja pasar la luz: a contraluz la camiseta no pierde su color (D-238)
 
                 half fold = 1.0h - _FoldStrength * fabric * foldMask * (0.5h + 0.5h * sin(input.fold)) * _FootballLightAmount;
                 fold *= 1.0h - _WeaveStrength * fabric * (1.0h - detailed) * (0.5h + 0.5h * input.weave) * _FootballLightAmount;
@@ -375,7 +382,7 @@ Shader "Football/Player"
                 half rim = edge * _RimStrength * (1.0h - skin);
                 half3 skinRim = _SkinRimColor.rgb * edge * _SkinRimStrength * skin; // borde cálido: la luz atraviesa orejas y bordes de la cara
 
-                // Decales de la camiseta: dorsal en la espalda (z < 0) y escudo en el pecho (z > 0), leídos del atlas por la proyección plana.
+                // Decales de la camiseta por la proyección plana: dorsal en la espalda (z < 0), del atlas, y escudo en el pecho (z > 0), de su textura en colores.
                 // La cabeza del cuerpo real (flags 4 y 5) ya se pintó con el relieve.
                 if (flag > HeadFlagFrom)
                 {
@@ -421,10 +428,12 @@ Shader "Football/Player"
                         if (input.decalData.x >= 0.0h) { cell = patch.x < 0.5 ? input.decalData.x : input.decalData.y; local = frac(patch.x * 2.0); }
                         else if (patch.x >= 0.25 && patch.x <= 0.75) { cell = input.decalData.y; local = (patch.x - 0.25) * 2.0; }
                     }
-                    else if (input.decalData.z >= 0.0h)
+                    else if (input.decalData.z > -0.5h && patch.x >= 0.0 && patch.x <= 1.0 && patch.y >= 0.0 && patch.y <= 1.0)
                     {
-                        cell = 10.0h + input.decalData.z;
-                        local = patch.x;
+                        float slot = floor(input.decalData.z + 0.5);
+                        float2 crestUv = (float2(fmod(slot, 4.0), floor(slot * 0.25)) + patch * CrestShare + (1.0 - CrestShare) * 0.5) * CrestScale;
+                        half4 crest = (half4)SAMPLE_TEXTURE2D_GRAD(_FootballCrests, sampler_FootballCrests, crestUv, c1 * CrestShare * CrestScale, c2 * CrestShare * CrestScale);
+                        albedo = lerp(albedo, crest.rgb, crest.a);
                     }
 
                     // Apellido sobre el dorsal (solo espalda): una franja encima del parche del número; decalData.z trae la fila (−1 = sin nombre).
@@ -445,8 +454,7 @@ Shader "Football/Player"
                         }
                     }
 
-                    float edgeRoom = flag > 0.0h ? DecalEdge : 0.0; // lugar para el contorno: alrededor del escudo y debajo del número (arriba va el apellido)
-                    if (cell >= 0.0h && patch.x >= -edgeRoom && patch.x <= 1.0 + edgeRoom && patch.y >= -DecalEdge && patch.y <= 1.0 + edgeRoom)
+                    if (cell >= 0.0h && patch.x >= 0.0 && patch.x <= 1.0 && patch.y >= -DecalEdge && patch.y <= 1.0) // debajo del número hay lugar para el contorno; arriba va el apellido
                     {
                         float2 cellOrigin = float2(fmod(cell, 4.0), floor(cell * 0.25));
                         float2 atlasUv = (cellOrigin + float2(local, patch.y) * 0.875 + 0.0625) * 0.25; // margen de 4 px por celda

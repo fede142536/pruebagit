@@ -360,6 +360,10 @@
     "WavesRun": 5.2,
     "FullSpeed": 7.5
   },
+  "Kit": {
+    "Saturation": 0.45,
+    "Lift": 0.14
+  },
   "Champion": {
     "EmbraceSeconds": 3.4,
     "CupSeconds": 2.9,
