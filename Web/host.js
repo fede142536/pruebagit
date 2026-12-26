@@ -48,7 +48,8 @@
       } catch (e) { return []; }
     },
     get works() { return !!this.db || this.local; },
-    write(f) { if (this.db) f(this.db.transaction('files', 'readwrite').objectStore('files')); },
+    // Se confirma en el acto: si no, al cerrar la página enseguida (guardar y salir) el navegador descarta lo que estaba escribiendo (D-269).
+    write(f) { if (!this.db) return; const t = this.db.transaction('files', 'readwrite'); f(t.objectStore('files')); if (t.commit) t.commit(); },
     put(n, v, at) { this.stamp(n, at || Date.now()); try { this.write(s => s.put(v, n)); if (this.local) localStorage.setItem('potrero/' + n, v); if (!this.works) this.memory.set(n, v); } catch (e) { console.warn('No se pudo guardar ' + n, e); } if (!at) cloud.push(n); },
     remove(n, at) { this.stamp(n, at || Date.now()); try { this.write(s => s.delete(n)); if (this.local) localStorage.removeItem('potrero/' + n); this.memory.delete(n); } catch (e) { console.warn(e); } if (!at) cloud.push(n); },
     async get(n) {
