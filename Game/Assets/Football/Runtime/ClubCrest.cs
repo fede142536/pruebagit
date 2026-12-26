@@ -67,7 +67,7 @@ namespace Football.Game
                 int side = i == 0 ? -1 : 1;
                 _chevron[i] = UiKit.Panel(field, "V" + i, new Vector2(fieldSize.x * (0.5f + side * 0.2f), fieldSize.y * 0.6f),
                     new Vector2(fieldSize.x * 0.16f, fieldSize.y * 0.9f), Color.black);
-                _chevron[i].transform.localRotation = Quaternion.Euler(0f, 0f, side * 35f);
+                _chevron[i].transform.localRotation = Quaternion.Euler(0f, 0f, side * -35f); // los brazos se juntan abajo
             }
 
             // Placa oscura detrás de las siglas: se leen sobre cualquier diseño, también donde el campo se junta con la punta.
@@ -116,7 +116,8 @@ namespace Football.Game
             _borderTop.color = dark;
             _borderPoint.color = dark;
             _top.color = kit.Shirt;
-            _point.color = kit.Pattern == KitPattern.Solid ? kit.Secondary : kit.Shirt;
+            bool plain = kit.Pattern == KitPattern.Solid || kit.Pattern == KitPattern.Sleeves; // el pecho liso: el escudo lleva una franja
+            _point.color = plain ? kit.Secondary : kit.Shirt;
             for (int i = 0; i < Bars; i++)
             {
                 _bars[i].color = kit.Secondary;
@@ -124,7 +125,7 @@ namespace Football.Game
             }
 
             _band.color = kit.Secondary;
-            _band.gameObject.SetActive(kit.Pattern == KitPattern.Band || kit.Pattern == KitPattern.Solid);
+            _band.gameObject.SetActive(kit.Pattern == KitPattern.Band || plain);
             _sash.color = kit.Secondary;
             _sash.gameObject.SetActive(kit.Pattern == KitPattern.Sash);
             _half.color = kit.Secondary;

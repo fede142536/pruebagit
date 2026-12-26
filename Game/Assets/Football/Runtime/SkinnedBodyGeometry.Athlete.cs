@@ -33,8 +33,8 @@ namespace Football.Game
         // Diseños de la camiseta (m, en el cuerpo en reposo): rayas, franja, banda cruzada y V. La izquierda del jugador es −X.
         private const int SleevesPattern = 6, MaxCutPieces = 24;
         private const float PatternStripeHalf = 0.042f, PatternStripeStep = 0.14f, PatternBandLow = 1.255f, PatternBandHigh = 1.4f;
-        private const float PatternSashRise = 0.75f, PatternSashHalf = 0.055f, PatternSashCentreY = 1.27f, PatternChevronHalf = 0.042f, PatternChevronY = 1.31f;
-        private const float PatternChevronSlope = 1.1f, PatternChevronGuard = 0.02f, PatternPlaneEpsilon = 1e-5f;
+        private const float PatternSashRise = 0.75f, PatternSashHalf = 0.055f, PatternSashCentreY = 1.27f, PatternChevronHalf = 0.052f, PatternChevronY = 1.265f;
+        private const float PatternChevronSlope = 0.78f, PatternPlaneEpsilon = 1e-5f;
         private static readonly Vector4[] PlaneBuffer = new Vector4[10], GuardBuffer = new Vector4[10];   // plano de corte y, opcional, semiespacio donde ese corte importa (cero = en todo)
 
         /// <summary>Usa el cuerpo real en las mallas que se armen después; con null vuelve al procedural.</summary>
@@ -125,6 +125,9 @@ namespace Football.Game
         }
 
         private readonly List<int> _pieceIndex = new List<int>();
+        private readonly HashSet<long> _shirtPoints = new HashSet<long>();
+        private static readonly int[] SeamCorners = new int[3];
+        private static readonly List<float> SeamCuts = new List<float>();
 
         /// <summary>Agrega una pieza a la malla; <paramref name="mirror"/> arma la del lado derecho a partir de la izquierda.</summary>
         private void Dress(AthleteBody.Piece piece, bool mirror, Color[] colors)
@@ -138,10 +141,20 @@ namespace Football.Game
                 _pieceIndex.Add(-1); // los vértices se agregan cuando un triángulo los usa: los que el diseño corta no quedan sueltos
             }
 
+            _shirtPoints.Clear();
+            for (int i = 0; cutPattern && i < piece.Positions.Length; i++)
+            {
+                if (piece.Region[i] == (byte)AthleteRegion.Shirt)
+                {
+                    _shirtPoints.Add(PointKey(piece.Positions[i]));
+                }
+            }
+
             for (int t = 0; t < piece.Triangles.Length; t += 3)
             {
                 int a = piece.Triangles[t], b = piece.Triangles[t + 1], c = piece.Triangles[t + 2];
-                if (cutPattern && piece.Region[a] == (byte)AthleteRegion.Shirt && EmitClubPattern(piece, a, b, c, colors))
+                bool shirt = piece.Region[a] == (byte)AthleteRegion.Shirt;
+                if (_shirtPoints.Count > 0 && (shirt ? EmitClubPattern(piece, a, b, c, colors) : EmitSeam(piece, a, b, c, mirror, colors)))
                 {
                     continue;
                 }
@@ -298,13 +311,13 @@ namespace Football.Game
                 var next = new List<ClothVertex[]>(parts.Count + 1);
                 foreach (ClothVertex[] part in parts)
                 {
-                    SplitCloth(part, PlaneBuffer[k], GuardBuffer[k], next);
+                    SplitCloth(part, PlaneBuffer[k], GuardBuffer[k], _spec.Pattern == ChevronPattern, next);
                 }
 
                 parts = next;
             }
 
-            if (parts.Count == 1 && !InShirtPattern(_spec.Pattern, Centre(parts[0])))
+            if (parts.Count == 1 && parts[0].Length == 3 && !InShirtPattern(_spec.Pattern, Centre(parts[0])))
             {
                 return false;
             }
@@ -325,6 +338,64 @@ namespace Football.Game
             }
 
             return true;
+        }
+
+        /// <summary>
+        /// Triángulo de la manga pegado al torso: el diseño no llega a la manga, pero el borde que comparten lleva los mismos vértices en los dos lados para que la costura no se abra.
+        /// </summary>
+        private bool EmitSeam(AthleteBody.Piece piece, int a, int b, int c, bool mirror, Color[] colors)
+        {
+            if (mirror)
+            {
+                return false;
+            }
+
+            SeamCorners[0] = a;
+            SeamCorners[1] = b;
+            SeamCorners[2] = c;
+            int planes = PatternPlanes(_spec.Pattern, PlaneBuffer, GuardBuffer);
+            for (int k = 0; k < 3; k++)
+            {
+                int from = SeamCorners[k], to = SeamCorners[(k + 1) % 3];
+                if (!_shirtPoints.Contains(PointKey(piece.Positions[from])) || !_shirtPoints.Contains(PointKey(piece.Positions[to])))
+                {
+                    continue;
+                }
+
+                ClothVertex v = Read(piece, from, false), next = Read(piece, to, false);
+                SeamCuts.Clear();
+                for (int i = 0; i < planes; i++)
+                {
+                    Vector4 plane = PlaneBuffer[i];
+                    var n = new Vector3(plane.x, plane.y, plane.z);
+                    float d = Vector3.Dot(n, v.P) - plane.w, e = Vector3.Dot(n, next.P) - plane.w;
+                    if ((d > PatternPlaneEpsilon && e < -PatternPlaneEpsilon || d < -PatternPlaneEpsilon && e > PatternPlaneEpsilon)
+                        && Reaches(GuardBuffer[i], _spec.Pattern == ChevronPattern, v.P + (next.P - v.P) * (d / (d - e))))
+                    {
+                        SeamCuts.Add(d / (d - e));
+                    }
+                }
+
+                if (SeamCuts.Count == 0)
+                {
+                    continue;
+                }
+
+                SeamCuts.Sort();
+                int apex = PieceVertex(piece, SeamCorners[(k + 2) % 3], false, colors), last = PieceVertex(piece, from, false, colors);
+                foreach (float t in SeamCuts)
+                {
+                    int cut = Vertices.Count;
+                    AddCloth(Blend(v, next, t), piece.Region[from], colors[piece.Region[from]]);
+                    AddTriangle(apex, last, cut);
+                    last = cut;
+                }
+
+                AddTriangle(apex, last, PieceVertex(piece, to, false, colors));
+                return true;
+            }
+
+            return false;
         }
 
         private static Vector3 Centre(ClothVertex[] part)
@@ -362,53 +433,68 @@ namespace Football.Game
             return index;
         }
 
+        private static long PointKey(Vector3 p) => (KeyPart(p.y) << CutKeyNarrowBits | KeyPart(p.x)) << CutKeyNarrowBits | KeyPart(p.z);
+
         private static long KeyPart(float metres) => (long)Math.Round((metres + CutKeyOffset) * CutKeyScale);
 
-        private static bool Outside(Vector4 guard, ClothVertex v) => Vector3.Dot(new Vector3(guard.x, guard.y, guard.z), v.P) < guard.w;
+        /// <summary>
+        /// Si el corte llega a este punto. Se decide punto por punto y no por triángulo: un borde lo comparten dos triángulos y los dos tienen que partirlo igual, o la tela se
+        /// abre al doblarse el cuerpo.
+        /// </summary>
+        private static bool Reaches(Vector4 guard, bool front, Vector3 p) =>
+            guard.x * p.x + guard.y * p.y + guard.z * p.z >= guard.w - PatternPlaneEpsilon && (!front || p.z >= -PatternPlaneEpsilon);
 
-        private static readonly List<ClothVertex> Over = new List<ClothVertex>(), Under = new List<ClothVertex>();
+        private static readonly List<ClothVertex> Over = new List<ClothVertex>(), Under = new List<ClothVertex>(), Whole = new List<ClothVertex>();
 
-        /// <summary>Parte un polígono convexo por un plano (dot(n, p) = d); el vértice nuevo interpola posición, normal y textura, y reparte los huesos de los dos extremos.</summary>
-        private static void SplitCloth(ClothVertex[] part, Vector4 plane, Vector4 guard, List<ClothVertex[]> output)
+        /// <summary>
+        /// Parte un polígono convexo por un plano (dot(n, p) = d); el vértice nuevo interpola posición, normal y textura, y reparte los huesos de los dos extremos. Si el corte
+        /// llega a un solo borde, el polígono queda entero con ese vértice de más.
+        /// </summary>
+        private static void SplitCloth(ClothVertex[] part, Vector4 plane, Vector4 guard, bool front, List<ClothVertex[]> output)
         {
-            bool guarded = guard.x != 0f || guard.y != 0f || guard.z != 0f, needed = !guarded, above = false, below = false;
             var n = new Vector3(plane.x, plane.y, plane.z);
-            foreach (ClothVertex v in part)
-            {
-                float d = Vector3.Dot(n, v.P) - plane.w;
-                needed |= guarded && !Outside(guard, v);
-                above |= d > PatternPlaneEpsilon;
-                below |= d < -PatternPlaneEpsilon;
-            }
-
-            if (!needed || !above || !below)
-            {
-                output.Add(part);
-                return;
-            }
-
             Over.Clear();
             Under.Clear();
+            Whole.Clear();
+            int cuts = 0;
+            bool above = false, below = false;
             for (int i = 0; i < part.Length; i++)
             {
                 ClothVertex v = part[i], next = part[(i + 1) % part.Length];
                 float d = Vector3.Dot(n, v.P) - plane.w, e = Vector3.Dot(n, next.P) - plane.w;
+                Whole.Add(v);
                 if (d >= -PatternPlaneEpsilon)
                 {
                     Over.Add(v);
+                    above |= d > PatternPlaneEpsilon;
                 }
 
                 if (d <= PatternPlaneEpsilon)
                 {
                     Under.Add(v);
+                    below |= d < -PatternPlaneEpsilon;
+                    cuts += d >= -PatternPlaneEpsilon && Reaches(guard, front, v.P) ? 1 : 0; // el plano pasa justo por el vértice
                 }
 
                 if (d > PatternPlaneEpsilon && e < -PatternPlaneEpsilon || d < -PatternPlaneEpsilon && e > PatternPlaneEpsilon)
                 {
                     ClothVertex cut = Blend(v, next, d / (d - e));
+                    if (!Reaches(guard, front, cut.P))
+                    {
+                        continue;
+                    }
+
+                    cuts++;
+                    Whole.Add(cut);
                     Over.Add(cut);
                     Under.Add(cut);
                 }
+            }
+
+            if (cuts < 2 || !above || !below)
+            {
+                output.Add(Whole.Count == part.Length ? part : Whole.ToArray());
+                return;
             }
 
             output.Add(Over.ToArray());
@@ -489,13 +575,14 @@ namespace Football.Game
                     planes[n++] = new Vector4(1f, PatternSashRise, 0f, PatternSashRise * PatternSashCentreY - PatternSashHalf);
                     planes[n++] = new Vector4(1f, PatternSashRise, 0f, PatternSashRise * PatternSashCentreY + PatternSashHalf);
                     break;
-                case 4: // V: cada brazo solo se corta de su lado (la guarda evita partir triángulos del otro lado), más el tope en y = centro
-                    planes[n++] = new Vector4(0f, 1f, 0f, PatternChevronY);
+                case 4: // V, solo en el pecho (atrás taparía el número): baja de los hombros al vértice; cada brazo solo se corta de su lado
+                    planes[n++] = new Vector4(0f, 0f, 1f, 0f);
+                    planes[n++] = new Vector4(1f, 0f, 0f, 0f);
                     for (int side = 1; side >= -1; side -= 2)
                     {
-                        guards[n] = guards[n + 1] = new Vector4(side, 0f, 0f, -PatternChevronGuard);
-                        planes[n++] = new Vector4(side, PatternChevronSlope, 0f, PatternChevronSlope * PatternChevronY - PatternChevronHalf);
-                        planes[n++] = new Vector4(side, PatternChevronSlope, 0f, PatternChevronSlope * PatternChevronY + PatternChevronHalf);
+                        guards[n] = guards[n + 1] = new Vector4(side, 0f, 0f, 0f);
+                        planes[n++] = new Vector4(side, -PatternChevronSlope, 0f, -PatternChevronSlope * PatternChevronY - PatternChevronHalf);
+                        planes[n++] = new Vector4(side, -PatternChevronSlope, 0f, -PatternChevronSlope * PatternChevronY + PatternChevronHalf);
                     }
 
                     break;
@@ -520,7 +607,7 @@ namespace Football.Game
                 case 3:
                     return Mathf.Abs((p.y - PatternSashCentreY) * PatternSashRise + p.x) < PatternSashHalf;
                 case 4:
-                    return p.y < PatternChevronY && Mathf.Abs(Mathf.Abs(p.x) - (PatternChevronY - p.y) * PatternChevronSlope) < PatternChevronHalf;
+                    return p.z > 0f && Mathf.Abs(Mathf.Abs(p.x) - (p.y - PatternChevronY) * PatternChevronSlope) < PatternChevronHalf;
                 case 5: // el segundo color, del lado izquierdo del jugador
                     return p.x < 0f;
                 default:

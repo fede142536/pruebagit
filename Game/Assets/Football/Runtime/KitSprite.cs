@@ -41,7 +41,7 @@ namespace Football.Game
         private const float BandFrom = 62f, BandTo = 94f;
         private const float CenterBandFrom = 60f, CenterBandTo = 98f, CenterBandInset = 7f;
         private const float SashAngle = 38f, SashHalfWidth = 15f, SashCenterY = 80f;
-        private const float ChevronBase = 60f, ChevronSlope = 0.6f, ChevronHalfThickness = 10f;
+        private const float ChevronBase = 76f, ChevronSlope = 1.3f, ChevronHalfThickness = 16f;
         private const int SuperSamples = 2;
 
         private static readonly Color Skin = new Color(0.87f, 0.68f, 0.52f);

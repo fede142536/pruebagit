@@ -122,6 +122,55 @@ static class P
         return n == 0 ? float.NaN : sum / n;
     }
 
+    // Largo total de los bordes abiertos (los que no comparten dos triángulos). El diseño de la camiseta corta la tela, pero no puede abrirla: si un triángulo se corta y su
+    // vecino no, la costura se separa al doblarse el cuerpo y se ve una raja.
+    static double OpenEdges(SkinnedBodyGeometry g)
+    {
+        var edges = new Dictionary<(long, long), int>();
+        var points = new Dictionary<long, Vector3>();
+        long Key(int i)
+        {
+            Vector3 v = g.Vertices[i];
+            long key = ((long)Math.Round((v.x + 2f) * 5000f) << 40) | ((long)Math.Round((v.y + 2f) * 5000f) << 20) | (long)Math.Round((v.z + 2f) * 5000f);
+            points[key] = v;
+            return key;
+        }
+
+        for (int t = 0; t < g.Triangles.Count; t += 3)
+        {
+            for (int k = 0; k < 3; k++)
+            {
+                long a = Key(g.Triangles[t + k]), b = Key(g.Triangles[t + (k + 1) % 3]);
+                if (a == b) continue;
+                bool forward = a < b;
+                var edge = forward ? (a, b) : (b, a);
+                edges.TryGetValue(edge, out int balance);
+                edges[edge] = balance + (forward ? 1 : -1);
+            }
+        }
+
+        double open = 0;
+        foreach (var e in edges)
+        {
+            if (e.Value != 0) open += (points[e.Key.Item1] - points[e.Key.Item2]).magnitude;
+        }
+
+        return open;
+    }
+
+    // Cuánto se abre el color secundario entre dos alturas del torso: el promedio de |x| (NaN si no hay).
+    static float TrimSpread(SkinnedBodyGeometry g, float side, float low, float high)
+    {
+        float sum = 0f; int n = 0;
+        for (int i = 0; i < g.Vertices.Count; i++)
+        {
+            Vector3 v = g.Vertices[i]; Color c = g.Colors[i];
+            if (v.z * side <= 0.01f || v.y < low || v.y > high || Math.Abs(v.x) > 0.2f || c.r < 0.5f || c.g > 0.2f) continue;
+            sum += Math.Abs(v.x); n++;
+        }
+        return n == 0 ? float.NaN : sum / n;
+    }
+
     // Como en las camisetas de verdad: la banda baja del hombro izquierdo del jugador a la cadera derecha (adelante y atrás) y, por mitades, el segundo color va del lado izquierdo.
     static void ShirtSideChecks(string body, params int[] lods)
     {
@@ -179,6 +228,26 @@ static class P
         }
 
         ShirtSideChecks("cuerpo real", 0, 1);
+        foreach (int lod in new[] { 0, 1 })
+        {
+            double plain = OpenEdges(SkinnedBodyGeometry.Build(Spec(0, 0, 0), lod));
+            for (int pattern = 1; pattern <= 7; pattern++)
+            {
+                double open = OpenEdges(SkinnedBodyGeometry.Build(Spec(0, 0, pattern), lod));
+                Check(Math.Abs(open - plain) < 0.03, $"LOD{lod}, diseño {pattern}: la tela cortada sigue cosida (bordes abiertos {open:0.00} m, lisa {plain:0.00} m)");
+            }
+        }
+
+        foreach (int lod in new[] { 0, 1 })
+        {
+            BodySpec v = Spec(0, 0, 4);
+            v.Secondary = new Color(1f, 0f, 0f);
+            var g = SkinnedBodyGeometry.Build(v, lod);
+            float shoulders = TrimSpread(g, 1f, 1.36f, 1.44f), vertex = TrimSpread(g, 1f, 1.2f, 1.28f);
+            Check(shoulders > 0.07f && vertex < 0.05f, $"LOD{lod}: la V baja de los hombros y se junta en el pecho (arriba {shoulders:0.00}, abajo {vertex:0.00})");
+            Check(float.IsNaN(TrimSpread(g, -1f, 1.1f, 1.4f)), $"LOD{lod}: la V no pasa por la espalda, donde va el número");
+        }
+
         var figure = SkinnedBodyGeometry.Build(Spec(0, 0, 1, false, 9, 1), 0);
         var used = new HashSet<int>(figure.Bone0);
         float top = figure.Vertices.Max(v => v.y), chin = SkinnedBodyGeometry.BindPositions[(int)BodyBone.Head].y;
