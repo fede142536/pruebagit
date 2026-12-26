@@ -69,6 +69,7 @@
   "news.renewal_counter": "{0} contestó: pide {1} por semana y al menos {2} años. Puedes mejorar la oferta.",
   "news.renewal_refused": "{0} no quiere renovar: se irá libre cuando termine su contrato.",
   "news.contract_renewed": "Renovaste a {0} hasta {1}.",
+  "news.player_released": "Liberaste a {0}: el club pagó {1} de indemnización. Ni el vestuario ni la tribuna lo tomaron bien.",
   "news.contract_expired": "{0} terminó su contrato y se fue libre.",
   "news.free_agent_signed": "Fichaste a {0}, jugador libre.",
   "news.contracts_expiring": "Tienes {0} contratos que vencen esta temporada: renueva o se van libres.",

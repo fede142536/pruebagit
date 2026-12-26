@@ -1,0 +1,105 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using Football.Core.Domain;
+using Football.Core.Management;
+
+namespace Football.Core.Career
+{
+    /// <summary>Asunto de la carrera que espera una decisión de la persona.</summary>
+    public enum MatterKind
+    {
+        /// <summary>Otro club ofertó por un jugador.</summary>
+        Offer,
+        /// <summary>Los socios piden bajar la entrada.</summary>
+        Supporters,
+        /// <summary>Otros clubes ofrecen trabajo.</summary>
+        JobOffers,
+        /// <summary>Un juvenil pidió la salida.</summary>
+        LeaveRequest,
+        /// <summary>Titulares elegidos que no pueden jugar (lesión o sanción).</summary>
+        Unavailable,
+        /// <summary>Un jugador contestó con otro pedido para renovar.</summary>
+        RenewalReply,
+        /// <summary>Candidatos de los reclutadores que esperan respuesta.</summary>
+        Prospects,
+        /// <summary>Contratos que vencen al cerrar la temporada.</summary>
+        Expiring
+    }
+
+    /// <summary>Un asunto sin resolver. Sale del estado de la partida: sigue en la lista hasta que se resuelve, se haya leído o no la noticia.</summary>
+    public sealed class Matter
+    {
+        /// <summary>De qué se trata.</summary>
+        public MatterKind Kind;
+        /// <summary>Jugador (0 si es de varios o de ninguno).</summary>
+        public int PlayerId;
+        /// <summary>Cuántos son (jugadores, ofertas o candidatos).</summary>
+        public int Count = 1;
+        /// <summary>Otro club (0 si no hay).</summary>
+        public int ClubId;
+        /// <summary>Monto (0 si no hay).</summary>
+        public long Amount;
+        /// <summary>Días que quedan para decidir (−1 sin plazo).</summary>
+        public int DaysLeft = -1;
+    }
+
+    // Lo que está esperando una decisión, para que ningún aviso se pierda aunque el buzón siga recibiendo noticias.
+    public sealed partial class CareerSession
+    {
+        private int DaysUntil(DateTime date) => Math.Max(0, (int)Math.Ceiling((date.Date - Data.Today.Date).TotalDays));
+
+        /// <summary>Asuntos sin resolver, del más urgente al menos urgente.</summary>
+        public List<Matter> Matters()
+        {
+            var list = new List<Matter>();
+            if (Data.TournamentOnly)
+            {
+                return list;
+            }
+
+            foreach (PendingOffer o in _offers.Where(o => Data.Players.TryGetValue(o.Offer.PlayerId, out Player p) && p.ClubId == Data.UserClubId))
+            {
+                list.Add(new Matter { Kind = MatterKind.Offer, PlayerId = o.Offer.PlayerId, ClubId = o.Offer.BuyerClubId, Amount = o.Offer.Fee });
+            }
+
+            if (SupporterRequestPending)
+            {
+                Fixture f = Data.Fixtures.Find(x => x.Id == Data.Supporters.PendingFixtureId);
+                list.Add(new Matter { Kind = MatterKind.Supporters, Amount = Data.Supporters.PendingSuggestedPrice, DaysLeft = f == null ? -1 : DaysUntil(f.Date) });
+            }
+
+            list.AddRange(LeaveRequests.Select(l => new Matter { Kind = MatterKind.LeaveRequest, PlayerId = l.PlayerId, DaysLeft = DaysUntil(l.Deadline) }));
+            if (_jobOffers.Count > 0)
+            {
+                list.Add(new Matter { Kind = MatterKind.JobOffers, Count = _jobOffers.Count, ClubId = _jobOffers[0].ClubId });
+            }
+
+            if (MatchPreparation.TryParseLineup(Data.Tactics.Lineup, out List<int> starters, out _))
+            {
+                List<int> chosen = starters.Where(id => Data.Players.TryGetValue(id, out Player p) && p.ClubId == Data.UserClubId
+                    && Data.Conditions.TryGetValue(id, out PlayerCondition c) && !c.Available).ToList();
+                if (chosen.Count > 0)
+                {
+                    list.Add(new Matter { Kind = MatterKind.Unavailable, Count = chosen.Count, PlayerId = chosen[0] });
+                }
+            }
+
+            list.AddRange(Data.Talks.Values.Where(t => t.Status == TalkStatus.Counter && Data.Players.TryGetValue(t.PlayerId, out Player p) && p.ClubId == Data.UserClubId)
+                .OrderBy(t => t.PlayerId).Select(t => new Matter { Kind = MatterKind.RenewalReply, PlayerId = t.PlayerId, Amount = t.DemandWage }));
+            if (_prospects.Count > 0)
+            {
+                list.Add(new Matter { Kind = MatterKind.Prospects, Count = _prospects.Count, DaysLeft = DaysUntil(_prospects.Min(p => p.ValidUntil)) });
+            }
+
+            List<Player> expiring = ExpiringContracts();
+            int left = DaysUntil(ContractEnd(1));
+            if (expiring.Count > 0 && left <= _cfg.Career.ExpiringMatterDays)
+            {
+                list.Add(new Matter { Kind = MatterKind.Expiring, Count = expiring.Count, PlayerId = expiring[0].Id, DaysLeft = left });
+            }
+
+            return list;
+        }
+    }
+}

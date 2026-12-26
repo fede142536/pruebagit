@@ -615,6 +615,11 @@ namespace Football.Game
                     ManualHalfTime = !benchmark // en el descanso el partido espera a que salgas del menú (el benchmark sigue solo)
                 };
                 engine.SetHuman(0, !benchmark && !_spectator);
+                if (!benchmark && !drill.HasValue)
+                {
+                    engine.Toss(); // quién saca y hacia qué arco ataca cada uno: con la misma semilla, siempre igual (un partido retomado no lo vuelve a sortear)
+                }
+
                 return engine;
             }
 
@@ -1052,6 +1057,7 @@ namespace Football.Game
                         _hint.text = Locale.Get("intro.skip");
                         _hintTimer = ViewTuning.Current.Entrance.HintSeconds;
                         _entranceShot = null;
+                        _tossShown = false;
                         _entranceLine = -1;
                     }
                     else
@@ -2322,6 +2328,7 @@ namespace Football.Game
 
         private EntranceShot? _entranceShot;
         private int _entranceLine = -1;
+        private bool _tossShown;
 
         /// <summary>Sonido de la entrada, a cada corte: la cancha apagada y los tapones en la manga, el estallido al salir y una ovación cuando presentan al local y en la arenga.</summary>
         private void EntranceSound()
@@ -2344,6 +2351,14 @@ namespace Football.Game
                 {
                     _audio.React(ReactStrong, false);
                 }
+            }
+
+            if (_view.TossDecided && !_tossShown)
+            {
+                _tossShown = true;
+                int kickoff = _engine.FirstKickoff;
+                _plate.Show(Locale.Get("match.toss"), UiTheme.Gold, string.Format(Locale.Get("match.kicks_off"), ShortName(kickoff == 0 ? _homeTeam : _awayTeam)),
+                    (kickoff == 0 ? _homeKit : _awayKit).Shirt);
             }
 
             if (_view.IntroPresenting && _view.IntroGroupTeam != _entranceLine)
@@ -2418,7 +2433,8 @@ namespace Football.Game
                 if (_engine != null && _engine.AwaitingSecondHalf)
                 {
                     _tape.StartSecondHalf(); // sale del descanso: los equipos se acomodan para el saque del medio
-                    _plate.Show(Locale.Get("match.second_half"), new Color(0.3f, 0.75f, 1f), Locale.Get("match.second_half_detail"), Color.white);
+                    _plate.Show(Locale.Get("match.second_half"), new Color(0.3f, 0.75f, 1f),
+                        string.Format(Locale.Get("match.kicks_off"), ShortName(_engine.FirstKickoff == 0 ? _awayTeam : _homeTeam)), Color.white);
                 }
             }
             AudioListener.pause = paused;

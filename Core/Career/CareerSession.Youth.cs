@@ -555,7 +555,7 @@ namespace Football.Core.Career
                 available++;
             }
 
-            foreach (Player free in Data.Players.Values.Where(IsFreeAgent).OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id).ToList())
+            foreach (Player free in Data.Players.Values.Where(x => IsFreeAgent(x) && !ReleasedByUs(x.Id)).OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id).ToList())
             {
                 if (available >= needed)
                 {

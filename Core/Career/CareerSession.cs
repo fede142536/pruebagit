@@ -154,6 +154,7 @@ namespace Football.Core.Career
             _dressing = new DressingRoom(_cfg.Management, _bus);
             _inbox = new Inbox(data.UserClubId, _bus, () => Data.Today, ClubOfPlayer, NewsAccepted);
             _inbox.Restore(data.News);
+            _inbox.MarkReadBefore(data.Today.AddDays(-_cfg.Career.NewsFreshDays));
             RepairClubValues();
             RestorePending();
             _history = new LivingHistory(_cfg.Management, _bus, nextStaff);
@@ -560,6 +561,7 @@ namespace Football.Core.Career
             _clock.Advance(1); // semanas y meses: finanzas, obras, vestuario
             Data.Today = _simClock.Today;
             _dayRng = DayRandom();
+            _inbox.MarkReadBefore(Data.Today.AddDays(-_cfg.Career.NewsFreshDays));
             RestAllSquads();
             InternationalDay();
             DeadlineDay();

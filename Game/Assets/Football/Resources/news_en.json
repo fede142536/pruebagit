@@ -69,6 +69,7 @@
   "news.renewal_counter": "{0} replied: asks for {1} per week and at least {2} years. You can improve your offer.",
   "news.renewal_refused": "{0} will not renew: leaves on a free transfer when the contract ends.",
   "news.contract_renewed": "You renewed {0} until {1}.",
+  "news.player_released": "You released {0}: the club paid {1} in severance. Neither the dressing room nor the fans took it well.",
   "news.contract_expired": "{0} finished his contract and left on a free.",
   "news.free_agent_signed": "You signed {0} on a free.",
   "news.contracts_expiring": "{0} contracts expire this season: renew them or they leave on a free.",

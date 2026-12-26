@@ -300,12 +300,12 @@ namespace Football.Game
             }
         }
 
-        /// <summary>Línea que se presenta ahora: primero el visitante y después el local.</summary>
+        /// <summary>Línea que se presenta ahora: primero el local y después el visitante, como en el marcador.</summary>
         private void ChooseLine()
         {
-            int guest = 1 - _tiHost, count = _tiLines[guest].Length + _tiLines[_tiHost].Length, g = Mathf.Min(count - 1, (int)(_shotInto / _script.LineSeconds));
+            int guest = 1 - _tiHost, hosts = _tiLines[_tiHost].Length, count = hosts + _tiLines[guest].Length, g = Mathf.Min(count - 1, (int)(_shotInto / _script.LineSeconds));
             _lineInto = _shotInto - g * _script.LineSeconds;
-            int team = g < _tiLines[guest].Length ? guest : _tiHost, line = team == guest ? g : g - _tiLines[guest].Length, first = 0;
+            int team = g < hosts ? _tiHost : guest, line = team == _tiHost ? g : g - hosts, first = 0;
             for (int j = 0; j < line; j++)
             {
                 first += _tiLines[team][j];
@@ -502,6 +502,9 @@ namespace Football.Game
 
             PlaceCoin(t);
         }
+
+        /// <summary>La moneda del sorteo ya cayó: se sabe quién saca.</summary>
+        public bool TossDecided => _teamIntro && _shot == EntranceShot.Toss && _shotInto >= Entrance.ShakeSeconds + Entrance.CoinSeconds;
 
         /// <summary>La moneda del sorteo, girando en el aire.</summary>
         private void PlaceCoin(EntranceTuning t)

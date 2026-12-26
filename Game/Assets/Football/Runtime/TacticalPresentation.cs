@@ -57,7 +57,7 @@ namespace Football.Game
             _root.SetActive(false);
         }
 
-        /// <summary>Empieza la presentación (primero el equipo de la persona; el rótulo LOCAL/VISITANTE sigue al dueño de casa).</summary>
+        /// <summary>Empieza la presentación: primero el dueño de casa y después el visitante, juegue donde juegue la persona.</summary>
         /// <param name="engine">Motor.</param>
         /// <param name="view">Vista del partido.</param>
         /// <param name="home">Equipo local.</param>
@@ -125,15 +125,17 @@ namespace Football.Game
             }
         }
 
-        private void ShowSide(int side)
+        /// <param name="order">0 el dueño de casa, 1 el visitante.</param>
+        private void ShowSide(int order)
         {
-            _side = side;
+            _side = order;
+            int side = _hostIsSecondTeam ? 1 - order : order;
             TeamState team = _engine.Teams[side];
             MatchTeamSetup setup = _setups[side];
             Color shirt = _kits[side].Shirt;
             Color ink = LineupBoard.ReadableOn(shirt);
             _board.Title.text = string.Format(Locale.Get("lineup.of"), _teams[side].Name.ToUpperInvariant());
-            _side2.text = (side == 0) != _hostIsSecondTeam ? Locale.Get("intro.home") : Locale.Get("intro.away");
+            _side2.text = order == 0 ? Locale.Get("intro.home") : Locale.Get("intro.away");
             _board.Formation.text = team.Formation.Name;
 
             int count = Mathf.Min(Tokens, setup.Players.Length);

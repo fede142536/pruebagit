@@ -22,7 +22,9 @@ namespace Football.Core.Career
         /// <summary>El sueldo no entra en el presupuesto de sueldos del club.</summary>
         NoBudget,
         /// <summary>El club ya tiene el cupo de extranjeros.</summary>
-        ForeignQuota
+        ForeignQuota,
+        /// <summary>El club lo liberó esta temporada: no quiere volver.</summary>
+        Resentful
     }
 
     // Contratos: vencimientos, renovaciones, jugadores libres.
@@ -121,6 +123,11 @@ namespace Football.Core.Career
                 return ContractOutcome.NotAvailable;
             }
 
+            if (ReleasedByUs(playerId))
+            {
+                return ContractOutcome.Resentful;
+            }
+
             if (years < 1 || years > _cfg.Career.MaxContractYears)
             {
                 return ContractOutcome.InvalidYears;
@@ -204,6 +211,12 @@ namespace Football.Core.Career
             var reply = new FreeAgentReply { Outcome = ContractOutcome.NotAvailable };
             if (!Data.Players.TryGetValue(playerId, out Player p) || !IsFreeAgent(p))
             {
+                return reply;
+            }
+
+            if (ReleasedByUs(playerId))
+            {
+                reply.Outcome = ContractOutcome.Resentful;
                 return reply;
             }
 

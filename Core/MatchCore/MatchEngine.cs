@@ -759,7 +759,7 @@ namespace Football.Core.MatchCore
 
             if (Half >= 2)
             {
-                // Prórroga: dos tiempos de 15' sin tiempo agregado; cambian de lado en cada uno y saca el local en el primero.
+                // Prórroga: dos tiempos de 15' sin tiempo agregado; cambian de lado en cada uno y en el primero saca el que empezó el partido.
                 if (Half == 2)
                 {
                     SecondHalfAdded = _addedMinutes;
@@ -771,9 +771,13 @@ namespace Football.Core.MatchCore
                 Half++;
                 ExtraTimePlayed = true;
                 HalfElapsed = 0f;
-                Teams[0].AttackDirection = Half == 3 ? 1f : -1f;
-                Teams[1].AttackDirection = -Teams[0].AttackDirection;
-                PlaceForKickoff(Half == 3 ? 0 : 1);
+                if (Half == 3)
+                {
+                    Rest(Config.Player.ExtraTimeRecovery);
+                }
+
+                FaceTheGoals();
+                PlaceForKickoff(KicksOff(Half));
                 return;
             }
 
@@ -783,8 +787,8 @@ namespace Football.Core.MatchCore
             _addedMinutes = 0;
             Half = 2;
             HalfElapsed = 0f;
-            Teams[0].AttackDirection = -1f;
-            Teams[1].AttackDirection = 1f;
+            Rest(Config.Player.HalfTimeRecovery);
+            FaceTheGoals();
             if (ManualHalfTime)
             {
                 // El campo queda como estaba (nadie se teletransporta): el segundo tiempo empieza cuando quien juega sale del menú del descanso.
@@ -792,7 +796,7 @@ namespace Football.Core.MatchCore
                 return;
             }
 
-            PlaceForKickoff(1);
+            PlaceForKickoff(KicksOff(Half));
         }
 
         /// <summary>
@@ -813,7 +817,7 @@ namespace Football.Core.MatchCore
             }
 
             AwaitingSecondHalf = false;
-            PlaceForKickoff(1);
+            PlaceForKickoff(KicksOff(Half));
         }
     }
 }

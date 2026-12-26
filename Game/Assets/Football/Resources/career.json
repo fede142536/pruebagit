@@ -695,6 +695,36 @@
     "GoodShiftChance": 0.6,
     "BadShiftChance": 0.4
   },
+  "ExpiringMatterDays": 150,
+  "NewsFreshDays": 21,
+  "Release": {
+    "SettlementShare": 0.6,
+    "MinWeeks": 8,
+    "MinSquad": 18,
+    "MinGoalkeepers": 2,
+    "SquadMorale": [
+      1.5,
+      8
+    ],
+    "FriendMorale": 6,
+    "FanRelation": [
+      1,
+      12
+    ],
+    "FanUnrest": [
+      1,
+      15
+    ],
+    "BoardPopularity": [
+      1,
+      6
+    ],
+    "BoardCostPopularity": 5,
+    "RepeatStep": 0.3,
+    "LevelShare": 0.7,
+    "LevelCurve": 1.6,
+    "ReserveWeight": 0.3
+  },
   "Medical": {
     "LoadDecay": 0.65,
     "LoadFree": 120,

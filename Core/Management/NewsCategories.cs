@@ -31,6 +31,14 @@ namespace Football.Core.Management
         // Avisos que siempre llegan, aunque se apague su tema: sin ellos la carrera pierde partes importantes.
         private static readonly HashSet<string> Mandatory = new HashSet<string> { "news.manager_sacked", "news.season_end", "news.job_offers" };
 
+        // Lo que pasa en otros clubes y los datos de color: están en el buzón, pero no se anuncian ni cuentan como sin leer.
+        private static readonly HashSet<string> Minor = new HashSet<string>
+        {
+            "news.record", "news.ai_deal", "news.ai_sacked", "news.press_link", "news.press_rumor_in", "news.agent_paid", "news.training_gain", "news.retired",
+            "news.relegated", "news.promoted", "news.qualified", "news.champion", "news.cup_champion", "news.libertadores", "news.sudamericana",
+            "news.cont_champion", "news.cont_runner_up"
+        };
+
         private static Dictionary<string, NewsCategory> Build()
         {
             var map = new Dictionary<string, NewsCategory>();
@@ -44,7 +52,7 @@ namespace Football.Core.Management
 
             Put(NewsCategory.Squad, "injury", "callup", "callup_back", "callup_injury", "relapse", "feud", "mentor_shift", "training_injury", "training_gain", "suspension", "promise_broken", "player_upset_stays", "retired", "retired_to_staff", "youth_intake", "reserve_ageout", "recruit_report", "recruit_lost", "recruit_rival", "recruiter_improved", "leave_transfer", "leave_request", "leave_refused", "leave_gone", "reserve_released", "emergency_signing");
             Put(NewsCategory.Transfers, "agent_paid", "precontract_joined", "precontract_failed", "deadline_day", "transfer_in", "transfer_out", "scout_report", "ai_deal", "target_sold", "target_free", "target_expiring", "target_price", "offer_received", "loan_offer", "loan_offer_obligation", "loan_out", "loan_in", "loan_bought", "loan_returned", "free_agent_signed");
-            Put(NewsCategory.Contracts, "renewal_counter", "renewal_refused", "contract_renewed", "contract_expired", "contracts_expiring");
+            Put(NewsCategory.Contracts, "renewal_counter", "renewal_refused", "contract_renewed", "contract_expired", "player_released", "contracts_expiring");
             Put(NewsCategory.Board, "press_streak_win", "press_streak_loss", "press_unbeaten", "press_leader", "press_crisis", "press_leak", "press_rumor_in", "press_link", "board_checkpoint", "board_checkpoint_risk", "board_review", "board_reward", "board_warning", "job_offers", "job_accepted", "manager_sacked", "supporters_request", "supporters_thanks", "supporters_ignored", "supporters_repudiation", "supporters_demand_exit",
                 "invest_board", "invest_fans", "invest_ultimatum", "invest_thanks", "sponsor_completed", "sponsor_expired", "sponsor_rescinded");
             Put(NewsCategory.Club, "facility_upgraded", "stadium_work_done", "project_stage", "project_done", "project_waiting");
@@ -61,6 +69,10 @@ namespace Football.Core.Management
         /// <summary>Tema de una clave de noticia (las que no se conocen cuentan como competición).</summary>
         /// <param name="key">Clave.</param>
         public static NewsCategory Of(string key) => TryOf(key, out NewsCategory c) ? c : NewsCategory.Competition;
+
+        /// <summary>La noticia es menor: de otros clubes o de color.</summary>
+        /// <param name="key">Clave.</param>
+        public static bool IsMinor(string key) => Minor.Contains(key ?? string.Empty);
 
         /// <summary>La noticia llega siempre, aunque se haya apagado su tema.</summary>
         /// <param name="key">Clave.</param>

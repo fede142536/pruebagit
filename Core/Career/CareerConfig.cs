@@ -247,6 +247,12 @@ namespace Football.Core.Career
         public AgentConfig Agents = new AgentConfig();
         /// <summary>Relaciones entre jugadores, grupitos y mentoría.</summary>
         public RelationshipConfig Relations = new RelationshipConfig();
+        /// <summary>Días antes de que venzan los contratos en que pasan a la lista de asuntos por resolver.</summary>
+        public int ExpiringMatterDays = 150;
+        /// <summary>Días que una noticia sin abrir sigue contando como nueva.</summary>
+        public int NewsFreshDays = 21;
+        /// <summary>Rescisión de contratos: costo para el club y a quién le cae mal.</summary>
+        public ReleaseConfig Release = new ReleaseConfig();
         /// <summary>Cuerpo médico: carga de partidos, riesgo de lesión y recuperación apurada.</summary>
         public MedicalConfig Medical = new MedicalConfig();
         /// <summary>Umbrales del análisis posterior al partido.</summary>

@@ -58,8 +58,33 @@ namespace Football.Core.Management
             }
         }
 
-        /// <summary>Noticias sin leer.</summary>
-        public int Unread => _items.FindAll(i => !i.Read).Count;
+        /// <summary>Noticias sin leer, sin contar las menores (<see cref="NewsCategories.IsMinor"/>).</summary>
+        public int Unread
+        {
+            get
+            {
+                int count = 0;
+                foreach (NewsItem i in _items)
+                {
+                    count += !i.Read && !NewsCategories.IsMinor(i.Key) ? 1 : 0;
+                }
+
+                return count;
+            }
+        }
+
+        /// <summary>Da por leídas las noticias anteriores a una fecha: nadie vuelve sobre un buzón de hace meses.</summary>
+        /// <param name="date">Fecha.</param>
+        public void MarkReadBefore(DateTime date)
+        {
+            for (int i = _items.Count - 1; i >= 0; i--)
+            {
+                if (_items[i].Date < date)
+                {
+                    _items[i].Read = true;
+                }
+            }
+        }
 
         /// <summary>Arma el texto de una noticia con una plantilla («{0} se lesionó: {1} días»).</summary>
         /// <param name="item">Noticia.</param>

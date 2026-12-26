@@ -394,11 +394,15 @@ namespace Football.Core.MatchCore
         /// <summary>Fracción de la velocidad punta al trotar.</summary>
         public float JogFraction = 0.6f;
         /// <summary>Gasto de resistencia por segundo a máxima velocidad.</summary>
-        public float StaminaDrainSprint = 0.022f;
+        public float StaminaDrainSprint = 0.0246f;
         /// <summary>Gasto de resistencia por segundo al trotar.</summary>
-        public float StaminaDrainJog = 0.00264f;
+        public float StaminaDrainJog = 0.00296f;
         /// <summary>Recuperación de resistencia por segundo parado.</summary>
         public float StaminaRecovery = 0.003f;
+        /// <summary>Parte de lo gastado en el primer tiempo que se recupera en el descanso.</summary>
+        public float HalfTimeRecovery = 0.35f;
+        /// <summary>Parte de lo gastado que se recupera antes del alargue.</summary>
+        public float ExtraTimeRecovery = 0.12f;
         /// <summary>Fracción de la velocidad que se conserva con la resistencia agotada.</summary>
         public float StaminaSpeedFloor = 0.82f;
         /// <summary>Variación del gasto de resistencia según el atributo Stamina (±).</summary>

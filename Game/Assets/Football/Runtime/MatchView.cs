@@ -3075,7 +3075,7 @@ namespace Football.Game
 
             if (_nearStand != null)
             {
-                bool wantNear = _teamIntro && _shot != EntranceShot.Faces && _shot != EntranceShot.Backs || _introTime < _introDuration || CelebrationCloseUp || ChampionsNeedNearStand || EndingNeedsNearStand; // la tribuna del lateral de la cámara solo se ve mientras la cámara mira hacia ahí
+                bool wantNear = (_replayAngle != NoReplay || _review || _cameraMode == CameraPro) && SeesNearSide(position, lookAt) || _teamIntro && _shot != EntranceShot.Faces && _shot != EntranceShot.Backs || _introTime < _introDuration || CelebrationCloseUp || ChampionsNeedNearStand || EndingNeedsNearStand; // la tribuna del lateral de la cámara solo se ve mientras la cámara mira hacia ahí
                 if (_nearStand.gameObject.activeSelf != wantNear)
                 {
                     _nearStand.gameObject.SetActive(wantNear);
@@ -3410,6 +3410,24 @@ namespace Football.Game
         {
             _replayAngle = angle;
             _replayGoalEnd = goalEnd < 0f ? -1f : 1f;
+        }
+
+        /// <summary>
+        /// En el cuadro entra el lateral de la cámara de transmisión y la cámara está del lado de la cancha: si no se dibuja esa tribuna se ve el vacío. Pasa detrás del
+        /// arco, con la cámara libre y con la que sigue al jugador; la de transmisión la tiene a la espalda.
+        /// </summary>
+        /// <param name="position">Dónde está la cámara.</param>
+        /// <param name="lookAt">Hacia dónde mira.</param>
+        private bool SeesNearSide(Vector3 position, Vector3 lookAt)
+        {
+            if (position.z < -(_pitch.HalfWidth + NearStandGap - CameraStandClearance))
+            {
+                return false; // adentro o detrás de la tribuna: taparía la cancha
+            }
+
+            float away = Mathf.Atan2(Mathf.Abs(lookAt.x - position.x), lookAt.z - position.z) * Mathf.Rad2Deg; // 0 = de espaldas a esa tribuna
+            float half = Mathf.Atan(Mathf.Tan(CameraFov * 0.5f * Mathf.Deg2Rad) * _camera.aspect) * Mathf.Rad2Deg;
+            return away + half > 90f;
         }
 
         /// <summary>La cámara salta de golpe a la posición que le toca (sin arrastre): al terminar una repetición, por ejemplo.</summary>

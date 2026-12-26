@@ -177,10 +177,14 @@ namespace Football.Core.MatchCore
             Acceleration = MathUtil.Lerp(c.MinAcceleration, c.MaxAcceleration, MathUtil.Skill01(Attr[AttributeId.Acceleration]));
             TurnScale = 0.7f + 0.6f * MathUtil.Skill01(Attr[AttributeId.Agility]);
             StartFitness = MathUtil.Clamp01(view.Fitness);
-            Stamina = 1f - c.UnfitStartStamina * (1f - StartFitness);
+            Stamina = StartStamina(c);
             FootHash = (unchecked((uint)view.Id * 2654435761u) >> 8) / 16777216f;
             StaminaDrainScale = 1f + c.StaminaAttributeSpread - 2f * c.StaminaAttributeSpread * MathUtil.Skill01(Attr[AttributeId.Stamina]);
         }
+
+        /// <summary>Resistencia con la que entró a la cancha, según su estado físico.</summary>
+        /// <param name="c">Configuración.</param>
+        public float StartStamina(PlayerConfig c) => 1f - c.UnfitStartStamina * (1f - StartFitness);
 
         /// <summary>Es el portero.</summary>
         public bool IsKeeper => Role == Position.Goalkeeper;

@@ -114,7 +114,7 @@ namespace Football.Core.Tests.MatchCore
         [TestCase(13UL, 21000)]
         [TestCase(14UL, 24500)]
         [TestCase(50UL, 29000, true)]        // alargue
-        [TestCase(45UL, 32500, true, true)]  // en plena tanda de penales
+        [TestCase(125UL, 32500, true, true)]  // en plena tanda de penales
         public void Resumed_IsTheSameMatch_AndGoesOnTheSame(ulong seed, int played, bool extraTime = false, bool shootout = false)
         {
             MatchBookmark b = NewMatch(seed, true);
@@ -233,7 +233,7 @@ namespace Football.Core.Tests.MatchCore
         [TestCase(13UL, 21000)]
         [TestCase(14UL, 24500)]
         [TestCase(50UL, 29000)]     // alargue
-        [TestCase(45UL, 32500)]    // en plena tanda de penales
+        [TestCase(125UL, 32500)]    // en plena tanda de penales
         public void AfterAnUpdate_TheMatchGoesOnFromTheSameMinuteAndScore(ulong seed, int played)
         {
             MatchBookmark b = NewMatch(seed, true);

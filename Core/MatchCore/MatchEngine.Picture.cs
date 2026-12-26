@@ -14,7 +14,7 @@ namespace Football.Core.MatchCore
     /// </summary>
     public sealed partial class MatchEngine
     {
-        private const int PictureVersion = 1;      // si se agrega un dato: subir la versión y leerlo solo cuando esté
+        private const int PictureVersion = 2;      // si se agrega un dato: subir la versión y leerlo solo cuando esté
         private const int MaxPictureItems = 4096;  // más que esto es un archivo dañado
         private const float LegacyTiredness = 0.35f; // cansancio de quien jugó 90 minutos, para los partidos guardados sin foto
 
@@ -37,6 +37,8 @@ namespace Football.Core.MatchCore
                 w.Write(ExtraTimePlayed);
                 w.Write((byte)(Phase == MatchPhase.Finished || _shootout != null ? ResumePoint.Finished : AwaitingSecondHalf ? ResumePoint.HalfTime : ResumePoint.SetPiece));
                 Restart restart = RestartFromHere();
+                w.Write((byte)FirstKickoff);
+                w.Write(FirstDirection > 0f);
                 w.Write((byte)restart.Kind);
                 w.Write(restart.Team);
                 Write(w, restart.Position);
@@ -102,7 +104,8 @@ namespace Football.Core.MatchCore
             {
                 using (var r = new BinaryReader(new MemoryStream(picture ?? new byte[0]), Encoding.UTF8))
                 {
-                    if (r.ReadInt32() > PictureVersion)
+                    int version = r.ReadInt32();
+                    if (version > PictureVersion)
                     {
                         return false; // de una versión más nueva del juego
                     }
@@ -116,8 +119,8 @@ namespace Football.Core.MatchCore
                     SecondHalfAdded = r.ReadInt32();
                     ExtraTimePlayed = r.ReadBoolean();
                     var point = (ResumePoint)r.ReadByte();
+                    SetToss(version > 1 ? r.ReadByte() & 1 : 0, version > 1 && !r.ReadBoolean() ? -1f : 1f); // antes de la 2 no había sorteo
                     var restart = new Restart((RestartKind)r.ReadByte(), r.ReadInt32(), ReadVec(r), r.ReadBoolean());
-                    FaceTheGoals();
                     var corners = new int[2];
                     for (int t = 0; t < 2; t++)
                     {
@@ -174,7 +177,7 @@ namespace Football.Core.MatchCore
             Half = played < half ? 1 : !ExtraTimeAllowed || played <= 2f * half ? 2 : played < 2f * half + Config.Rules.ExtraTimeHalfMinutes ? 3 : 4;
             HalfElapsed = MathUtil.Clamp((played - StartMinute(Half)) / HalfMinutes, 0f, 1f) * HalfLength;
             ExtraTimePlayed = Half > 2;
-            FaceTheGoals();
+            SetToss(0, 1f);
             MatchTape.RepeatChanges(this, tape);
             for (int t = 0; t < 2; t++)
             {
@@ -188,13 +191,6 @@ namespace Football.Core.MatchCore
             }
 
             PlaceForKickoff(0);
-        }
-
-        /// <summary>Hacia dónde ataca cada uno en la parte en curso.</summary>
-        private void FaceTheGoals()
-        {
-            Teams[0].AttackDirection = Half % 2 == 1 ? 1f : -1f;
-            Teams[1].AttackDirection = -Teams[0].AttackDirection;
         }
 
         private void Continue(ResumePoint point, Restart restart)
