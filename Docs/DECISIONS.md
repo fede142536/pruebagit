@@ -2320,3 +2320,21 @@ Cuatro correcciones de aspecto. No cambian el juego, el balance ni las partidas 
 - De los 49 escudos, 44 tenían algo que borrar. Tarda hasta 3 ms por escudo en la máquina de pruebas, más la lectura desde la placa. La galería cuenta los escudos sin limpiarlos.
 - Los bordes dentados son del recorte de unas hojas chicas (40–60 píxeles por escudo): eso solo mejora con imágenes más grandes.
 - La página no cambia: ahí van los dibujados. **Sin ver** en Unity.
+
+## D-243 · Festejos: abrazos que cierran y sombras que apoyan — Aceptada (pedido del usuario, 26/12/2026)
+«Pule las sombras y los movimientos en los festejos, se abrazan y los brazos quedan sin cerrarse.» Los abrazos eran una pose fija: los brazos quedaban en el aire si el otro no estaba justo donde la pose lo suponía.
+
+**Abrazos** (`HugCircle`, `HugArms`, `MatchView.Hugs`)
+- Cada brazo busca al compañero que tiene de su lado y **lo rodea de verdad**: el hombro, el codo y la muñeca se acomodan en cada cuadro hasta que la mano queda apoyada en la espalda del otro, con la palma plana.
+- Un brazo va por arriba del hombro y el otro por abajo. Si por abajo atravesaría las costillas, va por arriba. Si sobra brazo, la mano sigue por la espalda, para que el codo no salga en punta; si no llega, descansa en el hombro.
+- Vale para la ronda del gol, los dos amigos, el DT con el suplente, la montonera del campeón, los finales y el saludo con el rival. Al cambiar de compañero, primero baja el brazo.
+- En el núcleo: cada compañero toma el lugar más cercano, sin cruzarse; en 3 contra 3 los dos lo abrazan de frente y no por la espalda; los amigos primero frenan y se miran, y recién ahí se abrazan.
+- Los gestos entran y salen suaves (`PlayerModel.Act`).
+
+**Sombras** (`FootShade`, `Materials.SetShadowDepth`)
+- Una **mancha suave bajo los pies**, que se achica cuando salta y crece si está en el piso: antes la figura parecía flotar. Es un cuadrado por persona, solo de cerca.
+- La sombra proyectada ahora depende del clima: plena con sol, a la mitad con nublado, más clara con lluvia y algo más clara de noche. Antes era igual de dura siempre.
+
+**Medido** en un programa aparte, con el cuerpo real: en las 7 formaciones del juego (ronda de 1 a 4, amigos, montonera de 4 y de 10) los brazos no entran en el cuerpo del otro (menos de 1 cm). En 60 rondas al azar, más desparejas, el promedio del peor brazo de cada una es 1,5 cm, y 3 pasan de 3 cm (máximo 7). Los valores están en `view_tuning.json` (`Hug`, `Shade`).
+
+**Visto** en la versión web, en todos esos casos. **Sin ver** en Unity ni en el A13.

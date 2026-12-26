@@ -111,6 +111,21 @@ namespace Football.Game
             return _glow;
         }
 
+        private static Material _shade;
+
+        /// <summary>Material del oscurecido bajo los pies (<see cref="FootShade"/>): una mancha suave con transparencia. Devuelve null si el dispositivo no lo admite.</summary>
+        public static Material GetShade()
+        {
+            if (_shade == null && GetGlow() != null)
+            {
+                _shade = new Material(_glow);
+                _shade.mainTexture = GlowTexture.GetShade();
+                _shade.color = new Color(0.01f, 0.04f, 0.015f, ViewTuning.Current.Shade.Strength);
+            }
+
+            return _shade;
+        }
+
         private const string PlayerShaderName = "FootballPlayer";
         private const string CrowdShaderName = "FootballCrowd";
         private const string ShadowPassName = "SRPDefaultUnlit";
@@ -305,11 +320,21 @@ namespace Football.Game
         public static void SetPlanarShadows(bool enabled)
         {
             _planarShadows = enabled;
-            Shader.SetGlobalFloat(ShadowId, enabled ? 1f : 0f);
+            Shader.SetGlobalFloat(ShadowId, enabled ? _shadowDepth : 0f);
             foreach (Material m in PlayerCache.Values)
             {
                 m.SetShaderPassEnabled(ShadowPassName, enabled);
             }
+        }
+
+        private static float _shadowDepth = 1f;
+
+        /// <summary>Fuerza de la sombra proyectada según la luz del lugar: 1 es sol pleno; nublado, con lluvia o de noche es más clara.</summary>
+        /// <param name="depth">Fuerza (0 a 1).</param>
+        public static void SetShadowDepth(float depth)
+        {
+            _shadowDepth = depth;
+            SetPlanarShadows(_planarShadows);
         }
 
         /// <summary>La sombra proyectada está encendida (los jugadores ocultan entonces su disco de contacto).</summary>
@@ -366,7 +391,7 @@ namespace Football.Game
             _playerShader = shader;
             PlayerAtlas.Publish();
             FaceAtlas.Publish();
-            Shader.SetGlobalFloat(ShadowId, _planarShadows ? 1f : 0f);
+            Shader.SetGlobalFloat(ShadowId, _planarShadows ? _shadowDepth : 0f);
             return _playerShader;
         }
 

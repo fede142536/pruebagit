@@ -99,9 +99,18 @@ namespace Football.Game
             }
 
             _bones[(int)BodyBone.Pelvis].localPosition = Points[(int)BodyBone.Pelvis] - Points[(int)BodyBone.Root];
+            SettleArms();
+        }
+
+        /// <summary>Esqueleto, para que otro lo abrace.</summary>
+        internal Transform[] Bones => _bones;
+
+        /// <summary>Acomoda los huesos auxiliares, que giran la mitad que el suyo. Hace falta después de mover los brazos (<see cref="HugArms"/>).</summary>
+        public void SettleArms()
+        {
             for (int b = _bones.Length; b < _skinBones.Length; b++)
             {
-                Quaternion q = Local[(int)SkinnedBodyGeometry.HalfTurnBones[b - _bones.Length]];
+                Quaternion q = _bones[(int)SkinnedBodyGeometry.HalfTurnBones[b - _bones.Length]].localRotation;
                 q.w += q.w < 0f ? -1f : 1f;
                 _skinBones[b].localRotation = q.normalized;
             }

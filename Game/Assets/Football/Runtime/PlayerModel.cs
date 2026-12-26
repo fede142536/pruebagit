@@ -176,6 +176,7 @@ namespace Football.Game
         private readonly Transform _legL, _legR, _kneeL, _kneeR, _ankleL, _ankleR, _toeL, _toeR;
         private readonly Transform _armL, _armR, _elbowL, _elbowR, _wristL, _wristR;
         private readonly Transform _shadow;
+        private readonly FootShade _shade;
         private readonly SkinnedMeshRenderer _near, _far;
         private readonly ClothSway _sway;
         private readonly ClipPlayer _clips;
@@ -259,6 +260,7 @@ namespace Football.Game
                 _bones[b] = Pivot(owner, SkinnedBodyGeometry.BoneNames[b], local);
             }
 
+            _shade = new FootShade(Root, _bones);
             BodyBone[] half = SkinnedBodyGeometry.HalfTurnBones;
             _skinBones = new Transform[SkinnedBodyGeometry.BindPoseCount];
             for (int b = 0; b < _skinBones.Length; b++)
@@ -341,6 +343,10 @@ namespace Football.Game
             _isFar = far;
             _near.enabled = !far;
             _far.enabled = far;
+            if (far)
+            {
+                _shade.Follow(false, 0f);
+            }
         }
 
         /// <summary>Está dibujado con el LOD1.</summary>
@@ -910,7 +916,11 @@ namespace Football.Game
 
             FollowHalfTurns();
             _sway?.Update(deltaTime);
+            _shade.Follow(!disc && !_isFar, Airborne);
         }
+
+        /// <summary>Cuánto levantó el salto a la raíz del piso (m), para que la sombra de contacto no salte con ella. Se pone antes de <see cref="Pose"/>.</summary>
+        public float Airborne { get; set; }
 
         private static readonly Quaternion[] ActLocal = new Quaternion[SkinnedBodyGeometry.BoneCount], ActWorld = new Quaternion[SkinnedBodyGeometry.BoneCount];
         private static readonly Vector3[] ActPoints = new Vector3[SkinnedBodyGeometry.BoneCount];
@@ -932,6 +942,7 @@ namespace Football.Game
 
         private void Act()
         {
+            float amount = Mathf.SmoothStep(0f, 1f, ActWeight); // arranca y termina suave
             FigureSolver.Solve(ActPose, ActLocal, ActWorld, ActPoints);
             int first = ActUpper ? (int)BodyBone.Spine : 0, last = ActUpper ? (int)BodyBone.WristR : _bones.Length - 1;
             if (ActUpper && ActSteady)
@@ -943,7 +954,7 @@ namespace Football.Game
 
             for (int b = first; b <= last; b++)
             {
-                _bones[b].localRotation = Quaternion.Slerp(_bones[b].localRotation, ActLocal[b], ActWeight);
+                _bones[b].localRotation = Quaternion.Slerp(_bones[b].localRotation, ActLocal[b], amount);
             }
 
             if (ActUpper)
@@ -952,9 +963,30 @@ namespace Football.Game
             }
 
             Transform root = _bones[(int)BodyBone.Root], pelvis = _bones[(int)BodyBone.Pelvis];
-            root.localPosition = Vector3.Lerp(root.localPosition, ActPoints[(int)BodyBone.Root], ActWeight);
-            pelvis.localPosition = Vector3.Lerp(pelvis.localPosition, ActPoints[(int)BodyBone.Pelvis] - ActPoints[(int)BodyBone.Root], ActWeight);
+            root.localPosition = Vector3.Lerp(root.localPosition, ActPoints[(int)BodyBone.Root], amount);
+            pelvis.localPosition = Vector3.Lerp(pelvis.localPosition, ActPoints[(int)BodyBone.Pelvis] - ActPoints[(int)BodyBone.Root], amount);
         }
+
+        /// <summary>Se abraza de frente con una persona de las livianas (el DT con el suplente), los dos ya en pose.</summary>
+        /// <param name="other">La otra persona.</param>
+        /// <param name="weight">Cuánto pesa sobre las poses (0 a 1).</param>
+        public void Embrace(LiveFigure other, float weight)
+        {
+            for (int side = 0; side < 2; side++)
+            {
+                HugArms.Hold(_bones, side, other.Bones, side == 0, weight);
+                HugArms.Hold(other.Bones, side, _bones, side == 0, weight);
+            }
+
+            SettleArms();
+            other.SettleArms();
+        }
+
+        /// <summary>Acomoda la malla después de mover los brazos.</summary>
+        public void SettleArms() => FollowHalfTurns();
+
+        /// <summary>Esqueleto, para que otro lo abrace.</summary>
+        internal Transform[] Bones => _bones;
 
         /// <summary>Los huesos auxiliares giran la mitad que el suyo (el cuaternión sumado a la identidad). Va al final de cada pose.</summary>
         private void FollowHalfTurns()

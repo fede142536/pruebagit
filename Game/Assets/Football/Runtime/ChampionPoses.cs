@@ -108,6 +108,8 @@ namespace Football.Game
             return p;
         }
 
+        private const float MiddleLate = 0.03f; // unos ladean la cabeza para un lado y otros para el otro
+
         /// <summary>La montonera: los de adentro abrazados y los de afuera encima, saltando.</summary>
         /// <param name="inside">Está adentro.</param>
         /// <param name="time">Reloj común (s).</param>
@@ -115,7 +117,7 @@ namespace Football.Game
         public static FigurePose Pile(bool inside, float time, float late)
         {
             float squeeze = FanPoses.Wave((time - late) * PunchRate), hop = JumpHop * 0.6f * FanPoses.Hop((time - late) * JumpRate);
-            FigurePose p = inside ? FanPoses.Hugging(squeeze) : FanPoses.PilingOn(squeeze);
+            FigurePose p = inside ? FanPoses.Huddled(squeeze, late > MiddleLate ? 1f : -1f) : FanPoses.PilingOn(squeeze);
             Hop(ref p, hop);
             return p;
         }

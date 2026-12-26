@@ -121,7 +121,7 @@ Shader "Football/Player"
             half4 _FootballLightDir;   // dirección hacia la luz principal (focos del estadio), normalizada
             half _FootballLightAmount; // 0 = sin sombreado ni brillos (calidad baja), 1 = volumen completo
             half _FootballSweat;       // 0 al empezar, 1 al final del partido
-            half _FootballShadow;      // 1 = sombra proyectada encendida (calidad MEDIA y ALTA)
+            half _FootballShadow;      // fuerza de la sombra proyectada según el clima; 0 = apagada (calidad BAJA)
             float4 _FootballCrowd;      // público: x, y, z = agitación de la cabecera izquierda, la derecha y el lateral (0–1); w = cuánto salta festejando un gol (0–1)
             float4 _FootballCrowdPitch; // público: x = medio largo y y = medio ancho de la cancha (m), para saber en qué tribuna está cada vértice; z = distancia de la línea a la primera fila
             float4 _FootballCheer;      // público, gol del local: x, y, z = avalancha de la cabecera izquierda, la derecha y el lateral (0–1); w = brazos en alto (0–1)
@@ -561,7 +561,7 @@ Shader "Football/Player"
                 float3 onGround = p - l * (height / max(l.y, 0.25));
                 onGround.y = _ShadowHeight;
                 output.positionCS = TransformWorldToHClip(onGround);
-                if (_FootballShadow < 0.5h)
+                if (_FootballShadow < 0.01h)
                 {
                     output.positionCS = float4(2.0, 2.0, 2.0, 1.0); // apagada: el triángulo queda fuera de la pantalla
                 }
@@ -571,7 +571,7 @@ Shader "Football/Player"
 
             half4 FragShadow(ShadowVaryings input) : SV_Target
             {
-                return half4(_ShadowColor.rgb, _ShadowStrength);
+                return half4(_ShadowColor.rgb, _ShadowStrength * _FootballShadow); // con cielo cubierto o de noche, más clara
             }
             ENDHLSL
         }

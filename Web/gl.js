@@ -75,7 +75,7 @@ p+=n*(amp*(.75*sin(f)+.25*sin(f*2.3+ph*9.)));f=cos(f);vS=1.06*uGain.x*(1.-min(am
 void main(){int a=int(aB.x)*3,b=int(aB.y)*3;vec4 q=vec4(aP,1.);float w=aW,k=1.-aW;
 vec3 p=vec3(dot(uB[a]*w+uB[b]*k,q),dot(uB[a+1]*w+uB[b+1]*k,q),dot(uB[a+2]*w+uB[b+2]*k,q));
 p-=uL*(max(p.y-.015,0.)/max(uL.y,.25));p.y=.015;gl_Position=uVP*vec4(p,1.);}`,
-    `out vec4 o;void main(){o=vec4(.02,.08,.03,.4);}`],
+    `uniform float uDark;out vec4 o;void main(){o=vec4(.02,.08,.03,.4*uDark);}`],
     // Jugadores: misma luz, tela, piel y decales que FootballPlayer.shader.
     player: [`layout(location=0)in vec3 aP;layout(location=1)in vec4 aN;layout(location=2)in vec4 aC;layout(location=3)in vec2 aM;layout(location=4)in vec3 aD;layout(location=5)in vec4 aI;layout(location=6)in vec4 aK;
 layout(location=7)in vec2 aB;layout(location=8)in float aW;layout(location=9)in vec2 aT;uniform mat4 uVP;uniform vec4 uB[72],uS[5];uniform vec4 uC;uniform vec3 uEye;uniform float uDirt;
@@ -230,6 +230,7 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
       if (u.uCrowd) { gl.uniform4fv(u.uCrowd, G.crowd); gl.uniform3f(u.uPitch, G.pitch[0], G.pitch[1], G.pitch[2]); gl.uniform4fv(u.uCheer, G.cheer); gl.uniform1f(u.uTime, G.time); if (u.uMood) gl.uniform4fv(u.uMood, G.mood); if (u.uGap) gl.uniform4fv(u.uGap, G.gap); }
       if (u.uRim) { gl.uniform1f(u.uRim, G.rim); gl.uniform1f(u.uSweat, G.sweat); gl.uniform1i(u.uAtlas, 1); gl.uniform1i(u.uFace, 2); gl.uniform1i(u.uNames, 3); gl.uniform1i(u.uDetail, 4); gl.uniform1i(u.uCrests, 5); }
       if (u.uDirt) gl.uniform1f(u.uDirt, G.dirt);
+      if (u.uDark) gl.uniform1f(u.uDark, G.shadow);
       if (u.uT) gl.uniform1i(u.uT, 0);
     }
     return p.u;
@@ -288,7 +289,7 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
         k += 27 + EXTRA[kind];
       } else if (op === 4) { bodies.push(k); k += 27 + I[k + 6]; }
       else if (op === 6) {
-        if (G.shadow > .5) {
+        if (G.shadow > .01) {
           const u = use('shadow');
           gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1);
           gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.NOTEQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);

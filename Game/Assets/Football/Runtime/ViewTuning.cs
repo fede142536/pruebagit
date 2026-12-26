@@ -241,6 +241,64 @@ namespace Football.Game
         public int[] CameraFlashes = { 4, 8, 12, 18 };
     }
 
+    /// <summary>Los abrazos de los festejos (se lee de <c>Resources/view_tuning.json</c>): dónde apoya cada mano y a quién agarra cada brazo. Medidas del cuerpo de un jugador, en metros.</summary>
+    [Serializable]
+    public sealed class HugTuning
+    {
+        /// <summary>Superficie del cuerpo, desde el eje del tronco: la espalda y el pecho a la altura de los omóplatos, y el alto de los hombros.</summary>
+        public float BackDepth = 0.105f, ChestDepth = 0.125f, ShoulderTop = 1.56f;
+        /// <summary>Medio grosor de la mano: la muñeca queda a esto de la ropa.</summary>
+        public float HandThickness = 0.032f;
+        /// <summary>Altura de la mano que pasa por encima del hombro y de la que pasa por debajo del brazo.</summary>
+        public float OverHeight = 1.45f, UnderHeight = 1.19f;
+        /// <summary>De frente, qué parte de la distancia al costado del hombro conserva la mano y hasta dónde.</summary>
+        public float SameSide = 0.45f, HandAside = 0.1f;
+        /// <summary>De costado, cuánto pasa la mano al otro lado de la columna.</summary>
+        public float FarSide = 0.05f;
+        /// <summary>Si el brazo no llega, la mano descansa en el hombro: a esta distancia del cuello y a esta parte de la profundidad.</summary>
+        public float ShoulderAside = 0.14f, TopDepth = 0.35f;
+        /// <summary>El brazo pasa como mínimo a esto del cuello; el de abajo, a esto del medio (por afuera de las costillas), y va por abajo solo si el hombro ya está a esto del medio. Desde qué distancia al medio cuenta el lado en que está el hombro.</summary>
+        public float NeckAside = 0.105f, RibsAside = 0.2f, RibsFrom = 0.16f, LaneFrom = 0.035f;
+        /// <summary>A partir de qué ángulo (coseno) se abraza desde atrás.</summary>
+        public float BehindFrom = 0.45f;
+        /// <summary>Hasta qué parte de su largo se estira el brazo, y cuánto se estira el de arriba si le sobra.</summary>
+        public float Stretch = 0.97f, Relaxed = 0.8f;
+        /// <summary>Si sobra brazo, cuánto más sigue la mano por la espalda como mucho: de costado, hacia el otro hombro; de frente, hacia abajo. Y con qué fuerza manda bajar cuando están de frente.</summary>
+        public float SlideAcross = 0.16f, SlideFall = 0.2f, SlideDown = 1.6f;
+        /// <summary>Hacia dónde apunta el codo: cuánto cae el de abajo y cuánto se abre el de arriba.</summary>
+        public float UnderDrop = 0.35f, OverAside = 1.4f;
+        /// <summary>Lado a lado, cuánto va el codo de arriba por detrás de la espalda.</summary>
+        public float OverBack = 0.9f;
+        /// <summary>Qué parte del giro de la mano pone el antebrazo y cuánto gira la muñeca como mucho (grados).</summary>
+        public float ForearmShare = 0.55f, WristTwist = 70f;
+        /// <summary>Segundos que tarda un brazo en cerrarse o soltarse.</summary>
+        public float ArmSeconds = 0.22f;
+        /// <summary>A qué distancia del goleador queda cada uno y cuánto se arrima como mucho.</summary>
+        public float HuddleGap = 0.42f, StepMax = 0.24f;
+        /// <summary>Hasta qué distancia se agarra a alguien.</summary>
+        public float HoldDistance = 1.05f;
+        /// <summary>Hacia dónde busca cada brazo (adelante y al costado) y cuánto cuesta que el otro esté para otro lado.</summary>
+        public float LookAhead = 0.82f, LookAside = 0.57f, AngleCost = 1.2f;
+        /// <summary>Hasta cuánto más lejos conviene agarrar a otro con el segundo brazo (m) y cuánta ventaja tiene el que ya estaba agarrado.</summary>
+        public float ShareCost = 0.2f, Loyalty = 0.88f;
+    }
+
+    /// <summary>El oscurecido de contacto bajo los pies (se lee de <c>Resources/view_tuning.json</c>). En metros del cuerpo de un jugador.</summary>
+    [Serializable]
+    public sealed class ShadeTuning
+    {
+        /// <summary>Cuánto oscurece en el centro (0 a 1).</summary>
+        public float Strength = 0.5f;
+        /// <summary>Ancho de la mancha con los pies juntos y cuánto crece con la persona en el piso.</summary>
+        public float Size = 0.74f, LowSize = 0.6f;
+        /// <summary>Fuerza de la sombra proyectada con sol, nublado, lluvia y de noche (los focos llegan de los cuatro lados).</summary>
+        public float Sunny = 1f, Cloudy = 0.5f, Rain = 0.4f, Night = 0.65f;
+        /// <summary>Altura del pie a la que ya no oscurece el piso, y altura de la cadera desde la que cuenta como agachada.</summary>
+        public float Lift = 0.24f, LowHips = 0.72f;
+        /// <summary>Altura a la que se dibuja, para no pelearse con el césped, y cuánto va hacia la punta de los pies.</summary>
+        public float Height = 0.022f, Ahead = 0.05f;
+    }
+
     /// <summary>Entrada de los equipos a la cancha (se lee de <c>Resources/view_tuning.json</c>): el guion lo arma <see cref="EntranceScript"/>.</summary>
     [Serializable]
     public sealed class EntranceTuning
@@ -740,6 +798,10 @@ namespace Football.Game
         public ChampionTuning Champion = new ChampionTuning();
         /// <summary>El final de los partidos.</summary>
         public EndingTuning Ending = new EndingTuning();
+        /// <summary>El oscurecido bajo los pies.</summary>
+        public ShadeTuning Shade = new ShadeTuning();
+        /// <summary>Los abrazos.</summary>
+        public HugTuning Hug = new HugTuning();
         /// <summary>Vida de los jugadores sobre la animación.</summary>
         public LivingTuning Living = new LivingTuning();
         /// <summary>El porte de los jugadores: hacia dónde ponen el cuerpo y qué hacen con las manos.</summary>

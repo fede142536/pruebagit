@@ -156,6 +156,60 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(hugged, Is.GreaterThan(3f), "el abrazo dura lo suficiente para mostrarlo");
         }
 
+        [Test]
+        public void TheTwoFriends_StopAndFaceEachOther_BeforeTheHug()
+        {
+            MatchEngine e = Goal(CelebrationStyle.HandToEar);
+            MatchPlayer a = e.CelebrationFriend(0), b = e.CelebrationFriend(1);
+            bool started = false;
+            Run(e, e.Celebration.Seconds - 0.1f, () =>
+            {
+                if (started || a.Action != PlayerAction.Hug)
+                {
+                    return;
+                }
+
+                started = true;
+                Vec2 between = (b.Pos - a.Pos).Normalized;
+                Assert.That(Math.Max(a.Speed, b.Speed), Is.LessThanOrEqualTo(C.StandSpeed), "no se abrazan corriendo");
+                Assert.That(Vec2.Dot(Vec2.FromAngle(a.Heading), between), Is.GreaterThan(0.7f), "de frente");
+                Assert.That(Vec2.Dot(Vec2.FromAngle(b.Heading), between), Is.LessThan(-0.7f), "de frente");
+            });
+            Assert.That(started, Is.True);
+        }
+
+        [Test]
+        public void TheHug_ClosesAllAroundTheScorer()
+        {
+            MatchEngine e = Goal(CelebrationStyle.HandToEar);
+            Run(e, e.Celebration.Seconds - 0.2f);
+            MatchPlayer scorer = e.Celebrator;
+            Assert.That(scorer.Action, Is.EqualTo(PlayerAction.Hug));
+            MatchPlayer[] inner = e.Teams[0].Players.Where(p => p != scorer).OrderBy(p => Vec2.Distance(p.Pos, scorer.Pos)).Take(C.HugMates).ToArray();
+            float[] angles = inner.Select(p => (p.Pos - scorer.Pos).Angle).OrderBy(x => x).ToArray();
+            for (int i = 0; i < angles.Length; i++)
+            {
+                float gap = i + 1 < angles.Length ? angles[i + 1] - angles[i] : angles[0] + 2f * MathF.PI - angles[i];
+                Assert.That(gap * 180f / MathF.PI, Is.InRange(40f, 130f), "repartidos (cada uno frena a unos 20 cm de su lugar): ninguno encima de otro ni un lado vacío");
+            }
+
+            Assert.That(inner.Select(p => Vec2.Dot(Vec2.FromAngle(p.Heading), (scorer.Pos - p.Pos).Normalized)), Is.All.GreaterThan(0.7f), "todos mirando al goleador");
+        }
+
+        [Test]
+        public void BetweenWalls_TheTwoMatesHugHimFromTheFront()
+        {
+            MatchEngine e = IndoorGoal();
+            Run(e, e.Celebration.Seconds - 0.2f);
+            MatchPlayer scorer = e.Celebrator;
+            Assert.That(scorer.Action, Is.EqualTo(PlayerAction.Hug));
+            Vec2 ahead = Vec2.FromAngle(scorer.Heading);
+            MatchPlayer[] mates = e.Teams[scorer.Team].Players.Where(p => p != scorer && p.Action == PlayerAction.Hug).ToArray();
+            Assert.That(mates.Length, Is.EqualTo(2));
+            Assert.That(mates.Select(p => Vec2.Dot((p.Pos - scorer.Pos).Normalized, ahead)), Is.All.GreaterThan(0.4f), "uno a cada lado de su pecho, no por la espalda");
+            Assert.That(Vec2.Distance(mates[0].Pos, mates[1].Pos), Is.GreaterThan(0.6f));
+        }
+
         [TestCase(CelebrationStyle.Corner, PlayerAction.Celebrate)]
         [TestCase(CelebrationStyle.KneeSlide, PlayerAction.KneeSlide)]
         [TestCase(CelebrationStyle.HandToEar, PlayerAction.HandToEar)]

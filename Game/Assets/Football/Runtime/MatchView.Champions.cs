@@ -234,6 +234,7 @@ namespace Football.Game
                 model.ActWeight = Mathf.MoveTowards(model.ActWeight, wanted, ChampionActRate * deltaTime);
             }
 
+            JoinHug(i, _titleShot == ChampionShot.Embrace && rank >= 0 && speed <= 0f ? PileHug : NoHug);
             return true;
         }
 

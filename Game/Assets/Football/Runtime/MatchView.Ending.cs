@@ -177,8 +177,23 @@ namespace Football.Game
                 model.ActWeight = Mathf.MoveTowards(model.ActWeight, weight, EndingActRate * deltaTime);
             }
 
+            JoinHug(i, EndingHug(star, rank, speed));
             return true;
         }
+
+        /// <summary>Con quiénes se abraza en esta toma: la montonera del que ganó, la del que sufrió o la pareja de rivales.</summary>
+        private int EndingHug(bool star, int rank, float speed)
+        {
+            switch (_endShot)
+            {
+                case EndingShot.Hug: return star && speed <= 0f ? PileHug : NoHug;
+                case EndingShot.Beaten: return !star && !_end.RivalsSaluting ? OtherPileHug : NoHug;
+                case EndingShot.Respect: return _end.Embracing(rank, _endInto) > RespectCloses ? PairHug + rank : NoHug;
+                default: return NoHug;
+            }
+        }
+
+        private const float RespectCloses = 0.6f; // cuando ya casi están pecho con pecho
 
         /// <summary>Lo que hace cada uno en cada toma; devuelve cuánto pesa el gesto.</summary>
         private float EndingAct(bool star, int rank, float speed, out FigurePose act, out bool upper)

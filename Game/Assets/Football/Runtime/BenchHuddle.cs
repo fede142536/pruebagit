@@ -28,6 +28,7 @@ namespace Football.Game
 
         private readonly GameObject _group;
         private readonly LiveFigure[] _figures;
+        private readonly FootShade[] _shades;
         private float _clock;
 
         /// <summary>Centro del grupo, a la altura del piso.</summary>
@@ -56,11 +57,13 @@ namespace Football.Game
             _group.transform.SetParent(parent, false);
             _group.transform.localPosition = Centre;
             _figures = new LiveFigure[Mathf.Min(bodies.Length, Spots.Length)];
+            _shades = new FootShade[_figures.Length];
             for (int i = 0; i < _figures.Length; i++)
             {
                 Mesh mesh = PlayerModel.BuildMesh(bodies[i], out Material[] materials);
                 meshes.Add(mesh);
                 _figures[i] = new LiveFigure(_group.transform, "Suplente", mesh, materials);
+                _shades[i] = new FootShade(_figures[i].Root, _figures[i].Bones);
             }
 
             _group.SetActive(false);
@@ -70,6 +73,25 @@ namespace Football.Game
         /// <summary>Muestra o guarda el abrazo.</summary>
         /// <param name="on">Verdadero para mostrarlo.</param>
         public void Show(bool on) => _group.SetActive(on);
+
+        /// <summary>El DT ya está en pose: él y el suplente se cierran en el abrazo y el que se les tira encima se agarra de los dos. No reserva memoria.</summary>
+        /// <param name="coach">El DT.</param>
+        /// <param name="weight">Cuánto está abrazado (0 a 1).</param>
+        public void Close(PlayerModel coach, float weight)
+        {
+            if (_figures.Length > (int)Part.WithCoach)
+            {
+                coach.Embrace(_figures[(int)Part.WithCoach], weight);
+            }
+
+            if (_figures.Length > (int)Part.OnTop)
+            {
+                LiveFigure top = _figures[(int)Part.OnTop];
+                HugArms.Hold(top.Bones, 0, coach.Bones, false, weight);
+                HugArms.Hold(top.Bones, 1, _figures[(int)Part.WithCoach].Bones, false, 1f);
+                top.SettleArms();
+            }
+        }
 
         /// <summary>Lo mueve un cuadro. No reserva memoria.</summary>
         /// <param name="deltaTime">Tiempo del cuadro (s).</param>
@@ -111,6 +133,16 @@ namespace Football.Game
                 _figures[i].Show(pose);
                 _figures[i].Root.localPosition = Spots[i] + Vector3.up * hop;
                 _figures[i].Root.localRotation = Quaternion.Euler(0f, yaw, 0f);
+                _shades[i].Follow(Materials.PlanarShadowsEnabled, hop);
+            }
+
+            if (_figures.Length > (int)Part.PairRight)
+            {
+                LiveFigure left = _figures[(int)Part.PairLeft], right = _figures[(int)Part.PairRight];
+                HugArms.Hold(left.Bones, 1, right.Bones, false, 1f);
+                HugArms.Hold(right.Bones, 0, left.Bones, true, 1f);
+                left.SettleArms();
+                right.SettleArms();
             }
         }
     }

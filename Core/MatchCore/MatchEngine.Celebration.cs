@@ -268,14 +268,36 @@ namespace Football.Core.MatchCore
             CelebrationConfig c = Config.Celebration;
             bool inner = k < c.HugMates;
             int slots = inner ? Math.Min(c.HugMates, _mateCount) : _mateCount - c.HugMates, slot = inner ? k : k - c.HugMates;
+            float radius = (inner ? c.HugDistance : c.RingDistance) + (_hugging ? 0f : c.WaitDistance);
+            if (_hugging && inner)
+            {
+                // Alrededor de él y a la misma distancia entre sí, los primeros de frente: uno, cara a cara; dos, uno a cada lado de su pecho; cuatro, toda la vuelta.
+                float step = slots % 2 == 0 ? slot / 2 + 0.5f : (slot + 1) / 2;
+                return scorer.Pos + Vec2.FromAngle(_hugFacing.Angle + (slot % 2 == 0 ? -step : step) * InnerGap) * radius;
+            }
+
             float spread = slots <= 1 ? 0f : slot / (slots - 1f) - 0.5f;
             Vec2 back = _hugging ? -scorer.Pos : -CelebrationFacing;
-            float inward = back.Angle + spread * (_hugging ? inner ? InnerArc : OuterArc : WaitArc); // hasta que lo abrazan se quedan detrás: no le tapan el gesto
-            float radius = (inner ? c.HugDistance : c.RingDistance) + (_hugging ? 0f : c.WaitDistance);
-            return scorer.Pos + Vec2.FromAngle(inward) * radius;
+            return scorer.Pos + Vec2.FromAngle(back.Angle + spread * (_hugging ? OuterArc : WaitArc)) * radius; // hasta que lo abrazan se quedan detrás: no le tapan el gesto
         }
 
-        private const float InnerArc = 1.6f * MathF.PI, OuterArc = 1.1f * MathF.PI, WaitArc = 0.7f * MathF.PI;
+        private const float InnerGap = 1.6f / 3f * MathF.PI, OuterArc = 1.1f * MathF.PI, WaitArc = 0.7f * MathF.PI;
+
+        /// <summary>Al empezar el abrazo, cada lugar lo ocupa el que está más cerca: nadie cruza por el medio.</summary>
+        private void TakeHugPlaces(MatchPlayer scorer)
+        {
+            for (int k = 0; k < Math.Min(Config.Celebration.HugMates, _mateCount); k++)
+            {
+                Vec2 spot = MateSpot(k, scorer);
+                int closest = k;
+                for (int m = k + 1; m < _mateCount; m++)
+                {
+                    closest = Vec2.Distance(_celebrationMates[m].Pos, spot) < Vec2.Distance(_celebrationMates[closest].Pos, spot) ? m : closest;
+                }
+
+                (_celebrationMates[k], _celebrationMates[closest]) = (_celebrationMates[closest], _celebrationMates[k]);
+            }
+        }
 
         private void KeepStamina(bool save)
         {
@@ -374,7 +396,7 @@ namespace Football.Core.MatchCore
                 return;
             }
 
-            bool together = Vec2.Distance(a.Pos, b.Pos) < c.RingDistance;
+            bool together = Vec2.Distance(a.Pos, b.Pos) < c.RingDistance && FacesFriend(a, b) && FacesFriend(b, a); // primero se frenan y se miran; después, los brazos
             for (int k = 0; k < _celebrationPair.Length; k++)
             {
                 MatchPlayer p = _celebrationPair[k], other = _celebrationPair[1 - k];
@@ -385,6 +407,11 @@ namespace Football.Core.MatchCore
                 }
             }
         }
+
+        private bool FacesFriend(MatchPlayer p, MatchPlayer other) =>
+            p.Speed <= Config.Celebration.StandSpeed && Vec2.Dot(Vec2.FromAngle(p.Heading), (other.Pos - p.Pos).Normalized) > FriendsFacing;
+
+        private const float FriendsFacing = 0.8f;
 
         private void PoseScorer(MatchPlayer scorer, float dt)
         {
@@ -403,6 +430,10 @@ namespace Football.Core.MatchCore
             {
                 bool near = _mateCount > 0 && Vec2.Distance(_celebrationMates[0].Pos, scorer.Pos) < c.RingDistance + c.WaitDistance + 1f;
                 _hugging = near && _poseClock >= AloneSeconds(_celebration.Style);
+                if (_hugging)
+                {
+                    TakeHugPlaces(scorer);
+                }
             }
 
             if (_hugging)

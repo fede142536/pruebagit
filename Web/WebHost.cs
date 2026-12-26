@@ -160,9 +160,9 @@ namespace Football.Web
         internal static string Body() => AthleteBody.Current != null ? "real" : "liviano";
 
         /// <summary>Arma un gol en el partido en curso para probar los festejos: pone a un jugador solo frente al arco y le hace patear.</summary>
-        /// <param name="team">Equipo que convierte (0 o 1).</param>
-        /// <param name="style">Festejo buscado (número de <see cref="Football.Core.MatchCore.CelebrationStyle"/>).</param>
-        /// <returns>Qué festejo va a salir, o por qué no se pudo.</returns>
+        /// <param name="team">Equipo que convierte (0 o 1), o −1 para preguntar dónde se abrazan.</param>
+        /// <param name="style">Festejo buscado (número de <see cref="Football.Core.MatchCore.CelebrationStyle"/>). Al preguntar: 0 el goleador, 1 los dos amigos.</param>
+        /// <returns>Qué festejo va a salir, o por qué no se pudo; al preguntar, el lugar, el rumbo (grados), cuántos están abrazados y los segundos del festejo.</returns>
 #if BROWSER
         [JSExport]
 #endif
@@ -171,6 +171,7 @@ namespace Football.Web
             const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
             object screen = typeof(GameRoot).GetField("_match", hidden)?.GetValue(s_root?.GetComponent<GameRoot>());
             var engine = typeof(MatchScreen).GetField("_engine", hidden)?.GetValue(screen) as Football.Core.MatchCore.MatchEngine;
+            if (team < 0) return engine == null ? string.Empty : Hugging(engine, style);
             if (engine == null || engine.Phase != Football.Core.MatchCore.MatchPhase.Playing) return "no hay juego en curso";
             var wanted = (Football.Core.MatchCore.CelebrationStyle)style;
             Football.Core.MatchCore.TeamState mine = engine.Teams[team], other = engine.Teams[1 - team];
@@ -212,6 +213,22 @@ namespace Football.Web
             }
 
             return "ninguno festeja así";
+        }
+
+        private static string Hugging(Football.Core.MatchCore.MatchEngine engine, int who)
+        {
+            Football.Core.MatchCore.MatchPlayer first = who == 0 ? engine.Celebrator : engine.CelebrationFriend(0), other = who == 0 ? first : engine.CelebrationFriend(1);
+            if (first == null || other == null) return string.Empty;
+            int count = 0;
+            string ring = string.Empty;
+            foreach (Football.Core.MatchCore.MatchPlayer p in engine.Teams[first.Team].Players)
+            {
+                if (p.Action != Football.Core.MatchCore.PlayerAction.Hug || (p.Pos - first.Pos).Length > 1.2f) continue;
+                count++;
+                ring += FormattableString.Invariant($" {p.Name}:{(p.Pos - first.Pos).X:F2},{(p.Pos - first.Pos).Y:F2},{p.Heading * Mathf.Rad2Deg:F0},{p.Speed:F1}");
+            }
+
+            return FormattableString.Invariant($"{(first.Pos.X + other.Pos.X) * 0.5f:F2} {(first.Pos.Y + other.Pos.Y) * 0.5f:F2} {first.Heading * Mathf.Rad2Deg:F0} {count} {engine.CelebrationClock:F2}") + ring;
         }
 
         /// <summary>Manda la pelota afuera desde un rival para que haya un córner, y cuenta en qué está el saque.</summary>

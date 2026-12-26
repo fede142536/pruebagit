@@ -469,8 +469,12 @@ namespace Football.Game
             f.Heading = there ? Mathf.LerpAngle(f.Heading, f.Huddle.CoachHeading, 1f - Mathf.Exp(-EmbraceTurn * deltaTime)) : Mathf.Atan2(step.y, step.x) * Mathf.Rad2Deg;
             f.Model.ActPose = f.Huddle.CoachPose;
             f.Model.ActWeight = Mathf.MoveTowards(act, there ? 1f : 0f, EmbraceRate * deltaTime);
-            f.Height = there ? spot.y : 0f;
+            f.Height = f.Model.Airborne = there ? spot.y : 0f;
             Pose(f, there ? PlayerAction.Idle : PlayerAction.CelebrateRun, f.Position + new Vector2(Mathf.Cos(f.Heading * Mathf.Deg2Rad), Mathf.Sin(f.Heading * Mathf.Deg2Rad)) * 5f, deltaTime);
+            if (there)
+            {
+                f.Huddle.Close(f.Model, f.Model.ActWeight);
+            }
         }
 
         private const float ManagerRunSpeed = 4.6f, EmbraceFrom = 0.35f, EmbraceTurn = 9f, EmbraceRate = 5f;
@@ -592,7 +596,7 @@ namespace Football.Game
                 }
 
                 f.Huddle = null;
-                f.Height = 0f;
+                f.Height = f.Model.Airborne = 0f;
                 f.Target = new Vector2(Mathf.Clamp(f.Position.x, -_halfL, _halfL), -(_halfW + ManagerMargin)); // vuelve a su área técnica
             }
 

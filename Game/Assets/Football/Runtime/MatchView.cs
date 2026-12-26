@@ -236,6 +236,8 @@ namespace Football.Game
             StadiumTuning sky = ViewTuning.Current.Stadium;
             cam.backgroundColor = _look.Weather == MatchWeather.Night ? sky.SkyNight : _look.Weather == MatchWeather.Rain ? sky.SkyRain
                 : _look.Weather == MatchWeather.Cloudy ? sky.SkyCloudy : sky.SkySunny; // el cielo según el clima (se ve sobre las tribunas)
+            ShadeTuning shade = ViewTuning.Current.Shade;
+            Materials.SetShadowDepth(_look.Weather == MatchWeather.Rain ? shade.Rain : _look.Weather == MatchWeather.Night ? shade.Night : _look.Weather == MatchWeather.Cloudy ? shade.Cloudy : shade.Sunny);
             cam.fieldOfView = CameraFov;
             cam.nearClipPlane = 0.5f;
             cam.farClipPlane = 300f;
@@ -2536,6 +2538,7 @@ namespace Football.Game
                 _visible[i] = visible;
                 if (!visible)
                 {
+                    JoinHug(i, NoHug);
                     continue;
                 }
 
@@ -2557,6 +2560,7 @@ namespace Football.Game
                     {
                         model.SetVisible(false);
                         _visible[i] = false;
+                        JoinHug(i, NoHug);
                         continue;
                     }
 
@@ -2569,6 +2573,7 @@ namespace Football.Game
                     {
                         model.SetVisible(false);
                         _visible[i] = false;
+                        JoinHug(i, NoHug);
                         continue;
                     }
 
@@ -2582,6 +2587,7 @@ namespace Football.Game
                         _woGone[i] = true;
                         model.SetVisible(false);
                         _visible[i] = false;
+                        JoinHug(i, NoHug);
                         continue;
                     }
 
@@ -2652,7 +2658,7 @@ namespace Football.Game
                 }
                 else
                 {
-                    EmbraceFriend(i, model, action, deltaTime);
+                    EmbraceInParty(i, model, action, deltaTime);
                 }
 
                 UpdateDetail(model, ToUnity(x, y, 0f));
@@ -2675,6 +2681,7 @@ namespace Football.Game
                 _heads[i] = ToUnity(x, y, NameHeight);
             }
 
+            CloseHugs(deltaTime, _champions && _titleCut || _ending && _endCut);
             if (_teamIntro)
             {
                 EntranceOfficials(deltaTime);

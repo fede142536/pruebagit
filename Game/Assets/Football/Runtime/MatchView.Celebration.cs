@@ -309,23 +309,6 @@ namespace Football.Game
             return true;
         }
 
-        /// <summary>Los dos compañeros que se buscan lejos del goleador se abrazan de verdad, uno contra el otro. No reserva memoria.</summary>
-        private void EmbraceFriend(int player, PlayerModel model, PlayerAction action, float deltaTime)
-        {
-            bool friend = _partyOn && (player == _friendA || player == _friendB) && action == PlayerAction.Hug;
-            if (!friend && model.ActWeight <= 0f)
-            {
-                return;
-            }
-
-            float squeeze = FanPoses.Wave(_clock * FriendRate), hop = FriendHop * FanPoses.Hop(_clock * FriendRate * 2f);
-            FigurePose pose = FanPoses.Hugging(player == _friendA ? squeeze : 1f - squeeze);
-            FanPoses.Land(ref pose, hop);
-            FanPoses.StepIn(ref pose, FriendStep, hop);
-            model.ActPose = pose;
-            model.ActWeight = Mathf.MoveTowards(model.ActWeight, friend ? 1f : 0f, FriendBlend * deltaTime);
-        }
-
         /// <summary>Alguien que cruza pegado a la cámara baja del goleador taparía su gesto: en ese plano no se lo dibuja.</summary>
         private bool BlocksTheShot(int player, Vector3 at)
         {
@@ -338,7 +321,7 @@ namespace Football.Game
             return dx * dx + dz * dz < clear * clear;
         }
 
-        private const float FriendRate = 0.9f, FriendHop = 0.06f, FriendBlend = 5f, FriendStep = 0.17f; // el motor los deja a unos 0,6 m: cada uno se arrima un paso
+        private const float FriendRate = 0.9f, FriendHop = 0.06f, FriendBlend = 5f; // el motor los deja a unos 0,6 m: cada uno se arrima un paso
 
         /// <summary>En la cancha cerrada la cámara nunca queda del otro lado de la pared.</summary>
         private void KeepInsideWalls(ref Vector3 position)

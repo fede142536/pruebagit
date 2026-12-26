@@ -216,6 +216,20 @@ namespace Football.Game
             pose.FootR += step;
         }
 
+        /// <summary>En la ronda: inclinado hacia el medio, la cabeza al costado de las otras y los brazos abiertos hacia los de al lado (los cierra <see cref="HugArms"/>).</summary>
+        /// <param name="squeeze">Cuánto aprieta (0–1).</param>
+        /// <param name="tilt">Para qué lado ladea la cabeza: −1 o 1.</param>
+        /// <returns>La pose.</returns>
+        public static FigurePose Huddled(float squeeze, float tilt)
+        {
+            FigurePose p = ArmsUp(0.36f, 1.5f, 0.3f);
+            p.Trunk = new Vector3(9f + 4f * squeeze, 0f, 3f * tilt);
+            p.Head = new Vector3(4f - 6f * squeeze, 14f * tilt, 7f * tilt);
+            p.ElbowL = new Vector3(-1f, 0.1f, -0.2f);
+            p.ElbowR = new Vector3(1f, 0.1f, -0.2f);
+            return p;
+        }
+
         /// <summary>Se tira encima de un abrazo desde atrás: los dos brazos por encima de los hombros de los otros.</summary>
         /// <param name="squeeze">Cuánto aprieta (0–1).</param>
         /// <returns>La pose.</returns>

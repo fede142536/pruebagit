@@ -168,6 +168,7 @@ Implementada en `Game/Assets/Football/Runtime` (Fase 1; **sin ejecutar aún en U
 | `ClothSway` | Tela suelta: cinco resortes por persona; el shader de jugadores reparte el movimiento (D-223) |
 | `FanWardrobe`, `FanPoses`, `FigurePose`, `FigureBaker`, `StudioPhoto`, `CrowdAtlas`, `LiveFans` | Hinchada: personas vestidas y posadas que se fotografían una vez al armar el estadio; en la tribuna cada una es un rectángulo animado por `FootballCrowdSprite.shader`, y en los festejos las primeras filas son figuras 3D (D-223) |
 | `ManagerStage`, `CoachActing`, `ManagerPortraits` | Creación del DT: escenario con estadio, gestos (los comparten los DT de `MatchOfficials`) y retratos (D-223) |
+| `HugCircle`, `HugArms`, `FootShade` | Abrazos: a quién agarra cada brazo, y cómo lo rodea hasta apoyar la mano en la espalda; y la sombra de contacto bajo los pies (D-243) |
 | `CelebrationCamera`, `BenchHuddle` | Festejos: reparto de planos (solo cuentas) y el banco abrazado con el DT (D-224) |
 | `EntranceScript`, `ChampionScript`, `EndingScript` (con sus `…Poses`), `InflatableTunnel`, `ChampionStage`, `SolidBuilder`, `PaperRain` | Entrada de los equipos (D-230), fiesta de campeón (D-234) y final del partido según cómo terminó (D-235; lo lee `MatchEnding` en el núcleo): guion, lugares y cámaras en cuentas puras; gestos y escenografía aparte |
 | `CrestArt`, `ClubCrest`, `ChestCrests`, `KitSprite` | Escudos de fantasía (menús y pecho de los jugadores, a color) y camisetas de los menús: la forma y la luz se calculan una vez y cada club pone sus colores (D-238) |
