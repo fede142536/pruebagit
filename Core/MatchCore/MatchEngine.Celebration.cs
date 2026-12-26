@@ -286,10 +286,12 @@ namespace Football.Core.MatchCore
 
         private const float InnerGap = 1.6f / 3f * MathF.PI, OuterArc = 1.1f * MathF.PI, WaitArc = 0.7f * MathF.PI;
 
-        /// <summary>Al empezar el abrazo, cada lugar lo ocupa el que está más cerca: nadie cruza por el medio.</summary>
-        private void TakeHugPlaces(MatchPlayer scorer)
+        /// <summary>Al empezar el gesto y al empezar el abrazo, cada lugar lo ocupa el que está más cerca: nadie cruza por el medio.</summary>
+        /// <param name="scorer">Goleador.</param>
+        /// <param name="places">Cuántos lugares se reparten.</param>
+        private void TakePlaces(MatchPlayer scorer, int places)
         {
-            for (int k = 0; k < Math.Min(Config.Celebration.HugMates, _mateCount); k++)
+            for (int k = 0; k < places; k++)
             {
                 Vec2 spot = MateSpot(k, scorer);
                 int closest = k;
@@ -354,6 +356,7 @@ namespace Football.Core.MatchCore
                     _posing = true;
                     _slideSpeed = _celebration.Style == CelebrationStyle.KneeSlide ? c.SlideSpeed : 0f;
                     scorer.Target = scorer.Pos;
+                    TakePlaces(scorer, _mateCount);
                 }
             }
             else
@@ -373,7 +376,8 @@ namespace Football.Core.MatchCore
                 MatchPlayer mate = _celebrationMates[k];
                 bool running = mate.Speed > c.StandSpeed || _celebrationClock >= k * c.MateDelay && Vec2.Distance(mate.Pos, scorer.Pos) > c.RingDistance + c.WaitDistance + 1f;
                 Show(mate, running ? PlayerAction.CelebrateRun : _hugging && k < c.HugMates ? PlayerAction.Hug : PlayerAction.ArmsUp);
-                if (!running)
+                bool there = _hugging || !_posing || Vec2.Distance(mate.Pos, mate.Target) < Config.Player.StopRadius; // primero llega y después se da vuelta: si no, camina de costado y se aleja
+                if (!running && there)
                 {
                     Turn(mate, scorer.Pos - mate.Pos, dt);
                 }
@@ -435,7 +439,7 @@ namespace Football.Core.MatchCore
                 _hugging = near && _poseClock >= AloneSeconds(_celebration.Style);
                 if (_hugging)
                 {
-                    TakeHugPlaces(scorer);
+                    TakePlaces(scorer, Math.Min(c.HugMates, _mateCount));
                 }
             }
 

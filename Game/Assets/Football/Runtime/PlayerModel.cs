@@ -130,6 +130,7 @@ namespace Football.Game
         private const float TurnLeanShare = 0.5f; // fracción del ángulo físico real (atan(v·ω/g)), que exagerado queda raro
         private const float MaxTurnLean = 18f;
         private const float TurnLeanResponse = 10f;
+        private const float PartyLeanFrom = 2.5f, PartyLeanFull = 5.5f; // festejando, el cuerpo se inclina recién al correr (m/s): para dos pasitos se da vuelta derecho
         private const float ShadowLiftShrink = 0.9f; // la sombra se achica al despegarse del suelo (estirada, salto)
         private static readonly Vector3 ShadowScale = new Vector3(0.95f, 1f, 0.95f);
 
@@ -771,7 +772,7 @@ namespace Football.Game
                 armSpreadL = _armOutDegrees - party.OutL; // en reposo la malla ya trae los brazos algo abiertos
                 armSpreadR = party.OutR - _armOutDegrees;
                 lean = CelebrationPoses.IsRun(action) ? lean * 0.5f + party.Lean : party.Lean; // festejando se corre más erguido
-                roll = party.Roll;
+                roll = CelebrationPoses.IsRun(action) ? party.Roll * PartyLean(speed) : party.Roll;
                 lookYaw = 0f;   // no mira el balón: mira a la tribuna, al cielo o al piso
                 lookPitch = party.Look;
                 if (party.Legs)
@@ -879,7 +880,7 @@ namespace Football.Game
             }
 
             float course = MoveHeading ?? headingDegrees; // hacia dónde se mueve
-            float bank = TurnLean(course, speed, deltaTime);
+            float bank = TurnLean(course, speed, deltaTime) * (celebrating ? PartyLean(speed) : 1f);
             float stride = swing * PelvisSwingYaw;
             _body.localPosition = new Vector3(0f, lift, 0f);
             _body.localRotation = Quaternion.Euler(lean * LeanRootShare, twist * 0.5f, roll + bank * BankRootShare);
@@ -1244,6 +1245,8 @@ namespace Football.Game
             _neck.localRotation = Quaternion.Euler(-neckPitch, neckYaw, 0f);
             _head.localRotation = Quaternion.Euler(-headPitch, headYaw, 0f);
         }
+
+        private static float PartyLean(float speed) => Mathf.Clamp01((speed - PartyLeanFrom) / (PartyLeanFull - PartyLeanFrom));
 
         /// <summary>
         /// Inclinación hacia dentro de la curva, como un corredor real: proporcional a velocidad × giro,

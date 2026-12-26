@@ -49,7 +49,7 @@ namespace Football.Game
         private readonly GameObject _group;
         private readonly Fan[] _fans;
         private readonly float _halfWidth;
-        private float _clock;
+        private float _clock, _surge;
         private bool _on;
 
         /// <summary>Lo que se les nota en la cara y en el cuerpo.</summary>
@@ -175,11 +175,16 @@ namespace Football.Game
         /// <param name="depth">Hasta dónde se dejan de dibujar los hinchas fotografiados, desde el frente de la tribuna (m).</param>
         public void Show(float end, float x, float top, float along, float depth)
         {
+            bool first = !_on;
             _on = true;
             _group.transform.localPosition = new Vector3(end * x, top, along);
             _group.transform.localRotation = Quaternion.Euler(0f, end < 0f ? 90f : -90f, 0f); // de cara a la cancha
             _group.SetActive(true);
             Shader.SetGlobalVector(GapId, new Vector4(end * depth, along, _halfWidth, 0f));
+            if (first)
+            {
+                Update(0f, _surge); // ya en su lugar en el mismo cuadro del corte: si no, las primeras filas aparecen vacías un instante
+            }
         }
 
         /// <summary>Los apaga: vuelven los hinchas fotografiados.</summary>
@@ -206,6 +211,7 @@ namespace Football.Game
             }
 
             _clock += deltaTime;
+            _surge = surge;
             for (int i = 0; i < _fans.Length; i++)
             {
                 Fan fan = _fans[i];

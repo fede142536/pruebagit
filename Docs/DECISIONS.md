@@ -2330,6 +2330,9 @@ Cuatro correcciones de aspecto. No cambian el juego, el balance ni las partidas 
 - Vale para la ronda del gol, los dos amigos, el DT con el suplente, la montonera del campeón, los finales y el saludo con el rival. Al cambiar de compañero, primero baja el brazo.
 - En el núcleo: cada compañero toma el lugar más cercano, sin cruzarse, y los que esperaban al lado **trotan** esos dos pasos (`CloseFactor`) en vez de salir en un pique, inclinados; en 3 contra 3 los dos lo abrazan de frente y no por la espalda; los amigos primero frenan y se miran, y recién ahí se abrazan.
 - Los gestos entran y salen suaves (`PlayerModel.Act`).
+- Mientras el goleador hace su gesto, cada uno espera en el lugar que tiene más cerca (`TakePlaces`) y primero llega y después se da vuelta: antes cruzaban por el medio o caminaban de costado.
+- A paso lento el cuerpo no se inclina en el giro (`PlayerModel.PartyLean`): uno que daba dos pasos quedaba torcido como en un pique.
+- En el corte a la tribuna, la gente de cerca ya aparece acomodada: antes, por un cuadro, las dos primeras filas se veían vacías (`LiveFans.Show`).
 
 **Sombras** (`FootShade`, `Materials.SetShadowDepth`)
 - Una **mancha suave bajo los pies**, que se achica cuando salta y crece si está en el piso: antes la figura parecía flotar. Es un cuadrado por persona, solo de cerca.

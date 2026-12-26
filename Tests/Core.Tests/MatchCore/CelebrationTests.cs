@@ -179,21 +179,33 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
-        public void ThoseWaitingBesideHim_JogToTheHug()
+        public void OnceBesideHim_NobodySprintsAgain([Values(CelebrationStyle.Corner, CelebrationStyle.Badge, CelebrationStyle.HandToEar)] CelebrationStyle style)
         {
-            MatchEngine e = Goal(CelebrationStyle.Corner);
-            float fastest = 0f;
-            MatchPlayer[] beside = null;
+            MatchEngine e = Goal(style);
+            var arrived = new HashSet<MatchPlayer>();
+            float fastest = 0f, farthest = 0f;
             Run(e, e.Celebration.Seconds - 0.2f, () =>
             {
-                if (e.Celebrator.Action == PlayerAction.Hug)
+                if (e.Celebrator.Action != PlayerAction.Hug)
                 {
-                    beside ??= e.Teams[0].Players.Where(p => p != e.Celebrator && Vec2.Distance(p.Pos, e.Celebrator.Pos) < 3f && p.Speed < 1f).ToArray();
-                    fastest = beside.Select(p => p.Speed).Append(fastest).Max();
+                    farthest = arrived.Select(p => Vec2.Distance(p.Pos, p.Target)).Append(0f).Max();
+                }
+
+                foreach (MatchPlayer p in e.Teams[0].Players.Where(p => p != e.Celebrator && e.Celebrator.Speed < 0.5f && Vec2.Distance(p.Pos, e.Celebrator.Pos) < 3f))
+                {
+                    if (p.Speed < 1f)
+                    {
+                        arrived.Add(p);
+                    }
+                    else if (arrived.Contains(p))
+                    {
+                        fastest = Math.Max(fastest, p.Speed);
+                    }
                 }
             });
-            Assert.That(beside, Is.Not.Empty);
-            Assert.That(fastest, Is.InRange(1f, 4.5f), "para dos pasos no salen en un pique");
+            Assert.That(arrived, Is.Not.Empty);
+            Assert.That(fastest, Is.LessThan(4.5f), "para dos pasos no salen en un pique");
+            Assert.That(farthest, Is.LessThan(0.5f), "esperan en su lugar: no se van caminando de costado");
         }
 
         [Test]
