@@ -2487,3 +2487,44 @@ Valores en `match.json` (`Carry`). Pruebas: `BlockTests`. Los goles por partido 
 - **Avisos**: si se juntan más de tres noticias (por ejemplo, al simular un mes), un solo cartel dice cuántas hay y al tocarlo abre el buzón, en vez de pasar de a una tapando la pantalla. Lo que el usuario acaba de acordar no se anuncia de nuevo: ya lo dice el pie.
 
 Valores en `career.json` (`TransferWindowMonths`, `ClosedWindowOfferScale`, `OfferValidDays`, `SoldAheadYears`). Archivo nuevo: `CareerSession.Agreed.cs`. Las partidas guardadas siguen sirviendo. Pruebas: `AgreedDealTests` y el plan `pases` de `Tools/build-web.sh --probar`, que cambia un dorsal, vende en marzo y comprueba que el jugador se va recién en julio.
+
+## D-257 · La lista de ojeo funciona de punta a punta — Aceptada (pedido del usuario, 26/12/2026)
+«Revisa la lista de ojeo, creo que no funciona.»
+
+**Causa**: OJEAR mandaba al ojeador, pero no sumaba al jugador a la lista; solo lo hacía SEGUIR. Cuando llegaba el informe, la noticia abría una lista vacía. Y desde la lista no se podía negociar.
+
+- **OJEAR suma al jugador a la lista** y dice cuántos días tarda el informe. Si la lista está llena, se lo mira igual y se avisa.
+- **Columna OJEO**: muestra «en 14 días» mientras lo miran y después el porcentaje que se conoce. Con el informe, la media pasa de aproximada a real.
+- **NEGOCIAR** abre el mercado con ese jugador elegido, y volver regresa a la lista.
+- **Vacía**, ofrece BUSCAR JUGADORES.
+
+Pruebas: `CareerShortlistTests` y el plan `mercado` de `Tools/build-web.sh --probar`.
+
+## D-258 · Fichar en clubes de la Libertadores, la Sudamericana y el Nacional B — Aceptada (pedido del usuario, 26/12/2026)
+«Permite fichar jugadores de equipos de la libertadores y la sudamericana, además de los de argentina (primera y nacional b).»
+
+- **Todos los clubes del archivo venden**: ofertas, cláusula, cesión, ojeo y lista valen igual que con uno de Primera.
+- **No se simulan ni se guardan sus planteles.** Salen siempre iguales del archivo y de la temporada: con los años crecen, bajan, se retiran y los reemplaza otro. A la partida solo entra el jugador que el usuario ojea, sigue o ficha; el que se fue no aparece dos veces.
+- **Partidas empezadas**: sirven sin cambios. En una carrera solo de Primera, los del Nacional B también están en el mercado.
+- **Edades**: ese archivo no las trae y se estiman por el nombre. Un titular ya no puede dar 18 años (`RegularAge`). **Siguen siendo estimaciones, como las medias.**
+- **El cupo de extranjeros no cambió** (D-49): 6 con contrato. Boca arranca con 11, así que para sumar a otro extranjero antes se tienen que ir 6. Los argentinos que juegan afuera no ocupan cupo. El cartel ahora dice cuántos hay y cuántos se tienen que ir.
+
+Valores en `career.json` (`Outside`). Archivos nuevos: `OutsideMarket.cs` y `CareerSession.Outside.cs`. Pruebas: `OutsideMarketTests`.
+
+## D-259 · El mercado empieza por los filtros — Aceptada (pedido del usuario, 26/12/2026)
+«En los traspasos permite primero filtrar por liga, equipo, posición, rango edad y rango media.»
+
+- **Primero, la pantalla de filtros**: liga, equipo, posición, edad desde y hasta, media desde y hasta, nombre y solo libres. La liga y el equipo se eligen en una grilla; la edad y la media tienen además rangos listos (hasta 20, 21 a 25…).
+- **Se ve cuántos jugadores cumplen** antes de abrir la lista, el estado del libro de pases y el cupo de extranjeros.
+- **Después, la lista**, con páginas y el jugador elegido al costado. FILTROS vuelve sin perder lo elegido.
+- Las ligas son Primera, Nacional B, Libertadores, Sudamericana y los equipos de cada país.
+
+Archivos nuevos: `CareerSession.Market.cs` en el núcleo, `CareerMarketFilters.cs` y `PickerDialog.cs` en `Game/Assets/Football/Runtime`.
+
+## D-260 · Contra una persona, el rival aprieta con más gente — Aceptada (pedido del usuario, 26/12/2026)
+Al filmar la presión (D-254) se vio que contra una persona seguía saliendo uno solo, sobre todo si el rival juega a defenderse.
+
+- **Sale antes y sale un segundo**: `HumanPressBoost` (0,35) se suma a la presión del estilo del rival y crece con la dificultad. Con 0,5 no mejora más.
+- Solo en cancha de 11 y contra una persona. Máquina contra máquina y el 3 contra 3 quedan igual.
+
+Mediciones en `Docs/BALANCE.md`. Prueba: `BlockTests.AgainstAPerson_TwoRivalsGoOut_FromProfessionalUp`.
