@@ -8,6 +8,8 @@ El juego completo en una sola página: no hay que instalar nada ni tener la comp
 
 **Si te interrumpen en un partido.** Queda en pausa y guardado. Si el teléfono cierra la página, al volver te avisa y seguís desde el mismo segundo. Vale para el último partido y en ese mismo teléfono; si en el medio el juego se actualizó, ese partido se juega de nuevo.
 
+**Si salís campeón** en la carrera o en el torneo jugando vos el partido, hay fiesta en la cancha: la copa, la vuelta olímpica y la foto. Dura medio minuto y se salta con un toque.
+
 **Dónde queda la partida.** En el navegador y en tu cuenta de Claude, sola, cada vez que el juego guarda. La copia en la cuenta tarda unos segundos: no cierres la página justo después de un partido importante. Las carreras de la app de Android o de Windows son otras: no se mezclan con estas.
 
 **Las actualizaciones no borran la partida.** Solo se pierde si borrás los datos del navegador y además no hay copia en tu cuenta. Para quedarte tranquilo, en la pantalla de entrada hay dos botones:
@@ -21,7 +23,7 @@ El juego completo en una sola página: no hay que instalar nada ni tener la comp
 
 **Los cánticos.** Suenan los temas del repositorio: con Boca de local, casi siempre los de La 12; con los demás, el repertorio general. Se bajan de a uno durante el partido (menos de 1,5 MB cada uno). Sin internet cantan tres cantos propios del juego.
 
-**La música de los menús.** Suenan las siete canciones del repositorio, una tras otra, empezando por una al azar: Latin Loop Brasil, Magalenha y las cinco de Baila Nova. Se bajan de a una (entre 1,5 y 4 MB) y se eligen en **Ajustes → Audio**. Sin internet suena Latin Loop, que viene adentro.
+**La música de los menús.** Suenan las siete canciones del repositorio, una tras otra, empezando por una al azar: Latin Loop Brasil, Magalenha y las cinco de Baila Nova. Se bajan de a una (entre 1,5 y 4 MB) y se eligen en **Ajustes → Audio**. Sin internet suena Latin Loop, que se baja al abrir la página.
 
 **Privada.** La página tiene nombres reales de jugadores y grabaciones de terceros, y es para uso personal: no la compartas.
 

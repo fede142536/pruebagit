@@ -181,7 +181,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       const force = (team, style) => page.evaluate(([team, style]) => { for (let i = 0; i < 1500; i++) { const r = __E.ForceGoal(team, style); if (!/^no hay/.test(r)) return r; if (i % 90 === 89) touch(400, 200); step(1); } return 'nunca se volvió a jugar: ' + labels().map(l => l.t).join('|'); }, [team, style]);
       const goal = () => page.evaluate(() => { for (let i = 0; i < 90; i++) { step(1); if (labels().some(l => /GO+L!/.test(l.t))) return true; } return false; });
       for (const [court, styles] of [[/^PARTIDO AMISTOSO/, [[0, 1], [1, 2], [0, 3], [1, 4], [0, 5], [1, 5], [0, 6]]], [/^POTRERO 3 CONTRA 3/, [[0, 1], [1, 2], [0, 5]]]]) {
-        await open(); await tap(court); await tap(/^CONTINUAR/, false); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/, false); await step(60); await tap(/^SALTAR/, false); await step(20); await page.evaluate(() => touch(400, 200)); await step(90);
+        await open(); await step(5); if (await tap(/^DESCARTAR/, false)) console.log('descartado el partido que quedó a medias'); await tap(court); await tap(/^CONTINUAR/, false); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/, false); await step(60); await tap(/^SALTAR/, false); await step(20); await page.evaluate(() => touch(400, 200)); await step(90);
         for (const [team, style] of styles) {
           const what = await force(team, style); if (/^nunca|^no hay/.test(what)) throw new Error(what);
           const yes = await goal(); console.log((/3 CONTRA/.test(court) ? '3v3 ' : '') + (team ? 'visitante ' : 'local ') + what + (yes ? '' : ' (no fue gol)'));
@@ -302,11 +302,12 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     },
     // La fiesta de campeón (D-234): entera, con el cartel y hasta el resultado; y salteada con un toque.
     async campeon() {
-      const begin = async () => { await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick(); await play(60); const no = await page.evaluate(() => __E.ForceTitle('Apertura 2027', '')); if (no) throw new Error(no); };
-      await begin(); let seconds = 0, card = 0;
-      for (; seconds < 60 && !await has(/^SALIR AL MENÚ|^VOLVER AL MENÚ|^MENÚ|^CONTINUAR/); seconds += .5) { await step(15); if ((await labels()).some(l => /^¡CAMPEÓN!/.test(l.t))) card++; if (seconds % 3 === 0) await shot('fiesta-' + String(seconds).padStart(2, '0')); }
+      const END = /^FINAL DEL PARTIDO/;
+      const begin = async () => { await step(5); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick(); await play(60); const no = await page.evaluate(() => __E.ForceTitle('Apertura 2027', '')); if (no) throw new Error(no); };
+      await begin(); await step(90); if (await has(END)) throw new Error('no hubo fiesta'); await page.evaluate(() => { const c = document.getElementById('c'); touch(c.width / 2, c.height / 2); }); await step(30); if (!await has(END)) throw new Error('el toque no la saltó');
+      await close(); await begin(); let seconds = 0, card = 0;
+      for (; seconds < 60 && !await has(END); seconds += .5) { await step(15); if ((await labels()).some(l => /^¡CAMPEÓN!/.test(l.t))) card++; if (seconds % 3 === 0) await shot('fiesta-' + String(seconds).padStart(2, '0')); }
       console.log('la fiesta duró', seconds, 's, el cartel', card / 2, 's'); if (!card || seconds < 20 || seconds >= 60) throw new Error('la fiesta no salió entera');
-      await open(); await begin(); await step(90); await page.evaluate(() => touch(450, 200)); await step(30); if (!await has(/^SALIR AL MENÚ|^VOLVER AL MENÚ|^MENÚ|^CONTINUAR/)) throw new Error('el toque no la saltó');
     },
     // Un torneo de verdad, ganando todos los partidos: la fiesta tiene que salir en el que da el título, y en ningún otro.
     async titulo() {

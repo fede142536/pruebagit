@@ -2179,3 +2179,16 @@ La página no puede pasar de 16 MB (16.777.216 bytes) y quedaban 54 KB: no entra
 - `bundle.py` dice cuánto lugar queda y avisa si baja de 512 KB. Si hace falta más: el motor (`dotnet.native.wasm`) ocupa 6,9 MB.
 
 Probado en Chromium con los archivos y sin ninguno (`Web/sesion.js recursos`).
+
+## D-234 · Salir campeón se festeja en la cancha — Aceptada (pedido del usuario, 26/12/2026)
+Ganar un título terminaba igual que cualquier partido: los equipos se iban al vestuario y el campeonato se leía en un mensaje. Ahora la fiesta ocupa el lugar de esa salida.
+
+- **Ocho tomas, unos 30 segundos**: abrazo del plantel, el capitán agarra la copa, la levanta (papelitos, humo, bengalas), el DT la levanta con el equipo alrededor, vuelta olímpica de costado y de frente, el equipo cara a cara con su hinchada, y la foto. Un toque la salta (los primeros instantes no cuentan, para que no se la coma el último pase).
+- **Cuándo**: lo dice el núcleo (`CareerSession.TitleWith`), con el resultado recién terminado: final de copa, de la fase final del Apertura o el Clausura, Trofeo de Campeones, copa continental, o un torneo por puntos que queda asegurado aunque falten fechas (una sola vez). El ascenso y los amistosos no cuentan. En la cancha cerrada no hay ceremonia.
+- **Si se gana de visitante**, la tribuna es del dueño de casa (D-54): se queda muda y con las manos en la cabeza, no suena su canción y se saltea la toma con la hinchada. De local la gente salta y canta.
+- **La copa, el arco inflable y el podio son un diseño propio**, con los colores del campeón; no imitan ningún trofeo real.
+- **Partes**: `ChampionScript` (guion, lugares y cámaras; cuentas puras), `ChampionPoses` (gestos), `ChampionStage` (podio, arco, copa), `SolidBuilder` (piezas simples en una sola malla), `ChampionCard` (cartel y flash) y `MatchView.Champions`. Las cifras están en `ViewTuning.Champion` y en la sección `Champion` de `view_tuning.json`.
+- **Correr con los brazos en alto**: el torso de un gesto ya no sigue la inclinación de la carrera (`ActSteady`); antes los brazos terminaban apuntando hacia adelante.
+- **Medido** (página completa, sin placa de video): 0,5 a 0,9 ms de programa por cuadro y hasta 208.000 triángulos, menos que la entrada de los equipos (269.000). La página pesa 15,2 millones de bytes.
+- **Probado** con `CareerTitlesTests` y en Chromium: `Web/sesion.js campeon` (entera y salteada; va en `--probar`) y `titulo`, que juega el modo Torneo ganando todos los partidos: la fiesta salió en la fecha 14, al asegurar el Apertura, y en ninguna otra. `titulo` tarda más de un minuto y se corre aparte.
+- **Sin ver** en el Galaxy A13 ni en Unity.
