@@ -144,8 +144,9 @@ namespace Football.Game
         /// <param name="match">Partido a medias.</param>
         /// <param name="team">Club de la persona.</param>
         /// <param name="rival">Rival.</param>
+        /// <param name="speedFactor">Velocidad del juego en la carrera; null = la de los ajustes generales.</param>
         /// <returns>Verdadero si se pudo; si no, el motivo queda en <see cref="LastError"/>.</returns>
-        public bool Continue(MatchBookmark match, TeamDefinition team, TeamDefinition rival)
+        public bool Continue(MatchBookmark match, TeamDefinition team, TeamDefinition rival, float? speedFactor = null)
         {
             try
             {
@@ -156,7 +157,7 @@ namespace Football.Game
                 AggregateLead = match.AggregateLead;
                 var look = new StadiumLook { Attendance = match.Attendance, Name = match.Stadium, Tiers = match.Tiers, StandsWork = match.StandsWork, Weather = match.Weather };
                 BeginUnsafe(team, rival, null, null, MatchResume.ReadKit(match.Kits[0]), MatchResume.ReadKit(match.Kits[1]), match.Difficulty, match.HalfMinutes, false,
-                    match.Mode == BookmarkMode.Indoor, match.Teams[0], match.Teams[1], look, !match.UserIsHome, null, match);
+                    match.Mode == BookmarkMode.Indoor, match.Teams[0], match.Teams[1], look, !match.UserIsHome, null, match, speedFactor);
                 LastError = null;
                 return true;
             }
@@ -444,16 +445,17 @@ namespace Football.Game
         /// <param name="spectate">La IA juega por los dos y la persona mira.</param>
         /// <param name="knockout">Eliminatoria.</param>
         /// <param name="bookmark">A qué partido de la carrera corresponde, para poder retomarlo.</param>
+        /// <param name="speedFactor">Velocidad del juego en la carrera; null = la de los ajustes generales.</param>
         public bool BeginCareer(TeamDefinition userTeam, TeamDefinition rivalTeam, MatchTeamSetup user, MatchTeamSetup rival,
             KitColors userKit, KitColors rivalKit, int difficulty, int halfMinutes, StadiumLook stadium, bool userIsHome = true, bool spectate = false, bool knockout = false,
-            MatchBookmark bookmark = null)
+            MatchBookmark bookmark = null, float? speedFactor = null)
         {
             try
             {
                 _spectator = spectate;
                 _knockout = knockout;
                 _careerUserIsHome = userIsHome;
-                BeginUnsafe(userTeam, rivalTeam, null, null, userKit, rivalKit, difficulty, halfMinutes, false, false, user, rival, stadium, !userIsHome, null, bookmark);
+                BeginUnsafe(userTeam, rivalTeam, null, null, userKit, rivalKit, difficulty, halfMinutes, false, false, user, rival, stadium, !userIsHome, null, bookmark, speedFactor);
                 LastError = null;
                 return true;
             }
@@ -515,7 +517,7 @@ namespace Football.Game
         private void BeginUnsafe(TeamDefinition homeTeam, TeamDefinition awayTeam, SquadSelection homeSquad, SquadSelection awaySquad,
             KitColors homeKit, KitColors awayKit, int difficulty, int halfMinutes, bool benchmark, bool indoor,
             MatchTeamSetup prebuiltHome = null, MatchTeamSetup prebuiltAway = null, StadiumLook? stadium = null, bool hostIsSecondTeam = false, PracticeDrill? drill = null,
-            MatchBookmark bookmark = null)
+            MatchBookmark bookmark = null, float? speedFactor = null)
         {
             _drill = drill;
             bool resuming = bookmark != null && bookmark.Ticks > 0;
@@ -559,7 +561,7 @@ namespace Football.Game
             }
             else
             {
-                _speed = config.Rules.HalfDuration / (halfMinutes * 60f) * _settings.SpeedFactor;
+                _speed = config.Rules.HalfDuration / (halfMinutes * 60f) * (speedFactor ?? _settings.SpeedFactor);
             }
 
             ulong seed = benchmark ? BenchmarkSeed : resuming ? bookmark.Seed : (ulong)DateTime.Now.Ticks;

@@ -44,7 +44,8 @@ namespace Football.Game
             new[]
             {
                 new Tile { Section = CareerSection.Office, Key = "office", Icon = TileIconKind.Briefcase }, new Tile { Section = CareerSection.Finance, Key = "finance", Icon = TileIconKind.Coin },
-                new Tile { Section = CareerSection.Stadium, Key = "stadium", Icon = TileIconKind.Stadium }, new Tile { Section = CareerSection.Projects, Key = "projects", Icon = TileIconKind.Arrows }, new Tile { Section = CareerSection.JobOffers, Key = "jobs", Icon = TileIconKind.Briefcase }, new Tile { Section = CareerSection.Notifications, Key = "notifications", Icon = TileIconKind.Bell }, new Tile { IsCurrency = true, Key = "currency", Icon = TileIconKind.Coin }
+                new Tile { Section = CareerSection.Stadium, Key = "stadium", Icon = TileIconKind.Stadium }, new Tile { Section = CareerSection.Projects, Key = "projects", Icon = TileIconKind.Arrows }, new Tile { Section = CareerSection.JobOffers, Key = "jobs", Icon = TileIconKind.Briefcase }, new Tile { Section = CareerSection.Notifications, Key = "notifications", Icon = TileIconKind.Bell },
+                new Tile { Section = CareerSection.MatchOptions, Key = "matchoptions", Icon = TileIconKind.Gear }, new Tile { IsCurrency = true, Key = "currency", Icon = TileIconKind.Coin }
             },
             new[]
             {

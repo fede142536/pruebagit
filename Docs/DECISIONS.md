@@ -2343,3 +2343,14 @@ Cuatro correcciones de aspecto. No cambian el juego, el balance ni las partidas 
 **Costo** en el festejo de un gol, en la computadora de desarrollo y contra la página anterior: de 0,4–0,9 a 0,3–1,0 ms por cuadro, los mismos triángulos y hasta 12 dibujos más. En el A13 no está medido.
 
 **Visto** en la versión web, en todos esos casos. **Sin ver** en Unity ni en el A13.
+
+## D-244 · Ajustes de los partidos en una carrera ya empezada — Aceptada (pedido del usuario, 26/12/2026)
+«Permite cambiar la configuración de los partidos a una carrera ya empezada.» La dificultad, los minutos y la velocidad eran una sola para todo el juego: desde la carrera no se llegaba a ellas, y jugar un amistoso cambiaba las de la carrera sin avisar.
+
+- **Cada carrera (y cada torneo) tiene los suyos** y se guardan con la partida (`CareerSession.MatchOptions`, sin cambiar el formato del guardado). Hasta que se tocan por primera vez valen los generales del menú principal: a nadie le cambia nada al actualizar.
+- **Dónde**: en **OFICINA → Ajustes de los partidos** y en **«Antes del partido»**, con un botón que además muestra lo elegido; al volver, sigue la misma pantalla con las camisetas elegidas. En el torneo, que no tiene oficina, solo en la segunda.
+- **Cuándo valen**: desde el próximo partido. Con uno a medias, los minutos y la velocidad cambian al seguirlo; la dificultad sigue siendo la del comienzo, porque el partido se retoma repitiendo lo jugado (D-232) y con otra no saldría igual. La pantalla lo avisa.
+- En la misma pantalla, los **nombres** sobre los jugadores y la **introducción** de los equipos, que siguen siendo de todo el juego. El clima de la carrera sale del pronóstico y el resultado rápido no usa la dificultad.
+- Al salir de la pantalla se guarda solo.
+
+**Probado** en la versión web con el plan `ajustes` de `--probar`: se cambian antes de un partido, el partido los usa, siguen al cerrar y abrir la página, y un amistoso no los toca. Archivos nuevos: `CareerMatchOptions.cs` y `CareerMatchOptionsScreen.cs`. **Sin ver** en Unity ni en el A13.

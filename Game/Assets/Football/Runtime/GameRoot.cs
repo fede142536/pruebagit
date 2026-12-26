@@ -1,3 +1,4 @@
+using Football.Core.Career;
 using Football.Core.Data;
 using Football.Core.MatchCore;
 using Football.Core.Domain;
@@ -70,7 +71,7 @@ namespace Football.Game
             _audio = new GameAudio(gameObject, _settings);
             _match = new MatchScreen(transform, _pointers, _settings, _audio);
             _result = new ResultScreen(transform, _pointers);
-            _career = new CareerController(new CareerScreen(transform, _pointers));
+            _career = new CareerController(new CareerScreen(transform, _pointers, _settings));
             _loading = new LoadingScreen(transform);
             _resume = new ResumePrompt(transform, _pointers);
             Go(State.MainMenu);
@@ -282,8 +283,9 @@ namespace Football.Game
             _match.ShootoutOrder = _career.ShootoutOrder;
             _match.AggregateLead = _career.AggregateLead;
             _match.TitleWith = _career.TitleWith;
-            if (_match.BeginCareer(userTeam, rivalTeam, user, rival, userKit, rivalKit, _settings.Difficulty, TeamCatalog.HalfMinutes[_settings.Length],
-                    _career.MatchStadium(), _career.UserIsHome, spectate, _career.MatchIsKnockout, _career.Bookmark()))
+            CareerMatchOptions options = _settings.MatchOptionsOf(_career.Session); // los de esta carrera, que se pueden cambiar cuando se quiera (D-244)
+            if (_match.BeginCareer(userTeam, rivalTeam, user, rival, userKit, rivalKit, options.Difficulty, TeamCatalog.HalfMinutes[options.Length],
+                    _career.MatchStadium(), _career.UserIsHome, spectate, _career.MatchIsKnockout, _career.Bookmark(), GameSettings.FactorOf(options.Speed)))
             {
                 return;
             }
@@ -325,7 +327,16 @@ namespace Football.Game
             {
                 Go(State.Match);
                 _match.TitleWith = career ? _career.TitleWith : (System.Func<int, int, int, int, string>)null;
-                if (_match.Continue(match, team, rival))
+                float? speed = null;
+                if (career)
+                {
+                    // La dificultad es la del comienzo (lo jugado se repite igual); los minutos y la velocidad solo cambian el ritmo: valen los de ahora.
+                    CareerMatchOptions options = _settings.MatchOptionsOf(_career.Session);
+                    match.HalfMinutes = TeamCatalog.HalfMinutes[options.Length];
+                    speed = GameSettings.FactorOf(options.Speed);
+                }
+
+                if (_match.Continue(match, team, rival, speed))
                 {
                     _mainMenu.SetError(null);
                     return;

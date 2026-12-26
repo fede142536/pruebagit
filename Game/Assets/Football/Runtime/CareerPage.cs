@@ -63,6 +63,8 @@ namespace Football.Game
         Recruiting,
         /// <summary>Menú de baldosas de una pestaña de la barra (plantilla, traspasos, oficina o temporada).</summary>
         Menu,
+        /// <summary>Dificultad, duración y velocidad de los partidos de la carrera (se abre desde el menú de oficina y desde la pantalla previa al partido).</summary>
+        MatchOptions,
         /// <summary>Qué avisos del buzón se quieren recibir (se abre desde la oficina).</summary>
         Notifications
     }
@@ -78,6 +80,9 @@ namespace Football.Game
 
         /// <summary>Pide una acción al controlador (jugar, empezar, cargar, salir).</summary>
         void Request(CareerAction action);
+
+        /// <summary>Ajustes generales del juego.</summary>
+        GameSettings Settings { get; }
 
         /// <summary>El partido de hoy quedó a medias: se sigue, no se empieza.</summary>
         System.Func<bool> HalfPlayed { get; }

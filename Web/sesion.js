@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|campeon|final|titulo|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|ajustes|campeon|final|titulo|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -299,6 +299,30 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       }
       await kick(); await play(600); const at = await close(); if (!await has(/^AHORA NO/)) throw new Error('no avisa del partido de la carrera'); await shot('aviso-carrera'); await tap(/^AHORA NO/); await step(5);
       await tap(/^MODO CARRERA/); await step(20); await tap(/^CONTINUAR/); await step(30); await shot('central'); await resume(at, 'carrera', /^SEGUIR PARTIDO/);
+    },
+    // Los ajustes de los partidos de una carrera ya empezada (D-244): se cambian antes de un partido, el partido los usa, quedan guardados, los generales no se tocan y, a medias, la dificultad sigue.
+    async ajustes() {
+      const expect = async (what, re) => { if (!await has(re)) throw new Error(what + ': ' + (await labels()).map(l => l.t).join(' | ').slice(0, 900)); };
+      const pace = async (what, want) => { const is = await page.evaluate(() => __E.Pace()); console.log(what + ':', is); if (is !== want) throw new Error(what + ': se juega con ' + is + ' y no con ' + want); };
+      const prematch = async () => { // pasan los días hasta «Antes del partido»
+        for (let i = 0; !await has(/^AJUSTES:/); i++) {
+          const all = await labels(), go = GO.find(re => all.some(l => re.test(l.t))), choice = all.some(l => l.t === 'RESOLVER') && all.filter(l => /^[1-3]$/.test(l.t)).pop();
+          if (i > 300) throw new Error('no llegó al partido: ' + all.map(l => l.t).join(' | ').slice(-900));
+          if (choice) { await page.evaluate(([x, y]) => touch(x, y), [choice.x, choice.y]); await step(5); await tap(/^RESOLVER/); } else if (go) await tap(go); await step(20);
+        }
+      };
+      for (const re of [/^MODO CARRERA/, /^NUEVA CARRERA/, /^ELEGIR CLUB/, /^DIRIGIR ESTE CLUB/]) { await tap(re); await step(20); }
+      await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20); await tap(/^ESCONDER LA GUÍA/, false); await tap(/^CENTRAL$/); await step(20);
+      await prematch();
+      await expect('sin tocarlos valen los generales', /^AJUSTES: PROFESIONAL · 3 MIN · VELOCIDAD NORMAL$/); await shot('previa');
+      await tap(/^AJUSTES:/); await step(5); await shot('ajustes'); for (const re of [/^LEYENDA$/, /^5$/, /^RÁPIDA$/]) { await tap(re); await step(3); } await shot('elegidos');
+      await tap(/^VOLVER$/); await step(5); await expect('la previa no los muestra', /^AJUSTES: LEYENDA · 5 MIN · VELOCIDAD RÁPIDA$/); await shot('previa-nueva');
+      await tap(/^JUGAR$/); await kick(); await pace('el partido', '4 5.00'); await play(300); const at = await close(); await tap(/^AHORA NO/); await step(5);
+      await tap(/^MODO CARRERA/); await step(20); await tap(/^CONTINUAR/); await step(30); await tap(/^OFICINA$/); await step(5); await shot('oficina'); await tap(/^AJUSTES DE LOS PARTIDOS$/); await step(5);
+      await expect('no avisa del partido a medias', /^Tenés un partido a medias/); await tap(/^2$/); await step(3); await shot('a-medias'); await tap(/^CENTRAL$/); await step(20);
+      await tap(/^SEGUIR PARTIDO/); await step(6); if (await clock() !== at) throw new Error('no siguió en ' + at + ' sino en ' + await clock()); await pace('el partido a medias', '4 2.00');
+      await close(); await tap(/^AHORA NO/); await step(5); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR/); await step(20); await pace('un amistoso sigue con los generales', '2 4.00');
+      await close(); await tap(/^AHORA NO|^DESCARTAR/, false); await step(5); await tap(/^TORNEO/); await tap(/^EMPEZAR/); await step(20); await prematch(); await tap(/^AJUSTES:/); await step(5); await tap(/^MUNDIAL$/); await step(3); await tap(/^VOLVER$/); await step(5); await expect('el torneo no los guarda', /^AJUSTES: MUNDIAL · 3 MIN · VELOCIDAD NORMAL$/); await shot('torneo');
     },
     // La fiesta de campeón (D-234): entera, con el cartel y hasta el resultado; y salteada con un toque.
     async campeon() {

@@ -1,4 +1,5 @@
 using System;
+using Football.Core.Career;
 using UnityEngine;
 
 namespace Football.Game
@@ -169,7 +170,20 @@ namespace Football.Game
         public readonly int[] ShoutSlots = { DefaultShouts[0], DefaultShouts[1], DefaultShouts[2], DefaultShouts[3] };
 
         /// <summary>Fracción del tiempo real que avanza la simulación.</summary>
-        public float SpeedFactor => Speeds[Mathf.Clamp(Speed, 0, Speeds.Length - 1)];
+        public float SpeedFactor => FactorOf(Speed);
+
+        /// <summary>Fracción del tiempo real que avanza la simulación con una velocidad.</summary>
+        /// <param name="speed">Índice en <see cref="Speeds"/>.</param>
+        public static float FactorOf(int speed) => Speeds[Mathf.Clamp(speed, 0, Speeds.Length - 1)];
+
+        /// <summary>Dificultad, duración y velocidad con las que juega una carrera: las que se eligieron para ella o, si nunca se tocaron, estas generales.</summary>
+        /// <param name="session">Carrera.</param>
+        public CareerMatchOptions MatchOptionsOf(CareerSession session)
+        {
+            CareerMatchOptions o = session?.MatchOptions ?? new CareerMatchOptions(Difficulty, Length, Speed);
+            return new CareerMatchOptions(Mathf.Clamp(o.Difficulty, 0, TeamCatalog.DifficultyLabels.Length - 1), Mathf.Clamp(o.Length, 0, TeamCatalog.HalfMinutes.Length - 1),
+                Mathf.Clamp(o.Speed, 0, Speeds.Length - 1));
+        }
 
         /// <summary>Lee los ajustes guardados.</summary>
         public static GameSettings Load()

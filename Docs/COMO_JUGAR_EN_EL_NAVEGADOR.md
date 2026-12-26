@@ -8,6 +8,8 @@ El juego completo en una sola página: no hay que instalar nada ni tener la comp
 
 **Si te interrumpen en un partido.** Queda en pausa y guardado. Si el teléfono cierra la página, al volver te avisa y seguís desde el mismo segundo. Vale para el último partido y en ese mismo teléfono; si en el medio el juego se actualizó, ese partido se juega de nuevo.
 
+**Los ajustes de los partidos de tu carrera** (dificultad, minutos y velocidad) se cambian cuando quieras, en OFICINA → Ajustes de los partidos o con el botón AJUSTES de «Antes del partido». Valen desde el próximo partido.
+
 **Si salís campeón** en la carrera o en el torneo jugando vos el partido, hay fiesta en la cancha: la copa, la vuelta olímpica y la foto. Dura medio minuto y se salta con un toque.
 
 **Dónde queda la partida.** En el navegador y en tu cuenta de Claude, sola, cada vez que el juego guarda. La copia en la cuenta tarda unos segundos: no cierres la página justo después de un partido importante. Las carreras de la app de Android o de Windows son otras: no se mezclan con estas.

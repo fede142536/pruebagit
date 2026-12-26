@@ -52,7 +52,7 @@ namespace Football.Game
 
         // elección de cómo vivir el partido de hoy (jugar, resultado rápido o vista táctica) y su resultado
         private readonly GameObject _mode;
-        private readonly UiButton _modePlay, _modeQuick, _modeWatch, _modeBack, _modeDone;
+        private readonly UiButton _modePlay, _modeQuick, _modeWatch, _modeBack, _modeOptions, _modeDone;
         private readonly Text _modeTitle, _modeScore, _matchLine, _lineupText, _kitNote;
         private readonly KitView[,] _kits = new KitView[2, 2]; // [lado (0 local, 1 visitante), camiseta (0 titular, 1 alternativa)]
         private readonly Text _leftTitle, _rightTitle;
@@ -242,7 +242,8 @@ namespace Football.Game
             UiKit.Label(o, "ModoRapidoDesc", new Vector2(960f, 200f), new Vector2(480f, 36f), Locale.Get("career.mode.quick_desc"), 18, UiTheme.TextDim);
             _modeWatch = UiKit.Button(o, "ModoTactica", new Vector2(1440f, 260f), new Vector2(420f, 84f), Locale.Get("career.mode.watch"), 30, UiTheme.Button);
             UiKit.Label(o, "ModoTacticaDesc", new Vector2(1440f, 200f), new Vector2(480f, 36f), Locale.Get("career.mode.watch_desc"), 18, UiTheme.TextDim);
-            _modeBack = UiKit.Button(o, "ModoVolver", new Vector2(960f, 140f), new Vector2(320f, 64f), Locale.Get("career.mode.back"), 26, UiTheme.Button);
+            _modeBack = UiKit.Button(o, "ModoVolver", new Vector2(1282f, 140f), new Vector2(320f, 64f), Locale.Get("career.mode.back"), 26, UiTheme.Button);
+            _modeOptions = UiKit.Button(o, "ModoAjustes", new Vector2(788f, 140f), new Vector2(620f, 64f), string.Empty, 22, UiTheme.Button);
             _modeScore = UiKit.Label(q, "ModoMarcador", new Vector2(960f, 600f), new Vector2(1000f, 120f), string.Empty, 44, UiTheme.Text);
             _modeScore.horizontalOverflow = HorizontalWrapMode.Wrap;
             _modeDone = UiKit.Button(q, "ModoContinuar", new Vector2(960f, 380f), new Vector2(340f, 84f), Locale.Get("career.mode.continue"), 30, UiTheme.AccentDark);
@@ -995,6 +996,7 @@ namespace Football.Game
 
             _kitNote.text = KitContrast.Difference(KitColors.Shown(KitContrast.KitOf(left, leftChoice)), KitColors.Shown(KitContrast.KitOf(right, rightChoice))) < KitContrast.Clear ? Locale.Get("career.prematch.clash") : string.Empty;
 
+            _modeOptions.Label.text = CareerMatchOptionsScreen.Summary(Host.Settings.MatchOptionsOf(Session));
             MatchPreparation.Lineup lineup = Session.UserLineup();
             float average = lineup.Starters.Count == 0 ? 0f : (float)lineup.Starters.Average(x => Session.VisibleRating(x));
             int injured = Session.Squad(d.UserClubId).Count(x => d.Conditions[x.Id].InjuryDays > 0 || d.Conditions[x.Id].SuspendedMatches > 0);
@@ -1060,6 +1062,12 @@ namespace Football.Game
                 _mode.SetActive(false);
                 _reopenPrematch = true; // al volver de la alineación se reabre esta pantalla
                 Host.OpenFrom(CareerSection.Lineup, CareerSection.Hub);
+            }
+            else if (_modeOptions.Contains(p))
+            {
+                _mode.SetActive(false);
+                _reopenPrematch = true; // igual que la alineación: al volver se reabre esta pantalla, con las camisetas elegidas
+                Host.OpenFrom(CareerSection.MatchOptions, CareerSection.Hub);
             }
             else if (_modePlay.Contains(p))
             {

@@ -111,6 +111,7 @@ namespace Football.Game
         private readonly CareerDataCenterScreen _dataCenter;
         private readonly CareerTileMenu _menu;
         private readonly CareerNotificationsScreen _notifications;
+        private readonly CareerMatchOptionsScreen _matchOptions;
         private readonly NewsToast _toast;
         private readonly Image _badge;
         private readonly Text _badgeText;
@@ -132,6 +133,9 @@ namespace Football.Game
 
         /// <inheritdoc />
         public System.Func<bool> HalfPlayed { get; set; } = () => false;
+
+        /// <inheritdoc />
+        public GameSettings Settings { get; }
 
         /// <summary>Club elegido para la partida nueva (índice de <see cref="TeamCatalog.Teams"/>).</summary>
         public int ChosenTeam { get; private set; }
@@ -202,8 +206,9 @@ namespace Football.Game
         private UiButton _startPrev, _startNext, _startGo, _startLoad, _startBack;
 
         /// <summary>Crea la pantalla (oculta).</summary>
-        public CareerScreen(Transform parent, PointerInput pointers) : base(parent, pointers, "CarreraUI")
+        public CareerScreen(Transform parent, PointerInput pointers, GameSettings settings) : base(parent, pointers, "CarreraUI")
         {
+            Settings = settings;
             _newsTemplates = LoadNews();
             _header = UiKit.Label(Root, "Cabecera", new Vector2(700f, HeaderY), new Vector2(1300f, 36f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
             _status = UiKit.Label(Root, "Estado", new Vector2(StatusX, StatusY), new Vector2(890f, 40f), string.Empty, 22, UiTheme.AccentText, TextAnchor.MiddleRight); // en la línea de pie, a la derecha: no pisa los botones
@@ -238,6 +243,7 @@ namespace Football.Game
             _dataCenter = new CareerDataCenterScreen(Root, this);
             _menu = new CareerTileMenu(Root, this);
             _notifications = new CareerNotificationsScreen(Root, this);
+            _matchOptions = new CareerMatchOptionsScreen(Root, this);
             _contracts = new CareerContractsScreen(Root, this);
             _transfers = new CareerTransfersScreen(Root, this);
             _reserve = new CareerReserveScreen(Root, this);
@@ -534,7 +540,7 @@ namespace Football.Game
             {
                 case CareerSection.Squad: case CareerSection.Lineup: case CareerSection.Contracts: case CareerSection.Reserve: case CareerSection.Recruiting: case CareerSection.Training: case CareerSection.Medical: case CareerSection.Dressing: case CareerSection.Assistant: case CareerSection.DataCenter: return 1;
                 case CareerSection.Market: case CareerSection.Transfers: case CareerSection.Agents: case CareerSection.Shortlist: return 2;
-                case CareerSection.Office: case CareerSection.Finance: case CareerSection.Stadium: case CareerSection.Projects: case CareerSection.Notifications: case CareerSection.JobOffers: return 3;
+                case CareerSection.Office: case CareerSection.Finance: case CareerSection.Stadium: case CareerSection.Projects: case CareerSection.Notifications: case CareerSection.MatchOptions: case CareerSection.JobOffers: return 3;
                 case CareerSection.Calendar: case CareerSection.History: case CareerSection.Recap: return 4;
                 case CareerSection.Menu: return _menu.Tab;
                 default: return 0; // central y sponsor
@@ -601,6 +607,7 @@ namespace Football.Game
             _dataCenter.SetVisible(section == CareerSection.DataCenter);
             _menu.SetVisible(section == CareerSection.Menu);
             _notifications.SetVisible(section == CareerSection.Notifications);
+            _matchOptions.SetVisible(section == CareerSection.MatchOptions);
             _contracts.SetVisible(section == CareerSection.Contracts);
             _transfers.SetVisible(section == CareerSection.Transfers);
             _reserve.SetVisible(section == CareerSection.Reserve);
@@ -797,6 +804,7 @@ namespace Football.Game
                     case CareerSection.Reserve: _reserve.Tap(p); break;
                     case CareerSection.Menu: _menu.Tap(p); break;
                     case CareerSection.Notifications: _notifications.Tap(p); break;
+                    case CareerSection.MatchOptions: _matchOptions.Tap(p); break;
                     case CareerSection.Sponsor: _sponsor.Tap(p); break;
                 }
 
@@ -842,6 +850,7 @@ namespace Football.Game
                 case CareerSection.Reserve: _reserve.Refresh(); break;
                 case CareerSection.Menu: _menu.Refresh(); break;
                 case CareerSection.Notifications: _notifications.Refresh(); break;
+                case CareerSection.MatchOptions: _matchOptions.Refresh(); break;
                 case CareerSection.Sponsor: _sponsor.Refresh(); break;
             }
 
@@ -883,6 +892,7 @@ namespace Football.Game
             _dataCenter.SetVisible(false);
             _menu.SetVisible(false);
             _notifications.SetVisible(false);
+            _matchOptions.SetVisible(false);
             _contracts.SetVisible(false);
             _transfers.SetVisible(false);
             _reserve.SetVisible(false);

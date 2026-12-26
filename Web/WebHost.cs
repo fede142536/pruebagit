@@ -159,6 +159,20 @@ namespace Football.Web
 #endif
         internal static string Body() => AthleteBody.Current != null ? "real" : "liviano";
 
+        /// <summary>Con qué dificultad y a qué ritmo se juega el partido en curso, para probar los ajustes de la carrera (D-244).</summary>
+        /// <returns>«dificultad minutos»: la posición en la lista de dificultades y los minutos reales que dura cada tiempo; vacío si no hay partido.</returns>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string Pace()
+        {
+            const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+            object screen = typeof(GameRoot).GetField("_match", hidden)?.GetValue(s_root?.GetComponent<GameRoot>());
+            var engine = typeof(MatchScreen).GetField("_engine", hidden)?.GetValue(screen) as Football.Core.MatchCore.MatchEngine;
+            if (engine == null || !(typeof(MatchScreen).GetField("_speed", hidden)?.GetValue(screen) is float speed)) return string.Empty;
+            return FormattableString.Invariant($"{Array.IndexOf(engine.Config.Difficulties, engine.Teams[1].Difficulty)} {engine.Config.Rules.HalfDuration / speed / 60f:F2}");
+        }
+
         /// <summary>Arma un gol en el partido en curso para probar los festejos: pone a un jugador solo frente al arco y le hace patear.</summary>
         /// <param name="team">Equipo que convierte (0 o 1), o −1 para preguntar dónde se abrazan.</param>
         /// <param name="style">Festejo buscado (número de <see cref="Football.Core.MatchCore.CelebrationStyle"/>). Al preguntar: 0 el goleador, 1 los dos amigos.</param>

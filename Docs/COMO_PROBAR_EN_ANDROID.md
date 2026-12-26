@@ -116,6 +116,7 @@ estimaciones mías**, no oficiales.
 
 ### Novedades para revisar
 
+- **Ajustes de los partidos en la carrera**: en Oficina → Ajustes de los partidos, o con el botón AJUSTES de «Antes del partido», cambias la dificultad, los minutos y la velocidad de esa carrera cuando quieras.
 - **Mapa de tiros** (pantalla final): el texto y la cancha no se pisan, y los puntos coinciden con lo que viste en el partido.
 - **Rivales con identidad** (Carrera): mira el aviso al empezar y Oficina → Informes. ¿Se nota la diferencia entre uno que presiona y uno que se encierra?
 - **Banda reforzada**: ataca un rato siempre por la misma banda. Debería salir «te cierra la derecha/izquierda». Dime si aparece demasiado o nunca.

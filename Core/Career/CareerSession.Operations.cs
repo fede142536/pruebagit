@@ -119,6 +119,28 @@ namespace Football.Core.Career
         /// <param name="pesos">Monto en pesos.</param>
         public string FormatPrice(long pesos) => CareerMoney.Price(pesos, Currency, PesosPerDollar);
 
+        private const string MatchOptionsBlob = "match";
+
+        /// <summary>
+        /// Dificultad, duración y velocidad elegidas para los partidos de esta carrera (se guardan con la partida); null mientras no se hayan tocado: valen las
+        /// generales del juego.
+        /// </summary>
+        public CareerMatchOptions? MatchOptions
+        {
+            get => Data.Ops.Blobs.TryGetValue(MatchOptionsBlob, out string text) ? CareerMatchOptions.Parse(text) : null;
+            set
+            {
+                if (value.HasValue)
+                {
+                    Data.Ops.Blobs[MatchOptionsBlob] = value.Value.Serialize();
+                }
+                else
+                {
+                    Data.Ops.Blobs.Remove(MatchOptionsBlob);
+                }
+            }
+        }
+
         private const string NewsOffBlob = "newsoff";
 
         /// <summary>El tema de noticias está activado (los avisos de un tema apagado no se guardan en el buzón). Se guarda con la partida.</summary>
