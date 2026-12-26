@@ -29,7 +29,7 @@ namespace Football.Game
 
         private float _emit = PlumeSeconds;
         private int _nearPlumes;
-        private bool _on;
+        private bool _on, _quietStands;
         private uint _seed;
 
         /// <summary>Prepara la malla (apagada).</summary>
@@ -114,6 +114,7 @@ namespace Football.Game
             _seed = seed;
             _emit = PlumeSeconds;
             _nearPlumes = 0;
+            _quietStands = false;
             for (int i = 0; i < _plumes; i++)
             {
                 _plumeAt[i] = i == 0 ? near : _seat(FanHash(seed + (uint)i * 31u));
@@ -160,6 +161,43 @@ namespace Football.Game
                 _flareAt[1] = right + new Vector3(-FlareAside, FlareHeight, 0f);
             }
         }
+
+        /// <summary>Premiación: humo y bengalas a los lados del podio. Si festeja el visitante, en las tribunas (que son del local) no se prende nada.</summary>
+        /// <param name="first">Color principal del campeón.</param>
+        /// <param name="second">Color secundario.</param>
+        /// <param name="seconds">Duración (s).</param>
+        /// <param name="strength">Intensidad de 0 a 1.</param>
+        /// <param name="left">Columna de un lado del podio.</param>
+        /// <param name="right">Columna del otro lado.</param>
+        /// <param name="stands">La gente también festeja.</param>
+        public void BeginPodium(Color first, Color second, float seconds, float strength, Vector3 left, Vector3 right, bool stands)
+        {
+            if (_object == null)
+            {
+                return;
+            }
+
+            BeginEntrance(first, second, seconds, strength, left, right);
+            if (stands)
+            {
+                return;
+            }
+
+            _nearPlumes = _plumes;
+            for (int i = 2; i < _plumes; i++)
+            {
+                _plumeAt[i] = (i % 2 == 0 ? left : right) + new Vector3((i % 2 == 0 ? -1f : 1f) * PodiumSpread * (i / 2), 0f, PodiumSpread * 0.5f);
+            }
+
+            for (int i = 2; i < _flares; i++)
+            {
+                _flareAt[i] = (i % 2 == 0 ? left : right) + new Vector3((i % 2 == 0 ? -1f : 1f) * PodiumSpread * (i / 2), FlareHeight, 0f);
+            }
+
+            _quietStands = true;
+        }
+
+        private const float PodiumSpread = 2.2f;
 
         /// <summary>Apaga todo (por ejemplo, al sacar del medio).</summary>
         public void Stop()
@@ -223,7 +261,7 @@ namespace Football.Game
                 float turn = _time / FlashSpan + i * 0.37f;
                 int beat = (int)turn;
                 Color c = White;
-                c.a = (turn - beat) * FlashSpan < FlashSeconds ? fade : 0f;
+                c.a = (turn - beat) * FlashSpan < FlashSeconds && !_quietStands ? fade : 0f;
                 Vector3 at = c.a > 0f ? _seat(FanHash(_seed + (uint)(beat * 7919 + i * 131))) + Vector3.up : _flareAt.Length > 0 ? _flareAt[0] : Vector3.zero;
                 Quad(ref q, at, right, up, FlashSize, c);
             }

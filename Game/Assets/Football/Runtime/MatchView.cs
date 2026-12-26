@@ -2311,6 +2311,10 @@ namespace Football.Game
             {
                 far *= Entrance.DetailShare; // en la entrada están los 25 juntos y cerca: solo los de adelante llevan todo el detalle
             }
+            else if (_champions)
+            {
+                far *= Champion.DetailShare;
+            }
 
             float limit = model.IsFar ? far - LodHysteresis : far;
             model.SetFar((position - _camera.transform.position).sqrMagnitude > limit * limit);
@@ -2494,6 +2498,7 @@ namespace Football.Game
             }
 
             AdvanceEntrance(deltaTime);
+            AdvanceChampions(deltaTime);
             _confetti?.Update(deltaTime, _camPosition);
             _grass?.Update(deltaTime);
             _rain?.Update(deltaTime, new Vector2(Mathf.Lerp(previous.BallX, current.BallX, alpha), Mathf.Lerp(previous.BallY, current.BallY, alpha)),
@@ -2533,11 +2538,24 @@ namespace Football.Game
                 float y = Mathf.Lerp(previous.PlayerY[i], current.PlayerY[i], alpha);
                 float heading = Mathf.LerpAngle(previous.PlayerHeading[i] * Mathf.Rad2Deg, current.PlayerHeading[i] * Mathf.Rad2Deg, alpha);
                 float speed = Mathf.Lerp(previous.PlayerSpeed[i], current.PlayerSpeed[i], alpha);
+                float ground = 0f;
                 PlayerAction walkAction = current.PlayerAction[i];
                 if (_teamIntro)
                 {
                     EntrancePose(i, model, deltaTime, out x, out y, out heading, out speed);
                     walkAction = PlayerAction.Idle;
+                }
+
+                if (_champions)
+                {
+                    if (!ChampionPose(i, model, current, deltaTime, out x, out y, out ground, out heading, out speed))
+                    {
+                        model.SetVisible(false);
+                        _visible[i] = false;
+                        continue;
+                    }
+
+                    walkAction = _titleShot == ChampionShot.Embrace && speed > 0f ? PlayerAction.CelebrateRun : PlayerAction.Idle;
                 }
 
                 if (_walkOff)
@@ -2554,7 +2572,7 @@ namespace Football.Game
                 }
 
                 // Fuera de cuadro solo se lo coloca y se lo anima una de cada cuatro veces (22 jugadores con 20 huesos cada uno son lo más caro del fotograma en el teléfono).
-                if (!_teamIntro && !_walkOff && !model.OnCamera && ((_poseFrame + i) & OffscreenPoseMask) != 0)
+                if (!Staged && !model.OnCamera && ((_poseFrame + i) & OffscreenPoseMask) != 0)
                 {
                     Vector3 spot = ToUnity(x, y, 0f);
                     model.MoveOnly(spot);
@@ -2585,7 +2603,7 @@ namespace Football.Game
                 model.MoveHeading = null;
                 model.Posture = Posture.None;
                 model.Guarding = false;
-                if (!_teamIntro && !_walkOff && !saving)
+                if (!Staged && !saving)
                 {
                     // El cuerpo hacia la pelota y los pies hacia donde va: retrocede, se corre de costado y se perfila (el arquero, mientras viaja el remate).
                     speed = _language.Pace(i, previous, current, speed, _tickRate, deltaTime);
@@ -2598,10 +2616,10 @@ namespace Football.Game
                 }
 
                 model.DiveIn = current.DiveIn[i];
-                model.Kneeling = current.Kneeling[i];
+                model.Kneeling = !_champions && current.Kneeling[i];
                 // En el lateral, el que saca camina al balón con los brazos normales y solo cuando llega a la línea y se queda quieto levanta el balón.
                 bool holdingThrow = current.Phase == MatchPhase.SetPiece && current.TakerIndex == i && current.Restart == RestartKind.ThrowIn && speed < HoldThrowMaxSpeed;
-                bool holdingBall = current.OwnerIndex == i && WearsGloves(i) && current.BallZ > HoldBallHeight;
+                bool holdingBall = !_champions && current.OwnerIndex == i && WearsGloves(i) && current.BallZ > HoldBallHeight;
                 float ballDistance = Mathf.Max(MinLookDistance, Mathf.Sqrt((bx - x) * (bx - x) + (by - y) * (by - y)));
                 float lookPitch = Mathf.Atan2(bz - EyeHeight, ballDistance) * Mathf.Rad2Deg;
                 if (i == _partyScorer)
@@ -2610,9 +2628,9 @@ namespace Football.Game
                     _partyPosing = action != PlayerAction.CelebrateRun;
                 }
 
-                if (_teamIntro)
+                if (_teamIntro || _champions)
                 {
-                    relative = 0f; // en la entrada mira al frente: la pelota la lleva el árbitro
+                    relative = 0f; // en la entrada mira al frente (la pelota la lleva el árbitro) y en la fiesta ya no hay pelota
                     lookPitch = 0f;
                 }
                 else
@@ -2624,15 +2642,15 @@ namespace Football.Game
                 LivingTuning living = ViewTuning.Current.Living;
                 model.OnBall = current.OwnerIndex == i && !holdingBall;
                 model.Alert = ballDistance < (model.Alert ? living.KeeperRelaxDistance : living.KeeperAlertDistance);
-                model.Injured = current.Injured[i];
-                model.Pose(ToUnity(x, y, 0f), heading, speed, ReferenceTopSpeed, action, -relative, diveRight, deltaTime,
+                model.Injured = !_champions && current.Injured[i]; // con la copa en la mano no duele nada
+                model.Pose(ToUnity(x, y, ground), heading, speed, ReferenceTopSpeed, action, -relative, diveRight, deltaTime,
                     current.DiveHeight[i], holdingThrow, holdingBall, lookPitch);
                 if (BlocksTheShot(i, ToUnity(x, y, 0f)))
                 {
                     model.SetVisible(false);
                 }
 
-                if (WearsGloves(i))
+                if (!_champions && WearsGloves(i))
                 {
                     ReachForBall(i, model, previous, current, saving, new Vector3(bx, bz, by), deltaTime);
                 }
@@ -2643,6 +2661,10 @@ namespace Football.Game
             if (_teamIntro)
             {
                 EntranceOfficials(deltaTime);
+            }
+            else if (_champions)
+            {
+                ChampionProps(deltaTime);
             }
             else
             {
@@ -2697,7 +2719,7 @@ namespace Football.Game
 
             if (_controlArrow != null)
             {
-                if (CelebrationCloseUp)
+                if (CelebrationCloseUp || _champions)
                 {
                     controlled = passTarget = switchTarget = -1; // en los planos del festejo no hay flechas ni aros
                 }
@@ -2927,6 +2949,10 @@ namespace Football.Game
             {
                 EntranceCamera(deltaTime, scale, c, out position, out lookAt);
             }
+            else if (_champions)
+            {
+                ChampionCamera(out position, out lookAt);
+            }
             else if (CelebrationPoseCamera(deltaTime, out position, out lookAt))
             {
                 _camReady = true; // planos del festejo: el goleador, la hinchada y el abrazo
@@ -2995,7 +3021,7 @@ namespace Football.Game
 
             if (_nearStand != null)
             {
-                bool wantNear = _teamIntro && _shot != EntranceShot.Faces && _shot != EntranceShot.Backs || _introTime < _introDuration || CelebrationCloseUp; // la tribuna del lateral de la cámara solo se ve mientras la cámara mira hacia ahí
+                bool wantNear = _teamIntro && _shot != EntranceShot.Faces && _shot != EntranceShot.Backs || _introTime < _introDuration || CelebrationCloseUp || ChampionsNeedNearStand; // la tribuna del lateral de la cámara solo se ve mientras la cámara mira hacia ahí
                 if (_nearStand.gameObject.activeSelf != wantNear)
                 {
                     _nearStand.gameObject.SetActive(wantNear);
@@ -3020,7 +3046,7 @@ namespace Football.Game
             if (_benches != null)
             {
                 // Se cambia justo cuando la cámara pasa por encima: en ese momento quedan debajo de ella, fuera del cuadro.
-                bool wantBenches = _teamIntro || position.z > -(_pitch.HalfWidth + BoardDistance);
+                bool wantBenches = _teamIntro || _champions || position.z > -(_pitch.HalfWidth + BoardDistance);
                 if (_benches.gameObject.activeSelf != wantBenches)
                 {
                     _benches.gameObject.SetActive(wantBenches);
@@ -3652,6 +3678,7 @@ namespace Football.Game
             HideFormationBoard();
             FreeFans();
             Object.Destroy(_root);
+            _stage?.Destroy();
             for (int i = 0; i < _meshes.Count; i++)
             {
                 Object.Destroy(_meshes[i]); // las mallas creadas por código no se liberan solas con el objeto

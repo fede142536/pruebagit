@@ -19,6 +19,8 @@ namespace Football.Game
         private Vector3 _centre, _half;
         private float _time, _share;
         private bool _on;
+        private Vector3 _cannonLeft, _cannonRight;
+        private float _burst, _burstSeconds;
 
         /// <summary>Prepara las mallas (apagadas).</summary>
         /// <param name="parent">Padre en la escena.</param>
@@ -85,6 +87,17 @@ namespace Football.Game
             }
         }
 
+        /// <summary>Salen disparados de dos cañones y, desde arriba, caen como siempre.</summary>
+        /// <param name="left">Boca de un cañón.</param>
+        /// <param name="right">Boca del otro.</param>
+        /// <param name="seconds">Lo que tardan en llegar arriba (s).</param>
+        public void Burst(Vector3 left, Vector3 right, float seconds)
+        {
+            _cannonLeft = left;
+            _cannonRight = right;
+            _burst = _burstSeconds = seconds;
+        }
+
         /// <summary>Deja de caer: los que quedan se terminan enseguida.</summary>
         public void Stop() => _on = false;
 
@@ -99,6 +112,7 @@ namespace Football.Game
             }
 
             _time += deltaTime;
+            _burst = Mathf.Max(0f, _burst - deltaTime);
             _share = Mathf.MoveTowards(_share, _on ? 1f : 0f, deltaTime / FadeSeconds);
             for (int c = 0; c < _meshes.Length; c++)
             {
@@ -115,7 +129,8 @@ namespace Football.Game
 
         private void Fill(int color, Vector3 camera)
         {
-            float size = _size * 0.5f * _share;
+            float size = _size * 0.5f * _share, fly = _burst > 0f ? _burst / _burstSeconds : 0f;
+            fly *= fly * fly; // salen rápido y se van frenando
             for (int i = 0; i < _perColor; i++)
             {
                 uint h = FanShapes.Mix(color * 7919 + i * 31 + 5);
@@ -123,6 +138,11 @@ namespace Football.Game
                 float drop = Mathf.Repeat(start * _half.y + _time * (Fall + FallSpread * start), _half.y), turn = _time * (SpinRate + 2f * along) + i;
                 float swing = Mathf.Sin(_time * SwayRate + i) * Sway, sin = Mathf.Sin(turn), cos = Mathf.Cos(turn);
                 var p = new Vector3(_centre.x + across * _half.x + swing, _centre.y + _half.y - drop, _centre.z + along * _half.z + swing * 0.6f);
+                if (fly > 0f)
+                {
+                    p = Vector3.Lerp(p, across < 0f ? _cannonLeft : _cannonRight, fly);
+                }
+
                 float s = (p - camera).sqrMagnitude < _clear ? 0f : size;
                 Vector3 a = new Vector3(cos * s, sin * 0.7f * s, sin * s), b = new Vector3(-sin * s, 0.45f * s, cos * s);
                 int v = i * 4;

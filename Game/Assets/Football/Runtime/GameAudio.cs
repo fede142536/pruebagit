@@ -566,6 +566,36 @@ namespace Football.Game
             Roar(intensity);
         }
 
+        /// <summary>Terminó el partido y el usuario es campeón: si es de local la tribuna estalla y sigue cantando; de visitante, se queda muda.</summary>
+        /// <param name="host">El campeón es el dueño de casa.</param>
+        public void Champions(bool host)
+        {
+            if (host)
+            {
+                Roar(1f);
+                return;
+            }
+
+            _hushTimer = TitleHushSeconds;
+            _crowdTarget = CrowdBase;
+        }
+
+        /// <summary>Se levanta la copa: el estallido más grande de la noche, o apenas el de los propios si la gente es toda del rival.</summary>
+        /// <param name="host">El campeón es el dueño de casa.</param>
+        public void CupLifted(bool host)
+        {
+            if (host)
+            {
+                Roar(1f);
+            }
+            else
+            {
+                React(AwayCupCheer, false);
+            }
+        }
+
+        private const float TitleHushSeconds = 60f, AwayCupCheer = 0.8f;
+
         /// <summary>El estallido de la hinchada, con su eco.</summary>
         private void Roar(float intensity)
         {

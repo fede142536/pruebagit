@@ -33,11 +33,11 @@ arm() { # página
 
 play() { # página, segundos por sesión, y si se graba el perfil
   local pids=() failed=0 plan
-  for plan in partido entrada rendimiento cancha festejo carrera menus motor ${4:-}; do
+  for plan in partido entrada campeon rendimiento cancha festejo carrera menus motor ${4:-}; do
     node "$web/sesion.js" "$1" "$plan" --segundos "$2" ${LIMITE:+--memoria "$LIMITE"} ${3:+--perfil "$3/$plan.aotprofile"} > "$out/sesion-$plan.log" 2>&1 & pids+=($!)
   done
   for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
-  for plan in partido entrada rendimiento cancha festejo carrera menus motor ${4:-}; do tail -n 3 "$out/sesion-$plan.log"; done
+  for plan in partido entrada campeon rendimiento cancha festejo carrera menus motor ${4:-}; do tail -n 3 "$out/sesion-$plan.log"; done
   return $failed
 }
 

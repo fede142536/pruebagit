@@ -303,6 +303,68 @@ namespace Football.Game
         public float HintSeconds = 4f;
     }
 
+    /// <summary>Fiesta de campeón en la cancha (se lee de <c>Resources/view_tuning.json</c>): el guion lo arma <see cref="ChampionScript"/>.</summary>
+    [Serializable]
+    public sealed class ChampionTuning
+    {
+        /// <summary>Lo que dura cada toma (s): el abrazo, la copa en el atril, la entrega, el DT con la copa, la vuelta olímpica de costado y de frente, la popular y la foto.</summary>
+        public float EmbraceSeconds = 3.4f, CupSeconds = 2.9f, LiftSeconds = 4.8f, CoachSeconds = 3f, LapSeconds = 4.4f, LapFrontSeconds = 3f, StandSeconds = 3.8f, PhotoSeconds = 5f;
+        /// <summary>El abrazo: desde dónde vienen corriendo (m), a qué velocidad (m/s) y radios de los que quedan adentro y afuera de la montonera (m).</summary>
+        public float EmbraceFrom = 8.5f, EmbraceSpeed = 5.6f, EmbraceInner = 0.44f, EmbraceOuter = 1.02f, EmbraceUneven = 0.55f;
+        /// <summary>El abrazo: cuántos quedan adentro y la cámara que lo rodea (m y grados).</summary>
+        public int EmbraceInside = 4;
+        /// <summary>Cámara del abrazo: distancia, altura, altura a la que mira, ángulo al empezar y al terminar.</summary>
+        public float EmbraceDistance = 7.6f, EmbraceDistanceTo = 5.2f, EmbraceHeight = 1.15f, EmbraceLook = 1.2f, EmbraceAngle = -26f, EmbraceAngleTo = 14f;
+        /// <summary>Podio: a qué distancia del medio (m), alto y fondo de cada escalón y medio ancho.</summary>
+        public float PodiumAcross = 5f, StepHeight = 0.32f, StepDepth = 1.05f, PodiumHalf = 5.3f;
+        /// <summary>Arco del podio: medio ancho, alto de la viga y tamaño del cartel (m).</summary>
+        public float ArchHalf = 5.9f, ArchHeight = 4.75f, SignWidth = 6.4f, SignHeight = 1.15f;
+        /// <summary>Separación entre los del podio (m) y cuántos van en el escalón de adelante, además del capitán.</summary>
+        public float RowGap = 0.92f;
+        /// <summary>Cuántos van adelante, además del capitán (parejo a los dos lados).</summary>
+        public int FrontRow = 4;
+        /// <summary>Atril de la copa: distancia por delante del podio, alto y a cuánto se para el capitán (m); paso al que llega (m/s) y cuándo la agarra y la alza al pecho (s).</summary>
+        public float StandAhead = 2.7f, StandHeight = 0.92f, StandReach = 0.44f, CaptainWalk = 1.25f, GrabAt = 1.35f, GrabSeconds = 0.8f;
+        /// <summary>Cámara de la copa en el atril: costado, distancia, altura al empezar y al terminar y altura a la que mira (m).</summary>
+        public float CupSide = 1.1f, CupDistance = 3.3f, CupDistanceTo = 2.6f, CupHeight = 1.15f, CupLook = 1.38f;
+        /// <summary>Cuándo se levanta la copa (s) y lo que tarda en subir.</summary>
+        public float LiftAt = 1.45f, LiftRise = 0.32f;
+        /// <summary>Cámara de la entrega: distancia, altura y altura a la que mira, antes y después de levantarla (m).</summary>
+        public float LiftDistance = 7.4f, LiftDistanceTo = 10.8f, LiftHeight = 1.7f, LiftHeightTo = 2.3f, LiftLook = 1.75f, LiftLookTo = 2.15f;
+        /// <summary>El DT con la copa: radio de la ronda, distancia del podio, y cámara (m y grados).</summary>
+        public float CoachRadius = 1.5f, CoachAhead = 5.2f, CoachDistance = 5.6f, CoachHeight = 0.62f, CoachLook = 1.68f, CoachAngle = -20f, CoachAngleTo = 16f;
+        /// <summary>Vuelta olímpica: distancia a la línea, desde dónde arranca (m), velocidad (m/s) y separación de los corredores (m).</summary>
+        public float LapInset = 2.6f, LapFrom = 15f, LapSpeed = 4.1f, LapGap = 0.95f, LapSpread = 0.95f;
+        /// <summary>Cámara de la vuelta de costado (m).</summary>
+        public float LapDistance = 9.5f, LapHeight = 1.5f, LapLook = 1.75f, LapBack = 4.2f, LapAhead = 1.4f;
+        /// <summary>Cámara de la vuelta de frente (m).</summary>
+        public float FrontAhead = 5f, FrontSide = 1.7f, FrontHeight = 0.8f, FrontLook = 1.55f;
+        /// <summary>De cara a la popular: distancia a la línea de fondo, a lo largo, separación y cámara (m).</summary>
+        public float StandBefore = 1.2f, StandAlong = 13f, StandGap = 0.82f, StandDistance = 9.5f, StandDistanceTo = 7.6f, StandCameraHeight = 1.75f, StandLook = 2.9f;
+        /// <summary>Foto: cámara (m).</summary>
+        public float PhotoDistance = 9.6f, PhotoDistanceTo = 8.2f, PhotoHeight = 1.7f, PhotoLook = 1.62f;
+        /// <summary>Temblor de la cámara al hombro y sacudón al levantar la copa (m).</summary>
+        public float Handheld = 0.02f, Roar = 0.12f;
+        /// <summary>Grito de la gente si el campeón es el local (0 a 1): de fondo y en la entrega y la popular; y avalancha.</summary>
+        public float Cheer = 0.85f, Surge = 0.7f;
+        /// <summary>Humo a los lados del podio: distancia al centro (m) e intensidad (0 a 1).</summary>
+        public float SmokeSide = 7.2f, SmokeStrength = 0.9f;
+        /// <summary>Papelitos que salen de los cañones, por calidad gráfica, y su tamaño (m).</summary>
+        public int[] Papers = { 120, 360, 540, 800 };
+        /// <summary>Tamaño de cada papelito (m) y lo que tarda el estallido de los cañones en llegar arriba (s).</summary>
+        public float PaperSize = 0.13f, PaperBurst = 0.9f;
+        /// <summary>Papelitos ya caídos en el césped, por calidad gráfica.</summary>
+        public int[] Litter = { 60, 140, 220, 320 };
+        /// <summary>Alto de la copa (m).</summary>
+        public float CupSize = 0.66f;
+        /// <summary>Segundos del comienzo en los que un toque no la corta: el último de la jugada no se come la fiesta.</summary>
+        public float TapGrace = 1.2f;
+        /// <summary>Segundos que se lee la ayuda para saltarla, y lo que tarda en entrar el cartel después de levantar la copa.</summary>
+        public float HintSeconds = 3.2f, HintHeight = 90f, CardAfter = 1.1f;
+        /// <summary>Cuánto más cerca que en juego pasan a la figura simple.</summary>
+        public float DetailShare = 0.55f;
+    }
+
     /// <summary>Aspecto del césped del partido (se lee de <c>Resources/view_tuning.json</c>): textura procedural con franjas, manchones, veta y desgaste.</summary>
     [Serializable]
     public sealed class PitchTuning
@@ -602,6 +664,8 @@ namespace Football.Game
         public CelebrationTuning Celebration = new CelebrationTuning();
         /// <summary>Entrada de los equipos a la cancha.</summary>
         public EntranceTuning Entrance = new EntranceTuning();
+        /// <summary>Fiesta de campeón en la cancha.</summary>
+        public ChampionTuning Champion = new ChampionTuning();
         /// <summary>Vida de los jugadores sobre la animación.</summary>
         public LivingTuning Living = new LivingTuning();
         /// <summary>El porte de los jugadores: hacia dónde ponen el cuerpo y qué hacen con las manos.</summary>

@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|campeon|titulo|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -299,6 +299,26 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       }
       await kick(); await play(600); const at = await close(); if (!await has(/^AHORA NO/)) throw new Error('no avisa del partido de la carrera'); await shot('aviso-carrera'); await tap(/^AHORA NO/); await step(5);
       await tap(/^MODO CARRERA/); await step(20); await tap(/^CONTINUAR/); await step(30); await shot('central'); await resume(at, 'carrera', /^SEGUIR PARTIDO/);
+    },
+    // La fiesta de campeón (D-234): entera, con el cartel y hasta el resultado; y salteada con un toque.
+    async campeon() {
+      const begin = async () => { await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick(); await play(60); const no = await page.evaluate(() => __E.ForceTitle('Apertura 2027', '')); if (no) throw new Error(no); };
+      await begin(); let seconds = 0, card = 0;
+      for (; seconds < 60 && !await has(/^SALIR AL MENÚ|^VOLVER AL MENÚ|^MENÚ|^CONTINUAR/); seconds += .5) { await step(15); if ((await labels()).some(l => /^¡CAMPEÓN!/.test(l.t))) card++; if (seconds % 3 === 0) await shot('fiesta-' + String(seconds).padStart(2, '0')); }
+      console.log('la fiesta duró', seconds, 's, el cartel', card / 2, 's'); if (!card || seconds < 20 || seconds >= 60) throw new Error('la fiesta no salió entera');
+      await open(); await begin(); await step(90); await page.evaluate(() => touch(450, 200)); await step(30); if (!await has(/^SALIR AL MENÚ|^VOLVER AL MENÚ|^MENÚ|^CONTINUAR/)) throw new Error('el toque no la saltó');
+    },
+    // Un torneo de verdad, ganando todos los partidos: la fiesta tiene que salir en el que da el título, y en ningún otro.
+    async titulo() {
+      await tap(/^TORNEO/); await tap(/^EMPEZAR/); await step(20); let games = 0, title = null;
+      for (let i = 0; left() > 0 && !title; i++) {
+        const all = await labels(), go = GO.find(re => all.some(l => re.test(l.t)));
+        if (option('--ver')) console.log(all.map(l => l.t).join(' | ').slice(0, 300), '->', go);
+        if (!all.some(l => /^SALTAR|^Toca la pantalla/.test(l.t))) { if (go) await tap(go); await step(10); continue; }
+        await kick(); await page.evaluate(() => __E.ForceTitle('', '')); games++;
+        for (let k = 0; k < 40 && !title; k++) { await step(15); const now = (await labels()).map(l => l.t); if (now.some(t => /para saltar la fiesta/.test(t))) title = 'campeón'; if (now.some(t => GO.some(re => re.test(t)))) break; }
+      }
+      if (!title) throw new Error('no hubo fiesta en ' + games + ' partidos'); await step(300); await shot('titulo'); console.log('campeón en el partido', games, (await labels()).map(l => l.t).join(' | ').slice(0, 200));
     },
     // Toca los textos pedidos, en orden (separados por «>»), y muestra lo que quedó a la vista.
     async guion() { for (const t of (option('--toques') || '').split('>').filter(Boolean)) await tap(new RegExp(t)); await step(20); await shot('guion'); console.log((await labels()).map(l => l.t).join(' | ')); },

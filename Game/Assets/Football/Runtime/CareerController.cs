@@ -188,6 +188,13 @@ namespace Football.Game
         /// <summary>Goles de ventaja de la persona de la ida de la serie (en la vuelta de una eliminatoria continental): el global decide la prórroga y los penales.</summary>
         public int AggregateLead => Session != null ? Session.PendingAggregateLead : 0;
 
+        /// <summary>Título que gana el club del usuario si el partido de hoy termina así, o null si no da ninguno.</summary>
+        /// <param name="goals">Goles del usuario.</param>
+        /// <param name="against">Goles del rival.</param>
+        /// <param name="penalties">Penales convertidos por el usuario en la tanda.</param>
+        /// <param name="penaltiesAgainst">Penales convertidos por el rival.</param>
+        public string TitleWith(int goals, int against, int penalties, int penaltiesAgainst) => Session?.TitleWith(goals, against, penalties, penaltiesAgainst);
+
         /// <summary>
         /// Texto de la prórroga y de la tanda del último partido jugado (vacío si se definió en los 90 minutos): tanda con cada disparo,
         /// su pateador y el ganador. Se pide después de <see cref="CompleteMatch"/>.

@@ -357,6 +357,65 @@ namespace Football.Game
         /// <summary>Dónde queda la pelota que el árbitro lleva en las manos (mundo).</summary>
         public Vector3 BallHold => _referee.Model.HandsCentre;
 
+        /// <summary>El equipo tiene DT en la cancha (en calidad gráfica BAJA no se dibuja).</summary>
+        /// <param name="side">Equipo (0 o 1).</param>
+        public bool HasManager(int side) => _managers[side] != null;
+
+        /// <summary>Entre las manos del DT (mundo).</summary>
+        /// <param name="side">Equipo (0 o 1).</param>
+        public Vector3 ManagerHands(int side) => _managers[side].Model.HandsCentre;
+
+        /// <summary>Premiación: se van los árbitros y el otro DT, y queda solo el del campeón.</summary>
+        /// <param name="side">Equipo campeón (0 o 1).</param>
+        public void BeginPodium(int side)
+        {
+            SetVisible(false);
+            if (_managers[side] != null)
+            {
+                _managers[side].Huddle = null;
+                _managers[side].Celebrate = 0f;
+            }
+        }
+
+        /// <summary>Premiación: coloca y anima al DT del campeón donde dice el guion.</summary>
+        /// <param name="side">Equipo (0 o 1).</param>
+        /// <param name="at">Lugar (plano del motor).</param>
+        /// <param name="height">Altura del piso donde está parado (m).</param>
+        /// <param name="heading">Rumbo (grados del motor).</param>
+        /// <param name="speed">Velocidad (m/s).</param>
+        /// <param name="act">Gesto.</param>
+        /// <param name="weight">Cuánto manda el gesto (0 a 1).</param>
+        /// <param name="upper">El gesto es solo de la cintura para arriba.</param>
+        /// <param name="cut">Hubo un corte de cámara: aparece ahí, sin giros.</param>
+        /// <param name="deltaTime">Tiempo del cuadro (s).</param>
+        public void PoseManager(int side, Vector2 at, float height, float heading, float speed, in FigurePose act, float weight, bool upper, bool cut, float deltaTime)
+        {
+            Figure f = _managers[side];
+            if (f == null)
+            {
+                return;
+            }
+
+            _frame++;
+            _clock += deltaTime;
+            f.Model.SetVisible(true);
+            f.Position = at;
+            f.Height = height;
+            f.Speed = speed;
+            f.Heading = heading;
+            f.Model.ActPose = act;
+            f.Model.ActUpper = f.Model.ActSteady = upper;
+            f.Model.ActWeight = cut ? weight : Mathf.MoveTowards(f.Model.ActWeight, weight, EmbraceRate * deltaTime);
+            if (cut)
+            {
+                f.Turn = 0f;
+                f.Model.Cut();
+            }
+
+            float rad = heading * Mathf.Deg2Rad;
+            Pose(f, PlayerAction.Idle, at + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * EntranceLook, deltaTime);
+        }
+
         private void SetVisible(bool visible)
         {
             if (_referee != null)

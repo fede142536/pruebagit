@@ -168,6 +168,10 @@ namespace Football.Game
             {
                 CheerEntrance(deltaTime);
             }
+            else if (_champions)
+            {
+                CheerChampions(deltaTime);
+            }
             else
             {
                 _cheerLevel = Mathf.MoveTowards(_cheerLevel, 0f, deltaTime / CheerSettleSeconds);
@@ -190,6 +194,12 @@ namespace Football.Game
         private bool CelebrationBoards(out Color color)
         {
             color = default;
+            if (_champions)
+            {
+                color = ((int)(_titleTime * ViewTuning.Current.Celebration.LedFlash) & 1) == 0 ? _titleFirst : _titleSecond;
+                return true;
+            }
+
             if (!_partyOn || !_partyHost)
             {
                 return false;

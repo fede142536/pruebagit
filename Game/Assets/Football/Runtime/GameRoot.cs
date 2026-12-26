@@ -290,6 +290,7 @@ namespace Football.Game
             Go(State.Match);
             _match.ShootoutOrder = _career.ShootoutOrder;
             _match.AggregateLead = _career.AggregateLead;
+            _match.TitleWith = _career.TitleWith;
             if (_match.BeginCareer(userTeam, rivalTeam, user, rival, userKit, rivalKit, _settings.Difficulty, TeamCatalog.HalfMinutes[_settings.Length],
                     _career.MatchStadium(), _career.UserIsHome, spectate, _career.MatchIsKnockout, _career.Bookmark()))
             {
@@ -332,6 +333,7 @@ namespace Football.Game
             if (ready)
             {
                 Go(State.Match);
+                _match.TitleWith = career ? _career.TitleWith : (System.Func<int, int, int, int, string>)null;
                 if (_match.Continue(match, team, rival))
                 {
                     _mainMenu.SetError(null);

@@ -924,6 +924,9 @@ namespace Football.Game
         /// <summary>El gesto es solo de la cintura para arriba: las piernas siguen caminando o firmes.</summary>
         public bool ActUpper { get; set; }
 
+        /// <summary>Con <see cref="ActUpper"/>, el torso no sigue la inclinación de la carrera: para correr con los brazos en alto.</summary>
+        public bool ActSteady { get; set; }
+
         /// <summary>Hubo un corte de cámara y aparece en otro lado: el cuerpo no gira hasta el rumbo nuevo, ya está así.</summary>
         public void Cut() => _hasShownHeading = false;
 
@@ -931,6 +934,13 @@ namespace Football.Game
         {
             FigureSolver.Solve(ActPose, ActLocal, ActWorld, ActPoints);
             int first = ActUpper ? (int)BodyBone.Spine : 0, last = ActUpper ? (int)BodyBone.WristR : _bones.Length - 1;
+            if (ActUpper && ActSteady)
+            {
+                // El torso del gesto se apoya en el piso y no en la cadera, que corriendo va inclinada: si no, los brazos en alto terminan apuntando hacia adelante.
+                Quaternion hips = _bones[(int)BodyBone.Root].localRotation * _bones[(int)BodyBone.Pelvis].localRotation;
+                ActLocal[(int)BodyBone.Spine] = Quaternion.Inverse(hips) * ActWorld[(int)BodyBone.Pelvis] * ActLocal[(int)BodyBone.Spine];
+            }
+
             for (int b = first; b <= last; b++)
             {
                 _bones[b].localRotation = Quaternion.Slerp(_bones[b].localRotation, ActLocal[b], ActWeight);

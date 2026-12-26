@@ -328,6 +328,35 @@ namespace Football.Web
             return string.Empty;
         }
 
+        /// <summary>
+        /// Para las pruebas automáticas: el partido en curso termina con el usuario ganando un título (D-234). Con un rival, antes lo juega de visitante en su cancha, como pasa en la
+        /// carrera: devuelve «de visitante» y hay que llamar de nuevo sin rival cuando empiece.
+        /// </summary>
+        /// <param name="title">Título que gana; vacío para que lo decida la partida (gana por un gol, y si era una final es campeón).</param>
+        /// <param name="rival">Dueño de casa, o vacío.</param>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string ForceTitle(string title, string rival)
+        {
+            const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+            var screen = typeof(GameRoot).GetField("_match", hidden)?.GetValue(s_root?.GetComponent<GameRoot>()) as MatchScreen;
+            var engine = typeof(MatchScreen).GetField("_engine", hidden)?.GetValue(screen) as Football.Core.MatchCore.MatchEngine;
+            if (engine == null) return "sin partido";
+            if (rival.Length > 0)
+            {
+                var own = (Football.Core.Data.TeamDefinition)typeof(MatchScreen).GetField("_homeTeam", hidden).GetValue(screen);
+                Football.Core.Data.TeamDefinition host = System.Array.Find(TeamCatalog.AllTeams, t => t.Name == rival);
+                if (host == null) return "no existe " + rival;
+                return screen.BeginCareer(own, host, null, null, KitColors.From(own.Home), KitColors.From(host.Home), 1, 3, StadiumLook.Full, false) ? "de visitante" : screen.LastError;
+            }
+
+            engine.Teams[0].Stats.Goals = engine.Teams[1].Stats.Goals + 1;
+            if (title.Length > 0) screen.TitleWith = (own, other, shots, otherShots) => own > other ? title : null;
+            typeof(Football.Core.MatchCore.MatchEngine).GetProperty("Phase", hidden)?.SetValue(engine, Football.Core.MatchCore.MatchPhase.Finished);
+            return string.Empty;
+        }
+
         /// <summary>Textos a la vista con su lugar en la pantalla, para las pruebas automáticas.</summary>
 #if BROWSER
         [JSExport]
