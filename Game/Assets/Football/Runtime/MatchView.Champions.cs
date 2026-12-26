@@ -66,7 +66,7 @@ namespace Football.Game
         public bool HoldsCeremony => !_pitch.Config.Walls && Materials.PlayerShaderAvailable;
 
         /// <summary>Hay una escena preparada en la cancha (entrada, salida o fiesta): a los jugadores los mueve el guion, no el motor.</summary>
-        private bool Staged => _teamIntro || _walkOff || _champions;
+        private bool Staged => _teamIntro || _walkOff || Closing;
 
         /// <summary>Empieza la fiesta de campeón.</summary>
         /// <param name="final">Cómo terminó el partido.</param>
@@ -84,7 +84,13 @@ namespace Football.Game
             _titleHost = team == (_hostIsSecondTeam ? 1 : 0);
             _titleFirst = kit.Shirt;
             _titleSecond = ChampionStage.Contrast(kit);
-            int players = RankPlayers(final, team, captain);
+            _titleRank = new int[_players.Length];
+            for (int i = 0; i < _titleRank.Length; i++)
+            {
+                _titleRank[i] = -1;
+            }
+
+            int players = RankTeam(final, team, captain, _titleRank);
             bool coach = _officials != null && _officials.HasManager(team);
             _officials?.BeginPodium(team);
             _title = new ChampionScript(t, players, coach, _titleHost, _pitch.HalfLength, _pitch.HalfWidth);
@@ -100,26 +106,18 @@ namespace Football.Game
             _camReady = false;
         }
 
-        /// <summary>Ordena al equipo: primero el capitán (o el primero que siga en la cancha) y después los demás, de adelante hacia atrás; −1 los rivales y los expulsados.</summary>
-        private int RankPlayers(MatchSnapshot final, int team, int captain)
+        /// <summary>Ordena a un equipo: primero el capitán (o el primero que siga en la cancha) y después los demás, de adelante hacia atrás; −1 los expulsados.</summary>
+        /// <returns>Cuántos son.</returns>
+        private int RankTeam(MatchSnapshot final, int team, int captain, int[] ranks)
         {
-            _titleRank = new int[_players.Length];
             int first = team * _perTeam, lead = first + Mathf.Clamp(captain, 0, _perTeam - 1), count = 0;
-            for (int i = 0; i < _titleRank.Length; i++)
-            {
-                _titleRank[i] = -1;
-            }
-
-            if (!final.SentOff[lead])
-            {
-                _titleRank[lead] = count++;
-            }
+            ranks[lead] = final.SentOff[lead] ? -1 : count++;
 
             for (int i = first + _perTeam - 1; i >= first; i--)
             {
-                if (i != lead && !final.SentOff[i])
+                if (i != lead)
                 {
-                    _titleRank[i] = count++;
+                    ranks[i] = final.SentOff[i] ? -1 : count++;
                 }
             }
 

@@ -172,6 +172,10 @@ namespace Football.Game
             {
                 CheerChampions(deltaTime);
             }
+            else if (_ending)
+            {
+                CheerEnding(deltaTime);
+            }
             else
             {
                 _cheerLevel = Mathf.MoveTowards(_cheerLevel, 0f, deltaTime / CheerSettleSeconds);
@@ -197,6 +201,12 @@ namespace Football.Game
             if (_champions)
             {
                 color = ((int)(_titleTime * ViewTuning.Current.Celebration.LedFlash) & 1) == 0 ? _titleFirst : _titleSecond;
+                return true;
+            }
+
+            if (_ending && HostHappy)
+            {
+                color = ((int)(_endTime * ViewTuning.Current.Celebration.LedFlash) & 1) == 0 ? _endFirst : _endSecond;
                 return true;
             }
 

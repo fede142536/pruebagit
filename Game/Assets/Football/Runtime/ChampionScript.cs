@@ -130,7 +130,7 @@ namespace Football.Game
             switch (shot)
             {
                 case ChampionShot.Embrace:
-                    return Hug(into, rank, out heading, out speed);
+                    return Hug(_t, into, rank, People, out heading, out speed);
                 case ChampionShot.Cup when rank == 0:
                     float target = Plinth.y + _t.StandReach, left = Mathf.Max(0f, _t.GrabAt * CaptainSteps - 0.3f - into);
                     speed = left > 0f ? _t.CaptainWalk : 0f;
@@ -156,18 +156,25 @@ namespace Football.Game
         /// <summary>El que va primero en la vuelta olímpica, a lo largo de la cancha.</summary>
         private float Lead(ChampionShot shot, float into) => _t.LapFrom - _t.LapSpeed * (shot == ChampionShot.LapFront ? _t.LapSeconds + into : into);
 
-        /// <summary>Vienen corriendo del fondo y se tiran a la montonera.</summary>
-        private Vector2 Hug(float into, int rank, out float heading, out float speed)
+        /// <summary>Vienen corriendo del fondo y se tiran a la montonera, en el centro del plano.</summary>
+        /// <param name="t">Ajustes del abrazo.</param>
+        /// <param name="into">Segundos que lleva.</param>
+        /// <param name="rank">Persona.</param>
+        /// <param name="people">Cuántos se abrazan.</param>
+        /// <param name="heading">Recibe hacia dónde mira (grados del motor).</param>
+        /// <param name="speed">Recibe a qué velocidad viene (m/s).</param>
+        /// <returns>El lugar, desde el centro de la montonera (m).</returns>
+        internal static Vector2 Hug(ChampionTuning t, float into, int rank, int people, out float heading, out float speed)
         {
-            bool inside = rank < _t.EmbraceInside;
-            int place = inside ? rank : rank - _t.EmbraceInside, count = Mathf.Max(1, inside ? _t.EmbraceInside : People - _t.EmbraceInside);
-            float ring = (place + (inside ? 0.25f : 0.5f)) * FullTurn / count * Mathf.Deg2Rad, come = (ArriveFrom + ArriveSpan * (rank * 4 % People) / Mathf.Max(1, People - 1)) * Mathf.Deg2Rad;
-            Vector2 spot = new Vector2(Mathf.Cos(ring), Mathf.Sin(ring)) * (inside ? _t.EmbraceInner : _t.EmbraceOuter), start = new Vector2(Mathf.Cos(come), Mathf.Sin(come)) * _t.EmbraceFrom;
+            bool inside = rank < t.EmbraceInside;
+            int place = inside ? rank : rank - t.EmbraceInside, count = Mathf.Max(1, inside ? Mathf.Min(people, t.EmbraceInside) : people - t.EmbraceInside);
+            float ring = (place + (inside ? 0.25f : 0.5f)) * FullTurn / count * Mathf.Deg2Rad, come = (ArriveFrom + ArriveSpan * (rank * 4 % people) / Mathf.Max(1, people - 1)) * Mathf.Deg2Rad;
+            Vector2 spot = new Vector2(Mathf.Cos(ring), Mathf.Sin(ring)) * (inside ? t.EmbraceInner : t.EmbraceOuter), start = new Vector2(Mathf.Cos(come), Mathf.Sin(come)) * t.EmbraceFrom;
             Vector2 way = start - spot;
-            float distance = way.magnitude, arrive = distance / _t.EmbraceSpeed * (inside ? 0.55f : 0.85f) + _t.EmbraceUneven * Hash(rank), left = Mathf.Max(0f, arrive - into);
-            speed = left > 0f ? _t.EmbraceSpeed : 0f;
+            float distance = way.magnitude, arrive = distance / t.EmbraceSpeed * (inside ? 0.55f : 0.85f) + t.EmbraceUneven * Hash(rank), left = Mathf.Max(0f, arrive - into);
+            speed = left > 0f ? t.EmbraceSpeed : 0f;
             heading = left > 0f ? Mathf.Atan2(-way.y, -way.x) * Mathf.Rad2Deg : Mathf.Atan2(-spot.y, -spot.x) * Mathf.Rad2Deg;
-            return spot + way / distance * (left * _t.EmbraceSpeed);
+            return spot + way / distance * (left * t.EmbraceSpeed);
         }
 
         /// <summary>Está en la fila de atrás del podio.</summary>
@@ -265,7 +272,15 @@ namespace Football.Game
             }
         }
 
-        private static void Orbit(Vector2 centre, float degrees, float distance, float height, float look, out Vector3 position, out Vector3 lookAt)
+        /// <summary>Cámara que gira alrededor de un punto (0° = desde la banda de las cámaras).</summary>
+        /// <param name="centre">Punto (plano del motor).</param>
+        /// <param name="degrees">Ángulo.</param>
+        /// <param name="distance">Distancia (m).</param>
+        /// <param name="height">Altura de la cámara (m).</param>
+        /// <param name="look">Altura a la que mira (m).</param>
+        /// <param name="position">Recibe dónde está la cámara.</param>
+        /// <param name="lookAt">Recibe hacia dónde mira.</param>
+        internal static void Orbit(Vector2 centre, float degrees, float distance, float height, float look, out Vector3 position, out Vector3 lookAt)
         {
             float turn = degrees * Mathf.Deg2Rad;
             position = new Vector3(centre.x + Mathf.Sin(turn) * distance, height, centre.y - Mathf.Cos(turn) * distance);

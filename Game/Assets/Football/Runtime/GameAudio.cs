@@ -73,6 +73,8 @@ namespace Football.Game
         private int _bocaActive;
         private float _cheerTimer, _echoTimer, _hushTimer, _hush = 1f, _musicTarget, _musicLevel;
         private readonly AudioClip _kick, _whistle, _longWhistle, _post, _net, _cheer, _studs;
+        private readonly AudioSource _whistling, _applause;                    // la gente que chifla y la que aplaude: en bucle, con volumen propio
+        private float _whistlingLevel, _applauseLevel;
         private const float StudsGain = 0.5f, MuffleRate = 5f, StudsSeconds = 2.4f;
         private const int StudSteps = 30;
         private float _muffled = 1f;
@@ -112,6 +114,10 @@ namespace Football.Game
             _net = SynthNet(rng);
             _cheer = SynthCheer(rng);
             _studs = SynthStuds(rng);
+            _whistling = NewSource(owner, true);
+            _whistling.clip = SynthCrowdWhistles(rng);
+            _applause = NewSource(owner, true);
+            _applause.clip = SynthApplause(rng);
         }
 
         /// <summary>Volumen de la gente (0 a 1): baja cuando la cámara está adentro de la manga, como si la cancha sonara del otro lado de la lona.</summary>
@@ -179,6 +185,9 @@ namespace Football.Game
             _cheerTimer = _echoTimer = _hushTimer = 0f;
             _hush = 1f;
             Muffle = _muffled = 1f;
+            CrowdWhistling = CrowdApplause = _whistlingLevel = _applauseLevel = 0f;
+            _whistling.Stop();
+            _applause.Stop();
             _react.Stop();
             _bocaSources[0].Stop();
             _bocaSources[1].Stop();
@@ -327,6 +336,8 @@ namespace Football.Game
             _hushTimer -= deltaTime;
             _hush = Mathf.MoveTowards(_hush, _hushTimer > 0f ? HushLevel : 1f, (_hushTimer > 0f ? HushFall : HushRise) * deltaTime);
 
+            Loop(_whistling, CrowdWhistling, ref _whistlingLevel, stadium * WhistlingGain, deltaTime);
+            Loop(_applause, CrowdApplause, ref _applauseLevel, stadium * ApplauseGain, deltaTime);
             _reactCooldown -= deltaTime;
             if (_react.isPlaying)
             {
@@ -594,6 +605,52 @@ namespace Football.Game
             }
         }
 
+        /// <summary>Cuánta gente chifla (0 a 1): pidiendo la hora con el partido ganado, o enojada con la derrota.</summary>
+        public float CrowdWhistling { get; set; }
+
+        /// <summary>Cuánta gente aplaude (0 a 1).</summary>
+        public float CrowdApplause { get; set; }
+
+        /// <summary>Terminó el partido: la tribuna estalla o se calla, según cómo le fue al dueño de casa.</summary>
+        /// <param name="cheer">Fuerza del grito (0 a 1); 0 si no hay nada que gritar.</param>
+        /// <param name="hush">La gente se queda muda.</param>
+        public void FullTime(float cheer, bool hush)
+        {
+            if (cheer > 0f)
+            {
+                Roar(cheer);
+            }
+            else if (hush)
+            {
+                _hushTimer = TitleHushSeconds;
+                _crowdTarget = CrowdBase;
+            }
+        }
+
+        private const float WhistlingGain = 0.4f, ApplauseGain = 0.9f, LoopRate = 1.1f;
+
+        /// <summary>Un sonido de la gente que entra y sale de a poco.</summary>
+        private static void Loop(AudioSource source, float target, ref float level, float gain, float deltaTime)
+        {
+            level = Mathf.MoveTowards(level, target, LoopRate * deltaTime);
+            if (source.isPlaying != level > 0f)
+            {
+                if (level > 0f)
+                {
+                    source.Play();
+                }
+                else
+                {
+                    source.Stop();
+                }
+            }
+
+            if (level > 0f)
+            {
+                source.volume = level * gain;
+            }
+        }
+
         private const float TitleHushSeconds = 60f, AwayCupCheer = 0.8f;
 
         /// <summary>El estallido de la hinchada, con su eco.</summary>
@@ -737,6 +794,64 @@ namespace Football.Game
             var loop = new float[d.Length - fade];
             System.Array.Copy(d, loop, loop.Length);
             return Make("Hinchada", loop);
+        }
+
+        /// <summary>Lleva un sonido a su volumen más alto sin que sature: el volumen con que suena lo pone la fuente.</summary>
+        private static float[] Even(float[] d)
+        {
+            float peak = 0.001f;
+            foreach (float v in d)
+            {
+                peak = Mathf.Max(peak, Mathf.Abs(v));
+            }
+
+            for (int i = 0; i < d.Length; i++)
+            {
+                d[i] *= PeakLevel / peak;
+            }
+
+            return d;
+        }
+
+        private const float PeakLevel = 0.92f;
+
+        /// <summary>La silbatina: muchos chiflidos distintos, cada uno con su tono que sube y baja. El final sigue en el principio para que el bucle no se note.</summary>
+        private static AudioClip SynthCrowdWhistles(IRandom rng)
+        {
+            const int whistles = 34;
+            var d = new float[(int)(Rate * 3.2f)];
+            for (int w = 0; w < whistles; w++)
+            {
+                int start = (int)(rng.NextFloat() * d.Length), length = (int)(Rate * (0.35f + 0.75f * rng.NextFloat()));
+                float from = 1750f + 1250f * rng.NextFloat(), bend = -380f + 900f * rng.NextFloat(), loud = 0.04f + 0.09f * rng.NextFloat() * rng.NextFloat(), phase = 0f;
+                for (int i = 0; i < length; i++)
+                {
+                    float u = i / (float)length;
+                    phase += 2f * Mathf.PI * (from + bend * Mathf.Sin(u * Mathf.PI)) / Rate;
+                    d[(start + i) % d.Length] += Mathf.Sin(phase) * loud * Mathf.Clamp01(u * 9f) * Mathf.Clamp01((1f - u) * 6f);
+                }
+            }
+
+            return Make("Silbatina", Even(d));
+        }
+
+        /// <summary>El aplauso: palmas sueltas, muchas y desparejas, en bucle.</summary>
+        private static AudioClip SynthApplause(IRandom rng)
+        {
+            const int claps = 420, length = 260;
+            var d = new float[(int)(Rate * 2.6f)];
+            for (int c = 0; c < claps; c++)
+            {
+                int start = (int)(rng.NextFloat() * d.Length);
+                float loud = 0.05f + 0.22f * rng.NextFloat() * rng.NextFloat(), body = 0.25f + 0.4f * rng.NextFloat(), low = 0f;
+                for (int i = 0; i < length; i++)
+                {
+                    low += body * (rng.NextFloat() * 2f - 1f - low);
+                    d[(start + i) % d.Length] += low * loud * Mathf.Exp(-i / 55f) * Mathf.Clamp01(i / 6f);
+                }
+            }
+
+            return Make("Aplauso", Even(d));
         }
 
         private static AudioClip SynthCheer(IRandom rng)

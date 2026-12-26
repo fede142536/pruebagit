@@ -112,14 +112,15 @@ namespace Football.Game
         /// <param name="halfWidth">Mitad del ancho de la cancha (m).</param>
         /// <param name="homeKit">Camiseta del local.</param>
         /// <param name="awayKit">Camiseta del visitante.</param>
+        /// <param name="build">Tamaño de los que comparten la cancha con los jugadores (1 = real): en la cancha grande los jugadores se agrandan, y los árbitros con ellos.</param>
         /// <param name="detail">Cómo se elige el nivel de detalle de una figura según la distancia a la cámara.</param>
-        public MatchOfficials(Transform root, List<Mesh> meshes, float halfLength, float halfWidth, KitColors homeKit, KitColors awayKit, Action<PlayerModel, Vector3> detail)
+        public MatchOfficials(Transform root, List<Mesh> meshes, float halfLength, float halfWidth, KitColors homeKit, KitColors awayKit, float build, Action<PlayerModel, Vector3> detail)
         {
             _halfL = halfLength;
             _halfW = halfWidth;
             _detail = detail;
             int kit = PickRefereeKit(homeKit.Shirt, awayKit.Shirt, new Color(0.55f, 0.85f, 0.15f), new Color(0.95f, 0.55f, 0.1f));
-            _referee = Make(root, meshes, "Arbitro", Look(kit, 1), new Vector2(0f, 0f), 0f);
+            _referee = Make(root, meshes, "Arbitro", Look(kit, 1), new Vector2(0f, 0f), 0f, build);
             _referee.Follows = true;
             AttachCards(_referee.Model);
             if (GraphicsQuality.Level <= 0)
@@ -130,7 +131,7 @@ namespace Football.Game
             for (int i = 0; i < 2; i++)
             {
                 float y = (i == 0 ? -1f : 1f) * (_halfW + AssistantMargin);
-                _assistants[i] = Make(root, meshes, "Asistente" + i, Look(kit, i == 0 ? 2 : 3), new Vector2(i == 0 ? -_halfL * 0.5f : _halfL * 0.5f, y), i * 1.7f);
+                _assistants[i] = Make(root, meshes, "Asistente" + i, Look(kit, i == 0 ? 2 : 3), new Vector2(i == 0 ? -_halfL * 0.5f : _halfL * 0.5f, y), i * 1.7f, build);
                 _assistants[i].Follows = true;
                 AttachFlag(_assistants[i].Model);
             }
@@ -142,7 +143,7 @@ namespace Football.Game
                 ManagerOutfit outfit = side == 0 ? ManagerOutfit.Suit : ManagerOutfit.Tracksuit;
                 PlayerLook look = ManagerLooks.Look(avatar, outfit, club);
                 float x = (side == 0 ? -1f : 1f) * BenchOffset;
-                _managers[side] = Make(root, meshes, "DT" + side, look, new Vector2(x, -(_halfW + ManagerMargin)), side * 2.3f);
+                _managers[side] = Make(root, meshes, "DT" + side, look, new Vector2(x, -(_halfW + ManagerMargin)), side * 2.3f, 1f); // junto al banco, que está en tamaño real
                 _managers[side].Timer = ManagerStillMin + side * 3f;
                 _managers[side].Acting = SkinnedBodyGeometry.UsesAthlete ? new CoachActing(ActingSeed + side) : null;
             }
@@ -209,9 +210,9 @@ namespace Football.Game
             part.AddComponent<MeshRenderer>().sharedMaterial = Materials.Get(color);
         }
 
-        private Figure Make(Transform root, List<Mesh> meshes, string name, PlayerLook look, Vector2 position, float phase)
+        private Figure Make(Transform root, List<Mesh> meshes, string name, PlayerLook look, Vector2 position, float phase, float build)
         {
-            var figure = new Figure { Model = new PlayerModel(root, name, look, phase, 1f, meshes), Position = position, Target = position, Phase = phase, Heading = 90f };
+            var figure = new Figure { Model = new PlayerModel(root, name, look, phase, build, meshes), Position = position, Target = position, Phase = phase, Heading = 90f };
             figure.Model.SetVisible(false);
             return figure;
         }
@@ -364,6 +365,9 @@ namespace Football.Game
         /// <summary>Entre las manos del DT (mundo).</summary>
         /// <param name="side">Equipo (0 o 1).</param>
         public Vector3 ManagerHands(int side) => _managers[side].Model.HandsCentre;
+
+        /// <summary>No se ve a nadie: la toma es de los jugadores o de la tribuna.</summary>
+        public void Hide() => SetVisible(false);
 
         /// <summary>Premiación: se van los árbitros y el otro DT, y queda solo el del campeón.</summary>
         /// <param name="side">Equipo campeón (0 o 1).</param>

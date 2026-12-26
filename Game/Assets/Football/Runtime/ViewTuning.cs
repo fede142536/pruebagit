@@ -365,6 +365,52 @@ namespace Football.Game
         public float DetailShare = 0.55f;
     }
 
+    /// <summary>El final de los partidos según cómo terminaron (se lee de <c>Resources/view_tuning.json</c>): el guion lo arma <see cref="EndingScript"/>.</summary>
+    [Serializable]
+    public sealed class EndingTuning
+    {
+        /// <summary>Lo que dura cada toma (s): el abrazo, el banco, el saludo a la popular, los mismos de frente, la ronda del visitante, el que perdió, la protesta, la tribuna muda, el saludo entre rivales y el agradecimiento a la gente.</summary>
+        public float HugSeconds = 4.2f, BenchSeconds = 2.4f, SaluteSeconds = 4.6f, FacesSeconds = 3.4f, RingSeconds = 4.2f, BeatenSeconds = 5f, ProtestSeconds = 4.4f, SilenceSeconds = 2.8f, RespectSeconds = 4f, ThanksSeconds = 4f;
+        /// <summary>La fila frente a la popular: distancia a la línea de fondo, a lo largo y separación de los que van de la mano (m).</summary>
+        public float StandBefore = 1.3f, StandAlong = 13f, LinkGap = 0.86f;
+        /// <summary>Segundos que corren de la mano hasta la popular y a qué velocidad (m/s).</summary>
+        public float RunIn = 1.1f, RunSpeed = 3.6f;
+        /// <summary>Saludo: cada cuánto levantan los brazos y se inclinan (s).</summary>
+        public float SaluteEvery = 1.75f;
+        /// <summary>Cámara del saludo, desde atrás (m).</summary>
+        public float SaluteDistance = 10.4f, SaluteDistanceTo = 8.2f, SaluteHeight = 1.7f, SaluteLook = 2.05f;
+        /// <summary>Cámara de frente a la fila, desde el lado de la tribuna (m).</summary>
+        public float FacesDistance = 4.5f, FacesHeight = 1.15f, FacesLook = 1.3f, FacesSlide = 1.7f;
+        /// <summary>La media ronda del visitante, abierta hacia la cámara: lugar, separación (m), cuánto se curva (grados), lo que gira la cámara (grados) y su distancia y altura (m).</summary>
+        public float RingBefore = 13f, RingAlong = 9f, RingGap = 0.8f, RingArc = 165f, RingAngle = 74f, RingAngleTo = 104f, RingDistance = 4.6f, RingHeight = 1.15f, RingLook = 1.35f;
+        /// <summary>El que perdió: lugar en la cancha y cámara (m).</summary>
+        public float BeatenBefore = 21f, BeatenAlong = 10f, BeatenDistance = 4.6f, BeatenDistanceTo = 3.7f, BeatenHeight = 0.62f, BeatenHeightTo = 0.95f, BeatenLook = 0.95f, BeatenAside = 1.5f, BeatenLookAside = 0.25f;
+        /// <summary>Dónde festeja el visitante que ganó, detrás del que perdió (m).</summary>
+        public float PartyBehind = 12f, PartyAside = 3.6f;
+        /// <summary>La protesta: dónde está el árbitro, cuánto tarda en llegar el último y a qué velocidad, y la cámara (m).</summary>
+        public float ProtestX = 9f, ProtestY = 7f, ProtestLate = 1.3f, ProtestRun = 4.4f, ProtestDistance = 5.2f, ProtestDistanceTo = 4.1f, ProtestHeight = 1.5f, ProtestLook = 1.38f, ProtestAside = -1.5f, ProtestAsideTo = 0.3f;
+        /// <summary>La tribuna muda: cámara a la altura de la gente de las primeras filas, que se acerca despacio (m).</summary>
+        public float SilenceDistance = 4.4f, SilenceDistanceTo = 3.4f, SilenceHeight = 2.75f, SilenceLook = 2.7f, SilenceSlide = 1.4f;
+        /// <summary>El saludo entre rivales: lugar, distancia del apretón de manos (m), cuándo pasa al abrazo y cuánto tarda (s), y la cámara (m).</summary>
+        public float RespectX = -6f, RespectY = 6f, PairApart = 0.78f, PairHugAt = 1.5f, PairHugTime = 0.5f, RespectDistance = 5.4f, RespectDistanceTo = 4.3f, RespectHeight = 1.4f, RespectLook = 1.3f, RespectAside = 0.8f;
+        /// <summary>El agradecimiento a la gente: distancia a la línea, separación (m), paso (m/s) y cámara (m).</summary>
+        public float ThanksBefore = 4.6f, ThanksGap = 1.25f, ThanksWalk = 0.85f, ThanksDistance = 7.4f, ThanksHeight = 1.7f, ThanksLook = 2.2f, ThanksAside = 6.4f, ThanksAsideTo = 4.4f, ThanksLookAside = 1.4f;
+        /// <summary>El que se va mientras los otros festejan: a qué paso (m/s).</summary>
+        public float LeaveWalk = 1.15f;
+        /// <summary>En la cancha cerrada: cuánto se achican las distancias entre jugadores y las de la cámara, y dónde está el que perdió (m).</summary>
+        public float IndoorShrink = 0.5f, IndoorCamera = 0.62f, IndoorAhead = 3f;
+        /// <summary>Grito de la gente (0 a 1): en un triunfo de los que no se olvidan, en uno común y en un empate sobre la hora; y avalancha frente a la popular.</summary>
+        public float CheerEpic = 1f, CheerWin = 0.72f, CheerRelief = 0.8f, Surge = 0.6f;
+        /// <summary>Humo en la tribuna en los triunfos que no se olvidan (0 a 1).</summary>
+        public float Smoke = 0.9f;
+        /// <summary>Segundos de la silbatina cuando el local pierde un partido que duele y qué tan fuerte es (0 a 1); lo que se chifla para pedir la hora ganando por uno en el agregado; y el aplauso.</summary>
+        public float WhistleSeconds = 7f, WhistleLevel = 1f, HurryLevel = 0.8f, ApplauseLevel = 0.8f;
+        /// <summary>Temblor de la cámara al hombro (m) y cuánto más cerca que en juego pasan a la figura simple.</summary>
+        public float Handheld = 0.018f, DetailShare = 0.35f;
+        /// <summary>Segundos del comienzo en los que un toque no lo corta, los que se lee la ayuda y los que tarda en entrar el cartel.</summary>
+        public float TapGrace = 1f, HintSeconds = 3f, CardAfter = 0.9f;
+    }
+
     /// <summary>Aspecto del césped del partido (se lee de <c>Resources/view_tuning.json</c>): textura procedural con franjas, manchones, veta y desgaste.</summary>
     [Serializable]
     public sealed class PitchTuning
@@ -666,6 +712,8 @@ namespace Football.Game
         public EntranceTuning Entrance = new EntranceTuning();
         /// <summary>Fiesta de campeón en la cancha.</summary>
         public ChampionTuning Champion = new ChampionTuning();
+        /// <summary>El final de los partidos.</summary>
+        public EndingTuning Ending = new EndingTuning();
         /// <summary>Vida de los jugadores sobre la animación.</summary>
         public LivingTuning Living = new LivingTuning();
         /// <summary>El porte de los jugadores: hacia dónde ponen el cuerpo y qué hacen con las manos.</summary>

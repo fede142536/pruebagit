@@ -23,6 +23,7 @@ namespace Football.Game
         private const float WalkOffDelaySeconds = 1.5f;   // tiempo desde el pitazo final hasta que empiezan a irse
         private bool _walkOffStarted;
         private ChampionCard _championCard;
+        private EndingCard _endingCard;
 
         /// <summary>
         /// Título que gana el usuario con un resultado (goles propios, del rival y penales de cada uno), o null si no da ninguno. Lo pone la carrera; en los demás modos es null y el
@@ -244,6 +245,7 @@ namespace Football.Game
             _introLineup = new IntroLineup(c);
             _matchupCard = new MatchupCard(c);
             _championCard = new ChampionCard(c);
+            _endingCard = new EndingCard(c);
             _controls = new TouchControls(_canvas);
             _debug = new DebugPanel(c);
             _debug.Extra = AppendLoadStatus;
@@ -828,6 +830,7 @@ namespace Football.Game
             _introLineup.Hide();
             _matchupCard.Hide();
             _championCard.Hide();
+            _endingCard.Hide();
             _lineupCard.SetActive(false);
             _playerHud.SetVisible(false);
             _view?.Destroy();
@@ -1100,6 +1103,12 @@ namespace Football.Game
                 return;
             }
 
+            if (_view.EndingRunning)
+            {
+                PlayEnding(deltaTime, input);
+                return;
+            }
+
             if (_replaying)
             {
                 PlayReplay(deltaTime, input);
@@ -1136,6 +1145,8 @@ namespace Football.Game
             HandleEvents();
             UpdateCutFade(deltaTime);
             UpdateHud();
+            _audio.CrowdWhistling = AsksForTime ? ViewTuning.Current.Ending.HurryLevel : 0f;
+            _audio.CrowdApplause = 0f;
             _audio.UpdateCrowd(Mathf.Abs(_engine.Ball.Pos.X) / _engine.Pitch.HalfLength, deltaTime);
             AllocProbe.Mark(AllocProbe.Part.EventsAndHud);
 
@@ -1227,13 +1238,13 @@ namespace Football.Game
                     if (!_walkOffStarted && _endTimer >= WalkOffDelaySeconds)
                     {
                         _walkOffStarted = true;
-                        if (!BeginChampions())
+                        if (!BeginChampions() && !BeginEnding())
                         {
                             _view.BeginWalkOff(_current);
                         }
                     }
 
-                    if (_walkOffStarted && !_view.ChampionsRunning && (_view.WalkOffDone ? _endTimer >= WalkOffDelaySeconds + EndDelaySeconds * 0f : TappedThisFrame()))
+                    if (_walkOffStarted && !_view.Closing && (_view.WalkOffDone ? _endTimer >= WalkOffDelaySeconds + EndDelaySeconds * 0f : TappedThisFrame()))
                     {
                         Finished = true;
                     }
@@ -1255,6 +1266,17 @@ namespace Football.Game
             _view.BeginChampions(_current, 0, CaptainOf(_homeSetup), Locale.Get("champion.word"), title);
             _championCard.Set(_homeTeam, _homeKit, title);
             _cupHeard = false;
+            ClearForClosing("champion.skip", ViewTuning.Current.Champion.HintSeconds);
+            _hint.rectTransform.anchoredPosition = new Vector2(_hint.rectTransform.anchoredPosition.x, ViewTuning.Current.Champion.HintHeight); // abajo: arriba está el cartel del arco
+            _audio.Champions(TitleAtHome);
+            return true;
+        }
+
+        /// <summary>Saca de la pantalla todo lo del juego para la escena de cierre y muestra cómo saltarla.</summary>
+        /// <param name="hint">Clave del texto de ayuda.</param>
+        /// <param name="seconds">Cuánto se lee.</param>
+        private void ClearForClosing(string hint, float seconds)
+        {
             _nameTags.Hide();
             _radar.Hide();
             _playerHud.SetVisible(false);
@@ -1263,11 +1285,71 @@ namespace Football.Game
             _banner.text = _shootoutText.text = string.Empty;
             _goalBrush.gameObject.SetActive(false);
             ApplyControlsVisibility();
-            _hint.text = Locale.Get("champion.skip");
-            _hintTimer = ViewTuning.Current.Champion.HintSeconds;
-            _hint.rectTransform.anchoredPosition = new Vector2(_hint.rectTransform.anchoredPosition.x, ViewTuning.Current.Champion.HintHeight); // abajo: arriba está el cartel del arco
-            _audio.Champions(TitleAtHome);
+            _hint.text = Locale.Get(hint);
+            _hintTimer = seconds;
+        }
+
+        /// <summary>El local gana por uno en el agregado: la gente chifla pidiendo la hora.</summary>
+        private bool AsksForTime
+        {
+            get
+            {
+                int host = _hostIsSecondTeam ? 1 : 0;
+                return !IsPractice && !_benchmark && _view.HasStands && _engine.Half >= 2 && _engine.InStoppageTime && _engine.Teams[host].Stats.Goals - _engine.Teams[1 - host].Stats.Goals == 1;
+            }
+        }
+
+        /// <summary>El final del partido según cómo terminó: abrazos, bronca, saludo a la popular… Reemplaza a la salida al vestuario.</summary>
+        /// <returns>Verdadero si se va a ver.</returns>
+        private bool BeginEnding()
+        {
+            if (IsPractice || !_view.HoldsEnding)
+            {
+                return false;
+            }
+
+            // La rivalidad de un amistoso o un torneo sale del archivo de equipos; acá solo cambia lo que se ve (en el partido no se la contó).
+            RivalryLevel rivalry = _homeSetup.Rivalry, known = TeamCatalog.Database.RivalryBetween(_homeTeam.Name, _awayTeam.Name);
+            MatchEnding ending = MatchEnding.Read(_engine, _knockout, known > rivalry ? known : rivalry);
+            EndingMood host = ending.MoodOf(_hostIsSecondTeam ? 1 : 0), own = ending.MoodOf(0);
+            EndingTuning t = ViewTuning.Current.Ending;
+            _view.SetAim(false, 0f, 0f, 0f, 0f, 0f);
+            _view.BeginEnding(_current, ending, CaptainOf(_homeSetup), CaptainOf(_awaySetup));
+            TeamDefinition first = _hostIsSecondTeam ? _awayTeam : _homeTeam, second = _hostIsSecondTeam ? _homeTeam : _awayTeam;
+            _endingCard.Set(first, _hostIsSecondTeam ? _awayKit : _homeKit, second, _hostIsSecondTeam ? _homeKit : _awayKit, EndingScore(), EndingCard.Phrase(ending, _homeTeam.Name, _awayTeam.Name),
+                own == EndingMood.Epic || own == EndingMood.Win || own == EndingMood.Relief);
+            ClearForClosing("ending.skip", t.HintSeconds);
+            _audio.FullTime(host == EndingMood.Epic ? t.CheerEpic : host == EndingMood.Win ? t.CheerWin : host == EndingMood.Relief ? t.CheerRelief : 0f, host == EndingMood.Bitter || host == EndingMood.Defeat);
+            _angryFans = host == EndingMood.Bitter;
             return true;
+        }
+
+        private bool _angryFans;
+
+        /// <summary>El resultado con el dueño de casa primero, y los penales entre paréntesis si los hubo.</summary>
+        private string EndingScore()
+        {
+            int host = _hostIsSecondTeam ? 1 : 0, guest = 1 - host;
+            string score = _engine.Teams[host].Stats.Goals + " - " + _engine.Teams[guest].Stats.Goals;
+            return _engine.ShootoutDecided ? score + " (" + _engine.ShootoutGoals(host) + "-" + _engine.ShootoutGoals(guest) + ")" : score;
+        }
+
+        /// <summary>Un cuadro del final del partido: termina solo con la última toma, o antes si se lo salta.</summary>
+        private void PlayEnding(float deltaTime, MatchInput input)
+        {
+            EndingTuning t = ViewTuning.Current.Ending;
+            if (_view.EndingDone || _view.EndingTime > t.TapGrace && (TappedThisFrame() || input.Pass || input.Shoot)) // el último toque de la jugada no se lo come
+            {
+                Finished = true;
+                return;
+            }
+
+            _endingCard.Update(_view.EndingTime > t.CardAfter, deltaTime);
+            UpdateHint(deltaTime, input);
+            _audio.CrowdWhistling = _angryFans && _view.EndingTime < t.WhistleSeconds ? t.WhistleLevel : 0f;
+            _audio.CrowdApplause = _view.CrowdApplauds ? t.ApplauseLevel : 0f;
+            _audio.UpdateCrowd(IntroCrowdCloseness, deltaTime);
+            _view.Render(_previous, _current, 1f, -1, -1, deltaTime);
         }
 
         private bool _cupHeard;
@@ -1330,7 +1412,7 @@ namespace Football.Game
         // La cruceta con las cuatro órdenes se ve solo con mando conectado y en juego; la orden que está dando el DT va resaltada.
         private void UpdateShoutCross()
         {
-            bool visible = _pointers.PadConnected && !IsPractice && !_paused && !_replaying && _introTimer <= 0f && !_presentation.Running && !_view.TeamIntroRunning && !_view.ChampionsRunning && !_benchmark && _engine != null;
+            bool visible = _pointers.PadConnected && !IsPractice && !_paused && !_replaying && _introTimer <= 0f && !_presentation.Running && !_view.TeamIntroRunning && !_view.Closing && !_benchmark && _engine != null;
             if (_shoutCross.activeSelf != visible)
             {
                 _shoutCross.SetActive(visible);
@@ -2074,7 +2156,7 @@ namespace Football.Game
         // Botón de cámara arriba a la derecha: aparece en juego (no en la presentación, la repetición ni la pausa) y abre el panel de cámara.
         private void UpdateCameraButton()
         {
-            bool visible = !_paused && !_replaying && _celebrationTimer <= 0f && _introTimer <= 0f && !_presentation.Running && !_view.TeamIntroRunning && !_view.ChampionsRunning && !_benchmark;
+            bool visible = !_paused && !_replaying && _celebrationTimer <= 0f && _introTimer <= 0f && !_presentation.Running && !_view.TeamIntroRunning && !_view.Closing && !_benchmark;
             _cameraButton.SetVisible(visible);
             if (!visible)
             {
@@ -2480,7 +2562,7 @@ namespace Football.Game
 
         private void ApplyControlsVisibility()
         {
-            bool presenting = _presentation.Running || _view != null && (_view.TeamIntroRunning || _view.ChampionsRunning); // las presentaciones van limpias, como en la televisión
+            bool presenting = _presentation.Running || _view != null && (_view.TeamIntroRunning || _view.Closing); // las presentaciones van limpias, como en la televisión
             _scoreboard.gameObject.SetActive(!presenting);
             if (Automatic || !_settings.ScreenButtons || presenting)
             {

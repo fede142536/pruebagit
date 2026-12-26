@@ -3,6 +3,17 @@ using UnityEngine;
 
 namespace Football.Game
 {
+    /// <summary>Cómo se siente la gente de las primeras filas.</summary>
+    public enum CrowdFeeling
+    {
+        /// <summary>Grita, salta y revolea.</summary>
+        Joy,
+        /// <summary>Callada: manos en la cabeza, brazos cruzados, alguno que se tapa la cara.</summary>
+        Sorrow,
+        /// <summary>Aplaude al equipo aunque no haya ganado.</summary>
+        Thanks
+    }
+
     /// <summary>
     /// Los hinchas de las primeras filas cuando la cámara corta a la tribuna en un festejo: personas en tres dimensiones, cada una con su forma de gritar el gol
     /// (salta con los puños, señala al cielo, aplaude arriba, se abraza con el de al lado o revolea la bufanda). Ocupan los lugares de los hinchas fotografiados, que mientras
@@ -16,7 +27,9 @@ namespace Football.Game
             Point,
             ClapHigh,
             Embrace,
-            Whirl
+            Whirl,
+            /// <summary>No festeja: lo decide el ánimo.</summary>
+            Quiet
         }
 
         private struct Fan
@@ -38,6 +51,9 @@ namespace Football.Game
         private readonly float _halfWidth;
         private float _clock;
         private bool _on;
+
+        /// <summary>Lo que se les nota en la cara y en el cuerpo.</summary>
+        public CrowdFeeling Mood { get; set; }
 
         /// <summary>Viste a los hinchas; quedan apagados hasta <see cref="Show"/>.</summary>
         /// <param name="parent">Padre en la escena.</param>
@@ -114,6 +130,26 @@ namespace Football.Game
             }
         }
 
+        private const float StillSway = 0.35f, ApplauseRate = 1.6f, ApplauseOpen = 0.2f;
+
+        private static FigurePose Applauding(in Fan fan, float beat) =>
+            fan.Phase < 0.55f ? FanPoses.Clapping(ApplauseOpen * FanPoses.Wave(beat * ApplauseRate)) : FanPoses.ArmsUp(0.06f + ApplauseOpen * FanPoses.Wave(beat * ApplauseRate), 1.9f, 0.16f);
+
+        /// <summary>Cada uno lo sufre a su manera; no cambia mientras se lo ve.</summary>
+        private static FigurePose Grieving(int person, in Fan fan)
+        {
+            switch ((person * 5 + 2) % 7)
+            {
+                case 0:
+                case 3: return FanPoses.Suffering();
+                case 1: return EndingPoses.FaceInHands();
+                case 2: return FanPoses.Crossed(fan.Side);
+                case 4: return FanPoses.Thinking();
+                case 5: return EndingPoses.HandsOnHips(fan.Side, 1f);
+                default: return FanPoses.Pockets(fan.Side);
+            }
+        }
+
         private Transform Copy(Mesh mesh)
         {
             var go = new GameObject("Bufanda");
@@ -175,8 +211,12 @@ namespace Football.Game
                 Fan fan = _fans[i];
                 float beat = _clock * fan.Tempo + fan.Phase, hop, swing;
                 FigurePose pose;
-                switch (fan.Gesture)
+                switch (Mood == CrowdFeeling.Joy ? fan.Gesture : Gesture.Quiet)
                 {
+                    case Gesture.Quiet:
+                        hop = 0f;
+                        pose = Mood == CrowdFeeling.Thanks ? Applauding(fan, beat) : Grieving(i, fan);
+                        break;
                     case Gesture.Fists:
                         hop = FanPoses.Hop(beat * 2.1f) * 0.2f;
                         swing = FanPoses.Wave(beat * 1.05f);
@@ -200,13 +240,23 @@ namespace Football.Game
                         break;
                 }
 
-                FanPoses.Land(ref pose, hop);
-                pose.Trunk.z += 5f * Mathf.Sin(beat * 5.1f);
-                pose.Head.y += 14f * Mathf.Sin(beat * 2.3f + fan.Phase * 9f);
+                if (hop > 0f || Mood == CrowdFeeling.Joy)
+                {
+                    FanPoses.Land(ref pose, hop);
+                }
+
+                float lively = Mood == CrowdFeeling.Joy ? 1f : StillSway;
+                pose.Trunk.z += 5f * lively * Mathf.Sin(beat * 5.1f * lively);
+                pose.Head.y += 14f * lively * Mathf.Sin(beat * 2.3f * lively + fan.Phase * 9f);
                 fan.Figure.Show(pose);
                 Vector3 at = fan.Seat + new Vector3(0f, hop, SurgeForward * surge);
                 fan.Figure.Root.localPosition = at;
-                if (fan.Scarf != null)
+                if (fan.Scarf != null && fan.Scarf.gameObject.activeSelf != (Mood == CrowdFeeling.Joy))
+                {
+                    fan.Scarf.gameObject.SetActive(Mood == CrowdFeeling.Joy);
+                }
+
+                if (fan.Scarf != null && Mood == CrowdFeeling.Joy)
                 {
                     // La bufanda sale de la mano hacia afuera del círculo, un poco atrasada y cayendo hacia la punta.
                     float turn = beat * 2.2f * Mathf.PI * 2f - ScarfLag;
