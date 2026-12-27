@@ -135,6 +135,10 @@ namespace Football.Core.Management
         /// <param name="level">Nivel nuevo (2–5).</param>
         public long UpgradeCost(int level) => _config.UpgradeCost[Math.Max(0, Math.Min(level - 2, _config.UpgradeCost.Length - 1))];
 
+        /// <summary>Semanas de obra para llevar una instalación al nivel indicado.</summary>
+        /// <param name="level">Nivel nuevo (2–5).</param>
+        public int UpgradeWeeks(int level) => _config.UpgradeWeeks[Math.Max(0, Math.Min(level - 2, _config.UpgradeWeeks.Length - 1))];
+
         /// <summary>Público esperado en un partido de local (nunca más que la capacidad).</summary>
         /// <param name="clubId">Club local.</param>
         /// <param name="opponentReputation">Prestigio del rival.</param>

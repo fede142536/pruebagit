@@ -94,6 +94,9 @@ namespace Football.Game
         /// <summary>Abre directamente la pestaña de entradas (desde el pedido de los socios, por ejemplo).</summary>
         public void ShowTickets() => Select(Tab.Tickets);
 
+        /// <summary>Abre directamente la pestaña de presupuesto, donde se amplían las instalaciones.</summary>
+        public void ShowBudget() => Select(Tab.Budget);
+
         private void Select(Tab tab)
         {
             _tab = tab;

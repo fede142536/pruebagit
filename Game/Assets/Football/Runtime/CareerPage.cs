@@ -57,6 +57,8 @@ namespace Football.Game
         DataCenter,
         /// <summary>Proyectos plurianuales del club (se abre desde el menú de oficina).</summary>
         Projects,
+        /// <summary>Todas las obras en marcha del club: estadio, instalaciones y proyecto (se abre desde el menú de oficina, el estadio y los proyectos).</summary>
+        Works,
         /// <summary>Resumen de cada temporada terminada (se abre solo al terminar y desde el menú de temporada).</summary>
         Recap,
         /// <summary>Reclutamiento de juveniles: reclutadores, informes y pedidos de salida (se abre desde el menú del plantel).</summary>
@@ -112,6 +114,12 @@ namespace Football.Game
 
         /// <summary>Abre la pantalla donde se resuelve un asunto (o su pregunta) y recuerda a dónde volver.</summary>
         void OpenMatter(Matter matter, CareerSection back);
+
+        /// <summary>Abre el estadio en una categoría de obra y recuerda a dónde volver.</summary>
+        void OpenStadium(Football.Core.Management.RemodelCategory category, CareerSection back);
+
+        /// <summary>Abre las instalaciones del club (en Finanzas) y recuerda a dónde volver.</summary>
+        void OpenFacilities(CareerSection back);
 
         /// <summary>Pregunta si se rescinde el contrato de un jugador del club, con lo que cuesta y a quién le cae mal.</summary>
         void AskRelease(int playerId);

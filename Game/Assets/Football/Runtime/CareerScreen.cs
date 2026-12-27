@@ -103,6 +103,7 @@ namespace Football.Game
         private readonly CareerRecruitingScreen _recruiting;
         private readonly CareerAssistantScreen _assistant;
         private readonly CareerProjectsScreen _projects;
+        private readonly CareerWorksScreen _works;
         private readonly CareerRecapScreen _recap;
         private readonly CareerDataCenterScreen _dataCenter;
         private readonly CareerTileMenu _menu;
@@ -237,6 +238,7 @@ namespace Football.Game
             _recruiting = new CareerRecruitingScreen(Root, this);
             _assistant = new CareerAssistantScreen(Root, this);
             _projects = new CareerProjectsScreen(Root, this);
+            _works = new CareerWorksScreen(Root, this);
             _recap = new CareerRecapScreen(Root, this);
             _dataCenter = new CareerDataCenterScreen(Root, this);
             _menu = new CareerTileMenu(Root, this);
@@ -392,6 +394,20 @@ namespace Football.Game
         {
             Open(section);
             _back = back; // después de Open: abrir otra sección no debe borrar el destino de vuelta
+        }
+
+        /// <inheritdoc />
+        public void OpenStadium(Football.Core.Management.RemodelCategory category, CareerSection back)
+        {
+            _stadium.ShowCategory(category);
+            OpenFrom(CareerSection.Stadium, back);
+        }
+
+        /// <inheritdoc />
+        public void OpenFacilities(CareerSection back)
+        {
+            _finance.ShowBudget();
+            OpenFrom(CareerSection.Finance, back);
         }
 
         /// <inheritdoc />
@@ -634,7 +650,7 @@ namespace Football.Game
             {
                 case CareerSection.Squad: case CareerSection.Lineup: case CareerSection.Contracts: case CareerSection.Reserve: case CareerSection.Recruiting: case CareerSection.Training: case CareerSection.Medical: case CareerSection.Dressing: case CareerSection.Assistant: case CareerSection.DataCenter: return 1;
                 case CareerSection.Market: case CareerSection.Transfers: case CareerSection.Agents: case CareerSection.Shortlist: return 2;
-                case CareerSection.Office: case CareerSection.Finance: case CareerSection.Stadium: case CareerSection.Projects: case CareerSection.Notifications: case CareerSection.MatchOptions: case CareerSection.JobOffers: return 3;
+                case CareerSection.Office: case CareerSection.Finance: case CareerSection.Stadium: case CareerSection.Projects: case CareerSection.Works: case CareerSection.Notifications: case CareerSection.MatchOptions: case CareerSection.JobOffers: return 3;
                 case CareerSection.Calendar: case CareerSection.History: case CareerSection.Recap: return 4;
                 case CareerSection.Menu: return _menu.Tab;
                 default: return 0; // central y sponsor
@@ -698,6 +714,7 @@ namespace Football.Game
             _recruiting.SetVisible(section == CareerSection.Recruiting);
             _assistant.SetVisible(section == CareerSection.Assistant);
             _projects.SetVisible(section == CareerSection.Projects);
+            _works.SetVisible(section == CareerSection.Works);
             _recap.SetVisible(section == CareerSection.Recap);
             _dataCenter.SetVisible(section == CareerSection.DataCenter);
             _menu.SetVisible(section == CareerSection.Menu);
@@ -946,6 +963,7 @@ namespace Football.Game
                     case CareerSection.Recruiting: _recruiting.Tap(p); break;
                     case CareerSection.Assistant: _assistant.Tap(p); break;
                     case CareerSection.Projects: _projects.Tap(p); break;
+                    case CareerSection.Works: _works.Tap(p); break;
                     case CareerSection.Recap: _recap.Tap(p); break;
                     case CareerSection.DataCenter: _dataCenter.Tap(p); break;
                     case CareerSection.Contracts: _contracts.Tap(p); break;
@@ -993,6 +1011,7 @@ namespace Football.Game
                 case CareerSection.Recruiting: _recruiting.Refresh(); break;
                 case CareerSection.Assistant: _assistant.Refresh(); break;
                 case CareerSection.Projects: _projects.Refresh(); break;
+                case CareerSection.Works: _works.Refresh(); break;
                 case CareerSection.Recap: _recap.Refresh(); break;
                 case CareerSection.DataCenter: _dataCenter.Refresh(); break;
                 case CareerSection.Contracts: _contracts.Refresh(); break;
@@ -1039,6 +1058,7 @@ namespace Football.Game
             _recruiting.SetVisible(false);
             _assistant.SetVisible(false);
             _projects.SetVisible(false);
+            _works.SetVisible(false);
             _recap.SetVisible(false);
             _dataCenter.SetVisible(false);
             _menu.SetVisible(false);

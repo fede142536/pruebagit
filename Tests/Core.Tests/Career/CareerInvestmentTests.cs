@@ -22,7 +22,9 @@ namespace Football.Core.Tests.Career
             Assert.That(Money(s).Cash, Is.EqualTo(200_000_000_000 - s.ProjectStageCost(ClubProjectKind.StadiumTier)), "solo se paga la primera etapa");
             Assert.That(s.StartProject(ClubProjectKind.Museum), Is.EqualTo(ProjectResult.Busy), "uno por vez");
             (int stages, int weeks) = s.ProjectPlan(ClubProjectKind.StadiumTier);
-            Assert.That(s.ProjectEnd(ClubProjectKind.StadiumTier), Is.EqualTo(s.Data.Today.AddDays(7 * stages * weeks)), "fecha estimada con todas las etapas");
+            DateTime end = s.ProjectEnd(ClubProjectKind.StadiumTier).Value;
+            Assert.That(end.DayOfWeek, Is.EqualTo(DayOfWeek.Monday), "las semanas de obra se cumplen los lunes");
+            Assert.That((s.Data.Today.AddDays(7 * stages * weeks) - end).TotalDays, Is.InRange(0, 6), "fecha estimada con todas las etapas");
             Assert.That(s.ProjectEnd(ClubProjectKind.Museum), Is.Null, "sin empezar no hay fecha");
             for (int w = 0; w < weeks; w++)
             {

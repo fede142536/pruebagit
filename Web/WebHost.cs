@@ -531,6 +531,21 @@ namespace Football.Web
             return Finish(engine);
         }
 
+        /// <summary>Para las pruebas automáticas: el club de la carrera recibe dinero, para poder empezar obras.</summary>
+        /// <param name="millions">Millones de pesos que entran a la caja.</param>
+        /// <returns>Vacío, o por qué no se pudo.</returns>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string ForceCash(int millions)
+        {
+            const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+            Football.Core.Career.CareerSession session = (typeof(GameRoot).GetField("_career", hidden)?.GetValue(s_root?.GetComponent<GameRoot>()) as CareerController)?.Session;
+            if (session == null) return "no hay carrera";
+            session.Data.Finances[session.Data.UserClubId].Cash += millions * 1_000_000L;
+            return string.Empty;
+        }
+
         private static Football.Core.MatchCore.MatchEngine Match(out MatchScreen screen)
         {
             const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;

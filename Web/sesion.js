@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|offside|tabla|titulo|penales|tanda|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|offside|tabla|titulo|penales|tanda|obras|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -493,6 +493,20 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
         for (const c of columns.split(' ')) if (all.filter(t => t === c).length !== 2) throw new Error(tab + ': falta la columna ' + c); console.log(tab + ':', clubs, 'clubes a la vista');
       }
       await tap(/^GOLEADORES$/); await step(4); await shot('goleadores'); if (!await has(/^MÁXIMOS ASISTIDORES$/)) throw new Error('no están los asistidores'); await tap(/^VOLVER$/); await step(4); if (!await has(/^TABLA COMPLETA$/)) throw new Error('VOLVER no vuelve a la Central');
+    },
+    // Las obras del club en un solo lugar: se empiezan dos del estadio, dos instalaciones y un proyecto, cada uno en su pantalla, y se ven las cinco juntas mientras pasan los días (D-272).
+    async obras() {
+      const all = async () => (await labels()).map(l => l.t).join(' | '), open = async () => { await tap(/^OFICINA$/); await step(4); await tap(/^OBRAS EN MARCHA$/i); await step(4); };
+      await tap(/^MODO CARRERA/); await tap(/^NUEVA CARRERA/); await tap(/^ELEGIR CLUB/); await tap(/^DIRIGIR ESTE CLUB/); await step(30); await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20);
+      await open(); if (!/No hay obras en marcha/.test(await all())) throw new Error('sin obras no lo dice: ' + (await all()).slice(0, 500)); await shot('vacia');
+      const no = await page.evaluate(() => __E.ForceCash(400000)); if (no) throw new Error(no);
+      await tap(/^REMODELAR ESTADIO$/); await step(4); await tap(/^NIVEL 1$/); await tap(/^EQUIPAMIENTO$/); await tap(/^NIVEL 2$/); await step(2); await tap(/^CONTRATAR OBRA$/); await step(4); await shot('estadio'); await tap(/^VER OBRAS$/); await step(4);
+      await tap(/^AMPLIAR INSTALACIONES$/); await step(4); for (const i of [0, 1]) { const b = (await labels()).filter(l => /^AMPLIAR US/.test(l.t))[i]; await page.evaluate(([x, y]) => touch(x, y), [b.x, b.y]); await step(4); }
+      await open(); await tap(/^PROYECTOS$/); await step(4); const start = (await labels()).filter(l => l.t === 'EMPEZAR')[3]; await page.evaluate(([x, y]) => touch(x, y), [start.x, start.y]); await step(4); await shot('proyectos'); await tap(/^VER OBRAS$/); await step(4); await shot('empezadas');
+      const ends = async () => (await labels()).filter(l => /^Termina el /.test(l.t)).length; if (await ends() !== 5) throw new Error('no están las cinco obras: ' + (await all()).slice(0, 900));
+      await go(65); await open(); await shot('avanzadas'); const now = await all(); if (!/TERMINADAS/.test(now) || !/Obra terminada/.test(now)) throw new Error('no muestra lo que terminó: ' + now.slice(0, 900));
+      if ((now.match(/\| ([1-9]\d?) % /g) || now.match(/[1-9]\d?%/g) || []).length < 3) throw new Error('las obras no avanzan: ' + now.slice(0, 900)); await tap(/^VOLVER$/); await step(3); if (!/Estadio y obras|Presupuesto|Finanzas/i.test(await all())) throw new Error('VOLVER no vuelve al menú de oficina: ' + (await all()).slice(0, 500));
+      console.log('obras: cinco juntas, avanzan y al terminar pasan a la lista de terminadas');
     },
     // Los pases fuera de fecha: en marzo se acuerda una venta, el jugador se queda y se va recién con el libro abierto. Y el dorsal: se elige en la grilla y solo cambian dos.
     async pases() {

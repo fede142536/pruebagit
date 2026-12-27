@@ -44,7 +44,7 @@ namespace Football.Game
             new[]
             {
                 new Tile { Section = CareerSection.Office, Key = "office", Icon = TileIconKind.Briefcase }, new Tile { Section = CareerSection.Finance, Key = "finance", Icon = TileIconKind.Coin },
-                new Tile { Section = CareerSection.Stadium, Key = "stadium", Icon = TileIconKind.Stadium }, new Tile { Section = CareerSection.Projects, Key = "projects", Icon = TileIconKind.Arrows }, new Tile { Section = CareerSection.JobOffers, Key = "jobs", Icon = TileIconKind.Briefcase }, new Tile { Section = CareerSection.Notifications, Key = "notifications", Icon = TileIconKind.Bell },
+                new Tile { Section = CareerSection.Stadium, Key = "stadium", Icon = TileIconKind.Stadium }, new Tile { Section = CareerSection.Projects, Key = "projects", Icon = TileIconKind.Arrows }, new Tile { Section = CareerSection.Works, Key = "works", Icon = TileIconKind.Gauge }, new Tile { Section = CareerSection.JobOffers, Key = "jobs", Icon = TileIconKind.Briefcase }, new Tile { Section = CareerSection.Notifications, Key = "notifications", Icon = TileIconKind.Bell },
                 new Tile { Section = CareerSection.MatchOptions, Key = "matchoptions", Icon = TileIconKind.Gear }, new Tile { IsCurrency = true, Key = "currency", Icon = TileIconKind.Coin }
             },
             new[]
@@ -94,7 +94,7 @@ namespace Football.Game
                                   || t.Section == CareerSection.Transfers || t.Section == CareerSection.Office || t.Section == CareerSection.Finance
                                   || t.Section == CareerSection.Stadium || t.Section == CareerSection.Notifications || t.IsCurrency
                                   || t.Section == CareerSection.Training || t.Section == CareerSection.JobOffers || t.Section == CareerSection.Medical || t.Section == CareerSection.Dressing || t.Section == CareerSection.Agents || t.Section == CareerSection.Shortlist || t.Section == CareerSection.Assistant || t.Section == CareerSection.DataCenter
-                                  || t.Section == CareerSection.Projects || t.Section == CareerSection.Recap;
+                                  || t.Section == CareerSection.Projects || t.Section == CareerSection.Works || t.Section == CareerSection.Recap;
                 bool hiddenJobs = t.Section == CareerSection.JobOffers && Session.JobOffers.Count == 0; // la baldosa de ofertas solo aparece cuando hay ofertas
                 if ((!tournament || !careerOnly) && !hiddenJobs)
                 {
@@ -110,7 +110,7 @@ namespace Football.Game
                 {
                     Title = Locale.Get("career.menu." + t.Key),
                     Subtitle = Locale.Get("career.menu." + t.Key + ".desc"),
-                    Badge = t.IsCurrency ? CurrencyLabel() : string.Empty,
+                    Badge = t.IsCurrency ? CurrencyLabel() : t.Section == CareerSection.Works ? WorksLabel() : string.Empty,
                     Icon = t.Icon,
                     Enabled = true,
                     Tint = UiTheme.MosaicColor(_tab + 1) // el mismo color que la pestaña de la barra
@@ -120,6 +120,13 @@ namespace Football.Game
             _grid.SetTiles(specs);
             _title.text = Locale.Get("career.section." + _tab);
             _crumb.text = Locale.Get("career.menu.crumb");
+        }
+
+        // Cuántas obras hay en marcha (sin cartel si no hay ninguna).
+        private string WorksLabel()
+        {
+            int count = Session.WorksInProgress().Count;
+            return count > 0 ? CareerText.Format("works.badge", count) : string.Empty;
         }
 
         private string CurrencyLabel() => Session.Currency == Football.Core.Career.CareerMoney.Dollars ? Locale.Get("career.currency.usd") : Locale.Get("career.currency.ars");

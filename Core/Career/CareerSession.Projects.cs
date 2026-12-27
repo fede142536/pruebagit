@@ -106,7 +106,7 @@ namespace Football.Core.Career
             }
 
             int after = ProjectCfg.Stages[(int)kind] - p.StagesDone - 1;
-            return Data.Today.AddDays(DaysPerWeek * (p.WeeksLeft + after * ProjectCfg.StageWeeks[(int)kind]));
+            return DayAfterWeeks(p.WeeksLeft + after * ProjectCfg.StageWeeks[(int)kind]);
         }
 
         /// <summary>Empieza un proyecto: paga la primera etapa.</summary>

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using Football.Core.Career;
 using Football.Core.Domain;
 using Football.Core.Management;
 using UnityEngine;
@@ -39,7 +40,7 @@ namespace Football.Game
         private readonly UiBar[] _progress = new UiBar[TiersPerCategory];
         private readonly int[] _selected = new int[Categories];
         private readonly List<(RemodelCategory, int)> _order = new List<(RemodelCategory, int)>();
-        private readonly UiButton _contract, _back;
+        private readonly UiButton _contract, _back, _allWorks;
         private readonly Text _total, _selection, _clubName, _stadiumName, _capacity, _parking, _pitch;
         private readonly ClubCrest _crest;
         private readonly Image[] _stands = new Image[4];
@@ -90,6 +91,7 @@ namespace Football.Game
             _crest = new ClubCrest(p, new Vector2(1090f, 900f), 90f);
             _clubName = UiKit.Label(p, "Club", new Vector2(1480f, 920f), new Vector2(660f, 44f), string.Empty, 28, UiTheme.Text, TextAnchor.MiddleLeft);
             _stadiumName = UiKit.Label(p, "Nombre", new Vector2(1480f, 878f), new Vector2(660f, 36f), string.Empty, 25, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            _allWorks = UiKit.Button(p, "VerObras", new Vector2(1735f, 898f), new Vector2(240f, 64f), Locale.Get("works.open"), 26, UiTheme.AccentDark);
             _capacity = Indicator(p, 0, "stadium.ind.capacity");
             _parking = Indicator(p, 1, "stadium.ind.parking");
             _pitch = Indicator(p, 2, "stadium.ind.pitch");
@@ -209,7 +211,7 @@ namespace Football.Game
                 int tier = t + 1;
                 (long cost, int minWeeks, int maxWeeks) = Session.WorkInfo(_category, tier);
                 _cardTitle[t].text = CareerText.Format("stadium.tier", tier);
-                _cardBenefit[t].text = Benefit(_category, tier);
+                _cardBenefit[t].text = Benefit(Session, _category, tier);
                 _cardCost[t].text = CareerText.Money(cost);
                 _cardWeeks[t].text = minWeeks == maxWeeks ? CareerText.Format("stadium.weeks", minWeeks) : CareerText.Format("stadium.weeks_range", minWeeks, maxWeeks);
                 bool building = active != null && active.Tier == tier;
@@ -245,9 +247,17 @@ namespace Football.Game
             RefreshView(s);
         }
 
-        private string Benefit(RemodelCategory category, int tier)
+        /// <summary>Elige la categoría de obra que se muestra.</summary>
+        /// <param name="category">Categoría.</param>
+        public void ShowCategory(RemodelCategory category) => _category = category;
+
+        /// <summary>Lo que da una obra del estadio.</summary>
+        /// <param name="session">Carrera.</param>
+        /// <param name="category">Categoría.</param>
+        /// <param name="tier">Nivel (1–3).</param>
+        internal static string Benefit(CareerSession session, RemodelCategory category, int tier)
         {
-            int amount = Session.WorkBenefit(category, tier);
+            int amount = session.WorkBenefit(category, tier);
             switch (category)
             {
                 case RemodelCategory.Stands: return CareerText.Format("stadium.benefit.seats", CareerText.Count(amount));
@@ -334,6 +344,12 @@ namespace Football.Game
             if (_back.Contains(p))
             {
                 Host.Open(Host.TakeBack(CareerSection.Finance));
+                return;
+            }
+
+            if (_allWorks.Contains(p))
+            {
+                Host.OpenFrom(CareerSection.Works, CareerSection.Stadium);
                 return;
             }
 

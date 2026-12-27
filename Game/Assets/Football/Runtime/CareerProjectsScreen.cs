@@ -24,7 +24,7 @@ namespace Football.Game
         private readonly Text[] _markText = new Text[Marks];
         private readonly Text _pressure, _invested;
         private readonly UiBar _pressureBar;
-        private readonly UiButton _back;
+        private readonly UiButton _back, _allWorks;
         private CareerConfig _config = new CareerConfig();
 
         /// <summary>Crea la pantalla (oculta).</summary>
@@ -51,6 +51,7 @@ namespace Football.Game
             }
 
             _back = UiKit.Button(p, "Volver", new Vector2(250f, 120f), new Vector2(240f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
+            _allWorks = UiKit.Button(p, "VerObras", new Vector2(1680f, 120f), new Vector2(360f, 64f), Locale.Get("works.open"), 28, UiTheme.AccentDark);
             PlaceMarks();
         }
 
@@ -166,6 +167,12 @@ namespace Football.Game
             if (_back.Contains(p))
             {
                 Host.Open(Host.TakeBack(CareerSection.Menu));
+                return;
+            }
+
+            if (_allWorks.Contains(p))
+            {
+                Host.OpenFrom(CareerSection.Works, CareerSection.Projects);
                 return;
             }
 
