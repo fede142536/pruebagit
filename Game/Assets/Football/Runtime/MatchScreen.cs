@@ -252,6 +252,7 @@ namespace Football.Game
             Readable(_shootoutText);
 
             _practiceHud = new PracticeHud(c);
+            _precision = new PrecisionMeter(c);
             _plate = new LowerThird(_canvas.transform);
             BuildLineupCard(c);
             _presentation = new TacticalPresentation(c);
@@ -407,6 +408,7 @@ namespace Football.Game
         private PracticeDrill? _drill; // ejercicio en curso; null = partido
         private PracticeOptions _practiceOptions;
         private readonly PracticeHud _practiceHud;
+        private readonly PrecisionMeter _precision;
 
         /// <summary>Resultado del último ejercicio terminado, o null. Se entrega una sola vez.</summary>
         public string TakePracticeResult()
@@ -436,7 +438,7 @@ namespace Football.Game
                 _spectator = false;
                 _knockout = false;
                 _practiceOptions = options;
-                BeginUnsafe(team, rival, SquadSelection.Auto(team, Formations.Indoor3, 0), SquadSelection.Auto(rival, Formations.IndoorKeeper, 0),
+                BeginUnsafe(team, rival, SquadSelection.Auto(team, drill == PracticeDrill.SavePenalties ? Formations.IndoorKeeper : Formations.Indoor3, 0), SquadSelection.Auto(rival, Formations.IndoorKeeper, 0),
                     kit, rivalKit, difficulty, 0, false, true, drill: drill);
                 LastError = null;
                 return true;
@@ -745,7 +747,7 @@ namespace Football.Game
             _awayName.text = ShortName(hostIsSecondTeam ? homeTeam : awayTeam);
             if (IsPractice)
             {
-                _homeName.text = Locale.Get("practice.goals"); // el marcador cuenta goles e intentos
+                _homeName.text = Locale.Get(drill == PracticeDrill.SavePenalties ? "practice.saves.count" : "practice.goals"); // el marcador cuenta goles e intentos
                 _awayName.text = Locale.Get("practice.attempts");
                 _clock.text = string.Empty;
             }
@@ -756,6 +758,7 @@ namespace Football.Game
                 ? "Algo no se pudo dibujar (manda una captura de esto):\n" + _view.BuildErrors
                 : string.Empty;
             _practiceHud.Reset();
+            _precision.Hide();
             // Sin texto permanente durante el juego: la guía de controles está en la pausa.
             _hintTimer = 0f;
             _hint.rectTransform.anchoredPosition = new Vector2(_hint.rectTransform.anchoredPosition.x, HintHeight);
@@ -1250,7 +1253,8 @@ namespace Football.Game
                 target = preview != null ? preview.Index : -1;
             }
 
-            if (!Automatic && !_view.PenaltyView && _engine.TryGetRestartAim(0, out Vec2 aimFrom, out Vec2 aimDir))
+            _controls.KickLine = _view.KickLine;
+            if (!Automatic && (!_view.PenaltyView || (_engine.FreeKickToTake(0) && _controls.Passing)) && _engine.TryGetRestartAim(0, out Vec2 aimFrom, out Vec2 aimDir))
             {
                 float aimCharge = Mathf.Max(_controls.PassCharge, Mathf.Max(_controls.CrossCharge, _controls.ShootCharge));
                 AimCross();
@@ -1264,7 +1268,10 @@ namespace Football.Game
             }
 
             PenaltyRole turn = Automatic ? PenaltyRole.None : PenaltyTurn;
-            _view.SetPenaltyAim((turn == PenaltyRole.Take || turn == PenaltyRole.Save) && !_replaying && _celebrationTimer <= 0f, turn == PenaltyRole.Save, _controls.AimSide, _controls.AimHeight, _controls.ShootCharge);
+            bool freeKick = turn == PenaltyRole.FreeKick && !_controls.Passing;
+            _view.SetPenaltyAim((turn == PenaltyRole.Take || turn == PenaltyRole.Save || freeKick) && !_replaying && _celebrationTimer <= 0f, turn == PenaltyRole.Save, _controls.AimSide, _controls.AimHeight, _controls.ShootCharge);
+            ShowKickPath(freeKick && !_replaying);
+            UpdatePrecision(turn, deltaTime);
             MatchPlayer next = Automatic ? null : _engine.PreviewSwitchTarget(0);
             DefenceState defence = Automatic ? default : _engine.DefenceOf(0);
             if (!Automatic)
@@ -1783,6 +1790,7 @@ namespace Football.Game
         /// <summary>Empieza el festejo de un gol (o de la tanda ganada): la hinchada, los efectos y, si corresponde, los planos de la cámara.</summary>
         private void Celebrate(int team, bool cinematic, bool replay)
         {
+            _precision.Hide();
             MatchPlayer celebrator = _engine.Celebrator;
             _view.BeginCelebration(_engine.Celebration, celebrator != null ? celebrator.Index : -1, team, cinematic, _engine.CelebrationSide, _engine.CelebrationInward,
                 _engine.CelebrationFriend(0) != null ? _engine.CelebrationFriend(0).Index : -1, _engine.CelebrationFriend(1) != null ? _engine.CelebrationFriend(1).Index : -1);
@@ -2060,7 +2068,8 @@ namespace Football.Game
                 {
                     HasBall = hasBall, OwnHalf = ownHalf && !ownRestart, // en tus saques, TIRO y CENTRO desde cualquier lado
                     KeeperLocked = _engine.Teams[0].KeeperLock, HasKeeper = _engine.Teams[0].HasKeeper, Header = _engine.HeaderChance(0),
-                    Clearing = _engine.ClearanceChance(0), InHands = _engine.KeeperSecondsLeft(0) >= 0f, CanRush = _engine.KeeperCanRush(0), Penalty = PenaltyTurn
+                    Clearing = _engine.ClearanceChance(0), InHands = _engine.KeeperSecondsLeft(0) >= 0f, CanRush = _engine.KeeperCanRush(0), Penalty = PenaltyTurn,
+                    DeadBall = ownRestart && kind != RestartKind.ThrowIn && kind != RestartKind.KickOff, LeftFooted = FootOfKicker < 0
                 });
                 ShowRestartHelp(kind);
             }
@@ -2143,9 +2152,52 @@ namespace Football.Game
         /// <summary>Repetición del gol: los últimos segundos en cámara lenta (el partido espera).</summary>
         private bool _restartHelpShown;
 
-        /// <summary>Penal en juego en el que la persona patea o ataja.</summary>
-        private PenaltyRole PenaltyTurn => _engine.PenaltyToTake(0) && !_engine.PenaltyRunUp ? PenaltyRole.Take : _engine.PenaltyToSave(0) ? PenaltyRole.Save
-            : _engine.PenaltyScene ? PenaltyRole.Watch : PenaltyRole.None;
+        /// <summary>Penal o tiro libre con mira en el que la persona patea o ataja.</summary>
+        private PenaltyRole PenaltyTurn => _engine.Precision.Visible && !_engine.Precision.Struck && _engine.CurrentRestart.Team == 0 && _engine.Phase == MatchPhase.SetPiece ? PenaltyRole.Strike
+            : _engine.PenaltyToTake(0) && !_engine.PenaltyRunUp ? PenaltyRole.Take : _engine.PenaltyToSave(0) ? PenaltyRole.Save
+            : _engine.FreeKickToTake(0) ? PenaltyRole.FreeKick : _engine.PenaltyScene || _engine.FreeKickScene ? PenaltyRole.Watch : PenaltyRole.None;
+
+        private Vec3[] _kickPath = new Vec3[0];
+
+        /// <summary>Tiro libre con mira: los puntos muestran por dónde iría la pelota con la fuerza y la comba de este momento.</summary>
+        private void ShowKickPath(bool show)
+        {
+            int count = 0;
+            if (show)
+            {
+                if (_kickPath.Length != _view.KickDots)
+                {
+                    _kickPath = new Vec3[_view.KickDots];
+                }
+
+                float charge = _controls.ShootCharge;
+                count = _engine.PreviewFreeKick(new MatchInput
+                {
+                    HasAim = true, AimSide = -_engine.Teams[0].AttackDirection * _controls.AimSide, AimHeight = _controls.AimHeight, Shoot = charge > 0f,
+                    ShootPower = charge > 0f ? TouchControls.ShotPower(charge) : 0f, Curve = _controls.Curve
+                }, _kickPath);
+            }
+
+            _view.SetKickPath(_kickPath, count);
+        }
+
+        /// <summary>La barra de precisión mientras el que patea toma carrera, y un momento más para ver cómo salió.</summary>
+        private void UpdatePrecision(PenaltyRole turn, float deltaTime)
+        {
+            PrecisionBar bar = Automatic || _replaying ? default : _engine.Precision;
+            float lead = ViewTuning.Current.Precision.LeadSeconds * _speed / Mathf.Max(0.1f, _engine.Config.Precision.RunUpSeconds);
+            _precision.Update(bar, turn == PenaltyRole.Strike, lead, _engine.Config.Precision.MissRange, deltaTime);
+        }
+
+        // El pie del que le va a pegar: el que saca o, en juego, el que manejas.
+        private int FootOfKicker
+        {
+            get
+            {
+                MatchPlayer kicker = _engine.Phase == MatchPhase.SetPiece && _engine.CurrentRestart.Team == 0 ? _engine.Taker : _engine.Teams[0].Controlled;
+                return kicker != null ? _engine.FootOf(kicker) : 1;
+            }
+        }
 
         private bool _crossSpotShown;
         private Vec2 _crossSpot;
@@ -2244,8 +2296,10 @@ namespace Football.Game
                 : against ? Locale.Get("mx.help.corner_against")
                 : kind == RestartKind.Corner ? Locale.Get("mx.help.corner")
                 : _engine.CurrentRestart.Offside ? Locale.Get("mx.help.offside")
+                : _engine.FreeKickToTake(0) ? Locale.Get("mx.help.freekick_aim")
                 : kind == RestartKind.FreeKick ? Locale.Get("mx.help.freekick")
                 : kind == RestartKind.Penalty ? Locale.Get("mx.shootout_help")
+                : kind == RestartKind.GoalKick ? Locale.Get("mx.help.goalkick")
                 : Locale.Get("mx.help.restart");
         }
 
@@ -2406,7 +2460,7 @@ namespace Football.Game
             if (_takerShown != _engine.Taker)
             {
                 _takerShown = _engine.Taker;
-                _takerChip.Place(_engine.CurrentRestart.Kind == RestartKind.Penalty ? TakerChipAtPenalty : new Vector2(960f, HintHeight - TakerChipDrop), new Vector2(TakerChipWidth, TakerChipHeight));
+                _takerChip.Place(_view.PenaltyView ? TakerChipAtPenalty : new Vector2(960f, HintHeight - TakerChipDrop), new Vector2(TakerChipWidth, TakerChipHeight));
                 _takerChip.Label.text = string.Format(Locale.Get("mx.taker"), _takerShown.Number, PlayerLabels.Surname(_takerShown.Name).ToUpperInvariant());
             }
         }

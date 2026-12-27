@@ -80,6 +80,7 @@ namespace Football.Core.MatchCore
             current.OneTwo |= input.OneTwo;
             current.Drop |= input.Drop;
             current.Rush = input.Rush;
+            current.Strike |= input.Strike;
             current.SkipWait |= input.SkipWait;
             current.TacticStep += input.TacticStep;
             if (HasKickInput(input) || !HasKickInput(current))
@@ -87,6 +88,7 @@ namespace Football.Core.MatchCore
                 current.HasAim = input.HasAim; // con el remate ya pedido, vale la mira que tenía al soltar el botón
                 current.AimSide = input.AimSide;
                 current.AimHeight = input.AimHeight;
+                current.Curve = input.Curve;
             }
 
             if (input.Dive)
@@ -493,6 +495,7 @@ namespace Football.Core.MatchCore
 
         private void HumanKick(MatchPlayer p, TeamState team, MatchInput input)
         {
+            _kickCurve = input.Curve;
             if (input.Shoot)
             {
                 float power = input.ShootPower > 0f ? input.ShootPower : Config.Tuning.HumanDefaultPower;

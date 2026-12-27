@@ -37,6 +37,22 @@ namespace Football.Core.Tests.MatchCore
 
         private enum End { Goal, Saved, Off }
 
+        /// <summary>Mira que deja la pelota en ese lugar del arco, medido como antes: −1 y 1 pegado a los palos, 0 al ras y 1 debajo del travesaño.</summary>
+        internal static MatchInput On(MatchEngine e, float side, float height, float power)
+        {
+            e.PenaltyAim(side, height, out float y, out float z);
+            e.TakeAim(1f, 1f, out float far, out float top);
+            float low = e.Config.Penalty.AimLow;
+            return Aim(y / far, (z - low) / (top - low), true, power);
+        }
+
+        /// <summary>Durante la carrera frena la aguja a esa distancia del medio del verde (en fracción de la barra).</summary>
+        internal static MatchInput StopAt(MatchEngine e, float off = 0f)
+        {
+            PrecisionBar bar = e.Precision;
+            return new MatchInput { Strike = bar.Visible && !bar.Struck && bar.Needle >= bar.Spot + off };
+        }
+
         /// <summary>La persona patea con esa mira y esa fuerza.</summary>
         private static End Take(ulong seed, float side, float height, float power, out MatchEngine e)
         {
@@ -44,8 +60,8 @@ namespace Football.Core.Tests.MatchCore
             MatchEngine m = e;
             Until(e, () => m.AwaitingHumanRestart, 15f);
             Assert.That(e.AwaitingHumanRestart, Is.True, "el penal del partido lo patea la persona");
-            e.SetInput(0, Aim(side, height, true, power));
-            Until(e, () => m.Phase == MatchPhase.Playing, 4f, () => Aim(0f, 0f));
+            e.SetInput(0, On(e, side, height, power));
+            Until(e, () => m.Phase == MatchPhase.Playing, 4f, () => StopAt(m, 0.05f)); // un poco tarde: como juega una persona
             return Outcome(e, 0);
         }
 
@@ -134,8 +150,8 @@ namespace Football.Core.Tests.MatchCore
             MatchEngine e = Penalty(2, 0);
             Until(e, () => e.AwaitingHumanRestart, 15f);
             Vec2 from = e.Taker.Pos;
-            e.SetInput(0, Aim(side, height, true, 0.4f));
-            Until(e, () => e.Phase == MatchPhase.Playing, 4f, () => Aim(0f, 0f));
+            e.SetInput(0, On(e, side, height, 0.4f));
+            Until(e, () => e.Phase == MatchPhase.Playing, 4f, () => StopAt(e));
             Assert.That(Vec2.Distance(from, e.LastToucher.Pos), Is.GreaterThan(2f), "tomó carrera");
             e.PenaltyAim(side, height, out float y, out float z);
             float dir = e.Teams[0].AttackDirection;
@@ -146,8 +162,8 @@ namespace Football.Core.Tests.MatchCore
                 at = e.Ball.Pos;
             }
 
-            Assert.That(at.Y, Is.EqualTo(y).Within(0.9f));
-            Assert.That(at.Z, Is.EqualTo(z).Within(0.9f));
+            Assert.That(at.Y, Is.EqualTo(y).Within(0.45f));
+            Assert.That(at.Z, Is.EqualTo(z).Within(0.45f));
         }
 
         [Test]
@@ -291,8 +307,8 @@ namespace Football.Core.Tests.MatchCore
                     {
                         e.TestStartSetPiece(RestartKind.Penalty, 0, e.Pitch.PenaltySpot(e.Teams[0].AttackDirection));
                         Until(e, () => e.AwaitingHumanRestart, 15f);
-                        e.SetInput(0, Aim(always || k % 2 == 0 ? 0.9f : -0.9f, 0.2f, true, 0.6f));
-                        Until(e, () => e.Phase == MatchPhase.Playing, 4f, () => Aim(0f, 0f));
+                        e.SetInput(0, On(e, always || k % 2 == 0 ? 0.9f : -0.9f, 0.2f, 0.6f));
+                        Until(e, () => e.Phase == MatchPhase.Playing, 4f, () => StopAt(e));
                         goals += Outcome(e, 0) == End.Goal ? 1 : 0;
                         e.TestBeginOpenPlay();
                     }

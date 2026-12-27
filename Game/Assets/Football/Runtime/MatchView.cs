@@ -2607,6 +2607,7 @@ namespace Football.Game
                 }
 
                 model.DiveIn = current.DiveIn[i];
+                model.KickFoot = current.KickFoot[i];
                 model.Kneeling = !Staged && current.Kneeling[i];
                 // En el lateral, el que saca camina al balón con los brazos normales y solo cuando llega a la línea y se queda quieto levanta el balón.
                 bool holdingThrow = current.Phase == MatchPhase.SetPiece && current.TakerIndex == i && current.Restart == RestartKind.ThrowIn && speed < HoldThrowMaxSpeed;
@@ -3105,7 +3106,7 @@ namespace Football.Game
 
             if (_nearStand != null)
             {
-                bool wantNear = (_replayAngle != NoReplay || _review || _cameraMode == CameraPro) && SeesNearSide(position, lookAt) || _teamIntro && !EntranceScript.Inside(_shot) || _introTime < _introDuration || CelebrationCloseUp || ChampionsNeedNearStand || EndingNeedsNearStand || _changing; // la tribuna del lateral de la cámara solo se ve mientras la cámara mira hacia ahí
+                bool wantNear = (_replayAngle != NoReplay || _review || _cameraMode == CameraPro) && SeesNearSide(position, lookAt) || _penaltyView && _aimedFreeKick && SeesNearSide(position, lookAt) || _teamIntro && !EntranceScript.Inside(_shot) || _introTime < _introDuration || CelebrationCloseUp || ChampionsNeedNearStand || EndingNeedsNearStand || _changing; // la tribuna del lateral de la cámara solo se ve mientras la cámara mira hacia ahí
                 if (_nearStand.gameObject.activeSelf != wantNear)
                 {
                     _nearStand.gameObject.SetActive(wantNear);
@@ -3139,7 +3140,7 @@ namespace Football.Game
 
             t.localPosition = position;
             t.LookAt(lookAt);
-            float fov = penalty ? c.PenaltyFov : CameraFov;
+            float fov = penalty ? (_aimedFreeKick ? c.FreeKickFov : c.PenaltyFov) : CameraFov;
             if (_camera.fieldOfView != fov)
             {
                 _camera.fieldOfView = fov;

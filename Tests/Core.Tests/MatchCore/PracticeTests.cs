@@ -25,6 +25,78 @@ namespace Football.Core.Tests.MatchCore
             return e;
         }
 
+        private static MatchEngine SaveDrill(ulong seed, bool human, bool challenge = false)
+        {
+            MatchConfig config = MatchConfig.CreateIndoor();
+            config.ApplyPractice();
+            var rng = new SeededRandom(seed);
+            IRandom teams = rng.Fork("teams");
+            var e = new MatchEngine(config, rng.Fork("engine"), RosterFactory.CreateTeam(teams, "H", 70f, Formations.IndoorKeeper, config.Styles[0]),
+                RosterFactory.CreateTeam(teams, "A", 70f, Formations.IndoorKeeper, config.Styles[0]));
+            e.SetHuman(0, human);
+            e.BeginPractice(PracticeDrill.SavePenalties, new PracticeOptions { Challenge = challenge });
+            return e;
+        }
+
+        /// <summary>Atajar penales: patea el rival, uno atrás del otro; adivinar el palo ataja algunos y quedarse parado, casi ninguno.</summary>
+        [Test]
+        public void SavingPenalties_CountsWhatIsNotAGoal_AndPaysToChooseASide()
+        {
+            int Saves(int mode, out int attempts)
+            {
+                int good = 0;
+                attempts = 0;
+                for (ulong seed = 1; seed <= 12; seed++)
+                {
+                    MatchEngine e = SaveDrill(seed, true, true);
+                    Assert.That(e.Challenge, Is.Not.Null);
+                    var hand = new SeededRandom(seed + 50);
+                    float side = 0f;
+                    int shown = -1;
+                    for (int i = 0; i < 60 * 120 && !e.PracticeDone; i++)
+                    {
+                        if (e.PracticeAttempts != shown)
+                        {
+                            shown = e.PracticeAttempts;
+                            side = hand.NextFloat() < 0.5f ? -0.8f : 0.8f;
+                        }
+
+                        if (e.PenaltyToSave(0))
+                        {
+                            Vec2 look = e.Taker != null ? Vec2.FromAngle(e.Taker.Heading) : default;
+                            float read = look.Y > 0.12f ? 0.8f : look.Y < -0.12f ? -0.8f : 0f;
+                            e.SetInput(0, mode == 0 ? default : new MatchInput { HasAim = true, AimSide = mode == 1 || e.Taker == null ? side : read, AimHeight = 0.4f, Dive = mode == 1 || e.Taker != null });
+                        }
+
+                        e.Tick();
+                    }
+
+                    Assert.That(e.PracticeDone, Is.True, "termina el desafío");
+                    Assert.That(e.PracticeAttempts, Is.EqualTo(10));
+                    good += e.PracticeGoals;
+                    attempts += e.PracticeAttempts;
+                }
+
+                return good;
+            }
+
+            int still = Saves(0, out int n), guessing = Saves(1, out _), reading = Saves(2, out _);
+            TestContext.Out.WriteLine($"de {n}: quieto {still}, adivinando {guessing}, leyendo el cuerpo {reading}");
+            Assert.That(guessing, Is.GreaterThan(still));
+            Assert.That(reading, Is.GreaterThan(guessing));
+            Assert.That(10f * reading / n, Is.InRange(3f, 6.5f));
+        }
+
+        [Test]
+        public void SavingPenalties_NeedsYourKeeper()
+        {
+            Assert.That(() => Practice(PracticeDrill.SavePenalties), Throws.InvalidOperationException);
+            MatchEngine e = SaveDrill(3, true);
+            Assert.That(e.PenaltyScene, Is.True);
+            Assert.That(e.PenaltyToSave(0), Is.True);
+            Assert.That(e.Players.Count(p => !p.SentOff), Is.EqualTo(3), "tu arquero, el que patea y el arquero rival");
+        }
+
         private static void Run(MatchEngine e, int ticks, Action each = null)
         {
             for (int i = 0; i < ticks; i++)
@@ -196,7 +268,7 @@ namespace Football.Core.Tests.MatchCore
         {
             foreach (PracticeDrill drill in Enum.GetValues(typeof(PracticeDrill)).Cast<PracticeDrill>().Where(d => d != PracticeDrill.Tutorial))
             {
-                MatchEngine e = Practice(drill, 9, true);
+                MatchEngine e = drill == PracticeDrill.SavePenalties ? SaveDrill(9, true) : Practice(drill, 9, true);
                 var rng = new SeededRandom(77);
                 Run(e, 4 * Minute, () =>
                 {

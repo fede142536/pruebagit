@@ -18,7 +18,9 @@ namespace Football.Core.MatchCore
         /// <summary>Defensa: dos rivales atacan tu arco; sale bien si la recuperas, la sacas o aguantas el tiempo.</summary>
         Defend,
         /// <summary>Tutorial: una lección por botón, en el orden de <see cref="PracticeLesson"/>.</summary>
-        Tutorial
+        Tutorial,
+        /// <summary>Atajar penales: patea el rival y tú eliges a dónde se tira tu arquero. Sale bien si no es gol.</summary>
+        SavePenalties
     }
 
     /// <summary>Lecciones del tutorial, en orden: primero con la pelota y después sin ella.</summary>
@@ -123,7 +125,7 @@ namespace Football.Core.MatchCore
         /// <summary>Intentos terminados (en la práctica libre, remates).</summary>
         public int PracticeAttempts { get; private set; }
 
-        /// <summary>Intentos que salieron bien: goles o, en el ejercicio de defensa, ataques cortados.</summary>
+        /// <summary>Intentos que salieron bien: goles, ataques cortados (defensa) o penales que no fueron gol (atajar).</summary>
         public int PracticeGoals { get; private set; }
 
         /// <summary>Desafío en curso, o null si se practica sin límite.</summary>
@@ -141,6 +143,9 @@ namespace Football.Core.MatchCore
         /// <summary>Lecciones del tutorial.</summary>
         public static readonly int LessonCount = Enum.GetValues(typeof(PracticeLesson)).Length;
 
+        /// <summary>El equipo que patea en este ejercicio (y el otro ataja).</summary>
+        private int PracticeKickingTeam => Drill == PracticeDrill.SavePenalties ? PracticeRivalTeam : PracticeUserTeam;
+
         /// <summary>El intento es de defensa: el rival ataca y tu equipo no tiene la pelota.</summary>
         private bool PracticeDefending => Drill == PracticeDrill.Defend || (Drill == PracticeDrill.Tutorial && Lesson >= PracticeLesson.Contain);
 
@@ -148,19 +153,20 @@ namespace Football.Core.MatchCore
         private bool PracticeOpen => Drill == PracticeDrill.Free || (Drill == PracticeDrill.Tutorial && Lesson < PracticeLesson.Contain);
 
         /// <summary>
-        /// Empieza un ejercicio. El equipo 0 patea y el 1 ataja: necesita arquero (<see cref="Formations.IndoorKeeper"/>). Los jugadores que el ejercicio no usa salen de la cancha.
+        /// Empieza un ejercicio. El equipo 0 patea y el 1 ataja (en <see cref="PracticeDrill.SavePenalties"/>, al revés): el que ataja necesita arquero
+        /// (<see cref="Formations.IndoorKeeper"/>). Los jugadores que el ejercicio no usa salen de la cancha.
         /// </summary>
         /// <param name="drill">Ejercicio.</param>
         /// <param name="options">Pateador, lugar y desafío; null = por defecto.</param>
         public void BeginPractice(PracticeDrill drill, PracticeOptions options = null)
         {
-            if (!Teams[PracticeRivalTeam].HasKeeper)
+            Drill = drill;
+            if (!Teams[1 - PracticeKickingTeam].HasKeeper)
             {
-                throw new InvalidOperationException("El rival de la práctica necesita arquero.");
+                throw new InvalidOperationException("El equipo que ataja en la práctica necesita arquero.");
             }
 
             _practiceOn = true;
-            Drill = drill;
             PracticeAttempts = PracticeGoals = 0;
             PracticeDone = false;
             Lesson = 0;
@@ -199,14 +205,58 @@ namespace Football.Core.MatchCore
             {
                 PlaceFreePractice(user, c);
             }
+            else if (Drill == PracticeDrill.SavePenalties)
+            {
+                PlaceRivalPenalty(user, rival);
+            }
             else
             {
                 PlaceTaker(user, c);
             }
 
-            MatchPlayer keeper = rival.Players[0];
-            float end = rival.DefendedEnd;
-            StandAt(keeper, new Vec2(end * (Pitch.HalfLength - Config.Tuning.ShootoutKeeperInset), 0f), end > 0f ? MathF.PI : 0f);
+            KeeperOnTheLine(rival);
+        }
+
+        private void KeeperOnTheLine(TeamState team)
+        {
+            if (team.HasKeeper)
+            {
+                float end = team.DefendedEnd;
+                StandAt(team.Players[0], new Vec2(end * (Pitch.HalfLength - Config.Tuning.ShootoutKeeperInset), 0f), end > 0f ? MathF.PI : 0f);
+            }
+        }
+
+        /// <summary>Un penal del rival: en la cancha quedan el que patea (se turnan) y tu arquero.</summary>
+        private void PlaceRivalPenalty(TeamState user, TeamState rival)
+        {
+            int kickers = rival.Players.Length - rival.FirstOutfield;
+            _practiceTaker = rival.Players[rival.FirstOutfield + PracticeAttempts % kickers];
+            for (int i = 0; i < user.Players.Length; i++)
+            {
+                user.Players[i].SentOff = i > 0;
+            }
+
+            _practiceTaker.SentOff = false;
+            user.Controlled = user.Players[0];
+            KeeperOnTheLine(user);
+            TakeSetPiece(rival, RestartKind.Penalty, Pitch.PenaltySpot(rival.AttackDirection));
+        }
+
+        /// <summary>Deja la pelota quieta y al que patea en su lugar.</summary>
+        private void TakeSetPiece(TeamState team, RestartKind kind, Vec2 spot)
+        {
+            Vec2 toGoal = (Pitch.GoalCenter(team.AttackDirection) - spot).Normalized;
+            _practicePlacing = true;
+            StartSetPiece(new Restart(kind, team.Index, spot));
+            _practicePlacing = false;
+            StandAt(_practiceTaker, RunsUp || kind == RestartKind.Penalty ? TakerSpot() : spot - toGoal * Config.Tuning.TakerOffset, toGoal.Angle);
+            for (int i = 0; i < _wallSize; i++)
+            {
+                if (TryWallSpot(_wall[i], _restart, out Vec2 at))
+                {
+                    StandAt(_wall[i], at, toGoal.Angle + MathF.PI);
+                }
+            }
         }
 
         /// <summary>Deja en la cancha solo al que le toca y lo pone frente a la pelota parada o, en el mano a mano, con la pelota en los pies.</summary>
@@ -229,19 +279,8 @@ namespace Football.Core.MatchCore
                 return;
             }
 
-            Vec2 spot = Drill == PracticeDrill.Penalties ? Pitch.PenaltySpot(user.AttackDirection) : FreeKickSpot(user, c);
-            Vec2 toGoal = (Pitch.GoalCenter(user.AttackDirection) - spot).Normalized;
-            _practicePlacing = true;
-            StartSetPiece(new Restart(Drill == PracticeDrill.Penalties ? RestartKind.Penalty : RestartKind.FreeKick, PracticeUserTeam, spot));
-            _practicePlacing = false;
-            StandAt(_practiceTaker, Drill == PracticeDrill.Penalties ? TakerSpot() : spot - toGoal * Config.Tuning.TakerOffset, toGoal.Angle);
-            for (int i = 0; i < _wallSize; i++)
-            {
-                if (TryWallSpot(_wall[i], _restart, out Vec2 at))
-                {
-                    StandAt(_wall[i], at, toGoal.Angle + MathF.PI);
-                }
-            }
+            bool penalty = Drill == PracticeDrill.Penalties;
+            TakeSetPiece(user, penalty ? RestartKind.Penalty : RestartKind.FreeKick, penalty ? Pitch.PenaltySpot(user.AttackDirection) : FreeKickSpot(user, c));
         }
 
         private Vec2 FreeKickSpot(TeamState user, PracticeConfig c)
@@ -373,7 +412,7 @@ namespace Football.Core.MatchCore
 
         /// <summary>Paró el juego (salió la pelota): en defensa cuenta como despeje; en los demás ejercicios, como intento fallado.</summary>
         private void StopPracticeAttempt(Restart restart) =>
-            EndPracticeAttempt(PracticeDefending && restart.Kind != RestartKind.Penalty && restart.Kind != RestartKind.FreeKick);
+            EndPracticeAttempt(Drill == PracticeDrill.SavePenalties || (PracticeDefending && restart.Kind != RestartKind.Penalty && restart.Kind != RestartKind.FreeKick));
 
         /// <summary>Vigila el intento en curso: termina cuando alguien se queda con la pelota, se frena o pasa demasiado tiempo.</summary>
         private void TickPractice(float dt)
@@ -415,7 +454,7 @@ namespace Football.Core.MatchCore
             _practiceTimer += dt;
             bool duel = Drill == PracticeDrill.OneOnOne;
             float limit = duel ? c.OneOnOneSeconds : c.AttemptSeconds;
-            if (LastToucher != null && LastToucher.Team == PracticeRivalTeam)
+            if (LastToucher != null && LastToucher.Team != PracticeKickingTeam)
             {
                 _practiceTimer = MathF.Max(_practiceTimer, limit - c.SavedSeconds);
             }
@@ -423,7 +462,7 @@ namespace Football.Core.MatchCore
             bool taken = Owner != null && (!duel || Owner.Team == PracticeRivalTeam);
             if (taken || _practiceTimer >= limit)
             {
-                MissPracticeAttempt();
+                EndPracticeAttempt(Drill == PracticeDrill.SavePenalties); // sin gol: fallaste el tuyo o le atajaste el suyo
             }
         }
 

@@ -537,14 +537,14 @@ namespace Football.Web
             return FormattableString.Invariant($"{ball.Pos.X * end - engine.Pitch.HalfLength:F3} {ball.Pos.Y:F3} {ball.Pos.Z:F3} {ball.Vel.Length:F2} {engine.Phase} {(engine.BallInNet ? 1 : 0)} {end}");
         }
 
-        /// <summary>Para las pruebas automáticas: el marcador, la fase y el penal en juego («goles goles fase escena mira»).</summary>
+        /// <summary>Para las pruebas automáticas: el marcador, la fase y el penal o tiro libre en juego («goles goles fase escena mira …»); al final, la barra de precisión: si corre, la aguja, el medio del verde, su medio ancho y por cuánto se erró (D-309).</summary>
 #if BROWSER
         [JSExport]
 #endif
         internal static string MatchInfo()
         {
             if (!(Match(out _) is Football.Core.MatchCore.MatchEngine engine)) return string.Empty;
-            return FormattableString.Invariant($"{engine.Teams[0].Stats.Goals} {engine.Teams[1].Stats.Goals} {engine.Phase} {(engine.PenaltyScene ? 1 : 0)} {(engine.PenaltyToTake(0) ? "patea" : engine.PenaltyToSave(0) ? "ataja" : "-")} {(engine.PenaltyRunUp ? 1 : 0)} {(engine.ClearanceChance(0) ? 1 : 0)} {engine.Teams[0].Stats.Saves} {engine.Teams[1].Stats.Saves}");
+            return FormattableString.Invariant($"{engine.Teams[0].Stats.Goals} {engine.Teams[1].Stats.Goals} {engine.Phase} {(engine.PenaltyScene ? 1 : 0)} {(engine.PenaltyToTake(0) ? "patea" : engine.PenaltyToSave(0) ? "ataja" : engine.FreeKickToTake(0) ? "falta" : "-")} {(engine.PenaltyRunUp ? 1 : 0)} {(engine.ClearanceChance(0) ? 1 : 0)} {engine.Teams[0].Stats.Saves} {engine.Teams[1].Stats.Saves} {(engine.Precision.Visible ? 1 : 0)} {engine.Precision.Needle:F3} {engine.Precision.Spot:F3} {engine.Precision.Half:F3} {engine.Precision.Miss:F2}");
         }
 
         /// <summary>Para las pruebas automáticas: quién tiene la pelota («arquero», «otro» o «nadie»), quién la tocó por última vez (equipo) y a cuántos metros del arquero está el rival más cercano (D-284); después, dónde está el arquero, los segundos que le quedan, si la juega con el pie, si se lo puede hacer salir y qué lado defiende.</summary>

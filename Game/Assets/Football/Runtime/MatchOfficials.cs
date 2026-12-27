@@ -576,9 +576,9 @@ namespace Football.Game
             }
         }
 
-        private const float PenaltyDepth = 5.5f, PenaltyAside = 10.5f;
+        private const float PenaltyDepth = 5.5f, PenaltyAside = 10.5f, WallDepth = 8f;
 
-        /// <summary>Costado (Y del motor) desde donde el árbitro mira un penal: el de la carrera del que patea.</summary>
+        /// <summary>Costado (Y del motor) desde donde el árbitro mira un penal o un tiro libre con mira: el de la carrera del que patea.</summary>
         public float PenaltySide { get; set; } = 1f;
 
         private void UpdateReferee(Vector2 ball, MatchSnapshot current, float deltaTime)
@@ -612,6 +612,13 @@ namespace Football.Game
             {
                 // Penal: al costado del arco, sobre la línea del área chica, donde ve la línea y no tapa la cámara.
                 target = new Vector2((ball.x < 0f ? -1f : 1f) * (_halfL - PenaltyDepth), PenaltyAside * PenaltySide);
+            }
+            else if (current.FreeKickScene && current.Phase == MatchPhase.SetPiece)
+            {
+                // Tiro libre con mira: a la altura de la barrera y abierto, afuera de la línea de la cámara.
+                float end = ball.x < 0f ? -1f : 1f;
+                Vector2 line = (new Vector2(end * _halfL, 0f) - ball).normalized;
+                target = ball + line * WallDepth + new Vector2(-line.y, line.x) * (PenaltyAside * PenaltySide * end);
             }
 
             target = KeepClearOfPlayers(target, current);

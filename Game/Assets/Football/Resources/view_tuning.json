@@ -50,6 +50,15 @@
     "PenaltyReticle": 0.62,
     "PenaltyReticleGrow": 0.7,
     "PenaltySaveReticle": 1.5,
+    "FreeKickBehind": 16.5,
+    "FreeKickHeight": 3.4,
+    "FreeKickAside": 1.3,
+    "FreeKickLook": -0.6,
+    "FreeKickFov": 19.0,
+    "FreeKickDots": 16,
+    "FreeKickDotSize": 0.005,
+    "FreeKickReticle": 1.5,
+    "FreeKickReticleAt": 7.0,
     "CutFadeSeconds": 0.3,
     "TacticalHeight": 40.0,
     "TacticalDistance": 20.0,
@@ -80,6 +89,9 @@
     "TouchMargin": 16.0,
     "SwapGuardSeconds": 0.2,
     "LooseBallGraceSeconds": 0.5
+  },
+  "Precision": {
+    "LeadSeconds": 0.05
   },
   "Net": {
     "Cell": 0.24,

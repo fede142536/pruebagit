@@ -89,6 +89,42 @@ namespace Football.Core.MatchCore
             return false;
         }
 
+        /// <summary>Por dónde pasa el balón al llegar a una línea paralela a la de meta, con el freno del aire y el efecto (sin rebotes: por debajo del piso da negativo).</summary>
+        /// <param name="ball">Balón (no se modifica).</param>
+        /// <param name="c">Parámetros del balón.</param>
+        /// <param name="x">Línea (X del campo).</param>
+        /// <param name="step">Paso del cálculo (s).</param>
+        /// <param name="at">Punto de paso.</param>
+        /// <returns>Falso si no va hacia ahí o se queda sin fuerza antes.</returns>
+        public static bool CrossesPlane(BallState ball, BallConfig c, float x, float step, out Vec3 at)
+        {
+            Vec3 pos = ball.Pos, v = ball.Vel;
+            float spin = ball.Spin, half = 0.5f * step * step, side = MathF.Sign(x - pos.X);
+            at = pos;
+            for (float seconds = 0f; seconds < MaxFlightSeconds && v.X * side > MinForwardSpeed; seconds += step)
+            {
+                float drag = c.AirDrag * v.Length, magnus = c.MagnusCoefficient * spin;
+                float ax = -drag * v.X - magnus * v.Y, ay = -drag * v.Y + magnus * v.X, az = -c.Gravity - drag * v.Z;
+                var next = new Vec3(pos.X + v.X * step + ax * half, pos.Y + v.Y * step + ay * half, pos.Z + v.Z * step + az * half);
+                if ((next.X - x) * side >= 0f)
+                {
+                    float part = (x - pos.X) / (next.X - pos.X);
+                    at = new Vec3(x, MathUtil.Lerp(pos.Y, next.Y, part), MathUtil.Lerp(pos.Z, next.Z, part));
+                    return true;
+                }
+
+                pos = next;
+                v.X += ax * step;
+                v.Y += ay * step;
+                v.Z += az * step;
+                spin *= MathF.Max(0f, 1f - c.SpinDecay * step);
+            }
+
+            return false;
+        }
+
+        private const float MaxFlightSeconds = 6f, MinForwardSpeed = 0.5f;
+
         private static void RollOnGround(BallState ball, float dt, BallConfig c)
         {
             ball.Pos.Z = 0f;

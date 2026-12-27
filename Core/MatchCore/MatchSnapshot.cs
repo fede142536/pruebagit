@@ -84,6 +84,10 @@ namespace Football.Core.MatchCore
         public bool BoxRestart;
         /// <summary>Penal con una persona de un lado (<see cref="MatchEngine.PenaltyScene"/>): la cámara va detrás del que patea.</summary>
         public bool PenaltyScene;
+        /// <summary>Tiro libre de la persona cerca del área (<see cref="MatchEngine.FreeKickScene"/>): misma cámara que el penal, sobre la línea al arco.</summary>
+        public bool FreeKickScene;
+        /// <summary>Con qué parte del pie le pega cada uno: 1 interior, −1 exterior, 0 empeine (<see cref="MatchPlayer.KickFoot"/>).</summary>
+        public readonly int[] KickFoot = new int[PlayerCount];
         /// <summary>Tanda de penales todavía sin ganador.</summary>
         public bool InShootout;
         /// <summary>Hay un centro en el aire y se sabe dónde va a caer (<see cref="HeaderX"/>, <see cref="HeaderY"/>).</summary>
@@ -114,6 +118,7 @@ namespace Football.Core.MatchCore
                 DiveIn[i] = p.DiveIn;
                 Shuffling[i] = p.Shuffling;
                 Kneeling[i] = engine.Kneeling(p);
+                KickFoot[i] = p.KickFoot;
             }
 
             SaverIndex = engine.Saver != null ? engine.Saver.Index : -1;
@@ -138,6 +143,7 @@ namespace Football.Core.MatchCore
             CutCount = engine.CutCount;
             BoxRestart = engine.BoxRestart;
             PenaltyScene = engine.PenaltyScene;
+            FreeKickScene = engine.FreeKickScene;
             InShootout = engine.ShootoutActive && !engine.ShootoutDecided;
             HeaderComing = engine.TryGetHeaderSpot(out Vec2 drop);
             HeaderX = drop.X;

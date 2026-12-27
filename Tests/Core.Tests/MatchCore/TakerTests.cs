@@ -178,7 +178,7 @@ namespace Football.Core.Tests.MatchCore
                 Assert.That(e.Taker, Is.Not.SameAs(old));
                 Assert.That(e.Teams[0].Controlled, Is.SameAs(e.Taker), "la persona maneja al que patea");
                 Assert.That(e.CutCount, Is.EqualTo(cuts + 1));
-                Assert.That(Vec2.Distance(e.Taker.Pos, e.CurrentRestart.Position), Is.LessThan(1.2f), "ya está en la pelota");
+                Assert.That(Vec2.Distance(e.Taker.Pos, e.CurrentRestart.Position), Is.LessThan(e.FreeKickToTake(0) ? 4f : 1.2f), "ya está en la pelota, o donde empieza la carrera si va a patear al arco");
                 Assert.That(Vec2.Distance(old.Pos, e.CurrentRestart.Position), Is.GreaterThan(1.2f), "el otro le dejó el lugar");
                 seen.Add(e.Taker);
                 for (int i = 0; i < 20; i++)

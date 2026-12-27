@@ -19,14 +19,19 @@ namespace Football.Game
         public bool InHands;
         /// <summary>El rival está cerca de tu arco: CAMBIAR mantenido hace salir al arquero.</summary>
         public bool CanRush;
-        /// <summary>Penal que te toca patear o atajar.</summary>
+        /// <summary>Penal o tiro libre con mira que te toca patear, o penal que te toca atajar.</summary>
         public PenaltyRole Penalty;
+        /// <summary>Saque tuyo con la pelota quieta (córner, tiro libre, saque de arco): también se puede tirar con comba.</summary>
+        public bool DeadBall;
+        /// <summary>El que le va a pegar es zurdo: el interior y el exterior del pie quedan al revés.</summary>
+        public bool LeftFooted;
 
         /// <summary>Es la misma situación.</summary>
         /// <param name="other">Otra.</param>
         /// <returns>Verdadero si no hay que cambiar ningún botón.</returns>
         public bool Same(PadContext other) =>
             HasBall == other.HasBall && OwnHalf == other.OwnHalf && KeeperLocked == other.KeeperLocked && HasKeeper == other.HasKeeper && Header == other.Header
-            && Clearing == other.Clearing && InHands == other.InHands && CanRush == other.CanRush && Penalty == other.Penalty;
+            && Clearing == other.Clearing && InHands == other.InHands && CanRush == other.CanRush && Penalty == other.Penalty
+            && DeadBall == other.DeadBall && LeftFooted == other.LeftFooted;
     }
 }

@@ -925,6 +925,7 @@ namespace Football.Game
             float moveYaw = MoveHeading.HasValue ? -Mathf.DeltaAngle(_shownHeading.Value, course) : 0f, spin = deltaTime > 0f ? Mathf.DeltaAngle(before, _shownHeading.Value) / deltaTime : 0f;
             _clips.Injured = Injured;
             _clips.Update(deltaTime, action, speed, moveYaw, spin, diveRight, diveHeight, holdingThrow, holdingBall);
+            ShapeKick(u);
             _living.Apply(new LivingState
             {
                 DeltaTime = deltaTime, Velocity = new Vector3(Mathf.Cos(course * Mathf.Deg2Rad), 0f, Mathf.Sin(course * Mathf.Deg2Rad)) * speed, LookYaw = lookYaw, LookPitch = lookPitch,
@@ -938,6 +939,26 @@ namespace Football.Game
             FollowHalfTurns();
             _sway?.Update(deltaTime);
             _shade.Follow(!disc && _level == 0, Airborne);
+        }
+
+        private const float InsideOpen = 38f, OutsideClose = 30f, CurveSpineLean = 9f; // grados
+
+        /// <summary>Con qué parte del pie le pega: 1 interior, −1 exterior, 0 empeine (D-311). Se pone antes de <see cref="Pose"/>.</summary>
+        public int KickFoot { get; set; }
+
+        /// <summary>Tiro con comba: con el interior la pierna se abre y el cuerpo se vuelca para afuera; con el exterior, la punta del pie va para adentro.</summary>
+        /// <param name="u">Avance del golpeo (0 a 1).</param>
+        private void ShapeKick(float u)
+        {
+            if (KickFoot == 0 || _kickTimer <= 0f)
+            {
+                return;
+            }
+
+            float weight = Mathf.Sin(u * Mathf.PI);
+            Transform hip = _bones[(int)BodyBone.HipR], spine = _bones[(int)BodyBone.Spine];
+            hip.localRotation *= Quaternion.Euler(0f, (KickFoot > 0 ? InsideOpen : -OutsideClose) * weight, 0f);
+            spine.localRotation *= Quaternion.Euler(0f, 0f, KickFoot * CurveSpineLean * weight);
         }
 
         /// <summary>Cuánto levantó el salto a la raíz del piso (m), para que la sombra de contacto no salte con ella. Se pone antes de <see cref="Pose"/>.</summary>

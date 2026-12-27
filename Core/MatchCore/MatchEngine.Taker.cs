@@ -19,8 +19,8 @@ namespace Football.Core.MatchCore
         private int _wayTurns;           // veces que cambió de idea porque le taparon el pase
         private MatchPlayer _wayMate;    // a quién se la va a dar
 
-        /// <summary>Saques que se patean desde el piso. En el del medio la pelota va para atrás: el que saca queda del lado del rival, de frente a su arco (D-298). Los penales tienen su propio lugar.</summary>
-        private bool GoesBehindTheBall => _restart.Kind == RestartKind.KickOff || _restart.Kind == RestartKind.FreeKick || _restart.Kind == RestartKind.Corner || _restart.Kind == RestartKind.GoalKick;
+        /// <summary>Saques que se patean desde el piso. En el del medio la pelota va para atrás: el que saca queda del lado del rival, de frente a su arco (D-298). Los penales y los tiros libres con mira tienen su propio lugar: toman carrera.</summary>
+        private bool GoesBehindTheBall => _restart.Kind == RestartKind.KickOff || (_restart.Kind == RestartKind.FreeKick && !AimedKick) || _restart.Kind == RestartKind.Corner || _restart.Kind == RestartKind.GoalKick;
 
         /// <summary>Lugar del que patea: detrás de la pelota, en línea con hacia dónde la va a jugar.</summary>
         private Vec2 BehindTheBall => _restart.Position - Vec2.FromAngle(_way) * Config.Tuning.TakerOffset;

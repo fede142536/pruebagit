@@ -15,7 +15,7 @@ namespace Football.Core.MatchCore
         private enum Op : byte { Input, SkipCelebration, Shootout, Shout, SecondHalf, Tactics, Talk, SetPieces, Swap, Substitution, ManMark, Formation, DefensiveFormation, PassAssist, Takers, NextTaker, Pace, Style, CancelChanges }
 
         [Flags]
-        private enum Keys
+        private enum Keys : uint
         {
             None = 0, Sprint = 1, Press = 1 << 1, SecondPress = 1 << 2, Contain = 1 << 3, Shield = 1 << 4, Lob = 1 << 5, Finesse = 1 << 6, // mantenidos: caben en un byte
             Pass = 1 << 7, Through = 1 << 8, Cross = 1 << 9, Shoot = 1 << 10, Tackle = 1 << 11, Switch = 1 << 12, Slide = 1 << 13, Clear = 1 << 14, Keeper = 1 << 15,
@@ -23,7 +23,8 @@ namespace Football.Core.MatchCore
             ShootHeld = 1 << 23, PassHeld = 1 << 24, // mantenidos que se agregaron después: el lugar de los demás no cambia
             Aim = 1 << 25, Dive = 1 << 26,           // la mira de los penales (con Aim siguen dos bytes) y la estirada
             Drop = 1 << 27, Rush = 1 << 28,          // bajar la pelota al pie y que salga el arquero (mantenido)
-            Held = Sprint | Press | SecondPress | Contain | Shield | Lob | Finesse | ShootHeld | PassHeld | Aim | Rush
+            Strike = 1 << 29, CurveLeft = 1 << 30, CurveRight = 1u << 31, // frenar la aguja de la precisión y la comba del golpe (mantenida)
+            Held = Sprint | Press | SecondPress | Contain | Shield | Lob | Finesse | ShootHeld | PassHeld | Aim | Rush | CurveLeft | CurveRight
         }
 
         private const int StartBytes = 1 << 16;  // alcanza para un partido común sin agrandarse
@@ -526,6 +527,8 @@ namespace Football.Core.MatchCore
             if (i.TacticStep != 0) k |= Keys.Preset;
             if (i.HasAim) k |= Keys.Aim;
             if (i.Dive) k |= Keys.Dive;
+            if (i.Strike) k |= Keys.Strike;
+            if (i.Curve != 0) k |= i.Curve > 0 ? Keys.CurveLeft : Keys.CurveRight;
             if (Level(i.ShootPower) != 0 || Level(i.PassPower) != 0 || Level(i.CrossPower) != 0) k |= Keys.Power;
             return k;
         }
@@ -539,7 +542,7 @@ namespace Football.Core.MatchCore
             Clear = (k & Keys.Clear) != 0, Keeper = (k & Keys.Keeper) != 0, SkipWait = (k & Keys.SkipWait) != 0, Skill = (k & Keys.Skill) != 0, Charge = (k & Keys.Charge) != 0,
             Call = (k & Keys.Call) != 0, OneTwo = (k & Keys.OneTwo) != 0, Drop = (k & Keys.Drop) != 0, Rush = (k & Keys.Rush) != 0,
             ShootHeld = (k & Keys.ShootHeld) != 0, PassHeld = (k & Keys.PassHeld) != 0,
-            HasAim = (k & Keys.Aim) != 0, Dive = (k & Keys.Dive) != 0,
+            HasAim = (k & Keys.Aim) != 0, Dive = (k & Keys.Dive) != 0, Strike = (k & Keys.Strike) != 0, Curve = (k & Keys.CurveLeft) != 0 ? 1 : (k & Keys.CurveRight) != 0 ? -1 : 0,
             AimSide = (k & Keys.Aim) != 0 ? side / StickSteps : 0f, AimHeight = (k & Keys.Aim) != 0 ? height / PowerSteps : 0f
         };
 

@@ -152,7 +152,8 @@ namespace Football.Core.MatchCore
             // Colocación: cuánto tuvo que desplazarse desde donde estaba al patear (acomodarse lo acerca al balón, pero un remate al palo
             // sigue siendo más difícil que uno al centro).
             float placement = _shotLive ? MathF.Abs(at.Y - _keeperYAtShot) / MathF.Max(Pitch.GoalHalfWidth, 0.1f) : 0f;
-            _saveChance = SaveChance(keeper, Ball.Vel.Length, MathUtil.Clamp01(MathF.Max(stretch / cover, placement)));
+            _saveChance = SaveChance(keeper, Ball.Vel.Length, MathUtil.Clamp01(MathF.Max(stretch / cover, placement)))
+                          - (_shotCurved ? Config.Curve.KeeperMisread * MathF.Min(1f, MathF.Abs(Ball.Spin) / Config.Curve.InsideSpin) : 0f);
             if (_rng.NextFloat() < _saveChance)
             {
                 _saver = keeper;

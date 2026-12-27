@@ -264,14 +264,18 @@ namespace Football.Core.MatchCore
         /// <summary>Que salga el arquero (mantenido, sin balón): corre a achicarle al que viene con la pelota, o a buscarla si está suelta.</summary>
         public bool Rush;
 
-        /// <summary>Penal: hay una mira sobre el arco (<see cref="AimSide"/> y <see cref="AimHeight"/>); sirve para patear y para elegir a dónde se tira el arquero.</summary>
+        /// <summary>Penal o tiro libre cerca del área: hay una mira sobre el arco (<see cref="AimSide"/> y <see cref="AimHeight"/>); sirve para patear y para elegir a dónde se tira el arquero.</summary>
         public bool HasAim;
-        /// <summary>Mira a lo ancho del arco: de −1 a 1, en el sentido de la Y del campo.</summary>
+        /// <summary>Mira a lo ancho del arco: de −1 a 1, en el sentido de la Y del campo. Pateando, los extremos quedan afuera (<see cref="MatchEngine.TakeAim"/>); atajando, adentro de los palos.</summary>
         public float AimSide;
-        /// <summary>Altura de la mira: 0 al ras, 1 debajo del travesaño.</summary>
+        /// <summary>Altura de la mira: 0 al ras, 1 debajo del travesaño (pateando, por encima).</summary>
         public float AimHeight;
         /// <summary>Atajar un penal: el arquero se tira a la mira (impulso).</summary>
         public bool Dive;
+        /// <summary>Frenar la aguja de la barra de precisión mientras el que patea toma carrera (impulso; ver <see cref="MatchEngine.Precision"/>).</summary>
+        public bool Strike;
+        /// <summary>Comba del golpe: 1 dobla hacia la izquierda del que patea, −1 hacia su derecha, 0 sale derecho (ver <see cref="CurveConfig"/>).</summary>
+        public int Curve;
     }
 
     /// <summary>Lo que puede hacer la persona para recuperar la pelota en este momento (<see cref="MatchEngine.DefenceOf"/>).</summary>

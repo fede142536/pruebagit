@@ -24,7 +24,7 @@ namespace Football.Game
         /// <summary>Resultado para la pantalla de Entrenamiento, o null si no terminó.</summary>
         public string Result { get; private set; }
 
-        /// <summary>Aviso corto para mostrar en este fotograma (defensa: ataque cortado o gol del rival), o null.</summary>
+        /// <summary>Aviso corto para mostrar en este fotograma (defensa y penales en contra: cómo terminó el intento), o null.</summary>
         public string Notice { get; private set; }
 
         /// <summary>Crea el texto (vacío).</summary>
@@ -71,6 +71,10 @@ namespace Football.Game
             if (engine.Drill == PracticeDrill.Defend && engine.PracticeAttempts != _attempts)
             {
                 Notice = Locale.Get(engine.PracticeGoals > _goals ? "practice.defend.ok" : "practice.defend.fail");
+            }
+            else if (engine.Drill == PracticeDrill.SavePenalties && engine.PracticeAttempts != _attempts)
+            {
+                Notice = Locale.Get(engine.PracticeGoals > _goals ? "practice.saves.ok" : "practice.saves.fail");
             }
 
             _attempts = engine.PracticeAttempts;

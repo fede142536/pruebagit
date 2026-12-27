@@ -1,20 +1,29 @@
-using UnityEngine;
+using Football.Core.Common;
 using Football.Core.MatchCore;
+using UnityEngine;
 
 namespace Football.Game
 {
-    /// <summary>Penales a mano (D-271): cámara detrás del que patea, con el arco entero, y la mira sobre el arco.</summary>
+    /// <summary>
+    /// Penales a mano (D-271) y tiros libres cerca del área (D-310): cámara detrás del que patea, con el arco entero, la mira (que al patear llega a los palos y
+    /// afuera, D-309) y, en el tiro libre, el recorrido que haría la pelota.
+    /// </summary>
     public sealed partial class MatchView
     {
-        private bool _penaltyView;
+        private bool _penaltyView, _aimedFreeKick, _aimSaving;
         private float _penaltyHold, _penaltyEnd = 1f, _penaltyRun = 1f;
-        private Vector3 _penaltyBall;
+        private Vector3 _penaltyBall, _kickLine = Vector3.right; // hacia dónde se patea: derecho en el penal, al medio del arco en el tiro libre
+        private Transform[] _kickDots = new Transform[0];
         private Transform _reticle, _reticleDot;
         private Renderer _reticleRenderer, _reticleDotRenderer;
+        private static readonly Color PathColor = new Color(1f, 0.9f, 0.3f);
         private const float ReticleAhead = 2.2f, ReticleDotSize = 0.13f, PenaltyPickMargin = 0.18f;
 
-        /// <summary>La cámara está detrás del que patea un penal: se guardan el mapa, los nombres y la flecha del césped.</summary>
+        /// <summary>La cámara está detrás del que patea un penal o un tiro libre con mira: se guardan el mapa, los nombres y la flecha del césped.</summary>
         public bool PenaltyView => _penaltyView;
+
+        /// <summary>Hacia dónde mira la cámara en el tiro libre (X y Z del campo): el joystick del pase va en ese sentido.</summary>
+        public Vector2 KickLine => new Vector2(_kickLine.x, _kickLine.z);
 
         private void BuildReticle()
         {
@@ -24,6 +33,12 @@ namespace Football.Game
             _reticleDotRenderer = _reticleDot.GetComponent<Renderer>();
             _reticle.gameObject.SetActive(false);
             _reticleDot.gameObject.SetActive(false);
+            _kickDots = new Transform[Mathf.Max(0, ViewTuning.Current.Camera.FreeKickDots)];
+            for (int i = 0; i < _kickDots.Length; i++)
+            {
+                _kickDots[i] = Shape("Recorrido", MeshKit.Sphere, PathColor, Vector3.zero, Vector3.one);
+                _kickDots[i].gameObject.SetActive(false);
+            }
         }
 
         private void UpdatePenaltyView(MatchSnapshot s, float deltaTime)
@@ -33,23 +48,26 @@ namespace Football.Game
                 return; // la repetición tiene sus propias cámaras
             }
 
-            if (s.PenaltyScene)
+            if (s.PenaltyScene || s.FreeKickScene)
             {
-                if (!_penaltyView)
+                if (!_penaltyView || _aimedFreeKick != s.FreeKickScene)
                 {
                     SnapCamera();
                 }
 
                 _penaltyView = true;
+                _aimedFreeKick = s.FreeKickScene;
                 _penaltyHold = ViewTuning.Current.Camera.PenaltyHold;
                 if (s.Phase == MatchPhase.SetPiece)
                 {
                     _penaltyEnd = s.BallX < 0f ? -1f : 1f;
                     _penaltyBall = ToUnity(s.BallX, s.BallY, 0f);
+                    _kickLine = _aimedFreeKick ? (new Vector3(_penaltyEnd * _pitch.HalfLength, 0f, 0f) - _penaltyBall).normalized : new Vector3(_penaltyEnd, 0f, 0f);
                     int taker = s.TakerIndex;
-                    if (taker >= 0 && Mathf.Abs(s.PlayerY[taker] - s.BallY) > 0.3f)
+                    float beside = taker < 0 ? 0f : (s.PlayerY[taker] - s.BallY) * _kickLine.x - (s.PlayerX[taker] - s.BallX) * _kickLine.z; // a qué lado de la línea espera
+                    if (Mathf.Abs(beside) > 0.3f)
                     {
-                        _penaltyRun = Mathf.Sign(s.PlayerY[taker] - s.BallY);
+                        _penaltyRun = Mathf.Sign(beside) * _penaltyEnd;
                         if (_officials != null)
                         {
                             _officials.PenaltySide = _penaltyRun;
@@ -71,8 +89,10 @@ namespace Football.Game
 
         private void PenaltyCamera(CameraTuning c, float deltaTime, out Vector3 position, out Vector3 lookAt)
         {
-            position = _penaltyBall + new Vector3(-_penaltyEnd * c.PenaltyBehind, c.PenaltyHeight, -_penaltyRun * c.PenaltyAside);
-            lookAt = new Vector3(_penaltyEnd * _pitch.HalfLength, c.PenaltyLook, 0f);
+            // La del tiro libre es la misma, puesta sobre la línea de la pelota al arco y más alta, para ver por encima de la barrera.
+            float behind = _aimedFreeKick ? c.FreeKickBehind : c.PenaltyBehind, aside = _penaltyRun * _penaltyEnd * (_aimedFreeKick ? c.FreeKickAside : c.PenaltyAside);
+            position = _penaltyBall - _kickLine * behind + new Vector3(_kickLine.z * aside, _aimedFreeKick ? c.FreeKickHeight : c.PenaltyHeight, -_kickLine.x * aside);
+            lookAt = new Vector3(_penaltyEnd * _pitch.HalfLength, _aimedFreeKick ? c.FreeKickLook : c.PenaltyLook, 0f);
             float blend = _camReady ? 1f - Mathf.Exp(-c.TransitionSpeed * deltaTime) : 1f;
             _camPosition = Vector3.Lerp(_camPosition, position, blend);
             _camLook = Vector3.Lerp(_camLook, lookAt, blend);
@@ -90,6 +110,7 @@ namespace Football.Game
         public void SetPenaltyAim(bool show, bool saving, float side, float height, float charge)
         {
             show &= _penaltyView && _reticle != null;
+            _aimSaving = saving;
             if (_reticle == null)
             {
                 return;
@@ -108,9 +129,15 @@ namespace Football.Game
 
             CameraTuning c = ViewTuning.Current.Camera;
             float size = saving ? c.PenaltySaveReticle * _penaltyScale : (c.PenaltyReticle + c.PenaltyReticleGrow * charge * charge) * _penaltyScale;
-            var at = new Vector3(_penaltyEnd * _pitch.HalfLength, GoalLow + height * (GoalHigh - GoalLow), -_penaltyEnd * side * GoalReach);
+            var at = new Vector3(_penaltyEnd * _pitch.HalfLength, GoalLow + height * (AimTop - GoalLow), -_penaltyEnd * side * AimReach);
             // Se dibuja más cerca de la cámara, sobre la misma línea de visión, para que el arquero no la tape.
             float near = 1f - ReticleAhead / Mathf.Max(1f, Mathf.Abs(at.x - _camPosition.x));
+            if (_aimedFreeKick)
+            {
+                near = Mathf.Min(near, (c.FreeKickBehind + c.FreeKickReticleAt) / Mathf.Max(1f, (at - _camPosition).magnitude)); // delante de la barrera
+                size *= c.FreeKickReticle;
+            }
+
             at = Vector3.Lerp(_camPosition, at, near);
             size *= near;
             Quaternion facing = Quaternion.Euler(0f, 0f, 90f);
@@ -119,11 +146,37 @@ namespace Football.Game
             _reticle.localScale = new Vector3(size, 1f, size);
             _reticleDot.localPosition = at;
             _reticleDot.localRotation = facing;
-            _reticleDot.localScale = new Vector3(ReticleDotSize, 1f, ReticleDotSize);
+            _reticleDot.localScale = new Vector3(ReticleDotSize, 1f, ReticleDotSize) * (_aimedFreeKick ? near * c.FreeKickReticle : 1f);
             Material m = _aimMaterials[saving || charge < 0.34f ? 0 : charge < 0.67f ? 1 : 2];
             _reticleRenderer.sharedMaterial = m;
             _reticleDotRenderer.sharedMaterial = m;
         }
+
+        /// <summary>Recorrido que haría el tiro libre: puntos que van de la pelota a la mira y se doblan con la comba.</summary>
+        /// <param name="path">Puntos del campo (los da el motor).</param>
+        /// <param name="count">Cuántos mostrar; 0 los guarda.</param>
+        public void SetKickPath(Vec3[] path, int count)
+        {
+            float size = ViewTuning.Current.Camera.FreeKickDotSize;
+            for (int i = 0; i < _kickDots.Length; i++)
+            {
+                bool show = _aimedFreeKick && i < count;
+                if (_kickDots[i].gameObject.activeSelf != show)
+                {
+                    _kickDots[i].gameObject.SetActive(show);
+                }
+
+                if (show)
+                {
+                    Vector3 at = ToUnity(path[i].X, path[i].Y, path[i].Z);
+                    _kickDots[i].localPosition = at;
+                    _kickDots[i].localScale = Vector3.one * (size * (at - _camPosition).magnitude);
+                }
+            }
+        }
+
+        /// <summary>Cuántos puntos del recorrido se dibujan.</summary>
+        public int KickDots => _kickDots.Length;
 
         /// <summary>Reglas de la mira (las mismas del motor) y tamaño del arco de esta cancha.</summary>
         /// <param name="config">Configuración del partido.</param>
@@ -133,9 +186,15 @@ namespace Football.Game
             GoalLow = config.Penalty.AimLow;
             GoalHigh = config.Pitch.GoalHeight - config.Penalty.BarMargin;
             _penaltyScale = 0.5f * config.Pitch.GoalWidth / config.Penalty.ZoneGoal;
+            _shotReach = 0.5f * config.Pitch.GoalWidth * (1f + config.Precision.AimPastPost);
+            _shotHigh = config.Pitch.GoalHeight * (1f + config.Precision.AimOverBar);
         }
 
-        private float GoalReach = 3.3f, GoalLow = 0.2f, GoalHigh = 2.1f, _penaltyScale = 1f;
+        private float GoalReach = 3.3f, GoalLow = 0.2f, GoalHigh = 2.1f, _penaltyScale = 1f, _shotReach = 4.5f, _shotHigh = 3f;
+
+        // Al atajar, la mira se queda entre los palos; al patear llega a los palos, al travesaño y afuera.
+        private float AimReach => _aimSaving ? GoalReach : _shotReach;
+        private float AimTop => _aimSaving ? GoalHigh : _shotHigh;
 
         /// <summary>Pasa un toque sobre el arco a la mira del penal.</summary>
         /// <param name="canvasPoint">Punto del lienzo.</param>
@@ -151,15 +210,19 @@ namespace Football.Game
                 return false;
             }
 
-            // El arco queda de frente: alcanza con proyectar dos esquinas de la zona de la mira.
-            float x = _penaltyEnd * _pitch.HalfLength;
-            Vector2 low = ToCanvasPoint(new Vector3(x, GoalLow, _penaltyEnd * GoalReach)), high = ToCanvasPoint(new Vector3(x, GoalHigh, -_penaltyEnd * GoalReach));
-            if (high.x - low.x < 1f || high.y - low.y < 1f)
+            // Dónde corta el plano del arco la línea de visión del toque: sirve también de costado, que es como se ve en el tiro libre.
+            float tall = Mathf.Tan(0.5f * _camera.fieldOfView * Mathf.Deg2Rad), wide = tall * Screen.width / Mathf.Max(1f, Screen.height);
+            var ray = new Vector3((2f * canvasPoint.x / UiKit.CanvasWidth - 1f) * wide, (2f * canvasPoint.y / UiKit.CanvasHeight - 1f) * tall, 1f);
+            Transform eye = _camera.transform;
+            ray = eye.localRotation * ray;
+            float gap = _penaltyEnd * _pitch.HalfLength - eye.localPosition.x;
+            if (ray.x * gap <= 0f)
             {
                 return false;
             }
 
-            float u = (canvasPoint.x - low.x) / (high.x - low.x), v = (canvasPoint.y - low.y) / (high.y - low.y);
+            Vector3 hit = eye.localPosition + ray * (gap / ray.x);
+            float u = 0.5f - 0.5f * _penaltyEnd * hit.z / AimReach, v = (hit.y - GoalLow) / (AimTop - GoalLow);
             if (!anywhere && (u < -PenaltyPickMargin || u > 1f + PenaltyPickMargin || v < -2f * PenaltyPickMargin || v > 1f + 2f * PenaltyPickMargin))
             {
                 return false;
@@ -168,12 +231,6 @@ namespace Football.Game
             side = Mathf.Clamp01(u) * 2f - 1f;
             height = Mathf.Clamp01(v);
             return true;
-        }
-
-        private Vector2 ToCanvasPoint(Vector3 world)
-        {
-            Vector3 p = _camera.WorldToScreenPoint(world);
-            return UiKit.ToCanvas(new Vector2(p.x, p.y));
         }
     }
 }

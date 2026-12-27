@@ -56,7 +56,8 @@ namespace Football.Core.MatchCore
 
         private void ResetPenalty()
         {
-            _runUp = _diveChosen = false;
+            _runUp = _diveChosen = _aimedLive = false;
+            HidePrecision();
             _runUpClock = _penaltyWait = 0f;
         }
 
@@ -64,9 +65,9 @@ namespace Football.Core.MatchCore
         private Vec2 RunUpSpot(MatchPlayer taker)
         {
             PenaltyConfig c = Config.Penalty;
-            float dir = Teams[_restart.Team].AttackDirection;
-            float foot = taker != null && taker.FootHash < Config.Moves.LeftFootedShare ? -1f : 1f;
-            return _restart.Position + new Vec2(-dir * c.RunUp, dir * foot * c.RunUpSide);
+            float dir = Teams[_restart.Team].AttackDirection, foot = taker != null ? FootOf(taker) : 1f;
+            Vec2 ahead = ManualPenalty ? new Vec2(dir, 0f) : (Pitch.GoalCenter(dir) - _restart.Position).Normalized;
+            return _restart.Position - ahead * c.RunUp + new Vec2(-ahead.Y, ahead.X) * (foot * c.RunUpSide);
         }
 
         /// <summary>Lugar de los demás en el borde del área, a los costados: el medio queda libre para que se vea el arco desde atrás del que patea.</summary>
@@ -79,12 +80,12 @@ namespace Football.Core.MatchCore
         }
 
         /// <summary>El que patea está en su lugar para sacar.</summary>
-        private bool TakerInPlace => ManualPenalty
+        private bool TakerInPlace => RunsUp
             ? _runUp || Vec2.Distance(_taker.Pos, TakerSpot()) <= Config.Tuning.TakerStopDistance + 0.2f
             : Vec2.Distance(_taker.Pos, _restart.Position) <= TakerReachDistance;
 
-        /// <summary>Un paso del penal con el que patea ya en su lugar: apuntar, tomar carrera y pegarle.</summary>
-        private void TickPenalty(float dt)
+        /// <summary>Un paso del penal o del tiro libre con mira, con el que patea ya en su lugar: apuntar, tomar carrera y pegarle.</summary>
+        private void TickRunUp(float dt)
         {
             PenaltyConfig c = Config.Penalty;
             TeamState team = Teams[_taker.Team];
@@ -138,9 +139,27 @@ namespace Football.Core.MatchCore
             _runFrom = _taker.Pos;
             _runTo = _restart.Position + (_taker.Pos - _restart.Position).Normalized * c.ContactDistance;
             _penaltyHint = 0f;
+            _runUpSeconds = c.RunUpSeconds;
             if (_pendingHuman)
             {
+                TeamState team = Teams[_taker.Team];
+                bool shoots = ManualPenalty || _pendingInput.Shoot;
+                if (!shoots)
+                {
+                    ChooseTheWay(); // pase o centro: se perfila hacia donde la va a jugar
+                }
+                else if (_pendingInput.HasAim)
+                {
+                    _runUpSeconds = Config.Precision.RunUpSeconds;
+                    ShowPrecision(_taker, team, HandPower(_pendingInput));
+                }
+
                 return;
+            }
+
+            if (!ManualPenalty)
+            {
+                return; // se acabó el tiempo: el tiro libre lo juega solo
             }
 
             bool middle = _rng.NextFloat() < c.Middle;
@@ -163,11 +182,12 @@ namespace Football.Core.MatchCore
             _taker.Target = _taker.Pos;
             _taker.Speed = way.Length * (now - before) / dt;
             _taker.TurnVelocity = 0f;
-            float lean = MathUtil.Clamp01((_runUpClock / c.RunUpSeconds - c.HintFrom) / (1f - c.HintFrom));
-            float toGoal = (Pitch.GoalCenter(Teams[_taker.Team].AttackDirection) - _restart.Position).Angle;
+            TickPrecision(Teams[_taker.Team], _runUpClock / _runUpSeconds);
+            float lean = MathUtil.Clamp01((_runUpClock / _runUpSeconds - c.HintFrom) / (1f - c.HintFrom));
+            float toGoal = !ManualPenalty && _pendingHuman && !_pendingInput.Shoot ? _way : (Pitch.GoalCenter(Teams[_taker.Team].AttackDirection) - _restart.Position).Angle;
             float open = _penaltyHint * Teams[_taker.Team].AttackDirection * c.HintDeg * MathUtil.Deg2Rad;
             _taker.Heading = way.Angle + MathUtil.AngleDiff(toGoal + open, way.Angle) * lean;
-            float left = c.RunUpSeconds - _runUpClock;
+            float left = _runUpSeconds - _runUpClock;
             if (!_windStarted && left <= Config.Rules.KickReleaseDelay)
             {
                 _windStarted = true;
@@ -181,56 +201,43 @@ namespace Football.Core.MatchCore
             }
 
             _pendingExec = _runUp = false;
+            if (!ManualPenalty && !(_pendingHuman && _pendingInput.Shoot))
+            {
+                if (_pendingHuman)
+                {
+                    ExecuteHumanRestart(Teams[_taker.Team], _pendingInput);
+                }
+                else
+                {
+                    ExecuteRestart();
+                }
+
+                return;
+            }
+
+            bool penalty = ManualPenalty;
             BeginRestartKick(_taker);
             if (_pendingHuman)
             {
-                PenaltyByHand(_taker, Teams[_taker.Team], _pendingInput);
+                _kickCurve = penalty ? 0 : _pendingInput.Curve;
+                ShootByHand(_taker, Teams[_taker.Team], _pendingInput);
             }
             else
             {
                 KickShot(_taker, Config.Tuning.PenaltyPower, false, _penaltyY, true, ShotStyle.Normal, _penaltyZ);
             }
 
-            ChooseDive();
+            if (penalty)
+            {
+                ChooseDive();
+            }
         }
 
         // Fracción del camino recorrida: acelera al principio y llega a velocidad pareja.
         private float RunUpShare(float clock)
         {
-            float t = MathUtil.Clamp01(clock / Config.Penalty.RunUpSeconds);
+            float t = MathUtil.Clamp01(clock / _runUpSeconds);
             return t * t * (2f - t);
-        }
-
-        /// <summary>Remate de la persona: va a la mira, con más error cuanto más fuerte.</summary>
-        private void PenaltyByHand(MatchPlayer p, TeamState team, MatchInput input)
-        {
-            PenaltyConfig c = Config.Penalty;
-            float power = input.Shoot && input.ShootPower > 0f ? MathUtil.Clamp01(input.ShootPower) : c.DefaultPower;
-            if (input.HasAim)
-            {
-                PenaltyAim(input.AimSide, input.AimHeight, out _penaltyY, out _penaltyZ);
-            }
-            else
-            {
-                float y = HumanAimY(p, team, input);
-                PenaltyAim(float.IsNaN(y) ? 0f : y / (Pitch.GoalHalfWidth - c.PostMargin), _rng.NextFloat(), out _penaltyY, out _penaltyZ);
-            }
-
-            RememberSide(_penaltyY);
-            Vec2 origin = Ball.Pos.Horizontal;
-            Vec2 delta = new Vec2(team.AttackDirection * Pitch.HalfLength, _penaltyY) - origin;
-            float distance = delta.Length, skill = 0.5f * (p.Skill(AttributeId.Finishing) + p.Skill(AttributeId.Composure));
-            float error = MathUtil.Lerp(c.ErrorSoftDeg, c.ErrorHardDeg, power * power) * MathUtil.Deg2Rad * (1f - c.ErrorSkill * skill)
-                          * team.Difficulty.PlayerErrorScale * FatigueError(p) * TalkError(p) * RivalryPressure(p) * CrowdError(p);
-            float speed = MathUtil.Lerp(c.SpeedMin, c.SpeedMax, power), flight = distance / speed;
-            float loft = MathF.Atan2(_penaltyZ + 0.5f * Config.Ball.Gravity * flight * flight, distance) + _rng.NextGaussian(0f, error);
-            Ballistics.Launch(Ball, Vec2.FromAngle(delta.Angle + _rng.NextGaussian(0f, error)), speed, MathF.Max(0f, loft), 0f);
-            AfterKick(p, KickKind.Shot, null);
-            if (_shootout != null)
-            {
-                _shootoutKickLive = true;
-                _shootoutKickTimer = Config.Rules.ShootoutKickSeconds;
-            }
         }
 
         private void RememberSide(float y)

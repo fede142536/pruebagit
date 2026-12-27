@@ -17,6 +17,9 @@ namespace Football.Core.MatchCore
             _planTimer = 0f;
         }
 
+        /// <summary>El último que le pegó.</summary>
+        internal MatchPlayer LastKicker => _lastKicker;
+
         internal void TestLoseTime(MatchEventType type) => CountLostTime(type);
 
         internal void TestRivalPush(int team, float seconds) => _push[team] = seconds;

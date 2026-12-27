@@ -129,6 +129,32 @@ namespace Football.Game
         public float PenaltyReticleGrow = 0.7f;
         /// <summary>Tamaño de la mira al atajar (m): lo que cubre la estirada.</summary>
         public float PenaltySaveReticle = 1.5f;
+        /// <summary>Tiro libre cerca del área: metros detrás de la pelota, sobre la línea al medio del arco.</summary>
+        public float FreeKickBehind = 16.5f;
+        /// <summary>Altura de esa cámara (m): por encima de la barrera.</summary>
+        public float FreeKickHeight = 3.4f;
+        /// <summary>Cuánto se corre hacia el lado contrario a la carrera (m).</summary>
+        public float FreeKickAside = 1.3f;
+        /// <summary>Altura a la que mira en el arco (m).</summary>
+        public float FreeKickLook = -0.6f;
+        /// <summary>Campo de visión (grados).</summary>
+        public float FreeKickFov = 19f;
+        /// <summary>Puntos con los que se dibuja el recorrido del tiro libre.</summary>
+        public int FreeKickDots = 16;
+        /// <summary>Tamaño de esos puntos a un metro de la cámara (m): crecen con la distancia para verse parejos.</summary>
+        public float FreeKickDotSize = 0.005f;
+        /// <summary>Cuánto más grande se dibuja la mira en el tiro libre: el arco está más lejos.</summary>
+        public float FreeKickReticle = 1.5f;
+        /// <summary>A cuántos metros de la pelota se dibuja: antes de la barrera, para que no la tape.</summary>
+        public float FreeKickReticleAt = 7f;
+    }
+
+    /// <summary>Barra de precisión de los penales y los tiros libres (D-309).</summary>
+    [Serializable]
+    public sealed class PrecisionTuning
+    {
+        /// <summary>Cuánto adelanta la aguja (s): lo que tarda el toque en llegar al juego, para que frene donde se la ve.</summary>
+        public float LeadSeconds = 0.05f;
     }
 
     /// <summary>La red de los arcos: cómo se dibuja y cómo se mueve (D-287). Lo que cede con la pelota lo decide el partido (<c>NetConfig</c>).</summary>
@@ -928,6 +954,8 @@ namespace Football.Game
         public CameraTuning Camera = new CameraTuning();
         /// <summary>Controles táctiles.</summary>
         public ControlsTuning Controls = new ControlsTuning();
+        /// <summary>Barra de precisión.</summary>
+        public PrecisionTuning Precision = new PrecisionTuning();
         /// <summary>La red de los arcos.</summary>
         public NetTuning Net = new NetTuning();
         /// <summary>Interfaz del partido.</summary>

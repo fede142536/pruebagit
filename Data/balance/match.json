@@ -1175,6 +1175,61 @@
     "HintNervous": 0.95,
     "HintCool": 0.62
   },
+  "Precision": {
+    "RunUpSeconds": 1.5,
+    "Start": 0.12,
+    "SpotFrom": 0.52,
+    "SpotTo": 0.8,
+    "HalfPoor": 0.045,
+    "HalfFine": 0.085,
+    "PowerShrink": 0.35,
+    "LevelEase": 0.8,
+    "FarFrom": 16,
+    "FarShrink": 0.012,
+    "MissRange": 0.3,
+    "MissSideDeg": 9,
+    "MissHighDeg": 6,
+    "MissLowDeg": 2.5,
+    "MissSpeed": 0.2,
+    "GreenError": 0.12,
+    "NearError": 0.4,
+    "AimPastPost": 0.25,
+    "AimOverBar": 0.28,
+    "MiddleShare": 0.25
+  },
+  "FreeKick": {
+    "MaxDistance": 32,
+    "MinOpeningDeg": 8.5,
+    "SpeedMin": 19,
+    "SpeedMax": 32,
+    "SpeedSkill": 0.12,
+    "DefaultPower": 0.5,
+    "ErrorSoftDeg": 1.4,
+    "ErrorHardDeg": 3.6,
+    "ErrorSkill": 0.6
+  },
+  "Curve": {
+    "InsideSpin": 60,
+    "OutsideSpin": 44,
+    "SpinBase": 0.65,
+    "InsideError": 1,
+    "OutsideError": 1.6,
+    "OutsideSkill": 0.7,
+    "InsideSpeed": 0.93,
+    "OutsideSpeed": 0.96,
+    "KeeperMisread": 0.06,
+    "LongBall": 0.7,
+    "AimSteps": 4,
+    "FlightStep": 0.04,
+    "AiMinDistance": 11,
+    "AiChance": 0.08,
+    "AiSkill": 0.4,
+    "AiBlocked": 0.25,
+    "AiOutside": 0.6,
+    "AiFreeKick": 0.8,
+    "AiCorner": 0.5,
+    "AiGoalKick": 0.35
+  },
   "Carry": {
     "RunMaxDistance": 55,
     "RunTimeShare": 0.85,
@@ -1354,6 +1409,13 @@
         "Bronze": 5,
         "Silver": 7,
         "Gold": 9
+      },
+      {
+        "Drill": 6,
+        "Attempts": 10,
+        "Bronze": 2,
+        "Silver": 3,
+        "Gold": 5
       }
     ]
   },

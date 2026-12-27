@@ -350,9 +350,9 @@ namespace Football.Core.MatchCore
                 }
 
                 _takerArrived = true; // llegó: se queda quieto donde está y se da vuelta
-                if (ManualPenalty)
+                if (RunsUp)
                 {
-                    TickPenalty(dt);
+                    TickRunUp(dt);
                     return;
                 }
 
@@ -561,7 +561,7 @@ namespace Football.Core.MatchCore
         /// <summary>Donde se para el que saca: pegado a la línea en un lateral, detrás del balón en los demás saques.</summary>
         private Vec2 TakerSpot() => _restart.Kind == RestartKind.ThrowIn
             ? _restart.Position + new Vec2(0f, (_restart.Position.Y > 0f ? 1f : -1f) * Config.Rules.ThrowInStandOutside)
-            : ManualPenalty ? RunUpSpot(_taker) : GoesBehindTheBall ? BehindTheBall
+            : RunsUp ? RunUpSpot(_taker) : GoesBehindTheBall ? BehindTheBall
             : _restart.Position - new Vec2(Teams[_restart.Team].AttackDirection * Config.Tuning.TakerOffset, 0f);
         private MatchInput _pendingInput;
         private float _windTimer, _faceTimer, _shortWait;
@@ -631,10 +631,10 @@ namespace Football.Core.MatchCore
         /// <summary>El saque está listo y espera a que la persona elija (para mostrar la ayuda en pantalla).</summary>
         public bool AwaitingHumanRestart =>
             Phase == MatchPhase.SetPiece && _taker != null && HumanTakes(Teams[_taker.Team]) && _phaseTimer <= 0f
-            && TakerInPlace && !IgnoresEarlyPress && !_runUp && !(ManualPenalty && _pendingExec);
+            && TakerInPlace && !IgnoresEarlyPress && !_runUp && !(RunsUp && _pendingExec);
 
         /// <summary>Recién cortada la escena del córner o del tiro libre: un botón que venía apretado de la jugada anterior no cuenta.</summary>
-        private bool IgnoresEarlyPress => ManualPenalty ? _penaltyWait <= Config.Penalty.InputGrace
+        private bool IgnoresEarlyPress => RunsUp ? _penaltyWait <= Config.Penalty.InputGrace
             : (_restart.Kind == RestartKind.Corner || _boxCutDone) && _humanRestartTimer <= Config.Rules.CornerInputGrace;
 
         private static bool HumanTakes(TeamState team) => team.IsHuman; // también los penales del partido (D-271)
@@ -770,6 +770,7 @@ namespace Football.Core.MatchCore
             }
 
             BeginRestart(t);
+            _kickCurve = _lining ? 0 : input.Curve;
             Vec2 at = _restart.Position;
             RestartKind kind = _restart.Kind;
             float passScale = input.PassPower > 0f
@@ -900,6 +901,9 @@ namespace Football.Core.MatchCore
         /// <summary>Efecto del centro de un córner: se abre alejándose del arco, se patee de la punta que se patee y para el lado que se ataque.</summary>
         private float CornerSpin(TeamState team, Vec2 at) => (at.Y > 0f ? -Config.Tuning.CornerSpin : Config.Tuning.CornerSpin) * team.AttackDirection;
 
+        /// <summary>La IA les da comba a algunos saques con el interior del pie: según el lado, un córner se cierra hacia el arco o se abre.</summary>
+        private int RestartCurve(float chance) => !_lining && FullSided && _rng.NextFloat() < chance ? FootOf(_taker) : 0;
+
         private void ExecuteRestart()
         {
             MatchPlayer t = _taker;
@@ -919,6 +923,7 @@ namespace Football.Core.MatchCore
                 }
 
                 case RestartKind.GoalKick:
+                    _kickCurve = RestartCurve(Config.Curve.AiGoalKick); // se nota solo si termina siendo un pelotazo
                     RestartPass(t, _rng.NextFloat() < team.Style.Directness ? Config.Tuning.GoalKickLongDistance : Config.Tuning.GoalKickShortDistance, float.MaxValue);
                     break;
                 case RestartKind.Corner:
@@ -956,6 +961,7 @@ namespace Football.Core.MatchCore
                         target = new Vec2(team.AttackDirection * (Pitch.HalfLength - Config.Pitch.PenaltySpotDistance), 0f);
                     }
 
+                    _kickCurve = RestartCurve(Config.Curve.AiCorner);
                     KickCross(t, target, false, CornerSpin(team, at));
                     _crossFromSetPiece = true;
                     break;

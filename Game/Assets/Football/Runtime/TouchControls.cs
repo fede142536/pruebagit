@@ -12,11 +12,14 @@ namespace Football.Game
     /// Cada botón hace lo suyo al tocarlo o mantenerlo, y otra cosa al deslizar el dedo hacia arriba o hacia abajo (lo marcan los triángulos del aro):
     /// <list type="bullet">
     /// <item>Atacando: PASE (↑ centro, o pase por alto en campo propio; ↓ pared), FILTRADO (↑ por alto; ↓ pedir desmarque),
-    /// TIRO (↑ globo; ↓ colocado; en campo propio, DESPEJE) y ESPRINT (toque corto o ↑ regate; ↓ cubrir con el cuerpo).</item>
+    /// TIRO (↑ globo; ↓ colocado; ← y → con comba, de interior o de exterior; en campo propio, DESPEJE) y ESPRINT (toque corto o ↑ regate; ↓ cubrir con el cuerpo).</item>
     /// <item>Defendiendo: PRESIÓN (↑ suma la segunda marca), CAMBIAR (↑ manejar al arquero; mantenido con el rival cerca de tu arco, el arquero sale a tapar), BARRER (↑ choque de hombro) y ESPRINT (↓ contener).</item>
     /// <item>Tu arquero con la pelota en las manos: PASE (↑ por alto), AL PIE (la baja), DESPEJE y ESPRINT.</item>
     /// <item>Córner en contra o pelota suelta en tu área: PASE (↑ por alto), DESPEJAR, CAMBIAR (↑ arquero) y ESPRINT (↓ contener) (D-270).</item>
     /// <item>Penales: la mira se mueve con el joystick o tocando el arco; TIRO patea y ATAJAR se tira (D-271).</item>
+    /// <item>Tiro libre cerca del área: lo mismo que un penal, más la comba (TIRO ← →) y PASE (↑ centro) (D-310).</item>
+    /// <item>Mientras el que patea toma carrera, un toque en cualquier lado frena la aguja de la precisión (D-309).</item>
+    /// <item>Saques con la pelota quieta: DESPEJE y el centro del córner también se deslizan ← → para la comba (D-311).</item>
     /// <item>Siempre: pausa y DT, arriba a la derecha.</item>
     /// </list>
     /// También acepta el teclado para probar en el ordenador. Produce un <see cref="MatchInput"/> por fotograma.
@@ -83,11 +86,12 @@ namespace Football.Game
             public float Size;
             public Image Interior;
             public string Up, Below;      // qué hace al deslizar hacia arriba y hacia abajo (null = nada)
-            public Image UpMark, DownMark;
+            public string Left, Right;    // y hacia los costados: la comba (null = el botón solo mira arriba y abajo)
+            public Image UpMark, DownMark, LeftMark, RightMark;
             public bool Flicked;          // ya salió el gesto hacia arriba de este toque
             public bool WithBall;         // se apoyó el dedo teniendo la pelota
             public Vector2 Start;
-            public float Slide;
+            public float Slide, Aside;    // cuánto se deslizó: para arriba (o abajo) y, si el botón tiene comba, para el costado
             public Color BaseColor, Fill;
             public Cue Cue;
             public string TextKey;        // texto que muestra ahora, si cambia con la situación
@@ -97,8 +101,11 @@ namespace Football.Game
         private readonly Control _pass, _shoot, _clear, _through;
         private readonly Control _slide, _press, _switch, _dive, _drop;
         private readonly Control _sprint, _pause, _coach;
-        private readonly Image[] _hints = new Image[2];
-        private readonly Text[] _hintTexts = new Text[2];
+        private const int HintUp = 0, HintBelow = 1, HintLeft = 2, HintRight = 3;
+        private static readonly int[] HintOrder = { HintBelow, HintRight, HintLeft, HintUp }; // de abajo hacia arriba
+        private static readonly float[] HintTurn = { 90f, -90f, 180f, 0f };
+        private readonly Image[] _hints = new Image[4];
+        private readonly Text[] _hintTexts = new Text[4];
         private Control _hinted;
         private readonly Control[] _orders = new Control[OrderRows];
         private readonly string[] _orderTexts = new string[OrderSlots];
@@ -121,7 +128,7 @@ namespace Football.Game
         private PadContext _context = new PadContext { HasBall = true, HasKeeper = true };
         private float _aimSide, _aimHeight = AimRest;   // mira del penal: a lo ancho (−1 izquierda de la pantalla) y de alto (0 a 1)
         private int _aimPointer = NoPointer;
-        private const float AimRest = 0.4f, AimSpeedSide = 1.9f, AimSpeedHeight = 1.5f;
+        private const float AimRest = 0.4f, AimOverWall = 0.6f, AimSpeedSide = 1.9f, AimSpeedHeight = 1.5f;
         private bool _justSwapped;
         private float _swapTime = float.NegativeInfinity, _now;
         private bool _keyboardShootWasHeld;
@@ -182,7 +189,7 @@ namespace Football.Game
             {
                 _hints[i] = UiKit.Panel(t, "Ayuda" + i, Vector2.zero, new Vector2(HintWidth, HintHeight), HintColor);
                 Transform hint = _hints[i].transform;
-                Chevron(hint, new Vector2(HintIcon, HintHeight * 0.5f), HintIcon, i == 0 ? 90f : -90f, Color.white);
+                Chevron(hint, new Vector2(HintIcon, HintHeight * 0.5f), HintIcon, HintTurn[i], Color.white);
                 _hintTexts[i] = UiKit.Label(hint, "Texto", new Vector2(HintWidth * 0.5f + HintIcon * 0.5f, HintHeight * 0.5f), new Vector2(HintWidth - HintIcon * 2f, HintHeight), string.Empty, HintFont, Color.white);
                 UiKit.FitToBox(_hintTexts[i]);
                 _hints[i].gameObject.SetActive(false);
@@ -255,6 +262,8 @@ namespace Football.Game
             {
                 control.UpMark = Mark(root, new Vector2(size * 0.5f, size), tint);
                 control.DownMark = Mark(root, new Vector2(size * 0.5f, 0f), tint);
+                control.LeftMark = Mark(root, new Vector2(0f, size * 0.5f), tint);
+                control.RightMark = Mark(root, new Vector2(size, size * 0.5f), tint);
             }
 
             control.Interior = UiKit.Panel(root, "Interior", new Vector2(size * 0.5f, size * 0.5f), new Vector2(size - RingWidth * 2f, size - RingWidth * 2f), fill, true);
@@ -270,13 +279,31 @@ namespace Football.Game
         }
 
         /// <summary>Cambia lo que hace un botón al deslizar hacia arriba y hacia abajo; los triángulos del aro lo muestran.</summary>
-        private static void SetSwipes(Control c, string up, string below)
+        private static void SetSwipes(Control c, string up, string below, string left = null, string right = null)
         {
             c.Up = up;
             c.Below = below;
+            c.Left = left;
+            c.Right = right;
             c.UpMark.gameObject.SetActive(up != null);
             c.DownMark.gameObject.SetActive(below != null);
+            c.LeftMark.gameObject.SetActive(left != null);
+            c.RightMark.gameObject.SetActive(right != null);
         }
+
+        /// <summary>Comba que saldría si se soltara el botón ahora: 1 hacia la izquierda del que patea, −1 hacia su derecha.</summary>
+        private static int CurveOf(Control c) => c.Left == null || Mathf.Abs(c.Aside) <= SwipeDistance ? 0 : c.Aside < 0f ? 1 : -1;
+
+        /// <summary>Comba que se está pidiendo con el dedo apoyado (para dibujar el recorrido).</summary>
+        public int Curve => _shoot.Down ? CurveOf(_shoot) : _keyboardCurve;
+
+        /// <summary>PASE está apretado: en un tiro libre con mira, el joystick apunta el pase y no mueve la mira.</summary>
+        public bool Passing => _pass.Down || _keyboardPassHeld > 0f || _keyboardCrossHeld > 0f;
+
+        private static string SwipeText(Control c, int hint) => hint == HintUp ? c.Up : hint == HintBelow ? c.Below : hint == HintLeft ? c.Left : c.Right;
+
+        private static bool SwipeOn(Control c, int hint) => hint == HintUp ? c.Slide > SwipeDistance : hint == HintBelow ? c.Slide < -SwipeDistance
+            : CurveOf(c) == (hint == HintLeft ? 1 : -1);
 
         /// <summary>Ubica un botón redondo y lo agranda entero (aro y nombre).</summary>
         private static void Put(Control c, Vector2 center, float scale)
@@ -319,7 +346,7 @@ namespace Football.Game
             for (int i = 0; i < _controls.Length && now == null; i++)
             {
                 Control c = _controls[i];
-                now = c.Down && c.Held >= HintDelay && (c.Up != null || c.Below != null) ? c : null;
+                now = c.Down && c.Held >= HintDelay && (c.Up != null || c.Below != null || c.Left != null) ? c : null;
             }
 
             if (now != _hinted)
@@ -329,9 +356,10 @@ namespace Football.Game
                 float y = now != null ? now.Ui.Center.y + now.Ui.Size.y * 0.5f + MarkSize + HintHeight * 0.5f : 0f;
                 // Las de PASE y PRESIÓN van hacia el centro de la cancha: justo arriba taparían el botón de la diagonal.
                 float x = now == null ? 0f : now.Ui.Center.x + (now.Place == Side ? (_leftHanded ? 1f : -1f) * (HintWidth * 0.5f + HintAside) : 0f);
-                for (int i = _hints.Length - 1; now != null && i >= 0; i--)
+                for (int n = 0; now != null && n < HintOrder.Length; n++)
                 {
-                    string text = i == 0 ? now.Up : now.Below;
+                    int i = HintOrder[n];
+                    string text = SwipeText(now, i);
                     if (text == null)
                     {
                         continue;
@@ -347,8 +375,10 @@ namespace Football.Game
 
             if (now != null)
             {
-                _hints[0].color = now.Slide > SwipeDistance ? HintOn : HintColor;
-                _hints[1].color = now.Slide < -SwipeDistance ? HintOn : HintColor;
+                for (int i = 0; i < _hints.Length; i++)
+                {
+                    _hints[i].color = SwipeOn(now, i) ? HintOn : HintColor;
+                }
             }
         }
 
@@ -415,10 +445,10 @@ namespace Football.Game
             }
 
             _justSwapped |= now.HasBall != _context.HasBall || now.Clearing != _context.Clearing || now.InHands != _context.InHands;
-            if (now.Penalty != _context.Penalty && now.Penalty != PenaltyRole.Watch)
+            if (now.Penalty != _context.Penalty && now.Penalty != PenaltyRole.Watch && now.Penalty != PenaltyRole.Strike)
             {
                 _aimSide = 0f;
-                _aimHeight = AimRest;
+                _aimHeight = now.Penalty == PenaltyRole.FreeKick ? AimOverWall : AimRest;
                 _aimPointer = NoPointer;
                 _shoot.Held = 0f;
             }
@@ -427,7 +457,7 @@ namespace Football.Game
             ApplyVisibility();
         }
 
-        private bool Aiming => _context.Penalty == PenaltyRole.Take || _context.Penalty == PenaltyRole.Save;
+        private bool Aiming => _context.Penalty == PenaltyRole.Take || _context.Penalty == PenaltyRole.Save || _context.Penalty == PenaltyRole.FreeKick;
 
         /// <summary>PASE hacia arriba es un pase por alto y no un centro: en campo propio o sacándola del área.</summary>
         private bool HighPass => _context.OwnHalf || _context.Clearing;
@@ -437,6 +467,9 @@ namespace Football.Game
 
         /// <summary>Quién traduce los toques sobre el arco en los penales.</summary>
         public GoalPicker PickGoal { get; set; }
+
+        /// <summary>En el tiro libre con mira, hacia dónde mira la cámara (X y Z del campo).</summary>
+        public Vector2 KickLine { get; set; } = Vector2.right;
 
         /// <summary>Mira del penal, a lo ancho del arco: −1 el palo de la izquierda de la pantalla, 1 el de la derecha.</summary>
         public float AimSide => _aimSide;
@@ -449,23 +482,28 @@ namespace Football.Game
             bool open = _enabled && _context.Penalty == PenaltyRole.None;
             bool attack = open && _context.HasBall;
             bool defense = open && !_context.HasBall;
-            _pass.Ui.SetVisible(attack || (defense && _context.Clearing));
+            bool freeKick = _enabled && _context.Penalty == PenaltyRole.FreeKick, strike = _enabled && _context.Penalty == PenaltyRole.Strike;
+            _pass.Ui.SetVisible(attack || freeKick || (defense && _context.Clearing));
             _through.Ui.SetVisible(attack && !_context.InHands);
             _drop.Ui.SetVisible(attack && _context.InHands);
-            _shoot.Ui.SetVisible((attack && !_context.OwnHalf) || (_enabled && _context.Penalty == PenaltyRole.Take));
+            _shoot.Ui.SetVisible((attack && !_context.OwnHalf) || (_enabled && _context.Penalty == PenaltyRole.Take) || freeKick || strike);
             _dive.Ui.SetVisible(_enabled && _context.Penalty == PenaltyRole.Save);
             _clear.Ui.SetVisible((attack && _context.OwnHalf) || (defense && _context.Clearing));
             _press.Ui.SetVisible(defense && !_context.Clearing);
             _switch.Ui.SetVisible(defense);
             _slide.Ui.SetVisible(defense && !_context.Clearing);
             _sprint.Ui.SetVisible(open);
-            SetSwipes(_pass, Locale.Get(HighPass ? "touch.high" : "btn.cross"), _context.Clearing || _context.InHands ? null : Locale.Get("touch.onetwo"));
+            string inside = Locale.Get("touch.inside"), outside = Locale.Get("touch.outside");
+            string left = _context.LeftFooted ? outside : inside, right = _context.LeftFooted ? inside : outside;
+            bool still = _context.DeadBall, curvedCross = still && !HighPass && !freeKick;
+            SetSwipes(_pass, Locale.Get(HighPass ? "touch.high" : "btn.cross"), _context.Clearing || _context.InHands || still || freeKick ? null : Locale.Get("touch.onetwo"),
+                curvedCross ? left : null, curvedCross ? right : null);
             SetSwipes(_through, Locale.Get("touch.high"), Locale.Get("touch.call"));
-            bool spot = _context.Penalty == PenaltyRole.Take;
-            SetSwipes(_shoot, spot ? null : Locale.Get("touch.chip"), spot ? null : Locale.Get("touch.placed"));
+            bool spot = _context.Penalty == PenaltyRole.Take || strike, plain = spot || freeKick || still, curved = !spot && !_context.Header;
+            SetSwipes(_shoot, plain ? null : Locale.Get("touch.chip"), plain ? null : Locale.Get("touch.placed"), curved ? left : null, curved ? right : null);
             SetSwipes(_dive, null, null);
             SetSwipes(_drop, null, null);
-            SetSwipes(_clear, null, null);
+            SetSwipes(_clear, null, null, still ? left : null, still ? right : null);
             SetSwipes(_press, Locale.Get("btn.second"), null);
             SetSwipes(_switch, _context.HasKeeper && !_context.KeeperLocked ? Locale.Get("btn.keeper") : null, _context.CanRush ? Locale.Get("touch.rush") : null);
             SetSwipes(_slide, Locale.Get("touch.charge"), null);
@@ -473,7 +511,7 @@ namespace Football.Game
             SetSwipes(_sprint, _context.HasBall && !_context.InHands ? Locale.Get("touch.skill") : null, _context.InHands ? null : Locale.Get(_context.HasBall ? "touch.shield" : "touch.contain"));
             _sprint.Ui.Label.text = Locale.Get(_context.InHands ? "btn.sprint" : _context.HasBall ? "touch.sprint_skill" : "touch.sprint_contain");
             _switch.Ui.Label.text = Locale.Get(_context.KeeperLocked ? "btn.outfield" : _context.CanRush ? "touch.switch_rush" : "btn.switch");
-            _shoot.Ui.Label.text = Locale.Get(_context.Header ? "touch.header" : "btn.shoot");
+            SetCue(_shoot, strike ? Cue.Go : Cue.None, strike ? "touch.strike" : _context.Header ? "touch.header" : "btn.shoot");
             HideHints();
             _coach.Ui.SetVisible(_enabled);
             for (int i = 0; i < OrderRows; i++)
@@ -526,7 +564,7 @@ namespace Football.Game
 
             if (c.UpMark != null)
             {
-                c.UpMark.color = c.DownMark.color = ring;
+                c.UpMark.color = c.DownMark.color = c.LeftMark.color = c.RightMark.color = ring;
             }
         }
 
@@ -588,7 +626,7 @@ namespace Football.Game
 
         private void RefreshTexts()
         {
-            _press.TextKey = _slide.TextKey = null;
+            _press.TextKey = _slide.TextKey = _shoot.TextKey = null;
             _orders[OrderSlots].Ui.Label.text = Locale.Get("key.action." + (int)GameAction.TacticUp);
             _orders[OrderSlots + 1].Ui.Label.text = Locale.Get("key.action." + (int)GameAction.TacticDown);
         }
@@ -627,9 +665,10 @@ namespace Football.Game
             return step;
         }
 
-        private static bool SlidUp(Control c) => c.JustUp && c.Slide > SwipeDistance;
+        // Si el botón no ofrece nada para ese lado, el dedo que se corrió al soltar es un toque común: no se pierde la jugada.
+        private static bool SlidUp(Control c) => c.JustUp && c.Up != null && c.Slide > SwipeDistance;
 
-        private static bool SlidDown(Control c) => c.JustUp && c.Slide < -SwipeDistance;
+        private static bool SlidDown(Control c) => c.JustUp && c.Below != null && c.Slide < -SwipeDistance;
 
         /// <summary>Muestra u oculta todos los controles (por ejemplo durante la pausa).</summary>
         public void SetActive(bool active)
@@ -655,7 +694,7 @@ namespace Football.Game
             c.PointerId = NoPointer;
             c.Down = false;
             c.Held = 0f;
-            c.Slide = 0f;
+            c.Slide = c.Aside = 0f;
         }
 
         private bool OnJoystickSide(Vector2 canvasPoint)
@@ -668,7 +707,7 @@ namespace Football.Game
         public MatchInput Read(PointerInput pointers, float realTime)
         {
             _now = realTime;
-            FreeTap = false;
+            FreeTap = _struck = false;
             if (_justSwapped)
             {
                 _justSwapped = false;
@@ -784,8 +823,17 @@ namespace Football.Game
             return (point - c.Ui.Center).sqrMagnitude <= reach * reach;
         }
 
+        private bool _struck;
+        private int _keyboardCurve;
+
         private void OnBegan(int id, Vector2 canvasPoint)
         {
+            if (_enabled && _context.Penalty == PenaltyRole.Strike && !_pause.Ui.Contains(canvasPoint))
+            {
+                _struck = true; // con la aguja en marcha, toda la pantalla es el botón
+                return;
+            }
+
             for (int i = 0; i < _controls.Length; i++)
             {
                 Control c = _controls[i];
@@ -801,7 +849,7 @@ namespace Football.Game
                     c.JustDown = true;
                     c.Held = 0f;
                     c.Start = canvasPoint;
-                    c.Slide = 0f;
+                    c.Slide = c.Aside = 0f;
                     c.Flicked = false;
                     c.WithBall = _context.HasBall;
                     return;
@@ -873,7 +921,10 @@ namespace Football.Game
                 {
                     if (_controls[i].PointerId == id)
                     {
-                        _controls[i].Slide = canvasPoint.y - _controls[i].Start.y;
+                        Vector2 slide = canvasPoint - _controls[i].Start;
+                        bool aside = _controls[i].Left != null && Mathf.Abs(slide.x) > Mathf.Abs(slide.y);
+                        _controls[i].Slide = aside ? 0f : slide.y;
+                        _controls[i].Aside = aside ? slide.x : 0f;
                     }
                 }
 
@@ -994,7 +1045,7 @@ namespace Football.Game
                 Pass = false,
                 Through = (_through.JustUp && !SlidDown(_through)) || (!_context.InHands && kb.ThroughDown),
                 Cross = false,
-                Clear = _clear.JustDown || kb.ClearDown,
+                Clear = (_clear.Left != null ? _clear.JustUp : _clear.JustDown) || kb.ClearDown, // con la pelota quieta sale al soltar: así se puede elegir la comba
                 Slide = slide || kb.SlideDown,
                 Press = _press.Down || kb.PressHeld,
                 SecondPress = _second || kb.SecondPressHeld,
@@ -1029,6 +1080,7 @@ namespace Football.Game
                 _shoot.Held = 0f;
             }
 
+            bool shootPressed = keyboardHeld && !_keyboardShootWasHeld;
             _keyboardShootWasHeld = keyboardHeld;
 
             if (kb.PassHeld)
@@ -1037,7 +1089,7 @@ namespace Football.Game
             }
 
             float passHeld = -1f;
-            bool crossing = SlidUp(_pass) && !HighPass;
+            bool crossing = (SlidUp(_pass) && !HighPass) || (_pass.JustUp && CurveOf(_pass) != 0);
             float touchHeld = _pass.Held;
             if (_pass.JustUp)
             {
@@ -1089,7 +1141,7 @@ namespace Football.Game
             }
 
             _keyboardCrossWasHeld = kb.CrossHeld;
-            bool aimsCross = _pass.Down && _pass.Slide > SwipeDistance && !HighPass;
+            bool aimsCross = _pass.Down && ((_pass.Slide > SwipeDistance && !HighPass) || CurveOf(_pass) != 0);
             float crossNow = aimsCross ? _pass.Held : _keyboardCrossHeld;
             CrossCharge = crossNow < PassTapSeconds ? 0f : Mathf.Clamp01((crossNow - PassTapSeconds) / PassChargeSeconds);
             float heldNow = aimsCross ? 0f : _pass.Down ? _pass.Held : _keyboardPassHeld;
@@ -1097,7 +1149,19 @@ namespace Football.Game
             ShowCharge(_passBar, _pass, Mathf.Max(PassCharge, aimsCross ? CrossCharge : 0f));
             ShowCharge(_shootBar, _shoot, ShootCharge);
 
-            if (Aiming)
+            int pressed = _keyboardCurve = KeyboardCurve(kb);
+            input.Curve = _shoot.JustUp ? CurveOf(_shoot) : _pass.JustUp ? CurveOf(_pass) : _clear.JustUp ? CurveOf(_clear) : input.Pass ? 0 : pressed;
+            if (pressed != 0 && !input.Pass)
+            {
+                input.Lob = input.Finesse = false; // esas teclas estaban pidiendo la comba
+            }
+
+            if (_context.Penalty == PenaltyRole.Strike)
+            {
+                input = new MatchInput { Strike = _struck || kb.PassDown || shootPressed };
+                _shoot.Held = 0f;
+            }
+            else if (Aiming)
             {
                 AimPenalty(ref input, stick, kb);
             }
@@ -1117,7 +1181,14 @@ namespace Football.Game
         /// </summary>
         private void AimPenalty(ref MatchInput input, Vector2 stick, KeyboardState kb)
         {
-            bool saving = _context.Penalty == PenaltyRole.Save;
+            bool saving = _context.Penalty == PenaltyRole.Save, freeKick = _context.Penalty == PenaltyRole.FreeKick;
+            if (freeKick && (Passing || input.Pass || input.Cross))
+            {
+                input.Shoot = false; // el joystick apunta el pase o el centro, visto desde atrás de la pelota: arriba es hacia el arco
+                input.Move = new Vec2(KickLine.x * stick.y + KickLine.y * stick.x, KickLine.y * stick.y - KickLine.x * stick.x);
+                return;
+            }
+
             if (stick.sqrMagnitude > 0f && _aimPointer == NoPointer)
             {
                 float dt = Time.unscaledDeltaTime;
@@ -1127,8 +1198,18 @@ namespace Football.Game
 
             bool dive = saving && (_dive.JustDown || _goalTouched || kb.PassDown || kb.SlideDown || kb.ClearDown || kb.ShootHeld);
             bool shoot = input.Shoot && !saving;
-            input = new MatchInput { HasAim = true, AimSide = _aimSide, AimHeight = _aimHeight, Dive = dive, Shoot = shoot, ShootPower = shoot ? input.ShootPower : 0f };
+            input = new MatchInput
+            {
+                HasAim = true, AimSide = _aimSide, AimHeight = _aimHeight, Dive = dive, Shoot = shoot, ShootPower = shoot ? input.ShootPower : 0f, Curve = shoot && freeKick ? input.Curve : 0
+            };
         }
+
+        /// <summary>
+        /// Con teclado o mando no hay a dónde deslizar: con la pelota quieta, «colocado» la dobla a la izquierda y «globo» a la derecha (ahí no hacen otra
+        /// cosa); en juego, los dos juntos le pegan con el interior del pie.
+        /// </summary>
+        private int KeyboardCurve(in KeyboardState kb) => _context.DeadBall ? (kb.FinesseHeld == kb.LobHeld ? 0 : kb.FinesseHeld ? 1 : -1)
+            : kb.FinesseHeld && kb.LobHeld ? (_context.LeftFooted ? -1 : 1) : 0;
 
         /// <summary>Color de la barrita del botón que se está cargando: el mismo que la barra del jugador.</summary>
         public Color ChargeTint { get; set; } = Color.yellow;
@@ -1154,7 +1235,7 @@ namespace Football.Game
         public float ShootCharge => _shoot.Down || _keyboardShootWasHeld ? Mathf.Clamp01(_shoot.Held / ShootChargeSeconds) : 0f;
     }
 
-    /// <summary>Qué le toca a la persona en un penal.</summary>
+    /// <summary>Qué le toca a la persona en un penal o en un tiro libre con mira.</summary>
     public enum PenaltyRole
     {
         /// <summary>No hay penal suyo en juego.</summary>
@@ -1163,6 +1244,10 @@ namespace Football.Game
         Take,
         /// <summary>Lo ataja.</summary>
         Save,
+        /// <summary>Tiro libre cerca del área: mira sobre el arco, comba, y también pase o centro.</summary>
+        FreeKick,
+        /// <summary>El que patea toma carrera y la aguja corre: un toque la frena.</summary>
+        Strike,
         /// <summary>La pelota ya está en viaje (o arrancó la carrera): no queda nada que elegir.</summary>
         Watch
     }

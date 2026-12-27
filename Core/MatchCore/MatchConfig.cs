@@ -917,7 +917,8 @@ namespace Football.Core.MatchCore
             new PracticeChallenge { Drill = PracticeDrill.FreeKicks, Attempts = 10, Bronze = 2, Silver = 3, Gold = 4 },
             new PracticeChallenge { Drill = PracticeDrill.Penalties, Attempts = 10, Bronze = 6, Silver = 8, Gold = 10 },
             new PracticeChallenge { Drill = PracticeDrill.OneOnOne, Attempts = 10, Bronze = 5, Silver = 7, Gold = 9 },
-            new PracticeChallenge { Drill = PracticeDrill.Defend, Attempts = 10, Bronze = 5, Silver = 7, Gold = 9 }
+            new PracticeChallenge { Drill = PracticeDrill.Defend, Attempts = 10, Bronze = 5, Silver = 7, Gold = 9 },
+            new PracticeChallenge { Drill = PracticeDrill.SavePenalties, Attempts = 10, Bronze = 2, Silver = 3, Gold = 5 }
         };
     }
 
@@ -1987,6 +1988,12 @@ namespace Football.Core.MatchCore
         public BoxPlayConfig BoxPlay = new BoxPlayConfig();
         /// <summary>Penales pateados y atajados por una persona.</summary>
         public PenaltyConfig Penalty = new PenaltyConfig();
+        /// <summary>Barra de precisión de los penales y los tiros libres de la persona.</summary>
+        public PrecisionConfig Precision = new PrecisionConfig();
+        /// <summary>Tiros libres de la persona con mira.</summary>
+        public FreeKickConfig FreeKick = new FreeKickConfig();
+        /// <summary>Comba con el interior y el exterior del pie.</summary>
+        public CurveConfig Curve = new CurveConfig();
         /// <summary>Conducción de la IA con espacio, en cancha de once.</summary>
         public CarryConfig Carry = new CarryConfig();
         /// <summary>La atajada: cuándo se lanza el arquero y dónde toca la pelota.</summary>
@@ -2159,6 +2166,7 @@ namespace Football.Core.MatchCore
             r.HumanFoulScale = 1f;
             r.SetPieceDistance = 5f;
             r.FreeKickDirectMaxDistance = 14f;
+            c.FreeKick.MaxDistance = 14f;
 
             AiConfig a = c.Ai;
             a.ThreatBase = 0.06f; // el 3 contra 3 conserva el valor de la zona de peligro de antes del ajuste de remates del 11 contra 11 (D-115)

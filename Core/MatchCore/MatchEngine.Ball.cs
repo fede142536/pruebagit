@@ -989,7 +989,7 @@ namespace Football.Core.MatchCore
             int scoring = Teams[0].AttackDirection == endSign ? 0 : 1;
             if (_practiceOn && scoring != PracticeUserTeam)
             {
-                MissPracticeAttempt(); // la metió en el arco vacío de atrás: no cuenta
+                MissPracticeAttempt(); // te lo hicieron (o la metió en el arco vacío de atrás): no cuenta
                 return;
             }
 
