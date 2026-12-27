@@ -671,7 +671,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await tap(/^ATAQUE$/); await step(3); await tap(/^FUERTE$/); await step(3); if (!/Definición/.test(await text(/^Trabaja/))) throw new Error('no dice qué trabaja');
       await tap(/^INDIVIDUAL/); await step(4); await tap(/^SUGERIR$/); await step(4); await shot('entreno-individual'); if (!(await text(/^INDIVIDUAL \(5 DE 5\)/))) throw new Error('no completó los lugares');
       await tap(/^CENTRAL$/); await step(6); let games = 0;
-      for (let i = 0; i < 400 && games < 4 && left() > 60000; i++) {
+      for (let i = 0; i < 400 && games < 4; i++) {
         if (await has(/^ELEGIR ALINEACIÓN$/)) { await tap(/^RESULTADO RÁPIDO$/); games++; await step(60); continue; }
         if (await has(/^RESOLVER$/)) { const two = (await labels()).filter(l => l.t === '2').at(-1); if (two) await page.evaluate(([x, y]) => touch(x, y), [two.x, two.y]); await step(4); }
         for (const re of [/^RESOLVER$/, /^JUGAR PARTIDO/, /^(CERRAR|SEGUIR|CONTINUAR)$/, /^AVANZAR$/, /^CENTRAL$/]) if (await tap(re, false)) break; await step(40);

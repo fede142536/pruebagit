@@ -2896,3 +2896,10 @@ La página compila a código nativo solo los métodos que figuran en un perfil g
 - El historial de mercados muestra los clubes largos con su **nombre corto** («Godoy Cruz») en vez de cortados con puntos.
 - Se sacó de la alineación el aviso «Toca la formación para comparar las cinco»: junto a los otros dos hacía que todo quedara en letra chica y en dos renglones. El botón azul del centro es el que abre la comparación.
 - Código en `LineupBoard.Spread`. La prueba `formaciones` de la página mide la separación en las cinco.
+
+## D-297 · El motor va comprimido dentro de la página — Aceptada (27/12/2026)
+
+- Con lo nuevo, la página quedó a **1 KB del límite de 16 MB**. Sacar más archivos al costado (D-233) no alcanzaba: lo que pesa es el motor compilado, y ese tiene que estar sí o sí.
+- Ahora el motor va **comprimido (gzip) y el navegador lo abre al arrancar**: la página pasó de 16,0 a **8,6 MB** y quedan 7,4 MB libres. Los navegadores que ya podían correr el juego saben hacerlo; el guardado ya usaba lo mismo.
+- Tiempo de apertura medido con el procesador frenado cuatro veces, cuatro aperturas de cada una en dos tandas: antes 8,2–9,9 s, ahora 8,2–10,8 s (promedio 8,8 y 9,0 s): igual, dentro de lo que varía de una apertura a otra.
+- Código en `Web/bundle.py`.

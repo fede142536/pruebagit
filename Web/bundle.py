@@ -2,7 +2,7 @@
 """Junta la publicación de WebAssembly y la página en UN solo archivo HTML, sin nada que cargar de afuera.
 Uso: bundle.py <AppBundle> <carpeta Web> <carpeta Resources> <salida.html> [--perfil]   (--perfil: graba qué métodos usa el juego)
 La página marca con <!--ENGINE--> dónde va el motor y con <!--RESOURCES--> los datos; el motor queda como loadCore(funciones) -> { exports, heap }."""
-import base64, json, shutil, re, sys
+import base64, gzip, json, shutil, re, sys
 from pathlib import Path
 
 
@@ -55,13 +55,14 @@ def main():
     for var, mod in (("e", "runtime"), ("t", "native")):
         js, n = re.subn(r"import\(%s\.resolvedUrl\)" % var, "Promise.resolve(PotreroModules.%s)" % mod, js)
         assert n == 1, "cambió dotnet.js: revisar el empaquetado"
-    parts = ['<script type="text/plain" class="bin" data-n="%s">%s</script>' % (f, base64.b64encode((fw / f).read_bytes()).decode()) for f in files]
+    # El motor va comprimido y el navegador lo abre al arrancar (D-297): en la página pesa menos de la mitad.
+    parts = ['<script type="text/plain" class="bin" data-n="%s">%s</script>' % (f, base64.b64encode(gzip.compress((fw / f).read_bytes(), 9, mtime=0)).decode()) for f in files]
     parts.append("<script type=module>\nconst PotreroModules={};\nPotreroModules.runtime=" + module((fw / "dotnet.runtime.js").read_text(), "dotnet.runtime.js").replace("</script", "<\\/script")
                  + ";\nPotreroModules.native=" + module((fw / "dotnet.native.js").read_text(), "dotnet.native.js").replace("</script", "<\\/script")
                  + ";\nconst{dotnet}=" + module(js, "dotnet.js").replace("</script", "<\\/script")
                  + ";\nconst BOOT=" + json.dumps(boot) + """;
 globalThis.loadCore=async functions=>{
-  const bin=n=>{const e=document.querySelector('.bin[data-n="'+n+'"]'),s=atob(e.textContent),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);e.remove();return b};
+  const bin=n=>{const e=document.querySelector('.bin[data-n="'+n+'"]'),s=atob(e.textContent),b=new Uint8Array(s.length);for(let i=0;i<s.length;i++)b[i]=s.charCodeAt(i);e.remove();return new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))};
   const names=[...document.querySelectorAll('.bin')].map(e=>e.dataset.n);
   const rt=await dotnet.withResourceLoader((type,name)=>{
     if(type==='manifest'||name.endsWith('blazor.boot.json'))return Promise.resolve(new Response(JSON.stringify(BOOT),{headers:{'content-type':'application/json'}}));
