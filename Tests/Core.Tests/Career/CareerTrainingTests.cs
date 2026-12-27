@@ -128,6 +128,7 @@ namespace Football.Core.Tests.Career
             Assert.That(s.Training.Individual.Count, Is.LessThanOrEqualTo(new TrainingConfig().IndividualSlots));
             Assert.That(s.SuggestIndividualTraining(), Is.EqualTo(0).Or.GreaterThan(0));
             Assert.That(s.Training.Individual.Keys.All(id => s.Data.Conditions[id].InjuryDays <= 0), Is.True);
+            Assert.That(s.Training.Individual.Keys.All(id => !s.Data.Conditions[id].InReserve), Is.True, "los de primera antes que los chicos de la reserva");
         }
 
         [Test]

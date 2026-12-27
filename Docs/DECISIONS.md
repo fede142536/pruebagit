@@ -2814,3 +2814,32 @@ La página compila a código nativo solo los métodos que figuran en un perfil g
 - En el tiro libre al costado del área, CENTRO funciona igual y TIRO va al arco.
 - Como la pelota está quieta, el centro sale con la mitad del error de uno en movimiento.
 - Números en `match.json` y `match_indoor.json` (`Rules.SetPieceCross…`, `Aerial.CrossAimSteps`).
+
+## D-289 · En el córner no van los once: quedan jugadores atrás y uno arriba — Aceptada (error señalado por el usuario, 27/12/2026)
+«Están todos los jugadores en el área y si recupera la pelota el rival o yo queda mano a mano con el arquero, corre 90 metros solo.» Era una regla del motor: en un córner o un tiro libre cercano, todos menos el arquero y un defensor iban al área, en los dos equipos.
+
+- **El que ataca** manda a cabecear a los mejores de arriba, deja uno en la medialuna para el rebote y **tres cuidando la contra**: uno sobre el hombre que quedó arriba, uno de último y uno en la mitad.
+- **El que defiende** pone uno en cada palo, uno en la entrada del área y el resto a marcar, y **deja al más rápido arriba**. Con expulsados defienden todos.
+- Quedan menos atrás si se juega el empate sobre la hora (o con el DT en «muy ofensivo»), y más si se cuida la ventaja.
+- Cada uno sostiene su lugar hasta que la pelota sale del área: antes, con el primer rechazo, los defensores volvían a su puesto y el segundo remate los encontraba mal parados.
+- El 3 contra 3 no cambió. Números en `match.json` (`BoxPlay`), código en `MatchEngine.BoxRoles.cs`.
+
+## D-290 · Los laterales cierran cuando el ataque viene por el medio — Aceptada (error señalado por el usuario, 27/12/2026)
+«Cuando atacan por el centro los laterales no se involucran en la defensa.» Se quedaban a unos 19 metros del centro aunque la pelota estuviera en la puerta del área.
+
+- Con la pelota por el medio, cerca del arco propio, el lateral **se cierra al lado de su central**: tapa el pase, sale a presionar o cubre.
+- Si la pelota va por la otra banda, se cierra más y marca al que entra por el segundo palo. En su banda sale a la marca como siempre, y lejos del arco sigue abierto.
+- Con defensas más juntas bajaban los goles. Se compensó con un poco más de puntería en los remates (`Ai.ShotAngleErrorDeg` y `Ai.ShotLoftErrorDeg`), para los dos equipos.
+- Números en `match.json` (`Block.Tuck…`).
+
+## D-291 · El entrenamiento sirve para todo el plantel, se nota en la cancha y muestra resultados — Aceptada (error señalado por el usuario, 27/12/2026)
+«Revisa los entrenamientos, creo que no están funcionando.» Tenía razón en lo que importa. El enfoque y la intensidad solo hacían crecer a los de **hasta 24 años**; a los demás no les cambiaba nada. «Sugerir» ponía a trabajar a chicos de 16 años de la reserva. Y ninguna pantalla decía quién había mejorado.
+
+- **Trabaja todo el plantel**, hasta los 33 años: cada semana cada jugador puede subir un punto en lo que se eligió. Se puede pasar el potencial en 2 puntos de media, no más.
+- **Puesta a punto**: un enfoque sostenido dos o tres semanas suma hasta 4 puntos en esos atributos durante los partidos (3 en los físicos), y lo que no se trabaja resta 1 o 2. Equilibrado deja todo normal, como los rivales. Se pierde de a poco al cambiar de enfoque.
+- **RESULTADOS** en la pantalla: quién mejoró en la semana, en qué, cuánto lleva en la temporada y cómo cambió su media. El buzón manda un aviso por semana.
+- El **entrenamiento individual** sube un punto cada cuatro a seis semanas, empieza por los de primera y avisa cuando un jugador llegó a su techo.
+- Los arqueros trabajan lo suyo (reflejos, blocaje, colocación, saque) y no la definición.
+- Menos lesiones entrenando: a intensidad normal, de 16 a 8 por temporada; fuerte, de 36 a 19.
+- El modo Entrenamiento de la cancha se revisó ejercicio por ejercicio y funciona: no se tocó.
+- Números en `career.json` (`Training`).

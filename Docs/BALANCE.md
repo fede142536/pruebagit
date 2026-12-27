@@ -842,3 +842,43 @@ Goles según la carga: a 11 m, 62 a 72 % (antes 61 a 76 %); a 18 m, 6 a 26 % (an
 | Toque | −3,2 (79 % corto) | al mejor ubicado (2,1 de promedio) |
 
 El primero en tocarla es del equipo que saca entre 38 y 54 % de las veces.
+
+## Córners con guardia, laterales que cierran y entrenamiento (D-289 a D-291, 27/12/2026)
+
+**Córners** (2.000 por versión):
+
+| | Antes | Ahora |
+|---|---|---|
+| Atacantes en el área / atrás | 9,1 / 0,9 | **7,0 / 2,0** (y uno en la mitad) |
+| Defensores en el área / arriba | 10 / 0 | **9 / 1** |
+| La contra cruza la mitad | 25 % | **13 %** |
+| Rivales por delante al cruzarla | 2,6 | **3,7** |
+| Queda solo contra el arquero | 3,8 % | **1,7 %** |
+| Gol de contra | 3,1 % | **0,6 %** |
+| Gol del córner | 8,5 % | **9,6 %** |
+
+Con una persona que recupera y corre a fondo: rivales por delante al cruzar la mitad, de 1,3 a **2,7**.
+
+**Laterales cuando la pelota está por el medio** (300 partidos por versión):
+
+| | Antes | Ahora |
+|---|---|---|
+| A menos de 22 m del arco: distancia al centro de la cancha | 17,1 m | **10,4 m** |
+| … al que lleva la pelota | 18,8 m | **13,2 m** |
+| … presiona o cubre | 12 % | **39 %** |
+| De 22 a 35 m: distancia al centro de la cancha | 19,4 m | **14,3 m** |
+| … presiona o cubre | 9 % | **21 %** |
+| Pelota en la otra banda, cerca del arco: marca a uno | 13 % | **36 %** |
+
+Goles por partido con todos los dibujos: 2,94 antes, 2,43 solo con los laterales, **2,63** con el ajuste de puntería. Tiros 9,9 → 10,3.
+
+**Entrenamiento de la carrera** (una temporada, 3 semillas por plan; puntos de atributo por jugador):
+
+| | Antes, normal | Ahora, normal | Antes, fuerte | Ahora, fuerte |
+|---|---|---|---|---|
+| Hasta 24 años | 4,7 | **9,0** | 5,5 | **10,8** |
+| 25 a 29 | −0,8 | **3,3** | −1,0 | **4,6** |
+| 30 o más | −7,9 | −6,7 | −8,4 | −6,1 |
+| Lesiones entrenando | 15,7 | **8,0** | 36,3 | **18,7** |
+
+Media de los de 25 a 29: de −0,1 a **+0,5** (normal) y de −0,2 a **+0,7** (fuerte).

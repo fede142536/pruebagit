@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|offside|tabla|titulo|penales|tiros|tanda|obras|guion|tecnicos|titular> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|offside|tabla|titulo|penales|tiros|tanda|obras|guion|tecnicos|titular|entreno> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -662,6 +662,32 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       if (await has(/^FINAL DEL /)) throw new Error('muestra un torneo jugado con el club anterior'); await tap(/^PLANTILLA$/); await step(5); await shot('plantel-nuevo'); await go(30); await market(); await shot('mercado-nuevo'); await need(/por semana/, 'no hay contrato nuevo');
     },
     // El once inicial es fijo: lo que se cambia antes de jugar vale solo para ese partido (D-285). Y con la pelota en las manos del arquero, los rivales se van y dejan sacar (D-284).
+    // Entrenamiento de la carrera (D-291): se elige ATAQUE y FUERTE, pasan unas semanas y la pantalla tiene que decir quién mejoró, en qué y cuánto rinde. Después, la cancha: cada ejercicio arranca y responde.
+    async entreno() {
+      const all = async () => (await labels()).map(l => l.t), text = async re => (await all()).find(t => re.test(t)) || '';
+      const train = async () => { for (let i = 0; i < 4 && !(await has(/^ENTRENAMIENTO$/)); i++) { await tap(/^PLANTILLA$/); await step(10); } await tap(/^ENTRENAMIENTO$/); await step(8); };
+      await tap(/^MODO CARRERA/); await tap(/^NUEVA CARRERA/); await tap(/^ELEGIR CLUB/); await tap(/^DIRIGIR ESTE CLUB/); await step(30); await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20); await tap(/^ESCONDER LA GUÍA/, false);
+      await train(); await shot('entreno-vacio'); if (!(await text(/^Todavía no hay resultados/))) throw new Error('no avisa que falta el primer informe: ' + (await all()).join(' | ').slice(0, 600));
+      await tap(/^ATAQUE$/); await step(3); await tap(/^FUERTE$/); await step(3); if (!/Definición/.test(await text(/^Trabaja/))) throw new Error('no dice qué trabaja');
+      await tap(/^INDIVIDUAL/); await step(4); await tap(/^SUGERIR$/); await step(4); await shot('entreno-individual'); if (!(await text(/^INDIVIDUAL \(5 DE 5\)/))) throw new Error('no completó los lugares');
+      await tap(/^CENTRAL$/); await step(6); let games = 0;
+      for (let i = 0; i < 400 && games < 4 && left() > 60000; i++) {
+        if (await has(/^ELEGIR ALINEACIÓN$/)) { await tap(/^RESULTADO RÁPIDO$/); games++; await step(60); continue; }
+        if (await has(/^RESOLVER$/)) { const two = (await labels()).filter(l => l.t === '2').at(-1); if (two) await page.evaluate(([x, y]) => touch(x, y), [two.x, two.y]); await step(4); }
+        for (const re of [/^RESOLVER$/, /^JUGAR PARTIDO/, /^(CERRAR|SEGUIR|CONTINUAR)$/, /^AVANZAR$/, /^CENTRAL$/]) if (await tap(re, false)) break; await step(40);
+      }
+      for (let i = 0; i < 12 && await tap(/^(CERRAR|SEGUIR|CONTINUAR)$/, false); i++) await step(20);
+      await shot('entreno-central'); await train(); await tap(/^RESULTADOS$/); await step(4); await shot('entreno-resultados'); const report = await text(/^Última semana/);
+      if (!report || !(await text(/en la temporada$/)) || !(await text(/^\+\d+ en cancha/))) throw new Error('el informe no muestra resultados: ' + (await all()).join(' | ').slice(0, 900));
+      console.log('entrenamiento tras', games, 'partidos:', report.replace(/\n/g, ' '), '· puesta a punto', (await all()).filter(t => /en cancha$/.test(t)).join(', '));
+      await tap(/^INDIVIDUAL/); await step(4); await shot('entreno-individual-despues'); console.log((await all()).filter(t => /%$|techo$/.test(t)).join(' | '));
+      for (const drill of ['PRÁCTICA LIBRE', 'TIROS LIBRES', 'PENALES', 'MANO A MANO', 'DEFENSA']) {
+        await open(); await step(5); await tap(/^ENTRENAMIENTO$/); await step(6); await tap(new RegExp('^' + drill)); await step(6); if (drill === 'PRÁCTICA LIBRE') await shot('cancha-menu'); await tap(/^PRACTICAR$/, false);
+        let on = false; for (let i = 0; i < 60 && !on; i++) { await step(10); on = await has(/^(TIRO|PASE|PRESIÓN|BARRER|ESPRINT)$/); } if (!on) throw new Error(drill + ': no arrancó: ' + (await all()).join(' | ').slice(0, 500));
+        const score = async () => (await all()).filter(t => /^\d+$/.test(t)).join('/'), before = await score(); await step(30);
+        for (let i = 0; i < 6; i++) { await page.waitForTimeout(280); await tap(drill === 'DEFENSA' ? /^BARRER$/ : /^TIRO$/, false); await step(70); } await shot('cancha-' + drill.toLowerCase().replace(/ /g, '-'));
+        console.log('cancha', drill, before, '→', await score(), '|', (await all()).filter(t => /GOL|INT|CORTASTE|RIVAL/.test(t)).join(' · ').slice(0, 160)); await close(false);
+      } },
     async titular() {
       const all = async () => (await labels()).map(l => l.t), text = async re => (await all()).find(t => re.test(t)) || '';
       const shape = async () => (await all()).find(t => /^\d(-\d)+$/.test(t));

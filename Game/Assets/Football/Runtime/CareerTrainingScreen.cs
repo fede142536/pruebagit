@@ -84,6 +84,18 @@ namespace Football.Game
         }
 
         /// <inheritdoc />
+        public override void SetVisible(bool visible)
+        {
+            if (visible && !Visible)
+            {
+                _individual = false; // al entrar, primero lo que dejó la semana
+                _pageIndex = 0;
+            }
+
+            base.SetVisible(visible);
+        }
+
+        /// <inheritdoc />
         public override void Refresh()
         {
             if (Session == null)
@@ -121,7 +133,9 @@ namespace Football.Game
             _candidates.AddRange(Session.TrainingCandidates());
             int count = _individual ? _candidates.Count : _report.Count, pages = Mathf.Max(1, (count + Rows - 1) / Rows);
             _pageIndex = Mathf.Clamp(_pageIndex, 0, pages - 1);
-            _page.text = CareerText.Format("training.page", (_pageIndex + 1).ToString(), pages.ToString());
+            _page.text = pages < 2 ? string.Empty : CareerText.Format("training.page", (_pageIndex + 1).ToString(), pages.ToString());
+            _prev.SetVisible(pages > 1);
+            _next.SetVisible(pages > 1);
             _hint.text = _individual ? Locale.Get("training.hint") : ReportSummary(plan);
             for (int i = 0; i < Rows; i++)
             {

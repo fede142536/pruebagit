@@ -149,7 +149,7 @@ namespace Football.Core.Career
             public int RatingChange;
         }
 
-        /// <summary>Informe del entrenamiento: los que mejoraron en la última semana primero y después los que más mejoraron en la temporada.</summary>
+        /// <summary>Informe del entrenamiento: primero los que mejoraron en la última semana (los de primera antes que la reserva) y después los que más mejoraron en la temporada.</summary>
         public List<TrainingResult> TrainingReport()
         {
             var rows = new Dictionary<int, TrainingResult>();
@@ -178,15 +178,16 @@ namespace Football.Core.Career
                 }
             }
 
-            return rows.Values.OrderByDescending(r => r.Week.Count).ThenByDescending(r => r.Season).ThenBy(r => r.Player.Id).ToList();
+            return rows.Values.OrderByDescending(r => r.Week.Count > 0).ThenBy(r => Data.Conditions[r.Player.Id].InReserve).ThenByDescending(r => r.Week.Count)
+                .ThenByDescending(r => r.Season).ThenBy(r => r.Player.Id).ToList();
         }
 
-        /// <summary>Jugadores del plantel que pueden tener entrenamiento individual: los jóvenes primero y, entre ellos, los que más margen de mejora tienen.</summary>
+        /// <summary>Jugadores del plantel que pueden tener entrenamiento individual: los de primera antes que la reserva, los jóvenes primero y, entre ellos, los que más margen de mejora tienen.</summary>
         public List<Player> TrainingCandidates()
         {
             int max = _cfg.Career.Training.IndividualMaxAge;
             return FullRoster(Data.UserClubId).Where(p => p.AgeOn(Data.Today) <= max)
-                .OrderBy(p => p.AgeOn(Data.Today)).ThenByDescending(p => p.Potential - PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id).ToList();
+                .OrderBy(p => Data.Conditions[p.Id].InReserve).ThenBy(p => p.AgeOn(Data.Today)).ThenByDescending(p => p.Potential - PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id).ToList();
         }
 
         /// <summary>Atributos en que tiene sentido entrenar a un jugador: los de su línea y los físicos.</summary>
@@ -298,9 +299,14 @@ namespace Football.Core.Career
                 return;
             }
 
+            // Se sortea la mejora en vez de acumularla: si no, todos subirían juntos cada ocho semanas y entre medio no se vería nada.
+            if (rng.NextFloat() >= cfg.WorkPointsPerWeek * cfg.WorkShare[tier] * _training.GrowthScale(cfg) * FacilityGrowth())
+            {
+                return;
+            }
+
             _gained.Clear();
-            YouthDevelopment.Apply(p, cond, cfg.WorkPointsPerWeek * cfg.WorkShare[tier] * _training.GrowthScale(cfg) * FacilityGrowth(), rng, cfg.WorkCeiling,
-                TrainingPlan.PoolFor(_training.Focus, p.Position), 1f, _gained);
+            YouthDevelopment.Apply(p, cond, 1f, rng, cfg.WorkCeiling, TrainingPlan.PoolFor(_training.Focus, p.Position), 1f, _gained);
             RecordGains(p);
         }
 
