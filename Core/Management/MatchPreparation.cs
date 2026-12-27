@@ -77,6 +77,7 @@ namespace Football.Core.Management
                 Id = player.Id, Name = (player.FirstName + " " + player.LastName).Trim(), Number = player.ShirtNumber > 0 ? player.ShirtNumber : number, Role = role,
                 Form = condition.Form, Morale = condition.Morale, Fitness = condition.Fitness
             };
+            view.Attributes.Elite = player.Attributes.Elite;
             foreach (AttributeId id in AttributeSet.All)
             {
                 int value = (int)Math.Round(player.Attributes[id] * factor);

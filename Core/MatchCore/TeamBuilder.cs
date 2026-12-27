@@ -87,9 +87,7 @@ namespace Football.Core.MatchCore
                 return p.ShortName.Trim();
             }
 
-            string full = (p.Name ?? string.Empty).Trim();
-            int space = full.LastIndexOf(' ');
-            return space >= 0 ? full.Substring(space + 1) : full;
+            return PersonName.Surname(p.Name);
         }
 
         /// <summary>Jugadores mínimos para formar un once.</summary>

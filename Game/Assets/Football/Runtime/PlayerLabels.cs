@@ -13,13 +13,8 @@ namespace Football.Game
         /// <summary>Abreviatura del puesto (POR, DFC, LI, LD, MCD, MC, MCO, MI, MD, EI, ED, DC).</summary>
         public static string Code(Position p) => Locale.Get("pos." + (p == Position.Goalkeeper || p == Position.LeftBack || p == Position.RightBack || p == Position.CenterBack || p == Position.DefensiveMidfielder || p == Position.CentralMidfielder || p == Position.AttackingMidfielder || p == Position.LeftMidfielder || p == Position.RightMidfielder || p == Position.LeftWinger || p == Position.RightWinger ? p.ToString() : "Striker"));
 
-        /// <summary>Apellido para mostrar (la última palabra del nombre).</summary>
-        public static string Surname(string name)
-        {
-            string full = (name ?? string.Empty).Trim();
-            int space = full.LastIndexOf(' ');
-            return space >= 0 ? full.Substring(space + 1) : full;
-        }
+        /// <summary>Apellido para mostrar, con su partícula si la lleva (<see cref="PersonName.Surname"/>).</summary>
+        public static string Surname(string name) => PersonName.Surname(name);
 
         /// <summary>Giro de la flecha de forma: 90° hacia arriba muy en forma, 0° normal, −90° hacia abajo sin forma.</summary>
         public static float FormArrowDegrees(float form) =>

@@ -47,10 +47,16 @@ namespace Football.Core.Domain
             set => _values[Slot(id)] = Clamp(value);
         }
 
+        /// <summary>
+        /// Puntos de media que ya no entran en la escala de los atributos (una figura mundial con lo de su puesto al máximo). Cuentan para la media que se
+        /// muestra y para el valor de mercado; en la cancha no dan nada: los atributos siguen topados en <see cref="AttributeScale.Max"/>.
+        /// </summary>
+        public int Elite { get; set; }
+
         /// <summary>Copia independiente del conjunto.</summary>
         public AttributeSet Clone()
         {
-            var copy = new AttributeSet();
+            var copy = new AttributeSet { Elite = Elite };
             Array.Copy(_values, copy._values, _values.Length);
             return copy;
         }

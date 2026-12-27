@@ -56,6 +56,21 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
+        public void TheBestKeeper_KeepsHisRating_WhenTheGameIsLoaded()
+        {
+            CareerSession s = New("Real Madrid", "España");
+            Player keeper = s.Squad(s.Data.UserClubId).Where(p => p.Position == Position.Goalkeeper).OrderByDescending(s.VisibleRating).First();
+            int rating = s.VisibleRating(keeper);
+            Assert.That(rating, Is.GreaterThanOrEqualTo(88));
+            s.SyncData();
+            using var file = new MemoryStream();
+            CareerFile.Write(file, s.Data);
+            file.Position = 0;
+            s = new CareerSession(CareerFile.Read(file), s.Config);
+            Assert.That(s.VisibleRating(s.PlayerOf(keeper.Id)), Is.EqualTo(rating));
+        }
+
+        [Test]
         public void TheForeignQuota_IsOnlyForArgentina()
         {
             CareerSession s = New("Real Madrid", "España");

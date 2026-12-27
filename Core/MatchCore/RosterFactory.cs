@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Football.Core.Common;
 using Football.Core.Domain;
 
@@ -9,6 +11,8 @@ namespace Football.Core.MatchCore
     {
         private const float AttributeNoise = 5f;
         private const int IrrelevantKeeperAttribute = 10;
+        private const int MaxFitPasses = 20;
+        private const float EliteFade = 20f; // puntos por debajo del máximo a los que un jugador que se viene abajo deja de sumar sus puntos de élite
 
         /// <summary>Crea un equipo listo para jugar.</summary>
         /// <param name="rng">Fuente de azar.</param>
@@ -40,6 +44,7 @@ namespace Football.Core.MatchCore
         /// <param name="attributes">Conjunto a rellenar.</param>
         public static void FillAttributes(IRandom rng, float rating, Position role, AttributeSet attributes)
         {
+            attributes.Elite = 0;
             foreach (AttributeId id in AttributeSet.All)
             {
                 float value = rating + Offset(role, id) + rng.NextGaussian(0f, AttributeNoise);
@@ -57,12 +62,14 @@ namespace Football.Core.MatchCore
 
         /// <summary>
         /// Como <see cref="FillAttributes"/>, pero corrige los atributos en bloque hasta que la media que se muestra (<see cref="DisplayRating"/>) coincida con la del archivo.
+        /// Lo que el máximo de la escala recorta se compensa solo en los atributos del puesto, y lo que tampoco entra ahí queda en <see cref="AttributeSet.Elite"/>.
         /// Con el mismo generador (el de <see cref="PlayerCards.RandomFor"/>) el jugador sale idéntico en cada partida y en cada actualización.
         /// </summary>
         public static void FillAttributesExact(IRandom rng, float rating, Position role, AttributeSet attributes)
         {
             FillAttributes(rng, rating, role, attributes);
-            for (int pass = 0; pass < 4; pass++)
+            IReadOnlyList<AttributeId> moved = AttributeSet.All;
+            for (int pass = 0; pass < MaxFitPasses; pass++)
             {
                 int delta = (int)MathF.Round(rating - DisplayRating(attributes, role));
                 if (delta == 0)
@@ -70,14 +77,25 @@ namespace Football.Core.MatchCore
                     return;
                 }
 
-                foreach (AttributeId id in AttributeSet.All)
+                bool changed = false;
+                foreach (AttributeId id in moved)
                 {
                     bool irrelevantKeeperStat = role != Position.Goalkeeper && (id == AttributeId.Reflexes || id == AttributeId.Handling || id == AttributeId.GoalkeeperPositioning || id == AttributeId.Distribution);
                     if (!irrelevantKeeperStat)
                     {
-                        attributes[id] = (int)MathUtil.Clamp(attributes[id] + delta, AttributeScale.Min, AttributeScale.Max);
+                        int before = attributes[id];
+                        attributes[id] = (int)MathUtil.Clamp(before + delta, AttributeScale.Min, AttributeScale.Max);
+                        changed |= attributes[id] != before;
                     }
                 }
+
+                if (!changed)
+                {
+                    attributes.Elite = Math.Max(0, delta);
+                    return;
+                }
+
+                moved = PlayerRatings.KeyAttributes(PlayerRatings.LineOf(role));
             }
         }
 
@@ -91,23 +109,32 @@ namespace Football.Core.MatchCore
         public static float DisplayRating(AttributeSet a, Position role)
         {
             PitchLine line = PlayerRatings.LineOf(role);
-            if (!LineBias.TryGetValue((role, line), out float bias))
+            float inLine = PlayerRatings.InLine(a, line);
+            float elite = a.Elite == 0 ? 0f : a.Elite * MathUtil.Clamp01(1f - (AttributeScale.Max - inLine) / EliteFade);
+            return inLine - LineBias[(int)role] + elite;
+        }
+
+        /// <summary>Sesgo de cada puesto, calculado una sola vez al empezar (los partidos simulados se arman en varios hilos a la vez).</summary>
+        private static readonly float[] LineBias = BuildLineBias();
+
+        private static float[] BuildLineBias()
+        {
+            const float Reference = 50f;
+            var positions = (Position[])Enum.GetValues(typeof(Position));
+            var bias = new float[positions.Max(p => (int)p) + 1];
+            foreach (Position role in positions)
             {
                 var probe = new AttributeSet();
                 foreach (AttributeId id in AttributeSet.All)
                 {
-                    probe[id] = (int)MathF.Round(50f + Offset(role, id));
+                    probe[id] = (int)MathF.Round(Reference + Offset(role, id));
                 }
 
-                bias = PlayerRatings.InLine(probe, line) - 50f;
-                LineBias[(role, line)] = bias;
+                bias[(int)role] = PlayerRatings.InLine(probe, PlayerRatings.LineOf(role)) - Reference;
             }
 
-            return PlayerRatings.InLine(a, line) - bias;
+            return bias;
         }
-
-        private static readonly System.Collections.Generic.Dictionary<(Position, PitchLine), float> LineBias =
-            new System.Collections.Generic.Dictionary<(Position, PitchLine), float>();
 
         private static float Offset(Position role, AttributeId id)
         {

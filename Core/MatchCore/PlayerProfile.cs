@@ -9,7 +9,7 @@ namespace Football.Core.MatchCore
 {
     /// <summary>
     /// Perfil fijo de un jugador del archivo de equipos: sus atributos y potencial escritos en el archivo (D-180) en lugar de generarse a partir de la media.
-    /// Si un jugador no trae perfil, se generan como siempre (<see cref="RosterFactory.FillAttributes"/>).
+    /// Si un jugador no trae perfil, se generan como siempre (<see cref="RosterFactory.FillAttributesExact"/>).
     /// </summary>
     public static class PlayerProfile
     {
@@ -39,6 +39,7 @@ namespace Football.Core.MatchCore
                 }
             }
 
+            target.Elite = 0;
             for (int i = 0; i < values.Length; i++)
             {
                 target[AttributeSet.All[i]] = (int)MathUtil.Clamp(values[i], AttributeScale.Min, AttributeScale.Max);
@@ -79,7 +80,7 @@ namespace Football.Core.MatchCore
         {
             if (!TryRead(def, target))
             {
-                RosterFactory.FillAttributes(rng, effectiveRating, fillRole, target);
+                RosterFactory.FillAttributesExact(rng, effectiveRating, fillRole, target);
                 return;
             }
 

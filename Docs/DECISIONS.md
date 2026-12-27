@@ -3043,3 +3043,10 @@ El pedido: que no sea fácil, pero que los botones hagan lo que dicen. Lo que se
 - La grilla usa siempre las mismas 16 tarjetas y calcula cada media recién cuando se ve: con 179 clubes, armar todas juntas se notaría en el teléfono.
 - Los ajustes guardan los equipos **por nombre**: con el número de orden, sumar clubes cambiaba el equipo que cada uno tenía elegido.
 - **Torneo:** botón LIGA en la ficha del club. Con una liga de otro país juegan todos contra todos, a una rueda, y no rige el cupo de extranjeros, que es una regla argentina. La carrera sigue siendo en la Argentina.
+
+## D-317 · Figuras con su media y apellidos completos — Aceptada (27/12/2026)
+- **Media de las figuras:** un arquero no podía verse por encima de 81, ni un delantero por encima de 89, porque los atributos de su puesto llegaban a 100. Courtois (89) salía con 81. Para compensar, el generador le subía todo lo demás y terminaba corriendo como un puntero.
+- Lo que no entra en la escala se guarda aparte como **puntos de élite** (`AttributeSet.Elite`): cuentan para la media que se ve y para el valor de mercado, y **en la cancha no dan ninguna ventaja**. Si el jugador se viene abajo con los años, se apagan solos.
+- Se guardan con la carrera (`elite_points`) y con el partido a medias (versión 4; las anteriores se siguen leyendo).
+- En los amistosos la media es la misma que en el selector, también en los jugadores sin perfil propio.
+- **Apellidos:** había tres funciones distintas para cortarlos. Ahora hay una (`PersonName`): «De Bruyne», «van Dijk», «de la Fuente», «Vinícius Jr.». En la espalda van sin tildes ni letras especiales; antes «Militão» salía «MILITO».

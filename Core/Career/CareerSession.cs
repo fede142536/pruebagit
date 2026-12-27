@@ -165,6 +165,7 @@ namespace Football.Core.Career
             _inbox.Restore(data.News);
             _inbox.MarkReadBefore(data.Today.AddDays(-_cfg.Career.NewsFreshDays));
             RepairClubValues();
+            RestoreElite();
             RestorePending();
             _history = new LivingHistory(_cfg.Management, _bus, nextStaff);
             foreach (RecordEntry r in data.Records)
@@ -424,6 +425,7 @@ namespace Football.Core.Career
         {
             string full = (pd.Name ?? string.Empty).Trim();
             int space = full.IndexOf(' '); // nombre de pila = primera palabra; el resto es el apellido completo («Di Lollo», «Martínez Quarta»)
+            space = space > 0 && PersonName.IsSuffix(full.Substring(space + 1)) ? -1 : space; // «Vinícius Júnior» no se llama «Júnior» en las listas
             rng.NextInt(19, 34); // se sortea igual que antes para no mover el resto del azar de la partida
             int age = pd.Age > 0 ? pd.Age : PlayerCards.AgeOf(full); // sin edad en el archivo, la misma de siempre para ese jugador (como en los amistosos)
             int birthDay = PlayerCards.RandomFor(full).Fork("nacimiento").NextInt(0, 365); // el día de nacimiento tampoco cambia entre partidas
@@ -1489,6 +1491,7 @@ namespace Football.Core.Career
         {
             SyncPending();
             Data.Ops.Blobs[YouthNextIdKey] = _youth.NextId.ToString(CultureInfo.InvariantCulture);
+            SyncElite();
             Data.News.Clear();
             Data.News.AddRange(_inbox.Chronological);
             Data.Scouting.Clear();
@@ -1507,6 +1510,41 @@ namespace Football.Core.Career
             {
                 club.TransferBudget = Data.Finances[club.Id].TransferBudget;
                 club.WageBudget = Data.Finances[club.Id].WeeklyWageBudget;
+            }
+        }
+
+        private const string EliteKey = "elite_points";
+
+        /// <summary>Guarda los puntos de élite de las figuras (<see cref="AttributeSet.Elite"/>): «jugador:puntos» separados por comas.</summary>
+        private void SyncElite()
+        {
+            string text = string.Join(",", Data.Players.Values.Where(p => p.Attributes.Elite > 0).OrderBy(p => p.Id).Select(p => Num(p.Id) + ":" + Num(p.Attributes.Elite)));
+            if (text.Length > 0)
+            {
+                Data.Ops.Blobs[EliteKey] = text;
+            }
+            else
+            {
+                Data.Ops.Blobs.Remove(EliteKey);
+            }
+        }
+
+        private void RestoreElite()
+        {
+            if (!Data.Ops.Blobs.TryGetValue(EliteKey, out string text))
+            {
+                return;
+            }
+
+            foreach (string item in text.Split(','))
+            {
+                int colon = item.IndexOf(':');
+                if (colon > 0 && int.TryParse(item.Substring(0, colon), NumberStyles.Integer, CultureInfo.InvariantCulture, out int id)
+                    && int.TryParse(item.Substring(colon + 1), NumberStyles.Integer, CultureInfo.InvariantCulture, out int points)
+                    && Data.Players.TryGetValue(id, out Player p))
+                {
+                    p.Attributes.Elite = points;
+                }
             }
         }
 

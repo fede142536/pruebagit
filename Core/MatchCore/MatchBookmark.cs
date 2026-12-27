@@ -25,7 +25,7 @@ namespace Football.Core.MatchCore
     public sealed class MatchBookmark
     {
         private const int Magic = 0x4D504650;      // «PFPM»
-        private const int Version = 3, FirstVersion = 1, PictureSince = 2, TakersSince = 3; // la 1 no tenía foto ni hora; la 2, pateadores elegidos: se siguen leyendo
+        private const int Version = 4, FirstVersion = 1, PictureSince = 2, TakersSince = 3, EliteSince = 4; // la 1 no tenía foto ni hora; la 2, pateadores elegidos; la 3, puntos de élite: se siguen leyendo
         private const ulong NextSeed = 6364136223846793005UL;
         private const int MaxPlayers = 64, MaxTape = 1 << 24;   // más que esto es un archivo dañado
 
@@ -215,6 +215,12 @@ namespace Football.Core.MatchCore
                     MatchEngine.WriteTakers(w, Teams[t].Takers);
                 }
 
+                for (int t = 0; t < 2; t++)
+                {
+                    WriteElite(w, Teams[t].Players);
+                    WriteElite(w, Teams[t].Bench);
+                }
+
                 w.Flush();
                 return stream.ToArray();
             }
@@ -283,6 +289,12 @@ namespace Football.Core.MatchCore
                     for (int t = 0; version >= TakersSince && t < 2; t++)
                     {
                         b.Teams[t].Takers = MatchEngine.ReadTakers(r);
+                    }
+
+                    for (int t = 0; version >= EliteSince && t < 2; t++)
+                    {
+                        ReadElite(r, b.Teams[t].Players);
+                        ReadElite(r, b.Teams[t].Bench);
                     }
 
                     return b.Tape.Length == length ? b : null;
@@ -356,6 +368,22 @@ namespace Football.Core.MatchCore
                 {
                     w.Write((byte)p.Attributes[id]);
                 }
+            }
+        }
+
+        private static void WriteElite(BinaryWriter w, PlayerMatchView[] players)
+        {
+            for (int i = 0; players != null && i < players.Length; i++)
+            {
+                w.Write((byte)players[i].Attributes.Elite);
+            }
+        }
+
+        private static void ReadElite(BinaryReader r, PlayerMatchView[] players)
+        {
+            for (int i = 0; players != null && i < players.Length; i++)
+            {
+                players[i].Attributes.Elite = r.ReadByte();
             }
         }
 

@@ -3,8 +3,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using Football.Core.Common;
 using Football.Core.Competitions;
 using Football.Core.Data;
+using Football.Core.Domain;
 using Football.Core.MatchCore;
 using Football.Core.Tests.MatchCore;
 using NUnit.Framework;
@@ -84,6 +86,26 @@ namespace Football.Core.Tests.Data
                 TeamDefinition t = Foreign().Single(x => x.Name == club);
                 Assert.That(TeamBuilder.PickLineup(t, TeamBuilder.ParseFormation(t.Formation)).Select(i => t.Players[i].Name), Has.Member(star), club);
             }
+        }
+
+        [Test]
+        public void EveryPlayer_ShowsHisRating_EvenAboveTheScaleOfHisPosition()
+        {
+            foreach (TeamDefinition t in Foreign())
+            {
+                foreach (PlayerDefinition p in t.Players)
+                {
+                    Position role = TeamBuilder.ParsePosition(p.Position);
+                    var attributes = new AttributeSet();
+                    RosterFactory.FillAttributesExact(PlayerCards.RandomFor(p.Name), p.Rating, role, attributes);
+                    Assert.That(RosterFactory.DisplayRating(attributes, role), Is.EqualTo(p.Rating).Within(1.01f), t.Name + ": " + p.Name);
+                    Assert.That(role != Position.Goalkeeper || attributes[AttributeId.Pace] < 90, Is.True, p.Name + ": un arquero no corre como un puntero");
+                }
+            }
+
+            TeamDefinition madrid = Foreign().Single(t => t.Name == "Real Madrid");
+            PlayerMatchView keeper = TeamBuilder.Build(madrid, new MatchConfig(), new SeededRandom(1)).Players[0];
+            Assert.That(RosterFactory.DisplayRating(keeper.Attributes, Position.Goalkeeper), Is.EqualTo(madrid.Players.Where(p => p.Position == "POR").Max(p => p.Rating)).Within(1.01f), "en el amistoso, la misma media que en el selector");
         }
 
         [Test]

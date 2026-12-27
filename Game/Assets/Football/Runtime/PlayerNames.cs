@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using Football.Core.Domain;
 using UnityEngine;
 
 namespace Football.Game
@@ -34,7 +35,7 @@ namespace Football.Game
         }
 
         /// <summary>Anota un apellido y devuelve su número (de 1 en adelante; 0 = sin nombre, para guardarlo en <c>PlayerLook.NameSlot</c>).</summary>
-        /// <param name="fullName">Nombre completo o apellido; se usa la última palabra, en mayúsculas y sin tildes.</param>
+        /// <param name="fullName">Nombre completo o apellido; se usa el apellido, en mayúsculas y sin tildes.</param>
         public static int Register(string fullName)
         {
             string surname = Surname(fullName);
@@ -53,20 +54,19 @@ namespace Football.Game
             return index + 1;
         }
 
-        /// <summary>Apellido para la camiseta: la última palabra en mayúsculas, sin tildes y con las letras que la fuente sabe dibujar.</summary>
+        /// <summary>Apellido para la camiseta: en mayúsculas, sin tildes y con las letras que la fuente sabe dibujar; si con la partícula no entra, va sin ella.</summary>
         public static string Surname(string fullName)
         {
-            if (string.IsNullOrWhiteSpace(fullName))
+            string surname = PersonName.Plain(PersonName.Surname(fullName));
+            if (surname.Length > MaxLetters)
             {
-                return string.Empty;
+                string[] words = surname.Split(' ');
+                surname = PersonName.IsSuffix(words[words.Length - 1]) ? words[0] : words[words.Length - 1];
             }
 
-            string[] words = fullName.Trim().Split(' ');
-            string last = words[words.Length - 1];
             var sb = new StringBuilder();
-            foreach (char raw in last.ToUpperInvariant())
+            foreach (char c in surname)
             {
-                char c = Strip(raw);
                 if (Font.ContainsKey(c) && sb.Length < MaxLetters)
                 {
                     sb.Append(c);
@@ -121,21 +121,6 @@ namespace Football.Game
             return pixels;
         }
 
-        private static char Strip(char c)
-        {
-            switch (c)
-            {
-                case 'Á': case 'À': case 'Ä': case 'Â': return 'A';
-                case 'É': case 'È': case 'Ë': case 'Ê': return 'E';
-                case 'Í': case 'Ì': case 'Ï': case 'Î': return 'I';
-                case 'Ó': case 'Ò': case 'Ö': case 'Ô': return 'O';
-                case 'Ú': case 'Ù': case 'Ü': case 'Û': return 'U';
-                case 'Ñ': return 'N';
-                case 'Ç': return 'C';
-                default: return c;
-            }
-        }
-
         private static Dictionary<char, string[]> BuildFont()
         {
             return new Dictionary<char, string[]>
@@ -168,7 +153,8 @@ namespace Football.Game
                 { 'Z', new[] { "#####", "....#", "...#.", "..#..", ".#...", "#....", "#####" } },
                 { '-', new[] { ".....", ".....", ".....", "#####", ".....", ".....", "....." } },
                 { '\'', new[] { "..#..", "..#..", ".....", ".....", ".....", ".....", "....." } },
-                { '.', new[] { ".....", ".....", ".....", ".....", ".....", "..#..", "..#.." } }
+                { '.', new[] { ".....", ".....", ".....", ".....", ".....", "..#..", "..#.." } },
+                { ' ', new[] { ".....", ".....", ".....", ".....", ".....", ".....", "....." } }
             };
         }
     }

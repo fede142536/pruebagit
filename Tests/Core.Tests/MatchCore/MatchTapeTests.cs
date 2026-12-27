@@ -224,7 +224,9 @@ namespace Football.Core.Tests.MatchCore
             b.Teams[0].Duties = new PlayerDuty[11];
             b.Teams[0].Rivalry = RivalryLevel.Classic;
             b.Teams[0].HomeSupport = 0.7f;
+            b.Teams[1].Players[0].Attributes.Elite = 9;
             MatchBookmark r = MatchBookmark.FromBytes(b.ToBytes());
+            Assert.That(r.Teams[1].Players[0].Attributes.Elite, Is.EqualTo(9), "la figura sigue con su media al retomar");
             Assert.That(r.ToBytes(), Is.EqualTo(b.ToBytes()));
             Assert.That(r.IsFor(false, 2, -1007, new DateTime(2026, 5, 3)), Is.True);
             Assert.That(r.IsFor(false, 1, -1007, new DateTime(2026, 5, 3)), Is.False, "otra ranura");
@@ -323,6 +325,8 @@ namespace Football.Core.Tests.MatchCore
         /// </summary>
         [TestCase("partido-v1.curso")]
         [TestCase("partido-v2.curso")]
+        [TestCase("partido-v3.curso")]
+        [TestCase("partido-v4.curso")]
         public void ASavedMatchFromAnOlderVersion_CanAlwaysBeResumed(string file)
         {
             MatchBookmark b = MatchBookmark.FromBytes(File.ReadAllBytes(TeamBuilderTests.RepoFile("Tests", "Core.Tests", "Samples", file)));
@@ -333,7 +337,7 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(tape, Is.Not.Null);
             Assert.That((int)e.Minute, Is.EqualTo(at));
             Assert.That(new[] { e.Teams[0].Stats.Goals, e.Teams[1].Stats.Goals }, Is.EqualTo(goals));
-            Assert.That(e.Teams[0].Players[9].Stamina, Is.LessThan(0.95f), "llega cansado, no fresco");
+            Assert.That(e.Teams[0].Players.Average(x => x.Stamina), Is.LessThan(0.9f), "el equipo llega cansado, no fresco");
             Vec2 move = Vec2.Zero;
             Play(e, tape, new SeededRandom(4), ref move, 40000);
             Assert.That(e.IsFinished, Is.True);

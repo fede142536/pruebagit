@@ -23,7 +23,6 @@ namespace Football.Game
         private static readonly Color Pitch = new Color(0.1f, 0.34f, 0.18f, 0.9f);
         private static readonly Color Line = new Color(1f, 1f, 1f, 0.45f);
         private static readonly Color Highlight = new Color(1f, 0.82f, 0.25f, 1f);
-        private static readonly string[] Particles = { "de", "del", "da", "di", "do", "dos", "van", "von", "la", "le", "mac", "mc" };
 
         private readonly GameObject _root;
         private readonly ClubCrest _crest;
@@ -220,29 +219,8 @@ namespace Football.Game
             _subs.text = sb.ToString();
         }
 
-        /// <summary>Apellido para la banda: la última palabra en mayúsculas, con la partícula si la lleva (DE PAUL, VAN DIJK).</summary>
+        /// <summary>Apellido para la banda, en mayúsculas y con la partícula si la lleva (DE PAUL, VAN DIJK).</summary>
         /// <param name="fullName">Nombre completo.</param>
-        public static string Surname(string fullName)
-        {
-            if (string.IsNullOrWhiteSpace(fullName))
-            {
-                return string.Empty;
-            }
-
-            string[] words = fullName.Trim().Split(' ');
-            int from = words.Length - 1;
-            if (words.Length >= 2 && System.Array.IndexOf(Particles, words[words.Length - 2].ToLowerInvariant()) >= 0)
-            {
-                from = words.Length - 2;
-            }
-
-            var sb = new StringBuilder();
-            for (int i = from; i < words.Length; i++)
-            {
-                sb.Append(i > from ? " " : string.Empty).Append(words[i].ToUpperInvariant());
-            }
-
-            return sb.ToString();
-        }
+        public static string Surname(string fullName) => PersonName.Surname(fullName).ToUpperInvariant();
     }
 }
