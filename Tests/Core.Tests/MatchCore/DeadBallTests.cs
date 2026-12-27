@@ -221,6 +221,49 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(bad, Is.LessThan(good / 2));
         }
 
+        [TestCase(21f, 0f)]
+        [TestCase(25f, 6f)]
+        [TestCase(28f, -8f)]
+        public void FacingAFreeKick_TheKeeperWaitsOnHisLine(float fromGoal, float side)
+        {
+            MatchEngine e = Kick(7, RestartKind.FreeKick, new Vec2(fromGoal, side));
+            Until(e, () => e.AwaitingHumanRestart, 15f);
+            float line = e.Teams[0].AttackDirection * e.Pitch.HalfLength;
+
+            Assert.That(Math.Abs(line - e.Teams[1].Players[0].Pos.X), Is.LessThan(1.5f));
+
+            Take(e, Aim(e, 3f, 2f, 0.6f), 0f);
+            Until(e, () => false, 0.3f);
+            Assert.That(Math.Abs(line - e.Teams[1].Players[0].Pos.X), Is.LessThan(1.5f), "tampoco sale mientras viene la pelota");
+        }
+
+        [Test]
+        public void NoSpotOfTheGoal_IsASureFreeKick()
+        {
+            float middle = FreeKickGoals(0f, 2.2f), corner = FreeKickGoals(3.2f, 2.2f), other = FreeKickGoals(-3.2f, 2.2f);
+
+            Assert.That(middle, Is.LessThan(0.25f), "por arriba y al medio la saca");
+            Assert.That(corner, Is.InRange(0.2f, 0.6f), "al ángulo vale la pena");
+            Assert.That(other, Is.InRange(0.2f, 0.6f));
+            Assert.That(MathF.Min(corner, other), Is.GreaterThan(middle));
+        }
+
+        /// <summary>Parte de los tiros libres pegados en el verde, derechos y a ese lugar del arco, que terminan en gol directo.</summary>
+        private static float FreeKickGoals(float y, float z)
+        {
+            const int kicks = 60;
+            int goals = 0;
+            for (ulong seed = 1; seed <= kicks; seed++)
+            {
+                MatchEngine e = Kick(seed, RestartKind.FreeKick, new Vec2(25f, 6f));
+                Take(e, Aim(e, y, z, 0.6f), 0f);
+                Until(e, () => e.Phase != MatchPhase.Playing || e.Owner != null, 2f);
+                goals += e.Teams[0].Stats.Goals;
+            }
+
+            return goals / (float)kicks;
+        }
+
         [Test]
         public void FromTheFreeKickScene_APassStillFindsAMate()
         {

@@ -102,7 +102,7 @@ namespace Football.Core.MatchCore
                     continue;
                 }
 
-                float reaction = Config.Tuning.KeeperReactionBase * Teams[t].Difficulty.ReactionScale * (1.3f - keeper.Skill(AttributeId.Reflexes));
+                float reaction = Config.Tuning.KeeperReactionBase * Teams[t].Difficulty.ReactionScale * (1.3f - keeper.Skill(AttributeId.Reflexes)) + (_shotOverWall ? Config.FreeKick.KeeperBlind : 0f);
                 if ((_shotLive && (TickCount - _shotStartTick) * _dt < reaction) || !PredictAtHands(keeper, out float time, out Vec3 at))
                 {
                     continue;
@@ -153,7 +153,8 @@ namespace Football.Core.MatchCore
             // sigue siendo más difícil que uno al centro).
             float placement = _shotLive ? MathF.Abs(at.Y - _keeperYAtShot) / MathF.Max(Pitch.GoalHalfWidth, 0.1f) : 0f;
             _saveChance = SaveChance(keeper, Ball.Vel.Length, MathUtil.Clamp01(MathF.Max(stretch / cover, placement)))
-                          - (_shotCurved ? Config.Curve.KeeperMisread * MathF.Min(1f, MathF.Abs(Ball.Spin) / Config.Curve.InsideSpin) : 0f);
+                          - (_shotCurved ? Config.Curve.KeeperMisread * MathF.Min(1f, MathF.Abs(Ball.Spin) / Config.Curve.InsideSpin) : 0f)
+                          - (_shotOverWall ? Config.FreeKick.CornerPenalty * placement * placement : 0f);
             if (_rng.NextFloat() < _saveChance)
             {
                 _saver = keeper;

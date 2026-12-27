@@ -984,6 +984,18 @@ La primera columna sale de `HeadlessSim` y las otras dos, de un banco con plante
 | Sin tocar | 1,73 m |
 
 Penales con la aguja apenas tarde: a la punta 89 % gol, suave 75 %, fuerte al ángulo 87 % (8 % afuera), cerca del arquero 70 %.
-Tiros libres de la persona (21 a 27 m) en el verde: con comba 32 % gol, derecho 7 %; con la aguja tarde, 0 %.
+Tiros libres de la persona (21 a 27 m), al costado y en el verde: con comba 42 % gol, derecho 35 %; con la aguja tarde, 0 % (150 de cada uno).
+
+Tiro libre a 25 m, derecho y en el verde, según a dónde se apunta (60 de cada uno al medir antes, 100 ahora):
+
+| Apuntando a | Arquero a 4 o 5 m (antes) | Arquero en la línea (ahora) |
+|---|---|---|
+| Medio, bajo el travesaño (2,2 m) | 67 % | 4 % |
+| Ángulo (3,2 m del medio, 2,2 m) | 60 a 85 % | 29 a 38 % |
+| Palo, a media altura (1,8 m) | 0 a 12 % | 37 a 47 % |
+| Medio, a media altura | 0 % | 6 % |
+
+IA, gol directo por tiro libre (400 de cada uno): 19 m 13 %, 22 m 14 %, 25 m 9 %, 28 m 10 %. Goles por partido entre equipos de la IA: 2,67 → 2,78 (500 partidos).
+Entrenamiento de tiros libres, con la mira y en el verde: 30 a 34 %.
 
 **Córners de la IA** (2.000 por jugada, goles): primer palo 13,9 % · segundo palo 15,6 % · punto penal 5,2 % · borde del área 6,0 % · llegadas de atrás 6,7 % (sin comba: 10,6 · 11,6 · 4,1 · 6,0 · 5,7).

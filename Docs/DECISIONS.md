@@ -2995,7 +2995,8 @@ El pedido: que no sea fácil, pero que los botones hagan lo que dicen. Lo que se
 ## D-310 · Tiro libre cerca del área como un penal — Aceptada (27/12/2026)
 - Hasta 32 m y con el arco a la vista, la cámara se pone **detrás de la pelota**, con la barrera y el arco de frente, la mira, la barra de precisión y **el recorrido marcado con puntos**.
 - Desde ahí también se puede jugar: PASE al compañero y, deslizando hacia arriba, CENTRO. Desde más lejos o muy de costado sigue la cámara de siempre, porque es un centro.
-- En el verde entra 1 de cada 3 con comba y 7 de cada 100 derecho (la barrera y el arquero cubren bien el tiro recto).
+- **El arquero espera sobre la línea** (`FreeKick.KeeperDepth`), tapado por la barrera los primeros 0,3 s (`KeeperBlind`), y al palo le cuesta más (`CornerPenalty`). Antes esperaba a 4 o 5 m del arco, como en una jugada: todo lo que bajaba justo bajo el travesaño le pasaba por encima (67 % de gol, hasta apuntando al medio) y lo demás le quedaba servido.
+- Ahora, en el verde y a 25 m: al ángulo entra entre 3 y 4 de cada 10; al medio, 1 de cada 20. Con la aguja tarde, ninguno de 150. Le vale igual a la IA: gol directo entre 9 y 14 de cada 100.
 - El árbitro se corre al costado para no tapar.
 
 ## D-311 · Comba: interior y exterior del pie — Aceptada (27/12/2026)

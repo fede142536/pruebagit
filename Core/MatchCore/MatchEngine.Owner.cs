@@ -1045,6 +1045,7 @@ namespace Football.Core.MatchCore
             p.KickTimer = Config.Player.KickCooldown;
             p.Action = kind == KickKind.Pass ? PlayerAction.Pass : kind == KickKind.Shot ? PlayerAction.Shoot : PlayerAction.Kick;
             _shotFromSpot = _restartKick && _restart.Kind == RestartKind.Penalty;
+            _shotOverWall = _restartKick && _wallSize > 0;
             if (_restartKick)
             {
                 _restartKick = false;

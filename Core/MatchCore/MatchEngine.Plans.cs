@@ -880,11 +880,21 @@ namespace Football.Core.MatchCore
         /// </summary>
         private static float KeeperStyle(MatchPlayer keeper, float spread) => 1f + spread * (keeper.Skill(AttributeId.GoalkeeperPositioning) - 0.5f) * 2f;
 
+        private bool _shotOverWall; // el último toque fue un tiro libre con barrera
+
+        /// <summary>Le están por patear (o ya va en el aire) un tiro libre con barrera: el arquero espera sobre la línea; adelantado, todo lo que baja le pasa por encima.</summary>
+        private bool FacesFreeKick(TeamState team) => _restart.Team != team.Index && (Phase == MatchPhase.SetPiece ? _wallSize > 0 : _shotLive && _shotOverWall);
+
         private Vec2 KeeperAnchor(MatchPlayer keeper, TeamState team)
         {
             AiConfig ai = Config.Ai;
             Vec2 goal = Pitch.GoalCenter(team.DefendedEnd);
             Vec2 toBall = Ball.Pos.Horizontal - goal;
+            if (FacesFreeKick(team))
+            {
+                return goal + toBall.Normalized * Config.FreeKick.KeeperDepth;
+            }
+
             float depth = MathUtil.Clamp(ai.KeeperMinDepth + ai.KeeperDepthPerMeter * toBall.Length, ai.KeeperMinDepth, ai.KeeperMaxDepth);
             depth *= KeeperStyle(keeper, ai.KeeperDepthStyle);
             if (AiChasing(team) && LateGame(Config.Endgame.SweeperMinutes) && (Owner != null ? Owner.Team == team.Index : _restart.Team == team.Index && Phase == MatchPhase.SetPiece)

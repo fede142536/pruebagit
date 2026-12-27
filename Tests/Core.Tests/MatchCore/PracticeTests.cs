@@ -128,7 +128,7 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(goals / (float)attempts, Is.InRange(min, max));
         }
 
-        [TestCase(PracticeDrill.FreeKicks, 0.10f, 0.60f)]
+        [TestCase(PracticeDrill.FreeKicks, 0.06f, 0.60f)] // con la palanca, sin mira ni barra: el bombazo ya no le pasa por encima a un arquero adelantado
         [TestCase(PracticeDrill.Penalties, 0.55f, 0.92f)]
         public void APersonWhoAimsAtTheSides_ScoresAReasonableShare(PracticeDrill drill, float min, float max)
         {
@@ -148,6 +148,29 @@ namespace Football.Core.Tests.MatchCore
                 TestContext.Out.WriteLine("persona " + drill + " fuerza " + power.ToString("F1") + ": " + goals + "/" + attempts + " = " + goals / (float)attempts);
                 Assert.That(goals / (float)attempts, Is.InRange(min, max), "fuerza " + power);
             }
+        }
+
+        [Test]
+        public void PracticeFreeKicks_WithTheSightAndTheGreen_AreWorthTrying([Values(-1, 0, 1)] int curve)
+        {
+            int goals = 0, attempts = 0;
+            for (ulong seed = 1; seed <= 4; seed++)
+            {
+                MatchEngine e = Practice(PracticeDrill.FreeKicks, seed, true);
+                Run(e, 4 * Minute, () =>
+                {
+                    e.TakeAim(1f, 1f, out float far, out _);
+                    e.SetInput(0, !e.AwaitingHumanRestart ? PenaltyTests.StopAt(e) : new MatchInput
+                    {
+                        HasAim = true, AimSide = (e.PracticeAttempts % 2 == 0 ? 0.7f : -0.7f) * e.Pitch.GoalHalfWidth / far, AimHeight = 0.4f, Shoot = true, ShootPower = 0.6f, Curve = curve
+                    });
+                });
+                goals += e.PracticeGoals;
+                attempts += e.PracticeAttempts;
+            }
+
+            TestContext.Out.WriteLine("con mira, comba " + curve + ": " + goals + "/" + attempts + " = " + goals / (float)attempts);
+            Assert.That(goals / (float)attempts, Is.InRange(0.2f, 0.55f));
         }
 
         [TestCase(PracticeDrill.Free)]

@@ -1200,6 +1200,9 @@
   "FreeKick": {
     "MaxDistance": 14,
     "MinOpeningDeg": 8.5,
+    "KeeperDepth": 0.9,
+    "KeeperBlind": 0.3,
+    "CornerPenalty": 0.6,
     "SpeedMin": 19,
     "SpeedMax": 32,
     "SpeedSkill": 0.12,

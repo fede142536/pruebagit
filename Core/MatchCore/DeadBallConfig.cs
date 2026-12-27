@@ -61,6 +61,12 @@ namespace Football.Core.MatchCore
         public float MaxDistance = 32f;
         /// <summary>Apertura mínima (grados) con la que se tiene que ver el arco desde la pelota: más de costado es un centro.</summary>
         public float MinOpeningDeg = 8.5f;
+        /// <summary>A qué distancia de la línea (m) espera el arquero un tiro libre con barrera.</summary>
+        public float KeeperDepth = 0.9f;
+        /// <summary>Segundos que la barrera le tapa la pelota: recién después se empieza a mover.</summary>
+        public float KeeperBlind = 0.3f;
+        /// <summary>Chance de atajar que pierde un tiro libre al palo (al medio no pierde nada; crece con el cuadrado de lo lejos que pasa).</summary>
+        public float CornerPenalty = 0.6f;
         /// <summary>Velocidad (m/s) con la carga mínima.</summary>
         public float SpeedMin = 19f;
         /// <summary>Velocidad (m/s) con la carga completa.</summary>
