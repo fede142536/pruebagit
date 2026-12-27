@@ -332,7 +332,8 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
         if (choice) { await page.evaluate(([x, y]) => touch(x, y), [choice.x, choice.y]); await step(5); await tap(/^RESOLVER/); } else if (go) await tap(go); await step(20);
       }
       await kick(); await play(500); const career = await leave(/^GUARDAR Y SALIR/); await shot('carrera'); if (!await has(/^Partido guardado en el minuto/)) throw new Error('no dice que quedó guardado');
-      await open(); await step(5); if (!await has(/^Modo Carrera · minuto/)) throw new Error('no avisa del último'); await tap(/^AHORA NO/); await step(5);
+      // Al cerrarse, la página avisa (pagehide) y ahí se guarda lo último; sin ese aviso, hasta un segundo queda sin copiar.
+      await page.evaluate(() => __E.Hidden(true)); await open(); await step(5); if (!await has(/^Modo Carrera · minuto/)) throw new Error('no avisa del último'); await tap(/^AHORA NO/); await step(5);
       await tap(/^PARTIDO AMISTOSO/); await step(5); await resume(friendly, 'el amistoso', /^SEGUIR JUGANDO/); await leave(/^ABANDONAR/);
       await tap(/^PARTIDO AMISTOSO/); await step(5); await none('siguió uno abandonado'); if (!await has(/^CONTINUAR/)) throw new Error('no se puede empezar otro'); await open(); await step(5);
       await tap(/^AHORA NO/); await step(5); await tap(/^MODO CARRERA/); await step(20); await tap(/^CONTINUAR/); await step(30); await resume(career, 'el de la carrera', /^SEGUIR PARTIDO/);
