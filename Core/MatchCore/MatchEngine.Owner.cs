@@ -877,7 +877,7 @@ namespace Football.Core.MatchCore
 
             float speed = MathUtil.Lerp(ai.ShotSpeedMin, ai.ShotSpeedMax, MathUtil.Clamp01(power * (0.55f + 0.45f * p.Skill(AttributeId.Shooting))));
             float flight = distance / MathF.Max(speed, 1f);
-            float loft = MathF.Atan2(aimHeight + 0.5f * Config.Ball.Gravity * flight * flight, MathF.Max(distance, 1f));
+            float loft = MathF.Atan2(aimHeight - Ball.Pos.Z + 0.5f * Config.Ball.Gravity * flight * flight, MathF.Max(distance, 1f)); // puede estar bajando todavía
             if (style == ShotStyle.Finesse)
             {
                 speed *= moves.FinesseShotSpeed;

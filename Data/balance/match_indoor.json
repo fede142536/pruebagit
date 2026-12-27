@@ -133,6 +133,8 @@
     "KickCooldown": 0.5,
     "ControlDelay": 0.12,
     "ReceptionSettleSeconds": 0.1,
+    "ReceptionSettleSpeed": 8,
+    "CarryJump": 0.25,
     "HumanFirstTimeBuffer": 3,
     "FirstTimeRange": 14,
     "FirstTimeControlDelay": 0.03,
@@ -1191,6 +1193,7 @@
     "GroundHoldHeight": 0.35,
     "GatherSeconds": 0.25,
     "GatherRate": 14,
+    "GatherSpeed": 12,
     "BounceMaxHeight": 0.5,
     "GreatChance": 0.5,
     "GreatStretch": 2.6

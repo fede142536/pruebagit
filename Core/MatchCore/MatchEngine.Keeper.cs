@@ -237,7 +237,7 @@ namespace Football.Core.MatchCore
             }
 
             keeper.DiveStanding = false;
-            keeper.DiveVelocity = side * travel / MathF.Max(time, _dt);
+            keeper.DiveVelocity = side * MathF.Min(travel / MathF.Max(time, _dt), s.SavingDiveSpeed); // a quemarropa no le da el tiempo: no se corre de golpe
             keeper.DiveAir = time + s.LandSeconds;
             keeper.Diving = true;
             keeper.Target = new Vec2(keeper.Pos.X, keeper.Pos.Y + side * travel);
@@ -464,7 +464,9 @@ namespace Football.Core.MatchCore
                 held = new Vec3(chest.X, p.DiveStanding ? chest.Y : p.Pos.Y + p.DiveSide * s.HandsAside, s.GroundHoldHeight); // todavía abajo
             }
 
-            return Ball.Pos + (held - Ball.Pos) * (1f - MathF.Exp(-s.GatherRate * dt));
+            Vec3 way = held - Ball.Pos;
+            float share = 1f - MathF.Exp(-s.GatherRate * dt), length = way.Length;
+            return Ball.Pos + way * MathF.Min(share, s.GatherSpeed * dt / MathF.Max(length, MathUtil.Epsilon));
         }
 
         /// <summary>

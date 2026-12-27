@@ -700,6 +700,10 @@ namespace Football.Core.MatchCore
         public float ControlDelay = 0.12f;
         /// <summary>Recepción: segundos que tarda el balón en bajar y acomodarse delante del pie tras controlarlo (0 = pegado al instante).</summary>
         public float ReceptionSettleSeconds = 0.10f;
+        /// <summary>A qué velocidad se acomoda la pelota que quedó más lejos del pie (m/s): la que venía alta o del otro lado del cuerpo tarda más.</summary>
+        public float ReceptionSettleSpeed = 8f;
+        /// <summary>Si el que la lleva gira de golpe (gambeta, choque) y la pelota le queda a más de esto del pie (m), se la acomoda en vez de aparecerle adelante.</summary>
+        public float CarryJump = 0.25f;
         /// <summary>
         /// Pase de primera: si la persona pulsa un botón de golpeo mientras un pase de un compañero viene hacia ella, la orden espera
         /// este tiempo (s) a que el balón llegue, en vez del instante normal de <see cref="HumanInputBuffer"/>.
@@ -1883,6 +1887,8 @@ namespace Football.Core.MatchCore
         public float GatherSeconds = 0.25f;
         /// <summary>Rapidez con que la pelota sigue a las manos (1/s).</summary>
         public float GatherRate = 14f;
+        /// <summary>A qué velocidad la lleva como mucho del lugar donde la agarró al pecho (m/s).</summary>
+        public float GatherSpeed = 12f;
         /// <summary>Altura máxima (m) de un pique antes de llegar al arquero, al calcular por dónde va a pasar.</summary>
         public float BounceMaxHeight = 0.5f;
         /// <summary>Es un paradón si la probabilidad de atajarlo era menor que esta.</summary>

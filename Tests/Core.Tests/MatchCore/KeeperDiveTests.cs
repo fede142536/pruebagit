@@ -7,11 +7,14 @@ namespace Football.Core.Tests.MatchCore
     /// <summary>El arquero se compromete con su estirada y sostiene el balón contra el pecho.</summary>
     public class KeeperDiveTests
     {
+        private const int Matches = 40;
+
         [Test]
-        public void Keeper_DoesNotRetargetInTheAir_ForSmallChanges()
+        public void Keeper_DoesNotRetargetInTheAir_NorSlideAcrossTheGoalInAFrame()
         {
             int dives = 0, nervous = 0;
-            for (ulong seed = 1; seed <= 12; seed++)
+            float fastest = 0f;
+            for (ulong seed = 1; seed <= Matches; seed++)
             {
                 MatchEngine e = MatchEngineTests.NewEngine(500 + seed);
                 float[] lastY = new float[2] { float.NaN, float.NaN };
@@ -39,6 +42,7 @@ namespace Football.Core.Tests.MatchCore
                             }
 
                             lastY[k] = keeper.Target.Y;
+                            fastest = System.MathF.Max(fastest, System.MathF.Abs(keeper.DiveVelocity));
                         }
                         else
                         {
@@ -50,6 +54,7 @@ namespace Football.Core.Tests.MatchCore
 
             TestContext.Out.WriteLine($"estiradas {dives}, con tres correcciones o más: {nervous}");
             Assert.That(dives, Is.GreaterThan(5));
+            Assert.That(fastest, Is.LessThanOrEqualTo(new MatchConfig().Saves.SavingDiveSpeed + 0.01f), "ni a contrapié se mueve más rápido que en su mejor volada");
             Assert.That(nervous, Is.LessThanOrEqualTo(dives / 10), "el arquero no se corrige una y otra vez en el aire");
         }
 

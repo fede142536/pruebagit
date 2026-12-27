@@ -2903,3 +2903,69 @@ La página compila a código nativo solo los métodos que figuran en un perfil g
 - Ahora el motor va **comprimido (gzip) y el navegador lo abre al arrancar**: la página pasó de 16,0 a **8,6 MB** y quedan 7,4 MB libres. Los navegadores que ya podían correr el juego saben hacerlo; el guardado ya usaba lo mismo.
 - Tiempo de apertura medido con el procesador frenado cuatro veces, cuatro aperturas de cada una en dos tandas: antes 8,2–9,9 s, ahora 8,2–10,8 s (promedio 8,8 y 9,0 s): igual, dentro de lo que varía de una apertura a otra.
 - Código en `Web/bundle.py`.
+
+## D-298 · En el saque del medio, el que saca está del lado de su arco — Aceptada (pedido del usuario, 27/12/2026)
+«En los saques de inicio, el jugador está detrás de la pelota, corregí eso.»
+- El que sacaba esperaba en un lugar y, para patear, tenía que rodear la pelota o **la atravesaba**: por eso se lo veía mal parado.
+- Ahora espera ya colocado, a un paso y del lado de su propio arco, mirando a quien le va a dar el pase. Es la misma regla de tiros libres y córners (D-276).
+- Código en `MatchEngine.Taker.cs` y `MatchEngine.Referee.cs`.
+
+## D-299 · El arquero con la pelota: camina, tiene seis segundos reales y la puede jugar con el pie — Aceptada (pedido del usuario, 27/12/2026)
+- **Las piernas se mueven.** Con la pelota en las manos el cuerpo repetía la pose de «parado» y se deslizaba. Ahora camina y corre con los brazos ocupados.
+- **Seis segundos reales**, para el del usuario y el de la IA. Se contaban en tiempo de simulación, que corre distinto según la duración de partido elegida. Una cuenta regresiva se ve en la cancha; al cumplirse, **la saca solo** hacia donde esté mejor.
+- **AL PIE**: el arquero baja la pelota y sale jugando. Desde ahí es un jugador más: se la pueden sacar y no puede volver a agarrarla con la mano hasta que la toque otro. El botón aparece solo con la pelota en las manos.
+- La IA también lo hace, si no tiene a nadie a menos de 14 m y más cuanto mejor juega con los pies.
+- De paso se cerraron dos trampas: soltarla y volver a agarrarla para empezar la cuenta otra vez, y quedársela en las manos afuera del área.
+- Números en `match.json` (`KeeperBall`), código en `MatchEngine.KeeperBall.cs`. La prueba `arquero` de la página lo mide: 6,0 s.
+
+## D-300 · Hacer salir al arquero a tapar — Aceptada (pedido del usuario, 27/12/2026)
+- Con un rival a menos de 34 m del arco, **mantener CAMBIAR** hace salir al arquero; al soltarlo, vuelve. En el teclado y el mando tiene su propia tecla.
+- Cerca del que patea achica: cubre 1,7 m a cada lado. Es una decisión, no una ventaja: si sale, el rival de la IA puede **picarla por arriba o gambetearlo**, y cuanto más lejos salió, más lo busca.
+- Medido en un mano a mano desde 28 m: 61 % de gol sin salir, **35 % saliendo**; en ángulo, 50 % y 28 %. Tenerlo siempre afuera sale caro: 1,73 goles en contra por partido, contra 1,43.
+- Números en `match.json` (`KeeperRush`), código en `MatchEngine.KeeperRush.cs`.
+
+## D-301 · Una sola pantalla de equipo, antes y durante el partido — Aceptada (pedido del usuario, 27/12/2026)
+«Las funciones que se repiten no tienen el mismo diseño, por ejemplo las formaciones.»
+- La formación, los cambios, el estilo, las instrucciones y los pateadores estaban escritos **dos veces**, con otro dibujo y otros nombres en el once inicial y en la pausa. Ahora hay una sola hoja (`SquadSheet`) y una sola lista de opciones (`TacticChoices`), que usan las dos pantallas y el amistoso.
+- Elegir club se ve igual en la carrera y en el torneo.
+- Al unirlas aparecieron cosas que se podían en un lado y no en el otro. En el partido ahora se cambia también **el estilo y las instrucciones**, y las jugadas elegidas en la carrera (córners, faltas, marcas) ya vienen puestas.
+- Se corrigió, además: elegir otro pateador olvidaba al anterior; los roles automáticos borraban los del estilo; algunos números salían con punto y otros con coma; la descripción del torneo prometía cosas que ese modo no tiene.
+- Los partidos a medias guardan el estilo (foto del partido, versión 5). Los guardados antes se abren igual.
+
+## D-302 · Los clubes de la IA venden con criterio — Aceptada (27/12/2026)
+El usuario preguntó si hay errores para corregir. En el mercado había uno: cualquier club vendía a cualquiera, a precio de tabla, al primero con la plata.
+
+| Ventas entre clubes de la IA (8 carreras de 2 años) | Antes | Ahora |
+|---|---|---|
+| Titulares vendidos | 93 % | **61 %** |
+| A un club bastante peor | 13 % | **0 %** |
+| Revendidos antes del año | 34 % | **0,4 %** |
+| Precio sobre el valor | 1,10 | **1,32** |
+
+- Un titular cuesta más (y una figura, mucho más), no se va a un club bastante peor, quien compra tiene que mejorar su once y el que recién llegó no se vende.
+- El nivel de la liga y la distancia entre los de arriba y los de abajo quedan igual que antes: no se juntan todas las figuras en un club.
+- Números en `career.json` (`AiWorld`), código en `CareerSession.AiWorld.cs`.
+
+## D-303 · La carrera no se cae con el plantel corto — Aceptada (27/12/2026)
+- Vendiendo, rescindiendo o dejando vencer contratos hasta tener menos de once, **cerrar el mes o abrir la alineación cortaba el juego**. Y el fichaje de urgencia que lo evita podía traer a un lesionado: quedaban diez y se cortaba igual.
+- Ahora el club se completa antes de armar el once, y solo con jugadores que puedan jugar.
+- Se encontró con una prueba que toca todo al azar: 83.628 acciones en carreras enteras, sin errores después de corregirlo.
+
+## D-304 · 162 edades verificadas — Aceptada (27/12/2026)
+- Las edades del archivo de equipos eran estimadas. Se cargaron **162 fechas de nacimiento de Wikipedia** (edad al 1/12/2026); quedan 65 jugadores que no se pudieron verificar y siguen como estimación. Los casos con homónimos dudosos se dejaron afuera.
+- Con la edad se recalcularon el potencial y los atributos de esos jugadores. **Solo vale para carreras nuevas**: en las empezadas cada jugador ya tiene su historia.
+
+## D-305 · La pelota no aparece en otro lado — Aceptada (27/12/2026)
+Buscando errores, un control cuadro por cuadro mostró que la pelota **saltaba unas 36 veces por partido**, hasta 2,2 m:
+- **Mal control** (16 por partido): aparecía en el piso y en el centro del cuerpo, aunque viniera a 1,90 m. Ahora se va desde donde la tocó y cae.
+- **Recepción**: bajar una pelota alta duraba siempre una décima, viniera de donde viniera. Ahora tarda lo que tarda en llegar al pie.
+- **Gambeta o choque con giro**: pasaba al otro lado del cuerpo en un cuadro. Ahora se acomoda.
+- **Arquero**: se le pegaba al pecho desde 2 m. Ahora la lleva con las manos.
+- **Volada imposible**: a quemarropa el arquero podía recorrer el arco a 47 m/s. Ahora nunca pasa de su mejor volada (7,5 m/s), con los mismos goles.
+- **Remate de la IA a una pelota que todavía baja**: no contaba la altura y se iba por arriba.
+- En 300 partidos después de corregirlo: ningún salto de la pelota. Queda uno del arquero, una vez cada 37 partidos, cuando agarra una pelota pegada a la línea de fondo: suavizarlo arriesga un gol en contra absurdo.
+- Una prueba (`BallContinuityTests`) lo vigila. Números en `match.json` (`Player.ReceptionSettleSpeed`, `Player.CarryJump`, `Saves.GatherSpeed`).
+
+## D-306 · Pruebas de estrés — Aceptada (27/12/2026)
+- Además de las pruebas de siempre, se corrieron partidos y carreras con **controles y órdenes al azar**, revisando en cada paso que nada se trabe, se salga de la cancha ni quede en un estado imposible: 745 partidos de 11 contra 11, 635 de 3 contra 3, 546 guardando y retomando en cualquier momento, y 8 carreras.
+- De ahí salieron D-303 y D-305. Lo que no cubren: lo que depende de Unity y del celular.

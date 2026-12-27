@@ -52,6 +52,7 @@ namespace Football.Core.MatchCore
             p.HoldTime = p.HandsTimer = 0f;
             _settleLeft = _settleSeconds = Config.KeeperBall.DropSeconds;
             _settleFrom = Ball.Pos;
+            _settleTo = p.Pos + Vec2.FromAngle(p.Heading) * Config.Player.CarryDistance;
             _settleOwner = p;
         }
 

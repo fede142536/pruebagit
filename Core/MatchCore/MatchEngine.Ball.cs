@@ -50,6 +50,7 @@ namespace Football.Core.MatchCore
         private float _settleLeft, _settleSeconds;
         private MatchPlayer _settleOwner;
         private Vec3 _settleFrom;
+        private Vec2 _settleTo; // dónde estaba el pie
 
         private void CarryBall(float dt)
         {
@@ -71,6 +72,14 @@ namespace Football.Core.MatchCore
 
             Vec2 front = p.Pos + Vec2.FromAngle(p.Heading) * c.CarryDistance;
             Vec2 velocity = p.Velocity;
+            bool settling = _settleLeft > 0f && _settleOwner == p;
+            if (Vec2.Distance(settling ? _settleTo : Ball.Pos.Horizontal, front) > c.CarryJump + p.Speed * dt)
+            {
+                Settle(p, front); // el pie cambió de lugar de golpe: gambeta, giro, choque
+            }
+
+            _settleTo = front;
+
             if (_settleLeft > 0f && _settleOwner == p)
             {
                 // Recepción: el balón no salta al pie; baja y se acomoda delante del jugador en una fracción de segundo.
@@ -108,6 +117,16 @@ namespace Football.Core.MatchCore
                 Owner = null;
                 p.KickTimer = Config.Tuning.HeavyTouchLockout;
             }
+        }
+
+        /// <summary>La pelota va desde donde está hasta el pie: de cerca enseguida, y si estaba alta o lejos, en lo que tarda en llegar.</summary>
+        private void Settle(MatchPlayer p, Vec2 foot)
+        {
+            float far = (Ball.Pos - new Vec3(foot.X, foot.Y, 0f)).Length;
+            _settleLeft = _settleSeconds = MathF.Max(Config.Player.ReceptionSettleSeconds, far / Config.Player.ReceptionSettleSpeed);
+            _settleFrom = Ball.Pos;
+            _settleTo = foot;
+            _settleOwner = p;
         }
 
         private void TryPickup()
@@ -174,7 +193,7 @@ namespace Football.Core.MatchCore
                 }
                 else
                 {
-                    HeavyTouch(best);
+                    HeavyTouch(best, from, to);
                 }
             }
             else if (blocker != null)
@@ -219,7 +238,7 @@ namespace Football.Core.MatchCore
         }
 
         /// <summary>Mal control: el balón sigue hacia delante, más lento y algo desviado; nadie lo tiene.</summary>
-        private void HeavyTouch(MatchPlayer p)
+        private void HeavyTouch(MatchPlayer p, Vec2 from, Vec2 to)
         {
             if (OnTouch(p, true, false))
             {
@@ -228,7 +247,9 @@ namespace Football.Core.MatchCore
 
             PlayerConfig c = Config.Player;
             Vec2 velocity = Ball.Vel.Horizontal.Rotated(_rng.NextGaussian(0f, c.MiscontrolNoise)) * c.MiscontrolSpeedFactor;
-            Ball.Pos = new Vec3(p.Pos.X, p.Pos.Y, 0f);
+            MathUtil.DistancePointSegment(p.Pos, from, to, out float along);
+            Vec2 contact = from + (to - from) * along; // se le va desde donde la tocó y a la altura que venía
+            Ball.Pos = new Vec3(contact.X, contact.Y, Ball.Pos.Z);
             Ball.Vel = new Vec3(velocity.X, velocity.Y, 0f);
             p.KickTimer = Config.Tuning.BlockLockout;
         }
@@ -280,9 +301,15 @@ namespace Football.Core.MatchCore
             Owner = p;
             _holder = null;
             _boxOwner = null;
-            _settleLeft = _settleSeconds = p.IsKeeper ? 0f : Config.Player.ReceptionSettleSeconds;
-            _settleFrom = Ball.Pos;
-            _settleOwner = p;
+            if (KeeperHolding(p))
+            {
+                p.HandsTimer = Config.Saves.GatherSeconds; // se la lleva al pecho: no le aparece en las manos
+            }
+            else
+            {
+                Settle(p, p.Pos + Vec2.FromAngle(p.Heading) * Config.Player.CarryDistance);
+            }
+
             Ball.Vel = Vec3.Zero;
             Ball.Spin = 0f;
             p.ActionTimer = Teams[p.Team].IsHuman && !p.IsKeeper ? Config.FirstTime.ControlDelay : Config.Player.ControlDelay; // la persona patea en cuanto lo pide
@@ -672,7 +699,6 @@ namespace Football.Core.MatchCore
             Vec2 direction = Vec2.FromAngle(p.Heading).Rotated(_rng.NextGaussian(0f, Config.Player.DeflectionNoise * 0.5f));
             float speed = Config.Rules.SlideKnockSpeed;
             Ball.Vel = new Vec3(direction.X * speed, direction.Y * speed, 0f);
-            Ball.Pos = new Vec3(Ball.Pos.X, Ball.Pos.Y, 0f);
             p.KickTimer = Config.Tuning.BlockLockout;
         }
 
@@ -699,7 +725,6 @@ namespace Football.Core.MatchCore
 
             Vec2 direction = away.Rotated(_rng.NextGaussian(0f, Config.Player.DeflectionNoise));
             Ball.Vel = new Vec3(direction.X * Config.Tuning.TackleKnockSpeed, direction.Y * Config.Tuning.TackleKnockSpeed, 0f);
-            Ball.Pos = new Vec3(Ball.Pos.X, Ball.Pos.Y, 0f);
         }
 
         private void CommitFoul(MatchPlayer fouler, MatchPlayer victim)

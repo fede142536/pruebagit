@@ -921,3 +921,28 @@ Lo que se nota en la cancha, por partido:
 | Hombres en el área | 1,09 | **1,38** | 1,22 | 1,14 | 1,15 |
 | Compañeros libres por delante | 1,36 | **1,91** | 1,75 | 1,47 | 1,60 |
 | Largo del equipo sin pelota | **44,1 m** | 48,7 m | 47,2 m | 45,8 m | 47,3 m |
+
+## Arquero, mercado de la IA y continuidad de la pelota (D-298 a D-305, 27/12/2026)
+
+**Goles por partido** (`HeadlessSim`, 2.410 a 2.870 partidos por versión; error ±0,03):
+
+| | Antes de D-305 | Después |
+|---|---|---|
+| Goles por partido | 2,69 | **2,57** (objetivo 2,5 a 2,9) |
+| Tiros por equipo | 4,46 | 4,38 |
+| xG por equipo | 1,28 | 1,23 |
+| Pases completados | 82,0 % | 82,3 % |
+
+Baja un poco porque un mal control ya no le deja la pelota servida al que está al lado. No se compensó: sigue dentro del objetivo.
+
+**Mano a mano con el arquero** (IA contra arquero de la persona):
+
+| | Sin orden | Mandándolo salir |
+|---|---|---|
+| Por el centro, desde 28 m | 61 % gol | **35 %** |
+| En ángulo | 50 % | **28 %** |
+| Goles en contra por partido, siempre apretado | 1,43 | 1,73 |
+
+El arquero agarra la pelota con las manos 1,7 veces por partido; el de la IA la tiene 1,29 s de media y 2,13 s como máximo.
+
+**Nivel de la liga en la carrera** (6 carreras, cuarto año; mercado viejo y nuevo): media 77,0 y 77,1; dispersión 3,60 y 3,60; los cinco mejores 81,8 y 82,3; los cinco peores 71,4 y 71,6.
