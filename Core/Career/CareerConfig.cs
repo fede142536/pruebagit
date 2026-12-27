@@ -819,6 +819,16 @@ namespace Football.Core.Career
         public float FeeMin = 0.95f;
         /// <summary>Techo de lo que se paga, como múltiplo del valor de mercado.</summary>
         public float FeeMax = 1.25f;
+        /// <summary>Días que un jugador recién llegado no se vuelve a vender.</summary>
+        public int SettleDays = 365;
+        /// <summary>Hasta qué puesto, ordenando el plantel por media, un jugador es titular para su club, y hasta cuál es figura.</summary>
+        public int StarterRank = 11, StarRank = 3;
+        /// <summary>Cuánto más caro que un suplente vende un club a un titular y a una figura.</summary>
+        public float StarterFee = 1.25f, StarFee = 1.6f;
+        /// <summary>Cuánto por debajo del nivel de su club puede estar el que compra a un titular: nadie se va a jugar a un equipo mucho peor.</summary>
+        public float StarterStepDown = 1f;
+        /// <summary>Titulares por línea (arquero, defensa, medio y ataque): un club solo compra a quien entraría entre los suyos.</summary>
+        public int[] StartersPerLine = { 1, 4, 4, 3 };
         /// <summary>Años del contrato que firma el jugador en su club nuevo.</summary>
         public int ContractYears = 3;
         /// <summary>Media mínima de un traspaso para que el buzón avise.</summary>

@@ -12,6 +12,37 @@ namespace Football.Core.Career
     {
         private AiWorldConfig World => _cfg.Career.AiWorld;
 
+        // Lo que un club mira de su plantel para comprar y vender: los jugadores de mejor a peor y su nivel.
+        private sealed class SquadStanding
+        {
+            public List<Player> Ranked;
+            public float[] Ratings;
+            public float Level;
+
+            // Cuántos de la misma línea están por encima de una media.
+            public int Better(PitchLine line, float rating)
+            {
+                int n = 0;
+                for (int i = 0; i < Ratings.Length && Ratings[i] > rating; i++)
+                {
+                    n += PlayerRatings.LineOf(Ranked[i].Position) == line ? 1 : 0;
+                }
+
+                return n;
+            }
+        }
+
+        private SquadStanding StandingOf(IEnumerable<Player> squad)
+        {
+            List<(Player Player, float Rating)> rated = squad.Select(p => (Player: p, Rating: PlayerRatings.Overall(p.Attributes, p.Position)))
+                .OrderByDescending(x => x.Rating).ThenBy(x => x.Player.Id).ToList();
+            return new SquadStanding
+            {
+                Ranked = rated.Select(x => x.Player).ToList(), Ratings = rated.Select(x => x.Rating).ToArray(),
+                Level = rated.Count == 0 ? 0f : rated.Take(World.LevelSample).Average(x => x.Rating)
+            };
+        }
+
         /// <summary>Cada lunes con la ventana abierta: unos pocos clubes de la computadora fichan a jugadores de otros clubes de la computadora.</summary>
         private void AiTransfersWeek()
         {
@@ -22,58 +53,87 @@ namespace Football.Core.Career
 
             int deals = 0;
             List<Club> buyers = Data.Clubs.Where(c => c.Id != Data.UserClubId && Data.Finances[c.Id].TransferBudget > 0).OrderBy(c => c.Id).ToList();
-            for (int attempt = 0; attempt < World.AttemptsPerWeek && deals < World.DealsPerWeek && buyers.Count > 0; attempt++)
+            if (buyers.Count == 0)
+            {
+                return;
+            }
+
+            Dictionary<int, SquadStanding> squads = Data.Players.Values.Where(p => p.ClubId > 0 && p.ClubId != Data.UserClubId && !IsInReserve(p.Id))
+                .GroupBy(p => p.ClubId.Value).ToDictionary(g => g.Key, StandingOf);
+            var settling = new HashSet<int>(_transferLog.Where(t => t.BuyerClubId != 0 && (Data.Today - t.Date).TotalDays < World.SettleDays).Select(t => t.PlayerId));
+            for (int attempt = 0; attempt < World.AttemptsPerWeek && deals < World.DealsPerWeek; attempt++)
             {
                 Club buyer = buyers[_dayRng.NextInt(0, buyers.Count)];
-                if (TryAiDeal(buyer))
+                if (TryAiDeal(buyer, squads, settling, out int sellerId))
                 {
+                    squads[buyer.Id] = StandingOf(Squad(buyer.Id));
+                    squads[sellerId] = StandingOf(Squad(sellerId));
                     deals++;
                 }
             }
         }
 
-        private bool TryAiDeal(Club buyer)
+        private bool TryAiDeal(Club buyer, Dictionary<int, SquadStanding> squads, HashSet<int> settling, out int sellerId)
         {
             CareerConfig cc = _cfg.Career;
-            List<Player> squad = Squad(buyer.Id);
-            if (squad.Count >= cc.MaxAiSquadSize || squad.Count == 0)
+            sellerId = 0;
+            if (!squads.TryGetValue(buyer.Id, out SquadStanding squad) || squad.Ranked.Count >= cc.MaxAiSquadSize)
             {
                 return false;
             }
 
-            float level = (float)squad.Select(p => (double)PlayerRatings.Overall(p.Attributes, p.Position)).OrderByDescending(x => x).Take(World.LevelSample).Average();
             long budget = Data.Finances[buyer.Id].TransferBudget;
-            List<Player> candidates = Data.Players.Values
-                .Where(p => p.ClubId > 0 && p.ClubId != Data.UserClubId && p.ClubId != buyer.Id && p.Contract != null && !_preContracts.ContainsKey(p.Id) && !IsInReserve(p.Id) && LoanOf(p.Id) == null
-                            && p.AgeOn(Data.Today) <= World.MaxAge && Data.Conditions[p.Id].InjuryDays <= 0)
-                .Where(p => PlayerRatings.Overall(p.Attributes, p.Position) >= level - World.BelowLevel && PlayerRatings.Overall(p.Attributes, p.Position) <= level + World.AboveLevel)
-                .Where(p => _market.Value(p, Data.Today) * (double)World.FeeMax <= budget)
-                .OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id).Take(World.Shortlist).ToList();
+            var candidates = new List<(Player Player, int SellerId, float Rating, float Premium)>();
+            foreach (KeyValuePair<int, SquadStanding> club in squads.Where(c => c.Key != buyer.Id && Data.Finances.ContainsKey(c.Key) && c.Value.Ranked.Count > cc.MinAiSquadSize))
+            {
+                bool shortOfKeepers = club.Value.Ranked.Count(p => p.Position == Position.Goalkeeper) <= cc.MinAiGoalkeepers;
+                for (int rank = 0; rank < club.Value.Ranked.Count; rank++)
+                {
+                    Player p = club.Value.Ranked[rank];
+                    float rating = club.Value.Ratings[rank], premium = SellingPremium(rank);
+                    if (rating >= squad.Level - World.BelowLevel && rating <= squad.Level + World.AboveLevel && !(shortOfKeepers && p.Position == Position.Goalkeeper)
+                        && !settling.Contains(p.Id) && WouldLeaveFor(squad.Level, club.Value.Level, rank) && ImprovesTheEleven(squad, p, rating) && CanBeSoldByAi(p)
+                        && _market.Value(p, Data.Today) * (double)(World.FeeMax * premium) <= budget)
+                    {
+                        candidates.Add((p, club.Key, rating, premium));
+                    }
+                }
+            }
+
+            candidates = candidates.OrderByDescending(c => c.Rating).ThenBy(c => c.Player.Id).Take(World.Shortlist).ToList();
             while (candidates.Count > 0)
             {
-                Player target = candidates[_dayRng.NextInt(0, candidates.Count)];
-                candidates.Remove(target);
-                int sellerId = target.ClubId.Value;
-                List<Player> sellerSquad = Squad(sellerId);
-                bool lastKeeper = target.Position == Position.Goalkeeper && sellerSquad.Count(x => x.Position == Position.Goalkeeper) <= cc.MinAiGoalkeepers;
-                if (sellerSquad.Count <= cc.MinAiSquadSize || lastKeeper || WouldBreakForeignQuota(target, buyer.Id))
+                (Player target, int seller, float _, float premium) = candidates[_dayRng.NextInt(0, candidates.Count)];
+                candidates.RemoveAll(c => c.Player == target);
+                if (WouldBreakForeignQuota(target, buyer.Id))
                 {
                     continue;
                 }
 
-                float factor = World.FeeMin + (World.FeeMax - World.FeeMin) * (float)_dayRng.NextDouble();
-                long fee = (long)(_market.Value(target, Data.Today) * (double)factor);
-                if (fee > budget)
-                {
-                    continue;
-                }
-
-                CompleteAiDeal(target, buyer, sellerId, fee);
+                float factor = (World.FeeMin + (World.FeeMax - World.FeeMin) * (float)_dayRng.NextDouble()) * premium;
+                CompleteAiDeal(target, buyer, seller, (long)(_market.Value(target, Data.Today) * (double)factor));
+                sellerId = seller;
                 return true;
             }
 
             return false;
         }
+
+        // El que vende cuida a los suyos: por una figura pide mucho más que por un suplente.
+        private float SellingPremium(int rank) => rank < World.StarRank ? World.StarFee : rank < World.StarterRank ? World.StarterFee : 1f;
+
+        // Un titular no se va a un equipo bastante peor que el suyo; un suplente, sí: va a jugar.
+        private bool WouldLeaveFor(float buyerLevel, float sellerLevel, int rank) => rank >= World.StarterRank || buyerLevel >= sellerLevel - World.StarterStepDown;
+
+        // Nadie paga por un suplente: el que llega tiene que entrar entre los titulares de su línea.
+        private bool ImprovesTheEleven(SquadStanding buyer, Player p, float rating)
+        {
+            PitchLine line = PlayerRatings.LineOf(p.Position);
+            return buyer.Better(line, rating) < World.StartersPerLine[(int)line];
+        }
+
+        private bool CanBeSoldByAi(Player p) => p.Contract != null && !_preContracts.ContainsKey(p.Id) && LoanOf(p.Id) == null
+            && p.AgeOn(Data.Today) <= World.MaxAge && Data.Conditions[p.Id].InjuryDays <= 0;
 
         private void CompleteAiDeal(Player p, Club buyer, int sellerId, long fee)
         {

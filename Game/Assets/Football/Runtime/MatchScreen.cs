@@ -2242,7 +2242,6 @@ namespace Football.Game
                 : Locale.Get("mx.help.restart");
         }
 
-        /// <summary>Placa de TV con el minuto, el jugador y el equipo de un evento.</summary>
         /// <summary>Minuto de un hecho para la placa: «23», «45+2» (tiempo agregado de la primera parte) o «90+1».</summary>
         private string MinuteLabel(MatchEvent e)
         {

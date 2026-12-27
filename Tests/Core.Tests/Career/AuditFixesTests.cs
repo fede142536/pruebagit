@@ -78,6 +78,67 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
+        public void AClubLeftWithAFewPlayersBetweenMatches_StillHasAnEleven_AndTheMonthCloses()
+        {
+            CareerSession s = OperationsTestsAccess.New();
+            s.Data.Today = new DateTime(s.Data.Today.Year, 5, 30); // libro cerrado, lejos del cierre de temporada
+            foreach (Player p in s.FullRoster(s.Data.UserClubId).Skip(8).ToList())
+            {
+                p.ClubId = null;
+                p.Contract = null;
+            }
+
+            Assert.That(s.UserLineup().Starters, Has.Count.EqualTo(11), "la pantalla de la carrera pide el once sin que haya partido");
+            Assert.That(s.LineupOf(s.BasePlan).Starters.All(p => p != null && p.ClubId == s.Data.UserClubId), Is.True);
+            Assert.That(s.Squad(s.Data.UserClubId).Count, Is.EqualTo(11), "ficha de urgencia solo a los que faltan");
+        }
+
+        [Test]
+        public void AnEmergencySigning_IsSomebodyWhoCanPlay()
+        {
+            CareerSession s = OperationsTestsAccess.New();
+            foreach (Player p in s.FullRoster(s.Data.UserClubId).Skip(8).ToList())
+            {
+                p.ClubId = null;
+                p.Contract = null;
+            }
+
+            foreach (Player p in s.Data.Players.Values.Where(s.IsFreeAgent).OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).Take(5))
+            {
+                s.Data.Conditions[p.Id].InjuryDays = 40; // los mejores libres están lesionados
+            }
+
+            Assert.That(s.UserLineup().Starters.All(p => s.Data.Conditions[p.Id].Available), Is.True);
+        }
+
+        [Test]
+        public void ContractsThatExpireWithNobodyRenewed_DoNotBreakTheNextMonths()
+        {
+            CareerSession s = OperationsTestsAccess.New();
+            foreach (Player p in s.FullRoster(s.Data.UserClubId))
+            {
+                p.Contract.ExpiresOn = new DateTime(s.Data.Today.Year, 12, 31);
+            }
+
+            int season = s.Data.Season, guard = 0;
+            while (s.Data.Today < new DateTime(season + 1, 4, 5) && guard++ < 900 && !s.Data.Manager.Sacked)
+            {
+                DayOutcome o = s.AdvanceDay();
+                if (o == DayOutcome.UserMatchToday)
+                {
+                    s.SimulateUserMatch();
+                }
+                else if (o == DayOutcome.EventPending)
+                {
+                    s.ResolveEvent(0);
+                }
+            }
+
+            Assert.That(s.Data.Manager.Sacked || s.Data.Season == season + 1, Is.True, "llegó a la temporada siguiente: " + s.Data.Today);
+            Assert.That(s.UserLineup().Starters, Has.Count.EqualTo(11));
+        }
+
+        [Test]
         public void TheSqlSave_KeepsLoansListingsAndBuybacks()
         {
             CareerSession s = OperationsTestsAccess.New();

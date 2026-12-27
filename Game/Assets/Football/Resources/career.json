@@ -550,6 +550,18 @@
     "Shortlist": 12,
     "FeeMin": 0.95,
     "FeeMax": 1.25,
+    "SettleDays": 365,
+    "StarterRank": 11,
+    "StarRank": 3,
+    "StarterFee": 1.25,
+    "StarFee": 1.6,
+    "StarterStepDown": 1,
+    "StartersPerLine": [
+      1,
+      4,
+      4,
+      3
+    ],
     "ContractYears": 3,
     "NewsMinOverall": 72,
     "FormMatches": 6,

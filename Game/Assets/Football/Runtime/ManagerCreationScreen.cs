@@ -27,7 +27,7 @@ namespace Football.Game
         private readonly string[] _firstPresets, _lastPresets;
         private TouchScreenKeyboard _keyboard;
         private int _editing = -1; // 0 nombre, 1 apellido
-        private int _firstPreset, _lastPreset;
+        private int _firstPreset;
 
         /// <summary>Perfil que se está armando.</summary>
         public ManagerProfile Profile { get; } = new ManagerProfile();
@@ -85,7 +85,7 @@ namespace Football.Game
             Profile.Nationality = NationFlag.All[0].Code;
             Profile.AvatarIndex = 0;
             Profile.Outfit = ManagerOutfit.Suit;
-            _firstPreset = _lastPreset = 0;
+            _firstPreset = 0;
             _editing = -1;
             _keyboard = null;
             Rebuild(false);

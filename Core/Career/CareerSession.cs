@@ -903,9 +903,13 @@ namespace Football.Core.Career
 
         private static readonly Dictionary<int, PlayerCondition> NobodyOut = new Dictionary<int, PlayerCondition>();
 
-        private MatchPreparation.Lineup LineupOf(UserPlan plan, IReadOnlyDictionary<int, PlayerCondition> conditions) =>
-            MatchPreparation.Resolve(Data.Club(Data.UserClubId).Name, MatchSquad(Data.UserClubId), conditions, FormationOf(plan), plan.Tactics.Lineup,
+        // Entre partido y partido el plantel también puede quedar corto (contratos que se vencen, ventas, lesiones): sin completarlo no hay once que mostrar.
+        private MatchPreparation.Lineup LineupOf(UserPlan plan, IReadOnlyDictionary<int, PlayerCondition> conditions)
+        {
+            EnsurePlayableSquad();
+            return MatchPreparation.Resolve(Data.Club(Data.UserClubId).Name, MatchSquad(Data.UserClubId), conditions, FormationOf(plan), plan.Tactics.Lineup,
                 _cfg.Career.MaxForeignersPerMatch, _cfg.Career.HomeNationality);
+        }
 
         /// <summary>Si la alineación que sale hoy la eligió el DT (false = la arma la computadora).</summary>
         public bool HasCustomLineup => PlanInUse.HasCustomLineup;

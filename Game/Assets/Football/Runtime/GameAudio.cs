@@ -59,7 +59,6 @@ namespace Football.Game
         private readonly AudioClip[] _voiceClip = new AudioClip[2];          // lo que carga cada voz: se descarga al terminar para no ocupar memoria
         private ResourceRequest _nextRequest;                                 // el próximo tema se carga en segundo plano mientras suena el actual
         private string _nextPath, _lastPath, _currentPath;
-        private bool _nextIsBoca;
         private int _menuTrack = -1, _menuFailures;
         private float _menuWait;
         private AudioClip _menuClip;

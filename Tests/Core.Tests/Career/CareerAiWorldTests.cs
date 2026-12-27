@@ -51,6 +51,55 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
+        public void AiClubsSellWithCriteria_NoStarterGoesToAMuchWorseClub_AndNobodyIsResoldAtOnce()
+        {
+            CareerSession s = OpenWindow(131);
+            AiWorldConfig w = s.Config.Career.AiWorld;
+            w.AttemptsPerWeek = 40;
+            float Rating(Player p) => PlayerRatings.Overall(p.Attributes, p.Position);
+            float Level(IEnumerable<Player> squad) => squad.Select(Rating).OrderByDescending(x => x).Take(w.LevelSample).Average();
+            int deals = 0, starters = 0;
+            var sold = new HashSet<int>();
+            for (int day = 0; day < 40; day++)
+            {
+                Dictionary<int, List<Player>> squads = s.Data.Clubs.ToDictionary(c => c.Id, c => s.Squad(c.Id));
+                int seen = s.TransferLog.Count;
+                w.DealsPerWeek = 1; // de a uno, para comparar con los planteles de justo antes
+                s.TestAiTransfersWeek();
+                foreach (TransferLogEntry t in s.TransferLog.Skip(seen))
+                {
+                    Player p = s.Data.Players[t.PlayerId];
+                    List<Player> from = squads[t.SellerClubId], to = squads[t.BuyerClubId];
+                    int rank = from.OrderByDescending(Rating).ThenBy(x => x.Id).ToList().IndexOf(p);
+                    string who = $"{t.Player} ({Rating(p):0}, n.º {rank + 1}): {t.Seller} {Level(from):0.0} → {t.Buyer} {Level(to):0.0}, {t.Fee}";
+                    Assert.That(sold.Add(p.Id), Is.True, "nadie se vende dos veces en el mismo mercado: " + who);
+                    PitchLine line = PlayerRatings.LineOf(p.Position);
+                    Assert.That(to.Count(x => PlayerRatings.LineOf(x.Position) == line && Rating(x) > Rating(p)), Is.LessThan(w.StartersPerLine[(int)line]), "el que compra gana un titular: " + who);
+                    if (rank < w.StarterRank)
+                    {
+                        starters++;
+                        Assert.That(Level(to), Is.GreaterThanOrEqualTo(Level(from) - w.StarterStepDown), who);
+                        Assert.That(t.Fee, Is.GreaterThanOrEqualTo((long)(s.MarketValueOf(p) * (double)(w.FeeMin * (rank < w.StarRank ? w.StarFee : w.StarterFee))) - 1), "un titular se vende caro: " + who);
+                    }
+
+                    deals++;
+                }
+            }
+
+            Assert.That(deals, Is.GreaterThan(10), "el mercado sigue vivo");
+            Assert.That(starters, Is.GreaterThan(0));
+            s.Data.Today = s.Data.Today.AddDays(w.SettleDays + 1); // un año después ya se los puede volver a vender
+            Assert.That(s.TransferWindowOpen, Is.True);
+            int before = s.TransferLog.Count;
+            for (int week = 0; week < 60; week++)
+            {
+                s.TestAiTransfersWeek();
+            }
+
+            Assert.That(s.TransferLog.Skip(before).Any(t => sold.Contains(t.PlayerId)), Is.True, "pasado el año, un jugador comprado vuelve al mercado");
+        }
+
+        [Test]
         public void WithTheWindowClosed_NothingMoves()
         {
             CareerSession s = CareerSessionTests.NewCareer(122);

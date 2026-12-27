@@ -98,6 +98,8 @@ namespace Football.Core.Management
         /// <param name="home">Juega de local.</param>
         /// <param name="c">Parámetros.</param>
         /// <param name="lineup">Alineación elegida por el DT (texto de <see cref="FormatLineup"/>); vacía o null = automática.</param>
+        /// <param name="maxForeigners">Extranjeros que se pueden anotar en la planilla.</param>
+        /// <param name="homeNationality">Nacionalidad que no cuenta como extranjera.</param>
         public static MatchTeamSetup Prepare(string name, IReadOnlyList<Player> squad, IReadOnlyDictionary<int, PlayerCondition> conditions,
             Formation formation, TeamStyle style, bool home, ManagementConfig c, string lineup = null, int maxForeigners = int.MaxValue, string homeNationality = "ARG")
         {
@@ -123,6 +125,8 @@ namespace Football.Core.Management
         /// <param name="conditions">Estado de cada jugador (por id).</param>
         /// <param name="formation">Formación.</param>
         /// <param name="lineup">Alineación guardada o null.</param>
+        /// <param name="maxForeigners">Extranjeros que se pueden anotar en la planilla.</param>
+        /// <param name="homeNationality">Nacionalidad que no cuenta como extranjera.</param>
         public static Lineup Resolve(string name, IReadOnlyList<Player> squad, IReadOnlyDictionary<int, PlayerCondition> conditions,
             Formation formation, string lineup, int maxForeigners = int.MaxValue, string homeNationality = "ARG")
         {
