@@ -2791,6 +2791,7 @@ La página compila a código nativo solo los métodos que figuran en un perfil g
 
 - **Más tiempo apretado, más alta**: un toque sale rasante, a media carga va a media altura, casi a fondo va al ángulo y a fondo se va por arriba. Vale para el tiro en movimiento, el tiro libre y la volea.
 - **La barra dice qué va a salir**: RASANTE, MEDIA ALTURA (verde), AL ÁNGULO (amarillo), SE VA ALTA (rojo). El rojo es solo eso, y una marca blanca muestra hasta dónde se puede cargar.
+- La barra y la palabra se dibujan por encima de los botones: atacando hacia la derecha quedaban tapadas. La barrita del botón usa el mismo color.
 - La carga completa tarda 1,2 segundos (antes 0,8), para poder elegir.
 - Los tiros de la máquina no cambiaron.
 - Números en `match.json` y `match_indoor.json` (`Tuning.HumanShot…`) y `view_tuning.json` (`Hud`, `Controls`).
