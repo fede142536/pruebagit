@@ -98,6 +98,7 @@ namespace Football.Game
         private readonly CareerDressingScreen _dressing;
         private readonly CareerAgentsScreen _agents;
         private readonly CareerShortlistScreen _shortlist;
+        private readonly CareerTransferLogScreen _transferLog;
         private readonly CareerRecruitingScreen _recruiting;
         private readonly CareerAssistantScreen _assistant;
         private readonly CareerProjectsScreen _projects;
@@ -233,6 +234,7 @@ namespace Football.Game
             _dressing = new CareerDressingScreen(Root, this);
             _agents = new CareerAgentsScreen(Root, this);
             _shortlist = new CareerShortlistScreen(Root, this);
+            _transferLog = new CareerTransferLogScreen(Root, this);
             _recruiting = new CareerRecruitingScreen(Root, this);
             _assistant = new CareerAssistantScreen(Root, this);
             _projects = new CareerProjectsScreen(Root, this);
@@ -657,7 +659,7 @@ namespace Football.Game
             switch (section)
             {
                 case CareerSection.Squad: case CareerSection.Lineup: case CareerSection.Contracts: case CareerSection.Reserve: case CareerSection.Recruiting: case CareerSection.Training: case CareerSection.Medical: case CareerSection.Dressing: case CareerSection.Assistant: case CareerSection.DataCenter: return 1;
-                case CareerSection.Market: case CareerSection.Transfers: case CareerSection.Agents: case CareerSection.Shortlist: return 2;
+                case CareerSection.Market: case CareerSection.Transfers: case CareerSection.Agents: case CareerSection.Shortlist: case CareerSection.TransferLog: return 2;
                 case CareerSection.Office: case CareerSection.Finance: case CareerSection.Stadium: case CareerSection.Projects: case CareerSection.Works: case CareerSection.Notifications: case CareerSection.MatchOptions: case CareerSection.JobOffers: return 3;
                 case CareerSection.Calendar: case CareerSection.History: case CareerSection.Recap: return 4;
                 case CareerSection.Menu: return _menu.Tab;
@@ -727,6 +729,7 @@ namespace Football.Game
             _dressing.SetVisible(section == CareerSection.Dressing);
             _agents.SetVisible(section == CareerSection.Agents);
             _shortlist.SetVisible(section == CareerSection.Shortlist);
+            _transferLog.SetVisible(section == CareerSection.TransferLog);
             _recruiting.SetVisible(section == CareerSection.Recruiting);
             _assistant.SetVisible(section == CareerSection.Assistant);
             _projects.SetVisible(section == CareerSection.Projects);
@@ -991,6 +994,7 @@ namespace Football.Game
                     case CareerSection.Dressing: _dressing.Tap(p); break;
                     case CareerSection.Agents: _agents.Tap(p); break;
                     case CareerSection.Shortlist: _shortlist.Tap(p); break;
+                    case CareerSection.TransferLog: _transferLog.Tap(p); break;
                     case CareerSection.Recruiting: _recruiting.Tap(p); break;
                     case CareerSection.Assistant: _assistant.Tap(p); break;
                     case CareerSection.Projects: _projects.Tap(p); break;
@@ -1039,6 +1043,7 @@ namespace Football.Game
                 case CareerSection.Dressing: _dressing.Refresh(); break;
                 case CareerSection.Agents: _agents.Refresh(); break;
                 case CareerSection.Shortlist: _shortlist.Refresh(); break;
+                case CareerSection.TransferLog: _transferLog.Refresh(); break;
                 case CareerSection.Recruiting: _recruiting.Refresh(); break;
                 case CareerSection.Assistant: _assistant.Refresh(); break;
                 case CareerSection.Projects: _projects.Refresh(); break;

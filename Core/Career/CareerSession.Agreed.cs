@@ -115,7 +115,7 @@ namespace Football.Core.Career
                 return;
             }
 
-            Transfer(o);
+            Transfer(o, deal.UsesBuyback ? TransferLogKind.Buyback : TransferLogKind.Sale);
             if (deal.UsesBuyback)
             {
                 Data.Buybacks.RemoveAll(b => b.PlayerId == o.PlayerId && b.ClubId == o.BuyerClubId);

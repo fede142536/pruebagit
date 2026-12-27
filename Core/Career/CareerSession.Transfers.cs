@@ -383,6 +383,7 @@ namespace Football.Core.Career
 
         private void StartLoan(Player p, int ownerId, int borrowerId, float share, bool obligation, long fee, float minMinutes)
         {
+            LogTransfer(TransferLogKind.Loan, p, ownerId, borrowerId, 0);
             LeaveReserve(p.Id); // un cedido juega en el primer equipo de quien lo recibe, no en su reserva
             Data.Loans.Add(new LoanRecord
             {
@@ -464,11 +465,12 @@ namespace Football.Core.Career
                 bool buy = loan.Obligation && minutes >= loan.MinMinutes && Data.Finances[loan.BorrowerClubId].TransferBudget >= loan.PurchaseFee;
                 if (buy)
                 {
-                    Transfer(new TransferOffer { PlayerId = p.Id, BuyerClubId = loan.BorrowerClubId, SellerClubId = loan.OwnerClubId, Fee = loan.PurchaseFee });
+                    Transfer(new TransferOffer { PlayerId = p.Id, BuyerClubId = loan.BorrowerClubId, SellerClubId = loan.OwnerClubId, Fee = loan.PurchaseFee }, TransferLogKind.LoanBought);
                     _inbox.Post("news.loan_bought", FullName(p), Data.Club(loan.BorrowerClubId).Name, Num(loan.PurchaseFee));
                 }
                 else
                 {
+                    LogTransfer(TransferLogKind.LoanReturn, p, loan.BorrowerClubId, loan.OwnerClubId, 0);
                     p.ClubId = loan.OwnerClubId;
                     p.ShirtNumber = 0;
                     FixShirtNumbers(Data, loan.OwnerClubId);

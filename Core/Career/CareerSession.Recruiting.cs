@@ -436,6 +436,7 @@ namespace Football.Core.Career
             {
                 _offers.RemoveAll(o => o.Offer.PlayerId == playerId);
                 Data.Listings.Remove(playerId);
+                LogTransfer(TransferLogKind.Released, p, p.ClubId, null, 0);
                 p.ClubId = null;
                 p.Contract = null;
                 Data.Conditions[playerId].InReserve = false;
@@ -453,6 +454,7 @@ namespace Football.Core.Career
             Data.Finances[o.BuyerClubId].Record(Data.Today, FinanceCategory.Transfers, -o.Fee);
             seller.Record(Data.Today, FinanceCategory.Transfers, o.Fee);
             seller.TransferBudget += o.Fee;
+            LogTransfer(TransferLogKind.Youth, p, o.SellerClubId, o.BuyerClubId, o.Fee);
             JoinRivalReserve(p, Data.Club(o.BuyerClubId));
             if (o.SellerClubId == Data.UserClubId)
             {

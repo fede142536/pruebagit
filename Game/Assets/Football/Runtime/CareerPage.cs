@@ -70,7 +70,9 @@ namespace Football.Game
         /// <summary>Qué avisos del buzón se quieren recibir (se abre desde la oficina).</summary>
         Notifications,
         /// <summary>Buzón completo: asuntos por resolver y todas las noticias (se abre desde la central).</summary>
-        Inbox
+        Inbox,
+        /// <summary>Historial de los mercados de fichajes, ventana por ventana (se abre desde el menú de mercado).</summary>
+        TransferLog
     }
 
     /// <summary>Lo que una pantalla de carrera necesita del contenedor: la partida, la línea de estado y la navegación.</summary>

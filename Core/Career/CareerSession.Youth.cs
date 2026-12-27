@@ -455,6 +455,11 @@ namespace Football.Core.Career
                 for (int i = 0; reserve.Count - i > max; i++)
                 {
                     Player drop = reserve[i];
+                    if (club.Id == Data.UserClubId)
+                    {
+                        LogTransfer(TransferLogKind.Released, drop, club.Id, null, 0);
+                    }
+
                     drop.ClubId = null;
                     drop.Contract = null;
                     Data.Conditions[drop.Id].InReserve = false;

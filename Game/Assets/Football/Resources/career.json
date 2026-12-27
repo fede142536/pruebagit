@@ -549,6 +549,10 @@
     "MaxSacksPerMonth": 2,
     "NewAbilitySpread": 2
   },
+  "TransferLog": {
+    "KeepPeriods": 20,
+    "FreeAgentMinRating": 60
+  },
   "Shortlist": {
     "MaxEntries": 25,
     "ExpiringDays": 180

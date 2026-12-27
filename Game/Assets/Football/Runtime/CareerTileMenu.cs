@@ -39,7 +39,8 @@ namespace Football.Game
             new[]
             {
                 new Tile { Section = CareerSection.Market, Key = "market", Icon = TileIconKind.Magnifier }, new Tile { Section = CareerSection.Transfers, Key = "transfers", Icon = TileIconKind.Arrows },
-                new Tile { Section = CareerSection.Agents, Key = "agents", Icon = TileIconKind.Document }, new Tile { Section = CareerSection.Shortlist, Key = "shortlist", Icon = TileIconKind.Magnifier }
+                new Tile { Section = CareerSection.Agents, Key = "agents", Icon = TileIconKind.Document }, new Tile { Section = CareerSection.Shortlist, Key = "shortlist", Icon = TileIconKind.Magnifier },
+                new Tile { Section = CareerSection.TransferLog, Key = "transferlog", Icon = TileIconKind.Clock }
             },
             new[]
             {
@@ -93,7 +94,7 @@ namespace Football.Game
                 bool careerOnly = t.Section == CareerSection.Contracts || t.Section == CareerSection.Reserve || t.Section == CareerSection.Recruiting || t.Section == CareerSection.Market
                                   || t.Section == CareerSection.Transfers || t.Section == CareerSection.Office || t.Section == CareerSection.Finance
                                   || t.Section == CareerSection.Stadium || t.Section == CareerSection.Notifications || t.IsCurrency
-                                  || t.Section == CareerSection.Training || t.Section == CareerSection.JobOffers || t.Section == CareerSection.Medical || t.Section == CareerSection.Dressing || t.Section == CareerSection.Agents || t.Section == CareerSection.Shortlist || t.Section == CareerSection.Assistant || t.Section == CareerSection.DataCenter
+                                  || t.Section == CareerSection.Training || t.Section == CareerSection.JobOffers || t.Section == CareerSection.Medical || t.Section == CareerSection.Dressing || t.Section == CareerSection.Agents || t.Section == CareerSection.Shortlist || t.Section == CareerSection.TransferLog || t.Section == CareerSection.Assistant || t.Section == CareerSection.DataCenter
                                   || t.Section == CareerSection.Projects || t.Section == CareerSection.Works || t.Section == CareerSection.Recap;
                 if (!tournament || !careerOnly)
                 {

@@ -268,6 +268,7 @@ namespace Football.Core.Career
 
         private void SignPlayer(Player p, int clubId, long wage, int years)
         {
+            LogFreeAgent(p, clubId);
             p.ClubId = clubId;
             p.JoinedOn = Data.Today;
             p.Contract = new Contract
@@ -338,6 +339,11 @@ namespace Football.Core.Career
 
         private void Release(Player p)
         {
+            if (p.ClubId == Data.UserClubId)
+            {
+                LogTransfer(TransferLogKind.Released, p, p.ClubId, null, 0); // de los demás clubes se anota cuando firma con otro
+            }
+
             p.ClubId = null;
             p.Contract = null;
             LeaveReserve(p.Id); // un libre no pertenece a la reserva de nadie

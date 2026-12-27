@@ -33,6 +33,7 @@ namespace Football.Core.Career
             SyncRecruiting();
             SyncAgreed();
             SyncOutside();
+            SyncTransferLog();
             Data.Ops.Blobs[OffersKey] = string.Join(";", _offers.Select(o => string.Join("|",
                 o.Offer.PlayerId.ToString(Inv), o.Offer.BuyerClubId.ToString(Inv), o.Offer.SellerClubId.ToString(Inv), o.Offer.Fee.ToString(Inv),
                 o.Offer.SellOnShare.ToString("R", Inv), o.Offer.AppearanceBonus.ToString(Inv), o.Offer.ReleaseClause.ToString(Inv), o.Received.Ticks.ToString(Inv),
@@ -63,6 +64,7 @@ namespace Football.Core.Career
             Safely(RestoreCallups);
             Safely(RestoreRecruiting);
             Safely(RestoreAgreed);
+            Safely(RestoreTransferLog);
             _offers.Clear();
             _scoutAssignments.Clear();
             _ceremonies.Clear();

@@ -1385,7 +1385,7 @@ namespace Football.Core.Career
             return true;
         }
 
-        private void Transfer(TransferOffer offer)
+        private void Transfer(TransferOffer offer, TransferLogKind kind = TransferLogKind.Sale)
         {
             Player p = Data.Players[offer.PlayerId];
             ClubFinances buyer = Data.Finances[offer.BuyerClubId];
@@ -1402,6 +1402,7 @@ namespace Football.Core.Career
                 seller.Record(Data.Today, FinanceCategory.Transfers, offer.Fee);
             }
 
+            LogTransfer(kind, p, offer.SellerClubId, offer.BuyerClubId, offer.Fee);
             LeavesClub(p, offer.SellerClubId);
             p.ClubId = offer.BuyerClubId;
             LeaveReserve(p.Id); // en el club nuevo no es juvenil de su reserva

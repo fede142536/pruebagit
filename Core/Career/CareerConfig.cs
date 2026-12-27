@@ -263,6 +263,8 @@ namespace Football.Core.Career
         public AssistantConfig Assistant = new AssistantConfig();
         /// <summary>Clubes de la computadora con vida propia: traspasos entre ellos y cambios de técnico.</summary>
         public AiWorldConfig AiWorld = new AiWorldConfig();
+        /// <summary>Historial del mercado: cuánto se guarda de los demás clubes.</summary>
+        public TransferLogConfig TransferLog = new TransferLogConfig();
         /// <summary>Lista de ojeo y objetivos de fichaje.</summary>
         public ShortlistConfig Shortlist = new ShortlistConfig();
         /// <summary>Clubes de afuera de las ligas de la partida que venden jugadores.</summary>
