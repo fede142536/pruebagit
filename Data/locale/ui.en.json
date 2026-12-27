@@ -2267,5 +2267,6 @@
   "takers.col.Composure": "COM",
   "takers.col.Shooting": "SHO",
   "takers.col.Crossing": "CRO",
-  "takers.col.Passing": "PAS"
+  "takers.col.Passing": "PAS",
+  "set.fps.auto": "AUTO ({0})"
 }

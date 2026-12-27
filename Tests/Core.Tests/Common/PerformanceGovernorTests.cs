@@ -135,5 +135,76 @@ namespace Football.Core.Tests.Common
             Assert.That(Started(99).Step, Is.EqualTo(new GovernorConfig().MaxStep));
             Assert.That(Started(-4).Step, Is.EqualTo(0));
         }
+
+        private static PerformanceGovernor Automatic(int step = 0)
+        {
+            PerformanceGovernor g = Started(step, 60f);
+            g.FallbackFps = 30f;
+            g.FallbackStep = 2;
+            Run(g, 6.1f, 1f / 60f);
+            return g;
+        }
+
+        [Test]
+        public void Automatic_StaysFastWhileTheDeviceKeepsUp()
+        {
+            PerformanceGovernor g = Automatic();
+            Assert.That(Run(g, 120f, 1f / 60f), Is.EqualTo(0));
+            Assert.That(g.TargetFps, Is.EqualTo(60f));
+            Assert.That(g.FellBack, Is.False);
+        }
+
+        [Test]
+        public void Automatic_GivesUpSomeQualityBeforeTheRate()
+        {
+            PerformanceGovernor g = Automatic();
+            for (float t = 0f; t < 60f && g.Step < 1; t += 0.025f)
+            {
+                g.Frame(0.025f); // 40 FPS con todo
+            }
+
+            Assert.That(g.Step, Is.EqualTo(1));
+            Run(g, 30f, 1f / 60f); // con un escalón menos, llega
+            Assert.That(g.FellBack, Is.False);
+            Assert.That(g.TargetFps, Is.EqualTo(60f));
+        }
+
+        [Test]
+        public void Automatic_SettlesForTheSteadyRateSoon_AndQualityComesBack()
+        {
+            PerformanceGovernor g = Automatic();
+            float waited = 0f;
+            while (!g.FellBack && waited < 60f)
+            {
+                g.Frame(0.025f);
+                waited += 0.025f;
+            }
+
+            Assert.That(waited, Is.LessThan(12f), "no puede ir a los saltos medio partido antes de elegir");
+            Assert.That(g.TargetFps, Is.EqualTo(30f));
+            Assert.That(g.Step, Is.EqualTo(2));
+            Run(g, 90f, Frame30);
+            Assert.That(g.Step, Is.EqualTo(0), "a 30 le sobra: recupera la calidad");
+            Assert.That(g.TargetFps, Is.EqualTo(30f), "no vuelve a probar 60 en el mismo partido");
+        }
+
+        [Test]
+        public void WithoutAFallbackRate_TheRateNeverChanges()
+        {
+            PerformanceGovernor g = Warm(0, 60f);
+            Run(g, 60f, Slow);
+            Assert.That(g.TargetFps, Is.EqualTo(60f));
+            Assert.That(g.FellBack, Is.False);
+        }
+
+        [Test]
+        public void Reset_ForgetsThatItFellBack()
+        {
+            PerformanceGovernor g = Automatic(2);
+            Run(g, 20f, 0.025f);
+            Assert.That(g.FellBack, Is.True);
+            g.Reset();
+            Assert.That(g.FellBack, Is.False);
+        }
     }
 }

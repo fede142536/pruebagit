@@ -2267,5 +2267,6 @@
   "takers.col.Composure": "SAN",
   "takers.col.Shooting": "TIR",
   "takers.col.Crossing": "CEN",
-  "takers.col.Passing": "PAS"
+  "takers.col.Passing": "PAS",
+  "set.fps.auto": "AUTOMÁTICO ({0})"
 }

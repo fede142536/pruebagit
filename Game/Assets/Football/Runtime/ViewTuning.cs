@@ -735,7 +735,9 @@ namespace Football.Game
     public sealed class StrideTuning
     {
         /// <summary>Rapidez con que la zancada sigue a la velocidad real y a los cambios de rumbo (1/s).</summary>
-        public float PaceRate = 9f, DirectionRate = 11f;
+        public float PaceRate = 9f;
+        /// <summary>Giro del cuerpo y de la cadera hacia el camino: rapidez máxima (grados/s) y con cuánta fuerza arranca y frena ese giro (grados/s²).</summary>
+        public float TurnSpeed = 540f, TurnForce = 6500f, HipsSpeed = 750f, HipsForce = 7000f;
         /// <summary>Por debajo de esta velocidad (m/s) está parado: ya no importa hacia dónde iba.</summary>
         public float StillSpeed = 0.35f;
         /// <summary>Con el camino más atrás que esto (grados) corre de espaldas, y vuelve a correr de frente cuando baja de lo segundo; segundos que tarda en cambiar.</summary>
@@ -806,6 +808,10 @@ namespace Football.Game
         public float PushLeanShare = 0.55f, TurnLeanShare = 0.6f;
         /// <summary>Inclinación máxima al arrancar, al frenar y en la curva (grados).</summary>
         public float MaxPushLean = 13f, MaxBrakeLean = 12f, MaxTurnLean = 20f;
+        /// <summary>Al inclinarse, los pies apoyados no se despegan ni se hunden: metros de diferencia de altura en los que el peso pasa de un pie al otro.</summary>
+        public float FootHold = 0.07f;
+        /// <summary>Parte de la inclinación al arrancar o frenar que toman las piernas (fracción); el resto, el tronco.</summary>
+        public float LeanLegs = 0.35f;
         /// <summary>Resorte del cuerpo (rad/s) y cuánto se amortigua (1 = no se pasa de largo).</summary>
         public float LeanStiffness = 11f, LeanDamping = 0.62f;
         /// <summary>Aceleración (m/s²) con la que el esfuerzo se ve completo.</summary>

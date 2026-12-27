@@ -12,7 +12,7 @@ namespace Football.Game
 
         private const string LeftKey = "football.left";
         private const string DebugKey = "football.debug";
-        private const string FpsKey = "football.fps";
+        private const string FpsKey = "football.fps", FpsLimitKey = "football.fpslimit", FastMissesKey = "football.fastmisses"; // la primera, de antes del automático
         private const string AutoQualityKey = "football.autoquality";
         private const string FullscreenKey = "football.fullscreen";
         private const string ScreenButtonsKey = "football.screenbuttons";
@@ -58,8 +58,38 @@ namespace Football.Game
         public bool LeftHanded;
         /// <summary>Mostrar el panel de depuración.</summary>
         public bool ShowDebug;
-        /// <summary>FPS objetivo (30 o 60).</summary>
-        public int TargetFps = 30;
+        /// <summary>Límite de fotogramas por segundo elegido: 30, 60 o 0 = automático (<see cref="FastFps"/> si el dispositivo llega; si no, <see cref="SteadyFps"/>).</summary>
+        public int FpsLimit;
+
+        /// <summary>Partidos seguidos en los que el automático no pudo sostener <see cref="FastFps"/>.</summary>
+        public int FastMisses;
+
+        /// <summary>En este partido el automático ya pasó a <see cref="SteadyFps"/> (no se guarda).</summary>
+        public bool Steady;
+
+        /// <summary>Ritmo fluido y ritmo parejo, en fotogramas por segundo.</summary>
+        public const int FastFps = 60, SteadyFps = 30;
+        private const int FastChances = 2; // partidos seguidos sin llegar a 60 antes de dejar de intentarlo (hasta que se cambie la calidad o el límite)
+
+        /// <summary>El juego elige solo entre 60 y 30.</summary>
+        public bool AutoFps => FpsLimit == 0;
+
+        /// <summary>FPS que hay que buscar ahora.</summary>
+        public int TargetFps => !AutoFps ? FpsLimit : Steady || FastMisses >= FastChances ? SteadyFps : FastFps;
+
+        /// <summary>Pasa al siguiente límite: automático, 30, 60.</summary>
+        public void NextFpsLimit()
+        {
+            FpsLimit = FpsLimit == 0 ? SteadyFps : FpsLimit == SteadyFps ? FastFps : 0;
+            TryFastAgain();
+        }
+
+        /// <summary>Cambió algo que pesa en el dibujo: el automático vuelve a probar con 60.</summary>
+        public void TryFastAgain()
+        {
+            FastMisses = 0;
+            Steady = false;
+        }
         /// <summary>Pantalla completa (solo en el ordenador; en el celular no hace nada). F11 también la alterna.</summary>
         public bool Fullscreen;
         /// <summary>Mostrar los botones táctiles en pantalla durante el partido (en el celular, siempre; en el ordenador, apagados por defecto: se juega con el teclado).</summary>
@@ -193,7 +223,8 @@ namespace Football.Game
             {
                 LeftHanded = PlayerPrefs.GetInt(LeftKey, 0) == 1,
                 ShowDebug = PlayerPrefs.GetInt(DebugKey, 0) == 1,
-                TargetFps = PlayerPrefs.GetInt(FpsKey, 30),
+                FpsLimit = PlayerPrefs.GetInt(FpsLimitKey, PlayerPrefs.GetInt(FpsKey, SteadyFps) == FastFps ? FastFps : 0), // el 30 de antes era el de fábrica, no una elección
+                FastMisses = PlayerPrefs.GetInt(FastMissesKey, 0),
                 AutoQuality = PlayerPrefs.GetInt(AutoQualityKey, 1) == 1,
                 Fullscreen = PlayerPrefs.GetInt(FullscreenKey, 0) == 1,
                 ScreenButtons = PlayerPrefs.GetInt(ScreenButtonsKey, Application.isMobilePlatform ? 1 : 0) == 1,
@@ -260,7 +291,8 @@ namespace Football.Game
         {
             PlayerPrefs.SetInt(LeftKey, LeftHanded ? 1 : 0);
             PlayerPrefs.SetInt(DebugKey, ShowDebug ? 1 : 0);
-            PlayerPrefs.SetInt(FpsKey, TargetFps);
+            PlayerPrefs.SetInt(FpsLimitKey, FpsLimit);
+            PlayerPrefs.SetInt(FastMissesKey, FastMisses);
             PlayerPrefs.SetInt(AutoQualityKey, AutoQuality ? 1 : 0);
             PlayerPrefs.SetInt(FullscreenKey, Fullscreen ? 1 : 0);
             PlayerPrefs.SetInt(ScreenButtonsKey, ScreenButtons ? 1 : 0);

@@ -72,6 +72,8 @@ namespace Football.Game
     /// </summary>
     public sealed class PlayerModel
     {
+        // El compás de los gestos va en radianes por segundo desde que empiezan: atado a la zancada, la bicicleta sacudía las piernas 25 veces por segundo.
+        private const float WaveBeat = 9f;
         private const float MoveBeat = 11f, FeintRoll = 14f, MoveLean = 12f, MoveLeg = 45f, MoveKnee = 35f, MoveArms = 25f;
         private const float ProtestLean = 6f, ProtestRoll = 7f, ProtestBeat = 5f, ProtestArm = 40f, ProtestSpread = 55f, ProtestShake = 12f;
         private const float HurtLean = 42f, HurtRoll = 9f, HurtKnee = 70f, HurtArm = 70f, HurtSpread = 25f, ShowCardArm = 172f, ShowCardSpread = 12f;
@@ -221,13 +223,14 @@ namespace Football.Game
 
         private readonly int _personality;
         private readonly bool _isKeeper;
-        private float _celebrationTime;
+        private float _actionTime;
 
         private const float AttentionElbow = 5f, AttentionArmGap = 6f;     // codo casi estirado; los brazos cuelgan a 6° de la vertical, sin tocar el cuerpo
 
-        private float _shownHeading;
+        private HeavyTurn _shownHeading;
+        private readonly StrideTuning _turns = ViewTuning.Current.Stride;
         private bool _hasShownHeading;
-        private const float MaxBodyTurnDegreesPerSecond = 540f, MaxTurnFrame = 0.25f;
+        private const float MaxTurnFrame = 0.25f;
         private float _turnRoll;
         private bool _hasHeading;
 
@@ -522,13 +525,19 @@ namespace Football.Game
             bool diveRight, float deltaTime, float diveHeight = 0f, bool holdingThrow = false, bool holdingBall = false, float lookPitch = 0f)
         {
             Root.localPosition = position;
-            float before = _hasShownHeading ? _shownHeading : headingDegrees;
-            // El cuerpo gira a una velocidad máxima: un cambio brusco del rumbo (un pase o un remate hacia otro lado, un choque) se ve como un giro y no como un salto.
-            _shownHeading = _hasShownHeading && deltaTime > 0f && deltaTime < MaxTurnFrame
-                ? Mathf.MoveTowardsAngle(_shownHeading, headingDegrees, MaxBodyTurnDegreesPerSecond * deltaTime)
-                : headingDegrees;
+            float before = _hasShownHeading ? _shownHeading.Value : headingDegrees;
+            // El cuerpo gira con peso y hasta una velocidad máxima: un cambio brusco del rumbo (un pase o un remate hacia otro lado, un choque) se ve como un giro y no como un salto.
+            if (_hasShownHeading && deltaTime > 0f && deltaTime < MaxTurnFrame)
+            {
+                _shownHeading.Follow(Mathf.DeltaAngle(_shownHeading.Value, headingDegrees), _turns.TurnSpeed, _turns.TurnForce, deltaTime);
+            }
+            else
+            {
+                _shownHeading.Set(headingDegrees);
+            }
+
             _hasShownHeading = true;
-            Root.localRotation = Quaternion.Euler(0f, 90f - _shownHeading, 0f);
+            Root.localRotation = Quaternion.Euler(0f, 90f - _shownHeading.Value, 0f);
 
             float relative = Mathf.Clamp01(speed / topSpeed);
             float target = speed < IdleSpeed ? 0f : Mathf.Lerp(MinSwing, MaxSwing, relative);
@@ -556,7 +565,7 @@ namespace Football.Game
                 _touch = action;
             }
 
-            _celebrationTime = action == _lastAction ? _celebrationTime + deltaTime : 0f;
+            _actionTime = action == _lastAction ? _actionTime + deltaTime : 0f;
             _lastAction = action;
             float touchU = 0f; // avance del primer toque (0 = empieza, 1 = terminó)
             if (_touchTimer > 0f)
@@ -689,17 +698,17 @@ namespace Football.Game
                     break;
                 case PlayerAction.Feint:
                     // Amague: el cuerpo se carga de un lado al otro, con el pie sobre el balón.
-                    roll = Mathf.Sin(_phase * MoveBeat) * FeintRoll;
+                    roll = Mathf.Sin(_actionTime * MoveBeat) * FeintRoll;
                     lean = MoveLean;
-                    legR = -MoveLeg * Mathf.Abs(Mathf.Sin(_phase * MoveBeat * 0.5f));
+                    legR = -MoveLeg * Mathf.Abs(Mathf.Sin(_actionTime * MoveBeat * 0.5f));
                     armSpreadL = -MoveArms;
                     armSpreadR = MoveArms;
                     break;
                 case PlayerAction.StepOver:
                     // Bicicleta: las piernas pasan alternadas por encima del balón.
                     lean = MoveLean;
-                    legR = -MoveLeg * Mathf.Sin(_phase * MoveBeat * 1.5f);
-                    legL = MoveLeg * Mathf.Sin(_phase * MoveBeat * 1.5f);
+                    legR = -MoveLeg * Mathf.Sin(_actionTime * MoveBeat * 1.5f);
+                    legL = MoveLeg * Mathf.Sin(_actionTime * MoveBeat * 1.5f);
                     kneeR = MoveKnee;
                     armSpreadL = -MoveArms;
                     armSpreadR = MoveArms;
@@ -707,7 +716,7 @@ namespace Football.Game
                 case PlayerAction.Roulette:
                     // Ruleta: agachado y girando sobre el balón, con los brazos abiertos para el equilibrio.
                     lean = MoveLean * 1.5f;
-                    roll = Mathf.Sin(_phase * MoveBeat) * FeintRoll * 0.5f;
+                    roll = Mathf.Sin(_actionTime * MoveBeat) * FeintRoll * 0.5f;
                     kneeL = MoveKnee;
                     kneeR = MoveKnee;
                     armSpreadL = -MoveArms * 1.5f;
@@ -716,11 +725,11 @@ namespace Football.Game
                 case PlayerAction.Protest:
                     // Protesta: brazos abiertos con las palmas arriba y el cuerpo que se balancea reclamando.
                     lean = -ProtestLean;
-                    roll = Mathf.Sin(_phase * ProtestBeat) * ProtestRoll;
+                    roll = Mathf.Sin(_actionTime * ProtestBeat) * ProtestRoll;
                     armL = -ProtestArm;
                     armR = -ProtestArm;
-                    armSpreadL = -ProtestSpread + Mathf.Sin(_phase * ProtestBeat * 2f) * ProtestShake;
-                    armSpreadR = ProtestSpread - Mathf.Sin(_phase * ProtestBeat * 2f) * ProtestShake;
+                    armSpreadL = -ProtestSpread + Mathf.Sin(_actionTime * ProtestBeat * 2f) * ProtestShake;
+                    armSpreadR = ProtestSpread - Mathf.Sin(_actionTime * ProtestBeat * 2f) * ProtestShake;
                     break;
                 case PlayerAction.Hurt:
                     // Sufre la falta: agachado, con una mano en la pierna y el cuerpo torcido por el dolor.
@@ -763,7 +772,7 @@ namespace Football.Game
                     break;
                 case PlayerAction.Celebrate:
                 {
-                    float wave = Mathf.Sin(_phase * 1.5f) * 15f;
+                    float wave = Mathf.Sin(_actionTime * WaveBeat) * 15f;
                     armL = -170f + wave;
                     armR = -170f - wave;
                     armSpreadL = -20f;
@@ -777,7 +786,7 @@ namespace Football.Game
             CelebrationPose party = default;
             if (celebrating)
             {
-                party = CelebrationPoses.Get(action, _celebrationTime, CelebrationBeat, _personality, _isKeeper);
+                party = CelebrationPoses.Get(action, _actionTime, CelebrationBeat, _personality, _isKeeper);
                 armL = party.ArmL;
                 armR = party.ArmR;
                 armSpreadL = _armOutDegrees - party.OutL; // en reposo la malla ya trae los brazos algo abiertos
@@ -913,7 +922,7 @@ namespace Football.Game
             Look(lookYaw, lookPitch);
             // Animaciones de fútbol (Mixamo): si hay clip para lo que hace el jugador pisan la pose procedural, con fundido en los cambios.
             _clips.Suppress = Attention && speed < IdleSpeed;
-            float moveYaw = MoveHeading.HasValue ? -Mathf.DeltaAngle(_shownHeading, course) : 0f, spin = deltaTime > 0f ? Mathf.DeltaAngle(before, _shownHeading) / deltaTime : 0f;
+            float moveYaw = MoveHeading.HasValue ? -Mathf.DeltaAngle(_shownHeading.Value, course) : 0f, spin = deltaTime > 0f ? Mathf.DeltaAngle(before, _shownHeading.Value) / deltaTime : 0f;
             _clips.Injured = Injured;
             _clips.Update(deltaTime, action, speed, moveYaw, spin, diveRight, diveHeight, holdingThrow, holdingBall);
             _living.Apply(new LivingState

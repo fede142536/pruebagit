@@ -157,7 +157,7 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
     gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, filter === 0 ? gl.NEAREST : gl.LINEAR);
     gl.texParameteri(T, gl.TEXTURE_WRAP_S, clamp ? gl.CLAMP_TO_EDGE : gl.REPEAT);
     gl.texParameteri(T, gl.TEXTURE_WRAP_T, clamp ? gl.CLAMP_TO_EDGE : gl.REPEAT);
-    if (aniso && filter === 2) gl.texParameterf(T, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 4);
+    if (aniso && filter === 2) gl.texParameterf(T, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 2); // con 4 el césped se ve igual y cuesta el doble de lecturas en dos tercios de la pantalla
   }
   function target(w, h, n, mips) {
     n = Math.min(n, gl.getParameter(gl.MAX_SAMPLES));
@@ -242,7 +242,7 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
     // Termina una cámara: junta las muestras del suavizado en la textura.
     if (!t) return;
     if (t.mips && !t.ms) { gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.tex); gl.generateMipmap(gl.TEXTURE_2D); boundTex = null; }
-    if (!t.ms) return;
+    if (!t.ms) { gl.invalidateFramebuffer(gl.FRAMEBUFFER, [gl.DEPTH_STENCIL_ATTACHMENT]); return; } // la profundidad ya no se usa: que la placa del teléfono no la copie a la memoria
     gl.bindFramebuffer(gl.READ_FRAMEBUFFER, t.ms); gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER, t.fbo);
     gl.blitFramebuffer(0, 0, t.w, t.h, 0, 0, t.w, t.h, gl.COLOR_BUFFER_BIT, gl.NEAREST);
     gl.invalidateFramebuffer(gl.READ_FRAMEBUFFER, [gl.COLOR_ATTACHMENT0, gl.DEPTH_STENCIL_ATTACHMENT]);
@@ -317,8 +317,26 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
     return drewScreen;
   }
 
-  function present(commands, count, vertices, bytes, batches, batchCount, changed) {
+  // Cuánto tarda la placa de video en un fotograma. Solo se mide mientras alguien lo pregunta (la prueba de rendimiento o el panel de depuración) y si el navegador lo permite.
+  const clock = { ext: undefined, asked: 0, open: null, waiting: [], ms: 0 };
+  function startClock() {
+    if (!clock.asked || clock.waiting.length > 4) return;
+    clock.asked--; if (clock.ext === undefined) clock.ext = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+    if (clock.ext) gl.beginQuery(clock.ext.TIME_ELAPSED_EXT, clock.open = gl.createQuery());
+  }
+  function stopClock() {
+    if (clock.open) { gl.endQuery(clock.ext.TIME_ELAPSED_EXT); clock.waiting.push(clock.open); clock.open = null; }
+    while (clock.waiting.length && gl.getQueryParameter(clock.waiting[0], gl.QUERY_RESULT_AVAILABLE)) {
+      const q = clock.waiting.shift(); if (!gl.getParameter(clock.ext.GPU_DISJOINT_EXT)) clock.ms = gl.getQueryParameter(q, gl.QUERY_RESULT) / 1e6; gl.deleteQuery(q);
+    }
+  }
+
+  function present(...frame) {
     if (gl.isContextLost()) return;
+    startClock(); draw(...frame); stopClock();
+  }
+
+  function draw(commands, count, vertices, bytes, batches, batchCount, changed) {
     if (!changed && !dirty) return;
     dirty = false;
     const drew = scene(commands >> 2, count);
@@ -365,7 +383,7 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
   }
 
   return {
-    start, advance, glyph, present,
+    start, advance, glyph, present, gpuTime() { clock.asked = 3; return clock.ms; },
     get full() { return full; }, resetGlyphs,
     heap(h) { heap = h; }, size(w, h) { W = w; H = h; dirty = true; }, quality(q) { const s = Math.floor(q / 100) / 100, n = q % 100; if (s !== scale || n !== samples) { scale = s; samples = n; dirty = true; } },
     gpu() { const e = gl.getExtension('WEBGL_debug_renderer_info'); return String(e ? gl.getParameter(e.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER)); },

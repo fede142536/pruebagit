@@ -129,7 +129,7 @@ namespace Football.Game
 
         /// <summary>
         /// El cuerpo se echa hacia donde lo empujan las piernas: hacia adelante al arrancar, hacia atrás y sentado al frenar, hacia adentro en la curva; los brazos se abren y
-        /// quedan atrás del movimiento. El pie más bajo sigue a la altura que tenía en la animación, así no se hunde ni flota.
+        /// quedan atrás del movimiento. El pie apoyado sigue a la altura que tenía en la animación, así no se hunde ni flota; entre un apoyo y el otro la corrección pasa de a poco.
         /// </summary>
         private void Balance(in LivingState state, float dt)
         {
@@ -153,12 +153,15 @@ namespace Football.Game
                 _elbow[side].localRotation = Quaternion.Euler(-bend, 0f, 0f) * _elbow[side].localRotation;
             }
 
-            float curl = trunk - Mathf.Min(0f, pitch) * t.BrakeCurl; // frena con el pecho hacia adelante: la cola atrás y los pies adelante
+            // Las piernas acompañan solo una parte de la inclinación; el resto lo pone el tronco. Con las piernas inclinadas del todo, el pie de adelante quedaba más bajo que el de
+            // atrás y el cuerpo entero subía y bajaba varios centímetros en cada paso para que no se hundiera.
+            float curl = trunk - Mathf.Min(0f, pitch) * t.BrakeCurl + pitch * (1f - t.LeanLegs); // frena con el pecho hacia adelante: la cola atrás y los pies adelante
+            pitch *= t.LeanLegs;
             if (Mathf.Abs(curl) > Tiny || Mathf.Abs(roll) > Tiny)
             {
-                Quaternion half = Quaternion.Euler(curl * 0.5f, 0f, -roll * t.TurnStraighten * 0.5f);
-                _spine.localRotation = half * _spine.localRotation;
-                _chest.localRotation = half * _chest.localRotation;
+                Quaternion half = Quaternion.Euler(curl * 0.5f, 0f, -roll * t.TurnStraighten * 0.5f), pelvis = _pelvis.localRotation;
+                Bend(_spine, pelvis, half);
+                Bend(_chest, pelvis * _spine.localRotation, half);
             }
 
             if (Mathf.Abs(pitch) < Tiny && Mathf.Abs(roll) < Tiny && crouch < Tiny)
@@ -166,7 +169,8 @@ namespace Football.Game
                 return;
             }
 
-            float before = LowestFoot(Quaternion.identity);
+            FeetHeight(Quaternion.identity, out float left, out float right);
+            float most = Mathf.Min(left, right), holdL = Mathf.Exp((most - left) / t.FootHold), holdR = Mathf.Exp((most - right) / t.FootHold); // cuánto manda cada pie: el que está más abajo
             for (int side = 0; side < 2 && crouch >= Tiny; side++)
             {
                 _hip[side].localRotation = Quaternion.Euler(-crouch, 0f, 0f) * _hip[side].localRotation;
@@ -175,24 +179,29 @@ namespace Football.Game
             }
 
             Quaternion lean = Quaternion.Euler(pitch, 0f, roll);
-            _body.localPosition += Vector3.up * (before - LowestFoot(lean));
+            FeetHeight(lean, out float leftNow, out float rightNow);
+            _body.localPosition += Vector3.up * (((left - leftNow) * holdL + (right - rightNow) * holdR) / (holdL + holdR));
             _body.localRotation = lean * _body.localRotation;
         }
 
-        /// <summary>Altura del pie más bajo sobre su apoyo (m), con el cuerpo inclinado.</summary>
-        private float LowestFoot(Quaternion lean)
-        {
-            Quaternion body = lean * _body.localRotation, pelvis = body * _pelvis.localRotation;
-            float at = (body * _pelvis.localPosition).y, lowest = float.MaxValue;
-            for (int side = 0; side < 2; side++)
-            {
-                Quaternion hip = _hip[side].localRotation, knee = _knee[side].localRotation;
-                Vector3 toe = _ankleAt[side] + _ankle[side].localRotation * _toeAt[side];
-                float ankle = (pelvis * (_hipAt[side] + hip * (_kneeAt[side] + knee * _ankleAt[side]))).y, tip = (pelvis * (_hipAt[side] + hip * (_kneeAt[side] + knee * toe))).y;
-                lowest = Mathf.Min(lowest, Mathf.Min(at + ankle - _ankleRest, at + tip - _toeRest));
-            }
+        /// <summary>Dobla un hueso hacia donde mira el cuerpo, aunque la cadera apunte para otro lado (el que corre de costado se inclina igual hacia adelante).</summary>
+        private static void Bend(Transform bone, Quaternion parent, Quaternion turn) => bone.localRotation = Quaternion.Inverse(parent) * turn * parent * bone.localRotation;
 
-            return lowest;
+        /// <summary>Altura de cada pie sobre su apoyo (m), con el cuerpo inclinado.</summary>
+        private void FeetHeight(Quaternion lean, out float left, out float right)
+        {
+            Quaternion pelvis = lean * _body.localRotation * _pelvis.localRotation;
+            float at = (lean * _body.localRotation * _pelvis.localPosition).y;
+            left = at + FootHeight(pelvis, 0);
+            right = at + FootHeight(pelvis, 1);
+        }
+
+        private float FootHeight(Quaternion pelvis, int side)
+        {
+            Quaternion hip = _hip[side].localRotation, knee = _knee[side].localRotation;
+            Vector3 toe = _ankleAt[side] + _ankle[side].localRotation * _toeAt[side];
+            float ankle = (pelvis * (_hipAt[side] + hip * (_kneeAt[side] + knee * _ankleAt[side]))).y, tip = (pelvis * (_hipAt[side] + hip * (_kneeAt[side] + knee * toe))).y;
+            return Mathf.Min(ankle - _ankleRest, tip - _toeRest);
         }
 
         /// <summary>El que está parado respira (más hondo si está cansado); formado, además se mece apenas.</summary>

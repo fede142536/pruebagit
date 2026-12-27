@@ -762,6 +762,7 @@ namespace Football.Game
             _benchmarkShown = -1;
             _hint.gameObject.SetActive(true);
 
+            _settings.Steady = false;
             ApplyLiveSettings();
             ApplyControlsVisibility(); // con la presentación en marcha: sin marcador ni botones encima
             _side.Reset(true);
@@ -847,12 +848,14 @@ namespace Football.Game
             sb.Append("PRUEBA DE RENDIMIENTO (IA contra IA, semilla fija)\n");
             sb.Append("FPS medios: ").Append(AverageFps().ToString("F1")).Append('\n');
             sb.Append("Fotograma medio / p99: ").Append(_debug.AverageFrameMs.ToString("F1")).Append(" / ").Append(_debug.P99FrameMs.ToString("F1")).Append(" ms\n");
+            _debug.AppendWork(sb);
             sb.Append("Recolecciones de basura (gen0): ").Append(_debug.GcCollections).Append('\n');
             sb.Append("Asignaciones: ").Append(_debug.AllocKbPerSecond.ToString("F1")).Append(" KB/s (objetivo: 0)\n");
             AppendLoadStatus(sb);
             sb.Append(AllocProbe.Report());
             sb.Append("Ajustes: calidad ").Append(GameSettings.QualityLabels[_settings.Quality]).Append(", resolución ")
-                .Append(GameSettings.ResolutionLabels[_settings.Resolution]).Append(", límite ").Append(_settings.TargetFps).Append(" FPS\n");
+                .Append(GameSettings.ResolutionLabels[_settings.Resolution]).Append(", límite ").Append(_settings.TargetFps).Append(" FPS")
+                .Append(!_settings.AutoFps ? "\n" : _governor.FellBack ? " (automático: no sostuvo 60)\n" : " (automático)\n");
             sb.Append("Dispositivo: ").Append(SystemInfo.deviceModel).Append(", ").Append(SystemInfo.systemMemorySize).Append(" MB RAM, ")
                 .Append(SystemInfo.graphicsDeviceName);
             SaveBenchmarkReport(sb.ToString());
@@ -877,6 +880,13 @@ namespace Football.Game
         /// <summary>Oculta la interfaz y libera la escena del partido.</summary>
         public void End()
         {
+            if (_settings.AutoFps && _settings.FastMisses > 0 && _settings.TargetFps == GameSettings.FastFps && _governor.Clock > FastProofSeconds)
+            {
+                _settings.FastMisses = 0; // sostuvo 60: lo de la otra vez fue pasajero
+                _settings.Save();
+            }
+
+            _settings.Steady = false;
             _canvas.gameObject.SetActive(false);
             _nameTags.Hide();
             _radar.Hide();
@@ -1302,7 +1312,7 @@ namespace Football.Game
                 _debug.Frame(deltaTime, steps); // la medición solo corre si el panel está a la vista (benchmark o ajuste de depuración)
             }
 
-            if (!_paused && _settings.AutoQuality && !_spectator && _governor.Frame(deltaTime))
+            if (!_paused && LoadControl && _governor.Frame(deltaTime))
             {
                 OnLoadStepChanged();
             }
@@ -2957,7 +2967,7 @@ namespace Football.Game
         private void StartLoadControl()
         {
             bool control = _settings.AutoQuality && !_spectator;
-            _governor.TargetFps = _settings.TargetFps;
+            AimRate();
             // El escalón aprendido nunca arranca en el que adelgaza el público (versiones anteriores lo guardaban y dejaban las tribunas a medias).
             int startStep = Mathf.Min(_settings.LoadStep, GraphicsQuality.ThinCrowdStep - 1);
             _governor.Reset(control ? startStep : 0, control ? Mathf.Min(_settings.LoadFloor, GraphicsQuality.ThinCrowdStep - 1) : 0);
@@ -2972,8 +2982,41 @@ namespace Football.Game
             _view?.ApplyLoad(step);
         }
 
+        private const int FastLoadStep = 2;          // para sostener 60 se resigna hasta acá (resolución, suavizado y sombra proyectada); más, se nota demasiado
+        private const float FastProofSeconds = 120f; // jugado este tiempo a 60, el dispositivo puede
+
+        /// <summary>El regulador trabaja si puede tocar la calidad o si le toca elegir el ritmo.</summary>
+        private bool LoadControl => !_spectator && (_settings.AutoQuality || _governor.FallbackFps > 0f && !_governor.FellBack);
+
+        /// <summary>Le dice al regulador qué ritmo buscar y a cuál pasar si no llega.</summary>
+        private void AimRate()
+        {
+            _governor.TargetFps = _settings.TargetFps;
+            _governor.FallbackFps = _settings.AutoFps && _settings.TargetFps > GameSettings.SteadyFps ? GameSettings.SteadyFps : 0f;
+            _governor.FallbackStep = _settings.AutoQuality ? FastLoadStep : 0;
+        }
+
+        /// <summary>El automático no llegó a 60: el resto del partido va a 30 parejos, y a la segunda vez seguida deja de intentarlo.</summary>
+        private void SettleForSteady()
+        {
+            _settings.Steady = true;
+            _settings.FastMisses++;
+            Application.targetFrameRate = _settings.TargetFps;
+            if (_benchmark)
+            {
+                _debug.Reset(); // la prueba informa el ritmo con el que se queda
+                _benchmarkStart = Time.realtimeSinceStartup;
+                _frameCounter = 0;
+            }
+        }
+
         private void OnLoadStepChanged()
         {
+            if (_governor.FellBack && !_settings.Steady)
+            {
+                SettleForSteady();
+            }
+
             ApplyLoadStep(_governor.Step);
             _settings.LoadStep = Mathf.Min(_governor.Step, GraphicsQuality.ThinCrowdStep - 1);   // el público no se adelgaza de un partido al siguiente
             _settings.LoadFloor = Mathf.Min(_governor.Floor, GraphicsQuality.ThinCrowdStep - 1);
@@ -2999,7 +3042,7 @@ namespace Football.Game
         private void ApplyLiveSettings()
         {
             SettingsCatalog.Apply(_settings);
-            _governor.TargetFps = _settings.TargetFps;
+            AimRate();
             if (!_settings.AutoQuality && GraphicsQuality.LoadStep != 0)
             {
                 _governor.Reset(0, 0);

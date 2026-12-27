@@ -19,6 +19,7 @@ namespace Football.Web
         [JSImport("glyph", "potrero")] internal static partial void Glyph(int face, int style, int pixels, int code, int result);
         [JSImport("advance", "potrero")] internal static partial double Advance(int face, int style, int code);
         [JSImport("present", "potrero")] internal static partial void Present(int commands, int count, int uiVertices, int uiBytes, int uiBatches, int batchInts, int uiChanged);
+        [JSImport("gpuTime", "potrero")] internal static partial double GpuTime();
         [JSImport("resourceSize", "potrero")] internal static partial int ResourceSize(string path);
         [JSImport("resourceRead", "potrero")] internal static partial void ResourceRead(string path, int into);
         [JSImport("storePut", "potrero")] internal static partial void StorePut(string name, string base64);
@@ -54,6 +55,7 @@ namespace Football.Web
         internal static unsafe void Glyph(int face, int style, int pixels, int code, int result) { }
         internal static double Advance(int face, int style, int code) => 0.5;
         internal static void Present(int commands, int count, int uiVertices, int uiBytes, int uiBatches, int batchInts, int uiChanged) => Presents++;
+        internal static double GpuTime() => 0;
         private static string FileOf(string path)
         {
             string dir = System.IO.Path.GetDirectoryName(System.IO.Path.Combine(ResourceRoot, path));

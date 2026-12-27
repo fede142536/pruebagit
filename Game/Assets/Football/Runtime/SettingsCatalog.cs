@@ -48,10 +48,10 @@ namespace Football.Game
         public static readonly SettingItem[] Items =
         {
             Item(SettingCategory.Graphics, true, s => Locale.Get("set.quality") + ": " + GameSettings.QualityLabels[s.Quality],
-                s => s.Quality = (s.Quality + 1) % GameSettings.QualityLabels.Length),
+                s => { s.Quality = (s.Quality + 1) % GameSettings.QualityLabels.Length; s.TryFastAgain(); }),
             Item(SettingCategory.Graphics, true, s => Locale.Get("set.resolution") + ": " + GameSettings.ResolutionLabels[s.Resolution],
-                s => s.Resolution = (s.Resolution + 1) % GameSettings.ResolutionLabels.Length),
-            Item(SettingCategory.Graphics, true, s => Locale.Get("set.fps") + ": " + s.TargetFps, s => s.TargetFps = s.TargetFps == 30 ? 60 : 30),
+                s => { s.Resolution = (s.Resolution + 1) % GameSettings.ResolutionLabels.Length; s.TryFastAgain(); }),
+            Item(SettingCategory.Graphics, true, s => Locale.Get("set.fps") + ": " + (s.AutoFps ? string.Format(Locale.Get("set.fps.auto"), s.TargetFps) : s.TargetFps.ToString()), s => s.NextFpsLimit()),
             Item(SettingCategory.Graphics, false, s => Locale.Get("set.autoquality") + ": " + YesNo(s.AutoQuality), s => s.AutoQuality = !s.AutoQuality),
             Item(SettingCategory.Graphics, false, s => Locale.Get("set.fullscreen") + ": " + YesNo(s.Fullscreen), s => s.Fullscreen = !s.Fullscreen, true),
             Item(SettingCategory.Graphics, false, s => Locale.Get("settings.intro") + ": " + YesNo(s.TeamIntro), s => s.TeamIntro = !s.TeamIntro),

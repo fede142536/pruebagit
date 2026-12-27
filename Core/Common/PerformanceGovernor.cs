@@ -36,6 +36,7 @@ namespace Football.Core.Common
     /// <summary>
     /// Decide, mirando los tiempos de fotograma, cuánta carga gráfica soporta el dispositivo. Devuelve un escalón (0 = calidad completa; cada escalón más
     /// baja el costo): baja uno cuando va lento de forma sostenida y sube uno, de a poco, cuando va al ritmo objetivo. Si una subida fracasa, no la repite.
+    /// Si se le da un ritmo de reserva, prueba primero el alto (60) y, si no llega ni resignando algo de calidad, pasa al otro (30) y se queda ahí.
     /// No sabe nada de gráficos ni de Unity: el juego traduce el escalón a resolución, suavizado, sombras y cantidad de público.
     /// </summary>
     public sealed class PerformanceGovernor
@@ -69,6 +70,18 @@ namespace Football.Core.Common
         /// <summary>Fotogramas por segundo que se quieren sostener.</summary>
         public float TargetFps { get; set; }
 
+        /// <summary>Ritmo al que se pasa si no alcanza ni con el escalón <see cref="FallbackStep"/>; 0 = no cambiar de ritmo.</summary>
+        public float FallbackFps { get; set; }
+
+        /// <summary>Hasta qué escalón se resigna calidad para sostener el ritmo alto, antes de pasar a <see cref="FallbackFps"/>.</summary>
+        public int FallbackStep { get; set; }
+
+        /// <summary>El dispositivo no sostuvo el ritmo alto y se pasó a <see cref="FallbackFps"/>. Vale hasta el próximo <see cref="Reset"/>.</summary>
+        public bool FellBack { get; private set; }
+
+        /// <summary>Segundos medidos desde <see cref="Reset"/>.</summary>
+        public float Clock => _clock;
+
         /// <summary>Empieza de nuevo (al comenzar un partido).</summary>
         /// <param name="startStep">Escalón inicial (por ejemplo, el aprendido en el partido anterior).</param>
         /// <param name="floor">Piso aprendido (escalón por debajo del cual no se intenta subir).</param>
@@ -79,11 +92,12 @@ namespace Football.Core.Common
             Restart();
             _clock = 0f;
             _lastUpgrade = float.NegativeInfinity;
+            FellBack = false;
         }
 
         /// <summary>Registra un fotograma.</summary>
         /// <param name="deltaSeconds">Duración del fotograma (s), sin escala de tiempo.</param>
-        /// <returns>Verdadero si el escalón cambió con este fotograma.</returns>
+        /// <returns>Verdadero si el escalón o el ritmo cambiaron con este fotograma.</returns>
         public bool Frame(float deltaSeconds)
         {
             if (deltaSeconds <= 0f)
@@ -118,6 +132,17 @@ namespace Football.Core.Common
             {
                 _slowTime = 0f;
                 _goodTime = _average <= budget * _config.UpgradeRatio ? _goodTime + deltaSeconds : 0f;
+            }
+
+            if (_slowTime >= _config.DegradeSeconds && FallbackFps > 0f && FallbackFps < TargetFps && Step >= FallbackStep)
+            {
+                // Un ritmo parejo se ve mejor que uno alto que salta: se pasa al de reserva, y desde ahí la calidad vuelve a subir de a poco.
+                TargetFps = FallbackFps;
+                FellBack = true;
+                _floor = 0;
+                _lastUpgrade = float.NegativeInfinity;
+                Restart();
+                return true;
             }
 
             if (_slowTime >= _config.DegradeSeconds && Step < _config.MaxStep)

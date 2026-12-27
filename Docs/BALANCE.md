@@ -765,3 +765,28 @@ joystick a fondo o tocar junto al palo —lo natural en el teléfono— lo hací
 Siempre al mismo palo convierte algo menos que variando: 435 contra 449 de 540. Los penales de máquina contra máquina no cambiaron (85,6 %).
 
 Córner en contra (D-270): de 60, en **39** jugó la pelota un defensor como se le pidió.
+
+## Faltas, saques de arco y tiempo agregado (D-276 y D-278, 27/12/2026)
+
+| Tiro libre: el pateador queda mal parado (delante de la pelota o a más de 60°) | Antes | Ahora |
+|---|---|---|
+| Sin corte de cámara | 49 % / 70 % | **0 %** |
+| Con corte de cámara | 5 % / 18 % | **0 %** |
+
+| Saque de arco después de un córner | Antes | Ahora |
+|---|---|---|
+| Con algún rival en el área al sacar | 81 % | **0 %** |
+| Con tres o más | 33 % | **0 %** |
+| Distancia de cada uno a su lugar | 16,6 m | **0,3 a 0,8 m** |
+
+Las esperas casi no cambian: córner 2,2 s, tiro libre 1,9 → 2,1 s.
+
+| Minutos agregados (250 partidos muy desparejos) | Antes | Ahora |
+|---|---|---|
+| Tiempo con 4 goles | 4,7 | **1,9** |
+| Tiempo con 5 goles o más | 5,5 (máximo 9) | **1,1** (máximo 2) |
+| Segundo tiempo, diferencia de 3 | 2,8 | 1,8 |
+| Segundo tiempo, diferencia de 4 | 3,3 | 1,2 |
+| Segundo tiempo, diferencia de 5 o más | 3,8 | 1,0 |
+
+El juego no cambió (600 a 700 partidos): 2,57 goles antes y después, 84,2 % de pases bien dados, 2,2 córners.

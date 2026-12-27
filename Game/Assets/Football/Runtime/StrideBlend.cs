@@ -13,16 +13,16 @@ namespace Football.Game
         private enum Gait { Idle, Guard, Limp, Walk, Jog, Run, Sprint, JogBack, RunBack, Count }
 
         private static readonly string[] ClipNames = { "idle", "keeper_idle", "injured_walk", "walk", "jog", "run", "sprint", "jog_back", "run_back" };
-        private const int Floats = AnimClips.BoneCount * 4;
         private const float StanceCentre = 0.5f, Tiny = 1e-4f, HalfTurn = 180f, SpineShare = 0.45f;
 
         private readonly AnimClip[] _clips = new AnimClip[(int)Gait.Count];
         private readonly float[] _weights = new float[(int)Gait.Count];
-        private readonly float[] _mix = new float[Floats];
+        private readonly PoseMix _mix = new PoseMix();
         private readonly StrideTuning _tuning = ViewTuning.Current.Stride;
         private readonly float _style, _idlePhase;
         private readonly bool _keeper;
-        private float _cycle, _idleTime, _pace, _hips, _back, _guard, _limp;
+        private float _cycle, _idleTime, _pace, _back, _guard, _limp;
+        private HeavyTurn _hips;
         private bool _started, _backward;
 
         /// <summary>Hay animaciones suficientes para andar.</summary>
@@ -60,11 +60,20 @@ namespace Football.Game
         {
             StrideTuning t = _tuning;
             speed = Mathf.Max(speed, Mathf.Min(t.MaxTurnStep, Mathf.Abs(spin) * Mathf.Deg2Rad * t.TurnStep));
-            float ease = _started ? 1f - Mathf.Exp(-t.PaceRate * deltaTime) : 1f, turn = _started ? 1f - Mathf.Exp(-t.DirectionRate * deltaTime) : 1f;
+            float ease = _started ? 1f - Mathf.Exp(-t.PaceRate * deltaTime) : 1f;
             _pace += (speed - _pace) * ease;
             float yaw = speed > t.StillSpeed ? Mathf.DeltaAngle(0f, moveYaw) : 0f;
             _backward = _clips[(int)Gait.JogBack] != null && _clips[(int)Gait.RunBack] != null && Mathf.Abs(yaw) > (_backward ? t.BackwardUntil : t.BackwardFrom);
-            _hips += ((_backward ? Mathf.DeltaAngle(HalfTurn, yaw) : yaw) - _hips) * turn;
+            float hips = _backward ? Mathf.DeltaAngle(HalfTurn, yaw) : yaw;
+            if (_started)
+            {
+                _hips.Follow(hips - _hips.Value, t.HipsSpeed, t.HipsForce, deltaTime);
+            }
+            else
+            {
+                _hips.Set(hips);
+            }
+
             _back = Mathf.MoveTowards(_back, _backward ? 1f : 0f, _started ? deltaTime / t.BackwardSeconds : 1f);
             _guard = Mathf.MoveTowards(_started ? _guard : alert ? 1f : 0f, _keeper && alert && _clips[(int)Gait.Guard] != null ? 1f : 0f, deltaTime / t.GuardSeconds);
             _limp = Mathf.MoveTowards(_limp, injured && _clips[(int)Gait.Limp] != null ? 1f : 0f, deltaTime / t.LimpSeconds);
@@ -88,8 +97,9 @@ namespace Football.Game
             System.Array.Clear(_weights, 0, _weights.Length);
             // El de zancada larga usa la animación de alguien un poco más rápido: mismo avance con menos pasos, y al revés.
             float pace = _pace * (1f + _tuning.StyleStride * _style);
-            Along(1f - _back, pace, (int)Gait.Walk, (int)Gait.Sprint, _tuning.SprintPower);
-            Along(_back, pace, (int)Gait.JogBack, (int)Gait.RunBack, 0f);
+            float back = Mathf.SmoothStep(0f, 1f, _back);
+            Along(1f - back, pace, (int)Gait.Walk, (int)Gait.Sprint, _tuning.SprintPower);
+            Along(back, pace, (int)Gait.JogBack, (int)Gait.RunBack, 0f);
             float idle = _weights[(int)Gait.Idle];
             _weights[(int)Gait.Guard] = idle * _guard;
             _weights[(int)Gait.Idle] = idle * (1f - _guard);
@@ -133,10 +143,11 @@ namespace Football.Game
         /// <returns>Corrimiento de la pelvis respecto de su reposo (m).</returns>
         public Vector3 Apply(Transform[] bones)
         {
-            System.Array.Clear(_mix, 0, _mix.Length);
+            _mix.Clear();
             Vector3 pelvis = Vector3.zero;
             float total = 0f;
-            for (int i = 0; i < _clips.Length; i++)
+            // De la más rápida a la más lenta: el pique exagerado resta la carrera, y lo que resta tiene que entrar después de aquello de lo que se resta (ver PoseMix).
+            for (int i = _clips.Length - 1; i >= 0; i--)
             {
                 float weight = _weights[i];
                 if (weight == 0f)
@@ -146,32 +157,24 @@ namespace Football.Game
 
                 AnimClip clip = _clips[i];
                 float at = i <= (int)Gait.Guard ? _idleTime / clip.Length + _idlePhase : _cycle + StanceOf(clip) - StanceCentre;
-                float frame = Mathf.Repeat(at, 1f) * clip.Frames;
-                int now = Mathf.Min((int)frame, clip.Frames - 1), next = now + 1 < clip.Frames ? now + 1 : 0;
-                float t = frame - now;
+                ClipCurve curve = ClipCurve.At(clip, Mathf.Repeat(at, 1f) * clip.Frames);
                 bool turned = i == (int)Gait.RunBack; // grabada mirando para el otro lado
-                Add(clip.Rotations, now, weight * (1f - t), turned);
-                Add(clip.Rotations, next, weight * t, turned);
-                Vector3 shift = Vector3.Lerp(clip.Pelvis[now], clip.Pelvis[next], t);
+                _mix.Add(clip, curve, weight, turned);
+                Vector3 shift = curve.Pelvis(clip);
                 pelvis += (turned ? new Vector3(-shift.x, shift.y, -shift.z) : shift) * weight;
                 total += weight;
             }
 
-            for (int b = 0, k = 0; b < AnimClips.BoneCount; b++, k += 4)
-            {
-                float x = _mix[k], y = _mix[k + 1], z = _mix[k + 2], w = _mix[k + 3], size = 1f / Mathf.Sqrt(Mathf.Max(Tiny * Tiny, x * x + y * y + z * z + w * w));
-                bones[b + 1].localRotation = new Quaternion(x * size, y * size, z * size, w * size);
-            }
-
+            _mix.Write(bones);
             pelvis /= Mathf.Max(Tiny, total);
-            if (Mathf.Abs(_hips) < Tiny)
+            if (Mathf.Abs(_hips.Value) < Tiny)
             {
                 return pelvis;
             }
 
             // Las piernas hacia el camino y el pecho de vuelta hacia la jugada, hasta donde da la cintura.
-            float back = Mathf.Clamp(_hips * _tuning.TorsoShare, -_tuning.MaxTwist, _tuning.MaxTwist);
-            Quaternion hips = Quaternion.Euler(0f, _hips, 0f);
+            float back = Mathf.Clamp(_hips.Value * _tuning.TorsoShare, -_tuning.MaxTwist, _tuning.MaxTwist);
+            Quaternion hips = Quaternion.Euler(0f, _hips.Value, 0f);
             Twist(bones[(int)BodyBone.Pelvis], hips);
             Twist(bones[(int)BodyBone.Spine], Quaternion.Euler(0f, -back * SpineShare, 0f));
             Twist(bones[(int)BodyBone.Chest], Quaternion.Euler(0f, -back * (1f - SpineShare), 0f));
@@ -179,25 +182,6 @@ namespace Football.Game
         }
 
         private static void Twist(Transform bone, Quaternion turn) => bone.localRotation = turn * bone.localRotation;
-
-        private void Add(Quaternion[] rotations, int frame, float weight, bool turned)
-        {
-            float[] mix = _mix;
-            for (int b = frame * AnimClips.BoneCount, k = 0; k < Floats; b++, k += 4)
-            {
-                Quaternion q = rotations[b];
-                if (turned && k == 0)
-                {
-                    q = new Quaternion(q.z, q.w, -q.x, -q.y); // media vuelta de la pelvis: (0, 1, 0, 0) · q
-                }
-
-                float s = mix[k] * q.x + mix[k + 1] * q.y + mix[k + 2] * q.z + mix[k + 3] * q.w < 0f ? -weight : weight; // q y −q son el mismo giro
-                mix[k] += q.x * s;
-                mix[k + 1] += q.y * s;
-                mix[k + 2] += q.z * s;
-                mix[k + 3] += q.w * s;
-            }
-        }
 
         /// <summary>Momento del ciclo (0 a 1) en el que el pie izquierdo está a mitad de su apoyo: con eso todas las animaciones pisan a la vez con el mismo pie.</summary>
         private static float StanceOf(AnimClip clip)

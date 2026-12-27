@@ -146,7 +146,10 @@ estimaciones mías**, no oficiales.
 
 Metas en el A13 (gama baja): **30 FPS estables** (p99 ≤ 40 ms), recolecciones de basura ≈ 0 durante el partido y memoria ≤ 1,5 GB.
 La latencia mostrada es una **estimación** (proceso interno + un fotograma + refresco de pantalla): a 30 FPS puede quedar cerca o por
-encima de los 100 ms objetivo; si es así probaremos 60 FPS o ajustes.
+encima de los 100 ms objetivo.
+
+**Límite de FPS: AUTOMÁTICO** (de fábrica, D-279): prueba 60 y, si el teléfono no llega, pasa solo a 30 parejos. La prueba de rendimiento dice con cuál se quedó y
+cuánto trabajan el procesador y la placa de video.
 
 ## 8. Cuéntame cómo se siente (10 preguntas)
 

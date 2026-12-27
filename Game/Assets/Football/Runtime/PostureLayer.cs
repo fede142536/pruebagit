@@ -39,7 +39,8 @@ namespace Football.Game
         private readonly LivingTuning _tuning = ViewTuning.Current.Living;
         private readonly int _favourite;
         private Posture _shown;
-        private float _weight, _clock;
+        private const float TurnShare = 0.4f; // parte del gesto que tarda en darse vuelta
+        private float _weight, _rate, _clock;
 
         /// <summary>Crea la capa de un jugador.</summary>
         /// <param name="root">Raíz del jugador (mira hacia donde mira el cuerpo).</param>
@@ -77,7 +78,16 @@ namespace Football.Game
         {
             _clock += deltaTime;
             bool leaving = posture != _shown;
-            _weight = Mathf.MoveTowards(_weight, leaving || _shown == Posture.None ? 0f : 1f, deltaTime / _tuning.PostureBlend);
+            // El brazo arranca y frena de a poco también si cambia de idea a mitad de camino.
+            float full = 1f / _tuning.PostureBlend;
+            _rate = Mathf.MoveTowards(_rate, leaving || _shown == Posture.None ? -full : full, deltaTime * full / (_tuning.PostureBlend * TurnShare));
+            _weight += _rate * deltaTime;
+            if (_weight <= 0f || _weight >= 1f)
+            {
+                _weight = Mathf.Clamp01(_weight);
+                _rate = 0f;
+            }
+
             if (leaving && _weight <= 0f)
             {
                 _shown = posture; // primero baja los brazos y después hace el otro gesto

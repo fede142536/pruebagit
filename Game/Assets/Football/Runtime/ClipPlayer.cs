@@ -25,6 +25,7 @@ namespace Football.Game
         private static readonly AnimClip Strides = new AnimClip { Name = "andar", Loop = true, Frames = 1 }; // no es un clip: es la mezcla de StrideBlend
         private readonly StrideBlend _stride;
         private readonly PoseInertia _inertia = new PoseInertia();
+        private readonly PoseMix _mix = new PoseMix();
         private readonly StrideTuning _tuning = ViewTuning.Current.Stride;
         private const float ArmBlendSeconds = 0.18f;
         private static readonly int[] ArmBones = { (int)BodyBone.ShoulderL, (int)BodyBone.ElbowL, (int)BodyBone.WristL, (int)BodyBone.ShoulderR, (int)BodyBone.ElbowR, (int)BodyBone.WristR };
@@ -416,24 +417,11 @@ namespace Football.Game
                 return;
             }
 
-            float f = _time * AnimClips.Fps;
-            int frames = _clip.Frames;
-            int i0 = Mathf.Min((int)f, frames - 1);
-            float t = Mathf.Clamp01(f - i0);
-            int i1 = i0 + 1;
-            if (i1 >= frames)
-            {
-                i1 = _clip.Loop ? 0 : frames - 1;
-            }
-
-            Quaternion[] rotations = _clip.Rotations;
-            int a = i0 * AnimClips.BoneCount, b = i1 * AnimClips.BoneCount;
-            for (int k = 0; k < AnimClips.BoneCount; k++)
-            {
-                _bones[k + 1].localRotation = Quaternion.Slerp(rotations[a + k], rotations[b + k], t);
-            }
-
-            Vector3 p = Vector3.Lerp(_clip.Pelvis[i0], _clip.Pelvis[i1], t);
+            ClipCurve curve = ClipCurve.At(_clip, _time * AnimClips.Fps);
+            _mix.Clear();
+            _mix.Add(_clip, curve, 1f);
+            _mix.Write(_bones);
+            Vector3 p = curve.Pelvis(_clip);
             if (_clip == _diveRight || _clip == _diveLeft)
             {
                 p.x = 0f; // el cuerpo ya lo lleva el motor: sumarle el salto del clip lo tiraba 2 m más allá de la pelota

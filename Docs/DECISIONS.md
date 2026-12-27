@@ -2696,3 +2696,47 @@ Se suman al de D-235, también por turno. Cada uno sigue contando **cómo termin
 En la cancha cerrada (3 contra 3) sigue siempre el de antes: los nuevos necesitan la tribuna y la manga. Un toque lo saltea y dura entre 8 y 16 segundos. Ajustes en `view_tuning.json` (`Ending`).
 
 Pruebas: los planes `finales` y `amargos` (`--version 2 --animo local,bronca` para ver solo algunos).
+
+## D-276 · El pateador, detrás de la pelota; el saque de arco, ordenado — Aceptada (pedido del usuario, 27/12/2026)
+«Cuando es saque de meta, ordena los jugadores, generalmente luego de un corner el rival saca y hay muchos jugadores en el área. Revisa las faltas, a veces el pateador está mirando delante de la pelota.»
+
+- **Falta y córner.** El pateador se para siempre del lado contrario al que va a patear y de frente a la pelota; si llega desde adelante, la rodea en vez de quedarse ahí. Si la persona gira el joystick mucho, se reacomoda.
+- **Saque de arco.** Antes de sacar, los rivales salen del área y cada uno vuelve a su lugar. Si después de un córner están lejos, un corte de cámara los deja ubicados, para no perder minutos esperando.
+
+Mediciones en `BALANCE.md`. Archivo nuevo del núcleo: `MatchEngine.Taker.cs`. Pruebas: `TakerTests` y el plan `pateadores`.
+
+## D-277 · Pateadores a elección: penales, tiros libres y córners — Aceptada (pedido del usuario, 27/12/2026)
+«Permite elegir los pateadores de falta y corners.» Antes solo se podía ordenar a los de los penales. Ahora hay una lista por cada cosa y tres lugares donde elegir:
+
+- **Antes del partido**: Formación → solapa **PATEADORES**, con PENALES, TIROS LIBRES y CÓRNERS. Se ordena la lista (PRIMERO, SUBIR, BAJAR) y patea el primero que esté en la cancha. AUTOMÁTICA vuelve a la del asistente. Queda guardado en la carrera.
+- **Durante el partido**: en el panel del DT, tres botones PATEA PENALES / TIROS LIBRES / CÓRNERS.
+- **Con la pelota quieta**: el cartel «PATEA: 10 PAREDES ›» cambia de pateador con un toque (o con CAMBIAR), sin gastar tiempo de juego.
+
+Las faltas lejos del arco las sigue sacando el que está más cerca, para no demorar. Archivos nuevos del núcleo: `MatchEngine.Takers.cs`, `TakerDuty.cs`. Se quitaron los textos `penalties.hint` y `penalties.col.*`, que ya no se usan.
+
+## D-278 · Poco tiempo agregado cuando el partido está definido — Aceptada (pedido del usuario, 27/12/2026)
+«Cuando hay mucha diferencia de gol, no es necesario sumar muchos minutos.» El agregado sigue saliendo del tiempo perdido (D-261), pero con tres goles de diferencia no pasa de **2 minutos**, y con cuatro o más, de **1**. En una llave de ida y vuelta cuenta la diferencia que menos define, así no se corta una serie abierta. Con cuatro goles en un tiempo pasó de 4,7 minutos a 1,9 de promedio; con cinco o más, de 5,5 a 1,1 (el máximo, de 9 a 2). Los partidos parejos no cambian. Números en `match.json` (`Rules`).
+
+## D-279 · Más FPS: automático, 60 si el teléfono llega y 30 si no — Aceptada (pedido del usuario, 27/12/2026)
+«Podés subir los fps?» El juego tenía un tope de 30 de fábrica. **LÍMITE DE FPS** pasa a tener tres valores: **AUTOMÁTICO** (de fábrica), 30 y 60.
+
+- En automático cada partido empieza a 60. Si el teléfono no llega, primero se resigna calidad (resolución, suavizado y sombra proyectada; **nunca** los cuerpos ni el público) y, si ni así, pasa a 30 parejos y recupera la calidad: un ritmo parejo se ve mejor que uno alto que salta.
+- Si no llega en dos partidos seguidos, empieza directo en 30. Vuelve a probar cuando se cambia la calidad, la resolución o el límite.
+- Quien tenía guardado 30 (era el valor de fábrica) pasa a automático; quien había elegido 60 sigue en 60.
+- La prueba de rendimiento dice si sostuvo 60 y cuántos milisegundos trabajan el procesador y la placa de video (si el teléfono deja medirlo; en Unity hace falta *Frame Timing Stats*).
+- En la web, la profundidad ya no se copia a la memoria al final de cada fotograma, y el césped se lee con filtro 2 en vez de 4 (no se nota la diferencia).
+
+**¿Conviene suprimir las manos u otras partes?** Se puede, pero no rinde: las manos son 2 de los 20 huesos y animarlas cuesta menos del 3 % del trabajo del procesador, que ya sobra (0,6 ms por fotograma en la PC de pruebas). El tope era el límite de 30 y, en el A13, la placa de video, que dibuja lo mismo haya o no animación en las manos. No se quitó nada.
+
+**No está medido en el A13**: en la última prueba dio 29,7 FPS con el tope en 30, así que no se sabe cuánto margen tiene.
+
+## D-280 · Animaciones más fluidas: se corrigen los saltos medidos — Aceptada (pedido del usuario, 27/12/2026)
+«Tratá de mejorar las animaciones, que sean más fluidas.» Se midió, en un partido de la máquina a 60 FPS, cuánto cambia de golpe la velocidad de manos, tobillos, cabeza y cadera. Había 106 saltos de más de 9 cm por minuto de jugador; quedaron 40, y casi todos son golpes a la pelota o tropiezos. Causas:
+
+- **Curva suave entre fotogramas** (`ClipCurve`): las animaciones vienen a 30 por segundo y se unían en línea recta; a 60 FPS y en las repeticiones lentas se notaba cada tramo.
+- **Error en el pique**: por encima de 6 m/s la mezcla que exagera la zancada daba vuelta los signos a mitad de camino y las piernas saltaban de una pose a otra (`PoseMix`).
+- **El cuerpo subía y bajaba** hasta 8 cm en cada paso al acelerar, porque las piernas se inclinaban con el tronco. Ahora se inclina sobre todo el tronco, y la corrección de altura pasa de un pie al otro de a poco.
+- **Giros con peso** (`HeavyTurn`): el cuerpo y la cadera arrancan y frenan el giro en vez de ir de cero a 540° por segundo en un fotograma.
+- **Bicicleta, amague y protesta** iban atados a la zancada: las piernas vibraban unas 25 veces por segundo. Ahora van con el reloj.
+
+Números en `view_tuning.json` (`Stride` y `Living`).

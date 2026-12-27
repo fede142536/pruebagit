@@ -44,6 +44,9 @@ namespace Football.Game
         private int _gcStart;
         private int _ticksTotal;
         private int _framesTotal;
+        private readonly FrameTiming[] _timing = new FrameTiming[1];
+        private double _cpuTotal, _gpuTotal; // trabajo medido (ms): sin la espera hasta el próximo fotograma
+        private int _cpuFrames, _gpuFrames;
 
         /// <summary>El panel está visible.</summary>
         public bool Visible { get; private set; }
@@ -82,6 +85,37 @@ namespace Football.Game
             _allocPerSecond = 0f;
             _ticksTotal = 0;
             _framesTotal = 0;
+            _cpuTotal = _gpuTotal = 0.0;
+            _cpuFrames = _gpuFrames = 0;
+        }
+
+        /// <summary>Agrega cuánto trabaja el dispositivo por fotograma: dice si queda margen aunque el juego esté limitado a 30.</summary>
+        /// <param name="b">Texto al que se agrega.</param>
+        public void AppendWork(StringBuilder b)
+        {
+            b.Append("Trabajo por fotograma: procesador ").Append(_cpuFrames > 0 ? (_cpuTotal / _cpuFrames).ToString("F1") + " ms" : "sin dato")
+                .Append(", placa de video ").Append(_gpuFrames > 0 ? (_gpuTotal / _gpuFrames).ToString("F1") + " ms" : "sin dato").Append(" (60 FPS: menos de 16)\n");
+        }
+
+        private void MeasureWork()
+        {
+            FrameTimingManager.CaptureFrameTimings();
+            if (FrameTimingManager.GetLatestTimings(1, _timing) == 0)
+            {
+                return;
+            }
+
+            if (_timing[0].cpuFrameTime > 0.0)
+            {
+                _cpuTotal += _timing[0].cpuFrameTime;
+                _cpuFrames++;
+            }
+
+            if (_timing[0].gpuFrameTime > 0.0)
+            {
+                _gpuTotal += _timing[0].gpuFrameTime;
+                _gpuFrames++;
+            }
         }
 
         /// <summary>Registra un fotograma.</summary>
@@ -98,6 +132,7 @@ namespace Football.Game
 
             _ticksTotal += ticks;
             _framesTotal++;
+            MeasureWork();
 
             if (!_gcRecorderStarted)
             {

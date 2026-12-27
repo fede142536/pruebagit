@@ -54,6 +54,21 @@ namespace UnityEngine
         public static float realtimeSinceStartup => (float)s_watch.Elapsed.TotalSeconds;
     }
 
+    /// <summary>Cuánto se trabajó en un fotograma (ms).</summary>
+    public struct FrameTiming { public double cpuFrameTime, gpuFrameTime; }
+
+    /// <summary>Medidor de trabajo por fotograma: el procesador lo mide <c>WebHost.Frame</c>; la placa de video, el navegador si lo permite.</summary>
+    public static class FrameTimingManager
+    {
+        internal static double Cpu;
+        public static void CaptureFrameTimings() { }
+        public static uint GetLatestTimings(uint count, FrameTiming[] timings)
+        {
+            timings[0] = new FrameTiming { cpuFrameTime = Cpu, gpuFrameTime = Js.GpuTime() };
+            return 1;
+        }
+    }
+
     /// <summary>Datos de la aplicación.</summary>
     public static class Application
     {

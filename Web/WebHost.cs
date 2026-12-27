@@ -612,6 +612,7 @@ namespace Football.Web
 #endif
         internal static void Frame(float seconds)
         {
+            long start = System.Diagnostics.Stopwatch.GetTimestamp();
             float dt = Mathf.Clamp(seconds, 0.001f, MaxStep);
             Time.deltaTime = Time.unscaledDeltaTime = dt;
             Time.time += dt;
@@ -640,6 +641,7 @@ namespace Football.Web
             if (close != null) { close.transform.position = place; close.transform.rotation = turn; close.fieldOfView = field; }
             s_ui.Paint();
             Present();
+            FrameTimingManager.Cpu = (System.Diagnostics.Stopwatch.GetTimestamp() - start) * 1000.0 / System.Diagnostics.Stopwatch.Frequency;
             s_sync += dt;
             if (s_sync >= SyncSeconds) { s_sync = 0f; WebStorage.Sync(); }
         }
