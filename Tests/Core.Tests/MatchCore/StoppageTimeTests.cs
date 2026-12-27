@@ -114,6 +114,29 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(slow, Is.GreaterThan(quick + 0.2f), "cinco segundos de más con la pelota quieta");
         }
 
+        [TestCase(0, 0, 7)]
+        [TestCase(2, 0, 7)]
+        [TestCase(3, 0, 2)]
+        [TestCase(4, 0, 1)]
+        [TestCase(6, 0, 1)]
+        [TestCase(3, -3, 7)] // vuelta de una llave: el 3-0 empata la serie, así que no hay nada definido
+        [TestCase(0, 3, 7)]  // y con la ida 3-0 el partido sigue empatado: se juega
+        [TestCase(1, 3, 7)]
+        public void WithTheMatchDecided_ThereIsAlmostNoAddedTime(int goals, int aggregate, int expected)
+        {
+            MatchEngine e = MatchEngineTests.NewEngine(31);
+            e.AggregateLead = aggregate;
+            e.TestBeginOpenPlay();
+            e.Teams[0].Stats.Goals = goals;
+            float each = e.Config.Rules.StoppagePerInjury;
+            for (float lost = 0f; lost < 8f; lost += each)
+            {
+                e.TestLoseTime(MatchEventType.Injury); // mucho tiempo perdido
+            }
+
+            Assert.That(e.TestDecideAddedMinutes(), expected >= 7 ? Is.GreaterThanOrEqualTo(6) : (NUnit.Framework.Constraints.IResolveConstraint)Is.EqualTo(expected));
+        }
+
         [Test]
         public void SubstitutionsMadeTogether_CostAlmostTheSameAsOne()
         {
@@ -131,7 +154,7 @@ namespace Football.Core.Tests.MatchCore
         public void AddedTime_ChangesFromMatchToMatch()
         {
             var seen = new System.Collections.Generic.HashSet<int>();
-            for (ulong seed = 40; seed < 52; seed++)
+            for (ulong seed = 40; seed < 64; seed++)
             {
                 MatchEngine e = MatchEngineTests.NewEngine(seed);
                 MatchEngineTests.RunToEnd(e);

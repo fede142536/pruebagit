@@ -50,6 +50,70 @@ namespace Football.Core.MatchCore
             CutCount++;
         }
 
+        private bool _tidyPending;
+
+        /// <summary>
+        /// Saque de arco: cuando la pelota terminó de salir, si quedaron rivales en el área o los equipos están lejos de sus puestos (después de un
+        /// córner, casi siempre), corte de escena y cada uno en su lugar. Si falta poco, llegan trotando y el arquero los espera.
+        /// </summary>
+        private void TidyUpForTheGoalKick()
+        {
+            if (!_tidyPending || _lingerTimer > 0f)
+            {
+                return;
+            }
+
+            _tidyPending = false;
+            UpdateSetPieceTargets();
+            RulesConfig r = Config.Rules;
+            if (RivalsInTheArea() < r.GoalKickCutRivals && AwayFromTheirPlaces() < r.GoalKickCutDistance)
+            {
+                return;
+            }
+
+            for (int i = 0; i < Players.Length; i++)
+            {
+                Players[i].ReactTimer = 0f;
+            }
+
+            PlaceForTheBox(_restart.Team);
+            PlaceForTheBox(1 - _restart.Team);
+            _phaseTimer = HumanTakes(Teams[_restart.Team]) ? 0f : r.GoalKickCutDelay * TimeWasteFactor(Teams[_restart.Team]);
+            CutCount++;
+        }
+
+        /// <summary>Rivales de campo del que saca que siguen dentro de su área.</summary>
+        private int RivalsInTheArea()
+        {
+            float end = Teams[_restart.Team].DefendedEnd;
+            MatchPlayer[] rivals = Teams[1 - _restart.Team].Players;
+            int inside = 0;
+            for (int i = 0; i < rivals.Length; i++)
+            {
+                inside += !rivals[i].SentOff && Pitch.InPenaltyArea(end, rivals[i].Pos) ? 1 : 0;
+            }
+
+            return inside;
+        }
+
+        /// <summary>A cuántos metros de su puesto está cada jugador de campo, en promedio.</summary>
+        private float AwayFromTheirPlaces()
+        {
+            float total = 0f;
+            int counted = 0;
+            for (int i = 0; i < Players.Length; i++)
+            {
+                MatchPlayer p = Players[i];
+                if (!p.SentOff && !p.IsKeeper && p != _taker)
+                {
+                    total += Vec2.Distance(p.Pos, p.Target);
+                    counted++;
+                }
+            }
+
+            return counted > 0 ? total / counted : 0f;
+        }
+
         private void PlaceForTheBox(int team)
         {
             UpdateSetPieceTargets();

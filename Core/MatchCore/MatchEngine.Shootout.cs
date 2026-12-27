@@ -81,10 +81,11 @@ namespace Football.Core.MatchCore
                 }
             }
 
-            if (order != null)
+            foreach (IReadOnlyList<int> chosen in new[] { team.Takers[(int)TakerDuty.Penalties], order }) // primero los que el DT eligió durante el partido
             {
-                foreach (int id in order)
+                for (int i = 0; chosen != null && i < chosen.Count; i++)
                 {
+                    int id = chosen[i];
                     MatchPlayer p = eligible.Find(x => x.PlayerId == id);
                     if (p != null && used.Add(p.Index))
                     {

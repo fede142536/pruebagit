@@ -127,8 +127,27 @@ namespace Football.Core.MatchCore
                 return 0;
             }
 
+            int most = r.MaxAddedMinutes, lead = UndisputedLead;
+            if (lead >= r.DecidedLead)
+            {
+                most = Math.Min(most, r.DecidedMaxMinutes - (lead - r.DecidedLead)); // con el partido definido no se alarga
+            }
+
             float judged = LostTotal() * Math.Max(0f, 1f + _rng.NextGaussian(0f, r.StoppageJudgement));
-            return Math.Min(r.MaxAddedMinutes, Math.Max(r.MinAddedMinutes, (int)Math.Round(judged)));
+            return Math.Max(r.MinAddedMinutes, Math.Min(most, (int)Math.Round(judged)));
         }
+
+        /// <summary>Diferencia de gol que ya no se discute: la del partido o, en una llave de ida y vuelta, la global si es menor (un 3-0 que empata la serie no está definido).</summary>
+        private int UndisputedLead
+        {
+            get
+            {
+                int lead = Teams[0].Stats.Goals - Teams[1].Stats.Goals;
+                return Math.Min(Math.Abs(lead), Math.Abs(lead + AggregateLead));
+            }
+        }
+
+        /// <summary>Hasta cuándo se deja seguir una jugada de gol pasado el tiempo agregado (minutos de partido).</summary>
+        private float EndPlayLimit => UndisputedLead >= Config.Rules.DecidedLead ? Config.Rules.DecidedEndPlayMinutes : Config.Rules.EndPlayHardMinutes;
     }
 }

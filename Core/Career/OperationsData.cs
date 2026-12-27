@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Text;
+using Football.Core.Domain;
 
 namespace Football.Core.Career
 {
@@ -324,6 +325,18 @@ namespace Football.Core.Career
         public readonly HashSet<int> Retired = new HashSet<int>();
         /// <summary>Orden de los pateadores de penales del usuario (ids de jugador): los cinco primeros son los designados y el resto el orden de la muerte súbita. Vacío = automático.</summary>
         public readonly List<int> PenaltyOrder = new List<int>();
+
+        private static readonly string[] TakerKeys = { "penorder", "fkorder", "coorder" }; // en el orden de TakerDuty
+
+        /// <summary>Orden de pateadores de tiros libres elegido por el usuario (vacío = automático).</summary>
+        public readonly List<int> FreeKickOrder = new List<int>();
+
+        /// <summary>Orden de pateadores de córners elegido por el usuario (vacío = automático).</summary>
+        public readonly List<int> CornerOrder = new List<int>();
+
+        /// <summary>Orden elegido para una pelota parada.</summary>
+        /// <param name="duty">Pelota parada.</param>
+        public List<int> TakerOrder(TakerDuty duty) => duty == TakerDuty.Corners ? CornerOrder : duty == TakerDuty.FreeKicks ? FreeKickOrder : PenaltyOrder;
         /// <summary>Partidos (ids) que llegaron a la prórroga: sus goles incluyen los de los 30 minutos extra.</summary>
         public readonly HashSet<int> ExtraTimeFixtures = new HashSet<int>();
         /// <summary>Estado de la sesión que no vive en tablas propias (ofertas pendientes, ojeadores, ceremonias sin ver, última tanda): una línea de texto por clave.</summary>
@@ -354,9 +367,13 @@ namespace Football.Core.Career
                 .Append(PendingPlayer2.ToString(CultureInfo.InvariantCulture)).Append('\n');
             sb.Append("declined=").Append(DeclinedSeason.ToString(CultureInfo.InvariantCulture)).Append('\n');
             sb.Append("reds=").Append(SeasonRedCards.ToString(CultureInfo.InvariantCulture)).Append('\n');
-            if (PenaltyOrder.Count > 0)
+            for (int i = 0; i < TakerKeys.Length; i++)
             {
-                sb.Append("penorder=").Append(string.Join(";", PenaltyOrder)).Append('\n');
+                List<int> order = TakerOrder((TakerDuty)i);
+                if (order.Count > 0)
+                {
+                    sb.Append(TakerKeys[i]).Append('=').Append(string.Join(";", order)).Append('\n');
+                }
             }
 
             if (ExtraTimeFixtures.Count > 0)
@@ -431,11 +448,13 @@ namespace Football.Core.Career
                         case "declined": s.DeclinedSeason = (int)Pl(value); break;
                         case "reds": s.SeasonRedCards = (int)Pl(value); break;
                         case "penorder":
+                        case "fkorder":
+                        case "coorder":
                             foreach (string id in value.Split(';'))
                             {
                                 if (id.Length > 0)
                                 {
-                                    s.PenaltyOrder.Add((int)Pl(id));
+                                    s.TakerOrder((TakerDuty)Array.IndexOf(TakerKeys, key)).Add((int)Pl(id));
                                 }
                             }
 

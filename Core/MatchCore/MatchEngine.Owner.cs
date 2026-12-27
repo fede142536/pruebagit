@@ -651,6 +651,12 @@ namespace Football.Core.MatchCore
         private void RestartPass(MatchPlayer p, float maxDistance, float maxSpeed)
         {
             Vec2 origin = Ball.Pos.Horizontal;
+            if (!_lining && GoesBehindTheBall && _wayMate != null && !_wayMate.SentOff)
+            {
+                KickPass(p, Pitch.Clamp(PassTargetPoint(origin, _wayMate), -Config.Tuning.SafeMarginToLine), _wayMate, _wayLob, false, maxSpeed); // el que eligió antes de acomodarse
+                return;
+            }
+
             _optionCount = 0;
             AddPassOptions(p, origin, maxDistance, DecisionNoise(p));
             int chosen = BestOption();
@@ -688,6 +694,12 @@ namespace Football.Core.MatchCore
 
         private void KickPass(MatchPlayer p, Vec2 point, MatchPlayer target, bool allowLob, bool human, float maxSpeed, float powerScale = 1f, bool forceLob = false, bool driven = false)
         {
+            if (_lining)
+            {
+                KeepTheWay(point, target, allowLob);
+                return;
+            }
+
             MovesConfig moves = Config.Moves;
             AiConfig ai = Config.Ai;
             Vec2 origin = Ball.Pos.Horizontal;
@@ -761,6 +773,12 @@ namespace Football.Core.MatchCore
 
         private void KickShot(MatchPlayer p, float power, bool human, float aimY = float.NaN, bool penalty = false, ShotStyle style = ShotStyle.Normal, float aimZ = float.NaN)
         {
+            if (_lining)
+            {
+                KeepTheWay(new Vec2(Pitch.GoalCenter(Teams[p.Team].AttackDirection).X, float.IsNaN(aimY) ? 0f : aimY));
+                return;
+            }
+
             MovesConfig moves = Config.Moves;
             AiConfig ai = Config.Ai;
             TeamState team = Teams[p.Team];
@@ -855,6 +873,12 @@ namespace Football.Core.MatchCore
 
         private void KickCross(MatchPlayer p, Vec2 target, bool human, float spin, KickKind kind = KickKind.Cross)
         {
+            if (_lining)
+            {
+                KeepTheWay(target);
+                return;
+            }
+
             AiConfig ai = Config.Ai;
             Vec2 origin = Ball.Pos.Horizontal;
             Vec2 delta = target - origin;

@@ -165,6 +165,10 @@ namespace Football.Core.Domain
         public FreeKickRoutine FreeKicks;
         /// <summary>Marcaje en las pelotas paradas en contra.</summary>
         public SetPieceMarking Marking;
+        /// <summary>
+        /// Pateadores elegidos por el DT (opcional), uno por <see cref="TakerDuty"/>: ids en orden de preferencia, o null para que patee el mejor.
+        /// </summary>
+        public int[][] Takers;
         /// <summary>El equipo trabaja la pelota parada: gana más por arriba en sus córners y tiros libres.</summary>
         public bool SetPieceSpecialist;
         /// <summary>Rivalidad con el rival de este partido (más faltas, más tarjetas y más presión en los clásicos).</summary>

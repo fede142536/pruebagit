@@ -163,6 +163,8 @@ namespace Football.Core.Career
             Data.Ops.PendingPlayer1 = Data.Ops.PendingPlayer2 = 0;
             Data.Ops.SeasonRedCards = 0;
             Data.Ops.PenaltyOrder.Clear();
+            Data.Ops.FreeKickOrder.Clear();
+            Data.Ops.CornerOrder.Clear();
             Data.Signings.Clear();
             Data.ManagementHistory.Clear();
             Data.TicketHistory.Clear();

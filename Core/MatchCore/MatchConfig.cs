@@ -876,6 +876,15 @@ namespace Football.Core.MatchCore
         public int MinAddedMinutes = 1;
         /// <summary>Máximo de minutos agregados.</summary>
         public int MaxAddedMinutes = 10;
+        /// <summary>
+        /// Partido definido: con esta diferencia de gol al cumplirse el tiempo, el árbitro no repone lo que se perdió (los goles hacen perder mucho) y da
+        /// a lo sumo <see cref="DecidedMaxMinutes"/>. En una llave de ida y vuelta cuenta la diferencia que menos define: la del partido o la global.
+        /// </summary>
+        public int DecidedLead = 3;
+        /// <summary>Máximo de minutos agregados con esa diferencia; uno menos por cada gol más, hasta el mínimo.</summary>
+        public int DecidedMaxMinutes = 2;
+        /// <summary>Con el partido definido, una jugada de gol que sigue pasada la hora se corta a estos minutos (en los demás, <see cref="EndPlayHardMinutes"/>).</summary>
+        public float DecidedEndPlayMinutes = 1.5f;
         /// <summary>Metros de tolerancia del juez de línea: en la duda, no hay fuera de juego.</summary>
         public float OffsideTolerance = 0.35f;
         /// <summary>Espera antes de reanudar tras un fuera de juego (s).</summary>
@@ -886,6 +895,17 @@ namespace Football.Core.MatchCore
         public float ThrowInDelay = 1.6f;
         /// <summary>Espera antes de un saque de arco, para que el equipo se abra (s).</summary>
         public float GoalKickDelay = 1.2f;
+        /// <summary>
+        /// Saque de arco con corte de escena si quedó desorden (después de un córner, casi siempre): los jugadores aparecen en su puesto y los rivales,
+        /// afuera del área. En falso, vuelven trotando.
+        /// </summary>
+        public bool GoalKickCut = true;
+        /// <summary>Con esta cantidad de rivales dentro del área, corte; con menos, se espera a que salgan.</summary>
+        public int GoalKickCutRivals = 2;
+        /// <summary>También hay corte si los jugadores están, en promedio, más lejos que esto de su puesto (m).</summary>
+        public float GoalKickCutDistance = 12f;
+        /// <summary>Pausa entre ese corte y el saque de la máquina (s).</summary>
+        public float GoalKickCutDelay = 0.6f;
         /// <summary>
         /// Córner con corte de escena: cuando la pelota terminó de salir, el que patea y los del área aparecen en su lugar y el reloj del partido
         /// espera el saque. En falso, todos van trotando y el reloj corre.
@@ -956,6 +976,20 @@ namespace Football.Core.MatchCore
         public float BallOutLingerMinSpeed = 0.6f;
         /// <summary>Máximo que se espera en un córner corto a que el compañero llegue cerca del banderín (s).</summary>
         public float ShortCornerMaxWait = 2.5f;
+        /// <summary>Segundos antes de poder sacar en los que la máquina decide a quién se la da, para llegar a la pelota por el lado correcto.</summary>
+        public float TakerDecideAhead = 0.9f;
+        /// <summary>Si el que la iba a recibir quedó más cerca de la pelota que esto (m), el pateador busca a otro.</summary>
+        public float TakerMateMinDistance = 4f;
+        /// <summary>Veces que la máquina cambia de idea si le tapan el pase mientras se acomoda; después saca igual.</summary>
+        public int TakerSecondThoughts = 2;
+        /// <summary>Distancia (m) a la que el que saca rodea la pelota para ponerse detrás de ella.</summary>
+        public float TakerBallClearance = 0.7f;
+        /// <summary>Velocidad (m/s) con la que da la vuelta a la pelota, siempre mirándola, hasta quedar detrás.</summary>
+        public float TakerSettleSpeed = 3.4f;
+        /// <summary>A esta distancia de su lugar detrás de la pelota ya puede patear (m).</summary>
+        public float TakerSettleTolerance = 0.12f;
+        /// <summary>Y de frente a la pelota con este margen (rad).</summary>
+        public float TakerSettleAngle = 0.25f;
         /// <summary>Distancia al balón a la que se considera que el ejecutor ya está listo (m).</summary>
         public float TakerReach = 2.2f;
         /// <summary>El ejecutante se da vuelta hacia donde va a patear a esta velocidad (rad/s) antes de sacar.</summary>

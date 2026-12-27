@@ -162,8 +162,10 @@ namespace Football.Core.MatchCore
             _pendingExec = _windStarted = _takerArrived = false;
             _windTimer = _faceTimer = _shortWait = _setUpWait = 0f;
             _boxCutPending = CutsToTheBox(restart);
+            _tidyPending = restart.Kind == RestartKind.GoalKick && Config.Rules.GoalKickCut && FullSided && _shootout == null && !_practiceOn;
             _boxCutDone = false;
             ResetPenalty();
+            ForgetTheWay();
             if (_boxCutPending && restart.Kind == RestartKind.FreeKick && Events.Count > 0
                 && (Events[Events.Count - 1].Type == MatchEventType.YellowCard || Events[Events.Count - 1].Type == MatchEventType.RedCard))
             {
@@ -240,6 +242,15 @@ namespace Football.Core.MatchCore
                 return team.Players[0];
             }
 
+            if (DutyOf(r, out TakerDuty duty))
+            {
+                MatchPlayer named = NamedTaker(team, duty);
+                if (named != null)
+                {
+                    return named;
+                }
+            }
+
             Vec2 goal = Pitch.GoalCenter(team.AttackDirection);
             bool nearGoal = Vec2.Distance(r.Position, goal) < Config.Rules.FreeKickDirectMaxDistance;
             MatchPlayer best = null;
@@ -291,6 +302,7 @@ namespace Football.Core.MatchCore
                 UpdateSetPieceTargets();
             }
 
+            LineUpTheTaker();
             MovePlayers(dt);
 
             bool skip = Teams[0].Input.SkipWait || Teams[1].Input.SkipWait;
@@ -309,6 +321,8 @@ namespace Football.Core.MatchCore
             {
                 CutToTheBox();
             }
+
+            TidyUpForTheGoalKick();
 
             if (!skip && _phaseTimer <= dt && _setUpWait < SetUpWaitLimit && !(SetPieceReady() && KeeperUpReady()))
             {
@@ -348,7 +362,8 @@ namespace Football.Core.MatchCore
                 _taker.SpeedFactor = 0f;
 
                 TeamState team = Teams[_taker.Team];
-                bool facing = FaceRestartTarget(dt);
+                bool ready = _windStarted || (GoesBehindTheBall ? SettleBehindTheBall(dt) : FaceRestartTarget(dt));
+                bool decided = _pendingExec;
                 if (!_pendingExec)
                 {
                     if (HumanTakes(team))
@@ -385,7 +400,17 @@ namespace Football.Core.MatchCore
                     }
                 }
 
-                if (!_pendingExec || !facing)
+                if (_pendingExec && !decided)
+                {
+                    _faceTimer = 0f;
+                    if (GoesBehindTheBall && (_pendingHuman || !_wayChosen))
+                    {
+                        ChooseTheWay(); // ya se sabe a quién va: termina de acomodarse detrás de la pelota
+                        ready = false;
+                    }
+                }
+
+                if (!_pendingExec || !ready || ChangesHisMind())
                 {
                     return;
                 }
@@ -453,6 +478,11 @@ namespace Football.Core.MatchCore
             if (_restart.Kind == RestartKind.Corner)
             {
                 return CornerAttackersReady();
+            }
+
+            if (_restart.Kind == RestartKind.GoalKick)
+            {
+                return !FullSided || RivalsInTheArea() == 0;
             }
 
             if (_restart.Kind != RestartKind.FreeKick || _shootout != null)
@@ -527,13 +557,14 @@ namespace Football.Core.MatchCore
         /// <summary>Donde se para el que saca: pegado a la línea en un lateral, detrás del balón en los demás saques.</summary>
         private Vec2 TakerSpot() => _restart.Kind == RestartKind.ThrowIn
             ? _restart.Position + new Vec2(0f, (_restart.Position.Y > 0f ? 1f : -1f) * Config.Rules.ThrowInStandOutside)
-            : ManualPenalty ? RunUpSpot(_taker) : _restart.Position - new Vec2(Teams[_restart.Team].AttackDirection * Config.Tuning.TakerOffset, 0f);
+            : ManualPenalty ? RunUpSpot(_taker) : GoesBehindTheBall ? BehindTheBall
+            : _restart.Position - new Vec2(Teams[_restart.Team].AttackDirection * Config.Tuning.TakerOffset, 0f);
         private MatchInput _pendingInput;
         private float _windTimer, _faceTimer, _shortWait;
 
         /// <summary>
         /// El ejecutante se da vuelta hacia donde va a sacar antes de hacerlo (el arquero que llega al balón de espaldas al campo se giraba y pateaba
-        /// de un salto): mira hacia adentro en un lateral, hacia el balón en los demás saques.
+        /// de un salto): mira hacia adentro en un lateral, hacia el balón en el saque del medio. Los demás: <see cref="SettleBehindTheBall"/>.
         /// </summary>
         /// <returns>Verdadero si ya está de frente (o se acabó la espera).</returns>
         private bool FaceRestartTarget(float dt)
@@ -543,10 +574,6 @@ namespace Football.Core.MatchCore
             if (_restart.Kind == RestartKind.ThrowIn)
             {
                 to = new Vec2(0f, _restart.Position.Y > 0f ? -1f : 1f);
-            }
-            else if (_restart.Kind == RestartKind.GoalKick)
-            {
-                to = new Vec2(Teams[_taker.Team].AttackDirection, 0f); // el arquero mira al campo, no al balón que tiene detrás
             }
             else
             {
@@ -626,6 +653,20 @@ namespace Football.Core.MatchCore
         /// <summary>Quién saca ahora (durante un saque), o null.</summary>
         public MatchPlayer Taker => Phase == MatchPhase.SetPiece ? _taker : null;
 
+        /// <summary>Sale el saque, o (<see cref="ChooseTheWay"/>) solo se decide hacia dónde.</summary>
+        private void BeginRestart(MatchPlayer t)
+        {
+            if (_lining)
+            {
+                _offsideExempt = ExemptFromOffside;
+                return;
+            }
+
+            BeginRestartKick(t);
+        }
+
+        private bool ExemptFromOffside => _restart.Kind != RestartKind.FreeKick && _restart.Kind != RestartKind.Penalty;
+
         private void BeginRestartKick(MatchPlayer t)
         {
             _restartKick = true;
@@ -635,7 +676,7 @@ namespace Football.Core.MatchCore
             t.ActionTimer = 0f;
             t.SpeedFactor = 0f;
             StartCornerRuns(t);
-            _offsideExempt = _restart.Kind != RestartKind.FreeKick && _restart.Kind != RestartKind.Penalty;
+            _offsideExempt = ExemptFromOffside;
         }
 
         /// <summary>
@@ -715,7 +756,7 @@ namespace Football.Core.MatchCore
             Vec2 aim = RestartAim(input.Move);
             bool aimed = input.Move.Length > Config.Tuning.HumanMoveDeadZone;
             input.Move = aim; // la asistencia de pase busca compañeros en la dirección permitida
-            BeginRestartKick(t);
+            BeginRestart(t);
             Vec2 at = _restart.Position;
             RestartKind kind = _restart.Kind;
             float passScale = input.PassPower > 0f
@@ -796,7 +837,7 @@ namespace Football.Core.MatchCore
             MatchPlayer t = _taker;
             TeamState team = Teams[t.Team];
             Vec2 at = _restart.Position;
-            BeginRestartKick(t);
+            BeginRestart(t);
             switch (_restart.Kind)
             {
                 case RestartKind.KickOff:

@@ -205,6 +205,32 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
+        public void TheChosenTakers_GoToTheMatch_AndSurviveSaveAndLoad()
+        {
+            CareerSession s = OperationsTestsAccess.New();
+            var ids = s.Squad(s.Data.UserClubId).Where(p => p.Position != Position.Goalkeeper).Take(4).Select(p => p.Id).ToList();
+            Assert.That(s.HasChosenTakers(TakerDuty.Corners), Is.False);
+            s.SetTakers(TakerDuty.Corners, new[] { ids[2], ids[2], -77, ids[0] });
+            s.SetTakers(TakerDuty.FreeKicks, new[] { ids[3] });
+            Assert.That(s.EffectiveTakers(TakerDuty.Corners).Take(2), Is.EqualTo(new[] { ids[2], ids[0] }), "sin repetidos ni ajenos");
+            Assert.That(s.EffectiveTakers(TakerDuty.Corners).Count, Is.EqualTo(s.Squad(s.Data.UserClubId).Count), "completado con el resto");
+            Assert.That(s.HasChosenTakers(TakerDuty.Penalties), Is.False);
+
+            s.SyncData();
+            var buffer = new System.IO.MemoryStream();
+            CareerFile.Write(buffer, s.Data);
+            buffer.Position = 0;
+            CareerData loaded = CareerFile.Read(buffer);
+            Assert.That(loaded.Ops.CornerOrder, Is.EqualTo(new[] { ids[2], ids[0] }));
+            Assert.That(loaded.Ops.FreeKickOrder, Is.EqualTo(new[] { ids[3] }));
+            Assert.That(loaded.Ops.PenaltyOrder, Is.Empty);
+
+            MatchTeamSetup setup = s.TestSetup(s.Data.UserClubId);
+            Assert.That(setup.Takers[(int)TakerDuty.Corners], Is.EqualTo(new[] { ids[2], ids[0] }), "llegan al partido");
+            Assert.That(setup.Takers[(int)TakerDuty.Penalties], Is.Null, "sin elegir: automático");
+        }
+
+        [Test]
         public void TheSessionState_OffersScoutsAndPenaltyOrder_SurvivesSaveAndLoad()
         {
             CareerSession s = OperationsTestsAccess.New();

@@ -199,6 +199,8 @@ namespace Football.Core.MatchCore
             HalfElapsed = (minute - (half - 1) * HalfMinutes) / HalfMinutes * HalfLength;
         }
 
+        internal int TestDecideAddedMinutes() => DecideAddedMinutes();
+
         internal float TestTimeWasteFactor(int team) => TimeWasteFactor(Teams[team]);
 
         internal float TestRightSide(int team, Vec2 point) => RightSide(Teams[team], point);

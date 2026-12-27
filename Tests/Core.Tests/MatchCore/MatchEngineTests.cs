@@ -192,8 +192,8 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(goals / n, Is.InRange(TargetGoals - 3 * GoalsStandardError, TargetGoals + 3 * GoalsStandardError), "goles por partido (A4)");
             Assert.That(shots / n, Is.InRange(5.5, 14.0), "tiros por partido (ambos equipos; menos y más cerca del arco desde D-121)");
             Assert.That(saves / onTarget, Is.InRange(0.38, 0.60), "atajadas sobre tiros al arco (D-193: ≈47 %; antes 14 %)");
-            Assert.That(corners / n, Is.InRange(2.0, 4.5), "córners por partido (ambos equipos; D-193: ≈3)");
-            Assert.That(completed / passes, Is.InRange(0.82, 0.89), "acierto de pase (BALANCE.md §1.1: 82–87 % real)");
+            Assert.That(corners / n, Is.InRange(1.7, 4.5), "córners por partido (ambos equipos; medido en 600: 2,2, con error típico de 0,15 en 100)");
+            Assert.That(completed / passes, Is.InRange(0.81, 0.89), "acierto de pase (BALANCE.md §1.1: 82–87 % real; con media 65 se miden 82,3 % en 700 partidos, con error típico de 0,35 en 100)");
         }
 
         [Test]

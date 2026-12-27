@@ -90,7 +90,7 @@ namespace Football.Core.Tests.MatchCore
                 if (hand.NextFloat() < 0.002f)
                 {
                     TeamState own = e.Teams[0];
-                    switch (hand.NextInt(0, 9))
+                    switch (hand.NextInt(0, 10))
                     {
                         case 0: tape.Shout((TouchlineShout)hand.NextInt(0, 6)); break;
                         case 1: tape.SetTactics((Mentality)hand.NextInt(-2, 3), (PressLevel)hand.NextInt(-1, 2)); break;
@@ -100,8 +100,14 @@ namespace Football.Core.Tests.MatchCore
                         case 5: tape.SetFormation(Formations.All[hand.NextInt(0, Formations.All.Length)]); break;
                         case 6: tape.SetDefensiveFormation(hand.NextInt(0, 2) == 0 ? null : Formations.F352); break;
                         case 7: tape.SetSetPieces((CornerRoutine)hand.NextInt(0, 3), SetPieceMarking.Zonal, (FreeKickRoutine)hand.NextInt(0, 2)); break;
+                        case 8: tape.SetTakers((TakerDuty)hand.NextInt(0, 3), hand.NextInt(0, 3) == 0 ? null : new[] { own.Players[hand.NextInt(1, 11)].PlayerId, own.Players[hand.NextInt(1, 11)].PlayerId }); break;
                         default: tape.SetPassAssist(hand.NextFloat()); break;
                     }
+                }
+
+                if (e.CanChangeTaker(0) && hand.NextFloat() < 0.02f)
+                {
+                    tape.NextTaker();
                 }
 
                 if (e.Phase == MatchPhase.GoalPause && hand.NextFloat() < 0.02f)
@@ -207,7 +213,7 @@ namespace Football.Core.Tests.MatchCore
 
         /// <summary>Si a TeamStyle, MatchTeamSetup o PlayerMatchView se les suma un dato, hay que guardarlo también en MatchBookmark (y subir su versión).</summary>
         [TestCase(typeof(TeamStyle), 15)]
-        [TestCase(typeof(MatchTeamSetup), 13)]
+        [TestCase(typeof(MatchTeamSetup), 14)]
         [TestCase(typeof(PlayerMatchView), 8)]
         public void EveryFieldOfTheTeams_IsKnownToTheBookmark(Type type, int known) =>
             Assert.That(type.GetFields(BindingFlags.Public | BindingFlags.Instance).Length, Is.EqualTo(known));

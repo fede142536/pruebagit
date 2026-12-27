@@ -127,7 +127,7 @@ namespace Football.Core.MatchCore
                         return true;
                     }
 
-                    if (overtime >= r.EndPlayHardMinutes * perMinute)
+                    if (overtime >= EndPlayLimit * perMinute)
                     {
                         LastHalfEndReason = HalfEndReason.SetPieceCap;
                         return true; // un córner o tiro libre se deja jugar, pero no eternamente
@@ -135,7 +135,7 @@ namespace Football.Core.MatchCore
 
                     return false;
                 default:
-                    if (overtime >= r.EndPlayHardMinutes * perMinute)
+                    if (overtime >= EndPlayLimit * perMinute)
                     {
                         LastHalfEndReason = HalfEndReason.Safety;
                         return true;

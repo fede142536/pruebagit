@@ -81,6 +81,8 @@ namespace Football.Core.MatchCore
         public CornerRoutine Corners;
         /// <summary>Jugada de tiro libre a favor.</summary>
         public FreeKickRoutine FreeKicks;
+        /// <summary>Pateadores elegidos por <see cref="TakerDuty"/> (ids en orden; null = el mejor). Se cambian con <see cref="MatchEngine.SetTakers"/>.</summary>
+        public readonly int[][] Takers = new int[MatchEngine.TakerDuties][];
         /// <summary>El equipo juega con arquero (en el 3 contra 3 de potrero no hay).</summary>
         public bool HasKeeper => Players.Length > 0 && Formation.Slots[0].Role == Position.Goalkeeper;
 
@@ -164,6 +166,11 @@ namespace Football.Core.MatchCore
                 : null;
             Corners = setup.Corners;
             FreeKicks = setup.FreeKicks;
+            for (int i = 0; setup.Takers != null && i < Takers.Length && i < setup.Takers.Length; i++)
+            {
+                Takers[i] = setup.Takers[i];
+            }
+
             Rivalry = setup.Rivalry;
             HomeSupport = MathUtil.Clamp01(setup.HomeSupport);
             Marking = setup.Marking;

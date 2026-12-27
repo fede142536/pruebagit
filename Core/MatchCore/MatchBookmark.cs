@@ -25,7 +25,7 @@ namespace Football.Core.MatchCore
     public sealed class MatchBookmark
     {
         private const int Magic = 0x4D504650;      // «PFPM»
-        private const int Version = 2, FirstVersion = 1, PictureSince = 2; // la 1 no tenía foto del partido ni la hora: se sigue leyendo
+        private const int Version = 3, FirstVersion = 1, PictureSince = 2, TakersSince = 3; // la 1 no tenía foto ni hora; la 2, pateadores elegidos: se siguen leyendo
         private const ulong NextSeed = 6364136223846793005UL;
         private const int MaxPlayers = 64, MaxTape = 1 << 24;   // más que esto es un archivo dañado
 
@@ -210,6 +210,11 @@ namespace Football.Core.MatchCore
                 WriteBlock(w, Picture);
                 WriteBlock(w, Base);
                 w.Write(SavedAt);
+                for (int t = 0; t < 2; t++)
+                {
+                    MatchEngine.WriteTakers(w, Teams[t].Takers);
+                }
+
                 w.Flush();
                 return stream.ToArray();
             }
@@ -273,6 +278,11 @@ namespace Football.Core.MatchCore
                         b.Picture = ReadBlock(r);
                         b.Base = ReadBlock(r);
                         b.SavedAt = r.ReadInt64();
+                    }
+
+                    for (int t = 0; version >= TakersSince && t < 2; t++)
+                    {
+                        b.Teams[t].Takers = MatchEngine.ReadTakers(r);
                     }
 
                     return b.Tape.Length == length ? b : null;

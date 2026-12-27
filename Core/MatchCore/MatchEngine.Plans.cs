@@ -1202,9 +1202,9 @@ namespace Football.Core.MatchCore
 
                 if (p == _taker)
                 {
-                    p.Target = _takerArrived ? p.Pos : TakerSpot(); // ya llegó: no se mueve (se está dando vuelta)
+                    p.Target = _takerArrived ? p.Pos : GoesBehindTheBall ? AroundTheBall(p.Pos, TakerSpot()) : TakerSpot(); // ya llegó: no se mueve (se está dando vuelta)
                     p.SpeedFactor = 1f; // el sacador va trotando al balón: no se pierde juego con una caminata larga hasta el córner
-                    if (_takerArrived || Vec2.Distance(p.Pos, p.Target) <= Config.Tuning.TakerStopDistance)
+                    if (_takerArrived || Vec2.Distance(p.Pos, TakerSpot()) <= Config.Tuning.TakerStopDistance)
                     {
                         p.Target = p.Pos; // ya está en su lugar: se queda quieto y no trota sobre el punto
                         p.SpeedFactor = 0f;
@@ -1258,6 +1258,16 @@ namespace Football.Core.MatchCore
                     target = taking
                         ? AttackingBoxSpot(team, p, r, goalSign)
                         : DefendingBoxSpot(team, p, Teams[r.Team], goalSign);
+                }
+
+                if (r.Kind == RestartKind.GoalKick && FullSided && !taking && Pitch.InPenaltyArea(dir, target))
+                {
+                    target.X = dir * (Pitch.HalfLength - Config.Pitch.PenaltyAreaDepth - Config.Tuning.PenaltyWait); // los rivales esperan afuera del área
+                }
+
+                if (r.Kind == RestartKind.GoalKick && FullSided && !taking && Pitch.InPenaltyArea(dir, p.Pos))
+                {
+                    p.SpeedFactor = 1f; // salen corriendo: sin ellos afuera no se saca
                 }
 
                 if (r.Kind == RestartKind.Penalty)

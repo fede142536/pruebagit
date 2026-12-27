@@ -34,26 +34,63 @@ namespace Football.Core.Career
         /// Se ignoran los repetidos y los que no son del plantel de primera.
         /// </summary>
         /// <param name="playerIds">Jugadores en orden.</param>
-        public void SetPenaltyOrder(IEnumerable<int> playerIds)
-        {
-            var valid = new HashSet<int>(Squad(Data.UserClubId).Select(p => p.Id));
-            Data.Ops.PenaltyOrder.Clear();
-            foreach (int id in playerIds)
-            {
-                if (valid.Contains(id) && !Data.Ops.PenaltyOrder.Contains(id))
-                {
-                    Data.Ops.PenaltyOrder.Add(id);
-                }
-            }
-        }
+        public void SetPenaltyOrder(IEnumerable<int> playerIds) => SetTakers(TakerDuty.Penalties, playerIds);
 
         /// <summary>Los pateadores que saldrían hoy por el usuario, en orden (el elegido completado por calidad).</summary>
-        public List<int> EffectivePenaltyOrder() => OrderedTakers(Squad(Data.UserClubId).ToList(), Data.Ops.PenaltyOrder).Select(t => t.PlayerId).ToList();
+        public List<int> EffectivePenaltyOrder() => EffectiveTakers(TakerDuty.Penalties);
+
+        /// <summary>Elige los pateadores del usuario para una pelota parada. Se ignoran los repetidos y los que no son del plantel de primera.</summary>
+        /// <param name="duty">Penales, tiros libres o córners.</param>
+        /// <param name="playerIds">Jugadores en orden: patea el primero que esté en la cancha. Vacío = automático.</param>
+        public void SetTakers(TakerDuty duty, IEnumerable<int> playerIds)
+        {
+            List<int> order = Data.Ops.TakerOrder(duty);
+            var valid = new HashSet<int>(Squad(Data.UserClubId).Select(p => p.Id));
+            var chosen = playerIds.Where(valid.Contains).Distinct().ToList();
+            order.Clear();
+            order.AddRange(chosen);
+        }
+
+        /// <summary>El usuario eligió los pateadores de esa pelota parada (falso = automático).</summary>
+        /// <param name="duty">Penales, tiros libres o córners.</param>
+        public bool HasChosenTakers(TakerDuty duty) => Data.Ops.TakerOrder(duty).Count > 0;
+
+        /// <summary>Orden de pateadores que vale hoy: el elegido completado por calidad.</summary>
+        /// <param name="duty">Penales, tiros libres o córners.</param>
+        public List<int> EffectiveTakers(TakerDuty duty)
+        {
+            List<Player> squad = Squad(Data.UserClubId).ToList();
+            List<int> order = Data.Ops.TakerOrder(duty).Where(id => squad.Any(p => p.Id == id)).ToList();
+            order.AddRange(squad.OrderByDescending(p => TakerQuality(p, duty)).ThenBy(p => p.Id).Select(p => p.Id).Where(id => !order.Contains(id)));
+            return order;
+        }
+
+        /// <summary>Calidad de un jugador para patear (0 a 1): el penal, remate y sangre fría; el tiro libre, tiro; el córner, centro. Es lo mismo que mira el partido.</summary>
+        /// <param name="p">Jugador.</param>
+        /// <param name="duty">Penales, tiros libres o córners.</param>
+        public static float TakerQuality(Player p, TakerDuty duty) => duty == TakerDuty.Penalties
+            ? TakerQuality(p)
+            : MathUtil.Clamp01(p.Attributes[duty == TakerDuty.Corners ? AttributeId.Crossing : AttributeId.Shooting] / 100f);
 
         /// <summary>Calidad de un jugador como pateador de penales (0 a 1): remate y sangre fría.</summary>
         /// <param name="p">Jugador.</param>
         public static float TakerQuality(Player p) =>
             MathUtil.Clamp01((p.Attributes[AttributeId.Finishing] + p.Attributes[AttributeId.Composure]) / 200f);
+
+        internal MatchTeamSetup TestSetup(int clubId) => Setup(clubId, true);
+
+        /// <summary>Pateadores elegidos por el usuario, para el partido (null = automático).</summary>
+        private int[][] ChosenTakers()
+        {
+            var takers = new int[MatchCore.MatchEngine.TakerDuties][];
+            for (int i = 0; i < takers.Length; i++)
+            {
+                List<int> order = Data.Ops.TakerOrder((TakerDuty)i);
+                takers[i] = order.Count == 0 ? null : order.ToArray();
+            }
+
+            return takers;
+        }
 
         private void SimulateExtraTime(Fixture f, MatchReport report)
         {

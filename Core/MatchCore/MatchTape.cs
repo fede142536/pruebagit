@@ -12,7 +12,7 @@ namespace Football.Core.MatchCore
     /// </summary>
     public sealed class MatchTape
     {
-        private enum Op : byte { Input, SkipCelebration, Shootout, Shout, SecondHalf, Tactics, Talk, SetPieces, Swap, Substitution, ManMark, Formation, DefensiveFormation, PassAssist }
+        private enum Op : byte { Input, SkipCelebration, Shootout, Shout, SecondHalf, Tactics, Talk, SetPieces, Swap, Substitution, ManMark, Formation, DefensiveFormation, PassAssist, Takers, NextTaker }
 
         [Flags]
         private enum Keys
@@ -180,6 +180,30 @@ namespace Football.Core.MatchCore
             Byte((byte)marking);
             Byte((byte)freeKicks);
             _engine.SetSetPieces(0, corners, marking, freeKicks);
+        }
+
+        /// <summary>Elige los pateadores de una pelota parada (<see cref="MatchEngine.SetTakers"/>).</summary>
+        /// <param name="duty">Pelota parada.</param>
+        /// <param name="playerIds">Jugadores en orden, o null para el automático.</param>
+        public void SetTakers(TakerDuty duty, int[] playerIds)
+        {
+            Begin(Op.Takers);
+            Byte((byte)duty);
+            Number((uint)(playerIds == null ? 0 : playerIds.Length));
+            for (int i = 0; playerIds != null && i < playerIds.Length; i++)
+            {
+                Number(unchecked((uint)playerIds[i])); // los refuerzos de las copas tienen identificador negativo
+            }
+
+            _engine.SetTakers(0, duty, playerIds);
+        }
+
+        /// <summary>Cambia al que está por patear (<see cref="MatchEngine.NextTaker"/>).</summary>
+        /// <returns>Verdadero si cambió.</returns>
+        public bool NextTaker()
+        {
+            Begin(Op.NextTaker);
+            return _engine.NextTaker(0);
         }
 
         /// <summary>Intercambia dos puestos (<see cref="MatchEngine.SwapPositions"/>).</summary>
@@ -372,6 +396,17 @@ namespace Football.Core.MatchCore
                 case Op.Tactics: SetTactics((Mentality)(sbyte)r.Byte(), (PressLevel)(sbyte)r.Byte()); break;
                 case Op.Talk: GiveTeamTalk((TeamTalk)r.Byte(), out _); break;
                 case Op.SetPieces: SetSetPieces((CornerRoutine)r.Byte(), (SetPieceMarking)r.Byte(), (FreeKickRoutine)r.Byte()); break;
+                case Op.Takers:
+                    var duty = (TakerDuty)r.Byte();
+                    var ids = new int[Math.Min(MaxOrder, r.Number())];
+                    for (int i = 0; i < ids.Length; i++)
+                    {
+                        ids[i] = unchecked((int)r.Number());
+                    }
+
+                    SetTakers(duty, ids);
+                    break;
+                case Op.NextTaker: NextTaker(); break;
                 case Op.Swap: SwapPositions(PlayerAt(r.Byte()), PlayerAt(r.Byte())); break;
                 case Op.Substitution: RequestSubstitution(PlayerAt(r.Byte()), (int)r.Number()); break;
                 case Op.ManMark: SetManMark(PlayerAt(r.Byte()), PlayerAt(r.Byte())); break;

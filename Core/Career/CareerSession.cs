@@ -847,7 +847,11 @@ namespace Football.Core.Career
                 setup.DefensiveFormation = defensive.Slots.Length == formation.Slots.Length ? defensive : null;
             }
 
-            if (!user)
+            if (user)
+            {
+                setup.Takers = ChosenTakers();
+            }
+            else
             {
                 ApplyAiManager(setup, clubId);
                 ApplySetPieces(setup, identity.SetPieces);

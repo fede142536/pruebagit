@@ -14,7 +14,7 @@ namespace Football.Core.MatchCore
     /// </summary>
     public sealed partial class MatchEngine
     {
-        private const int PictureVersion = 3;      // si se agrega un dato: subir la versión y leerlo solo cuando esté
+        private const int PictureVersion = 4;      // si se agrega un dato: subir la versión y leerlo solo cuando esté
         private const int MaxPictureItems = 4096;  // más que esto es un archivo dañado
         private const float LegacyTiredness = 0.35f; // cansancio de quien jugó 90 minutos, para los partidos guardados sin foto
 
@@ -55,6 +55,11 @@ namespace Football.Core.MatchCore
                 }
 
                 Write(w, Players, (b, p) => b.Write(p.ManMark == null ? -1 : p.ManMark.Index));
+                for (int t = 0; t < 2; t++)
+                {
+                    WriteTakers(w, Teams[t].Takers);
+                }
+
                 w.Write(Events.Count);
                 for (int i = 0; i < Events.Count; i++)
                 {
@@ -146,6 +151,11 @@ namespace Football.Core.MatchCore
                     for (int i = 0; i < Players.Length; i++)
                     {
                         Players[i].ManMark = marks[i] < 0 ? null : Players[marks[i]];
+                    }
+
+                    for (int t = 0; version > 3 && t < 2; t++) // antes de la 4 pateaba siempre el mejor
+                    {
+                        ReadTakers(r).CopyTo(Teams[t].Takers, 0);
                     }
 
                     Continue(point, restart);
@@ -350,6 +360,37 @@ namespace Football.Core.MatchCore
 
             t.Controlled = t.IsHuman && controlled >= 0 && !t.Players[controlled].SentOff ? t.Players[controlled] : null;
             RefreshStyle(t);
+        }
+
+        /// <summary>Escribe los pateadores elegidos (también en <see cref="MatchBookmark"/>).</summary>
+        internal static void WriteTakers(BinaryWriter w, int[][] takers)
+        {
+            for (int i = 0; i < TakerDuties; i++)
+            {
+                int[] order = takers == null || i >= takers.Length ? null : takers[i];
+                w.Write(order == null ? 0 : order.Length);
+                for (int k = 0; order != null && k < order.Length; k++)
+                {
+                    w.Write(order[k]);
+                }
+            }
+        }
+
+        /// <summary>Lee lo que escribió <see cref="WriteTakers"/>.</summary>
+        internal static int[][] ReadTakers(BinaryReader r)
+        {
+            var takers = new int[TakerDuties][];
+            for (int i = 0; i < TakerDuties; i++)
+            {
+                int count = Amount(r.ReadInt32());
+                takers[i] = count == 0 ? null : new int[count];
+                for (int k = 0; k < count; k++)
+                {
+                    takers[i][k] = r.ReadInt32();
+                }
+            }
+
+            return takers;
         }
 
         private static void WritePlayer(BinaryWriter w, MatchPlayer p)
