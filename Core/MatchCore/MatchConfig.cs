@@ -879,6 +879,8 @@ namespace Football.Core.MatchCore
         public float FreeMateWide = 5f;
         /// <summary>Práctica libre: segundos que el arquero retiene la pelota antes de devolverla.</summary>
         public float KeeperHoldSeconds = 0.8f;
+        /// <summary>Tiros libres y penales: segundos hasta poder patear; todos arrancan ya en su lugar, no hay que esperarlos como en un partido.</summary>
+        public float RestartDelay = 0.5f;
         /// <summary>Tiros libres y penales: duración máxima de un intento desde la patada (s).</summary>
         public float AttemptSeconds = 4f;
         /// <summary>Segundos que sigue la jugada después de que la toca el arquero o la barrera.</summary>

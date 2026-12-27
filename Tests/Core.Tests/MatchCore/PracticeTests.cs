@@ -151,6 +151,30 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void SavingPenalties_KeepsTheRhythm()
+        {
+            MatchEngine e = SaveDrill(3, true);
+            Run(e, Minute);
+
+            Assert.That(e.PracticeAttempts, Is.GreaterThanOrEqualTo(11), "uno cada cinco segundos y medio, como mucho");
+        }
+
+        [TestCase(PracticeDrill.Penalties)]
+        [TestCase(PracticeDrill.FreeKicks)]
+        public void InPractice_TheBallIsReadyAtOnce(PracticeDrill drill)
+        {
+            MatchEngine e = Practice(drill, 4, true);
+            int waited = 0;
+            while (!e.AwaitingHumanRestart && waited < Minute)
+            {
+                e.Tick();
+                waited++;
+            }
+
+            Assert.That(waited / 60f, Is.LessThan(1f), "ya están todos en su lugar: no hay nada que esperar");
+        }
+
+        [Test]
         public void PracticeFreeKicks_WithTheSightAndTheGreen_AreWorthTrying([Values(-1, 0, 1)] int curve)
         {
             int goals = 0, attempts = 0;

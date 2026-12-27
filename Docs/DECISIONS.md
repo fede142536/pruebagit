@@ -3009,3 +3009,4 @@ El pedido: que no sea fácil, pero que los botones hagan lo que dicen. Lo que se
 ## D-312 · Entrenamiento: atajar penales — Aceptada (27/12/2026)
 - Séptimo ejercicio de ENTRENAMIENTO: el rival patea, la persona elige el palo y toca ATAJAR. Con práctica libre o desafío de 10, con marca propia.
 - **Mirar cómo se perfila el que patea ayuda:** en 120 penales, quieto en el medio se atajan 12; adivinando, 34; leyendo el cuerpo, 40.
+- **Sin esperas** (`Practice.RestartDelay`): en el entrenamiento todos arrancan ya en su lugar, así que no se espera como en un partido. El rival patea cada 5 s (antes 7), y en PENALES y TIROS LIBRES se puede patear a los 0,5 s (antes 2,8 y 1,7).

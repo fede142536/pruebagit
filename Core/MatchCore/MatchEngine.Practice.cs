@@ -249,6 +249,7 @@ namespace Football.Core.MatchCore
             _practicePlacing = true;
             StartSetPiece(new Restart(kind, team.Index, spot));
             _practicePlacing = false;
+            _phaseTimer = MathF.Min(_phaseTimer, Config.Practice.RestartDelay);
             StandAt(_practiceTaker, RunsUp || kind == RestartKind.Penalty ? TakerSpot() : spot - toGoal * Config.Tuning.TakerOffset, toGoal.Angle);
             for (int i = 0; i < _wallSize; i++)
             {
