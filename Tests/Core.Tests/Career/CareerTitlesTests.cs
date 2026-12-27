@@ -71,7 +71,7 @@ namespace Football.Core.Tests.Career
         [Test]
         public void ALeagueWithoutPlayoffs_IsCelebratedWhenNobodyCanCatchUp_AndNotAgain()
         {
-            CareerSession s = CareerSession.NewGame(CareerSessionTests.Argentina(), "Boca Juniors", 2027, 5, new CareerConfigs(), tournamentOnly: true);
+            CareerSession s = CareerSession.NewGame(CareerSessionTests.Argentina(), "Boca Juniors", 2027, 6, new CareerConfigs(), tournamentOnly: true);
             List<Celebration> titles = WinEverything(s);
             Assert.That(titles, Has.Count.EqualTo(1), "se festeja en el partido en que se asegura, no en cada fecha que sigue");
             Assert.That(titles[0].Left, Is.GreaterThan(0), "ganando siempre se asegura antes de la última fecha");

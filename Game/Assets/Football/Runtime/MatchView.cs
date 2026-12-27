@@ -70,6 +70,9 @@ namespace Football.Game
         private Transform _controlRing;
         private Transform _targetRing;
         private Transform _switchRing;
+        private Transform _runnerRing, _runnerFreeRing, _runnerArrow; // el que picó en una pared
+        private int _runner = -1;
+        private bool _runnerFree;
         private Transform _dropRing;   // dónde cae el centro que viene por el aire
         private Transform _aimShaft, _aimHead;
         private Renderer _aimShaftRenderer, _aimHeadRenderer;
@@ -2295,6 +2298,11 @@ namespace Football.Game
             // Aro tenue: el jugador que tomarías al pulsar CAMBIAR.
             _switchRing = Shape("AroCambio", MeshKit.Disc, new Color(0.55f, 0.5f, 0.2f), Vector3.zero, new Vector3(1.3f, 1f, 1.3f));
 
+            // Pared: naranja mientras el que picó está marcado; verde, con una flecha arriba, cuando quedó solo.
+            _runnerRing = Shape("AroPared", MeshKit.Disc, new Color(1f, 0.55f, 0.1f), Vector3.zero, new Vector3(1.8f, 1f, 1.8f));
+            _runnerFreeRing = Shape("AroParedSolo", MeshKit.Disc, new Color(0.2f, 1f, 0.4f), Vector3.zero, new Vector3(2.2f, 1f, 2.2f));
+            _runnerArrow = Shape("FlechaParedSolo", MeshKit.Arrow, new Color(0.2f, 1f, 0.4f), Vector3.zero, new Vector3(0.6f, 0.65f, 0.6f));
+
             _dropRing = Shape("AroCentro", MeshKit.Ring, new Color(1f, 0.93f, 0.55f), Vector3.zero, Vector3.one);
             _dropRing.gameObject.SetActive(false);
 
@@ -2711,13 +2719,16 @@ namespace Football.Game
             {
                 if (CelebrationCloseUp || Closing || _penaltyView)
                 {
-                    controlled = passTarget = switchTarget = -1; // en los planos del festejo y en los penales no hay flechas ni aros
+                    controlled = passTarget = switchTarget = _runner = -1; // en los planos del festejo y en los penales no hay flechas ni aros
                 }
 
                 PlaceIndicator(_controlArrow, previous, current, alpha, controlled, ArrowHeight + Mathf.Sin(_clock * 5f) * ArrowBob);
                 PlaceIndicator(_controlRing, previous, current, alpha, controlled, 0.035f);
                 PlaceIndicator(_targetRing, previous, current, alpha, passTarget, 0.04f);
                 PlaceIndicator(_switchRing, previous, current, alpha, switchTarget != controlled ? switchTarget : -1, 0.03f);
+                PlaceIndicator(_runnerRing, previous, current, alpha, _runnerFree ? -1 : _runner, 0.045f);
+                PlaceIndicator(_runnerFreeRing, previous, current, alpha, _runnerFree ? _runner : -1, 0.045f);
+                PlaceIndicator(_runnerArrow, previous, current, alpha, _runnerFree ? _runner : -1, ArrowHeight + Mathf.Sin(_clock * 8f) * ArrowBob);
                 PlaceDropRing(current, controlled >= 0, bz);
                 // El aro del jugador controlado late y gira despacio para encontrarlo de un vistazo.
                 float pulse = 1.6f * (1f + RingPulseAmount * Mathf.Sin(_clock * RingPulseSpeed));
@@ -2870,6 +2881,15 @@ namespace Football.Game
         }
 
         private const float DropRingSize = 1.1f, DropRingPerMeter = 0.35f, DropRingHeight = 0.045f, CrossRingSize = 2.2f;
+
+        /// <summary>Marca al compañero que picó en una pared para que la persona sepa cuándo devolvérsela.</summary>
+        /// <param name="player">Índice del que picó, o -1 si no hay pared en curso.</param>
+        /// <param name="free">Quedó solo: es el momento.</param>
+        public void SetOneTwoRunner(int player, bool free)
+        {
+            _runner = player;
+            _runnerFree = free && player >= 0;
+        }
 
         private static void PlaceIndicator(Transform indicator, MatchSnapshot previous, MatchSnapshot current, float alpha, int player, float height)
         {

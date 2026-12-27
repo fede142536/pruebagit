@@ -2843,3 +2843,47 @@ La página compila a código nativo solo los métodos que figuran en un perfil g
 - Menos lesiones entrenando: a intensidad normal, de 16 a 8 por temporada; fuerte, de 36 a 19.
 - El modo Entrenamiento de la cancha se revisó ejercicio por ejercicio y funciona: no se tocó.
 - Números en `career.json` (`Training`).
+
+## D-292 · Historial de los mercados de fichajes — Aceptada (pedido del usuario, 27/12/2026)
+«Muestra el historial de los mercados de fichajes.» La carrera no guardaba los pases: solo quedaba el aviso en el buzón.
+
+- En TRASPASOS hay una baldosa nueva, **HISTORIAL**: una página por ventana, con quién se fue, de dónde a dónde, cómo y por cuánto. Se ven los de tu club o los de todos, por fecha o por monto. Arriba dice cuánto gastaste, cuánto cobraste y cuál fue el pase más caro.
+- Se anota cada pase en el momento en que el jugador se muda, venga de donde venga: compras, ventas, libres, préstamos, recompras y rescisiones.
+- En una partida ya empezada el historial **arranca desde ahora**: los pases anteriores no quedaron guardados y no se inventan.
+
+## D-293 · Pared: el que toca pica y tú manejas al que recibe — Aceptada (pedido del usuario, 27/12/2026)
+«Permite que el jugador que lanza primero la pelota se largue en carrera y el que recibe, déjame que yo dé el pase, así espero que el jugador en carrera se encuentre solo.» Antes la devolución era automática y el control seguía con el que picaba.
+
+- PARED toca al compañero mejor puesto y **el control pasa a él**. El que tocó sale en carrera a buscar un hueco lejos de su marca y sin quedar en fuera de juego.
+- Un **aro en el césped** lo acompaña: naranja mientras está marcado, verde cuando está solo y el pase llega. PASE sin mover el joystick se la da a él; con el joystick, a donde apuntes. También se puede devolver de primera, gambetear o patear.
+- **La IA hace lo mismo**: el que recibe aguanta la pelota y la devuelve cuando el que pica quedó solo; si no se libera, sigue la jugada.
+- La lección PARED del entrenamiento se aprueba cuando la devolución llega.
+- Números en `match.json` (`Moves.OneTwo…`), código en `MatchEngine.OneTwo.cs`.
+
+## D-294 · Los que no tienen la pelota buscan el espacio — Aceptada (pedido del usuario, 27/12/2026)
+«Los futbolistas sin balón pueden buscar el espacio, tanto para mí y para la IA.» Se quedaban en su puesto de la formación aunque estuvieran marcados.
+
+- Cada uno mira varios lugares alrededor de su puesto y va al que está más libre, con línea de pase y sin encimarse con un compañero. Lo lejos que se aleja depende del puesto: el delantero y el enganche mucho, el volante central poco, los centrales nada.
+- El lateral **pasa al ataque** por su banda cuando la pelota va por ahí. El otro se queda.
+- **Rupturas**: cuando el que la lleva levanta la cabeza y tiene un segundo para pasarla, un delantero o volante pica a la espalda de la defensa, sin adelantarse a la línea. Uno por equipo a la vez.
+- Vale igual para los dos equipos; leer mejor el juego (atributos) hace elegir mejor. El 3 contra 3 conserva lo suyo.
+- Números en `match.json` (`OffBall`), código en `MatchEngine.OffBall.cs`.
+
+## D-295 · Cada formación juega distinto y ninguna gana sola — Aceptada (pedido del usuario, 27/12/2026)
+«Cada alineación tiene sus particularidades, que se sienta eso, y no quiero que haya una formación rota.» Solo cambiaban los puestos: el estilo era el mismo.
+
+| | A qué juega | Le va bien contra | Le cuesta |
+|---|---|---|---|
+| 4-4-2 | dos líneas juntas, directo, centros y dos puntas que pican | pareja con la 4-3-3 | 3-5-2, 4-2-3-1, 4-3-1-2 |
+| 4-3-3 | extremos abiertos, presión alta, defensa adelantada | 3-5-2 | deja la espalda: hace y recibe goles |
+| 4-2-3-1 | doble pivote, enganche, toque paciente | 4-4-2 | 3-5-2, 4-3-1-2 |
+| 3-5-2 | carrileros de ida y vuelta, gente en el medio | 4-4-2, 4-2-3-1 | 4-3-3 |
+| 4-3-1-2 | rombo angosto, paredes, laterales que pasan | 4-4-2, 4-2-3-1 | las bandas: pareja con 4-3-3 y 3-5-2 |
+
+- Se equilibraron **jugando todas contra todas** con planteles iguales (7.500 partidos en la medición final): terminan entre 1,28 y 1,40 puntos por partido, cuando el promedio es 1,35. Una prueba lo vigila.
+- La formación sin pelota aporta su parte defensiva (presión, altura de la línea, bloque) y la de con pelota, la ofensiva. Cada parte actúa solo en su momento: en la primera versión la defensa adelantada de la 4-3-3 también empujaba a los delanteros, y caían en fuera de juego.
+- **Se elige viendo las cinco juntas**: tocando el nombre de la formación en la alineación (amistoso y carrera) o en la pausa aparecen el dibujo, a qué juega, su fuerte, su flojo, la media de tu once con cada una y con qué juega el rival.
+- **En la carrera todos los rivales jugaban 4-4-2.** Ahora cada club tiene la suya: la de su archivo o, si no, la que mejor le queda a su plantel y su estilo. Cambia con el DT, y el informe del rival la dice con un consejo. Las partidas guardadas la reciben al abrirlas.
+- La **3-5-2 no se podía elegir en la carrera**: faltaba en la lista. Corregido.
+- Los partidos simulados tienen los mismos cruces, más suaves (`matchsim.json`).
+- Números en `match.json` (`Shapes`) y `career.json` (`Identity`), código en `FormationProfile.cs` y `MatchEngine.Shape.cs`.

@@ -211,7 +211,7 @@ namespace Football.Core.Tests.MatchCore
         public void HumanPressing_WinsTheBallMostOfTheTime_WithFewFouls()
         {
             int won = 0, fouls = 0;
-            const int n = 120;
+            const int n = 360;
             for (ulong seed = 0; seed < n; seed++)
             {
                 MatchEngine e = MatchEngineTests.NewEngine(5000 + seed);

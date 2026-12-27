@@ -125,6 +125,7 @@ namespace Football.Core.Career
             r.Unavailable = squad.Count(p => Data.Conditions.TryGetValue(p.Id, out PlayerCondition c) && !c.Available);
             ClubIdentity identity = IdentityOf(clubId);
             r.Style = identity.Style;
+            r.Formation = identity.Formation;
             r.SetPieces = identity.SetPieces;
             BuildAdvice(r);
             return r;
@@ -138,6 +139,11 @@ namespace Football.Core.Career
             if (r.Style != BalancedStyle && r.Style.Length > 0)
             {
                 Add("style_" + r.Style.Replace(" ", string.Empty).ToLowerInvariant());
+            }
+
+            if (r.Formation.Length > 0)
+            {
+                Add("formation_" + r.Formation.Replace("-", string.Empty));
             }
 
             if (r.SetPieces)

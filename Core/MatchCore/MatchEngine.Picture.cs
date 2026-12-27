@@ -359,7 +359,7 @@ namespace Football.Core.MatchCore
             }
 
             t.Controlled = t.IsHuman && controlled >= 0 && !t.Players[controlled].SentOff ? t.Players[controlled] : null;
-            RefreshStyle(t);
+            RefreshShape(t);
         }
 
         /// <summary>Escribe los pateadores elegidos (también en <see cref="MatchBookmark"/>).</summary>

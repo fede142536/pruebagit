@@ -13,6 +13,7 @@ namespace Football.Core.MatchCore
         private void UpdateMoveTimers(float dt)
         {
             UpdateOneTwo(dt);
+            UpdateBreakRuns(dt);
             for (int i = 0; i < Players.Length; i++)
             {
                 MatchPlayer p = Players[i];
@@ -23,6 +24,11 @@ namespace Football.Core.MatchCore
                 p.RunOrderTimer = MathF.Max(0f, p.RunOrderTimer - dt);
                 p.Containing = false;
                 p.Shielding = false;
+            }
+
+            if (_oneTwoShields && _oneTwoPartner != null && Owner == _oneTwoPartner && !Teams[Owner.Team].IsHuman)
+            {
+                Owner.Shielding = true;
             }
         }
 

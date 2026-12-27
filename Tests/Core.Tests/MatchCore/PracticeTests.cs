@@ -297,7 +297,12 @@ namespace Football.Core.Tests.MatchCore
                     case PracticeLesson.Skill: i.Skill = tap; break;
                     case PracticeLesson.Shield: i.Shield = true; break;
                     case PracticeLesson.Call: i.Call = tap; i.Move = toMate; break;
-                    case PracticeLesson.OneTwo: i.OneTwo = tap; i.Move = toMate; break;
+                    case PracticeLesson.OneTwo:
+                        bool mine = e.OneTwoPartner == me; // ya la recibió: ahora la devuelve
+                        i.OneTwo = tap && !mine;
+                        i.Pass = tap && mine;
+                        i.Move = mine ? Vec2.Zero : toMate;
+                        break;
                     case PracticeLesson.Shoot: 
                         Vec2 toGoal = e.Pitch.GoalCenter(dir) - me.Pos;
                         i.Move = toGoal.Normalized;

@@ -882,3 +882,42 @@ Goles por partido con todos los dibujos: 2,94 antes, 2,43 solo con los laterales
 | Lesiones entrenando | 15,7 | **8,0** | 36,3 | **18,7** |
 
 Media de los de 25 a 29: de −0,1 a **+0,5** (normal) y de −0,2 a **+0,7** (fuerte).
+
+## Pared, movimiento sin balón y formaciones (D-293 a D-295, 27/12/2026)
+
+**Pared de la IA** (240 partidos): 8,0 intentos por partido, el compañero la recibe en 6,8 y la devuelve en 3,9. En el 79 % de las devoluciones el que pica está solo (4,9 m al rival más cercano); llega el 91 %. Con una persona que espera sin hacer nada más, el que pica queda libre en 25 de 40 jugadas con marca encima.
+
+**Movimiento sin balón** (150 partidos por versión):
+
+| | Antes | Ahora |
+|---|---|---|
+| Compañeros con pase limpio | 2,57 | **2,80** |
+| Laterales en movimiento | 52 % | **67 %** |
+| Volantes en movimiento | 65 % | **83 %** |
+| Laterales ofreciéndose arriba | 18 % | **27 %** |
+| Rupturas a la espalda por partido | — | **31** |
+| … a las que les llega la pelota | menos de 2 | **5** |
+
+**Formaciones, todas contra todas** (300 partidos por cruce, planteles de 74, estilo equilibrado; puntos por partido de la fila contra la columna):
+
+| | 4-4-2 | 4-3-3 | 4-2-3-1 | 3-5-2 | 4-3-1-2 | Total | Antes |
+|---|---|---|---|---|---|---|---|
+| 4-4-2 | — | 1,40 | 1,24 | 1,22 | 1,27 | **1,28** | 1,18 |
+| 4-3-3 | 1,35 | — | 1,38 | 1,53 | 1,36 | **1,40** | 1,23 |
+| 4-2-3-1 | 1,43 | 1,30 | — | 1,27 | 1,28 | **1,32** | 1,41 |
+| 3-5-2 | 1,45 | 1,19 | 1,43 | — | 1,35 | **1,36** | 1,47 |
+| 4-3-1-2 | 1,41 | 1,36 | 1,42 | 1,33 | — | **1,38** | 1,43 |
+
+Error de cada total: ±0,04; de cada cruce, ±0,08: las diferencias chicas entre dos formaciones no significan nada.
+
+Lo que se nota en la cancha, por partido:
+
+| | 4-4-2 | 4-3-3 | 4-2-3-1 | 3-5-2 | 4-3-1-2 |
+|---|---|---|---|---|---|
+| Goles a favor y en contra | 1,38–1,47 | 1,43–1,35 | 1,30–1,34 | 1,38–1,37 | 1,41–1,37 |
+| Pases | 82 | 68 | 74 | 80 | **110** |
+| Paredes | 2,9 | 3,1 | 3,1 | 3,5 | **8,2** |
+| Ataques por las bandas | 35 % | **43 %** | 35 % | 34 % | 22 % |
+| Hombres en el área | 1,09 | **1,38** | 1,22 | 1,14 | 1,15 |
+| Compañeros libres por delante | 1,36 | **1,91** | 1,75 | 1,47 | 1,60 |
+| Largo del equipo sin pelota | **44,1 m** | 48,7 m | 47,2 m | 45,8 m | 47,3 m |

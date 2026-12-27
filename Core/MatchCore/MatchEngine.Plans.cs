@@ -78,17 +78,18 @@ namespace Football.Core.MatchCore
             float ballProgress = Pitch.Progress(dir, Ball.Pos.X);
             float x = slot.X + (ballProgress - 0.5f) * ai.BallShiftX;
             x += state == PlayState.Attacking ? ai.PossessionAdvance : (state == PlayState.Defending ? -ai.DefendRetreat : 0f);
-            x += (style.LineHeight - 0.5f) * ai.LineHeightEffect;
+            bool defending = state == PlayState.Defending;
+            x += (MathUtil.Clamp01(style.LineHeight + (defending ? team.DefendShape.LineHeight : 0f)) - 0.5f) * ai.LineHeightEffect;
             x += AiChasing(team) ? Config.Endgame.ChaseAdvance : 0f; // sobre la hora se van todos arriba
-            x += (ballProgress - x) * style.Compactness * ai.CompactnessEffect;
+            x += (ballProgress - x) * MathUtil.Clamp01(style.Compactness + (defending ? team.DefendShape.Compactness : 0f)) * ai.CompactnessEffect;
             PlayerDuty duty = Tactics.Effective(p.Role, team.Duties[p.Spot], style);
-            x += DutyAdvance(duty, state);
+            x += DutyAdvance(duty, state) + ShapeAdvance(team, slot.Role, state);
             x = MathUtil.Clamp(x, Config.Tuning.AnchorMinX, Config.Tuning.AnchorMaxX);
 
             float width = state == PlayState.Attacking
-                ? Config.Tuning.AttackWidthBase + Config.Tuning.AttackWidthStyle * style.Width
+                ? Config.Tuning.AttackWidthBase + Config.Tuning.AttackWidthStyle * MathUtil.Clamp01(style.Width + team.AttackShape.Width)
                 : Config.Tuning.DefendWidthBase + Config.Tuning.DefendWidthStyle * style.Width;
-            float y = slot.Y * dir * Pitch.HalfWidth * Config.Tuning.AnchorWidthUse * width * DutyWidth(duty, state);
+            float y = slot.Y * dir * Pitch.HalfWidth * Config.Tuning.AnchorWidthUse * width * DutyWidth(duty, state) * ShapeWidth(team, slot.Role, state);
             y = MathUtil.Clamp(y, -Pitch.HalfWidth + Config.Tuning.SideMargin, Pitch.HalfWidth - Config.Tuning.SideMargin);
             y += (Ball.Pos.Y - y) * (state == PlayState.Defending && FullSided ? Config.Block.BallShiftY : ai.BallShiftY) * (state == PlayState.Loose ? Config.Tuning.LooseShiftFactor : 1f);
 
@@ -683,6 +684,16 @@ namespace Football.Core.MatchCore
                     target = SupportPosition(p, team);
                     speed = run;
                     positional = false;
+                }
+                else if (FullSided)
+                {
+                    SpaceRunConfig zone = SpaceZone(p, team);
+                    if (zone != null)
+                    {
+                        target = FindSpace(p, team, zone); // se ofrece en el hueco libre más cercano a su puesto
+                        speed = Vec2.Distance(p.Pos, target) > Config.OffBall.SprintDistance ? 1f : run;
+                        positional = false;
+                    }
                 }
                 else if (IsAttackingRole(p.Role) && Pitch.Progress(dir, Ball.Pos.X) > 0.35f)
                 {

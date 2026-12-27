@@ -29,6 +29,14 @@ namespace Football.Core.MatchCore
 
         private float NearestOpponentDistance(Vec2 pos, int team)
         {
+            MatchPlayer nearest = NearestOpponent(pos, team);
+            return nearest != null ? Vec2.Distance(nearest.Pos, pos) : float.MaxValue;
+        }
+
+        /// <summary>Rival en cancha más cercano a un punto (nulo si no queda ninguno).</summary>
+        private MatchPlayer NearestOpponent(Vec2 pos, int team)
+        {
+            MatchPlayer nearest = null;
             TeamState opponents = Teams[1 - team];
             float best = float.MaxValue;
             for (int i = 0; i < opponents.Players.Length; i++)
@@ -43,10 +51,11 @@ namespace Football.Core.MatchCore
                 if (d < best)
                 {
                     best = d;
+                    nearest = o;
                 }
             }
 
-            return best;
+            return nearest;
         }
 
         /// <summary>
@@ -207,7 +216,7 @@ namespace Football.Core.MatchCore
                 float gain = Pitch.Progress(dir, point.X) - currentProgress;
                 utility += Config.Tuning.DirectnessWeight * (EffectiveDirectness(team) - 0.5f) * gain;
                 utility -= BackPassPenalty(gain, currentProgress, passerRival);
-                utility += ai.FocusWeight * team.Style.AttackFocus * RightSide(team, point);
+                utility += ai.FocusWeight * team.Style.AttackFocus * RightSide(team, point) + ShapeZoneBonus(team, point);
                 utility += _rng.NextGaussian(0f, noiseSigma);
 
                 _freeness[_optionCount] = MathUtil.Clamp01(receiverRival / ai.FreeTeammateRange);
@@ -604,7 +613,7 @@ namespace Football.Core.MatchCore
             float success = ai.CrossBase + 0.4f * skill * MathF.Min(1f, inBox / Config.Tuning.BoxTeammatesForCross);
             success = MathF.Pow(success, Config.Tuning.RiskBase - team.Style.Risk);
             float lost = Threat(-dir, pos);
-            float utility = success * ai.CrossBoxValue - (1f - success) * ai.LossWeight * lost + _rng.NextGaussian(0f, noiseSigma);
+            float utility = success * ai.CrossBoxValue - (1f - success) * ai.LossWeight * lost + team.AttackShape.Cross + _rng.NextGaussian(0f, noiseSigma);
             var target = new Vec2(dir * (Pitch.HalfLength - 9f), _rng.NextGaussian(0f, ai.CrossTargetSpread));
             _options[_optionCount++] = new Option { Kind = OptionKind.Cross, Point = target, Utility = utility };
         }

@@ -1241,7 +1241,9 @@ namespace Football.Game
             float alpha = Mathf.Clamp01(_accumulator * _engine.Config.TickRate);
             int controlled = _engine.Teams[0].Controlled != null ? _engine.Teams[0].Controlled.Index : -1;
             int target = -1;
-            if (controlled >= 0 && _engine.Owner != null && _engine.Owner.Index == controlled && _controls.Stick.sqrMagnitude > 0.01f)
+            bool waiting = controlled >= 0 && _engine.OneTwoPartner != null && _engine.OneTwoPartner.Index == controlled; // tiene que devolver una pared
+            _view.SetOneTwoRunner(waiting && !Automatic ? _engine.OneTwoRunner.Index : -1, waiting && _engine.OneTwoRunnerFree);
+            if (controlled >= 0 && _engine.Owner != null && _engine.Owner.Index == controlled && (waiting || _controls.Stick.sqrMagnitude > 0.01f))
             {
                 MatchPlayer preview = _engine.PreviewPassTarget(0, new Vec2(_controls.Stick.x, _controls.Stick.y), false);
                 target = preview != null ? preview.Index : -1;

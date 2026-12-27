@@ -264,6 +264,7 @@ namespace Football.Game
             _releaseDialog = new ReleaseDialog(Root) { Released = OnSquadChanged };
             _numberDialog = new ShirtNumberDialog(Root) { Changed = OnSquadChanged };
             _picker = new PickerDialog(Root);
+            _lineup.CreatePicker(Root);
             _managerPage = new ManagerCreationScreen(Root, this);
             _clubPage = new CareerClubSelectScreen(Root, this);
             _slotsPage = new CareerSlotsScreen(Root, this);
@@ -719,6 +720,7 @@ namespace Football.Game
             _section = section;
             _squadPanel.gameObject.SetActive(section == CareerSection.Squad);
             _lineup.SetVisible(section == CareerSection.Lineup);
+            _lineup.CloseModal();
             _calendar.SetVisible(section == CareerSection.Calendar);
             _history.SetVisible(section == CareerSection.History);
             _standings.SetVisible(section == CareerSection.Standings);
@@ -853,6 +855,10 @@ namespace Football.Game
                 {
                     // atrás cierra primero el panel de simulación
                 }
+                else if (_session != null && _section == CareerSection.Lineup && _lineup.CloseModal())
+                {
+                    // atrás cierra primero las formaciones
+                }
                 else if (_session != null && _section == CareerSection.JobOffers && _jobs.CloseModal())
                 {
                     // atrás cierra primero la pregunta
@@ -934,6 +940,12 @@ namespace Football.Game
                 if (_section == CareerSection.Calendar && _calendar.ModalOpen)
                 {
                     _calendar.Tap(p); // el panel de simulación es modal
+                    continue;
+                }
+
+                if (_section == CareerSection.Lineup && _lineup.ModalOpen)
+                {
+                    _lineup.Tap(p); // las cinco formaciones son modales
                     continue;
                 }
 

@@ -274,6 +274,8 @@ namespace Football.Core.MatchCore
             Teams[0] = new TeamState(0, 1f, home, config.Difficulties[homeDifficulty], mates, config.Player, Players);
             Teams[1] = new TeamState(1, -1f, away, config.Difficulties[awayDifficulty], mates, config.Player, Players);
 
+            RefreshShape(Teams[0]);
+            RefreshShape(Teams[1]);
             for (int i = 0; i < Players.Length; i++)
             {
                 Players[i].DecisionTimer = (i % PlayersPerTeam) * Config.Tuning.DecisionStagger;

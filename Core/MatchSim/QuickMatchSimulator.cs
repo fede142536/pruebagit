@@ -52,6 +52,7 @@ namespace Football.Core.MatchSim
 
                 float goals = config.BaseGoals * openness * MathF.Exp(config.StrengthSensitivity * diff)
                               * config.StyleFactor(side.Style.Name, true) * config.StyleFactor(sides[1 - t].Style.Name, false)
+                              * config.FormationFactor(side.Setup.Formation?.Name, sides[1 - t].Setup.Formation?.Name)
                               * CrowdFactor(side.Setup, sides[1 - t].Setup, config) * (weather == MatchWeather.Rain ? config.RainGoals : 1f);
                 float shots = config.BaseShots * MathF.Exp(config.StrengthSensitivity * config.ShotShare * diff)
                               * (1f + config.DirectnessShots * (side.Style.Directness - 0.5f));

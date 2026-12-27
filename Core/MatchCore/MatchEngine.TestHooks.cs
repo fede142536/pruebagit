@@ -89,6 +89,8 @@ namespace Football.Core.MatchCore
 
         internal void TestKickoff(int team) => PlaceForKickoff(team);
 
+        /// <summary>Espacio que buscaría este jugador (su puesto si le toca quedarse).</summary>
+        internal Vec2 TestFindSpace(MatchPlayer p) => SpaceZone(p, Teams[p.Team]) is SpaceRunConfig zone ? FindSpace(p, Teams[p.Team], zone) : p.Anchor;
         internal Vec2 TestRunIntoSpace(MatchPlayer p) => RunIntoSpace(p, Teams[p.Team].AttackDirection);
 
         /// <summary>El jugador golpea el balón con la velocidad dada, como un tiro o un despeje.</summary>

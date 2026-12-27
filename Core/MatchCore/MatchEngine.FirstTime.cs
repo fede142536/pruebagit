@@ -90,10 +90,10 @@ namespace Football.Core.MatchCore
             if (stick && !ordered)
             {
                 speed = input.Sprint ? 1f : Config.Reception.StickSpeed;
-                return p != _oneTwoRunner && (mine ? ReceptionPoint(p, input.Move, out point) : LooseBallNear(p, input.Move, out point));
+                return mine ? ReceptionPoint(p, input.Move, out point) : LooseBallNear(p, input.Move, out point);
             }
 
-            if (ordered ? !IsPassComingTo(p.Team) : !mine || p == _oneTwoRunner)
+            if (ordered ? !IsPassComingTo(p.Team) : !mine)
             {
                 return false;
             }
@@ -167,11 +167,6 @@ namespace Football.Core.MatchCore
             }
 
             CountPossessionChange(p);
-            if (p == _oneTwoRunner || p == _oneTwoPartner)
-            {
-                ClearOneTwo();
-            }
-
             if (head)
             {
                 p.DiveHeight = height;
@@ -187,6 +182,12 @@ namespace Football.Core.MatchCore
                 HumanKick(p, team, team.Input);
                 _firstTime = false;
                 ConsumeKick(team);
+            }
+
+            if (p == _oneTwoRunner || p == _oneTwoPartner)
+            {
+                _oneTwoReturned = p == _oneTwoPartner && _passActive && _passTarget == _oneTwoRunner;
+                ClearOneTwo(); // devuelta de primera (o jugada a otro lado): la pared terminó
             }
 
             return true;

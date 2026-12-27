@@ -58,6 +58,81 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
+        public void Clubs_PlayDifferentFormations_AndTheFileOnesAreRespected()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(605);
+            List<IGrouping<string, ClubIdentity>> used = All(s).GroupBy(i => i.Formation).ToList();
+            TestContext.WriteLine(string.Join(", ", used.OrderByDescending(g => g.Count()).Select(g => g.Key + ": " + g.Count())));
+            Assert.That(used.Count, Is.EqualTo(Formations.All.Length), "se ven los cinco dibujos en la liga");
+            Assert.That(used.Max(g => g.Count()), Is.LessThanOrEqualTo(s.Data.Clubs.Count / 2), "y ninguno la domina");
+            Dictionary<string, string> file = CareerSessionTests.Argentina().Teams.Where(t => t.Formation != "4-4-2").ToDictionary(t => t.Name, t => t.Formation);
+            foreach (Club club in s.Data.Clubs.Where(c => file.ContainsKey(c.Name)))
+            {
+                Assert.That(s.IdentityOf(club.Id).Formation, Is.EqualTo(file[club.Name]), club.Name);
+            }
+        }
+
+        [Test]
+        public void TheRivalLinesUpWithItsFormation_AndTheReportExplainsIt()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(606);
+            int guard = 0;
+            while (guard++ < 100 && s.AdvanceToNextMatch() != DayOutcome.UserMatchToday)
+            {
+            }
+
+            int rival = s.NextOpponentId();
+            s.IdentityOf(rival).Formation = "3-5-2";
+            s.PrepareUserMatch(out MatchTeamSetup home, out MatchTeamSetup away);
+            MatchTeamSetup setup = home.Name == s.Data.Club(rival).Name ? home : away;
+            Assert.That(setup.Formation.Name, Is.EqualTo("3-5-2"));
+            RivalReport r = s.RivalReportFor(rival);
+            Assert.That(r.Formation, Is.EqualTo("3-5-2"));
+            Assert.That(r.Advice.Select(a => a.Key), Does.Contain("rival.advice.formation_352"));
+        }
+
+        [Test]
+        public void ASaveFromWhenEverybodyPlayed442_KeepsItsStyles_AndGetsFormations()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(607);
+            Dictionary<int, string> styles = s.Data.Clubs.ToDictionary(c => c.Id, c => s.IdentityOf(c.Id).Style);
+            s.Data.Ops.Blobs["identity"] = string.Join(";", s.Data.Ops.Blobs["identity"].Split(';').Select(r => r.Substring(0, r.LastIndexOf('|'))));
+            s.TestForgetIdentities();
+            Assert.That(s.Data.Clubs.All(c => s.IdentityOf(c.Id).Style == styles[c.Id]), Is.True);
+            Assert.That(All(s).Select(i => i.Formation).Distinct().Count(), Is.GreaterThanOrEqualTo(4));
+            Dictionary<int, string> formations = s.Data.Clubs.ToDictionary(c => c.Id, c => s.IdentityOf(c.Id).Formation);
+            s.TestForgetIdentities();
+            Assert.That(s.Data.Clubs.All(c => s.IdentityOf(c.Id).Formation == formations[c.Id]), Is.True, "quedan guardadas");
+        }
+
+        [Test]
+        public void TheUser_SeesTheRatingOfEveryFormation()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(608);
+            foreach (Formation f in Formations.All)
+            {
+                Assert.That(s.FormationRating(f.Name), Is.InRange(40f, 95f), f.Name);
+            }
+        }
+
+        [Test]
+        public void EveryFormation_IsExplained_InBothLanguages()
+        {
+            foreach (string lang in new[] { "es", "en" })
+            {
+                string text = File.ReadAllText(StringTableTests.Find("Data", "locale", "ui." + lang + ".json"));
+                foreach (Formation f in Formations.All)
+                {
+                    string id = f.Name.Replace("-", string.Empty);
+                    foreach (string key in new[] { "formation." + id + ".idea", "formation." + id + ".strong", "formation." + id + ".weak", "rival.advice.formation_" + id })
+                    {
+                        Assert.That(text, Does.Contain("\"" + key + "\""));
+                    }
+                }
+            }
+        }
+
+        [Test]
         public void EveryStyle_HasItsNameAndItsAdvice_InBothLanguages()
         {
             foreach (string lang in new[] { "es", "en" })

@@ -65,6 +65,8 @@ namespace Football.Game
         public readonly Text Hint;
         /// <summary>Dibujo actual.</summary>
         public readonly Text Formation;
+        /// <summary>El nombre del dibujo como botón: abre las cinco formaciones (<see cref="FormationPicker"/>).</summary>
+        public readonly UiButton FormationButton;
         /// <summary>Media del once.</summary>
         public readonly Text Rating;
         /// <summary>Encabezado de la columna de no convocados.</summary>
@@ -106,7 +108,8 @@ namespace Football.Game
             BuildPitch(parent);
 
             FormationPrevious = UiKit.Button(parent, "FormacionAnterior", At(new Vector2(1180f, 1005f)), Sz(80f, 76f), "<", Font(40), UiTheme.Button);
-            Formation = UiKit.Label(parent, "Formacion", At(new Vector2(1340f, 1005f)), Sz(220f, 76f), string.Empty, Font(40), UiTheme.Text);
+            FormationButton = UiKit.Button(parent, "Formacion", At(new Vector2(1340f, 1005f)), Sz(220f, 76f), string.Empty, Font(42), withButtons ? UiTheme.AccentDark : Color.clear);
+            Formation = FormationButton.Label;
             FormationNext = UiKit.Button(parent, "FormacionSiguiente", At(new Vector2(1500f, 1005f)), Sz(80f, 76f), ">", Font(40), UiTheme.Button);
             Rating = UiKit.Label(parent, "MediaEquipo", At(new Vector2(1740f, 1005f)), Sz(300f, 76f), string.Empty, Font(30), UiTheme.TextDim);
 

@@ -71,6 +71,111 @@ namespace Football.Core.MatchCore
         public float RainLongShotScale = 1.8f;
     }
 
+    /// <summary>Hasta dónde se aleja de su puesto un jugador para buscar un espacio cuando su equipo tiene el balón.</summary>
+    [Serializable]
+    public sealed class SpaceRunConfig
+    {
+        /// <summary>Metros que se adelanta a su puesto (0 = no busca espacios).</summary>
+        public float Ahead;
+        /// <summary>Metros que se abre a cada lado de su puesto.</summary>
+        public float Wide;
+        /// <summary>Metros que baja a recibir.</summary>
+        public float Drop;
+        /// <summary>Avance del balón (0 propio, 1 rival) desde el que sale a buscar el espacio.</summary>
+        public float FromProgress;
+
+        /// <summary>Crea la zona de búsqueda (la usa la lectura del archivo de balance).</summary>
+        public SpaceRunConfig()
+        {
+        }
+
+        /// <summary>Crea la zona de búsqueda de un puesto.</summary>
+        /// <param name="ahead">Metros hacia adelante.</param>
+        /// <param name="wide">Metros a cada lado.</param>
+        /// <param name="drop">Metros hacia atrás.</param>
+        /// <param name="fromProgress">Avance del balón desde el que se mueve.</param>
+        public SpaceRunConfig(float ahead, float wide, float drop, float fromProgress)
+        {
+            Ahead = ahead;
+            Wide = wide;
+            Drop = drop;
+            FromProgress = fromProgress;
+        }
+    }
+
+    /// <summary>
+    /// Movimiento sin balón en cancha de once: con la pelota en poder de su equipo, cada jugador compara unos pocos puntos alrededor de su
+    /// puesto y va al que tiene más aire, se le puede pasar y no ocupa ya un compañero. Vale igual para el equipo de la persona y el de la IA.
+    /// </summary>
+    [Serializable]
+    public sealed class OffBallConfig
+    {
+        /// <summary>Delantero centro: amaga a la espalda de los centrales, se abre o baja a pivotear.</summary>
+        public SpaceRunConfig Striker = new SpaceRunConfig(10f, 8f, 6f, 0.30f);
+        /// <summary>Extremo.</summary>
+        public SpaceRunConfig Winger = new SpaceRunConfig(10f, 7f, 5f, 0.30f);
+        /// <summary>Enganche: se mueve entre líneas.</summary>
+        public SpaceRunConfig Playmaker = new SpaceRunConfig(8f, 9f, 5f, 0.25f);
+        /// <summary>Volantes, por adentro y por afuera.</summary>
+        public SpaceRunConfig Midfielder = new SpaceRunConfig(8f, 7f, 4f, 0.30f);
+        /// <summary>Volante central de contención: se ofrece, no se va.</summary>
+        public SpaceRunConfig Holding = new SpaceRunConfig(3f, 7f, 2f, 0.20f);
+        /// <summary>Lateral del lado del balón: pasa por afuera.</summary>
+        public SpaceRunConfig Fullback = new SpaceRunConfig(12f, 3f, 0f, 0.45f);
+        /// <summary>Metros hacia el costado de la pelota desde los que un lateral se considera del lado del juego.</summary>
+        public float FullbackSideMargin = 4f;
+        /// <summary>Metros de camino hacia su puesto alrededor de los cuales busca: así elige huecos a los que llega a tiempo, no los que tendría en su lugar.</summary>
+        public float Reach = 8f;
+        /// <summary>Aire (m) a partir del cual un espacio ya no es mejor por tener más.</summary>
+        public float MaxFree = 10f;
+        /// <summary>Lo que resta (m de aire) un punto al que no se le puede pasar porque un rival corta el camino.</summary>
+        public float LaneCost = 6f;
+        /// <summary>Segundos de ventaja del pase sobre el rival que podría cortarlo con los que el camino ya se considera limpio.</summary>
+        public float LaneClearSeconds = 0.5f;
+        /// <summary>Segundos de ventaja del rival con los que el camino ya se considera cerrado del todo.</summary>
+        public float LaneShutSeconds = 0.5f;
+        /// <summary>Puntos que compara a cada lado de su puesto.</summary>
+        public int SideSteps = 2;
+        /// <summary>Metros alrededor de un compañero en los que el espacio ya está ocupado.</summary>
+        public float MateSpace = 9f;
+        /// <summary>Cuánto resta cada metro de menos respecto de <see cref="MateSpace"/> (m de aire).</summary>
+        public float MateCost = 0.5f;
+        /// <summary>Cuánto suma cada metro hacia el arco rival (m de aire).</summary>
+        public float ForwardValue = 0.22f;
+        /// <summary>Cuánto resta cada metro de carrera desde donde está (m de aire): no cambia de idea en cada decisión.</summary>
+        public float RunCost = 0.08f;
+        /// <summary>Con qué parte de la lectura del juego cuenta el peor ubicado (1 = todos leen igual el espacio).</summary>
+        public float MinReading = 0.55f;
+        /// <summary>Metros del punto elegido desde los que corre a fondo en vez de trotar.</summary>
+        public float SprintDistance = 6f;
+        /// <summary>Ruptura: segundos mínimos entre un pique a la espalda de la defensa y el siguiente del mismo equipo.</summary>
+        public float BreakEvery = 4f;
+        /// <summary>Ruptura: avance del balón (0 propio, 1 rival) desde el que se pica.</summary>
+        public float BreakFromProgress = 0.38f;
+        /// <summary>Ruptura: metros libres que necesita el que lleva la pelota para que valga la pena picar (puede levantar la cabeza).</summary>
+        public float BreakPasserRoom = 1.8f;
+        /// <summary>Ruptura: distancia mínima del que pica al que lleva la pelota (m).</summary>
+        public float BreakMinPass = 8f;
+        /// <summary>Ruptura: distancia máxima del que pica al que lleva la pelota (m).</summary>
+        public float BreakMaxPass = 32f;
+        /// <summary>Ruptura: metros por detrás de la línea de fondo rival desde los que se larga (para llegar lanzado).</summary>
+        public float BreakMinRun = 2f;
+        /// <summary>Ruptura: lo más lejos de la línea desde donde se larga (m).</summary>
+        public float BreakMaxRun = 16f;
+        /// <summary>Ruptura: metros a espaldas de la defensa donde espera recibir.</summary>
+        public float BreakBehind = 4f;
+        /// <summary>Ruptura: metros que se desvía a cada lado para pasar entre dos defensores.</summary>
+        public float BreakSide = 7f;
+        /// <summary>Ruptura: segundos de ventaja sobre el primer rival que hacen falta en ese lugar (negativo: alcanza con llegar casi a la par).</summary>
+        public float BreakLead = -1.5f;
+        /// <summary>Ruptura: segundos que resta un camino de pase tapado al elegir por dónde picar.</summary>
+        public float BreakLaneCost = 0.6f;
+        /// <summary>Ruptura: cuánto prefiere el que lleva la pelota al que está picando (se suma a la utilidad del pase).</summary>
+        public float BreakPassBonus = 0.02f;
+        /// <summary>Ruptura: segundos que dura el pique.</summary>
+        public float BreakSeconds = 2.2f;
+    }
+
     /// <summary>Jugadas que elige la persona: regates, variantes de pase y tiro, contención, protección del balón, choque de hombro y desmarque.</summary>
     [Serializable]
     public sealed class MovesConfig
@@ -221,15 +326,51 @@ namespace Football.Core.MatchCore
         /// <summary>Pared: distancia máxima (m) al compañero que la devuelve.</summary>
         public float OneTwoMaxDistance = 16f;
         /// <summary>Pared: distancia máxima (m) del pase de devolución.</summary>
-        public float OneTwoReturnDistance = 24f;
+        public float OneTwoReturnDistance = 28f;
         /// <summary>Pared: metros que pica hacia adelante el que la pide.</summary>
         public float OneTwoRun = 16f;
-        /// <summary>Pared: segundos que dura la jugada antes de cancelarse.</summary>
-        public float OneTwoSeconds = 3.2f;
+        /// <summary>Pared de la IA: segundos que dura la jugada antes de cancelarse.</summary>
+        public float OneTwoSeconds = 4.2f;
+        /// <summary>Pared de la persona: segundos que el que picó sigue buscando quedar solo mientras ella tiene la pelota.</summary>
+        public float HumanOneTwoSeconds = 7f;
+        /// <summary>Pared: segundos que pica derecho antes de empezar a buscar el claro.</summary>
+        public float OneTwoStraightSeconds = 0.9f;
+        /// <summary>Pared: cada cuántos segundos el que picó elige de nuevo adónde seguir.</summary>
+        public float OneTwoRethinkSeconds = 0.3f;
+        /// <summary>Pared: cuánto más adelante mira para elegir el claro (m).</summary>
+        public float OneTwoSearchAhead = 8f;
+        /// <summary>Pared: separación a lo ancho entre los lugares que compara (m).</summary>
+        public float OneTwoSearchWide = 4.5f;
+        /// <summary>Pared: distancia al rival más cercano a partir de la cual un lugar ya no es mejor que otro (m).</summary>
+        public float OneTwoSearchFree = 9f;
+        /// <summary>Pared: cuánto le cuesta torcer la carrera un paso a lo ancho (en metros de aire).</summary>
+        public float OneTwoTurnCost = 0.8f;
+        /// <summary>Pared: cuánto resta un lugar al que no le puede llegar el pase (en metros de aire).</summary>
+        public float OneTwoLaneCost = 4f;
+        /// <summary>Pared: cuánto resta cada metro más allá de la distancia de devolución.</summary>
+        public float OneTwoFarCost = 0.5f;
+        /// <summary>Pared: metros que el que picó se mantiene lejos del que recibe, para no llevarle su marcador.</summary>
+        public float OneTwoPartnerSpace = 8f;
+        /// <summary>Pared: cuánto resta cada metro de menos (en metros de aire).</summary>
+        public float OneTwoCrowdCost = 0.6f;
+        /// <summary>Pared: distancia al rival más cercano (m) con la que el que picó se considera solo.</summary>
+        public float OneTwoFreeDistance = 4f;
+        /// <summary>Pared de la IA: con un rival a menos de estos metros deja de esperar y la devuelve en cuanto puede.</summary>
+        public float OneTwoPressDistance = 2.4f;
+        /// <summary>Pared de la IA: con un rival a menos de estos metros le da la espalda para cubrir la pelota.</summary>
+        public float OneTwoShieldDistance = 4f;
+        /// <summary>Pared de la IA: metros que se aparta del rival mientras espera.</summary>
+        public float OneTwoShieldStep = 2f;
+        /// <summary>Pared de la IA: a menos de estos metros del arco, el que recibe decide por su cuenta (puede patear).</summary>
+        public float OneTwoOwnShotDistance = 20f;
+        /// <summary>Pared de la persona: ángulo máximo (grados) entre el joystick y el que picó para que el pase lo busque a él.</summary>
+        public float OneTwoAimDeg = 65f;
+        /// <summary>Pared de la persona: preferencia por el que picó frente a los demás compañeros apuntados.</summary>
+        public float OneTwoAimBonus = 0.6f;
         /// <summary>Pared: segundos que el que pica sigue corriendo a buscar la devolución.</summary>
         public float OneTwoReturnSeconds = 2f;
-        /// <summary>Pared: segundos que el compañero aguanta el balón esperando que se abra el carril.</summary>
-        public float OneTwoMaxHold = 0.9f;
+        /// <summary>Pared de la IA: segundos que el compañero aguanta el balón esperando que el que picó quede solo.</summary>
+        public float OneTwoMaxHold = 1.8f;
         /// <summary>Pared de la IA: probabilidad (con Passing = 100) de pedirla en un pase corto con un rival encima.</summary>
         public float AiOneTwoRate = 0.45f;
         /// <summary>Pared de la IA: avance mínimo en la cancha (0 a 1).</summary>
@@ -1313,6 +1454,8 @@ namespace Football.Core.MatchCore
         public float TempoCarryCost = 0.03f;
         /// <summary>Lado de ataque: premio de utilidad de un pase por el lado preferido (por cada unidad de foco).</summary>
         public float FocusWeight = 0.05f;
+        /// <summary>Cuánto pesa en un pase que la formación juegue por afuera o por adentro.</summary>
+        public float WingPlayWeight = 0.03f;
         /// <summary>Contraataque: segundos que dura tras recuperar el balón.</summary>
         public float CounterSeconds = 6f;
         /// <summary>Contraataque: juego directo extra mientras dura.</summary>
@@ -1800,6 +1943,8 @@ namespace Football.Core.MatchCore
         public RivalConfig Rival = new RivalConfig();
         /// <summary>Cómo se defiende al que encara con la pelota (D-268).</summary>
         public DuelConfig Duel = new DuelConfig();
+        /// <summary>Movimiento sin balón: quién sale a buscar un espacio y hasta dónde.</summary>
+        public OffBallConfig OffBall = new OffBallConfig();
         /// <summary>Reparto de los jugadores en los córners y tiros libres al área.</summary>
         public BoxPlayConfig BoxPlay = new BoxPlayConfig();
         /// <summary>Penales pateados y atajados por una persona.</summary>
@@ -1861,6 +2006,21 @@ namespace Football.Core.MatchCore
             new DifficultyProfile { Name = "Professional", ReactionScale = 1.0f, PassErrorScale = 1.0f, ShotErrorScale = 1.0f, PressScale = 1.0f, DecisionNoiseScale = 1.0f, PlayerErrorScale = 0.85f, PassAssist = 0.6f },
             new DifficultyProfile { Name = "World Class",  ReactionScale = 0.8f, PassErrorScale = 0.8f, ShotErrorScale = 0.8f, PressScale = 1.15f, DecisionNoiseScale = 0.6f, PlayerErrorScale = 1.0f, PassAssist = 0.4f, Reaction = 1.2f, Duel = 1.25f, KeeperSave = 0.31f, LoseBall = 0.7f },
             new DifficultyProfile { Name = "Legend",       ReactionScale = 0.65f, PassErrorScale = 0.65f, ShotErrorScale = 0.65f, PressScale = 1.3f, DecisionNoiseScale = 0.3f, PlayerErrorScale = 1.0f, PassAssist = 0.2f, Reaction = 1.3f, Duel = 1.5f, KeeperSave = 0.36f, LoseBall = 0.6f }
+        };
+
+        /// <summary>Particularidades de cada formación (los valores se emparejaron con partidos de todas contra todas: BALANCE.md).</summary>
+        public FormationProfile[] Shapes =
+        {
+            // Dos líneas de cuatro, juntas y ordenadas; sale directo a los dos puntas y tira centros.
+            new FormationProfile { Name = "4-4-2", Width = 0.05f, Directness = 0.18f, Tempo = 0.08f, LineHeight = 0.14f, PressIntensity = 0.12f, Compactness = 0.12f, WingPlay = 0.5f, MiddleWidth = 0.68f, WideDrop = 0.04f, StrikerStay = 0.03f, Cross = 0.02f, Breaks = 1.4f, OneTwo = 0.8f },
+            // Extremos bien abiertos y presión alta; deja lugar a la espalda.
+            new FormationProfile { Name = "4-3-3", Width = 0.25f, Tempo = 0.10f, LineHeight = 0.32f, PressIntensity = 0.28f, Compactness = -0.05f, WingPlay = 2.4f, WideWidth = 1.2f, WideDrop = -0.05f, WideRun = 1.3f, FullbackRun = 1.4f, Cross = 0.02f },
+            // Doble cinco que cuida y enganche suelto entre líneas; toca y no se apura.
+            new FormationProfile { Name = "4-2-3-1", Directness = -0.25f, Risk = -0.12f, Tempo = -0.05f, Compactness = -0.12f, WideDrop = 0.02f, MiddleRun = 1.3f, FullbackRun = 1.3f, Breaks = 0.8f },
+            // Superioridad en el medio y carrileros de ida y vuelta: sin la pelota son cinco atrás.
+            new FormationProfile { Name = "3-5-2", Directness = 0.05f, LineHeight = 0.02f, Compactness = 0.05f, WingPlay = 0.6f, WideWidth = 1.05f, WideDrop = 0.06f, WideRun = 1.4f, Cross = 0.02f },
+            // Angosta: toques y paredes por adentro, con el enganche y dos puntas; los laterales dan la amplitud.
+            new FormationProfile { Name = "4-3-1-2", Width = -0.30f, Directness = -0.10f, Risk = 0.05f, Compactness = -0.18f, WingPlay = -2f, MiddleWidth = 0.65f, MiddleRun = 1.2f, FullbackRun = 1.8f, OneTwo = 1.5f, Breaks = 1.2f, Cross = -0.03f }
         };
 
         /// <summary>Estilos de juego disponibles.</summary>

@@ -59,6 +59,8 @@ namespace Football.Game
         private static string[] FreeKickLabels => Locale.Many("tac.fk", 4);
         private static string[] CornerLabels => Locale.Many("tac.co", 7);
         private readonly Text _formation, _status, _message;
+        private readonly UiButton _formationButton;
+        private readonly FormationPicker _picker;
         private MatchEngine _engine;
         private MatchTape _tape;
         private int _selected = -1;
@@ -78,7 +80,8 @@ namespace Football.Game
             UiKit.Panel(t, "Acento", new Vector2(68f, 1010f), new Vector2(8f, 64f), UiTheme.Accent);
             UiKit.Label(t, "Titulo", new Vector2(600f, 1010f), new Vector2(1000f, 70f), Locale.Get("tac.title"), 48, UiTheme.Text, TextAnchor.MiddleLeft);
             _formationPrevious = UiKit.Button(t, "FormacionAnterior", new Vector2(760f, 920f), new Vector2(90f, 70f), "‹", 48, UiTheme.Button);
-            _formation = UiKit.Label(t, "Formacion", new Vector2(960f, 920f), new Vector2(300f, 70f), string.Empty, 40, UiTheme.AccentStrong);
+            _formationButton = UiKit.Button(t, "Formacion", new Vector2(960f, 920f), new Vector2(290f, 70f), string.Empty, 44, UiTheme.AccentDark);
+            _formation = _formationButton.Label;
             _formationNext = UiKit.Button(t, "FormacionSiguiente", new Vector2(1160f, 920f), new Vector2(90f, 70f), "›", 48, UiTheme.Button);
             // Doble dibujo y pelota parada.
             _defensive = UiKit.Button(t, "SinBalon", new Vector2(300f, 920f), new Vector2(440f, 60f), string.Empty, 24, UiTheme.Button);
@@ -119,6 +122,7 @@ namespace Football.Game
 
             _message = UiKit.Label(t, "Aviso", new Vector2(960f, 75f), new Vector2(1300f, 40f), string.Empty, 26, UiTheme.Warning);
             _back = UiKit.Button(t, "Volver", new Vector2(1700f, 75f), new Vector2(300f, 80f), Locale.Get("mx.back"), 34, UiTheme.AccentDark);
+            _picker = new FormationPicker(t);
             _root.SetActive(false);
         }
 
@@ -225,6 +229,7 @@ namespace Football.Game
         /// <summary>Cierra el panel.</summary>
         public void Hide()
         {
+            _picker.Hide();
             _root.SetActive(false);
         }
 
@@ -232,6 +237,11 @@ namespace Football.Game
         /// <param name="point">Punto en el área de diseño.</param>
         public PlayerCardInfo CardAt(Vector2 point)
         {
+            if (_picker.Visible)
+            {
+                return null;
+            }
+
             TeamState team = _engine.Teams[0];
             int onField = FieldAt(point);
             if (onField >= 0)
@@ -255,13 +265,31 @@ namespace Football.Game
         /// <summary>Procesa un toque (en coordenadas del área de diseño).</summary>
         public void Tap(Vector2 point)
         {
+            TeamState team = _engine.Teams[0];
+            if (_picker.Visible)
+            {
+                Formation chosen = _picker.Tap(point);
+                if (chosen != null && chosen != team.Formation)
+                {
+                    _tape.SetFormation(chosen);
+                }
+
+                Refresh();
+                return;
+            }
+
             if (_back.Contains(point))
             {
                 BackRequested = true;
                 return;
             }
 
-            TeamState team = _engine.Teams[0];
+            if (_formationButton.Contains(point) && team.Players.Length == Formations.F442.Slots.Length)
+            {
+                _picker.Show(team.Formation.Name, null, string.Format(Locale.Get("formation.rival"), _engine.Teams[1].Name, _engine.Teams[1].Formation.Name));
+                return;
+            }
+
             if (_formationPrevious.Contains(point) || _formationNext.Contains(point))
             {
                 CycleFormation(_formationNext.Contains(point) ? 1 : -1);

@@ -142,6 +142,15 @@ namespace Football.Core.MatchCore
         /// <summary>El equipo defiende con una línea coordinada en este instante.</summary>
         public bool DefLineActive;
 
+        /// <summary>Particularidades del dibujo con pelota.</summary>
+        public FormationProfile AttackShape = new FormationProfile();
+        /// <summary>Particularidades del dibujo sin pelota.</summary>
+        public FormationProfile DefendShape = new FormationProfile();
+        /// <summary>Segundos que faltan para que otro compañero pueda picar a la espalda de la defensa.</summary>
+        public float BreakTimer;
+        /// <summary>El último que picó a la espalda de la defensa (o null).</summary>
+        public MatchPlayer BreakRunner;
+
         /// <summary>Extremo (+1/-1) cuya portería defiende el equipo.</summary>
         public float DefendedEnd => -AttackDirection;
 

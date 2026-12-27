@@ -116,7 +116,7 @@ namespace Football.Core.Tests.MatchCore
                 }
             }
 
-            Assert.That(kept, Is.GreaterThanOrEqualTo((int)(thrown * 0.65f)), "de " + thrown + " laterales");
+            Assert.That(kept, Is.GreaterThanOrEqualTo((int)(thrown * 0.6f)), "contra una 4-3-3, que marca adelantada (D-295), de " + thrown + " laterales");
         }
 
         [Test]

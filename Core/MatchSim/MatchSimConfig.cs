@@ -98,6 +98,34 @@ namespace Football.Core.MatchSim
             return i >= 0 && i < factors.Length ? factors[i] : 1f;
         }
 
+        /// <summary>Formaciones con efecto medido en el motor en tiempo real, todas contra todas (mismo orden que los factores, D-295).</summary>
+        public string[] FormationNames = { "4-4-2", "4-3-3", "4-2-3-1", "3-5-2", "4-3-1-2" };
+        /// <summary>Goles a favor de cada formación respecto del promedio, sin contar las ventajas de cada cruce.</summary>
+        public float[] FormationAttack = { 1f, 1.04f, 0.97f, 1f, 1f };
+        /// <summary>Goles en contra de cada formación respecto del promedio, sin contar las ventajas de cada cruce.</summary>
+        public float[] FormationDefense = { 1f, 1.04f, 0.97f, 1f, 1f };
+        /// <summary>Formaciones a las que cada una les juega cómoda, separadas por comas (en el orden de los nombres).</summary>
+        public string[] FormationGoodAgainst = { "", "3-5-2", "4-4-2", "4-4-2,4-2-3-1", "4-4-2,4-2-3-1" };
+        /// <summary>Ventaja de goles de la que juega cómoda (y desventaja de la otra).</summary>
+        public float FormationEdge = 0.06f;
+
+        /// <summary>Factor de goles a favor de una formación frente a otra (1 si no se conoce alguna).</summary>
+        /// <param name="own">Formación del equipo.</param>
+        /// <param name="rival">Formación del rival.</param>
+        public float FormationFactor(string own, string rival)
+        {
+            int i = Array.IndexOf(FormationNames, own), j = Array.IndexOf(FormationNames, rival);
+            if (i < 0 || j < 0)
+            {
+                return 1f;
+            }
+
+            float edge = i == j ? 1f : Comfortable(i, rival) ? 1f + FormationEdge : Comfortable(j, own) ? 1f / (1f + FormationEdge) : 1f;
+            return FormationAttack[i] * FormationDefense[j] * edge;
+        }
+
+        private bool Comfortable(int formation, string rival) => Array.IndexOf(FormationGoodAgainst[formation].Split(','), rival) >= 0;
+
         /// <summary>Peso relativo de cada línea al repartir los remates (arquero, defensa, medio, ataque).</summary>
         public float[] ShotWeights = { 0f, 0.4f, 1.2f, 3.5f };
         /// <summary>Peso relativo de cada línea al repartir las asistencias y los pases.</summary>

@@ -256,11 +256,7 @@ namespace Football.Core.MatchCore
                     team.KeeperLock = !team.KeeperLock && !keeper.SentOff && keeper.IsKeeper; // sin arquero no hay a quién tomar
                 }
 
-                if (_oneTwoRunner != null && _oneTwoRunner.Team == t)
-                {
-                    team.Controlled = _oneTwoRunner; // en una pared la persona maneja al que pica, no al que devuelve
-                }
-                else if (Owner != null && Owner.Team == t)
+                if (Owner != null && Owner.Team == t)
                 {
                     team.Controlled = Owner;
                     if (Owner != keeper)
@@ -380,11 +376,6 @@ namespace Football.Core.MatchCore
                         p.Action = PlayerAction.Shield;
                         p.ActionDisplayTimer = Config.Tuning.ActionDisplay;
                     }
-                }
-                else if (p == _oneTwoRunner)
-                {
-                    p.Target = p.RunOrderTarget; // sin joystick, pica solo hacia adelante
-                    p.SpeedFactor = 1f;
                 }
                 else
                 {
@@ -602,7 +593,9 @@ namespace Football.Core.MatchCore
             AiConfig ai = Config.Ai;
             Vec2 origin = Ball.Pos.Horizontal;
             float dir = team.AttackDirection;
-            Vec2 stick = input.Move.Length > Config.Tuning.HumanMoveDeadZone ? input.Move.Normalized : Vec2.FromAngle(p.Heading);
+            MatchPlayer runner = p == _oneTwoPartner && !input.OneTwo ? _oneTwoRunner : null; // el que picó en la pared: el botón de pase lo busca a él
+            Vec2 stick = input.Move.Length > Config.Tuning.HumanMoveDeadZone ? input.Move.Normalized
+                : runner != null ? (runner.Pos - origin).Normalized : Vec2.FromAngle(p.Heading);
             float assist = team.HumanPassAssist >= 0f ? team.HumanPassAssist : team.Difficulty.PassAssist;
             float maxAngle = MathF.Max(Config.Tuning.HumanAssistBaseAngle + Config.Tuning.HumanAssistAngleRange * assist, minAngleDeg) * MathUtil.Deg2Rad;
 
@@ -625,14 +618,14 @@ namespace Football.Core.MatchCore
                 }
 
                 float cos = Vec2.Dot(stick, v / d);
-                if (MathF.Acos(MathUtil.Clamp(cos, -1f, 1f)) > maxAngle)
+                if (MathF.Acos(MathUtil.Clamp(cos, -1f, 1f)) > (t == runner ? MathF.Max(maxAngle, Config.Moves.OneTwoAimDeg * MathUtil.Deg2Rad) : maxAngle))
                 {
                     continue;
                 }
 
                 float advance = dir * (t.Pos.X - origin.X);
                 Vec2 candidate;
-                float score = 2f * cos - d / 50f + 0.3f * MathUtil.Clamp01(NearestOpponentDistance(t.Pos, p.Team) / 6f);
+                float score = 2f * cos - d / 50f + 0.3f * MathUtil.Clamp01(NearestOpponentDistance(t.Pos, p.Team) / 6f) + (t == runner ? Config.Moves.OneTwoAimBonus : 0f);
                 if (safe)
                 {
                     // Pase de un saque: manda la seguridad. Gana el compañero libre de marca, con el camino despejado y cerca; la dirección apuntada solo desempata.
@@ -679,7 +672,7 @@ namespace Football.Core.MatchCore
             if (target != null)
             {
                 Vec2 toTarget = point - origin;
-                Vec2 blended = Vec2.Lerp(stick, toTarget.Normalized, assist).Normalized;
+                Vec2 blended = Vec2.Lerp(stick, toTarget.Normalized, target == runner ? 1f : assist).Normalized; // la devolución de la pared va a su carrera
                 point = origin + blended * toTarget.Length;
             }
 

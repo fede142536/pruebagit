@@ -1,3 +1,4 @@
+using System;
 using Football.Core.Management;
 
 namespace Football.Core.Career
@@ -651,6 +652,29 @@ namespace Football.Core.Career
         public float SetPieceEdge = 0.9f;
         /// <summary>Probabilidad de que un equipo extranjero de relleno sea especialista en pelota parada.</summary>
         public float ForeignSetPieceChance = 0.2f;
+        /// <summary>Gusto de cada estilo por ciertos dibujos («estilo=dibujo,dibujo»).</summary>
+        public string[] StyleFormations = { "Possession=4-3-3,4-2-3-1", "Counter Attack=4-4-2,4-3-1-2", "High Press=4-3-3,4-3-1-2", "Defensive=3-5-2,4-4-2", "Balanced=4-2-3-1,4-4-2" };
+        /// <summary>Puntos de media que vale ese gusto al elegir el dibujo de un club.</summary>
+        public float StyleFormationBonus = 0.8f;
+        /// <summary>Puntos de media que puede pesar la costumbre de cada club (fija): da variedad entre planteles parecidos.</summary>
+        public float FormationHabit = 1.6f;
+
+        /// <summary>Si a un estilo le gusta un dibujo.</summary>
+        /// <param name="style">Nombre del estilo.</param>
+        /// <param name="formation">Nombre del dibujo.</param>
+        public bool Likes(string style, string formation)
+        {
+            foreach (string entry in StyleFormations)
+            {
+                int at = entry.IndexOf('=');
+                if (at > 0 && string.CompareOrdinal(entry, 0, style, 0, at) == 0 && style.Length == at)
+                {
+                    return Array.IndexOf(entry.Substring(at + 1).Split(','), formation) >= 0;
+                }
+            }
+
+            return false;
+        }
     }
 
     /// <summary>Presión por invertir (vive en <c>career.json</c>): cuándo la directiva y los hinchas se quejan de la caja parada.</summary>

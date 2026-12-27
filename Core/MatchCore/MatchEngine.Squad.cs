@@ -197,6 +197,7 @@ namespace Football.Core.MatchCore
                 p.Role = formation.Slots[p.Spot].Role;
             }
 
+            RefreshShape(t);
             _planTimer = 0f;
             AddEvent(MatchEventType.TacticsChanged, team, -1, Ball.Pos.Horizontal);
             return true;

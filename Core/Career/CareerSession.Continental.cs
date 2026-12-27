@@ -393,7 +393,7 @@ namespace Football.Core.Career
                 return RealForeignSetup(TeamToday(real), rng, baseId);
             }
 
-            Formation formation = TeamBuilder.ParseFormation(_cfg.Career.Formation);
+            Formation formation = TeamBuilder.ParseFormation(ForeignIdentity(t.Name).Formation);
             MatchTeamSetup setup = RosterFactory.CreateTeam(rng, t.Name, t.Strength, formation, StyleOf(ForeignIdentity(t.Name)));
             ApplySetPieces(setup, ForeignIdentity(t.Name).SetPieces);
             for (int i = 0; i < setup.Players.Length; i++)

@@ -286,7 +286,7 @@ namespace Football.Core.MatchCore
                 }
 
                 float success = MathF.Pow(PassSuccess(p, origin, point, slack, lead * mate.TopSpeed), Config.Tuning.RiskBase - team.Style.Risk);
-                float utility = success * Threat(dir, point) - (1f - success) * ai.LossWeight * Threat(-dir, point) + c.ThroughBonus
+                float utility = success * Threat(dir, point) - (1f - success) * ai.LossWeight * Threat(-dir, point) + c.ThroughBonus + (IsBreaking(mate) ? Config.OffBall.BreakPassBonus : 0f)
                                 + Config.Tuning.DirectnessWeight * (EffectiveDirectness(team) - 0.5f) * dir * (point.X - origin.X) / (2f * Pitch.HalfLength)
                                 + _rng.NextGaussian(0f, noiseSigma);
                 _options[_optionCount++] = new Option { Kind = OptionKind.Pass, Target = mate, Point = point, Utility = utility };

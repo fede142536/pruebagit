@@ -52,7 +52,7 @@ namespace Football.Core.Tests.MatchCore
             MatchEngine e = Match((ulong)seed);
             void InTheirHalf()
             {
-                foreach (MatchPlayer p in e.Players)
+                foreach (MatchPlayer p in e.Players.Where(p => !p.SentOff)) // el expulsado ya no está en la cancha
                 {
                     Assert.That(p.Pos.X * e.Teams[p.Team].AttackDirection, Is.LessThan(1f), "cada uno en su campo");
                 }

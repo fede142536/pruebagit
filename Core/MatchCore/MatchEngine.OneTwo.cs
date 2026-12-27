@@ -10,16 +10,24 @@ namespace Football.Core.MatchCore
         private MatchPlayer _oneTwoRunner, _oneTwoPartner;
         private float _oneTwoTimer;
         private float _oneTwoHeld;
+        private float _oneTwoRethink;
+        private bool _oneTwoShields;
+        private bool _oneTwoReturned;
 
         /// <summary>Jugador que tocó y salió corriendo a buscar la devolución de una pared; null si no hay una en curso.</summary>
         public MatchPlayer OneTwoRunner => _oneTwoRunner;
 
-        /// <summary>Compañero que tiene que devolver la pared; null si no hay una en curso o si ya la devolvió.</summary>
+        /// <summary>Compañero que recibe y tiene que devolver la pared; null si no hay una en curso o si ya la devolvió.</summary>
         public MatchPlayer OneTwoPartner => _oneTwoPartner;
 
+        /// <summary>El que picó quedó solo: habilitado, sin rivales cerca y con el camino del pase libre. Es el momento de devolvérsela.</summary>
+        public bool OneTwoRunnerFree => _oneTwoPartner != null && Owner == _oneTwoPartner && CanReachRunner(_oneTwoPartner, out _) && RunnerIsAlone;
+
+        private bool RunnerIsAlone => NearestOpponentDistance(_oneTwoRunner.Pos, _oneTwoRunner.Team) >= Config.Moves.OneTwoFreeDistance;
+
         /// <summary>
-        /// Pared pedida por la persona: toca al compañero apuntado y el que tocó pica al espacio; el compañero se la devuelve
-        /// de primera si el carril está libre. Mientras dura, la persona sigue manejando al que pica.
+        /// Pared pedida por la persona: toca al compañero apuntado y el que tocó pica al espacio por su cuenta. La persona pasa a manejar al que
+        /// recibe y decide cuándo devolverla: puede aguantar la pelota hasta que el otro quede solo (D-293).
         /// </summary>
         private void HumanOneTwo(MatchPlayer p, TeamState team, MatchInput input)
         {
@@ -28,8 +36,11 @@ namespace Football.Core.MatchCore
                 return;
             }
 
+            bool back = p == _oneTwoPartner && target == _oneTwoRunner;
             KickPass(p, point, target, false, true, float.MaxValue);
             StartOneTwo(p, target);
+            _oneTwoReturned = back; // la devuelve y pica él: otra pared encadenada
+            team.Controlled = target; // desde ya, para poder pedir la devolución de primera
         }
 
         /// <summary>La IA convierte algunos pases cortos en pared cuando tiene un rival encima por delante.</summary>
@@ -45,7 +56,7 @@ namespace Football.Core.MatchCore
                 return;
             }
 
-            if (_rng.NextFloat() < m.AiOneTwoRate * p.Skill(AttributeId.Passing))
+            if (_rng.NextFloat() < m.AiOneTwoRate * team.AttackShape.OneTwo * p.Skill(AttributeId.Passing))
             {
                 StartOneTwo(p, target);
             }
@@ -56,25 +67,31 @@ namespace Football.Core.MatchCore
             MovesConfig m = Config.Moves;
             _oneTwoRunner = runner;
             _oneTwoPartner = partner;
-            _oneTwoTimer = m.OneTwoSeconds;
+            _oneTwoTimer = Teams[runner.Team].IsHuman ? m.HumanOneTwoSeconds : m.OneTwoSeconds;
             _oneTwoHeld = 0f;
-            OrderRun(runner, new Vec2(runner.Pos.X + Teams[runner.Team].AttackDirection * m.OneTwoRun, runner.Pos.Y), m.OneTwoSeconds);
+            _oneTwoShields = _oneTwoReturned = false;
+            _oneTwoRethink = m.OneTwoStraightSeconds; // primero le gana la espalda al que lo marca; después busca el claro
+            OrderRun(runner, new Vec2(runner.Pos.X + Teams[runner.Team].AttackDirection * m.OneTwoRun, runner.Pos.Y), _oneTwoTimer);
         }
 
         /// <summary>Manda a un jugador a correr a un punto durante unos segundos, sin quedar en fuera de juego.</summary>
         private void OrderRun(MatchPlayer p, Vec2 target, float seconds)
         {
-            TeamState team = Teams[p.Team];
-            float dir = team.AttackDirection;
-            float limit = RunLimit(team);
+            p.RunOrderTarget = Pitch.Clamp(KeepOnside(Teams[p.Team], target), Config.Tuning.TargetMargin);
+            p.RunOrderTimer = seconds;
+            p.DecisionTimer = 0f;
+        }
+
+        // Acerca un destino a la línea del fuera de juego si se pasa de ella (y de la pelota).
+        private Vec2 KeepOnside(TeamState team, Vec2 target)
+        {
+            float dir = team.AttackDirection, limit = OnsideLimit(team);
             if (dir * target.X > dir * limit && dir * target.X > dir * Ball.Pos.X)
             {
                 target.X = dir * MathF.Max(dir * limit, dir * Ball.Pos.X);
             }
 
-            p.RunOrderTarget = Pitch.Clamp(target, Config.Tuning.TargetMargin);
-            p.RunOrderTimer = seconds;
-            p.DecisionTimer = 0f;
+            return target;
         }
 
         private void ClearOneTwo()
@@ -82,31 +99,87 @@ namespace Football.Core.MatchCore
             _oneTwoRunner = _oneTwoPartner = null;
         }
 
-        /// <summary>La pared termina si vence el tiempo, si el balón cae en un tercero o en el rival, o si se para el juego.</summary>
+        /// <summary>
+        /// Mientras el compañero aguanta la pelota, el que picó busca quedar solo. La pared termina cuando la sueltan, si vence el tiempo, si el balón
+        /// cae en un tercero o en el rival, o si se para el juego.
+        /// </summary>
         private void UpdateOneTwo(float dt)
         {
-            if (_oneTwoRunner == null)
+            MatchPlayer runner = _oneTwoRunner, partner = _oneTwoPartner;
+            if (runner == null)
             {
                 return;
             }
 
+            TeamState team = Teams[runner.Team];
             _oneTwoTimer -= dt;
-            if (Owner != null && Owner == _oneTwoPartner)
+            _oneTwoHeld += partner != null && Owner == partner ? dt : 0f;
+            if (partner != null && Owner == null && _oneTwoHeld > 0f && LastToucher == partner)
             {
-                _oneTwoHeld += dt;
+                _oneTwoReturned = _passTarget == runner;
+                runner.RunOrderTimer = _oneTwoReturned ? 0f : runner.RunOrderTimer; // se la devolvió: ya la va a buscar como cualquier pase
+                ClearOneTwo();
+                return;
             }
 
-            if (Phase != MatchPhase.Playing || _oneTwoTimer <= 0f || _oneTwoHeld > Config.Moves.OneTwoMaxHold
-                || (Owner != null && Owner != _oneTwoPartner) || _oneTwoRunner.SentOff || (_oneTwoPartner != null && _oneTwoPartner.SentOff)
-                || Teams[_oneTwoRunner.Team].Input.Switch)
+            if (Phase != MatchPhase.Playing || _oneTwoTimer <= 0f || (!team.IsHuman && _oneTwoHeld > Config.Moves.OneTwoMaxHold)
+                || (Owner != null && Owner != partner) || (Owner == null && LastToucher != null && LastToucher.Team != runner.Team) || runner.SentOff || (partner != null && partner.SentOff) || team.Input.Switch)
             {
+                runner.RunOrderTimer = 0f;
                 ClearOneTwo();
+                return;
+            }
+
+            _oneTwoRethink -= dt;
+            if (_oneTwoRethink <= 0f && partner != null)
+            {
+                _oneTwoRethink = Config.Moves.OneTwoRethinkSeconds;
+                runner.RunOrderTarget = RunnerSpot(runner, partner, team);
+                runner.DecisionTimer = 0f;
             }
         }
 
         /// <summary>
-        /// El que hace de pared devuelve el balón en cuanto el carril hacia el que pica está libre. Devuelve verdadero si ya
-        /// jugó o si todavía espera el momento (entonces no decide otra cosa).
+        /// Adónde sigue la carrera del que picó: entre ir derecho o abrirse a un lado o al otro, el lugar con más aire que además se pueda alcanzar con
+        /// un pase desde donde está la pelota, sin pasarle por encima al que recibe (le llevaría su marcador). Pegado a la línea del fuera de juego se mueve a lo ancho.
+        /// </summary>
+        private Vec2 RunnerSpot(MatchPlayer runner, MatchPlayer partner, TeamState team)
+        {
+            MovesConfig m = Config.Moves;
+            Vec2 from = Owner == partner ? Ball.Pos.Horizontal : partner.Pos, best = runner.RunOrderTarget;
+            float bestScore = float.MinValue;
+            for (int k = -2; k <= 2; k++)
+            {
+                Vec2 spot = Pitch.Clamp(KeepOnside(team, runner.Pos + new Vec2(team.AttackDirection * m.OneTwoSearchAhead, k * m.OneTwoSearchWide)), Config.Tuning.TargetMargin);
+                float distance = Vec2.Distance(from, spot);
+                float score = MathF.Min(m.OneTwoSearchFree, NearestOpponentDistance(spot, team.Index)) - m.OneTwoTurnCost * Math.Abs(k)
+                              - (PassLaneSlack(from, spot, distance, team.Index) > 0f ? m.OneTwoLaneCost : 0f)
+                              - m.OneTwoFarCost * MathF.Max(0f, distance - m.OneTwoReturnDistance) - m.OneTwoCrowdCost * MathF.Max(0f, m.OneTwoPartnerSpace - MathUtil.DistancePointSegment(partner.Pos, runner.Pos, spot, out _));
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = spot;
+                }
+            }
+
+            return best;
+        }
+
+        // Si la devolución se puede hacer ahora: a distancia de pase, habilitado y sin nadie que la corte.
+        private bool CanReachRunner(MatchPlayer partner, out Vec2 point)
+        {
+            MatchPlayer runner = _oneTwoRunner;
+            TeamState team = Teams[partner.Team];
+            Vec2 origin = Ball.Pos.Horizontal;
+            point = Pitch.Clamp(PassTargetPoint(origin, runner), -Config.Tuning.SafeMarginToLine);
+            float distance = Vec2.Distance(origin, point);
+            bool offside = !_offsideExempt && Config.Rules.Offside && Rules.IsOffsidePosition(team.AttackDirection, runner.Pos.X, origin.X, team.OffsideLine);
+            return !offside && distance >= Config.Ai.PassMinDistance && distance <= Config.Moves.OneTwoReturnDistance && PassLaneSlack(origin, point, distance, partner.Team) <= 0f;
+        }
+
+        /// <summary>
+        /// La IA que hace de pared aguanta la pelota de espaldas al rival más cercano hasta que el que picó queda solo y ahí se la devuelve; si la
+        /// aprietan, no espera más: se la da en cuanto el camino está libre. Devuelve verdadero si ya jugó o si todavía espera (entonces no decide otra cosa).
         /// </summary>
         private bool TryReturnOneTwo(MatchPlayer p)
         {
@@ -115,24 +188,41 @@ namespace Football.Core.MatchCore
                 return false;
             }
 
-            MatchPlayer runner = _oneTwoRunner;
-            Vec2 origin = Ball.Pos.Horizontal;
-            Vec2 point = Pitch.Clamp(PassTargetPoint(origin, runner), -Config.Tuning.SafeMarginToLine);
-            float distance = Vec2.Distance(origin, point);
+            MovesConfig m = Config.Moves;
             TeamState team = Teams[p.Team];
-            bool offside = !_offsideExempt && Config.Rules.Offside && Rules.IsOffsidePosition(team.AttackDirection, runner.Pos.X, origin.X, team.OffsideLine);
-            if (offside || distance < Config.Ai.PassMinDistance || distance > Config.Moves.OneTwoReturnDistance || PassLaneSlack(origin, point, distance, p.Team) > 0f)
+            if (Vec2.Distance(p.Pos, Pitch.GoalCenter(team.AttackDirection)) <= m.OneTwoOwnShotDistance)
             {
-                return true; // aguanta un instante a que se abra (UpdateOneTwo corta la espera)
+                ClearOneTwo(); // está para patear: decide como siempre (y dársela al que picó sigue siendo una opción)
+                return false;
             }
 
-            // La devolución va en camino: el que pica sigue hasta el balón (aunque la persona haya soltado el joystick).
+            float pressure = NearestOpponentDistance(p.Pos, p.Team);
+            if (!CanReachRunner(p, out Vec2 point) || (!RunnerIsAlone && pressure > m.OneTwoPressDistance))
+            {
+                HoldForRunner(p, pressure);
+                return true; // aguanta a que quede solo (UpdateOneTwo corta la espera)
+            }
+
+            // La devolución va en camino: el que pica sigue hasta el balón.
+            MatchPlayer runner = _oneTwoRunner;
             _oneTwoPartner = null;
-            _oneTwoTimer = Config.Moves.OneTwoReturnSeconds;
+            _oneTwoTimer = m.OneTwoReturnSeconds;
             runner.RunOrderTarget = point;
             runner.RunOrderTimer = _oneTwoTimer;
             KickPass(p, point, runner, false, team.IsHuman, float.MaxValue);
             return true;
+        }
+
+        private void HoldForRunner(MatchPlayer p, float pressure)
+        {
+            p.SpeedFactor = Config.Ai.WalkFraction;
+            p.Target = p.Pos;
+            _oneTwoShields = pressure < Config.Moves.OneTwoShieldDistance; // pone el cuerpo entre el rival y la pelota
+            if (_oneTwoShields)
+            {
+                MatchPlayer rival = NearestOpponent(p.Pos, p.Team);
+                p.Target = Pitch.Clamp(p.Pos + (p.Pos - rival.Pos).Normalized * Config.Moves.OneTwoShieldStep, Config.Tuning.TargetMargin);
+            }
         }
 
         /// <summary>

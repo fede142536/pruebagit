@@ -24,6 +24,7 @@ namespace Football.Core.MatchCore
             }
 
             t.DefensiveFormation = formation;
+            RefreshShape(t);
             _planTimer = 0f;
             return true;
         }
@@ -139,6 +140,7 @@ namespace Football.Core.MatchCore
         private void RefreshStyle(TeamState t)
         {
             Tactics.Apply(t.BaseStyle, t.Mentality, t.Pressing, Config.Ai, t.Style);
+            ApplyShape(t);
             CoachConfig c = Config.Coach;
             TeamStyle s = t.Style;
             float step = c.ShoutStep;

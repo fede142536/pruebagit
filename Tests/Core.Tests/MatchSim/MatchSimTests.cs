@@ -47,6 +47,43 @@ namespace Football.Core.Tests.MatchSim
         }
 
         [Test]
+        public void Formations_MatterInSimulatedMatches_ButNoneWinsByItself()
+        {
+            var config = new MatchConfig();
+            var sim = new MatchSimConfig();
+            Formation[] all = Formations.All;
+            var points = new double[all.Length, all.Length];
+            const int each = 600;
+            for (int i = 0; i < all.Length; i++)
+            {
+                for (int j = 0; j < all.Length; j++)
+                {
+                    for (ulong s = 0; i != j && s < each; s++)
+                    {
+                        var rng = new SeededRandom(91000 + s);
+                        IRandom teams = rng.Fork("teams");
+                        MatchReport r = QuickMatchSimulator.Play(RosterFactory.CreateTeam(teams, "H", 70f, all[i], config.Styles[0]),
+                            RosterFactory.CreateTeam(teams, "A", 70f, all[j], config.Styles[0]), rng.Fork("sim"), sim, config.Report);
+                        points[i, j] += (r.HomeGoals > r.AwayGoals ? 3 : r.HomeGoals == r.AwayGoals ? 1 : 0) / (double)each;
+                        points[j, i] += (r.AwayGoals > r.HomeGoals ? 3 : r.HomeGoals == r.AwayGoals ? 1 : 0) / (double)each;
+                    }
+                }
+            }
+
+            for (int i = 0; i < all.Length; i++)
+            {
+                double average = Enumerable.Range(0, all.Length).Sum(j => points[i, j]) / (2 * (all.Length - 1));
+                TestContext.Out.WriteLine($"{all[i].Name}: {average:F2}");
+                Assert.That(average, Is.InRange(1.2, 1.5), all[i].Name);
+            }
+
+            int wingBacks = Array.IndexOf(all, Formations.F352), wingers = Array.IndexOf(all, Formations.F433);
+            Assert.That(points[wingers, wingBacks], Is.GreaterThan(points[wingBacks, wingers]), "los extremos atacan la espalda de los carrileros");
+            Assert.That(sim.FormationFactor("4-3-3", "3-5-2"), Is.GreaterThan(sim.FormationFactor("3-5-2", "4-3-3")));
+            Assert.That(sim.FormationFactor("3v3", "4-4-2"), Is.EqualTo(1f));
+        }
+
+        [Test]
         public void FiveHundredMatches_MatchTheRealTimeEngine_AtEveryStrengthGap()
         {
             foreach (var reference in Reference)

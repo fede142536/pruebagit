@@ -34,39 +34,111 @@ namespace Football.Core.Tests.MatchCore
             return e;
         }
 
-        [Test]
-        public void HumanOneTwo_ThePartnerReturnsTheBallToTheRunner()
+        private static MatchEngine StartOneTwo(ulong seed, out MatchPlayer me, out MatchPlayer mate)
         {
-            int completed = 0;
+            MatchEngine e = HumanWithMate(seed, out me, out mate);
+            e.SetInput(0, new MatchInput { OneTwo = true, Move = new Vec2(e.Teams[0].AttackDirection * 0.8f, 0.6f) });
+            e.Tick();
+            Assert.That(e.OneTwoRunner, Is.SameAs(me), "la pared arrancó");
+            Assert.That(e.OneTwoPartner, Is.SameAs(mate));
+            e.SetInput(0, new MatchInput());
+            return e;
+        }
+
+        private static void Run(MatchEngine e, float seconds, System.Func<bool> until = null)
+        {
+            for (int i = 0; i < 60 * seconds && (until == null || !until()); i++)
+            {
+                e.Tick();
+            }
+        }
+
+        [Test]
+        public void HumanOneTwo_ThePersonTakesTheReceiver_AndDecidesWhenToGiveItBack()
+        {
+            int received = 0, completed = 0;
             for (ulong seed = 1; seed <= 20; seed++)
             {
-                MatchEngine e = HumanWithMate(seed, out MatchPlayer me, out MatchPlayer mate);
-                float dir = e.Teams[0].AttackDirection;
-                e.SetInput(0, new MatchInput { OneTwo = true, Move = new Vec2(dir * 0.8f, 0.6f) });
-                e.Tick();
-                Assert.That(e.OneTwoRunner, Is.SameAs(me), "la pared arrancó");
-                Assert.That(e.OneTwoPartner, Is.SameAs(mate));
-                bool mateTouched = false;
-                for (int i = 0; i < 60 * 4; i++)
+                MatchEngine e = StartOneTwo(seed, out MatchPlayer me, out MatchPlayer mate);
+                float dir = e.Teams[0].AttackDirection, start = dir * me.Pos.X;
+                Assert.That(e.Teams[0].Controlled, Is.SameAs(mate), "con el toque, la persona pasa al que recibe");
+                Run(e, 2f, () => e.Owner == mate);
+                if (e.Owner != mate)
                 {
-                    e.SetInput(0, new MatchInput());
-                    e.Tick();
-                    mateTouched |= e.Owner == mate;
-                    if (e.OneTwoRunner != null)
-                    {
-                        Assert.That(e.Teams[0].Controlled, Is.SameAs(me), "la persona sigue manejando al que pica");
-                    }
-
-                    if (mateTouched && e.Owner == me)
-                    {
-                        completed++;
-                        Assert.That(dir * me.Pos.X, Is.GreaterThan(3f), "la recibe más adelante");
-                        break;
-                    }
+                    continue;
                 }
+
+                received++;
+                Run(e, 2f);
+                Assert.That(e.Owner, Is.SameAs(mate), "sin tocar nada, la pelota no se devuelve sola");
+                Assert.That(dir * me.Pos.X, Is.GreaterThan(start + 10f), "el que tocó salió corriendo por su cuenta");
+                Assert.That(e.OneTwoRunnerFree, Is.True, "sin rivales cerca, está solo");
+                e.SetInput(0, new MatchInput { Pass = true }); // sin apuntar: el pase va al que picó
+                e.Tick();
+                e.SetInput(0, new MatchInput());
+                e.Tick(); // el control cambia en el paso siguiente al toque
+                Assert.That(e.Teams[0].Controlled, Is.SameAs(me), "devuelta la pared, la persona vuelve al que corre");
+                Run(e, 4f, () => e.Owner == me);
+                completed += e.Owner == me ? 1 : 0;
             }
 
-            Assert.That(completed, Is.GreaterThanOrEqualTo(14), "la mayoría de las paredes sin rivales salen");
+            Assert.That(received, Is.GreaterThanOrEqualTo(18));
+            Assert.That(completed, Is.GreaterThanOrEqualTo(received - 2), "la devolución le llega");
+        }
+
+        [Test]
+        public void HumanOneTwo_CanBeGivenBackFirstTime()
+        {
+            int first = 0;
+            for (ulong seed = 1; seed <= 20; seed++)
+            {
+                MatchEngine e = StartOneTwo(seed, out MatchPlayer me, out MatchPlayer mate);
+                e.SetInput(0, new MatchInput { Pass = true }); // pide el pase con la pelota todavía en viaje
+                bool stopped = false;
+                Run(e, 4f, () =>
+                {
+                    stopped |= e.Owner == mate;
+                    return e.Owner == me;
+                });
+                first += e.Owner == me && !stopped ? 1 : 0;
+            }
+
+            Assert.That(first, Is.GreaterThanOrEqualTo(14), "la pared de primera sale");
+        }
+
+        [Test]
+        public void TheRunner_GetsAwayFromHisMarker_WhileThePersonWaits()
+        {
+            int free = 0;
+            const int n = 40;
+            for (ulong seed = 1; seed <= n; seed++)
+            {
+                MatchEngine e = HumanWithMate(seed, out MatchPlayer me, out _);
+                float dir = e.Teams[0].AttackDirection;
+                e.TestPlace(e.Teams[1].Players[3], new Vec2(dir * 3f, -1.5f)); // tiene un rival encima
+                e.TestPlace(e.Teams[1].Players[4], new Vec2(dir * 14f, -6f));
+                e.SetInput(0, new MatchInput { OneTwo = true, Move = new Vec2(dir * 0.8f, 0.6f) });
+                e.Tick();
+                e.SetInput(0, new MatchInput { Shield = true });
+                bool alone = false;
+                Run(e, 5f, () => alone |= e.OneTwoRunnerFree);
+                free += alone ? 1 : 0;
+            }
+
+            Assert.That(free, Is.GreaterThanOrEqualTo(n / 2), "esperando, la mayoría de las veces termina quedando solo aunque arranque marcado");
+        }
+
+        [Test]
+        public void ThePassButton_StillObeysTheStick_WhenItPointsElsewhere()
+        {
+            MatchEngine e = StartOneTwo(2, out MatchPlayer me, out MatchPlayer mate);
+            float dir = e.Teams[0].AttackDirection;
+            MatchPlayer other = e.Teams[0].Players[5];
+            Run(e, 2f, () => e.Owner == mate);
+            Run(e, 1f);
+            e.TestPlace(other, mate.Pos + new Vec2(-dir * 10f, 0f));
+            Assert.That(e.PreviewPassTarget(0, new Vec2(-dir, 0f), false), Is.SameAs(other), "apuntando para atrás, el pase va atrás");
+            Assert.That(e.PreviewPassTarget(0, Vec2.Zero, false), Is.SameAs(me), "sin apuntar, al que picó");
         }
 
         [Test]
@@ -100,6 +172,47 @@ namespace Football.Core.Tests.MatchCore
             }
 
             Assert.That(started, Is.GreaterThan(8), "la IA también arma paredes");
+        }
+
+        [Test]
+        public void TheAiPartner_WaitsForTheRunnerToBeAlone_AndGivesItBack()
+        {
+            int held = 0, returned = 0, alone = 0;
+            float freedom = 0f;
+            for (ulong seed = 1; seed <= 24; seed++)
+            {
+                MatchEngine e = MatchEngineTests.NewEngine(seed);
+                MatchPlayer runner = null, partner = null;
+                bool owned = false;
+                for (int i = 0; i < 60 * 60 * 15 && !e.IsFinished; i++)
+                {
+                    e.Tick();
+                    if (e.OneTwoRunner != null && e.OneTwoPartner != null)
+                    {
+                        (runner, partner, owned) = (e.OneTwoRunner, e.OneTwoPartner, owned && runner == e.OneTwoRunner || e.Owner == e.OneTwoPartner);
+                        continue;
+                    }
+
+                    if (runner != null)
+                    {
+                        held += owned ? 1 : 0;
+                        if (e.OneTwoRunner == runner && e.LastToucher == partner)
+                        {
+                            float space = e.TestNearestOpponentDistance(runner.Pos, runner.Team);
+                            returned++;
+                            freedom += space;
+                            alone += space >= e.Config.Moves.OneTwoFreeDistance ? 1 : 0;
+                        }
+
+                        runner = null;
+                        owned = false;
+                    }
+                }
+            }
+
+            TestContext.WriteLine($"paredes con la pelota en el que recibe {held}, devueltas {returned}, con el otro solo {alone}, aire medio {freedom / returned:0.0} m");
+            Assert.That(returned, Is.GreaterThan(held / 3));
+            Assert.That(alone, Is.GreaterThan(returned / 2), "la mayoría se devuelve cuando el que picó está solo");
         }
 
         private const ulong MarkMatches = 24;

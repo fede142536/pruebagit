@@ -488,35 +488,41 @@ namespace Football.Core.Tests.MatchCore
         [Test]
         public void DefensiveLine_StaysTogether_WhenTheOpponentHasTheBall()
         {
-            MatchEngine e = MatchEngineTests.NewEngine(3);
-            e.TestBeginOpenPlay();
-            MatchPlayer carrier = e.Teams[1].Players[9];
-            e.TestPlace(carrier, new Vec2(-5f, 8f));
-            carrier.ActionTimer = Frozen;
-            carrier.OwnerTimer = Frozen;
-            e.TestGiveBall(carrier);
-            for (int i = 0; i < 400; i++)
+            int seen = 0;
+            for (ulong seed = 1; seed <= 60; seed++)
             {
-                e.Tick();
+                MatchEngine e = MatchEngineTests.NewEngine(seed);
+                e.TestBeginOpenPlay();
+                MatchPlayer carrier = e.Teams[1].Players[9];
+                e.TestPlace(carrier, new Vec2(-5f, 8f));
                 carrier.ActionTimer = Frozen;
                 carrier.OwnerTimer = Frozen;
-            }
-
-            TeamState defenders = e.Teams[0];
-            Assert.That(defenders.DefLineActive, Is.True, "el equipo sin balón arma su línea");
-            float min = float.MaxValue, max = float.MinValue;
-            foreach (MatchPlayer p in defenders.Players)
-            {
-                if (p.Role == Position.CenterBack || p.Role == Position.LeftBack || p.Role == Position.RightBack)
+                e.TestGiveBall(carrier);
+                for (int i = 0; i < 180 && e.Owner == carrier; i++)
                 {
-                    min = System.Math.Min(min, p.Pos.X);
-                    max = System.Math.Max(max, p.Pos.X);
+                    e.Tick();
+                    carrier.ActionTimer = Frozen;
+                    carrier.OwnerTimer = Frozen;
                 }
+
+                if (e.Owner != carrier)
+                {
+                    continue; // ya se la sacaron: ahora ataca, y los laterales suben
+                }
+
+                seen++;
+                TeamState defenders = e.Teams[0];
+                Assert.That(defenders.DefLineActive, Is.True, "el equipo sin balón arma su línea");
+                float[] line = defenders.Players
+                    .Where(p => p.Role == Position.CenterBack || p.Role == Position.LeftBack || p.Role == Position.RightBack)
+                    .Where(p => p != defenders.Presser && p != defenders.Presser2 && p != defenders.Cover) // a esos les toca salir
+                    .Select(p => p.Pos.X).ToArray();
+                float limit = e.Config.Ai.DefLineStagger + 6f;
+                Assert.That(line.Max() - line.Min(), Is.LessThan(limit), "los zagueros no se separan más que el escalonado más la tolerancia, semilla " + seed);
+                Assert.That(defenders.DefLineDepth, Is.LessThanOrEqualTo(carrier.Pos.X - e.Config.Ai.DefLineBallMargin + 0.01f), "la línea nunca pasa del balón");
             }
 
-            float limit = e.Config.Ai.DefLineStagger + 6f;
-            Assert.That(max - min, Is.LessThan(limit), "los zagueros no se separan más que el escalonado más la tolerancia");
-            Assert.That(defenders.DefLineDepth, Is.LessThanOrEqualTo(carrier.Pos.X - e.Config.Ai.DefLineBallMargin + 0.01f), "la línea nunca pasa del balón");
+            Assert.That(seen, Is.GreaterThan(3), "hacen falta casos en los que la aguante");
         }
     }
 }

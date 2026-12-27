@@ -91,7 +91,8 @@ namespace Football.Core.Tests.MatchCore
             var cfg = new MatchConfig();
             var rng = new SeededRandom(5);
             MatchTeamSetup home = RosterFactory.CreateTeam(rng.Fork("home"), "H", 65f, Formations.F442, cfg.Styles[0]);
-            MatchTeamSetup away = RosterFactory.CreateTeam(rng.Fork("away"), "A", 65f, Formations.F433, cfg.Styles[0]);
+            // Sin la presión propia de la 4-3-3 (D-295): aquí se mide solo lo que agrega la dificultad.
+            MatchTeamSetup away = RosterFactory.CreateTeam(rng.Fork("away"), "A", 65f, Formations.F4231, cfg.Styles[0]);
             var e = new MatchEngine(cfg, rng.Fork("engine"), home, away, awayDifficulty: difficulty);
             e.SetHuman(0, person);
             e.TestBeginOpenPlay();

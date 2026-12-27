@@ -353,7 +353,8 @@ namespace Football.Core.Career
             var session = new CareerSession(data, configs);
             session.SetMarketTeams(everyone);
             session.SeedContinental(data.Clubs.Where(c => data.PrimeraSize == 0 || c.Division == 1).OrderByDescending(c => strength[c.Id]).Select(c => c.Id).ToList());
-            session.AssignIdentities(data.Clubs.Select(c => c.Id).ToList(), data.Clubs.ToDictionary(c => c.Id, c => db.Teams[c.Id - 1].Style ?? BalancedStyle));
+            session.AssignIdentities(data.Clubs.Select(c => c.Id).ToList(), data.Clubs.ToDictionary(c => c.Id, c => db.Teams[c.Id - 1].Style ?? BalancedStyle),
+                data.Clubs.ToDictionary(c => c.Id, c => db.Teams[c.Id - 1].Formation ?? string.Empty));
             session.StartSeason();
             session.StartGuide();
             return session;
@@ -855,8 +856,8 @@ namespace Football.Core.Career
             List<Player> squad = MatchSquad(clubId);
             bool user = clubId == Data.UserClubId;
             UserTactics tactics = user ? PlanInUse.Tactics : null;
-            Formation formation = user ? UserFormation() : _aiFormation;
             ClubIdentity identity = user ? null : IdentityOf(clubId);
+            Formation formation = user ? UserFormation() : TeamBuilder.ParseFormation(identity.Formation);
             MatchTeamSetup setup = MatchPreparation.Prepare(club.Name, squad, Data.Conditions, formation, user ? UserStyle() : StyleOf(identity), home,
                 _cfg.Management, tactics?.Lineup, _cfg.Career.MaxForeignersPerMatch, _cfg.Career.HomeNationality);
             if (user && !string.IsNullOrEmpty(tactics.DefensiveFormation))

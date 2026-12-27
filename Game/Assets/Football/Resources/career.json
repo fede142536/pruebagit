@@ -484,7 +484,16 @@
     "SquadPlayers": 12,
     "StyleEdge": 0.8,
     "SetPieceEdge": 0.9,
-    "ForeignSetPieceChance": 0.2
+    "ForeignSetPieceChance": 0.2,
+    "StyleFormations": [
+      "Possession=4-3-3,4-2-3-1",
+      "Counter Attack=4-4-2,4-3-1-2",
+      "High Press=4-3-3,4-3-1-2",
+      "Defensive=3-5-2,4-4-2",
+      "Balanced=4-2-3-1,4-4-2"
+    ],
+    "StyleFormationBonus": 0.8,
+    "FormationHabit": 1.6
   },
   "RecapMinMatches": 8,
   "Checkpoint": {

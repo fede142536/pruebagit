@@ -26,6 +26,7 @@ namespace Football.Game
         private SquadGroup _selectedGroup;
         private int _selectedIndex = -1;
         private readonly PlayerCardPanel _card;
+        private readonly FormationPicker _picker;
         private readonly HoldDetector _hold = new HoldDetector();
 
         /// <summary>Se terminó de editar (volver a la pantalla de equipos).</summary>
@@ -37,8 +38,9 @@ namespace Football.Game
             _setup = setup;
             _board = new LineupBoard(Root, MaxBench, MaxReserves, Vector2.one, Vector2.zero, 1f, true);
             _card = new PlayerCardPanel(parent);
+            _picker = new FormationPicker(Root);
             _title = _board.Title;
-            _board.Hint.text = Locale.Get("lineup.swaphint") + "  ·  " + Locale.Get("card.hint");
+            _board.Hint.text = Locale.Get("lineup.swaphint") + "  ·  " + Locale.Get("formation.hint") + "  ·  " + Locale.Get("card.hint");
             _tokens = _board.Tokens;
             _bench = _board.Bench;
             _reserves = _board.Reserves;
@@ -56,6 +58,7 @@ namespace Football.Game
         {
             base.Hide();
             _card?.Hide();
+            _picker?.Hide();
         }
 
         /// <summary>Muestra la alineación de un lado (0 tu equipo, 1 el rival).</summary>
@@ -138,6 +141,20 @@ namespace Football.Game
                 return;
             }
 
+            if (_picker.Visible)
+            {
+                if (BackKey)
+                {
+                    _picker.Hide();
+                }
+                else if (Taps(out Vector2[] choice) > 0)
+                {
+                    Choose(_picker.Tap(choice[0]));
+                }
+
+                return;
+            }
+
             if (BackKey)
             {
                 Finish();
@@ -172,6 +189,11 @@ namespace Football.Game
                     _setup.ResetSquad(_side);
                     _selectedIndex = -1;
                 }
+                else if (_board.FormationButton.Contains(p) && _setup.AvailableFormations.Length > 1)
+                {
+                    _picker.Show(squad.Formation.Name, f => AverageOf(team, SquadSelection.Auto(team, f)));
+                    return;
+                }
                 else if (_formationPrevious.Contains(p) || _formationNext.Contains(p))
                 {
                     int step = _formationNext.Contains(p) ? 1 : -1;
@@ -188,6 +210,28 @@ namespace Football.Game
 
                 Refresh();
             }
+        }
+
+        private static float AverageOf(TeamDefinition team, SquadSelection squad)
+        {
+            float sum = 0f;
+            for (int i = 0; i < squad.Starters.Count; i++)
+            {
+                sum += squad.EffectiveRating(team, i);
+            }
+
+            return sum / Mathf.Max(1, squad.Starters.Count);
+        }
+
+        private void Choose(Formation formation)
+        {
+            if (formation != null)
+            {
+                _setup.Squad(_side).ChangeFormation(_setup.Definition(_side), formation);
+                _selectedIndex = -1;
+            }
+
+            Refresh();
         }
 
         private void TrySelect(Vector2 point, SquadSelection squad)

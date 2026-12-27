@@ -310,6 +310,7 @@ namespace Football.Core.MatchCore
             _prevBallPos = Ball.Pos;
             Owner = LastToucher = starter;
             ClearOneTwo();
+            _oneTwoReturned = false;
             _passActive = _shotLive = _offsideActive = false;
             ForgetSave();
             _taker = null;
@@ -495,7 +496,7 @@ namespace Football.Core.MatchCore
             {
                 case PracticeLesson.Pass: return passed;
                 case PracticeLesson.Shoot: return onTarget;
-                case PracticeLesson.OneTwo: return _oneTwoRunner != null && _oneTwoRunner.Team == PracticeUserTeam;
+                case PracticeLesson.OneTwo: return _oneTwoReturned; // tocar, esperar al que pica y devolvérsela
                 case PracticeLesson.Skill: return p.Action == PlayerAction.Feint || p.Action == PlayerAction.StepOver || p.Action == PlayerAction.Roulette;
                 case PracticeLesson.Slide: return p.SlideTimer > 0f;
                 case PracticeLesson.Charge: return p.Action == PlayerAction.Charge;

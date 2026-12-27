@@ -24,7 +24,7 @@ namespace Football.Game
         private const int MaxStarters = 11;
         private const int MaxBench = MatchPreparation.BenchSize;
         private const int ReserveRows = 9;
-        private static readonly string[] FormationNames = { "4-4-2", "4-3-3", "4-2-3-1", "4-3-1-2" };
+        private static readonly string[] FormationNames = Formations.All.Select(f => f.Name).ToArray();
         private static readonly Color Unavailable = new Color(0.45f, 0.14f, 0.12f, 1f);
         private static readonly Vector2 BoardScale = new Vector2(1f, 0.84f), BoardOffset = new Vector2(0f, 40f);
         private const float BoardSize = 0.84f, BoardRowStep = 54f; // hasta los botones de página
@@ -55,6 +55,7 @@ namespace Football.Game
         private enum Tab { Eleven, Tactics, Instructions, Penalties }
 
         private readonly LineupBoard _board;
+        private FormationPicker _picker;
         private readonly UiButton _prev, _next, _takerUp, _takerDown, _takerFirst;
         private readonly UiButton[] _duties = new UiButton[MatchEngine.TakerDuties]; // en el orden de TakerDuty
         private readonly Text _takerHint;
@@ -126,6 +127,29 @@ namespace Football.Game
             _takerFirst = UiKit.Button(_takerPanel, "Primero", new Vector2(PanelLeft + 70f, 285f), new Vector2(140f, 56f), Locale.Get("takers.first"), 24, UiTheme.AccentDark);
             _takerUp = UiKit.Button(_takerPanel, "Subir", new Vector2(PanelLeft + 204f, 285f), new Vector2(112f, 56f), Locale.Get("penalties.up"), 24, UiTheme.AccentDark);
             _takerDown = UiKit.Button(_takerPanel, "Bajar", new Vector2(PanelLeft + 324f, 285f), new Vector2(112f, 56f), Locale.Get("penalties.down"), 24, UiTheme.AccentDark);
+        }
+
+        /// <summary>Crea la pantalla de las cinco formaciones (va por encima de la barra de la carrera).</summary>
+        /// <param name="root">Área de diseño de la carrera.</param>
+        public void CreatePicker(Transform root) => _picker = new FormationPicker(root);
+
+        /// <summary>Están abiertas las cinco formaciones: nada más recibe toques.</summary>
+        public bool ModalOpen => _picker.Visible;
+
+        /// <summary>Cierra las cinco formaciones si están abiertas.</summary>
+        /// <returns>Verdadero si estaban abiertas.</returns>
+        public bool CloseModal()
+        {
+            bool open = _picker.Visible;
+            _picker.Hide();
+            return open;
+        }
+
+        private void ShowFormations()
+        {
+            int next = Session.NextOpponentId();
+            string rival = next == 0 ? string.Empty : CareerText.Format("formation.rival", Data.Club(next).Name, Session.IdentityOf(next).Formation);
+            _picker.Show(_plan.Tactics.Formation, f => Session.FormationRating(f.Name), rival);
         }
 
         private static float[] CentresOf(float left, float[] widths)
@@ -384,6 +408,26 @@ namespace Football.Game
         /// <inheritdoc />
         public override void Tap(Vector2 p)
         {
+            if (_picker.Visible)
+            {
+                Formation chosen = _picker.Tap(p);
+                if (chosen != null)
+                {
+                    _plan.Tactics.Formation = chosen.Name;
+                    _selectedIndex = -1;
+                    LoadFromSession();
+                    Refresh();
+                }
+
+                return;
+            }
+
+            if (_board.FormationButton.Contains(p))
+            {
+                ShowFormations();
+                return;
+            }
+
             if (_board.Done.Contains(p))
             {
                 Host.Open(Host.TakeBack(CareerSection.Squad)); // desde la pantalla previa al partido vuelve a ella
