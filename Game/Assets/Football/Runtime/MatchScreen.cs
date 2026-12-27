@@ -2155,7 +2155,7 @@ namespace Football.Game
         /// <summary>Penal o tiro libre con mira en el que la persona patea o ataja.</summary>
         private PenaltyRole PenaltyTurn => _engine.Precision.Visible && !_engine.Precision.Struck && _engine.CurrentRestart.Team == 0 && _engine.Phase == MatchPhase.SetPiece ? PenaltyRole.Strike
             : _engine.PenaltyToTake(0) && !_engine.PenaltyRunUp ? PenaltyRole.Take : _engine.PenaltyToSave(0) ? PenaltyRole.Save
-            : _engine.FreeKickToTake(0) ? PenaltyRole.FreeKick : _engine.PenaltyScene || _engine.FreeKickScene ? PenaltyRole.Watch : PenaltyRole.None;
+            : _engine.FreeKickToTake(0) ? PenaltyRole.FreeKick : _engine.PenaltyScene || _engine.FreeKickScene || _drill == PracticeDrill.SavePenalties ? PenaltyRole.Watch : PenaltyRole.None;
 
         private Vec3[] _kickPath = new Vec3[0];
 
