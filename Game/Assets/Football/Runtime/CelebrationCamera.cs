@@ -105,17 +105,20 @@ namespace Football.Game
 
         /// <summary>Cámara al gesto del goleador: baja, cerca y casi de frente, con la tribuna detrás.</summary>
         /// <param name="t">Ajustes.</param>
+        /// <param name="style">Festejo: la cuna, con los compañeros al lado, necesita más distancia; la palomita, mirar más abajo.</param>
         /// <param name="focus">El goleador, a la altura del piso.</param>
         /// <param name="facing">Hacia dónde mira (unitario, sobre el piso).</param>
         /// <param name="into">Segundos desde que empezó el plano: la cámara se corre de a poco.</param>
         /// <param name="position">Posición de la cámara.</param>
         /// <param name="lookAt">Punto al que mira.</param>
-        public static void Gesture(CelebrationTuning t, Vector3 focus, Vector3 facing, float into, out Vector3 position, out Vector3 lookAt)
+        public static void Gesture(CelebrationTuning t, CelebrationStyle style, Vector3 focus, Vector3 facing, float into, out Vector3 position, out Vector3 lookAt)
         {
             float goalSide = focus.x * facing.z >= 0f ? -1f : 1f; // del lado del arco: los compañeros llegan desde el medio y quedan detrás de él
             float angle = goalSide * (t.GestureAngle - t.GestureOrbit * into) * Mathf.Deg2Rad, c = Mathf.Cos(angle), s = Mathf.Sin(angle);
-            position = focus + new Vector3(facing.x * c - facing.z * s, 0f, facing.x * s + facing.z * c) * t.GestureDistance + Vector3.up * t.GestureHeight;
-            lookAt = focus + Vector3.up * t.GestureLookHeight;
+            bool row = style == CelebrationStyle.Cradle, low = style == CelebrationStyle.Dive;
+            float distance = row ? t.CradleDistance : low ? t.DiveDistance : t.GestureDistance;
+            position = focus + new Vector3(facing.x * c - facing.z * s, 0f, facing.x * s + facing.z * c) * distance + Vector3.up * t.GestureHeight;
+            lookAt = focus + Vector3.up * (low ? t.DiveLookHeight : t.GestureLookHeight);
         }
 
         /// <summary>Cámara a los suplentes y el DT: desde la banda, a la altura de los ojos, pasando despacio por delante.</summary>

@@ -6,18 +6,20 @@ namespace Football.Game
 {
     /// <summary>
     /// La entrada de los equipos: la manga, la salida con humo y papelitos, el recibimiento de la popular, la formación línea por línea, el sorteo, la arenga y la corrida a los
-    /// puestos. El guion (tiempos, lugares y cámara) es de <see cref="EntranceScript"/>; acá se lo lleva a los jugadores, los árbitros, la gente y los efectos. Es solo visual:
+    /// puestos, en cuatro versiones que se turnan. El guion (tomas, tiempos, lugares y cámara) es de <see cref="EntranceScript"/>; acá se lo lleva a los jugadores, los árbitros, la gente y los efectos. Es solo visual:
     /// el motor espera, y un toque la corta.
     /// </summary>
     public sealed partial class MatchView
     {
         private const int IntroGroupSize = 3;              // grupo de presentación cuando la formación no sirve (cancha cerrada); si no, línea por línea
-        private const int NoGesture = -1, CrossGesture = -2;
+        private const int NoGesture = -1, CrossGesture = -2, MeasuringUp = 4; // la última: mirar de reojo al de la otra fila
         private const float ActRate = 4.5f, CrossMetres = 2.6f, GreetFrom = 0.4f, GreetEvery = 0.45f, FaceAway = 90f, HalfTurn = 180f, ActFull = 0.999f;
         private const float LineGestureFrom = 0.12f, LineGestureTail = 0.25f, TifoLead = 1f, HandsMeet = 0.35f, CheerRise = 0.45f, CheerHold = 0.5f;
         private const float HuddleTeamLag = 0.37f, RunSpread = 0.35f, RefereeKickoff = 5f, CoinDiameter = 0.055f, CoinThickness = 0.01f, CoinSpin = 1500f;
         private const float MangaOpening = InflatableTunnel.HalfWidth + 0.35f, MangaClearance = InflatableTunnel.Height + 0.3f, WalkOffInside = 1f, PaperClear = 1.7f;
         private const float PaperTop = 8f, PaperStandTop = 11f;
+        private const float GreetTurnHost = 0f, GreetTurnGuest = 62f, PhotoAfterFlash = 0.5f;
+        private static readonly float[] TeamPhotoFlashes = { 1f, 1.65f };
         private static readonly int[] HostGestures = { 0, 1, CrossGesture, NoGesture, 2, 4, 0, NoGesture, 1, 3, 0 };
         private static readonly int[] GuestGestures = { NoGesture, 4, CrossGesture, NoGesture, NoGesture, 4, NoGesture, 3, NoGesture, 4, NoGesture };
         private static readonly int[] LineGestures = { 3, 0, 4, 0, 3 };
@@ -46,7 +48,10 @@ namespace Football.Game
         public EntranceShot EntranceShotNow => _shot;
 
         /// <summary>Se ve el estadio que recibe a los equipos: ahí va el cartel del partido.</summary>
-        public bool IntroWalkOut => _teamIntro && (_shot == EntranceShot.Stand || _shot == EntranceShot.Sky);
+        public bool IntroWalkOut => _teamIntro && (_shot == EntranceShot.Stand || _shot == EntranceShot.Sky || _shot == EntranceShot.Popular);
+
+        /// <summary>Es la toma en la que pisan la cancha: ahí explota la gente.</summary>
+        public bool EntranceWelcome => _teamIntro && _shot == _script.Welcome;
 
         /// <summary>Se está presentando una línea del equipo frente a la cámara.</summary>
         public bool IntroPresenting => _teamIntro && _shot == EntranceShot.Lines;
@@ -177,7 +182,8 @@ namespace Football.Game
         /// <param name="awayFormation">Formación del segundo equipo del motor.</param>
         /// <param name="homeCaptain">Capitán del primer equipo (posición dentro del equipo).</param>
         /// <param name="awayCaptain">Capitán del segundo equipo.</param>
-        public void BeginTeamIntro(MatchSnapshot kickoff, bool hostIsSecondTeam, string homeFormation, string awayFormation, int homeCaptain, int awayCaptain)
+        /// <param name="variant">Versión de la entrada (0 a <see cref="EntranceScript.Variants"/> − 1).</param>
+        public void BeginTeamIntro(MatchSnapshot kickoff, bool hostIsSecondTeam, string homeFormation, string awayFormation, int homeCaptain, int awayCaptain, int variant)
         {
             ShowMarks(false);
             _tiLines = new[] { IntroLinesFor(homeFormation, _perTeam), IntroLinesFor(awayFormation, _perTeam) };
@@ -197,12 +203,12 @@ namespace Football.Game
 
             _tiHalf[0] = _tiHalf[0] <= 0f ? -1f : 1f;
             _tiHalf[1] = -_tiHalf[0];
-            _script = new EntranceScript(Entrance, _perTeam, _tiLines[0].Length + _tiLines[1].Length, _pitch.HalfLength, _pitch.HalfWidth);
+            _script = new EntranceScript(Entrance, variant, _perTeam, _tiLines[0].Length + _tiLines[1].Length, _pitch.HalfLength, _pitch.HalfWidth);
             _partyEnd = -1f; // la popular del local es la cabecera izquierda
             _teamIntro = true;
             TeamIntroDone = false;
             _teamIntroTime = 0f;
-            _shot = EntranceShot.Faces;
+            _shot = _script.First;
             _shotCut = true;
             _camReady = false;
             OpenShot();
@@ -256,7 +262,7 @@ namespace Football.Game
                 OpenShot();
             }
 
-            float unfold = _script.From(EntranceShot.Stand) - TifoLead;
+            float unfold = _script.StandFrom - TifoLead;
             if (before < unfold && _teamIntroTime >= unfold)
             {
                 _tifo = 0f; // la popular baja el telón justo cuando la enfocan
@@ -267,6 +273,10 @@ namespace Football.Game
             if (_shot == EntranceShot.Lines)
             {
                 ChooseLine();
+            }
+            else if (_shot == EntranceShot.Photo)
+            {
+                _shotCut |= _shotInto >= Entrance.PhotoSeconds && _shotInto - deltaTime < Entrance.PhotoSeconds; // del local al visitante
             }
 
             _papers?.Update(deltaTime, _camPosition);
@@ -279,15 +289,18 @@ namespace Football.Game
             ShowCloseFans(_shot == EntranceShot.Stand, t.StandAlong);
             KitColors club = HostKit;
             float mouth = _script.Mouth;
+            if (_shot == _script.Welcome)
+            {
+                float seconds = _script.From(EntranceShot.Lines) - _script.From(_shot);
+                _effects?.BeginEntrance(club.Shirt, club.Secondary, seconds, t.SmokeStrength, new Vector3(-t.SmokeSide, 0f, mouth - t.SmokeBack), new Vector3(t.SmokeSide, 0f, mouth - t.SmokeBack));
+                _papers?.Place(new Vector3(0f, 0f, mouth + t.OutDistance * 0.5f), new Vector3(t.SmokeSide * 1.5f, PaperTop, t.OutDistance));
+                _shake = Mathf.Max(_shake, _shot == EntranceShot.Drone ? 0f : t.Roar);
+            }
+
             switch (_shot)
             {
-                case EntranceShot.Out:
-                    float seconds = _script.From(EntranceShot.Lines) - _script.From(EntranceShot.Out);
-                    _effects?.BeginEntrance(club.Shirt, club.Secondary, seconds, t.SmokeStrength, new Vector3(-t.SmokeSide, 0f, mouth - t.SmokeBack), new Vector3(t.SmokeSide, 0f, mouth - t.SmokeBack));
-                    _papers?.Place(new Vector3(0f, 0f, mouth + t.OutDistance * 0.5f), new Vector3(t.SmokeSide * 1.5f, PaperTop, t.OutDistance));
-                    _shake = Mathf.Max(_shake, t.Roar);
-                    break;
                 case EntranceShot.Stand:
+                case EntranceShot.Popular:
                     _papers?.Place(new Vector3(-(_pitch.HalfLength + BoardDistance), 0f, 0f), new Vector3(BoardDistance * 2f, PaperStandTop, _pitch.HalfWidth * 0.5f));
                     break;
                 case EntranceShot.Sky:
@@ -318,14 +331,14 @@ namespace Football.Game
         }
 
         /// <summary>Ruido de la gente durante la entrada (0 a 1): apagado dentro de la manga, a pleno en la salida.</summary>
-        private float EntranceCheer => !_teamIntro ? 0f : _shot < EntranceShot.Out ? 0f : _shot <= EntranceShot.Sky ? Entrance.Welcome : _shot == EntranceShot.Huddle ? Entrance.Welcome * 0.7f : Entrance.Settled;
+        private float EntranceCheer => !_teamIntro ? 0f : EntranceScript.Inside(_shot) ? 0f : _script.Before(_shot, EntranceShot.Lines) ? Entrance.Welcome : _shot == EntranceShot.Huddle || _shot == EntranceShot.Photo ? Entrance.Welcome * 0.7f : Entrance.Settled;
 
         /// <summary>Sube y baja el grito de la hinchada con la entrada.</summary>
         private void CheerEntrance(float deltaTime)
         {
             float cheer = EntranceCheer;
             _cheerLevel = Mathf.MoveTowards(_cheerLevel, cheer, deltaTime / (cheer > _cheerLevel ? CheerRise : CheerSettleSeconds));
-            _surge = Mathf.MoveTowards(_surge, _shot == EntranceShot.Stand ? Entrance.Surge : 0f, deltaTime / CheerSettleSeconds);
+            _surge = Mathf.MoveTowards(_surge, _shot == EntranceShot.Stand || _shot == EntranceShot.Popular ? Entrance.Surge : 0f, deltaTime / CheerSettleSeconds);
             if (cheer >= Entrance.Welcome)
             {
                 _cheerTimer = Mathf.Max(_cheerTimer, CheerHold);
@@ -345,10 +358,54 @@ namespace Football.Game
             model.Attention = false;
             switch (_shot)
             {
+                case EntranceShot.Captains when rank == 0:
+                    at = _script.File(side, rank, _script.Advance(_teamIntroTime));
+                    speed = _script.Advance(_teamIntroTime) > 0f ? t.WalkSpeed : 0f;
+                    model.ActPose = EntrancePoses.Waiting(MeasuringUp, clock, -side);
+                    model.ActUpper = speed > 0f;
+                    wanted = 1f;
+                    break;
+                case EntranceShot.Burst when host:
+                    at = _script.Sprint(rank, _shotInto, out heading);
+                    speed = t.BurstSpeed;
+                    break;
+                case EntranceShot.Popular when host:
+                    at = _script.FacingPopular(k, out heading);
+                    model.ActPose = ChampionPoses.Cheer((k * 3 + 1) % ChampionPoses.Cheers, _clock, k * 5 % 11 * 0.012f);
+                    model.ActUpper = false;
+                    wanted = 1f;
+                    break;
+                case EntranceShot.Greet:
+                    at = host ? _script.Slot(side, k) : _script.Greeting(rank, _shotInto);
+                    heading = host ? FaceAway : 0f;
+                    speed = host ? 0f : t.GreetSpeed;
+                    float off = host ? _script.NearestGreeting(at.x, _shotInto) : _script.NearestSlot(at.x), hand = Mathf.SmoothStep(0f, 1f, 1.6f * (1f - Mathf.Abs(off) / t.GreetReach));
+                    model.ActPose = EntrancePoses.PassingHand(host ? new Vector2(off * 0.5f, t.GreetGap * 0.5f) : new Vector2(t.GreetGap * 0.5f, off * 0.5f), hand, host ? GreetTurnHost - 20f : GreetTurnGuest, clock);
+                    model.ActUpper = true;
+                    wanted = 1f;
+                    break;
+                case EntranceShot.Photo:
+                    if (_script.PhotoSide(_shotInto) != side)
+                    {
+                        at = _script.Slot(side, k);
+                        model.Attention = true;
+                        break;
+                    }
+
+                    at = _script.InPhoto(side, k, out bool standing, out int index, out int count);
+                    float done = Mathf.SmoothStep(0f, 1f, (Mathf.Repeat(_shotInto, t.PhotoSeconds) - TeamPhotoFlashes[1] - PhotoAfterFlash) / 0.35f);
+                    model.ActPose = standing ? ChampionPoses.Shoulders(t.PhotoGap, index < count - 1, index > 0, done) : ChampionPoses.Kneel(index + 1, done);
+                    model.ActUpper = false;
+                    wanted = 1f;
+                    break;
                 case EntranceShot.Faces:
                 case EntranceShot.Backs:
                 case EntranceShot.Out:
                 case EntranceShot.Stand:
+                case EntranceShot.Drone:
+                case EntranceShot.Walk:
+                case EntranceShot.Captains:
+                case EntranceShot.Boots:
                     float advance = _script.Advance(_teamIntroTime);
                     at = _script.File(side, rank, advance);
                     if (advance <= 0f)
@@ -389,6 +446,8 @@ namespace Football.Game
                     break;
                 case EntranceShot.Toss:
                 case EntranceShot.Huddle:
+                case EntranceShot.Burst:
+                case EntranceShot.Popular:
                     at = _script.Ring(_tiHalf[team], k, out heading);
                     model.ActPose = EntrancePoses.Huddle(_clock + team * HuddleTeamLag, k, _script.RingGap);
                     model.ActUpper = false;
@@ -412,6 +471,26 @@ namespace Football.Game
             else
             {
                 model.ActWeight = Mathf.MoveTowards(model.ActWeight, wanted, ActRate * deltaTime);
+            }
+        }
+
+        /// <summary>Acción que se anima debajo del gesto: los que salen a la carrera van con los brazos abiertos, salvo alguno que corre concentrado.</summary>
+        private PlayerAction EntranceAction(int i) =>
+            _shot == EntranceShot.Burst && i / _perTeam == _tiHost && i % _perTeam % 3 != 1 ? PlayerAction.CelebrateRun : PlayerAction.Idle;
+
+        /// <summary>Destello de los fotógrafos en la foto de cada equipo (0 a 1).</summary>
+        private float TeamPhotoFlash
+        {
+            get
+            {
+                float flash = 0f, into = Mathf.Repeat(_shotInto, Entrance.PhotoSeconds);
+                for (int i = 0; _teamIntro && _shot == EntranceShot.Photo && i < TeamPhotoFlashes.Length; i++)
+                {
+                    float since = into - TeamPhotoFlashes[i];
+                    flash = since < 0f ? flash : Mathf.Max(flash, 1f - since / FlashFade);
+                }
+
+                return flash;
             }
         }
 
@@ -452,7 +531,7 @@ namespace Football.Game
             }
 
             EntranceTuning t = Entrance;
-            _officials.EntranceManagers(_shot >= EntranceShot.Out, deltaTime);
+            _officials.EntranceManagers(!EntranceScript.Inside(_shot), deltaTime);
             for (int o = 0; o < MatchOfficials.Trio; o++)
             {
                 float advance = _script.Advance(_teamIntroTime), heading = FaceAway, speed = 0f, weight = 0f;
@@ -467,10 +546,14 @@ namespace Football.Game
                         heading = speed > 0f ? heading : FaceAway;
                         break;
                     case EntranceShot.Lines:
+                    case EntranceShot.Greet:
+                    case EntranceShot.Photo:
                         at = _script.OfficialSlot(o);
                         break;
                     case EntranceShot.Toss:
                     case EntranceShot.Huddle:
+                    case EntranceShot.Burst:
+                    case EntranceShot.Popular:
                         at = _script.OfficialToss(o);
                         heading = -FaceAway;
                         break;
@@ -485,7 +568,7 @@ namespace Football.Game
                         break;
                 }
 
-                if (o == 0 && _shot <= EntranceShot.Lines)
+                if (o == 0 && _script.Before(_shot, EntranceShot.Toss))
                 {
                     act = EntrancePoses.HoldingBall();
                     weight = 1f;
@@ -526,7 +609,7 @@ namespace Football.Game
         }
 
         /// <summary>El árbitro lleva la pelota en las manos hasta el sorteo.</summary>
-        private bool BallInRefereeHands => _teamIntro && _shot <= EntranceShot.Lines && _officials != null;
+        private bool BallInRefereeHands => _teamIntro && _script.Before(_shot, EntranceShot.Toss) && _officials != null;
 
         /// <summary>Tamaño de la pelota: en el partido se dibuja agrandada para seguirla de lejos; en las tomas de cerca de la entrada, el reglamentario.</summary>
         private float BallSize => _teamIntro && _shot != EntranceShot.Kickoff ? Entrance.BallSize : BallVisualSize;

@@ -248,6 +248,85 @@ namespace Football.Game
             return p;
         }
 
+        /// <summary>El árbitro marca el final: pita con la mano en la boca y después señala hacia los vestuarios.</summary>
+        /// <param name="time">Segundos que lleva.</param>
+        public static FigurePose FinalWhistle(float time)
+        {
+            FigurePose p = FanPoses.Standing(-1f), q = FanPoses.Standing(-1f);
+            p.Trunk = new Vector3(-4f, 0f, 0f);
+            p.Head = new Vector3(-6f, 0f, 0f);
+            p.HandR = new Vector3(0.035f, 1.555f, 0.17f);
+            p.ElbowR = new Vector3(1f, -0.25f, 0.1f);
+            p.HandL = new Vector3(-0.5f, 1.72f, 0.08f);
+            p.ElbowL = new Vector3(-1f, -0.2f, -0.2f);
+            q.HandR = new Vector3(0.74f, 1.5f, 0.14f);
+            q.ElbowR = new Vector3(0.2f, -1f, 0f);
+            q.Head = new Vector3(0f, 14f, 0f);
+            return FigurePose.Lerp(p, q, Mathf.SmoothStep(0f, 1f, (time - 1.15f) / 0.35f));
+        }
+
+        /// <summary>Boca arriba en el aire o en los brazos de los demás, con los brazos y las piernas abiertos.</summary>
+        /// <param name="height">A qué altura está la espalda (m).</param>
+        /// <param name="time">Reloj (s): se sacude.</param>
+        public static FigurePose Tossed(float height, float time)
+        {
+            float kick = 0.09f * Mathf.Sin(time * 5.2f);
+            FigurePose p = FanPoses.Standing(0f);
+            p.Hips = new Vector3(0f, -0.86f, 0f);
+            p.HipsTurn = new Vector3(-80f, 0f, 0f);
+            p.Trunk = new Vector3(6f, 0f, 0f);
+            p.Head = new Vector3(16f, 0f, 0f);
+            p.HandL = new Vector3(-0.68f, 0.42f - kick, -0.42f);
+            p.HandR = new Vector3(0.68f, 0.42f + kick, -0.42f);
+            p.ElbowL = new Vector3(-0.3f, -1f, 0f);
+            p.ElbowR = new Vector3(0.3f, -1f, 0f);
+            p.FootL = new Vector3(-0.2f, 0.3f + kick, 0.74f);
+            p.FootR = new Vector3(0.2f, 0.3f - kick, 0.74f);
+            p.KneeL = new Vector3(-0.2f, 1f, 0.2f);
+            p.KneeR = new Vector3(0.2f, 1f, 0.2f);
+            FanPoses.StepIn(ref p, 0f, height);
+            return p;
+        }
+
+        /// <summary>Los que lo lanzan: lo reciben con los brazos a la altura del pecho y lo empujan bien arriba.</summary>
+        /// <param name="push">Cuánto estiraron los brazos (0 a 1).</param>
+        public static FigurePose Tossing(float push)
+        {
+            FigurePose p = FanPoses.Standing(0f);
+            p.Hips = new Vector3(0f, -0.1f * (1f - push), -0.03f);
+            p.Trunk = new Vector3(Mathf.Lerp(10f, -2f, push), 0f, 0f);
+            p.Head = new Vector3(Mathf.Lerp(-12f, -30f, push), 0f, 0f);
+            p.HandL = Vector3.Lerp(new Vector3(-0.2f, 1.2f, 0.42f), new Vector3(-0.2f, 1.92f, 0.3f), push);
+            p.HandR = Vector3.Lerp(new Vector3(0.2f, 1.2f, 0.42f), new Vector3(0.2f, 1.92f, 0.3f), push);
+            p.ElbowL = new Vector3(-0.7f, -1f, 0f);
+            p.ElbowR = new Vector3(0.7f, -1f, 0f);
+            p.WristL = new Vector3(-60f, 0f, 0f);
+            p.WristR = new Vector3(-60f, 0f, 0f);
+            return p;
+        }
+
+        /// <summary>Tirado boca arriba en el césped, con las manos en la cara y una rodilla levantada.</summary>
+        /// <param name="time">Reloj (s): respira hondo.</param>
+        public static FigurePose FlatOut(float time)
+        {
+            float breath = 0.012f * FanPoses.Wave(time * BreathRate);
+            FigurePose p = FanPoses.Standing(0f);
+            p.Hips = new Vector3(0f, -0.84f, 0f);
+            p.HipsTurn = new Vector3(-88f, 0f, 0f);
+            p.Trunk = new Vector3(2f, 0f, 0f);
+            p.Head = new Vector3(8f, 0f, 0f);
+            p.HandL = new Vector3(-0.07f, 0.3f + breath, -0.62f);
+            p.HandR = new Vector3(0.07f, 0.31f + breath, -0.6f);
+            p.ElbowL = new Vector3(-1f, 0.5f, 0.3f);
+            p.ElbowR = new Vector3(1f, 0.5f, 0.3f);
+            p.FootL = new Vector3(-0.16f, 0.07f, 0.84f);
+            p.FootR = new Vector3(0.12f, 0.02f, 0.42f);
+            p.KneeL = new Vector3(-0.3f, 1f, 0f);
+            p.KneeR = new Vector3(0.2f, 1f, 0.4f);
+            p.HeelL = -60f;
+            return p;
+        }
+
         /// <summary>El que se va al vestuario sin mirar a nadie.</summary>
         /// <param name="kind">Gesto: manos en la cintura, en la cabeza o tapándose la cara.</param>
         public static FigurePose LeavingSour(int kind) => kind % 4 == 0 ? FanPoses.Suffering() : kind % 4 == 2 ? FaceInHands() : HandsOnHips(kind % 2 == 0 ? 1f : -1f, 1f);

@@ -160,6 +160,23 @@ namespace Football.Game
             return p;
         }
 
+        /// <summary>La mano al pasar, en el saludo entre los dos equipos: se la da al que tiene al lado y lo mira.</summary>
+        /// <param name="at">Dónde se encuentran las manos: a la derecha y hacia adelante (m).</param>
+        /// <param name="held">Cuánto extendió el brazo (0 a 1).</param>
+        /// <param name="turn">Cuánto se da vuelta hacia el otro (grados, positivo = a la derecha).</param>
+        /// <param name="time">Reloj de la persona (s).</param>
+        public static FigurePose PassingHand(Vector2 at, float held, float turn, float time)
+        {
+            FigurePose p = FanPoses.Standing(0f);
+            float pump = 0.02f * Mathf.Sin(time * ShakeHandsRate * Mathf.PI * 2f);
+            float far = Mathf.Max(0.1f, at.magnitude), palm = Mathf.Max(0f, far - PalmReach) / far;
+            p.Trunk = new Vector3(3f, turn * 0.35f * held, 0f);
+            p.Head = new Vector3(1f, turn * (0.35f + 0.25f * held), 0f);
+            p.HandR = Vector3.Lerp(p.HandR, new Vector3(at.x * palm, 1.06f + pump, at.y * palm), held);
+            p.ElbowR = new Vector3(0.7f, -1f, -0.2f);
+            return p;
+        }
+
         /// <summary>Tira la moneda con el pulgar y la sigue con la mirada.</summary>
         /// <param name="u">Avance: 0 = la muestra, 1 = la recibe.</param>
         public static FigurePose Coin(float u)

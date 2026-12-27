@@ -404,6 +404,9 @@ namespace Football.Game
         /// <param name="side">Equipo (0 o 1).</param>
         public bool HasManager(int side) => _managers[side] != null;
 
+        /// <summary>Se dibuja al árbitro.</summary>
+        public bool HasReferee => OfficialOf(0) != null;
+
         /// <summary>Entre las manos del DT (mundo).</summary>
         /// <param name="side">Equipo (0 o 1).</param>
         public Vector3 ManagerHands(int side) => _managers[side].Model.HandsCentre;
@@ -460,6 +463,28 @@ namespace Football.Game
 
             float rad = heading * Mathf.Deg2Rad;
             Pose(f, PlayerAction.Idle, at + new Vector2(Mathf.Cos(rad), Mathf.Sin(rad)) * EntranceLook, deltaTime);
+        }
+
+        /// <summary>El DT y un jugador, ya en su lugar, se abrazan de frente: cada mano se apoya en la espalda del otro.</summary>
+        /// <param name="side">Lado del DT: 0 o 1.</param>
+        /// <param name="player">El jugador.</param>
+        /// <param name="weight">Cuánto se cerró (0 a 1).</param>
+        public void EmbraceManager(int side, PlayerModel player, float weight)
+        {
+            PlayerModel coach = _managers[side]?.Model;
+            if (coach == null || weight <= 0f)
+            {
+                return;
+            }
+
+            for (int arm = 0; arm < 2; arm++)
+            {
+                HugArms.Hold(coach.Bones, arm, player.Bones, arm == 0, weight);
+                HugArms.Hold(player.Bones, arm, coach.Bones, arm == 0, weight);
+            }
+
+            coach.SettleArms();
+            player.SettleArms();
         }
 
         private void SetVisible(bool visible)

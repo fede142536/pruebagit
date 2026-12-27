@@ -51,7 +51,7 @@ namespace Football.Game
         {
             get
             {
-                float flash = 0f;
+                float flash = TeamPhotoFlash;
                 for (int i = 0; _champions && _titleShot == ChampionShot.Photo && i < PhotoFlashes.Length; i++)
                 {
                     float since = _titleInto - PhotoFlashes[i];

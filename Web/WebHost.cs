@@ -174,6 +174,13 @@ namespace Football.Web
             return FormattableString.Invariant($"{Array.IndexOf(engine.Config.Difficulties, engine.Teams[1].Difficulty)} {engine.Config.Rules.HalfDuration / speed / 60f:F2}");
         }
 
+        /// <summary>Deja fija la versión de la entrada y del final del partido, solo para las pruebas: el juego las va turnando.</summary>
+        /// <param name="variant">Versión, o −1 para que vuelvan a turnarse.</param>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static void ForceScene(int variant) => SceneRotation.Forced = variant;
+
         /// <summary>Arma un gol en el partido en curso para probar los festejos: pone a un jugador solo frente al arco y le hace patear.</summary>
         /// <param name="team">Equipo que convierte (0 o 1), o −1 para preguntar dónde se abrazan.</param>
         /// <param name="style">Festejo buscado (número de <see cref="Football.Core.MatchCore.CelebrationStyle"/>). Al preguntar: 0 el goleador, 1 los dos amigos.</param>
@@ -194,15 +201,15 @@ namespace Football.Web
             else if (wanted == Football.Core.MatchCore.CelebrationStyle.Quiet) mine.Stats.Goals = other.Stats.Goals + engine.Config.Celebration.QuietMargin;
             else mine.Stats.Goals = other.Stats.Goals;
             bool byTaste = wanted != Football.Core.MatchCore.CelebrationStyle.Hurry && wanted != Football.Core.MatchCore.CelebrationStyle.Quiet;
-            for (int tie = 0; tie < (byTaste ? 4 : 1); tie++) // cada jugador cambia de festejo según el gol que sea: se prueba con otro empate
+            for (uint order = 0; order < (byTaste ? 7 : 1); order++) // el festejo sale del orden del partido: se prueba con otro
             {
-                if (tie > 0) { mine.Stats.Goals++; other.Stats.Goals++; }
+                if (byTaste) engine.CelebrationOrder = order;
                 for (int i = mine.FirstOutfield; i < mine.Players.Length; i++)
                 {
                     Football.Core.MatchCore.MatchPlayer p = mine.Players[i];
                     int own = mine.Stats.Goals + 1, against = other.Stats.Goals;
                     var party = Football.Core.MatchCore.GoalCelebration.Choose(engine.Config.Celebration, own - against, engine.Minute / (2f * engine.Config.Rules.MinutesPerHalf),
-                        Football.Core.MatchCore.GoalCelebration.KeyOf(p.Name, p.Number), own + against);
+                        engine.CelebrationOrder, own + against);
                     if (p.SentOff || p == mine.Players[0] || party.Style != wanted) continue;
                     float end = mine.AttackDirection, line = engine.Pitch.HalfLength;
                     bool walls = engine.Pitch.Config.Walls;

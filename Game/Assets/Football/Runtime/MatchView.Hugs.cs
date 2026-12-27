@@ -10,6 +10,16 @@ namespace Football.Game
         private const float HuddleRate = 1.15f, HuddleHop = 0.075f, HuddleLate = 0.03f; // saltitos por segundo, altura (m) y atraso de cada uno (s)
 
         private HugCircle _hugs;
+        private float[] _gestureTime;            // segundos que lleva cada uno en su gesto de cuerpo entero
+        private CelebrationConfig _partyTimes;
+
+        /// <summary>Tiempos de los festejos del partido: los gestos van con ellos.</summary>
+        /// <param name="times">Los del motor.</param>
+        public void SetPartyTimes(CelebrationConfig times)
+        {
+            _partyTimes = times;
+            _gestureTime = new float[_players.Length];
+        }
 
         /// <summary>Anota con quiénes se abraza un jugador en este cuadro.</summary>
         private void JoinHug(int player, int group)
@@ -22,11 +32,12 @@ namespace Football.Game
             _hugs.Join(player, group, _players[player].Bones, _players[player].ActWeight);
         }
 
-        /// <summary>El goleador, los que llegan a abrazarlo y los dos amigos que se encuentran más lejos. No reserva memoria.</summary>
+        /// <summary>El gesto del que festeja, y el abrazo del goleador, los que llegan a abrazarlo y los dos amigos que se encuentran más lejos. No reserva memoria.</summary>
         private void EmbraceInParty(int player, PlayerModel model, PlayerAction action, float deltaTime)
         {
-            bool hug = _partyOn && action == PlayerAction.Hug, friend = hug && (player == _friendA || player == _friendB);
-            if (!hug && model.ActWeight <= 0f)
+            bool hug = _partyOn && action == PlayerAction.Hug, friend = hug && (player == _friendA || player == _friendB), act = _partyOn && PartyPoses.Handles(action);
+            _gestureTime[player] = act ? _gestureTime[player] + deltaTime : 0f;
+            if (!hug && !act && model.ActWeight <= 0f)
             {
                 JoinHug(player, NoHug);
                 return;
@@ -57,8 +68,13 @@ namespace Football.Game
                 FanPoses.StepIn(ref pose, ahead, hop);
                 model.ActPose = pose;
             }
+            else if (act)
+            {
+                model.ActUpper = false;
+                model.ActPose = PartyPoses.Get(action, _gestureTime[player], _clock, _partyTimes);
+            }
 
-            model.ActWeight = Mathf.MoveTowards(model.ActWeight, hug ? 1f : 0f, FriendBlend * deltaTime);
+            model.ActWeight = Mathf.MoveTowards(model.ActWeight, hug || act ? 1f : 0f, FriendBlend * deltaTime);
             JoinHug(player, friend ? FriendsHug : hug ? PartyHug : NoHug);
         }
 

@@ -5,7 +5,7 @@ namespace Football.Game
 {
     /// <summary>
     /// El final del partido en la cancha, según cómo terminó: la montonera del triunfo sobre la hora, el saludo a la popular, la bronca del clásico perdido, el saludo entre rivales… El guion
-    /// (tomas, lugares y cámara) es de <see cref="EndingScript"/> y los gestos de <see cref="EndingPoses"/>; acá se los lleva a la escena. Es solo visual: el partido ya terminó.
+    /// (tomas, lugares y cámara, en cuatro versiones que se turnan) es de <see cref="EndingScript"/> y los gestos de <see cref="EndingPoses"/>; acá se los lleva a la escena. Es solo visual: el partido ya terminó.
     /// </summary>
     public sealed partial class MatchView
     {
@@ -42,7 +42,8 @@ namespace Football.Game
         public bool Closing => _champions || _ending || _changing;
 
         /// <summary>La gente aplaude en esta toma: el equipo va a saludarla, o los rivales se dan la mano.</summary>
-        public bool CrowdApplauds => _ending && (_endShot == EndingShot.Thanks || _endShot == EndingShot.Respect && _hostMood != EndingMood.Bitter);
+        public bool CrowdApplauds => _ending && (_endShot == EndingShot.Thanks || _endShot == EndingShot.Chant && !HostHappy ||
+            (_endShot == EndingShot.Respect || _endShot == EndingShot.Captains || _endShot == EndingShot.Coaches) && _hostMood != EndingMood.Bitter);
 
         /// <summary>El local terminó contento.</summary>
         private bool HostHappy => _hostMood == EndingMood.Epic || _hostMood == EndingMood.Win || _hostMood == EndingMood.Relief;
@@ -52,23 +53,26 @@ namespace Football.Game
         /// <param name="ending">Cómo terminó.</param>
         /// <param name="firstCaptain">Capitán del equipo de la persona (posición dentro del equipo).</param>
         /// <param name="secondCaptain">Capitán del rival.</param>
-        public void BeginEnding(MatchSnapshot final, MatchEnding ending, int firstCaptain, int secondCaptain)
+        /// <param name="variant">Versión del final (0 a <see cref="EndingScript.Variants"/> − 1).</param>
+        public void BeginEnding(MatchSnapshot final, MatchEnding ending, int firstCaptain, int secondCaptain, int variant)
         {
             EndCelebration();
             ShowMarks(false);
             int host = _hostIsSecondTeam ? 1 : 0;
             EndingTuning t = EndingLook;
             _endRank = new int[_players.Length];
+            variant = EndingScript.VariantFor(variant, HasStands);
             var facts = new EndingFacts
             {
+                Referee = _officials != null && _officials.HasReferee, Coach = _officials != null && _officials.HasManager(0), Rival = _officials != null && _officials.HasManager(1),
                 Mood = ending.MoodOf(0), Reason = ending.Reason, AtHome = host == 0, Stands = HasStands,
                 HalfLength = _pitch.HalfLength, HalfWidth = _pitch.HalfWidth,
                 First = RankTeam(final, 0, firstCaptain, _endRank), Second = RankTeam(final, 1, secondCaptain, _endRank)
             };
-            BenchHuddle huddle = facts.Mood == EndingMood.Epic ? _bystanders?.Huddle(0) : null;
+            BenchHuddle huddle = variant == 0 && facts.Mood == EndingMood.Epic ? _bystanders?.Huddle(0) : null;
             facts.Bench = huddle != null;
             _endFacts = facts;
-            _end = new EndingScript(t, Champion, facts);
+            _end = new EndingScript(t, variant, Champion, facts);
             _hostMood = ending.MoodOf(host);
             KitColors kit = host == 0 ? _homeKit : _awayKit;
             _endFirst = kit.Shirt;
@@ -123,10 +127,11 @@ namespace Football.Game
                 _endIndex = index;
                 _endShot = shot;
                 _officials?.Hide();
-                ShowCloseFans(shot == EndingShot.Salute || shot == EndingShot.Silence || shot == EndingShot.Thanks, EndingLook.StandAlong);
+                bool among = shot == EndingShot.Chant; // la cámara está entre los hinchas: ninguno fotografiado delante
+                ShowCloseFans(shot == EndingShot.Salute || shot == EndingShot.Silence || shot == EndingShot.Thanks || among, EndingLook.StandAlong, among ? ChantRows : CloseRows);
             }
 
-            if (_hostMood == EndingMood.Bitter || _hostMood == EndingMood.Defeat && shot != EndingShot.Thanks)
+            if (_hostMood == EndingMood.Bitter || _hostMood == EndingMood.Defeat && shot != EndingShot.Thanks && shot != EndingShot.Chant)
             {
                 _hushTimer = Mathf.Max(_hushTimer, CheerHold);
             }
@@ -187,7 +192,13 @@ namespace Football.Game
             switch (_endShot)
             {
                 case EndingShot.Hug: return star && speed <= 0f ? PileHug : NoHug;
-                case EndingShot.Beaten: return !star && !_end.RivalsSaluting ? OtherPileHug : NoHug;
+                case EndingShot.Comfort when star: return !_endFacts.Coach && rank < 2 && _end.Comforted(_endInto) > RespectCloses ? PairHug : NoHug;
+                case EndingShot.Beaten:
+                case EndingShot.Comfort: return !star && !_end.RivalsSaluting ? OtherPileHug : NoHug;
+                case EndingShot.Captains when rank == 0: return NoHug;
+                case EndingShot.Above when _endFacts.Mood != EndingMood.Draw: return NoHug;
+                case EndingShot.Above:
+                case EndingShot.Captains:
                 case EndingShot.Respect: return _end.Embracing(rank, _endInto) > RespectCloses ? PairHug + rank : NoHug;
                 default: return NoHug;
             }
@@ -221,10 +232,43 @@ namespace Football.Game
                 case EndingShot.Ring:
                     act = EndingPoses.Together(t.RingGap, rank > 0, rank < _endFacts.First - 1, _clock, late);
                     return 1f;
+                case EndingShot.Whistle:
+                    act = Reaction(_endInto < t.ReactAt ? EndingMood.Draw : MoodOf(star), rank, clock, late);
+                    return 1f;
+                case EndingShot.Above when _endFacts.Mood != EndingMood.Draw:
+                    bool party = star == OwnHappy;
+                    act = party ? EndingPoses.Together(t.AboveGap, true, true, _clock, late) : rank % 3 == 0 ? EndingPoses.FlatOut(clock) : rank % 3 == 1 ? EndingPoses.OnTheGrass(clock) : Broken(rank, clock);
+                    return 1f;
+                case EndingShot.Tunnel:
+                    upper = true;
+                    act = OwnHappy ? rank % 4 == 0 ? EntrancePoses.Greeting(0, clock) : rank % 4 == 3 ? EntrancePoses.Greeting(2, clock) : FanPoses.Clapping(0.2f * FanPoses.Wave(clock * 1.5f))
+                        : _endFacts.Mood == EndingMood.Draw && rank % 2 == 0 ? FanPoses.Clapping(0.18f * FanPoses.Wave(clock * 1.4f)) : EndingPoses.LeavingSour(rank);
+                    return !OwnHappy && rank % 3 == 1 ? 0f : 1f; // alguno se va con los brazos caídos
+                case EndingShot.Slide:
+                    act = PartyPoses.BellySlide(_endInto - _end.SlideFrom(rank), _endInto - _end.SlideFrom(rank) - t.SlideRise);
+                    return speed > 0f ? 0f : 1f;
+                case EndingShot.Chant:
+                    act = OwnHappy ? ChampionPoses.Cheer((rank * 3 + 1) % ChampionPoses.Cheers, _clock, late) : EndingPoses.Thanking(rank, clock, _endFacts.Mood == EndingMood.Defeat ? 1f : DrawGlum);
+                    return 1f;
+                case EndingShot.Throw:
+                    float high = _end.ThrowHeight(_endInto, out float push);
+                    act = _end.Tossed(rank) ? EndingPoses.Tossed(high, _clock) : _end.Lifts(rank) ? EndingPoses.Tossing(push) : ChampionPoses.Cheer(rank % ChampionPoses.Cheers, _clock, late);
+                    return 1f;
+                case EndingShot.Alone:
+                    act = rank == 0 ? EndingPoses.FlatOut(clock) : Broken(rank + 1, clock);
+                    return 1f;
+                case EndingShot.Captains when rank == 0:
+                    act = EndingPoses.Handshake(_clock, t.PairApart / PlayerScale);
+                    return 1f;
+                case EndingShot.Comfort when star && rank < 2:
+                    act = FigurePose.Lerp(rank == 0 ? EndingPoses.FaceInHands() : FanPoses.Standing(0f), FanPoses.Hugging(rank == 0 ? 0.2f : FanPoses.Wave(clock * 0.7f)), _end.Comforted(_endInto));
+                    return speed > 0f ? 0f : 1f;
                 case EndingShot.Beaten when star:
+                case EndingShot.Comfort when star:
                     act = Broken(rank, clock);
                     return 1f;
                 case EndingShot.Beaten:
+                case EndingShot.Comfort:
                     if (_end.RivalsSaluting)
                     {
                         _end.Neighbours(false, rank, out bool l, out bool r);
@@ -240,6 +284,8 @@ namespace Football.Game
                     act = Furious(rank, clock);
                     return speed > 0f ? 0f : 1f;
                 case EndingShot.Respect:
+                case EndingShot.Above:
+                case EndingShot.Captains:
                     float hug = _end.Embracing(rank, _endInto);
                     act = FigurePose.Lerp(EndingPoses.Handshake(clock, t.PairApart / PlayerScale), FanPoses.Hugging(star ? FanPoses.Wave(clock * 0.8f) : 1f - FanPoses.Wave(clock * 0.8f)), hug);
                     return 1f;
@@ -247,6 +293,26 @@ namespace Football.Game
                     upper = true;
                     act = EndingPoses.Thanking(rank, clock, _endFacts.Mood == EndingMood.Defeat ? 1f : _endFacts.Mood == EndingMood.Draw ? DrawGlum : 0f);
                     return 1f;
+            }
+        }
+
+        private const float ChantRows = 6f; // escalones sin hinchas fotografiados cuando la cámara está en la tribuna
+
+        private bool OwnHappy => _endFacts.Mood == EndingMood.Epic || _endFacts.Mood == EndingMood.Win || _endFacts.Mood == EndingMood.Relief;
+
+        /// <summary>Cómo se siente un equipo: el rival, al revés que el de la persona.</summary>
+        private EndingMood MoodOf(bool star) => star || _endFacts.Mood == EndingMood.Draw ? _endFacts.Mood : OwnHappy ? EndingMood.Defeat : EndingMood.Win;
+
+        /// <summary>La reacción al silbato final: brazos arriba, manos en la cabeza o en la cintura.</summary>
+        private static FigurePose Reaction(EndingMood mood, int rank, float clock, float late)
+        {
+            switch (mood)
+            {
+                case EndingMood.Epic:
+                case EndingMood.Win:
+                case EndingMood.Relief: return ChampionPoses.Cheer((rank * 2 + 1) % ChampionPoses.Cheers, clock, late);
+                case EndingMood.Draw: return rank % 3 == 1 ? EndingPoses.OnKnees(clock) : EndingPoses.HandsOnHips(rank % 2 == 0 ? 1f : -1f, 0.4f);
+                default: return rank % 4 == 0 ? FanPoses.Suffering() : rank % 4 == 1 ? ChampionPoses.Beaten() : rank % 4 == 2 ? EndingPoses.FaceInHands() : EndingPoses.OnKnees(clock);
             }
         }
 
@@ -310,6 +376,40 @@ namespace Football.Game
                 Vector2 at = _end.Referee(out float heading);
                 _officials.Entrance(0, at, heading, 0f, EndingPoses.Enough(_endInto), 1f, false, false, _endCut, deltaTime);
             }
+            else if (_endShot == EndingShot.Whistle)
+            {
+                _officials.Entrance(0, _end.Referee(out _), -90f, 0f, EndingPoses.FinalWhistle(_endInto), 1f, false, false, _endCut, deltaTime);
+            }
+            else if (_endShot == EndingShot.Captains)
+            {
+                Vector2 centre = _end.Referee(out _);
+                for (int o = 0; o < MatchOfficials.Trio; o++)
+                {
+                    _officials.Entrance(o, centre + new Vector2(o == 0 ? 0f : o == 1 ? -1.25f : 1.25f, o == 0 ? 0.85f : 1.2f), -90f, 0f, default, 0f, true, false, _endCut, deltaTime);
+                }
+            }
+            else if (_endShot == EndingShot.Throw && _endFacts.Coach)
+            {
+                _officials.PoseManager(0, _end.ThrowCentre, 0f, 90f, 0f, EndingPoses.Tossed(_end.ThrowHeight(_endInto, out _), _clock), 1f, false, _endCut, deltaTime);
+            }
+            else if (_endShot == EndingShot.Comfort && _endFacts.Coach)
+            {
+                Vector2 at = _end.Comforter(_endInto, out float heading, out float speed);
+                _officials.PoseManager(0, at, 0f, heading, speed, FigurePose.Lerp(FanPoses.Standing(0f), FanPoses.Hugging(FanPoses.Wave(_clock * 0.7f)), _end.Comforted(_endInto)), speed > 0f ? 0f : 1f, false, _endCut, deltaTime);
+                int consoled = System.Array.IndexOf(_endRank, 0, 0, _perTeam);
+                if (consoled >= 0)
+                {
+                    _officials.EmbraceManager(0, _players[consoled], _end.Comforted(_endInto));
+                }
+            }
+            else if (_endShot == EndingShot.Coaches)
+            {
+                for (int side = 0; side < 2; side++)
+                {
+                    Vector2 at = _end.Coach(side, out float heading);
+                    _officials.PoseManager(side, at, 0f, heading, 0f, EndingPoses.Handshake(_clock, EndingLook.PairApart / PlayerScale), 1f, false, _endCut, deltaTime);
+                }
+            }
             else if (_endFacts.Bench && _endShot <= EndingShot.Bench)
             {
                 _officials.EntranceManagers(true, deltaTime); // mientras los demás se abrazan, el DT corre al banco
@@ -322,7 +422,7 @@ namespace Football.Game
             EndingTuning t = EndingLook;
             float cheer = _hostMood == EndingMood.Epic ? t.CheerEpic : _hostMood == EndingMood.Win ? t.CheerWin : _hostMood == EndingMood.Relief ? t.CheerRelief : 0f;
             _cheerLevel = Mathf.MoveTowards(_cheerLevel, cheer, deltaTime / (cheer > _cheerLevel ? CheerRise : CheerSettleSeconds));
-            _surge = Mathf.MoveTowards(_surge, cheer > 0f && _endShot == EndingShot.Salute ? t.Surge : 0f, deltaTime / CheerSettleSeconds);
+            _surge = Mathf.MoveTowards(_surge, cheer > 0f && (_endShot == EndingShot.Salute || _endShot == EndingShot.Chant || _endShot == EndingShot.Slide) ? t.Surge : 0f, deltaTime / CheerSettleSeconds);
             if (cheer > 0f)
             {
                 _cheerTimer = Mathf.Max(_cheerTimer, CheerHold);
@@ -330,7 +430,7 @@ namespace Football.Game
         }
 
         /// <summary>Tomas en las que la cámara llega a ver la tribuna de este lado.</summary>
-        private bool EndingNeedsNearStand => _ending && (_endShot == EndingShot.Bench || _endShot == EndingShot.Faces);
+        private bool EndingNeedsNearStand => _ending && (_endShot == EndingShot.Bench || _endShot == EndingShot.Faces || _endShot == EndingShot.Tunnel || _endShot == EndingShot.Coaches || _endShot == EndingShot.Slide);
 
         /// <summary>Cámara del final según la toma, al hombro.</summary>
         private void EndingCamera(out Vector3 position, out Vector3 lookAt)
@@ -346,6 +446,14 @@ namespace Football.Game
                 float u = Mathf.Clamp01(_endInto / t.SilenceSeconds), rail = _pitch.HalfLength + BoardDistance + StepOffset(0), slide = Mathf.Lerp(-t.SilenceSlide, t.SilenceSlide, u);
                 position = new Vector3(-(rail - Mathf.Lerp(t.SilenceDistance, t.SilenceDistanceTo, u)), t.SilenceHeight, t.StandAlong + slide);
                 lookAt = new Vector3(-rail, t.SilenceLook, t.StandAlong + slide * 0.5f);
+            }
+            else if (_endShot == EndingShot.Chant && _closeFans != null)
+            {
+                // Un hincha más: detrás de la primera fila, mirando a los jugadores por encima de los brazos.
+                EndingTuning t = EndingLook;
+                float u = Mathf.Clamp01(_endInto / t.ChantSeconds), back = _pitch.HalfLength + BoardDistance + StepOffset(0) + t.ChantBehind;
+                position = new Vector3(-back, StepTop(0) + t.ChantHeight, t.StandAlong + Mathf.Lerp(-t.ChantSlide, t.ChantSlide, u));
+                lookAt = new Vector3(-_pitch.HalfLength + t.ChantBefore, t.ChantLook, t.StandAlong + Mathf.Lerp(-t.ChantSlide, t.ChantSlide, u) * 0.4f);
             }
             else if (_endShot == EndingShot.Silence) // sin gente de cerca (calidad baja), la tribuna de lejos
             {

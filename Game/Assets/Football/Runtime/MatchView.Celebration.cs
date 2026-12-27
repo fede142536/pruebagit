@@ -288,7 +288,7 @@ namespace Football.Game
                 }
                 else
                 {
-                    CelebrationCamera.Gesture(t, _partyFocus, GestureFacing, into, out position, out lookAt);
+                    CelebrationCamera.Gesture(t, _party.Style, _partyFocus, GestureFacing, into, out position, out lookAt);
                 }
 
                 KeepInsideWalls(ref position);

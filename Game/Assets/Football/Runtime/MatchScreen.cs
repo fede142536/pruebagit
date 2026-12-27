@@ -674,6 +674,7 @@ namespace Football.Game
                 _engine.Teams[0].HasKeeper, _engine.Teams[1].HasKeeper, (hostIsSecondTeam ? awayTeam : homeTeam)?.Name);
             _view.ButtonsOnLeft = _settings.LeftHanded;
             _view.SetPenaltyGoal(_engine.Config);
+            _view.SetPartyTimes(_engine.Config.Celebration);
             _controls.PickGoal = _view.PickGoal;
             _nameTags.Setup(_engine);
             _nameTags.Hide(); // durante la presentación y las repeticiones no hay nombres flotando; reaparecen al jugar
@@ -1060,7 +1061,8 @@ namespace Football.Game
                     if (_settings.TeamIntro && !_benchmark)
                     {
                         // La entrada de los equipos: la manga, el recibimiento, las formaciones, el sorteo y la arenga (un toque la salta).
-                        _view.BeginTeamIntro(_current, _hostIsSecondTeam, _engine.Teams[0].Formation.Name, _engine.Teams[1].Formation.Name, CaptainOf(_homeSetup), CaptainOf(_awaySetup));
+                        _view.BeginTeamIntro(_current, _hostIsSecondTeam, _engine.Teams[0].Formation.Name, _engine.Teams[1].Formation.Name, CaptainOf(_homeSetup), CaptainOf(_awaySetup),
+                            SceneRotation.Next(SceneRotation.Entrance, EntranceScript.Variants));
                         ApplyControlsVisibility();
                         _hint.text = Locale.Get("intro.skip");
                         _hintTimer = ViewTuning.Current.Entrance.HintSeconds;
@@ -1113,6 +1115,7 @@ namespace Football.Game
                     _lineupCard.SetActive(false);
                     _introLineup.Hide();
                     _matchupCard.Hide();
+                    _championCard.Hide();
                 }
                 else
                 {
@@ -1139,6 +1142,7 @@ namespace Football.Game
                     }
 
                     EntranceSound();
+                    _championCard.Update(false, _view.PhotoFlash, deltaTime); // el destello de los fotógrafos
                     UpdateHint(deltaTime, input);
                     IntroAmbience(deltaTime);
                     _view.Render(_previous, _current, 1f, -1, -1, deltaTime);
@@ -1398,7 +1402,7 @@ namespace Football.Game
             EndingMood host = ending.MoodOf(_hostIsSecondTeam ? 1 : 0), own = ending.MoodOf(0);
             EndingTuning t = ViewTuning.Current.Ending;
             _view.SetAim(false, 0f, 0f, 0f, 0f, 0f);
-            _view.BeginEnding(_current, ending, CaptainOf(_homeSetup), CaptainOf(_awaySetup));
+            _view.BeginEnding(_current, ending, CaptainOf(_homeSetup), CaptainOf(_awaySetup), SceneRotation.Next(SceneRotation.Ending, EndingScript.Variants));
             TeamDefinition first = _hostIsSecondTeam ? _awayTeam : _homeTeam, second = _hostIsSecondTeam ? _homeTeam : _awayTeam;
             _endingCard.Set(first, _hostIsSecondTeam ? _awayKit : _homeKit, second, _hostIsSecondTeam ? _homeKit : _awayKit, EndingScore(), EndingCard.Phrase(ending, _homeTeam.Name, _awayTeam.Name),
                 own == EndingMood.Epic || own == EndingMood.Win || own == EndingMood.Relief);
@@ -2399,17 +2403,18 @@ namespace Football.Game
             if (_entranceShot != shot)
             {
                 _entranceShot = shot;
-                bool inside = shot < EntranceShot.Out;
+                bool inside = EntranceScript.Inside(shot);
                 _audio.Muffle = inside ? ViewTuning.Current.Entrance.TunnelVolume : 1f;
-                if (inside)
+                if (inside || shot == EntranceShot.Boots)
                 {
                     _audio.Studs();
                 }
-                else if (shot == EntranceShot.Out)
+
+                if (_view.EntranceWelcome)
                 {
                     _audio.Welcome(1f);
                 }
-                else if (shot == EntranceShot.Huddle)
+                else if (shot == EntranceShot.Huddle || shot == EntranceShot.Photo)
                 {
                     _audio.React(ReactStrong, false);
                 }

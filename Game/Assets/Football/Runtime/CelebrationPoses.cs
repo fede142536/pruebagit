@@ -52,7 +52,7 @@ namespace Football.Game
         /// <param name="action">Acción.</param>
         /// <returns>Si lo es.</returns>
         public static bool IsStill(PlayerAction action) => action == PlayerAction.KneeSlide || action == PlayerAction.HandToEar || action == PlayerAction.BadgeKiss
-                                                            || action == PlayerAction.Hug || action == PlayerAction.ArmsUp;
+                                                            || action == PlayerAction.Hug || action == PlayerAction.ArmsUp || PartyPoses.Handles(action);
 
         /// <summary>Pose de un festejo en un instante.</summary>
         /// <param name="action">Acción (ver <see cref="Handles"/>).</param>
@@ -126,6 +126,11 @@ namespace Football.Game
                         p.Look = 30f;
                     }
 
+                    break;
+                case PlayerAction.Leap:
+                case PlayerAction.Cradle:
+                case PlayerAction.BellySlide:
+                    Stand(ref p, 5f); // el gesto lo pone PartyPoses por encima; esto es de donde sale
                     break;
                 case PlayerAction.Hug:
                     Jump(ref p, beat * JumpBeat, HugJump);

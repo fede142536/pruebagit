@@ -199,6 +199,8 @@ namespace Football.Game
         public float HugOrbitFrom = 4f;
         /// <summary>Gesto del goleador: distancia, altura de la cámara y altura a la que mira (m).</summary>
         public float GestureDistance = 4.3f, GestureHeight = 0.75f, GestureLookHeight = 1.3f;
+        /// <summary>La cuna, con los compañeros en fila, y la palomita: distancia de la cámara, y altura a la que mira en la palomita (m).</summary>
+        public float CradleDistance = 5.8f, DiveDistance = 5f, DiveLookHeight = 0.75f;
         /// <summary>Gesto del goleador: cuánto se aparta la cámara de su frente (grados) y cuánto vuelve por segundo.</summary>
         public float GestureAngle = 32f, GestureOrbit = 7f;
         /// <summary>Gesto del goleador: a menos de esto de la cámara no se dibuja a los demás, para que no lo tapen (m).</summary>
@@ -387,6 +389,34 @@ namespace Football.Game
         public float DetailShare = 0.5f;
         /// <summary>Diámetro de la pelota en las tomas de cerca (m): el reglamentario.</summary>
         public float BallSize = 0.22f;
+        /// <summary>Tomas de las otras versiones, duración (s): desde el aire (y cuánto antes del corte asoman las filas), de costado, saludo entre equipos, a la carrera, frente a la popular, capitanes, botines y foto de cada equipo.</summary>
+        public float DroneSeconds = 4.6f, DroneWalkLead = 1.9f, WalkSeconds = 3.6f, GreetSeconds = 4.4f, BurstSeconds = 4.2f, PopularSeconds = 4.4f, CaptainsSeconds = 2.8f, BootsSeconds = 3.6f, PhotoSeconds = 2.6f;
+        /// <summary>Desde el aire: posición de la cámara respecto de la boca, al empezar y al terminar; altura y metros delante de la boca a los que mira (m).</summary>
+        public Vector3 DroneFrom = new Vector3(30f, 31f, 62f), DroneTo = new Vector3(4.6f, 2.2f, 10.5f);
+        /// <summary>Desde el aire: altura a la que mira al empezar y al terminar, y metros delante de la boca a los que empieza (m).</summary>
+        public float DroneLookFrom = 9f, DroneLook = 1.35f, DroneAhead = 6f;
+        /// <summary>De costado: distancia a las filas, altura, metros por delante del primero al empezar y al terminar, altura a la que mira y cuánto más atrás del primero.</summary>
+        public float WalkSide = 5.4f, WalkHeight = 1.35f, WalkAhead = 1.4f, WalkAheadTo = -0.6f, WalkLook = 1.25f, WalkBack = 1.7f;
+        /// <summary>Saludo: por dónde va el primero al empezar, paso (m/s), distancia entre las dos filas, desparejo y hasta dónde estiran la mano (m).</summary>
+        public float GreetFrom = 8.6f, GreetSpeed = 0.9f, GreetGap = 0.92f, GreetUneven = 0.05f, GreetReach = 0.62f;
+        /// <summary>Saludo: cámara por delante del primero, altura, corrida hacia la cancha, altura a la que mira y cuánto más atrás (m).</summary>
+        public float GreetDistance = 3.1f, GreetHeight = 1.6f, GreetSide = 0.75f, GreetLook = 1.25f, GreetBehind = 2.5f;
+        /// <summary>A la carrera: velocidad (m/s), metros del primero a la boca, entre uno y otro, separación al medio y cuánto se abren hacia la popular (1/m).</summary>
+        public float BurstSpeed = 5.6f, BurstFirst = 1.6f, BurstGap = 1.45f, BurstLane = 0.45f, BurstBend = 0.022f;
+        /// <summary>A la carrera: posición de la cámara respecto de la boca al empezar y al terminar, y cuánto los sigue con la mirada (m).</summary>
+        public float BurstSide = 2.4f, BurstSideTo = 3.8f, BurstHeight = 0.6f, BurstHeightTo = 1.5f, BurstDistance = 5.6f, BurstDistanceTo = 10.5f, BurstLook = 2.6f;
+        /// <summary>Frente a la popular: distancia a la línea de fondo, entre jugadores y cuánto se adelanta uno de cada dos (m).</summary>
+        public float PopularFrom = 5.5f, PopularGap = 1.3f, PopularStagger = 0.35f;
+        /// <summary>Frente a la popular: cámara detrás de los jugadores al empezar y al terminar, corrida a un lado, altura y altura a la que mira (m).</summary>
+        public float PopularBehind = 4.6f, PopularBehindTo = 9.5f, PopularAlong = 3f, PopularHeight = 1.3f, PopularHeightTo = 2.6f, PopularLook = 2.6f, PopularLookTo = 5f;
+        /// <summary>Capitanes: distancia de la cámara, altura, cuánto se desliza y hasta dónde mira a cada lado (m).</summary>
+        public float CaptainsDistance = 1.5f, CaptainsHeight = 1.62f, CaptainsSlide = 0.35f, CaptainsLook = 0.7f;
+        /// <summary>Botines: cámara a un lado, altura, distancia a la boca al empezar y al terminar, y altura a la que mira (m).</summary>
+        public float BootsSide = 1.75f, BootsHeight = 0.2f, BootsDistance = 1.9f, BootsDistanceTo = 4.6f, BootsLook = 0.3f, BootsLookTo = 1.1f;
+        /// <summary>Foto: entre los parados, entre los agachados, metros delante de la formación y de una hilera a la otra.</summary>
+        public float PhotoGap = 0.56f, PhotoFrontGap = 0.74f, PhotoAhead = 2.4f, PhotoFront = 0.8f;
+        /// <summary>Foto: distancia de la cámara al empezar y al terminar, altura y altura a la que mira (m).</summary>
+        public float PhotoDistance = 4f, PhotoDistanceTo = 3.4f, PhotoHeight = 1.35f, PhotoLook = 0.98f;
         /// <summary>Segundos que se ve la ayuda para saltar la entrada.</summary>
         public float HintSeconds = 4f;
     }
@@ -517,6 +547,30 @@ namespace Football.Game
         public float WhistleSeconds = 7f, WhistleLevel = 1f, HurryLevel = 0.8f, ApplauseLevel = 0.8f;
         /// <summary>Temblor de la cámara al hombro (m) y cuánto más cerca que en juego pasan a la figura simple.</summary>
         public float Handheld = 0.018f, DetailShare = 0.35f;
+        /// <summary>Tomas de las otras versiones, duración (s): el silbato, desde lo alto, la manga, la panzada, desde la tribuna, el DT por el aire, el que quedó solo, los técnicos y el consuelo.</summary>
+        public float WhistleShotSeconds = 2.8f, AboveSeconds = 4.6f, TunnelSeconds = 3.8f, SlideSeconds = 5f, ChantSeconds = 4.4f, ThrowSeconds = 5.4f, AloneSeconds = 4.8f, CoachesSeconds = 3.8f, ComfortSeconds = 4.8f;
+        /// <summary>El silbato: cuándo reaccionan los jugadores (s) y cámara (m).</summary>
+        public float ReactAt = 0.7f, WhistleAside = 1f, WhistleDistance = 3.5f, WhistleDistanceTo = 2.7f, WhistleHeight = 1.35f, WhistleLook = 1.4f;
+        /// <summary>Desde lo alto: separación en la ronda (m), giro (grados), y distancia a un lado y altura de la cámara al empezar y al terminar (m).</summary>
+        public float AboveGap = 0.78f, AbovePairs = 0.62f, AboveTurn = 40f, AboveAside = 5.5f, AboveAsideTo = 2.6f, AboveHeight = 17f, AboveHeightTo = 6.6f;
+        /// <summary>La manga: separación al medio, del primero a la boca y entre parejas (m), paso (m/s) y cámara desde atrás (m).</summary>
+        public float TunnelSide = 0.6f, TunnelFirst = 0.9f, TunnelGap = 1.35f, TunnelWalk = 1.25f, TunnelAside = 4.6f, TunnelDistance = 10.4f, TunnelDistanceTo = 8.4f, TunnelHeight = 2.5f, TunnelLook = 1.3f;
+        /// <summary>La panzada: cuándo se tiran (s), carrera (m/s), freno (m/s²), separación (m), cuándo se levantan (s después de tirarse) y cámara (m).</summary>
+        public float SlideAt = 0.9f, SlideRun = 5.4f, SlideBrake = 4.6f, SlideGap = 1.2f, SlideRise = 1.9f, SlideDistance = 2.7f, SlideAside = 4.4f, SlideHeight = 0.5f, SlideHeightTo = 1f, SlideAhead = 4f, SlideLook = 0.7f;
+        /// <summary>Desde la tribuna: lugar de los jugadores (m desde la línea) y separación, y cámara detrás de la primera fila (m).</summary>
+        public float ChantBefore = -1.2f, ChantGap = 0.95f, ChantBehind = 1.15f, ChantHeight = 2.8f, ChantSlide = 0.8f, ChantLook = 1.7f;
+        /// <summary>El DT por el aire: cuántos lo lanzan, dónde (m), cada cuánto (s) y parte de ese tiempo que lo tienen en los brazos.</summary>
+        public int Throwers = 8;
+        /// <summary>El DT por el aire: lugar (m), óvalo de los que lo lanzan (m), ritmo (s), y alturas en los brazos, al soltarlo y en el aire (m).</summary>
+        public float ThrowBefore = 15f, ThrowAlong = 9f, ThrowLong = 1.15f, ThrowWide = 0.8f, ThrowOpen = 110f, ThrowEvery = 1.55f, ThrowHold = 0.36f, ThrowRest = 1.14f, ThrowLift = 0.78f, ThrowRise = 1.1f;
+        /// <summary>El DT por el aire: ángulos (grados), distancia, altura de la cámara y altura a la que mira (m).</summary>
+        public float ThrowAngle = 62f, ThrowAngleTo = 104f, ThrowDistance = 5.2f, ThrowCamera = 1.75f, ThrowLook = 1.85f;
+        /// <summary>El que quedó solo: cámara a un lado y altura, al empezar y al terminar (m).</summary>
+        public float AloneAside = 0.9f, AloneAsideTo = 3.4f, AloneHeight = 2.3f, AloneHeightTo = 9.5f;
+        /// <summary>Los capitanes y los técnicos: distancia de la cámara al empezar y al terminar, y lugar de los técnicos respecto del medio y de la banda (m).</summary>
+        public float CaptainsDistance = 3.6f, CaptainsDistanceTo = 2.8f, CoachesDistance = 3.8f, CoachesDistanceTo = 2.9f, CoachesAlong = 4.5f, CoachesOutside = 0.6f;
+        /// <summary>El consuelo: cuándo llega (s), paso (m/s) y cámara (m).</summary>
+        public float ComfortAt = 1.3f, ComfortWalk = 1.35f, ComfortDistance = 3.4f, ComfortDistanceTo = 2.5f, ComfortHeight = 1.4f, ComfortLook = 1.35f, ComfortAside = 0.9f;
         /// <summary>Segundos del comienzo en los que un toque no lo corta, los que se lee la ayuda y los que tarda en entrar el cartel.</summary>
         public float TapGrace = 1f, HintSeconds = 3f, CardAfter = 0.9f;
     }

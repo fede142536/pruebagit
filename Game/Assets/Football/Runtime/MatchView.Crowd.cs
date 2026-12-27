@@ -67,8 +67,10 @@ namespace Football.Game
             }
         }
 
+        private const float CloseRows = 1.5f; // escalones en los que los reemplazan los de tres dimensiones
+
         /// <summary>Pone gente en tres dimensiones en la primera fila de la cabecera que muestra la cámara; con <paramref name="show"/> falso la guarda.</summary>
-        private void ShowCloseFans(bool show, float along)
+        private void ShowCloseFans(bool show, float along, float rows = CloseRows)
         {
             if (_closeFans == null)
             {
@@ -77,7 +79,7 @@ namespace Football.Game
 
             if (show)
             {
-                _closeFans.Show(_partyEnd, _pitch.HalfLength + BoardDistance + StepOffset(0), StepTop(0), along, StepDepth * 1.5f);
+                _closeFans.Show(_partyEnd, _pitch.HalfLength + BoardDistance + StepOffset(0), StepTop(0), along, StepDepth * rows);
             }
             else
             {

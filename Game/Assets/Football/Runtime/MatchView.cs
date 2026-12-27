@@ -2570,7 +2570,7 @@ namespace Football.Game
                 if (_teamIntro)
                 {
                     EntrancePose(i, model, deltaTime, out x, out y, out heading, out speed);
-                    walkAction = PlayerAction.Idle;
+                    walkAction = EntranceAction(i);
                 }
 
                 if (_champions)
@@ -2596,7 +2596,7 @@ namespace Football.Game
                         continue;
                     }
 
-                    walkAction = _endShot == EndingShot.Hug && speed > 0f ? PlayerAction.CelebrateRun : PlayerAction.Idle;
+                    walkAction = (_endShot == EndingShot.Hug || _endShot == EndingShot.Slide) && speed > 0f ? PlayerAction.CelebrateRun : PlayerAction.Idle;
                 }
 
                 if (_changing)
@@ -2639,7 +2639,7 @@ namespace Football.Game
                 float toBall = Mathf.Atan2(by - y, bx - x) * Mathf.Rad2Deg;
                 float relative = Mathf.DeltaAngle(heading, toBall);
                 PlayerAction action = walkAction;
-                bool knees = action == PlayerAction.KneeSlide; // el que se desliza de rodillas también levanta césped
+                bool knees = action == PlayerAction.KneeSlide || action == PlayerAction.BellySlide; // el que se desliza de rodillas o de panza también levanta césped
                 if ((action == PlayerAction.Slide || knees) && previous.PlayerAction[i] != action && _grass != null)
                 {
                     float rad = heading * Mathf.Deg2Rad;
@@ -3121,7 +3121,7 @@ namespace Football.Game
 
             if (_nearStand != null)
             {
-                bool wantNear = (_replayAngle != NoReplay || _review || _cameraMode == CameraPro) && SeesNearSide(position, lookAt) || _teamIntro && _shot != EntranceShot.Faces && _shot != EntranceShot.Backs || _introTime < _introDuration || CelebrationCloseUp || ChampionsNeedNearStand || EndingNeedsNearStand || _changing; // la tribuna del lateral de la cámara solo se ve mientras la cámara mira hacia ahí
+                bool wantNear = (_replayAngle != NoReplay || _review || _cameraMode == CameraPro) && SeesNearSide(position, lookAt) || _teamIntro && !EntranceScript.Inside(_shot) || _introTime < _introDuration || CelebrationCloseUp || ChampionsNeedNearStand || EndingNeedsNearStand || _changing; // la tribuna del lateral de la cámara solo se ve mientras la cámara mira hacia ahí
                 if (_nearStand.gameObject.activeSelf != wantNear)
                 {
                     _nearStand.gameObject.SetActive(wantNear);

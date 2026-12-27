@@ -131,15 +131,21 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       console.log('final:', await untilEnd(12, 'partido'));
     },
     // La entrada de los equipos sin tocar nada (D-230): los dos clubes, las formaciones de ambos y la pelota en juego sola, sin hacer esperar de más.
-    async entrada() {
-      await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await step(60); await tap(/^SALTAR/, false);
-      let seconds = 0, versus = false; const lineups = new Set();
+    // Sin --version se ven las cuatro, que se turnan de un partido a otro.
+    async entrada(versions = [0, 1]) { // las otras dos, en el plan «entradas»: así cada uno termina a tiempo
+      const only = option('--version');
+      for (const version of only ? [+only] : versions) {
+      await open(); await step(5); await page.evaluate(v => __E.ForceScene(v), version); await tap(/^AHORA NO/, false); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await step(60); await tap(/^SALTAR/, false);
+      let seconds = 0, versus = false; const lineups = new Set(), every = only ? .5 : 6;
       while (seconds < 45 && !(await has(/^(PASE|PRESIÓN)$/))) { // saque quien saque
         await step(15); seconds += .5; const all = (await labels()).map(l => l.t); versus = versus || all.includes('V');
-        if (all.some(t => /^SUPLENTES/.test(t))) lineups.add(all.find(t => /^SUPLENTES/.test(t))); if (seconds % 3 === 0) await shot('entrada-' + String(seconds).padStart(2, '0'));
+        if (all.some(t => /^SUPLENTES/.test(t))) lineups.add(all.find(t => /^SUPLENTES/.test(t))); if (seconds % every === 0) await shot('entrada-' + version + '-' + seconds.toFixed(1).padStart(4, '0'));
       }
-      console.log('la entrada dura', seconds, 's'); if (seconds >= 45) throw new Error('la entrada no termina'); if (!versus || lineups.size !== 2) throw new Error('faltó presentar a los equipos');
+      console.log('la entrada ' + version + ' dura', seconds, 's'); if (seconds >= 45) throw new Error('la entrada no termina'); if (!versus || lineups.size !== 2) throw new Error('faltó presentar a los equipos');
+      }
     },
+    // La salida a la carrera y la foto de los equipos (D-274).
+    async entradas() { await this.entrada([2, 3]); },
     // La prueba de rendimiento, entera: avisa antes de congelarse, dice cuánto lleva y termina con el informe.
     async rendimiento() {
       await page.evaluate(() => { const l = labels().find(l => /^PRUEBA DE/.test(l.t)); __E.Touch(1, 0, l.x, l.y); step(2); __E.Touch(1, 2, l.x, l.y); step(1); });
@@ -182,16 +188,17 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     async festejo() {
       const force = (team, style) => page.evaluate(([team, style]) => { for (let i = 0; i < 1500; i++) { const r = __E.ForceGoal(team, style); if (!/^no hay/.test(r)) return r; if (i % 90 === 89) touch(400, 200); step(1); } return 'nunca se volvió a jugar: ' + labels().map(l => l.t).join('|'); }, [team, style]);
       const goal = () => page.evaluate(() => { for (let i = 0; i < 90; i++) { step(1); if (labels().some(l => /GO+L!/.test(l.t))) return true; } return false; });
-      for (const [court, styles] of [[/^PARTIDO AMISTOSO/, [[0, 1], [1, 2], [0, 3], [1, 4], [0, 5], [1, 5], [0, 6]]], [/^POTRERO 3 CONTRA 3/, [[0, 1], [1, 2], [0, 5]]]]) {
+      const only = option('--solo') && option('--solo').split(',').map(Number); // por ejemplo --solo 7,8,9 para fotografiar los nuevos
+      for (const [court, styles] of only ? [[/^PARTIDO AMISTOSO/, only.map(s => [0, s])]] : [[/^PARTIDO AMISTOSO/, [[0, 1], [1, 2], [0, 3], [1, 4], [0, 5], [1, 5], [0, 6], [0, 7], [1, 8], [0, 9]]], [/^POTRERO 3 CONTRA 3/, [[0, 1], [1, 2], [0, 5], [1, 8]]]]) {
         await open(); await step(5); await tap(/^AHORA NO/, false); await step(5); await tap(court); await step(5); if (await tap(/^DESCARTAR/, false)) console.log('descartado el partido que quedó a medias'); await step(5); await tap(/^CONTINUAR/, false); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/, false); await step(60); await tap(/^SALTAR/, false); await step(20); await page.evaluate(() => touch(400, 200)); await step(90);
         for (const [team, style] of styles) {
           const what = await force(team, style); if (/^nunca|^no hay/.test(what)) throw new Error(what);
           const yes = await goal(); console.log((/3 CONTRA/.test(court) ? '3v3 ' : '') + (team ? 'visitante ' : 'local ') + what + (yes ? '' : ' (no fue gol)'));
           if (!yes) continue;
           if (await has(/^PASE$|^TIRO$/)) throw new Error('los botones tapan el festejo');
-          for (const s of [20, 50, 45, 60]) { await step(s); await shot('festejo-' + team + '-' + style); }
+          for (const s of only ? Array(30).fill(9) : [20, 50, 45, 60]) { await step(s); await shot('festejo-' + team + '-' + style); }
         }
-        if (/3 CONTRA/.test(court)) continue;
+        if (only || /3 CONTRA/.test(court)) continue;
         // Los córners no hacen esperar: el propio se puede sacar enseguida, el rival sale solo y mientras tanto el reloj del partido no corre.
         for (const [team, side] of [[0, 1], [0, -1], [1, 1], [1, -1]]) {
           const [out, taken] = await page.evaluate(([team, side]) => {
@@ -380,6 +387,20 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await go(/^PARTIDO AMISTOSO/, 'River Plate', false, '0:1:30', /^¡El clásico es de/, true);                    // de visitante: la tribuna muda y la ronda
       await go(/^PARTIDO AMISTOSO/, 'Rosario Central', true, '0:1:30,1:2:40', /^Empate$/, false);
       await go(/^POTRERO 3 CONTRA 3/, null, true, '0:1:20', /^¡?(Triunfo de|El clásico)/, false);
+    },
+    // Las versiones nuevas del final (D-275), con distintos ánimos. --version 2 --animo local,bronca para ver solo algunas.
+    async finales() {
+      const END = /^FINAL DEL PARTIDO/, MOODS = { epico: ['River Plate', true, '1:1:20,0:2:60,0:2:92'], local: ['Racing Club', true, '0:1:30'], visitante: ['Racing Club', false, '0:1:30'], empate: ['Rosario Central', true, '0:1:30,1:2:40'], derrota: ['Racing Club', true, '1:1:20'], bronca: ['Racing Club', true, '1:2:93'] };
+      const only = option('--version'), moods = option('--animo'), list = only ? (moods || Object.keys(MOODS).join()).split(',').map(m => [+only, m]) : [[1, 'epico'], [1, 'derrota'], [2, 'local'], [2, 'bronca'], [2, 'empate'], [3, 'visitante'], [3, 'empate'], [3, 'bronca']];
+      let first = true;
+      for (const [version, mood] of list) {
+        const [rival, home, goals] = MOODS[mood]; if (!first) await close(); first = false;
+        await step(5); await page.evaluate(v => __E.ForceScene(v), version); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick();
+        const no = await page.evaluate(([r, h]) => __E.ForceMatch('Boca Juniors', r, h), [rival, home]); if (no) throw new Error(no); await kick();
+        const bad = await page.evaluate(g => __E.ForceEnding(g, false), goals); if (bad) throw new Error(bad); await step(42);
+        let s = 0; for (; s < 30 && !await has(END); s += .5) { await step(15); if (await has(/^ESPRINT/)) throw new Error('quedaron los botones a la vista'); if (only || s % 3 === 0) await shot('final-' + version + '-' + mood); }
+        console.log('final ' + version + ', ' + mood + ': ' + s + ' s'); if (s < 5 || s >= 30) throw new Error('el final duró ' + s + ' s');
+      }
     },
     // De visitante, el dueño de casa se presenta primero; el sorteo dice quién saca y cambia de un partido a otro. Después, un gol con sus repeticiones y el once con la energía.
     async previa() {
