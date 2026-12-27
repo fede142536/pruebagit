@@ -2969,3 +2969,42 @@ Buscando errores, un control cuadro por cuadro mostró que la pelota **saltaba u
 ## D-306 · Pruebas de estrés — Aceptada (27/12/2026)
 - Además de las pruebas de siempre, se corrieron partidos y carreras con **controles y órdenes al azar**, revisando en cada paso que nada se trabe, se salga de la cancha ni quede en un estado imposible: 745 partidos de 11 contra 11, 635 de 3 contra 3, 546 guardando y retomando en cualquier momento, y 8 carreras.
 - De ahí salieron D-303 y D-305. Lo que no cubren: lo que depende de Unity y del celular.
+
+## D-307 · Los jugadores no giran sobre sí mismos — Aceptada (27/12/2026)
+- **Causa:** el motor solo sabía mover a un jugador hacia donde miraba. Para correrse medio metro al costado o retroceder tenía que darse vuelta entero, dar el paso y volver a girar hacia la pelota.
+- Ahora camina **de costado y hacia atrás** mirando la jugada: de frente va rápido, de costado menos y de espaldas menos todavía. Y si viene de girar mucho para un lado, no completa la vuelta.
+- Vueltas enteras que se ven por partido: **de 141 a unas 30**; medias vueltas que se deshacen enseguida: de 157 a 101.
+- En el 3 contra 3, sin esas vueltas la IA definía mejor y los goles subían de 6,5 a 7,4: se le bajó un poco la puntería (`IndoorShotError`) y quedaron en 6,5. Los tiros de la persona no cambian.
+- Números en `match.json` (`Player.Step…`, `Player.Unwind…`), código en `PlayerMotion.cs`, prueba `MovementTests`.
+
+## D-308 · Defender se entiende y funciona — Aceptada (27/12/2026)
+El pedido: que no sea fácil, pero que los botones hagan lo que dicen. Lo que se encontró:
+- **PRESIÓN** corría hacia donde estaba la pelota, no hacia donde iba, y con el dedo en PRESIÓN no se puede tocar ESPRINT: llegaba tarde siempre. Ahora le corta el paso y corre a fondo sola.
+- **2ª MARCA** muchas veces elegía al mismo que ya presionaba. Ahora sale otro, por el lado contrario, y no se cambia a cada rato.
+- **Los botones avisan:** BARRER se ilumina cuando el rival está a tiro y CAMBIAR cuando hay un compañero mejor ubicado.
+- Uno contra uno manteniendo PRESIÓN: se recupera el 74 % (antes 62 %), en 3,2 s (antes 4,3), con las mismas faltas. Con 2ª marca: 53 % (antes 45 %).
+- Para que no quede regalado se subió la firmeza del rival desde el nivel Amateur (`Difficulties.Duel`); la diferencia entre niveles sigue igual de marcada.
+
+## D-309 · Barra de precisión y mira hasta los palos y afuera — Aceptada (27/12/2026)
+- Penal: se apunta, se mantiene TIRO para la fuerza y, al soltar, el que patea toma carrera y **una aguja recorre la barra: un toque en cualquier lado la frena**. En el verde, la pelota va a donde se apuntó.
+- **Tarde** se abre y se levanta; **temprano** sale mordida, baja y hacia el medio; sin tocar, sale muy desviada. El verde es más ancho con un buen pateador y con poca fuerza, y cambia de lugar en cada penal.
+- **La mira llega a los palos, al travesaño y afuera:** apuntando al palo pega en el palo (29 de 30) y apuntando afuera se va afuera.
+- La IA no usa barra: patea con sus atributos, como antes.
+- Números en `match.json` (`Precision`), código en `MatchEngine.Precision.cs` y `PrecisionMeter.cs`.
+
+## D-310 · Tiro libre cerca del área como un penal — Aceptada (27/12/2026)
+- Hasta 32 m y con el arco a la vista, la cámara se pone **detrás de la pelota**, con la barrera y el arco de frente, la mira, la barra de precisión y **el recorrido marcado con puntos**.
+- Desde ahí también se puede jugar: PASE al compañero y, deslizando hacia arriba, CENTRO. Desde más lejos o muy de costado sigue la cámara de siempre, porque es un centro.
+- En el verde entra 1 de cada 3 con comba y 7 de cada 100 derecho (la barrera y el arquero cubren bien el tiro recto).
+- El árbitro se corre al costado para no tapar.
+
+## D-311 · Comba: interior y exterior del pie — Aceptada (27/12/2026)
+- **TIRO deslizado hacia un costado** le da comba para ese lado, y el botón dice con qué parte del pie: un diestro la cierra a la izquierda con el **interior** y la abre a la derecha con el **exterior**; un zurdo, al revés. El exterior dobla menos y es más difícil.
+- Vale en jugada, tiro libre, córner y saque de arco. El jugador abre o cierra el pie al pegarle.
+- **La IA también la usa**, según su técnica y si le tapan el tiro derecho: en 12 partidos, 37 con el interior y 7 con el exterior. En los córners la cierra hacia el arco o la abre según el lado.
+- Los partidos entre equipos de la IA quedan en 2,78 goles (objetivo 2,5 a 2,9).
+- Números en `match.json` (`Curve`), código en `MatchEngine.Curve.cs`, pruebas `DeadBallTests`.
+
+## D-312 · Entrenamiento: atajar penales — Aceptada (27/12/2026)
+- Séptimo ejercicio de ENTRENAMIENTO: el rival patea, la persona elige el palo y toca ATAJAR. Con práctica libre o desafío de 10, con marca propia.
+- **Mirar cómo se perfila el que patea ayuda:** en 120 penales, quieto en el medio se atajan 12; adivinando, 34; leyendo el cuerpo, 40.

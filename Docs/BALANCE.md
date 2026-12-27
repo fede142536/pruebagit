@@ -946,3 +946,44 @@ Baja un poco porque un mal control ya no le deja la pelota servida al que está 
 El arquero agarra la pelota con las manos 1,7 veces por partido; el de la IA la tiene 1,29 s de media y 2,13 s como máximo.
 
 **Nivel de la liga en la carrera** (6 carreras, cuarto año; mercado viejo y nuevo): media 77,0 y 77,1; dispersión 3,60 y 3,60; los cinco mejores 81,8 y 82,3; los cinco peores 71,4 y 71,6.
+
+## Giros, defensa, barra de precisión y comba (D-307 a D-312, 27/12/2026)
+
+**Partidos entre equipos de la IA** (200 partidos por versión; error ±0,1 en los goles):
+
+| | Antes | Sin giros y defensa nueva | Con comba |
+|---|---|---|---|
+| Goles por partido | 2,57 | 2,81 | **2,78** (objetivo 2,5 a 2,9) |
+| Tiros por equipo | 4,4 | 4,5 | 4,5 |
+| Pases completados | 82,3 % | 80,6 % | 80,2 % |
+
+La primera columna sale de `HeadlessSim` y las otras dos, de un banco con planteles parejos: sirven para ver que se sigue dentro del objetivo, no para comparar décimas.
+
+**Movimiento** (por partido):
+
+| | Antes | Después |
+|---|---|---|
+| Vueltas enteras a la vista | 140,7 | **30** |
+| Medias vueltas que se deshacen | 156,7 | 101 |
+| Grados girados por jugador | 17.524 | 10.275 |
+
+**Una persona simulada contra cada nivel** (goles a favor y en contra, 40 partidos): Principiante 10,5–0,3 · Amateur 5,4–1,2 · Profesional 2,9–1,5 · Clase mundial 1,8–2,6 · Leyenda 0,8–2,8.
+
+**Formaciones, todas contra todas** (220 partidos por cruce): 4-4-2 1,24 · 4-3-3 1,40 · 4-2-3-1 1,46 · 3-5-2 1,35 · 4-3-1-2 1,36 puntos por partido (error ±0,05). Ninguna gana sola.
+
+**3 contra 3** (900 a 1.200 partidos): 6,45 goles antes; 7,41 sin los giros; **6,49** con la puntería de la IA ajustada (`IndoorShotError` 1,25). Quites 15,7 → 16,8 por partido; faltas iguales.
+
+**Barra de precisión** (distancia entre donde se apuntó y donde fue la pelota, penal):
+
+| Dónde se frenó la aguja | Desvío |
+|---|---|
+| En el verde | **0,03 m** |
+| 0,12 tarde | 0,48 m |
+| 0,25 tarde | 1,33 m, abierta y alta |
+| 0,30 temprano | 1,31 m, cerrada y baja |
+| Sin tocar | 1,73 m |
+
+Penales con la aguja apenas tarde: a la punta 89 % gol, suave 75 %, fuerte al ángulo 87 % (8 % afuera), cerca del arquero 70 %.
+Tiros libres de la persona (21 a 27 m) en el verde: con comba 32 % gol, derecho 7 %; con la aguja tarde, 0 %.
+
+**Córners de la IA** (2.000 por jugada, goles): primer palo 13,9 % · segundo palo 15,6 % · punto penal 5,2 % · borde del área 6,0 % · llegadas de atrás 6,7 % (sin comba: 10,6 · 11,6 · 4,1 · 6,0 · 5,7).
