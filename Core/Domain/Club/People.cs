@@ -122,7 +122,9 @@ namespace Football.Core.Domain
         /// <summary>El jugador es propio o no tiene club.</summary>
         NotForSale,
         /// <summary>El club ya tiene el cupo de extranjeros: hay que vender uno antes.</summary>
-        ForeignQuota
+        ForeignQuota,
+        /// <summary>El jugador no quiere venir: juega en otro país, a un nivel más alto que el del club.</summary>
+        NotInterested
     }
 
     /// <summary>Noticia del buzón (el texto sale de los archivos de idioma con la clave y los datos).</summary>

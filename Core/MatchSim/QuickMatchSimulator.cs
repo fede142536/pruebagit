@@ -63,7 +63,7 @@ namespace Football.Core.MatchSim
                 team.Possession = t == 0 ? possession : 1f - possession;
                 side.Build(team, rng, config);
                 Discipline(side, team, rng, config); // antes de los remates: un expulsado o lesionado ya no juega los minutos que le faltan
-                PlayShots(side, team, Poisson(rng, shots), xgPerShot, t, rng, config, result.Shots);
+                PlayShots(side, team, MathUtil.Poisson(rng, shots), xgPerShot, t, rng, config, result.Shots);
                 Passing(side, team, rng, config, weather);
             }
 
@@ -148,14 +148,14 @@ namespace Football.Core.MatchSim
         private static void Discipline(Side side, TeamReport team, IRandom rng, MatchSimConfig c)
         {
             float aggression = (1f + (side.Style.PressIntensity - 0.5f)) * (1f + c.RivalryFoulStep * (int)side.Setup.Rivalry);
-            int fouls = Poisson(rng, c.Fouls * aggression);
+            int fouls = MathUtil.Poisson(rng, c.Fouls * aggression);
             for (int i = 0; i < fouls; i++)
             {
                 side.Pick(rng, c.PassWeights, AttributeId.Aggression).Stats.Fouls++;
             }
 
             team.Stats.Fouls = fouls;
-            int yellows = Poisson(rng, c.Yellows * aggression);
+            int yellows = MathUtil.Poisson(rng, c.Yellows * aggression);
             int reds = 0;
             for (int i = 0; i < yellows; i++)
             {
@@ -184,7 +184,7 @@ namespace Football.Core.MatchSim
 
             team.Stats.Reds = reds;
 
-            team.Stats.Corners = Poisson(rng, c.Corners);
+            team.Stats.Corners = MathUtil.Poisson(rng, c.Corners);
             if (rng.NextFloat() < c.Injuries)
             {
                 PlayerReport hurt = side.Pick(rng, c.PassWeights, AttributeId.Stamina);
@@ -196,7 +196,7 @@ namespace Football.Core.MatchSim
 
         private static void Passing(Side side, TeamReport team, IRandom rng, MatchSimConfig c, MatchWeather weather)
         {
-            int passes = Poisson(rng, c.BasePasses * 2f * team.Possession);
+            int passes = MathUtil.Poisson(rng, c.BasePasses * 2f * team.Possession);
             float accuracy = MathUtil.Clamp(c.PassAccuracy - (weather == MatchWeather.Rain ? c.RainPassLoss : 0f) + c.PassAccuracyPerPoint * (side.Passing - ReferenceAttribute), 0.6f, 0.97f);
             for (int i = 0; i < passes; i++)
             {
@@ -211,7 +211,7 @@ namespace Football.Core.MatchSim
             }
 
             team.Stats.PassesIntercepted = team.Stats.Passes - team.Stats.PassesCompleted;
-            int recoveries = Poisson(rng, c.Recoveries);
+            int recoveries = MathUtil.Poisson(rng, c.Recoveries);
             for (int i = 0; i < recoveries; i++)
             {
                 side.Pick(rng, c.PassWeights, AttributeId.Tackling).Stats.Recoveries++;
@@ -224,21 +224,6 @@ namespace Football.Core.MatchSim
                 p.Stats.Distance = km * 1000f * p.Minutes / MatchMinutes;
                 team.Stats.Distance += p.Stats.Distance;
             }
-        }
-
-        /// <summary>Número de sucesos de Poisson con media <paramref name="mean"/> (Knuth; medias pequeñas).</summary>
-        private static int Poisson(IRandom rng, float mean)
-        {
-            double limit = Math.Exp(-Math.Max(0f, mean));
-            int k = 0;
-            double product = rng.NextDouble();
-            while (product > limit && k < 200)
-            {
-                k++;
-                product *= rng.NextDouble();
-            }
-
-            return k;
         }
 
         private static int Line(Position p) => (int)PlayerRatings.LineOf(p);

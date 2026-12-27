@@ -1022,5 +1022,5 @@ Persona automática contra la IA, 100 partidos por nivel (persona – rival):
 Antes el rival hacía 0,4 faltas y veía entre 0,04 y 0,07 amarillas.
 
 - **Solo gambeteando** (20 partidos por nivel): el rival hace unas 15 faltas, con 4 amarillas, entre 0,4 y 0,85 rojas y 0,3 penales. Diferencia de gol por nivel: +9,5 / +4,3 / +1,2 / −0,7 / −0,8, como antes del cambio.
-- **IA contra IA** (1000 partidos): entre 2,90 y 2,96 goles en las tandas leídas, 3,6 faltas, 0,83 amarillas y 0,05 rojas por equipo. Es el borde de arriba del objetivo (2,5 a 2,9).
+- **IA contra IA** (1000 partidos): 2,94 goles por partido (tandas de 250 entre 2,86 y 3,05), 3,6 faltas, 0,83 amarillas y 0,05 rojas por equipo. Queda apenas arriba del objetivo (2,5 a 2,9).
 - **Simulador rápido:** `Fouls` 3,6, `Yellows` 0,9 y `StrengthSensitivity` 0,064 para seguir al motor (con 20 puntos de diferencia gana el 90 %; el motor, 95 %). La prueba que los compara usa ahora 2000 partidos en vez de 500: con 500 el resultado dependía del azar.

@@ -121,6 +121,7 @@
   "news.cont_advance.semi": "{0} pasa a las semifinales de la {1}.",
   "news.cont_advance.final": "¡{0} está en la final de la {1}!",
   "news.cont_out": "{0} quedó eliminado de la {1}.",
+  "news.world_champion": "{1}: {0} es el campeón. Goleador, {2} ({3}), con {4} goles.",
   "news.cont_champion": "{0} es el campeón de la {1}.",
   "news.user_cont_champion": "¡Tu club es campeón de la {0}!",
   "news.cont_runner_up": "{0} fue subcampeón de la {1}.",

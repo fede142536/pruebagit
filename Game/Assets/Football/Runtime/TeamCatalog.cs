@@ -133,7 +133,7 @@ namespace Football.Game
     public static class TeamCatalog
     {
 
-        private const string ResourceName = "teams", ContinentalResourceName = "continental";
+        private const string ResourceName = "teams", ContinentalResourceName = "continental", LeaguesResourceName = "leagues";
         private static TeamDefinition[] _teams, _all;
         private static float[] _ratings, _allRatings;
 
@@ -367,7 +367,8 @@ namespace Football.Game
 
                     if (valid.Count >= 2)
                     {
-                        AddContinental(valid); // antes del Excel, para que también se puedan editar ahí
+                        AddForeign(valid, ContinentalResourceName); // antes del Excel, para que también se puedan editar ahí
+                        AddForeign(valid, LeaguesResourceName); // al final: los índices guardados de los demás siguen valiendo
                         valid = RosterFiles.ApplyActive(valid, db); // planteles importados desde Excel (Ajustes → Plantillas)
                         KitStore.ApplyTo(valid); // equipaciones editadas por el usuario
                         _all = valid.ToArray();
@@ -398,10 +399,13 @@ namespace Football.Game
             _all = _teams;
         }
 
-        /// <summary>Suma los rivales de las copas con plantel real (<c>Resources/continental.json</c>); sin el archivo, esos clubes usan un plantel genérico.</summary>
-        private static void AddContinental(List<TeamDefinition> valid)
+        /// <summary>
+        /// Suma clubes de otros países con plantel real: los rivales de las copas (<c>Resources/continental.json</c>) y los de las ligas vivas
+        /// (<c>Resources/leagues.json</c>). Sin el archivo, los de las copas usan un plantel genérico y las ligas no aparecen.
+        /// </summary>
+        private static void AddForeign(List<TeamDefinition> valid, string resource)
         {
-            TextAsset asset = Resources.Load<TextAsset>(ContinentalResourceName);
+            TextAsset asset = Resources.Load<TextAsset>(resource);
             if (asset == null)
             {
                 return;
@@ -420,7 +424,7 @@ namespace Football.Game
             }
             catch (Exception e)
             {
-                Debug.LogWarning("Football: no se pudieron leer los clubes de las copas: " + e.Message);
+                Debug.LogWarning("Football: no se pudieron leer los clubes de otros países: " + e.Message);
             }
         }
 

@@ -80,6 +80,8 @@ namespace Football.Core.Data
         public bool VintageOnly;
         /// <summary>Liga a la que pertenece: vacío o «Argentina» = la liga argentina del juego; cualquier otro nombre (Brasil, Uruguay…) = un club de otra liga, que no juega la liga argentina.</summary>
         public string League = string.Empty;
+        /// <summary>El club de otra liga no juega la primera división de su país: está para las copas, los amistosos y el mercado, pero no en la tabla de su liga.</summary>
+        public bool LowerDivision;
         /// <summary>Copa continental en la que participa un club de otra liga: <c>Libertadores</c>, <c>Sudamericana</c> o vacío (solo amistosos).</summary>
         public string Cup = string.Empty;
 

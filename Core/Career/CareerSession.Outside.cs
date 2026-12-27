@@ -40,6 +40,8 @@ namespace Football.Core.Career
             {
                 Data.ForeignClubs[c.Club.Id] = c.Club;
             }
+
+            StartWorld();
         }
 
         private DateTime FirstDayOf(int season) => new DateTime(season, _cfg.Career.SeasonStartMonth, _cfg.Career.SeasonStartDay).AddDays(-_cfg.Career.DaysBetweenRounds);
@@ -107,6 +109,29 @@ namespace Football.Core.Career
             }
 
             return p;
+        }
+
+        /// <summary>
+        /// Un jugador de un club de otro país no acepta venir si está muy por encima del nivel del club del usuario: con plata no alcanza para traer a una figura
+        /// de Europa. Los años y volver a su país lo acercan (<see cref="OutsideMarketConfig.StepDownGap"/> y siguientes).
+        /// </summary>
+        /// <param name="p">Jugador.</param>
+        public bool WouldRefuseToCome(Player p) => RefusalMargin(p) > 0f;
+
+        /// <summary>La media más alta con la que vendría hoy un jugador de otro país, según su edad y su nacionalidad.</summary>
+        /// <param name="p">Jugador.</param>
+        public int HighestRatingThatComes(Player p) => (int)Math.Floor(ReachFor(p) + 0.5f);
+
+        private float RefusalMargin(Player p)
+        {
+            OutsideClub club = p?.ClubId == null ? null : _outside?.ClubOf(p.ClubId.Value);
+            return club == null || club.Argentine ? 0f : (float)Math.Round(RosterFactory.DisplayRating(p.Attributes, p.Position)) - HighestRatingThatComes(p);
+        }
+
+        private float ReachFor(Player p)
+        {
+            OutsideMarketConfig cfg = _cfg.Career.Outside;
+            return ContinentalStrength(Data.UserClubId) + cfg.StepDownGap + Math.Max(0, p.AgeOn(Data.Today) - cfg.StepDownAge) * cfg.StepDownPerYear + (IsForeign(p) ? 0f : cfg.StepDownHome);
         }
 
         /// <summary>El jugador deja su club: si era de afuera, no vuelve a aparecer ahí.</summary>

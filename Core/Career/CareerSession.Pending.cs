@@ -33,6 +33,7 @@ namespace Football.Core.Career
             SyncRecruiting();
             SyncAgreed();
             SyncOutside();
+            SyncWorld();
             SyncTransferLog();
             Data.Ops.Blobs[OffersKey] = string.Join(";", _offers.Select(o => string.Join("|",
                 o.Offer.PlayerId.ToString(Inv), o.Offer.BuyerClubId.ToString(Inv), o.Offer.SellerClubId.ToString(Inv), o.Offer.Fee.ToString(Inv),
@@ -51,6 +52,7 @@ namespace Football.Core.Career
         {
             Safely(RestoreContinental);
             Safely(RestoreOutside);
+            Safely(RestoreWorld);
             Safely(RestoreTraining);
             Safely(RestoreCoachMarket); // antes que las ofertas: las viejas sin sueldo lo calculan con el cartel del DT
             Safely(RestoreJobs);

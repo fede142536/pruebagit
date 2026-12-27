@@ -236,6 +236,14 @@ namespace Football.Game
             Query.FreeAgentsOnly = false;
         }
 
+        /// <summary>Busca a todos los jugadores de un club, sin otros filtros.</summary>
+        /// <param name="clubId">Club.</param>
+        public void OnlyClub(int clubId)
+        {
+            Reset();
+            Query.ClubId = clubId;
+        }
+
         private void PickLeague()
         {
             List<MarketLeague> leagues = _session.MarketLeagues();

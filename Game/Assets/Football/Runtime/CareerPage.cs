@@ -72,7 +72,9 @@ namespace Football.Game
         /// <summary>Buzón completo: asuntos por resolver y todas las noticias (se abre desde la central).</summary>
         Inbox,
         /// <summary>Historial de los mercados de fichajes, ventana por ventana (se abre desde el menú de mercado).</summary>
-        TransferLog
+        TransferLog,
+        /// <summary>Ligas de otros países.</summary>
+        WorldLeagues
     }
 
     /// <summary>Lo que una pantalla de carrera necesita del contenedor: la partida, la línea de estado y la navegación.</summary>
@@ -130,6 +132,11 @@ namespace Football.Game
         /// <param name="playerId">Jugador.</param>
         /// <param name="back">A dónde volver.</param>
         void OpenMarketPlayer(int playerId, CareerSection back);
+
+        /// <summary>Abre el mercado con los jugadores de un club.</summary>
+        /// <param name="clubId">Club.</param>
+        /// <param name="back">A dónde volver.</param>
+        void OpenMarketClub(int clubId, CareerSection back);
 
         /// <summary>Marca leída una noticia y abre la pantalla donde se amplía.</summary>
         void OpenNews(NewsItem item, CareerSection back);

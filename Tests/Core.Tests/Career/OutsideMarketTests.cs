@@ -73,10 +73,12 @@ namespace Football.Core.Tests.Career
         public void TheRegularsOfOutsideClubs_AreNotTeenagers()
         {
             CareerSession s = New();
+            var known = new HashSet<string>(AllTeams().SelectMany(t => t.Players).Where(p => p.Age > 0).Select(p => p.Name)); // con la edad real en el archivo puede haber una figura de 20
             foreach (IGrouping<int, Player> squad in s.Search(new MarketQuery { League = League(MarketLeagueKind.Libertadores) }).Where(p => p.ClubId < 0).GroupBy(p => p.ClubId.Value))
             {
-                Player[] best = squad.OrderByDescending(p => RosterFactory.DisplayRating(p.Attributes, p.Position)).Take(3).ToArray();
-                Assert.That(best.Min(p => p.AgeOn(s.Data.Today)), Is.GreaterThanOrEqualTo(s.Config.Career.Outside.RegularAge - 1), s.Data.Club(squad.Key).Name);
+                Player[] best = squad.OrderByDescending(p => RosterFactory.DisplayRating(p.Attributes, p.Position)).Take(3)
+                    .Where(p => !known.Contains((p.FirstName + " " + p.LastName).Trim())).ToArray();
+                Assert.That(best.All(p => p.AgeOn(s.Data.Today) >= s.Config.Career.Outside.RegularAge - 1), Is.True, s.Data.Club(squad.Key).Name);
             }
         }
 

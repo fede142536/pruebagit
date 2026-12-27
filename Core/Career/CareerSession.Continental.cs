@@ -120,13 +120,19 @@ namespace Football.Core.Career
         /// <summary>Fuerza de un club de otra liga en la escala de las copas: media de sus 14 mejores jugadores.</summary>
         private float ForeignStrength(TeamDefinition t) => (float)TeamToday(t).Players.OrderByDescending(p => p.Rating).Take(14).Average(p => p.Rating);
 
-        /// <summary>Participantes de otras ligas de una copa: primero los importados con plantel real, después los genéricos de la configuración (sin repetir nombre).</summary>
+        /// <summary>
+        /// Participantes de otras ligas de una copa: primero los clasificados con plantel real, después los genéricos de la configuración (sin repetir nombre) y, si aun
+        /// así faltan, los más fuertes que se quedaron afuera de las ligas que dan cupos.
+        /// </summary>
         private IEnumerable<ContinentalTeam> ForeignPool(ContinentalConfig cfg, int cup)
         {
-            var real = _foreignTeams.Where(t => t.CupIndex == cup).Select(t => new ContinentalTeam { Name = t.Name, Country = t.League.Trim(), Strength = ForeignStrength(t) }).ToList();
+            ContinentalTeam Entry(TeamDefinition t) => new ContinentalTeam { Name = t.Name, Country = t.League.Trim(), Strength = ForeignStrength(t) };
+            var real = _foreignTeams.Where(t => WorldCupIndex(t) == cup).Select(Entry).ToList();
             var taken = new HashSet<string>(_foreignTeams.Select(t => t.Name), StringComparer.OrdinalIgnoreCase);
             IEnumerable<ForeignClub> generic = cfg.Clubs.Where(c => c.Cup == cup && !taken.Contains(c.Name)).Concat(cfg.Clubs.Where(c => c.Cup != cup && !taken.Contains(c.Name)).OrderByDescending(c => c.Strength));
-            return real.Concat(generic.Select(c => new ContinentalTeam { Name = c.Name, Country = c.Country, Strength = c.Strength }));
+            IEnumerable<ContinentalTeam> spare = _foreignTeams.Where(t => WorldCupIndex(t) < 0 && GivesCupSpots(t) && !_cups.Any(c => c.Teams.Any(x => x.Name == t.Name)))
+                .Select(Entry).OrderByDescending(t => t.Strength);
+            return real.Concat(generic.Select(c => new ContinentalTeam { Name = c.Name, Country = c.Country, Strength = c.Strength })).Concat(spare);
         }
 
         /// <summary>Arma las dos copas de la temporada: clasificados argentinos más extranjeros hasta 32, sorteo de grupos y fechas.</summary>
@@ -139,6 +145,7 @@ namespace Football.Core.Career
                 return;
             }
 
+            FinishWorldQualifiers();
             ContinentalSlots slots = Continental(Data.Season);
             DateTime start = new DateTime(Data.Season, _cfg.Career.SeasonStartMonth, _cfg.Career.SeasonStartDay);
             for (int k = 0; k < 2; k++)

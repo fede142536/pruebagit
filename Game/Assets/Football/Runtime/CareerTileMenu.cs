@@ -51,6 +51,7 @@ namespace Football.Game
             new[]
             {
                 new Tile { Section = CareerSection.Calendar, Key = "calendar", Icon = TileIconKind.Calendar }, new Tile { Section = CareerSection.History, Key = "history", Icon = TileIconKind.Clock }, new Tile { Section = CareerSection.Recap, Key = "recap", Icon = TileIconKind.Gauge },
+                new Tile { Section = CareerSection.WorldLeagues, Key = "world", Icon = TileIconKind.Table },
                 new Tile { Section = CareerSection.Hub, Key = "tables", Icon = TileIconKind.Table }
             }
         };
@@ -95,7 +96,7 @@ namespace Football.Game
                                   || t.Section == CareerSection.Transfers || t.Section == CareerSection.Office || t.Section == CareerSection.Finance
                                   || t.Section == CareerSection.Stadium || t.Section == CareerSection.Notifications || t.IsCurrency
                                   || t.Section == CareerSection.Training || t.Section == CareerSection.JobOffers || t.Section == CareerSection.Medical || t.Section == CareerSection.Dressing || t.Section == CareerSection.Agents || t.Section == CareerSection.Shortlist || t.Section == CareerSection.TransferLog || t.Section == CareerSection.Assistant || t.Section == CareerSection.DataCenter
-                                  || t.Section == CareerSection.Projects || t.Section == CareerSection.Works || t.Section == CareerSection.Recap;
+                                  || t.Section == CareerSection.Projects || t.Section == CareerSection.Works || t.Section == CareerSection.Recap || t.Section == CareerSection.WorldLeagues;
                 if (!tournament || !careerOnly)
                 {
                     tiles.Add(t);

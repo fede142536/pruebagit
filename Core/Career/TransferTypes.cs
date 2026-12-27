@@ -45,7 +45,9 @@ namespace Football.Core.Career
         /// <summary>El jugador no aceptaría quedarse (quiere irse).</summary>
         WontStay,
         /// <summary>El club ya tiene el cupo de extranjeros.</summary>
-        ForeignQuota
+        ForeignQuota,
+        /// <summary>El jugador no quiere venir: juega en otro país, a un nivel más alto que el del club.</summary>
+        NotInterested
     }
 
     /// <summary>Qué respondió un club a una contraoferta.</summary>

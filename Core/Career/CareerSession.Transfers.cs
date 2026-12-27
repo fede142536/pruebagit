@@ -421,6 +421,11 @@ namespace Football.Core.Career
                 return DealOutcome.ForeignQuota;
             }
 
+            if (WouldRefuseToCome(p))
+            {
+                return DealOutcome.NotInterested;
+            }
+
             int owner = p.ClubId.Value;
             float mine = PlayerRatings.Overall(p.Attributes, p.Position);
             OutsideClub outside = _outside?.ClubOf(owner);

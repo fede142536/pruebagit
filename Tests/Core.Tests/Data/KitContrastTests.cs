@@ -85,7 +85,7 @@ namespace Football.Core.Tests.Data
         public void CardNames_FitAndAreNotAnAcronym_AndNoTwoClubsShareOne()
         {
             var seen = new HashSet<string>();
-            foreach (TeamDefinition t in Load("argentina.json").Concat(Load("continental.json")))
+            foreach (TeamDefinition t in Load("argentina.json").Concat(Load("continental.json")).Concat(Load("leagues.json")))
             {
                 Assert.That(t.CardName.Length, Is.LessThanOrEqualTo(TeamDefinition.CardLength), t.Name + ": no entra en la tarjeta");
                 Assert.That(t.CardName, Is.Not.EqualTo(t.ShortName), t.Name + ": repite la sigla");

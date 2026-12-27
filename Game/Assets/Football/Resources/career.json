@@ -603,6 +603,87 @@
     "RatingSpread": 3,
     "RegularAge": 23
   },
+  "World": {
+    "Leagues": [
+      {
+        "Id": "bra",
+        "Country": "Brasil",
+        "Name": "Brasileir\u00E3o",
+        "StartMonth": 1,
+        "StartDay": 28,
+        "BreakAfterRound": 18,
+        "BreakDays": 35,
+        "LibertadoresSpots": 7,
+        "SudamericanaSpots": 6
+      },
+      {
+        "Id": "uru",
+        "Country": "Uruguay",
+        "Name": "Primera Divisi\u00F3n de Uruguay",
+        "StartMonth": 2,
+        "StartDay": 6,
+        "BreakAfterRound": 15,
+        "BreakDays": 63,
+        "LibertadoresSpots": 3,
+        "SudamericanaSpots": 3
+      },
+      {
+        "Id": "esp",
+        "Country": "Espa\u00F1a",
+        "Name": "LaLiga",
+        "StartMonth": 8,
+        "StartDay": 14,
+        "BreakAfterRound": 18,
+        "BreakDays": 14,
+        "LibertadoresSpots": 0,
+        "SudamericanaSpots": 0
+      },
+      {
+        "Id": "eng",
+        "Country": "Inglaterra",
+        "Name": "Premier League",
+        "StartMonth": 8,
+        "StartDay": 14,
+        "BreakAfterRound": 26,
+        "BreakDays": 14,
+        "LibertadoresSpots": 0,
+        "SudamericanaSpots": 0
+      },
+      {
+        "Id": "ita",
+        "Country": "Italia",
+        "Name": "Serie A",
+        "StartMonth": 8,
+        "StartDay": 20,
+        "BreakAfterRound": 17,
+        "BreakDays": 14,
+        "LibertadoresSpots": 0,
+        "SudamericanaSpots": 0
+      }
+    ],
+    "DaysBetweenRounds": 7,
+    "HomeGoals": 1.5,
+    "AwayGoals": 1.15,
+    "StrengthSensitivity": 0.105,
+    "StrengthSample": 14,
+    "UnknownStrength": 65,
+    "ScorerWeights": [
+      0,
+      0.07,
+      0.05,
+      0.05,
+      0.09,
+      0.22,
+      0.5,
+      0.35,
+      0.35,
+      0.65,
+      0.65,
+      1
+    ],
+    "ScorerRatingFactor": 0.13,
+    "TitlesKept": 30
+  },
   "Recruiting": {
     "MaxRecruiters": 5,
     "PoolSize": 8,

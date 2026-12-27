@@ -26,18 +26,20 @@ namespace Football.Game
         private readonly TextGrid[] _grids;
         private readonly ClubCrest[] _crests;
         private readonly Image[] _stripes;
-        private readonly int _rows, _columns;
+        private readonly int _rows, _columns, _clubs;
 
         /// <summary>Crea la tabla (oculta).</summary>
         /// <param name="parent">Pantalla.</param>
         /// <param name="clubs">Cuántos clubes tiene.</param>
         /// <param name="averages">Verdadero para la de promedios, que tiene otras columnas.</param>
-        public StandingsBoard(Transform parent, int clubs, bool averages)
+        /// <param name="top">Borde de arriba.</param>
+        public StandingsBoard(Transform parent, int clubs, bool averages, float top = Top)
         {
+            _clubs = clubs;
             _group = CareerPage.CreateGroup(parent, "Tabla" + clubs + (averages ? "Promedios" : string.Empty));
             int blocks = clubs > SingleBlock ? 2 : 1;
             _rows = RowsPerBlock(clubs);
-            float height = Mathf.Min(MaxRowHeight, (Top - Bottom) / (_rows + 1));
+            float height = Mathf.Min(MaxRowHeight, (top - Bottom) / (_rows + 1));
             float[] numbers = averages ? AverageNumbers : Numbers;
             _columns = numbers.Length + 2;
             _grids = new TextGrid[blocks];
@@ -60,7 +62,7 @@ namespace Football.Game
                     left += numbers[c];
                 }
 
-                _grids[b] = new TextGrid(_group, "Mitad" + b, new Vector2(x, Top - height * 0.5f), height, centres, widths, _rows + 1, SmallestLetter);
+                _grids[b] = new TextGrid(_group, "Mitad" + b, new Vector2(x, top - height * 0.5f), height, centres, widths, _rows + 1, SmallestLetter);
                 for (int r = 0; r < _rows; r++)
                 {
                     float y = _grids[b].RowY(r + 1);
@@ -79,6 +81,23 @@ namespace Football.Game
         /// <summary>Muestra u oculta la tabla.</summary>
         /// <param name="visible">Verdadero para mostrarla.</param>
         public void SetVisible(bool visible) => _group.gameObject.SetActive(visible);
+
+        /// <summary>Puesto del club tocado (0 = primero), o -1.</summary>
+        /// <param name="p">Punto.</param>
+        public int ClubAt(Vector2 p)
+        {
+            for (int b = 0; b < _grids.Length; b++)
+            {
+                int row = _grids[b].RowAt(p);
+                if (row > 0)
+                {
+                    int index = b * _rows + row - 1;
+                    return index < _clubs ? index : -1;
+                }
+            }
+
+            return -1;
+        }
 
         /// <summary>Borra las filas y escribe los encabezados.</summary>
         /// <param name="titles">Un título por columna.</param>

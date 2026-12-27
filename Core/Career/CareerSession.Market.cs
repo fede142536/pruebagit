@@ -126,8 +126,8 @@ namespace Football.Core.Career
                     case MarketLeagueKind.All: return true;
                     case MarketLeagueKind.FirstDivision: return false;
                     case MarketLeagueKind.SecondDivision: return c.Argentine;
-                    case MarketLeagueKind.Libertadores: return c.Cup == 0;
-                    case MarketLeagueKind.Sudamericana: return c.Cup == 1;
+                    case MarketLeagueKind.Libertadores: return CupOf(c) == 0;
+                    case MarketLeagueKind.Sudamericana: return CupOf(c) == 1;
                     default: return !c.Argentine && c.Club.Country == league.Country;
                 }
             }

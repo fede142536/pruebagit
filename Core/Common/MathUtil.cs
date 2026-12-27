@@ -27,6 +27,23 @@ namespace Football.Core.Common
         /// <returns>El valor nuevo.</returns>
         public static float MoveTowards(float from, float to, float most) => from + Clamp(to - from, -most, most);
 
+        /// <summary>Número de sucesos de una distribución de Poisson (Knuth; medias pequeñas, como los goles de un partido).</summary>
+        /// <param name="rng">Azar.</param>
+        /// <param name="mean">Media.</param>
+        public static int Poisson(IRandom rng, float mean)
+        {
+            double limit = Math.Exp(-Math.Max(0f, mean));
+            int k = 0;
+            double product = rng.NextDouble();
+            while (product > limit && k < 200)
+            {
+                k++;
+                product *= rng.NextDouble();
+            }
+
+            return k;
+        }
+
         /// <summary>Diferencia angular más corta <c>to - from</c> en el rango (-π, π].</summary>
         /// <param name="to">Ángulo de destino en radianes.</param>
         /// <param name="from">Ángulo de origen en radianes.</param>

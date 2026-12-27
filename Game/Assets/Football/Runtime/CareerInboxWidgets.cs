@@ -85,6 +85,7 @@ namespace Football.Game
             if (Has("facility_upgraded") || Has("stadium_work_done")) { return CareerSection.Works; }
             if (Has("project")) { return CareerSection.Projects; }
             if (Has("record")) { return CareerSection.History; }
+            if (Has("world_")) { return CareerSection.WorldLeagues; }
             if (Has("news.result")) { return CareerSection.Reports; }
             switch (NewsCategories.Of(k))
             {

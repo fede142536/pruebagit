@@ -98,6 +98,7 @@ namespace Football.Game
         private readonly CareerAgentsScreen _agents;
         private readonly CareerShortlistScreen _shortlist;
         private readonly CareerTransferLogScreen _transferLog;
+        private readonly CareerWorldLeaguesScreen _world;
         private readonly CareerRecruitingScreen _recruiting;
         private readonly CareerAssistantScreen _assistant;
         private readonly CareerProjectsScreen _projects;
@@ -232,6 +233,7 @@ namespace Football.Game
             _agents = new CareerAgentsScreen(Root, this);
             _shortlist = new CareerShortlistScreen(Root, this);
             _transferLog = new CareerTransferLogScreen(Root, this);
+            _world = new CareerWorldLeaguesScreen(Root, this);
             _recruiting = new CareerRecruitingScreen(Root, this);
             _assistant = new CareerAssistantScreen(Root, this);
             _projects = new CareerProjectsScreen(Root, this);
@@ -653,7 +655,7 @@ namespace Football.Game
                 case CareerSection.Squad: case CareerSection.Lineup: case CareerSection.Contracts: case CareerSection.Reserve: case CareerSection.Recruiting: case CareerSection.Training: case CareerSection.Medical: case CareerSection.Dressing: case CareerSection.Assistant: case CareerSection.DataCenter: return 1;
                 case CareerSection.Market: case CareerSection.Transfers: case CareerSection.Agents: case CareerSection.Shortlist: case CareerSection.TransferLog: return 2;
                 case CareerSection.Office: case CareerSection.Finance: case CareerSection.Stadium: case CareerSection.Projects: case CareerSection.Works: case CareerSection.Notifications: case CareerSection.MatchOptions: case CareerSection.JobOffers: return 3;
-                case CareerSection.Calendar: case CareerSection.History: case CareerSection.Recap: return 4;
+                case CareerSection.Calendar: case CareerSection.History: case CareerSection.Recap: case CareerSection.WorldLeagues: return 4;
                 case CareerSection.Menu: return _menu.Tab;
                 default: return 0; // central y sponsor
             }
@@ -688,7 +690,7 @@ namespace Football.Game
         /// <inheritdoc />
         public void Open(CareerSection section)
         {
-            if (OnlyTheMarket && section != CareerSection.Standings && section != CareerSection.Inbox)
+            if (OnlyTheMarket && section != CareerSection.Standings && section != CareerSection.WorldLeagues && section != CareerSection.Inbox)
             {
                 section = CareerSection.JobOffers;
             }
@@ -723,6 +725,7 @@ namespace Football.Game
             _agents.SetVisible(section == CareerSection.Agents);
             _shortlist.SetVisible(section == CareerSection.Shortlist);
             _transferLog.SetVisible(section == CareerSection.TransferLog);
+            _world.SetVisible(section == CareerSection.WorldLeagues);
             _recruiting.SetVisible(section == CareerSection.Recruiting);
             _assistant.SetVisible(section == CareerSection.Assistant);
             _projects.SetVisible(section == CareerSection.Projects);
@@ -998,6 +1001,7 @@ namespace Football.Game
                     case CareerSection.Agents: _agents.Tap(p); break;
                     case CareerSection.Shortlist: _shortlist.Tap(p); break;
                     case CareerSection.TransferLog: _transferLog.Tap(p); break;
+                    case CareerSection.WorldLeagues: _world.Tap(p); break;
                     case CareerSection.Recruiting: _recruiting.Tap(p); break;
                     case CareerSection.Assistant: _assistant.Tap(p); break;
                     case CareerSection.Projects: _projects.Tap(p); break;
@@ -1047,6 +1051,7 @@ namespace Football.Game
                 case CareerSection.Agents: _agents.Refresh(); break;
                 case CareerSection.Shortlist: _shortlist.Refresh(); break;
                 case CareerSection.TransferLog: _transferLog.Refresh(); break;
+                case CareerSection.WorldLeagues: _world.Refresh(); break;
                 case CareerSection.Recruiting: _recruiting.Refresh(); break;
                 case CareerSection.Assistant: _assistant.Refresh(); break;
                 case CareerSection.Projects: _projects.Refresh(); break;
@@ -1486,7 +1491,9 @@ namespace Football.Game
             _scout.Label.color = watching ? UiTheme.TextDim : UiTheme.Text;
             _targetName.text = selected ? FullName(_found[_selected]) : string.Empty;
             _targetInfo.text = selected ? Format("market.target", ClubOf(_found[_selected]), PositionCode(_found[_selected].Position), _found[_selected].AgeOn(d.Today), _session.VisibleRating(_found[_selected])) : string.Empty;
-            _targetScouting.text = selected && !mine ? CareerText.Scouting(_session, _found[_selected].Id) : string.Empty;
+            bool wontCome = selected && !mine && _session.WouldRefuseToCome(_found[_selected]);
+            _targetScouting.text = wontCome ? Locale.Get("career.offer.wont_come") : selected && !mine ? CareerText.Scouting(_session, _found[_selected].Id) : string.Empty;
+            _targetScouting.color = wontCome ? UiTheme.Danger : UiTheme.TextDim;
             bool free = selected && !_found[_selected].ClubId.HasValue;
             _watch.SetVisible(selected && !mine);
             if (selected)
@@ -1594,6 +1601,20 @@ namespace Football.Game
             ShowResultsPage();
             SelectTarget(0);
             RefreshMarket();
+        }
+
+        /// <inheritdoc />
+        public void OpenMarketClub(int clubId, CareerSection back)
+        {
+            if (OnlyTheMarket)
+            {
+                return; // sin club no hay a quién ficharle
+            }
+
+            OpenFrom(CareerSection.Market, back);
+            _filters.OnlyClub(clubId);
+            _marketOffset = 0;
+            ShowResults();
         }
 
         // Primera página del mercado: a quién se busca.
@@ -1781,6 +1802,7 @@ namespace Football.Game
                     }
 
                     SetStatus(block == OfferBlock.OverBudget ? Format("career.offer.over_budget", Money(_fee), Money(budget))
+                        : block == OfferBlock.NotInterested ? WontComeText(pl)
                         : Locale.Get(block == OfferBlock.AlreadyAgreed ? "career.offer.already_agreed" : "career.offer.not_for_sale"));
                     return;
                 }
@@ -1795,9 +1817,16 @@ namespace Football.Game
             }
             else if (_clause.Contains(p))
             {
-                if (_session.CheckOffer(pl.Id, pl.Contract?.ReleaseClause ?? 0) == OfferBlock.ForeignQuota)
+                OfferBlock block = _session.CheckOffer(pl.Id, pl.Contract?.ReleaseClause ?? 0);
+                if (block == OfferBlock.ForeignQuota)
                 {
                     ShowQuotaAlert();
+                    return;
+                }
+
+                if (block == OfferBlock.NotInterested)
+                {
+                    SetStatus(WontComeText(pl));
                     return;
                 }
 
@@ -1805,6 +1834,8 @@ namespace Football.Game
             }
         }
 
+
+        private string WontComeText(Player p) => Format("career.offer.not_interested", FullName(p), _session.HighestRatingThatComes(p));
 
         // Un fichaje recién cerrado: llegó hoy, o está acordado y llega cuando abra el libro.
         private string DealText(int playerId, string doneKey) =>

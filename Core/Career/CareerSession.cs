@@ -627,6 +627,7 @@ namespace Football.Core.Career
             AdvancePromotion();
             CheckCompetitionEnds();
             TickContinental();
+            TickWorld(true);
             ReviewSupporters();
             CoachMarketDay();
             if (Data.Manager.Sacked)
@@ -1341,6 +1342,11 @@ namespace Football.Core.Career
             if (WouldBreakForeignQuota(p, Data.UserClubId))
             {
                 return OfferBlock.ForeignQuota;
+            }
+
+            if (WouldRefuseToCome(p))
+            {
+                return OfferBlock.NotInterested;
             }
 
             return fee + AgentCommissionOnFee(p, fee) > SpendableOnTransfers(Data.UserClubId) ? OfferBlock.OverBudget : OfferBlock.None; // con la comisión del representante

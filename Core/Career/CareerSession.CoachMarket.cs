@@ -329,6 +329,7 @@ namespace Football.Core.Career
             AdvancePromotion();
             CheckCompetitionEnds();
             TickContinental();
+            TickWorld(true);
         }
 
         // ------------------------------------------------------------------ clubes sin técnico

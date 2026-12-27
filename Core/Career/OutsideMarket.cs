@@ -41,6 +41,14 @@ namespace Football.Core.Career
         public int RatingSpread = 3;
         /// <summary>Edad mínima de un titular del club cuya edad no está en el archivo: la estimada, si da menos, se corre hacia arriba.</summary>
         public int RegularAge = 23;
+        /// <summary>Hasta cuántos puntos por encima del nivel del club que lo quiere puede estar un jugador de otro país para aceptar venir.</summary>
+        public float StepDownGap = 3f;
+        /// <summary>Edad desde la que un jugador de otro país acepta bajar de nivel, y cuánto más por cada año.</summary>
+        public int StepDownAge = 30;
+        /// <summary>Puntos de media más por cada año desde <see cref="StepDownAge"/>.</summary>
+        public float StepDownPerYear = 1f;
+        /// <summary>Puntos de media más para el que vuelve a su país.</summary>
+        public float StepDownHome = 3f;
     }
 
     /// <summary>Un club de afuera de las ligas de la partida, con plantel propio en el mercado.</summary>
@@ -91,6 +99,9 @@ namespace Football.Core.Career
         private readonly Dictionary<int, Departure> _left = new Dictionary<int, Departure>();
         private readonly Dictionary<int, List<Player>> _squads = new Dictionary<int, List<Player>>();
         private int _squadSeason = int.MinValue;
+
+        /// <summary>Cambia cada vez que alguien se va o vuelve: lo que se calculó con los planteles de antes ya no sirve.</summary>
+        public int Version { get; private set; }
 
         /// <summary>Clubes, por nombre.</summary>
         public IReadOnlyList<OutsideClub> Clubs => _clubs;
@@ -201,7 +212,7 @@ namespace Football.Core.Career
             var now = new TeamDefinition
             {
                 Name = team.Name, ShortName = team.ShortName, CommonName = team.CommonName, Style = team.Style, Formation = team.Formation, Home = team.Home, Away = team.Away,
-                Club = team.Club, VintageOnly = team.VintageOnly, League = team.League, Cup = team.Cup,
+                Club = team.Club, VintageOnly = team.VintageOnly, League = team.League, LowerDivision = team.LowerDivision, Cup = team.Cup,
                 Players = Enumerable.Range(0, Math.Min(IdsPerGeneration, team.Players.Length)).Select(i => OccupantOf(club, i, season, out _, out _)).Where(d => d != null).ToArray()
             };
             return TeamBuilder.Validate(now) == null ? now : team;
@@ -217,6 +228,7 @@ namespace Football.Core.Career
             {
                 _left[playerId] = new Departure { PlayerId = playerId, Name = name, Season = season };
                 _squads.Clear();
+                Version++;
             }
         }
 
@@ -227,6 +239,7 @@ namespace Football.Core.Career
             if (_left.Remove(playerId))
             {
                 _squads.Clear();
+                Version++;
             }
         }
 

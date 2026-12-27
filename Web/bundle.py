@@ -25,7 +25,7 @@ def module(src: str, name: str) -> str:
 
 # Lo que va en la página. Quedan afuera a propósito los escudos y las fotos de camisetas.
 # Los temas de las hinchadas (carpeta «cantos», D-226) y las canciones de los menús («musica», D-231) van al lado: la página es privada, para uso personal de quien los aportó.
-TEXTS = "career continental crowd_words events finance management match match_indoor matchsim news_en news_es sponsors teams ui_en ui_es view_tuning".split()
+TEXTS = "career continental crowd_words events finance leagues management match match_indoor matchsim news_en news_es sponsors teams ui_en ui_es view_tuning".split()
 BINARIES = ["Anim/clips.bytes", "Athlete/athlete.bytes", "Athlete/detail.jpg",
             "Fonts/Barlow-Medium.ttf", "Fonts/BarlowCondensed-Bold.ttf", "Fonts/BarlowCondensed-ExtraBoldItalic.ttf",
             "Audio/canto_1.ogg", "Audio/canto_2.ogg", "Audio/canto_3.ogg"]

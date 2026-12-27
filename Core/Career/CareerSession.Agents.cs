@@ -33,7 +33,9 @@ namespace Football.Core.Career
         /// <summary>No alcanzan la caja o el presupuesto de sueldos.</summary>
         NoBudget,
         /// <summary>Rompería el cupo de extranjeros.</summary>
-        ForeignQuota
+        ForeignQuota,
+        /// <summary>El jugador no quiere venir: juega en otro país, a un nivel más alto que el del club.</summary>
+        NotInterested
     }
 
     // Representantes (comisiones y primas), precontratos con jugadores a punto de quedar libres y el día de cierre de la ventana de pases. Los precontratos se guardan como
@@ -130,6 +132,11 @@ namespace Football.Core.Career
             if (WouldBreakForeignQuota(p, Data.UserClubId))
             {
                 return PreContractResult.ForeignQuota;
+            }
+
+            if (WouldRefuseToCome(p))
+            {
+                return PreContractResult.NotInterested;
             }
 
             long wage = PreContractWage(p), cost = AgentCostOnContract(p, wage);

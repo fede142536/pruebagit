@@ -36,7 +36,7 @@ namespace Football.Core.Management
         {
             "news.record", "news.ai_deal", "news.ai_sacked", "news.dt_vacant", "news.dt_hired", "news.press_link", "news.press_rumor_in", "news.agent_paid", "news.training_gain", "news.retired",
             "news.relegated", "news.promoted", "news.qualified", "news.champion", "news.cup_champion", "news.libertadores", "news.sudamericana",
-            "news.cont_champion", "news.cont_runner_up", "news.deal_agreed_in", "news.deal_agreed_out"
+            "news.cont_champion", "news.cont_runner_up", "news.world_champion", "news.deal_agreed_in", "news.deal_agreed_out"
         };
 
         private static Dictionary<string, NewsCategory> Build()
@@ -57,7 +57,7 @@ namespace Football.Core.Management
                 "invest_board", "invest_fans", "invest_ultimatum", "invest_thanks", "sponsor_completed", "sponsor_expired", "sponsor_rescinded");
             Put(NewsCategory.Club, "facility_upgraded", "stadium_work_done", "project_stage", "project_done", "project_waiting");
             Put(NewsCategory.Competition, "ai_sacked", "dt_vacant", "dt_hired", "derby_won", "derby_lost", "derby_drawn", "derby_week", "result", "record", "relegated", "user_relegated", "qualified", "season_end", "champion", "cup_champion", "user_champion", "competition_champion", "promoted", "user_promoted",
-                "playoff_qualified", "playoff_missed", "libertadores", "user_libertadores", "sudamericana", "user_sudamericana", "cont_draw", "cont_out", "cont.group", "cont.roundof16", "cont.quarter", "cont.semi", "cont.final", "cont_advance.roundof16", "cont_advance.quarter", "cont_advance.semi", "cont_advance.final", "cont_champion", "user_cont_champion", "cont_runner_up");
+                "playoff_qualified", "playoff_missed", "libertadores", "user_libertadores", "sudamericana", "user_sudamericana", "cont_draw", "cont_out", "cont.group", "cont.roundof16", "cont.quarter", "cont.semi", "cont.final", "cont_advance.roundof16", "cont_advance.quarter", "cont_advance.semi", "cont_advance.final", "cont_champion", "user_cont_champion", "cont_runner_up", "world_champion");
             return map;
         }
 

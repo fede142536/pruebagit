@@ -270,6 +270,8 @@ namespace Football.Core.Career
         public ShortlistConfig Shortlist = new ShortlistConfig();
         /// <summary>Clubes de afuera de las ligas de la partida que venden jugadores.</summary>
         public OutsideMarketConfig Outside = new OutsideMarketConfig();
+        /// <summary>Ligas de otros países que se juegan solas mientras corre la carrera.</summary>
+        public Football.Core.Competitions.WorldLeaguesConfig World = new Football.Core.Competitions.WorldLeaguesConfig();
         /// <summary>Reclutamiento de juveniles en las provincias.</summary>
         public RecruitingConfig Recruiting = new RecruitingConfig();
         /// <summary>Representantes, precontratos y cierre de la ventana de pases.</summary>
