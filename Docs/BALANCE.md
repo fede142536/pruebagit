@@ -995,6 +995,15 @@ Tiro libre a 25 m, derecho y en el verde, según a dónde se apunta (60 de cada 
 | Palo, a media altura (1,8 m) | 0 a 12 % | 37 a 47 % |
 | Medio, a media altura | 0 % | 6 % |
 
+Buscando el punto más fácil del arco, en el verde, con 28 miras, tres combas y cuatro fuerzas (60 tiros de cada uno):
+
+| Desde | Lo más fácil | Lo más fácil al medio | Promedio de todo el arco |
+|---|---|---|---|
+| 19 m, de frente | 67 % (al palo) | 20 % | 18 % |
+| 21 m, un poco de costado | 53 % (al palo) | 13 % | 20 % |
+| 25 m, un poco de costado | 52 % (al palo) | 15 % | 23 % |
+| 28 m, de frente | 53 % (al palo) | 13 % | 21 % |
+
 IA, gol directo por tiro libre (400 de cada uno): 19 m 13 %, 22 m 14 %, 25 m 9 %, 28 m 10 %. Goles por partido entre equipos de la IA: 2,67 → 2,78 (500 partidos).
 Entrenamiento de tiros libres, con la mira y en el verde: 30 a 34 %.
 

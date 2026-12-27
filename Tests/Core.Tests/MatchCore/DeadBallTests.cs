@@ -237,10 +237,13 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(Math.Abs(line - e.Teams[1].Players[0].Pos.X), Is.LessThan(1.5f), "tampoco sale mientras viene la pelota");
         }
 
-        [Test]
-        public void NoSpotOfTheGoal_IsASureFreeKick()
+        [TestCase(0.2f)]
+        [TestCase(0.35f)]
+        [TestCase(0.6f)]
+        public void NoSpotOfTheGoal_IsASureFreeKick(float power)
         {
-            float middle = FreeKickGoals(0f, 2.2f), corner = FreeKickGoals(3.2f, 2.2f), other = FreeKickGoals(-3.2f, 2.2f);
+            float middle = FreeKickGoals(0f, 2.2f, power), corner = FreeKickGoals(3.2f, 2.2f, power), other = FreeKickGoals(-3.2f, 2.2f, power);
+            TestContext.Out.WriteLine($"fuerza {power}: medio {middle:P0}, un ángulo {corner:P0}, el otro {other:P0}");
 
             Assert.That(middle, Is.LessThan(0.25f), "por arriba y al medio la saca");
             Assert.That(corner, Is.InRange(0.2f, 0.6f), "al ángulo vale la pena");
@@ -249,14 +252,14 @@ namespace Football.Core.Tests.MatchCore
         }
 
         /// <summary>Parte de los tiros libres pegados en el verde, derechos y a ese lugar del arco, que terminan en gol directo.</summary>
-        private static float FreeKickGoals(float y, float z)
+        private static float FreeKickGoals(float y, float z, float power)
         {
             const int kicks = 60;
             int goals = 0;
             for (ulong seed = 1; seed <= kicks; seed++)
             {
                 MatchEngine e = Kick(seed, RestartKind.FreeKick, new Vec2(25f, 6f));
-                Take(e, Aim(e, y, z, 0.6f), 0f);
+                Take(e, Aim(e, y, z, power), 0f);
                 Until(e, () => e.Phase != MatchPhase.Playing || e.Owner != null, 2f);
                 goals += e.Teams[0].Stats.Goals;
             }

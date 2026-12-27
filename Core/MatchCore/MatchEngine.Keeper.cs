@@ -127,7 +127,8 @@ namespace Football.Core.MatchCore
             float end = Teams[keeper.Team].DefendedEnd;
             float limit = Pitch.GoalHalfWidth + Config.Tuning.KeeperDiveMargin;
             bool overHead = at.Z > Config.Saves.StandingHeight + Config.Saves.BounceMaxHeight;
-            keeper.Target = new Vec2(overHead ? end * (Pitch.HalfLength - Config.Tuning.KeeperGoalInset) : keeper.Pos.X, MathUtil.Clamp(at.Y, -limit, limit));
+            float inset = _shotOverWall ? Config.FreeKick.KeeperUnderBar : Config.Tuning.KeeperGoalInset;
+            keeper.Target = new Vec2(overHead ? end * (Pitch.HalfLength - inset) : keeper.Pos.X, MathUtil.Clamp(at.Y, -limit, limit));
             keeper.Shuffling = true;
         }
 
