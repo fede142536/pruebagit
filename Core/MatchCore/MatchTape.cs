@@ -12,7 +12,7 @@ namespace Football.Core.MatchCore
     /// </summary>
     public sealed class MatchTape
     {
-        private enum Op : byte { Input, SkipCelebration, Shootout, Shout, SecondHalf, Tactics, Talk, SetPieces, Swap, Substitution, ManMark, Formation, DefensiveFormation, PassAssist, Takers, NextTaker, Pace }
+        private enum Op : byte { Input, SkipCelebration, Shootout, Shout, SecondHalf, Tactics, Talk, SetPieces, Swap, Substitution, ManMark, Formation, DefensiveFormation, PassAssist, Takers, NextTaker, Pace, Style, CancelChanges }
 
         [Flags]
         private enum Keys
@@ -272,6 +272,49 @@ namespace Football.Core.MatchCore
             _engine.Teams[0].HumanPassAssist = value;
         }
 
+        /// <summary>Cambia el estilo, los roles por línea y las instrucciones finas (<see cref="MatchEngine.SetStyle"/>).</summary>
+        /// <param name="style">Estilo nuevo.</param>
+        public void SetStyle(TeamStyle style)
+        {
+            Begin(Op.Style);
+            Text(style.Name);
+            Real(style.LineHeight);
+            Real(style.PressIntensity);
+            Real(style.Width);
+            Real(style.Directness);
+            Real(style.Risk);
+            Real(style.Compactness);
+            Byte((byte)style.FullbackDuty);
+            Byte((byte)style.MidfieldDuty);
+            Byte((byte)style.StrikerDuty);
+            Real(style.Tempo);
+            Real(style.AttackFocus);
+            Byte((byte)((style.CounterAttack ? 1 : 0) | (style.OffsideTrap ? 2 : 0)));
+            Real(style.TimeWasting);
+            _engine.SetStyle(0, style);
+        }
+
+        private static TeamStyle ReadStyle(Reader r)
+        {
+            var style = new TeamStyle
+            {
+                Name = r.Text(), LineHeight = Real(r), PressIntensity = Real(r), Width = Real(r), Directness = Real(r), Risk = Real(r), Compactness = Real(r),
+                FullbackDuty = (PlayerDuty)r.Byte(), MidfieldDuty = (PlayerDuty)r.Byte(), StrikerDuty = (PlayerDuty)r.Byte(), Tempo = Real(r), AttackFocus = Real(r)
+            };
+            byte on = r.Byte();
+            style.CounterAttack = (on & 1) != 0;
+            style.OffsideTrap = (on & 2) != 0;
+            style.TimeWasting = Real(r);
+            return style;
+        }
+
+        /// <summary>Anula los cambios pedidos que todavía no se hicieron (<see cref="MatchEngine.CancelPendingSubstitutions"/>).</summary>
+        public void CancelSubstitutions()
+        {
+            Begin(Op.CancelChanges);
+            _engine.CancelPendingSubstitutions(0);
+        }
+
         /// <summary>Ritmo con que se reproduce el partido (<see cref="MatchEngine.Pace"/>).</summary>
         /// <param name="value">Segundos de simulación por segundo de verdad.</param>
         public void SetPace(float value)
@@ -433,6 +476,8 @@ namespace Football.Core.MatchCore
                 case Op.DefensiveFormation: SetDefensiveFormation(Formations.Find(r.Text())); break;
                 case Op.PassAssist: SetPassAssist(Real(r)); break;
                 case Op.Pace: SetPace(Real(r)); break;
+                case Op.Style: SetStyle(ReadStyle(r)); break;
+                case Op.CancelChanges: CancelSubstitutions(); break;
                 default: throw new ArgumentException("Orden desconocida.");
             }
         }
@@ -537,9 +582,11 @@ namespace Football.Core.MatchCore
 
         private void Player(MatchPlayer player) => Byte(player == null ? byte.MaxValue : (byte)Array.IndexOf(_engine.Players, player));
 
-        private void Name(Formation formation)
+        private void Name(Formation formation) => Text(formation == null ? string.Empty : formation.Name);
+
+        private void Text(string value)
         {
-            byte[] text = Encoding.UTF8.GetBytes(formation == null ? string.Empty : formation.Name);
+            byte[] text = Encoding.UTF8.GetBytes(value ?? string.Empty);
             Number((uint)text.Length);
             for (int i = 0; i < text.Length; i++)
             {

@@ -127,8 +127,6 @@ namespace Football.Game
             return button;
         }
 
-        /// <summary>Código corto en español de una posición (POR, DFC, LI…).</summary>
-        public static string Code(Position p) => Locale.Get("pos." + (p == Position.Goalkeeper || p == Position.LeftBack || p == Position.RightBack || p == Position.CenterBack || p == Position.DefensiveMidfielder || p == Position.CentralMidfielder || p == Position.AttackingMidfielder || p == Position.LeftMidfielder || p == Position.RightMidfielder || p == Position.LeftWinger || p == Position.RightWinger ? p.ToString() : "Striker"));
     }
 
     /// <summary>Cinco estrellas (círculos) que resumen la media de un equipo.</summary>

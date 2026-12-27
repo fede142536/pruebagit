@@ -70,14 +70,18 @@ namespace Football.Core.Career
         /// <summary>Calidad de un jugador para patear (0 a 1): el penal, remate y sangre fría; el tiro libre, tiro; el córner, centro. Es lo mismo que mira el partido.</summary>
         /// <param name="p">Jugador.</param>
         /// <param name="duty">Penales, tiros libres o córners.</param>
-        public static float TakerQuality(Player p, TakerDuty duty) => duty == TakerDuty.Penalties
-            ? TakerQuality(p)
-            : MathUtil.Clamp01(p.Attributes[duty == TakerDuty.Corners ? AttributeId.Crossing : AttributeId.Shooting] / 100f);
+        public static float TakerQuality(Player p, TakerDuty duty) => TakerQuality(p.Attributes, duty);
+
+        /// <summary>Calidad para patear según los atributos (0 a 1).</summary>
+        /// <param name="a">Atributos.</param>
+        /// <param name="duty">Penales, tiros libres o córners.</param>
+        public static float TakerQuality(AttributeSet a, TakerDuty duty) => duty == TakerDuty.Penalties
+            ? MathUtil.Clamp01((a[AttributeId.Finishing] + a[AttributeId.Composure]) / 200f)
+            : MathUtil.Clamp01(a[duty == TakerDuty.Corners ? AttributeId.Crossing : AttributeId.Shooting] / 100f);
 
         /// <summary>Calidad de un jugador como pateador de penales (0 a 1): remate y sangre fría.</summary>
         /// <param name="p">Jugador.</param>
-        public static float TakerQuality(Player p) =>
-            MathUtil.Clamp01((p.Attributes[AttributeId.Finishing] + p.Attributes[AttributeId.Composure]) / 200f);
+        public static float TakerQuality(Player p) => TakerQuality(p.Attributes, TakerDuty.Penalties);
 
         internal MatchTeamSetup TestSetup(int clubId) => Setup(clubId, true);
 

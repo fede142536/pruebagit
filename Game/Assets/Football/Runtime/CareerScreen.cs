@@ -78,7 +78,6 @@ namespace Football.Game
         private readonly Text _status;
         private readonly UiButton[] _bar = new UiButton[Sections];
         private readonly UiButton _save, _exit;
-        private readonly GameObject _startPanel;
         private readonly Transform _squadPanel, _marketPanel;
         private readonly ManagerCreationScreen _managerPage;
         private readonly CareerClubSelectScreen _clubPage;
@@ -200,8 +199,6 @@ namespace Football.Game
         private readonly UiButton[] _review = new UiButton[OfferRows], _accept = new UiButton[OfferRows], _reject = new UiButton[OfferRows];
 
         // inicio del Torneo
-        private Text _startTitle, _startClub;
-        private UiButton _startPrev, _startNext, _startGo, _startLoad, _startBack;
 
         /// <summary>Crea la pantalla (oculta).</summary>
         public CareerScreen(Transform parent, PointerInput pointers, GameSettings settings) : base(parent, pointers, "CarreraUI")
@@ -268,8 +265,6 @@ namespace Football.Game
             _managerPage = new ManagerCreationScreen(Root, this);
             _clubPage = new CareerClubSelectScreen(Root, this);
             _slotsPage = new CareerSlotsScreen(Root, this);
-            _startPanel = CareerPage.CreateGroup(Root, "InicioTorneo").gameObject;
-            BuildStart(_startPanel.transform);
             _card = new PlayerCardPanel(parent);
         }
 
@@ -314,18 +309,15 @@ namespace Football.Game
             _status.rectTransform.sizeDelta = new Vector2(StartStatusWidth, StatusHeight);
             _status.alignment = TextAnchor.MiddleCenter;
             _status.transform.SetAsLastSibling(); // los marcos de las páginas de inicio no deben tapar los avisos
-            _startPanel.SetActive(tournament);
+            _clubPage.UseFor(tournament, hasSave);
+            _clubPage.Select(ChosenTeam);
             if (tournament)
             {
-                _startPage = null;
-                _startTitle.text = Locale.Get("career.new_tournament");
-                _startLoad.SetVisible(hasSave);
-                _startClub.text = TeamCatalog.Teams[ChosenTeam].Name;
+                ShowStartPage(_clubPage); // la misma ficha que en la carrera (D-301)
             }
             else
             {
                 _managerPage.Reset(TeamCatalog.Teams[ChosenTeam]);
-                _clubPage.Select(ChosenTeam);
                 _slotsPage.Set(slots);
                 ShowStartPage(_slotsPage);
             }
@@ -356,7 +348,6 @@ namespace Football.Game
             _toastSummary = 0;
             _toastQueue.Clear();
             _toast.Hide();
-            _startPanel.SetActive(false);
             _slotsPage.SetVisible(false);
             _managerPage.SetVisible(false);
             _clubPage.SetVisible(false);
@@ -815,7 +806,11 @@ namespace Football.Game
             }
             if (BackKey)
             {
-                if (_startPage == _clubPage)
+                if (_startPage == _clubPage && _clubPage.ForTournament)
+                {
+                    Action = CareerAction.Exit;
+                }
+                else if (_startPage == _clubPage)
                 {
                     ShowStartPage(_managerPage);
                 }
@@ -898,10 +893,6 @@ namespace Football.Game
                     if (_startPage != null)
                     {
                         _startPage.Tap(p);
-                    }
-                    else
-                    {
-                        TapStart(p);
                     }
 
                     continue;
@@ -1142,32 +1133,6 @@ namespace Football.Game
             _save.SetVisible(visible);
             _exit.SetVisible(visible);
             _header.gameObject.SetActive(visible);
-        }
-
-        // ------------------------------------------------------------------ elección de club del Torneo
-
-        private void BuildStart(Transform p)
-        {
-            _startTitle = UiKit.Label(p, "Titulo", new Vector2(960f, 880f), new Vector2(1400f, 90f), string.Empty, 64, UiTheme.Accent);
-            UiKit.Label(p, "Elegi", new Vector2(960f, 760f), new Vector2(1200f, 50f), Locale.Get("career.pick_club"), 30, UiTheme.TextDim);
-            _startPrev = UiKit.Button(p, "Anterior", new Vector2(520f, 620f), new Vector2(120f, 120f), "<", 60, UiTheme.Button);
-            _startNext = UiKit.Button(p, "Siguiente", new Vector2(1400f, 620f), new Vector2(120f, 120f), ">", 60, UiTheme.Button);
-            _startClub = UiKit.Label(p, "Club", new Vector2(960f, 620f), new Vector2(760f, 120f), string.Empty, 52, UiTheme.Text);
-            _startGo = UiKit.Button(p, "Empezar", new Vector2(960f, 420f), new Vector2(520f, 110f), Locale.Get("career.start"), 44, UiTheme.AccentDark);
-            _startLoad = UiKit.Button(p, "Continuar", new Vector2(960f, 270f), new Vector2(520f, 100f), Locale.Get("career.continue"), 36, UiTheme.Button);
-            _startBack = UiKit.Button(p, "Volver", new Vector2(160f, 1020f), new Vector2(220f, 70f), Locale.Get("career.exit"), 28, UiTheme.Button);
-        }
-
-        private void TapStart(Vector2 p)
-        {
-            int count = TeamCatalog.ClassicCount;
-            if (_startPrev.Contains(p)) { ChosenTeam = (ChosenTeam + count - 1) % count; }
-            else if (_startNext.Contains(p)) { ChosenTeam = (ChosenTeam + 1) % count; }
-            else if (_startGo.Contains(p)) { Action = CareerAction.NewGame; }
-            else if (_startLoad.Contains(p)) { Action = CareerAction.LoadGame; }
-            else if (_startBack.Contains(p)) { Action = CareerAction.Exit; }
-
-            _startClub.text = TeamCatalog.Teams[ChosenTeam].Name;
         }
 
         // ------------------------------------------------------------------ plantel y táctica

@@ -127,6 +127,23 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void TheOrderOfTakers_StartsWithTheChosenOnes_AndChoosingAnotherDoesNotForgetThem()
+        {
+            MatchEngine e = MatchEngineTests.NewEngine(5);
+            MatchPlayer a = e.Teams[0].Players[2], b = e.Teams[0].Players[5], c = e.Teams[0].Players[8];
+            Assert.That(e.TakerOrder(0, TakerDuty.Corners).Count, Is.EqualTo(10), "los de campo");
+            Assert.That(e.TakerOrder(0, TakerDuty.Corners)[0], Is.SameAs(e.TakerFor(0, TakerDuty.Corners)));
+            e.SetTakers(0, TakerDuty.Corners, new[] { a.PlayerId, 9999, b.PlayerId });
+            e.SetTakers(0, TakerDuty.Corners, new[] { c.PlayerId });
+            Assert.That(e.Teams[0].Takers[(int)TakerDuty.Corners], Is.EqualTo(new[] { c.PlayerId, a.PlayerId, 9999, b.PlayerId }), "9999 está en el banco: si entra, sigue contando");
+            a.SentOff = true;
+            var order = e.TakerOrder(0, TakerDuty.Corners);
+            Assert.That(order.Take(2), Is.EqualTo(new[] { c, b }));
+            Assert.That(order.Count, Is.EqualTo(9), "el expulsado no patea");
+            Assert.That(order.Distinct().Count(), Is.EqualTo(9));
+        }
+
+        [Test]
         public void AFreeKickFarFromGoal_IsTakenByTheNearest_WhoeverWasChosen()
         {
             MatchEngine e = MatchEngineTests.NewEngine(5);

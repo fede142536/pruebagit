@@ -23,6 +23,27 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(e.SetDefensiveFormation(0, Formations.Indoor3), Is.False, "debe tener los mismos puestos");
         }
 
+        [Test]
+        public void TheIdeaOfPlay_CanBeChangedDuringTheMatch_AndTheMentalityStillAddsToIt()
+        {
+            MatchEngine e = MatchEngineTests.NewEngine(1);
+            TeamState t = e.Teams[0];
+            e.SetTactics(0, Mentality.VeryAttacking, PressLevel.Normal);
+            TeamStyle style = e.Config.Styles.First(s => s.Name == "Defensive").Clone();
+            style.Tempo = 0.9f;
+            style.OffsideTrap = true;
+            e.SetStyle(0, style);
+            Assert.That(t.Style.Name, Is.EqualTo("Defensive"));
+            Assert.That(t.Style.OffsideTrap, Is.True);
+            Assert.That(t.Style.StrikerDuty, Is.EqualTo(PlayerDuty.TargetMan));
+            Assert.That(t.BaseStyle.LineHeight, Is.EqualTo(style.LineHeight));
+            float high = t.Style.LineHeight;
+            e.SetTactics(0, Mentality.Balanced, PressLevel.Normal);
+            Assert.That(high, Is.GreaterThan(t.Style.LineHeight), "la mentalidad se suma al estilo nuevo");
+            style.Tempo = 0f;
+            Assert.That(t.BaseStyle.Tempo, Is.EqualTo(0.9f), "se copia: cambiar el original no toca el partido");
+        }
+
         [TestCase(TouchlineShout.ShortPassing)]
         [TestCase(TouchlineShout.WasteTime)]
         [TestCase(TouchlineShout.FindStriker)]

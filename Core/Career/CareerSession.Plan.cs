@@ -44,7 +44,7 @@ namespace Football.Core.Career
     public sealed partial class CareerSession
     {
         private const string MatchPlanKey = "matchplan";
-        private const int MatchPlanFields = 13;
+        private const int MatchPlanFields = 8; // sin contar las instrucciones
         private UserPlan _matchPlan;
         private int _matchPlanFixture;
 
@@ -88,7 +88,7 @@ namespace Football.Core.Career
         private static List<int>[] TakersOf(Func<TakerDuty, List<int>> order) =>
             Enumerable.Range(0, MatchEngine.TakerDuties).Select(i => order((TakerDuty)i)).ToArray();
 
-        // "dibujo|sin balón|estilo|laterales|medios|delanteros|alineación|ritmo|lado|contra|trampa|tiempo|pateadores;pateadores;pateadores"
+        // "dibujo|sin balón|estilo|laterales|medios|delanteros|alineación|instrucciones (FormatInstructions)|pateadores;pateadores;pateadores"
         private static string FormatPlan(UserPlan plan)
         {
             UserTactics t = plan.Tactics;
@@ -105,8 +105,9 @@ namespace Football.Core.Career
                 MidfieldDuty = (PlayerDuty)int.Parse(f[at + 4], Inv), StrikerDuty = (PlayerDuty)int.Parse(f[at + 5], Inv), Lineup = f[at + 6]
             };
             var instructions = new TacticInstructions();
-            ReadInstructions(instructions, f, at + 7);
-            List<int>[] takers = f[at + 12].Split(';').Select(order => order.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(id => int.Parse(id, Inv)).ToList()).ToArray();
+            int fields = f.Length - at - MatchPlanFields; // las partidas de antes no guardaban las jugadas de pelota parada
+            ReadInstructions(instructions, f, at + 7, fields == InstructionFields);
+            List<int>[] takers = f[at + 7 + fields].Split(';').Select(order => order.Split(new[] { ',' }, StringSplitOptions.RemoveEmptyEntries).Select(id => int.Parse(id, Inv)).ToList()).ToArray();
             return new UserPlan(tactics, instructions, takers, true);
         }
 
@@ -119,7 +120,7 @@ namespace Football.Core.Career
             if (Data.Ops.Blobs.TryGetValue(MatchPlanKey, out string text) && !string.IsNullOrEmpty(text))
             {
                 string[] f = text.Split('|');
-                if (f.Length == MatchPlanFields + 1)
+                if (f.Length == MatchPlanFields + 1 + InstructionFields || f.Length == MatchPlanFields + 1 + OldInstructionFields)
                 {
                     _matchPlan = ParsePlan(f, 1);
                     _matchPlanFixture = int.Parse(f[0], Inv);

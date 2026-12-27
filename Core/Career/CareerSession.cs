@@ -869,6 +869,10 @@ namespace Football.Core.Career
             if (user)
             {
                 setup.Takers = ChosenTakers();
+                TacticInstructions plays = PlanInUse.Instructions;
+                setup.Corners = plays.Corners;
+                setup.FreeKicks = plays.FreeKicks;
+                setup.Marking = plays.Marking;
                 foreach (PlayerMatchView view in setup.Players.Concat(setup.Bench))
                 {
                     _training.ApplyDrill(view, _cfg.Career.Training); // lo que se trabajó en la semana se nota en la cancha
@@ -945,9 +949,9 @@ namespace Football.Core.Career
         {
             UserPlan plan = PlanInUse;
             TeamStyle style = TeamBuilder.ParseStyle(plan.Tactics.Style, _cfg.Match).Clone();
-            style.FullbackDuty = plan.Tactics.FullbackDuty;
-            style.MidfieldDuty = plan.Tactics.MidfieldDuty;
-            style.StrikerDuty = plan.Tactics.StrikerDuty;
+            style.FullbackDuty = plan.Tactics.FullbackDuty == PlayerDuty.Auto ? style.FullbackDuty : plan.Tactics.FullbackDuty; // automático: el del estilo (antes lo borraba)
+            style.MidfieldDuty = plan.Tactics.MidfieldDuty == PlayerDuty.Auto ? style.MidfieldDuty : plan.Tactics.MidfieldDuty;
+            style.StrikerDuty = plan.Tactics.StrikerDuty == PlayerDuty.Auto ? style.StrikerDuty : plan.Tactics.StrikerDuty;
             ApplyInstructions(style, plan.Instructions);
             return style;
         }

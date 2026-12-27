@@ -16,7 +16,7 @@ namespace Football.Game
         private const float RunningShotSpeed = 3f;       // por encima, el tiro sale en carrera
         private const float HighDive = 1.5f;
 
-        private enum Hold { None, Throw, Rush, Ball, Dance, Save }
+        private enum Hold { None, Throw, Rush, Dance, Save }
 
         private readonly Transform[] _bones;
         private readonly Transform _pelvis;

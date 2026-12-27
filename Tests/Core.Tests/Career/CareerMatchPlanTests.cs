@@ -44,6 +44,7 @@ namespace Football.Core.Tests.Career
             today.Tactics.Style = "High Press";
             s.SetInstructions(1f, 0f, true, false, 0f, today);
             s.SetTakers(TakerDuty.Corners, new[] { starters[4] }, today);
+            s.SetSetPieces(CornerRoutine.NearPost, FreeKickRoutine.Shoot, SetPieceMarking.ManToMan, today);
             s.TidyMatchPlan();
             return starters;
         }
@@ -60,6 +61,7 @@ namespace Football.Core.Tests.Career
             Assert.That(mine.Formation.Name, Is.EqualTo("4-3-3"));
             Assert.That(mine.Style.CounterAttack, Is.True);
             Assert.That(mine.Takers[(int)TakerDuty.Corners], Is.EqualTo(new[] { today[4] }));
+            Assert.That((mine.Corners, mine.FreeKicks, mine.Marking), Is.EqualTo((CornerRoutine.NearPost, FreeKickRoutine.Shoot, SetPieceMarking.ManToMan)));
 
             s.SimulateUserMatch();
             Assert.That(s.MatchPlan, Is.Null);
@@ -82,6 +84,7 @@ namespace Football.Core.Tests.Career
             Assert.That(s.Data.Tactics.Style, Is.EqualTo(style));
             Assert.That(mine.Style.CounterAttack, Is.False);
             Assert.That(mine.Takers[(int)TakerDuty.Corners], Is.Null);
+            Assert.That(mine.Corners, Is.EqualTo(CornerRoutine.Mixed));
         }
 
         [Test]
@@ -114,7 +117,24 @@ namespace Football.Core.Tests.Career
             var again = new CareerSession(loaded, s.Config);
             Assert.That(again.MatchPlan, Is.Not.Null);
             Assert.That(Mine(again).Players.Select(p => p.Id), Is.EqualTo(today));
+            Assert.That(Mine(again).Corners, Is.EqualTo(CornerRoutine.NearPost));
             Assert.That(again.LineupOf(again.BasePlan).Starters.Select(p => p.Id), Is.EqualTo(eleven));
+        }
+
+        [Test]
+        public void APlanSavedByAnOlderVersion_StillLoads()
+        {
+            CareerSession s = OnMatchday(out int[] eleven, out int[] bench);
+            int[] today = ChangeForToday(s, eleven, bench);
+            s.TestSavePending();
+            string[] f = s.Data.Ops.Blobs["matchplan"].Split('|');
+            Assert.That(f.Length, Is.EqualTo(17));
+            s.Data.Ops.Blobs["matchplan"] = string.Join("|", f.Take(13).Append(f[16])); // sin las tres jugadas de pelota parada
+            var again = new CareerSession(s.Data, s.Config);
+            Assert.That(again.MatchPlan, Is.Not.Null);
+            Assert.That(Mine(again).Players.Select(p => p.Id), Is.EqualTo(today));
+            Assert.That(Mine(again).Takers[(int)TakerDuty.Corners], Is.EqualTo(new[] { today[4] }));
+            Assert.That(Mine(again).Corners, Is.EqualTo(CornerRoutine.Mixed));
         }
 
         [Test]

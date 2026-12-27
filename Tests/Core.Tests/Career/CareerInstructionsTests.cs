@@ -1,4 +1,5 @@
 using Football.Core.Career;
+using Football.Core.Domain;
 using NUnit.Framework;
 
 namespace Football.Core.Tests.Career
@@ -32,6 +33,38 @@ namespace Football.Core.Tests.Career
             Assert.That(s.Instructions.AttackFocus, Is.EqualTo(1f));
             Assert.That(s.Instructions.OffsideTrap, Is.True);
             Assert.That(s.Instructions.CounterAttack, Is.False);
+        }
+
+        [Test]
+        public void ThePlaysOfTheDeadBall_AreSavedWithTheInstructions_AndOldSavesStillLoad()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(113);
+            s.SetInstructions(0.8f, 1f, false, true, 0.3f);
+            s.SetSetPieces(CornerRoutine.FarPost, FreeKickRoutine.Cross, SetPieceMarking.ManToMan);
+            s.TestRestoreInstructions();
+            Assert.That(s.Instructions.Corners, Is.EqualTo(CornerRoutine.FarPost));
+            Assert.That(s.Instructions.FreeKicks, Is.EqualTo(FreeKickRoutine.Cross));
+            Assert.That(s.Instructions.Marking, Is.EqualTo(SetPieceMarking.ManToMan));
+            Assert.That(s.Instructions.Tempo, Is.EqualTo(0.8f).Within(1e-5f));
+
+            s.Data.Ops.Blobs["instructions"] = "0.25|-1|1|0|0.5"; // como la guardaban las versiones de antes
+            s.TestRestoreInstructions();
+            Assert.That(s.Instructions.Tempo, Is.EqualTo(0.25f));
+            Assert.That(s.Instructions.CounterAttack, Is.True);
+            Assert.That(s.Instructions.Corners, Is.EqualTo(CornerRoutine.Mixed));
+        }
+
+        [Test]
+        public void AnAutomaticRole_IsTheOneOfTheStyle_AndAChosenOneRules()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(114);
+            s.Data.Tactics.Style = "High Press";
+            Assert.That(s.UserStyle().MidfieldDuty, Is.EqualTo(PlayerDuty.BallWinner), "automático: el que marca el estilo");
+            Assert.That(s.UserStyle().FullbackDuty, Is.EqualTo(PlayerDuty.WingBack));
+            s.Data.Tactics.FullbackDuty = PlayerDuty.Defensive;
+            Assert.That(s.UserStyle().FullbackDuty, Is.EqualTo(PlayerDuty.Defensive));
+            s.Data.Tactics.Style = "Counter Attack";
+            Assert.That(s.UserStyle().CounterAttack, Is.True, "el estilo de contraataque sale rápido aunque no se pida aparte");
         }
     }
 }

@@ -7,6 +7,19 @@ namespace Football.Core.MatchCore
     // Instrucciones tácticas finas del equipo: ritmo, lado de ataque, contraataque, trampa del offside y pérdida de tiempo (ver TeamStyle).
     public sealed partial class MatchEngine
     {
+        /// <summary>
+        /// Cambia en vivo la idea de juego de un equipo: el estilo, los roles por línea y las instrucciones finas, lo mismo que se elige en el once inicial. La
+        /// mentalidad, la presión y los gritos se siguen sumando encima.
+        /// </summary>
+        /// <param name="team">Equipo.</param>
+        /// <param name="style">Estilo nuevo (se copia).</param>
+        public void SetStyle(int team, TeamStyle style)
+        {
+            Teams[team].BaseStyle.CopyFrom(style);
+            RefreshStyle(Teams[team]);
+            _planTimer = 0f; // se recolocan en el próximo paso
+        }
+
         /// <summary>Juego directo del equipo, con el extra del contraataque mientras dura.</summary>
         private float EffectiveDirectness(TeamState team) =>
             MathUtil.Clamp01(team.Style.Directness + (team.CounterTimer > 0f ? Config.Ai.CounterDirectness : 0f));

@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Text;
 using Football.Core.Career;
+using Football.Core.Common;
 using Football.Core.Competitions;
 using Football.Core.Domain;
 using UnityEngine;
@@ -146,7 +147,7 @@ namespace Football.Game
                 AverageRow r = rows[i];
                 Club club = Data.Club(r.ClubId);
                 board.SetClub(i, TeamOf(club), r.ClubId == Data.UserClubId, ZoneColor(i, r.ClubId), CareerText.Num(i + 1), ClubLabel(club, StandingsBoard.NameLength),
-                    CareerText.Num(r.Points), CareerText.Num(r.Played), r.Average.ToString("0.000", CultureInfo.InvariantCulture));
+                    CareerText.Num(r.Points), CareerText.Num(r.Played), r.Average.ToString("0.000", NumberText.Format));
             }
         }
 

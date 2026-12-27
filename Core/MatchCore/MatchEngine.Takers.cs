@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using Football.Core.Common;
 using Football.Core.Domain;
 
@@ -13,19 +14,66 @@ namespace Football.Core.MatchCore
         /// <summary>Pelotas paradas en las que se elige quién patea.</summary>
         public const int TakerDuties = 3;
 
-        /// <summary>Elige los pateadores de un equipo.</summary>
+        /// <summary>Elige los pateadores de un equipo. Los que ya estaban elegidos y no se nombran quedan detrás: si entran desde el banco, siguen contando.</summary>
         /// <param name="team">Equipo.</param>
         /// <param name="duty">Pelota parada.</param>
         /// <param name="playerIds">Jugadores (<see cref="MatchPlayer.PlayerId"/>) en orden de preferencia; null o vacío, automático.</param>
         public void SetTakers(int team, TakerDuty duty, int[] playerIds)
         {
-            Teams[team].Takers[(int)duty] = playerIds == null || playerIds.Length == 0 ? null : (int[])playerIds.Clone();
+            int[] before = Teams[team].Takers[(int)duty];
+            if (playerIds == null || playerIds.Length == 0)
+            {
+                Teams[team].Takers[(int)duty] = null;
+                return;
+            }
+
+            var order = new List<int>(playerIds);
+            for (int i = 0; before != null && i < before.Length; i++)
+            {
+                if (!order.Contains(before[i]))
+                {
+                    order.Add(before[i]);
+                }
+            }
+
+            Teams[team].Takers[(int)duty] = order.ToArray();
         }
 
         /// <summary>El que patearía ahora esa pelota parada (el elegido que esté en la cancha o, si no hay, el mejor).</summary>
         /// <param name="team">Equipo.</param>
         /// <param name="duty">Pelota parada.</param>
         public MatchPlayer TakerFor(int team, TakerDuty duty) => NamedTaker(Teams[team], duty) ?? BestTaker(Teams[team], duty, null);
+
+        /// <summary>Los que están en la cancha en el orden en que patearían: primero los elegidos y después los demás, del mejor al peor.</summary>
+        /// <param name="team">Equipo.</param>
+        /// <param name="duty">Pelota parada.</param>
+        public List<MatchPlayer> TakerOrder(int team, TakerDuty duty)
+        {
+            TeamState t = Teams[team];
+            var order = new List<MatchPlayer>();
+            int[] chosen = t.Takers[(int)duty];
+            for (int i = 0; chosen != null && i < chosen.Length; i++)
+            {
+                MatchPlayer p = Array.Find(t.Players, x => x.PlayerId == chosen[i] && !x.SentOff);
+                if (p != null && !order.Contains(p))
+                {
+                    order.Add(p);
+                }
+            }
+
+            var rest = new List<MatchPlayer>();
+            for (int i = t.FirstOutfield; i < t.Players.Length; i++)
+            {
+                if (!t.Players[i].SentOff && !order.Contains(t.Players[i]))
+                {
+                    rest.Add(t.Players[i]);
+                }
+            }
+
+            rest.Sort((a, b) => TakerScore(a, duty) != TakerScore(b, duty) ? TakerScore(b, duty).CompareTo(TakerScore(a, duty)) : a.Slot.CompareTo(b.Slot));
+            order.AddRange(rest);
+            return order;
+        }
 
         /// <summary>La persona puede cambiar al que patea: su tiro libre, córner o penal espera la orden.</summary>
         /// <param name="team">Equipo de la persona.</param>

@@ -104,7 +104,7 @@ namespace Football.Core.Tests.MatchCore
                 if (hand.NextFloat() < 0.002f)
                 {
                     TeamState own = e.Teams[0];
-                    switch (hand.NextInt(0, 10))
+                    switch (hand.NextInt(0, 13))
                     {
                         case 0: tape.Shout((TouchlineShout)hand.NextInt(0, 6)); break;
                         case 1: tape.SetTactics((Mentality)hand.NextInt(-2, 3), (PressLevel)hand.NextInt(-1, 2)); break;
@@ -116,6 +116,14 @@ namespace Football.Core.Tests.MatchCore
                         case 9: tape.SetPace(0.5f + hand.NextFloat()); break;
                         case 7: tape.SetSetPieces((CornerRoutine)hand.NextInt(0, 3), SetPieceMarking.Zonal, (FreeKickRoutine)hand.NextInt(0, 2)); break;
                         case 8: tape.SetTakers((TakerDuty)hand.NextInt(0, 3), hand.NextInt(0, 3) == 0 ? null : new[] { own.Players[hand.NextInt(1, 11)].PlayerId, own.Players[hand.NextInt(1, 11)].PlayerId }); break;
+                        case 10:
+                            TeamStyle style = e.Config.Styles[hand.NextInt(0, e.Config.Styles.Length)].Clone();
+                            style.Tempo = hand.NextFloat();
+                            style.OffsideTrap = hand.NextInt(0, 2) == 0;
+                            style.TimeWasting = hand.NextFloat();
+                            tape.SetStyle(style);
+                            break;
+                        case 11: tape.CancelSubstitutions(); break;
                         default: tape.SetPassAssist(hand.NextFloat()); break;
                     }
                 }

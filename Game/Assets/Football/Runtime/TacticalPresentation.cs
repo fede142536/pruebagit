@@ -1,3 +1,4 @@
+using Football.Core.Common;
 using Football.Core.Data;
 using Football.Core.Domain;
 using Football.Core.MatchCore;
@@ -151,7 +152,7 @@ namespace Football.Game
             }
 
             _board.HideTokensFrom(count);
-            _board.Rating.text = string.Format(Locale.Get("lineup.rating"), (sum / Mathf.Max(1, count)).ToString("F1", System.Globalization.CultureInfo.InvariantCulture));
+            _board.Rating.text = string.Format(Locale.Get("lineup.rating"), (sum / Mathf.Max(1, count)).ToString("0.0", NumberText.Format));
             PlayerMatchView[] bench = setup.Bench ?? new PlayerMatchView[0];
             for (int i = 0; i < _board.Bench.Length; i++)
             {

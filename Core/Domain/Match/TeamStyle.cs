@@ -40,6 +40,27 @@ namespace Football.Core.Domain
 
         /// <summary>Crea una copia independiente (para modificarla durante un partido sin tocar la configuración).</summary>
         public TeamStyle Clone() => (TeamStyle)MemberwiseClone();
+
+        /// <summary>Copia todos los valores de otro estilo.</summary>
+        /// <param name="other">De dónde se copian.</param>
+        public void CopyFrom(TeamStyle other)
+        {
+            Name = other.Name;
+            LineHeight = other.LineHeight;
+            PressIntensity = other.PressIntensity;
+            Width = other.Width;
+            Directness = other.Directness;
+            Risk = other.Risk;
+            Compactness = other.Compactness;
+            FullbackDuty = other.FullbackDuty;
+            MidfieldDuty = other.MidfieldDuty;
+            StrikerDuty = other.StrikerDuty;
+            Tempo = other.Tempo;
+            AttackFocus = other.AttackFocus;
+            CounterAttack = other.CounterAttack;
+            OffsideTrap = other.OffsideTrap;
+            TimeWasting = other.TimeWasting;
+        }
     }
 
     /// <summary>Pesos de la nota de cada jugador en el informe del partido (escala 1–10).</summary>

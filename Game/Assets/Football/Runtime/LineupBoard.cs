@@ -121,6 +121,12 @@ namespace Football.Game
 
             BenchHeader = UiKit.Label(parent, "Suplentes", At(new Vector2(BenchX, 926f)), Sz(380f, 44f), Locale.Get("lineup.bench"), Font(30), UiTheme.AccentText);
             ReservesHeader = UiKit.Label(parent, "Reservas", At(new Vector2(ReserveX, 926f)), Sz(380f, 44f), Locale.Get("lineup.reserves"), Font(30), UiTheme.AccentText);
+            foreach (Text label in new[] { Rating, BenchHeader, ReservesHeader })
+            {
+                label.font = UiArt.Body; // si no, la letra depende del tamaño y las pantallas grandes y chicas salen distintas
+                UiKit.SetFontSize(label, Font(30));
+            }
+
             for (int i = 0; i < benchRows; i++)
             {
                 Bench[i] = Row("Suplente" + i, parent, BenchX, i, out _benchTexts[i]);

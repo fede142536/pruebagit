@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using Football.Core.Common;
 using Football.Core.Data;
 using Football.Core.Domain;
 using Football.Core.MatchCore;
@@ -91,10 +92,10 @@ namespace Football.Game
                 sum += effective;
                 // La ficha va siempre del color del club con el número en blanco o negro según el contraste; la selección y el aviso de fuera de posición van en el anillo.
                 Color? ring = IsSelected(SquadGroup.Starter, i) ? UiTheme.Accent : effective < p.Rating ? LineupBoard.OffPositionRing : (Color?)null;
-                _board.SetToken(i, spots[i], UiTheme.Code(slot.Role), TeamBuilder.DisplayName(p), effective, kit.Shirt, LineupBoard.ReadableOn(kit.Shirt), ring);
+                _board.SetToken(i, spots[i], PlayerLabels.Code(slot.Role), TeamBuilder.DisplayName(p), effective, kit.Shirt, LineupBoard.ReadableOn(kit.Shirt), ring);
             }
 
-            _rating.text = string.Format(Locale.Get("lineup.rating"), (sum / starters).ToString("F1", System.Globalization.CultureInfo.InvariantCulture));
+            _rating.text = string.Format(Locale.Get("lineup.rating"), (sum / starters).ToString("0.0", NumberText.Format));
             FillRows(_bench, squad.Bench, SquadGroup.Bench, team);
             FillRows(_reserves, squad.Reserves, SquadGroup.Reserve, team);
             _reservesHeader.text = squad.Reserves.Count > MaxReserves ? Locale.Get("lineup.reserves") + " (" + squad.Reserves.Count + ")" : Locale.Get("lineup.reserves");

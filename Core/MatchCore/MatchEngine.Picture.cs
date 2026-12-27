@@ -14,7 +14,7 @@ namespace Football.Core.MatchCore
     /// </summary>
     public sealed partial class MatchEngine
     {
-        private const int PictureVersion = 4;      // si se agrega un dato: subir la versión y leerlo solo cuando esté
+        private const int PictureVersion = 5;      // si se agrega un dato: subir la versión y leerlo solo cuando esté
         private const int MaxPictureItems = 4096;  // más que esto es un archivo dañado
         private const float LegacyTiredness = 0.35f; // cansancio de quien jugó 90 minutos, para los partidos guardados sin foto
 
@@ -58,6 +58,7 @@ namespace Football.Core.MatchCore
                 for (int t = 0; t < 2; t++)
                 {
                     WriteTakers(w, Teams[t].Takers);
+                    WriteStyle(w, Teams[t].BaseStyle);
                 }
 
                 w.Write(Events.Count);
@@ -156,6 +157,11 @@ namespace Football.Core.MatchCore
                     for (int t = 0; version > 3 && t < 2; t++) // antes de la 4 pateaba siempre el mejor
                     {
                         ReadTakers(r).CopyTo(Teams[t].Takers, 0);
+                        if (version > 4) // antes de la 5 el estilo y las instrucciones no cambiaban durante el partido
+                        {
+                            Teams[t].BaseStyle.CopyFrom(ReadStyle(r));
+                            RefreshStyle(Teams[t]);
+                        }
                     }
 
                     Continue(point, restart);
@@ -375,6 +381,33 @@ namespace Football.Core.MatchCore
                 }
             }
         }
+
+        internal static void WriteStyle(BinaryWriter w, TeamStyle s)
+        {
+            w.Write(s.Name ?? string.Empty);
+            w.Write(s.LineHeight);
+            w.Write(s.PressIntensity);
+            w.Write(s.Width);
+            w.Write(s.Directness);
+            w.Write(s.Risk);
+            w.Write(s.Compactness);
+            w.Write((int)s.FullbackDuty);
+            w.Write((int)s.MidfieldDuty);
+            w.Write((int)s.StrikerDuty);
+            w.Write(s.Tempo);
+            w.Write(s.AttackFocus);
+            w.Write(s.CounterAttack);
+            w.Write(s.OffsideTrap);
+            w.Write(s.TimeWasting);
+        }
+
+        /// <summary>Lee lo que escribió <see cref="WriteStyle"/>.</summary>
+        internal static TeamStyle ReadStyle(BinaryReader r) => new TeamStyle
+        {
+            Name = r.ReadString(), LineHeight = r.ReadSingle(), PressIntensity = r.ReadSingle(), Width = r.ReadSingle(), Directness = r.ReadSingle(), Risk = r.ReadSingle(),
+            Compactness = r.ReadSingle(), FullbackDuty = (PlayerDuty)r.ReadInt32(), MidfieldDuty = (PlayerDuty)r.ReadInt32(), StrikerDuty = (PlayerDuty)r.ReadInt32(),
+            Tempo = r.ReadSingle(), AttackFocus = r.ReadSingle(), CounterAttack = r.ReadBoolean(), OffsideTrap = r.ReadBoolean(), TimeWasting = r.ReadSingle()
+        };
 
         /// <summary>Lee lo que escribió <see cref="WriteTakers"/>.</summary>
         internal static int[][] ReadTakers(BinaryReader r)

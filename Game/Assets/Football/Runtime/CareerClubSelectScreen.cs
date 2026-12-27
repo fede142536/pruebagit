@@ -12,17 +12,19 @@ namespace Football.Game
     /// flechas para recorrer los clubes (con contador y un filtro por jerarquía para moverse entre los 30 de Primera); en el centro, las cinco expectativas de la directiva ordenadas por prioridad
     /// («1 CRÍTICA» … «4 BAJA»); a la derecha, historia y fundación, presupuesto de fichajes, valor del club, camisetas
     /// titular y alternativa, y el estadio con su capacidad. Los datos salen de <see cref="ClubInfo"/> del archivo de equipos.
+    /// Es la misma pantalla para el Modo Torneo (D-301): en el centro, en vez de lo que pide la directiva, cómo se juega.
     /// </summary>
     public sealed class CareerClubSelectScreen : CareerPage
     {
         private const int Objectives = 5;
         private const float CrestSize = 250f;
         private const float RowStep = 132f;
+        private const int TournamentRules = 4;
         private static readonly string[] FilterTiers = { null, "Big", "Mid", "Development" };
 
-        private readonly UiButton _back, _prev, _next, _go, _filter, _size, _mode;
+        private readonly UiButton _back, _prev, _next, _go, _load, _filter, _size, _mode;
         private bool _vintage;
-        private readonly Text _counter;
+        private readonly Text _counter, _title, _centreTitle;
         private readonly System.Collections.Generic.List<int> _shown = new System.Collections.Generic.List<int>();
         private int _filterIndex;
         private readonly ClubCrest _crest;
@@ -55,6 +57,9 @@ namespace Football.Game
                 return size >= TeamCatalog.ClassicCount ? 0 : size;
             }
         }
+
+        /// <summary>Se está eligiendo el club de un torneo suelto, no el de una carrera.</summary>
+        public bool ForTournament { get; private set; }
 
         /// <summary>true = «Fútbol vintage» (Primera de 20 + Nacional de 29); false = el modo clásico de 30 clubes.</summary>
         public bool Vintage => _vintage;
@@ -104,7 +109,7 @@ namespace Football.Game
         {
             Transform p = Panel;
             _back = UiKit.Button(p, "Volver", new Vector2(160f, 1020f), new Vector2(220f, 70f), Locale.Get("career.back"), 28, UiTheme.Button);
-            UiTheme.Heading(p, "Titulo", new Vector2(520f, 1020f), new Vector2(420f, 80f), Locale.Get("career.pick_club"), 50, UiTheme.Text);
+            _title = UiTheme.Heading(p, "Titulo", new Vector2(520f, 1020f), new Vector2(420f, 80f), Locale.Get("career.pick_club"), 50, UiTheme.Text);
             _filter = UiKit.Button(p, "Filtro", new Vector2(1610f, 1020f), new Vector2(270f, 70f), string.Empty, 24, UiTheme.Button);
             _counter = UiKit.Label(p, "Contador", new Vector2(1845f, 1020f), new Vector2(110f, 60f), string.Empty, 28, UiTheme.TextDim);
             _size = UiKit.Button(p, "CantidadPrimera", new Vector2(1265f, 1020f), new Vector2(400f, 70f), string.Empty, 23, UiTheme.Button);
@@ -127,7 +132,7 @@ namespace Football.Game
 
             // Expectativas de la directiva.
             UiTheme.Frame(p, "Expectativas", new Vector2(960f, 545f), new Vector2(640f, 760f));
-            UiKit.Label(p, "ExpTitulo", new Vector2(960f, 885f), new Vector2(600f, 44f), Locale.Get("career.board_expectations"), 28, UiTheme.Accent);
+            _centreTitle = UiKit.Label(p, "ExpTitulo", new Vector2(960f, 885f), new Vector2(600f, 44f), string.Empty, 28, UiTheme.Accent);
             for (int i = 0; i < Objectives; i++)
             {
                 float y = 790f - i * RowStep;
@@ -152,6 +157,25 @@ namespace Football.Game
             _away = new KitView(p, new Vector2(1720f, 355f), new Vector2(240f, 300f));
 
             _go = UiKit.Button(p, "Dirigir", new Vector2(960f, 90f), new Vector2(560f, 100f), Locale.Get("career.take_club"), 38, UiTheme.AccentDark);
+            _load = UiKit.Button(p, "Continuar", new Vector2(1590f, 90f), new Vector2(480f, 86f), Locale.Get("career.continue"), 32, UiTheme.Button);
+        }
+
+        /// <summary>Prepara la pantalla para la carrera o para el torneo.</summary>
+        /// <param name="tournament">Modo Torneo.</param>
+        /// <param name="hasSave">Hay un torneo guardado para continuar.</param>
+        public void UseFor(bool tournament, bool hasSave)
+        {
+            ForTournament = tournament;
+            _title.text = Locale.Get(tournament ? "career.new_tournament" : "career.pick_club");
+            _centreTitle.text = Locale.Get(tournament ? "tournament.how" : "career.board_expectations");
+            _back.Label.text = Locale.Get(tournament ? "career.exit" : "career.back");
+            _go.Label.text = Locale.Get(tournament ? "career.start" : "career.take_club");
+            _load.SetVisible(tournament && hasSave);
+            _mode.SetVisible(!tournament);
+            _size.SetVisible(!tournament);
+            _division.gameObject.SetActive(!tournament);
+            _budget.gameObject.SetActive(!tournament);
+            _value.gameObject.SetActive(!tournament);
         }
 
         /// <summary>Parámetros de la directiva para describir las expectativas.</summary>
@@ -196,10 +220,17 @@ namespace Football.Game
             _home.Set(team, false); // la foto real de la camiseta si está en Assets/MisCamisetas; si no, la plana con los colores del club
             _away.Set(team, true);
 
+            if (ForTournament)
+            {
+                ShowRules();
+                return;
+            }
+
             int clubsInDivision = _vintage ? (division == 1 ? size : TeamCatalog.VintageCount - size) : TeamCatalog.ClassicCount;
             List<BoardObjective> objectives = BoardExpectations.Generate(tier, clubsInDivision, _config.Board);
             for (int i = 0; i < Objectives; i++)
             {
+                ShowRow(i, true);
                 BoardObjective o = objectives[i];
                 _badgeEdge[i].color = BoardText.PriorityColor(o.Priority);
                 _priority[i].color = BoardText.PriorityColor(o.Priority);
@@ -207,6 +238,32 @@ namespace Football.Game
                 _objective[i].text = BoardText.Category(o.Category);
                 _target[i].text = BoardText.Target(o, _config);
             }
+        }
+
+        // Cómo se juega el torneo, en las mismas filas que las expectativas de la carrera.
+        private void ShowRules()
+        {
+            for (int i = 0; i < Objectives; i++)
+            {
+                ShowRow(i, i < TournamentRules);
+                if (i < TournamentRules)
+                {
+                    _badgeEdge[i].color = UiTheme.Accent;
+                    _priority[i].color = UiTheme.AccentText;
+                    _priority[i].text = CareerText.Num(i + 1);
+                    _objective[i].text = Locale.Get("tournament.rule." + i);
+                    _target[i].text = Locale.Get("tournament.rule." + i + ".detail");
+                }
+            }
+        }
+
+        private void ShowRow(int i, bool on)
+        {
+            _badgeEdge[i].gameObject.SetActive(on);
+            _badge[i].gameObject.SetActive(on);
+            _priority[i].gameObject.SetActive(on);
+            _objective[i].gameObject.SetActive(on);
+            _target[i].gameObject.SetActive(on);
         }
 
         private int CurrentIndex()
@@ -243,7 +300,8 @@ namespace Football.Game
         /// <inheritdoc />
         public override void Tap(Vector2 p)
         {
-            if (_back.Contains(p)) { Host.Request(CareerAction.BackToManager); return; }
+            if (_back.Contains(p)) { Host.Request(ForTournament ? CareerAction.Exit : CareerAction.BackToManager); return; }
+            if (_load.Contains(p)) { Host.Request(CareerAction.LoadGame); return; }
             if (_go.Contains(p)) { Host.Request(CareerAction.NewGame); return; }
             if (_prev.Contains(p)) { Step(-1); }
             else if (_next.Contains(p)) { Step(1); }

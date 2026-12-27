@@ -322,22 +322,7 @@ namespace Football.Core.MatchCore
             w.Write(t.Name ?? string.Empty);
             w.Write(t.Formation.Name);
             w.Write(t.DefensiveFormation == null ? string.Empty : t.DefensiveFormation.Name);
-            TeamStyle s = t.Style;
-            w.Write(s.Name ?? string.Empty);
-            w.Write(s.LineHeight);
-            w.Write(s.PressIntensity);
-            w.Write(s.Width);
-            w.Write(s.Directness);
-            w.Write(s.Risk);
-            w.Write(s.Compactness);
-            w.Write((int)s.FullbackDuty);
-            w.Write((int)s.MidfieldDuty);
-            w.Write((int)s.StrikerDuty);
-            w.Write(s.Tempo);
-            w.Write(s.AttackFocus);
-            w.Write(s.CounterAttack);
-            w.Write(s.OffsideTrap);
-            w.Write(s.TimeWasting);
+            MatchEngine.WriteStyle(w, t.Style);
             w.Write((int)t.Corners);
             w.Write((int)t.FreeKicks);
             w.Write((int)t.Marking);
@@ -380,12 +365,7 @@ namespace Football.Core.MatchCore
             {
                 Name = r.ReadString(), Formation = Formations.Find(r.ReadString()) ?? throw new InvalidDataException("Formación desconocida."),
                 DefensiveFormation = Formations.Find(r.ReadString()),
-                Style = new TeamStyle
-                {
-                    Name = r.ReadString(), LineHeight = r.ReadSingle(), PressIntensity = r.ReadSingle(), Width = r.ReadSingle(), Directness = r.ReadSingle(), Risk = r.ReadSingle(),
-                    Compactness = r.ReadSingle(), FullbackDuty = (PlayerDuty)r.ReadInt32(), MidfieldDuty = (PlayerDuty)r.ReadInt32(), StrikerDuty = (PlayerDuty)r.ReadInt32(),
-                    Tempo = r.ReadSingle(), AttackFocus = r.ReadSingle(), CounterAttack = r.ReadBoolean(), OffsideTrap = r.ReadBoolean(), TimeWasting = r.ReadSingle()
-                },
+                Style = MatchEngine.ReadStyle(r),
                 Corners = (CornerRoutine)r.ReadInt32(), FreeKicks = (FreeKickRoutine)r.ReadInt32(), Marking = (SetPieceMarking)r.ReadInt32(), SetPieceSpecialist = r.ReadBoolean(),
                 Rivalry = (RivalryLevel)r.ReadInt32(), HomeSupport = r.ReadSingle()
             };
