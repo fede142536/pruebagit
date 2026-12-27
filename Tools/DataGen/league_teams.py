@@ -14,8 +14,9 @@ import unicodedata
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
-from league_clubs import LEAGUES  # noqa: E402
+from league_clubs import BORN as BORN_TEXT, LEAGUES  # noqa: E402
 
+BORN = {name.strip(): int(row[:4]) for row in BORN_TEXT.strip().split('\n') for name in row[5:].split(',')}
 ROOT = os.path.join(HERE, '..', '..')
 TEAMS = os.path.join(ROOT, 'Data', 'teams')
 AGES_ON = 2026          # año de las edades: el de la temporada con la que empieza la carrera
@@ -113,6 +114,7 @@ def read(rows, stars, home):
     """Jugadores de la fuente con lo que se sabe de cada uno."""
     players = []
     for number, nation, line, name, born, length in rows:
+        born = born or BORN.get(name)
         code = CODES.get(nation, nation if re.fullmatch('[A-Z]{3}', nation or '') else home)
         p = dict(name=name, n=number, line=line, nation=code, age=age_of(born) if born else 0, fame=length)
         p['young'] = 0 < p['age'] < 20
@@ -167,7 +169,7 @@ def enrich(team, f, country, rows, problems):
     old = []
     for p in team['Players']:
         row = by_name.pop(plain(p['Name']), None)
-        q = dict(name=p['Name'], n=p['Number'], line=LINE_OF[p['Position']], pos=p['Position'], nation=p['Nationality'], age=(age_of(row[4]) if row and row[4] else 0) or p.get('Age', 0), fame=row[5] if row else 0)
+        q = dict(name=p['Name'], n=p['Number'], line=LINE_OF[p['Position']], pos=p['Position'], nation=p['Nationality'], age=age_of((row and row[4]) or BORN.get(p['Name']) or 0) or p.get('Age', 0), fame=row[5] if row else 0)
         q['young'] = 0 < q['age'] < 20
         if q['name'] in stars:
             q['pos'], q['star'] = stars[q['name']]

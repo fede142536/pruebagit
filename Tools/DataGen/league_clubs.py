@@ -120,3 +120,28 @@ Danubio F.C.|Danubio||=|Montevideo|1932|Jardines del Hipódromo|18000|M|51|||||G
 """
 
 LEAGUES = {'Brasil': BRASIL, 'Uruguay': URUGUAY, 'España': ESPANA, 'Inglaterra': INGLATERRA, 'Italia': ITALIA}
+
+# Año de nacimiento de figuras que la descarga no llegó a traer, completados a mano: «año nombre, nombre…». Si la fuente trae el dato, manda la fuente.
+BORN = """
+1985 Luka Modrić
+1988 Sebastián Britos
+1989 Henrikh Mkhitaryan
+1990 David de Gea, Rubén Botta
+1991 Virgil van Dijk, Łukasz Skorupski, Kevin De Bruyne, Marten de Roon, Germán Pezzella, Tiquinho Soares
+1992 Emiliano Martínez, James Tarkowski, Bernd Leno, Alisson Becker, Nick Pope, Dan Burn, Matz Sels, Granit Xhaka, Davide Zappacosta, David Alaba
+1993 David Soria, Harry Maguire, Giovanni Di Lorenzo, Leonardo Spinazzola, Matteo Politano, Paulo Dybala, Bruno Zuculini, Washington Aguerre
+1994 Jordan Pickford, Christian Nørgaard, Mateo Kovačić, Bruno Fernandes, Andy Robertson, Federico Bernardeschi, Ivan Provedel, John Stones, Hakan Çalhanoğlu, Piotr Zieliński, Amir Rrahmani, Stanislav Lobotka, Domenico Berardi
+1995 Alejandro Grimaldo, Álex Remiro, Jack Grealish, Mario Pašalić, Jean Butez, Manuel Akanji, Mattia Zaccagni, Mike Maignan, Adrien Rabiot, Frank Anguissa, Mario Hermoso, Bryan Cristante, Eric Remedi, Camilo Cándido, Agustín Rossi, Marlon Freitas
+1996 Giovanni Lo Celso, Santi Comesaña, Joachim Andersen, Alex Iwobi, Joelinton, Yoane Wissa, Daniel Muñoz, Ola Aina, James Maddison, Franck Kessié, Benjamin Pavard, Guglielmo Vicario, Ruben Loftus-Cheek, Scott McTominay, Gianluca Mancini, Lorenzo Pellegrini, Maxi Gómez, Léo Ortiz
+1997 Kaoru Mitoma, Dean Henderson, Jean-Philippe Mateta, Antonee Robinson, Dominic Calvert-Lewin, Federico Chiesa, Rúben Dias, Noussair Mazraoui, Youri Tielemans, Marcus Rashford, Harvey Barnes, Nikola Milenković, Ibrahim Sangaré, Nordi Mukiele, Marcos Senesi, Rodrigo Bentancur, Dominic Solanke, Richarlison, Riccardo Orsolini, Artem Dovbyk, Robert Sánchez, Federico Dimarco, Nicolò Barella, Lautaro Martínez, Marcus Thuram, Zeki Çelik, Bremer, Fikayo Tomori, Vanja Milinković-Savić, Alex Meret, Mathías Olivera, David Neres, Nikola Vlašić, Agustín Rogel
+1998 Ismaïla Sarr, Kiernan Dewsbury-Hall, Sander Berge, Exequiel Palacios, Anton Stach, Alexis Mac Allister, Matheus Nunes, Lisandro Martínez, Kevin Danso, Pedro Gonçalves, Josep Martínez, Jhon Lucumí, Federico Gatti, Lloyd Kelly, Manuel Locatelli, Weston McKennie, Teun Koopmeiners, Douglas Luiz, Randal Kolo Muani, Pervis Estupiñán, Christian Pulisic, Sam Beukema, Nahuel Molina, Armand Laurienté, Keinan Davis
+1999 Ferdi Kadıoğlu, Reece James, Óscar Mingueza, Tyrick Mitchell, Calvin Bassey, Ronald Araújo, Cody Gakpo, Alexander Isak, Gianluigi Donnarumma, Diogo Dalot, Matthijs de Ligt, Bryan Mbeumo, Matheus Cunha, Pedro Porro, Omar Marmoush, Isak Hien, Gianluca Scamacca, Lewis Ferguson, Jens Odgaard, Trevoh Chalobah, Anastasios Douvikas, Alessandro Bastoni, Carlos Augusto, Kamil Grabara, Edon Zhegrova, Davide Frattesi, Alexis Saelemaekers, Matteo Gabbia, Alessandro Buongiorno, Noa Lang, Mile Svilar, Evan Ndicka, Leonardo Balerdi, Donyell Malen, Maduka Okoye, Nicolò Zaniolo
+2000 Maxence Lacroix, Wesley Fofana, Pedro Neto, Chris Richards, Giorgi Mamardashvili, Jeremie Frimpong, Dominik Szoboszlai, Marc Guéhi, Phil Foden, Antoine Semenyo, Iliman Ndiaye, Erling Haaland, Sven Botman, Morgan Gibbs-White, Dan Ndoye, Callum Hudson-Odoi, Enzo Le Fée, Jan Paul van Hecke, Sandro Tonali, Conor Gallagher, Mohammed Kudus, Dejan Kulusevski, Marco Carnesecchi, Raoul Bellanova, Giacomo Raspadori, Nikola Krstović, Arthur Theate, Maxence Caqueret, Moise Kean, Djed Spence, Yann Bisseck, Pierre Kalulu, Andrea Cambiaso, Nuno Tavares, Mario Gila, Oumar Solet, Gastón Martirena, Kevin Castaño, Tomás Cuello, Alexandro Bernabei, Tomás Verón Lupi
+2001 Moisés Caicedo, Quinten Timber, Rayan Aït-Nouri, Enzo Fernández, Malick Thiaw, Neco Williams, Micky van de Ven, Odilon Kossounou, Charles De Ketelaere, Elia Caprile, Lucas Da Cunha, Samuele Ricci, Nicolò Fagioli, Mateo Pellegrino, Morten Frendrup, Khéphren Thuram, Nicolò Rovella, Gustav Isaksen, Strahinja Pavlović, Gonçalo Ramos, Benoît Badiashile, Billy Gilmour, Adrián Bernabé, Manu Koné, Khellven
+2002 Bart Verbruggen, Georginio Rutter, Cole Palmer, Morgan Rogers, Yeremy Pino, Jarrad Branthwaite, James Trafford, Ryan Gravenberch, Bradley Barcola, Hugo Ekitike, Joško Gvardiol, Elliot Anderson, Jérémy Doku, Senne Lammens, Amad Diallo, Lukáš Horníček, Tino Livramento, Murillo, Destiny Udogie, Yan Couto, Pape Matar Sarr, Francisco Conceição, Nick Woltemade, Koni De Winter, Ardon Jashari, Alisson Santos
+2003 Valentín Gómez, Malo Gusto, Levi Colwill, Tarik Muharemović, Conor Bradley, Milos Kerkez, Florian Wirtz, Rayan Cherki, Benjamin Šeško, Ousmane Diomande, Robin Roefs, Xavi Simons, Giorgio Scalvini, Máximo Perrone, Martin Baturina, Arthur Atta, Petar Sučić, Ange-Yoan Bonny, Omari Hutchinson, Rasmus Højlund, Konstantinos Koulierakis, Wesley, Matías Soulé
+2004 Yankuba Minteh, Valentín Barco, Adam Wharton, Abdukodir Khusanov, Carlos Baleba, Andrey Santos, Lewis Hall, Noah Sadiki, Mateus Fernandes, Álex Valle, Nico Paz, Diego Moreira, Nahuel Herrera
+2005 Jack Hinshelwood, Jérémy Jacquet, Nico O'Reilly, Leny Yoro, Kobbie Mainoo, Matias Fernandez-Pardo, Malick Fofana, Jacobo Ramón, Assane Diao, Pio Esposito, Kenan Yıldız, Davide Bartesaghi
+2006 Lewis Miley, Christ Inao Oulaï
+2007 Luka Vušković, Geovany Quenda, Franco Mastantuono, Kerim Alajbegović
+"""
