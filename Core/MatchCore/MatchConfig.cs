@@ -2108,6 +2108,8 @@ namespace Football.Core.MatchCore
         public const float IndoorStaminaDrainFactor = 0.4f;
         /// <summary>Gasto de resistencia al correr en la cancha cerrada (no cambia con el ajuste de la grande).</summary>
         public const float IndoorStaminaDrainSprint = 0.00984f;
+        /// <summary>Error de tiro de la IA en la cancha chica: sin las vueltas de más (D-307) definía mejor y subían los goles; esto los deja donde estaban. No toca los tiros de la persona.</summary>
+        public const float IndoorShotError = 1.25f;
         /// <summary>Probabilidad base de falta en la cancha chica.</summary>
         public const float SmallPitchFoulBase = 0.16f;
 
@@ -2226,6 +2228,11 @@ namespace Football.Core.MatchCore
             c.KeeperBall.WaitOutside = 1f;
             c.KeeperBall.Room = c.KeeperBall.RoomToPlay = 4f;
             c.KeeperBall.ReleaseRoom = 2.5f;
+            foreach (DifficultyProfile level in c.Difficulties)
+            {
+                level.ShotErrorScale *= IndoorShotError;
+            }
+
             return c;
         }
     }
