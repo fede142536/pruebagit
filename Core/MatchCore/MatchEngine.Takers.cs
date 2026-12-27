@@ -61,7 +61,8 @@ namespace Football.Core.MatchCore
             Stand(next);
             Stand(old);
             _takerArrived = false;
-            _faceTimer = _humanRestartTimer = 0f;
+            _faceTimer = 0f;
+            _humanRestartTimer = MathF.Min(_humanRestartTimer, Config.Rules.CornerInputGrace * 2f); // vuelve a tener todo el tiempo para patear
             UpdateSetPieceTargets();
             CutCount++;
             return true;

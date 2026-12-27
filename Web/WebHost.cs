@@ -438,8 +438,8 @@ namespace Football.Web
             return string.Empty;
         }
 
-        /// <summary>Para las pruebas automáticas: se cobra ahora mismo un penal o un córner para un equipo (D-270, D-271).</summary>
-        /// <param name="kind">«penal» o «corner».</param>
+        /// <summary>Para las pruebas automáticas: se cobra ahora mismo un penal, un córner, una falta o un saque de arco para un equipo (D-270, D-271, D-276).</summary>
+        /// <param name="kind">«penal», «corner», «falta» (cerca del área), «lejos» (en mitad de cancha) o «arco» (saque de arco con los dos equipos todavía en el área).</param>
         /// <param name="team">Equipo que lo saca (0 = el del usuario).</param>
         /// <returns>Vacío si se pudo.</returns>
 #if BROWSER
@@ -450,6 +450,24 @@ namespace Football.Web
             if (!(Match(out _) is Football.Core.MatchCore.MatchEngine engine) || engine.Phase != Football.Core.MatchCore.MatchPhase.Playing) return "no está en juego";
             float end = engine.Teams[team].AttackDirection;
             bool penalty = kind == "penal";
+            if (kind == "falta" || kind == "lejos")
+            {
+                engine.TestStartSetPiece(Football.Core.MatchCore.RestartKind.FreeKick, team, new Football.Core.Common.Vec2(end * (kind == "falta" ? engine.Pitch.HalfLength - 25f : 4f), kind == "falta" ? 6f : -9f));
+                return string.Empty;
+            }
+
+            if (kind == "arco")
+            {
+                for (int i = 1; i < engine.Teams[0].Players.Length; i++)
+                {
+                    engine.TestPlace(engine.Teams[team].Players[i], new Football.Core.Common.Vec2(-end * (engine.Pitch.HalfLength - 5f - i % 4 * 2.5f), i * 2.6f - 14f));
+                    engine.TestPlace(engine.Teams[1 - team].Players[i], new Football.Core.Common.Vec2(-end * (engine.Pitch.HalfLength - 6f - i % 5 * 2f), i * 2.4f - 12f));
+                }
+
+                engine.TestStartSetPiece(Football.Core.MatchCore.RestartKind.GoalKick, team, new Football.Core.Common.Vec2(-end * (engine.Pitch.HalfLength - 5.5f), 4f));
+                return string.Empty;
+            }
+
             engine.TestStartSetPiece(penalty ? Football.Core.MatchCore.RestartKind.Penalty : Football.Core.MatchCore.RestartKind.Corner, team,
                 penalty ? engine.Pitch.PenaltySpot(end) : new Football.Core.Common.Vec2(end * engine.Pitch.HalfLength, engine.Pitch.HalfWidth));
             return string.Empty;

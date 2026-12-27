@@ -238,6 +238,8 @@ namespace Football.Game
             BuildShoutCross(c);
             _hint = UiKit.Label(c, "Ayuda", new Vector2(960f, HintHeight), new Vector2(1500f, 90f), string.Empty, 30, new Color(1f, 1f, 1f, 0.95f));
             _warning = UiKit.Label(c, "Error", new Vector2(960f, 640f), new Vector2(1700f, 300f), string.Empty, 28, new Color(1f, 0.35f, 0.3f));
+            _takerChip = UiKit.Button(c, "Pateador", new Vector2(960f, HintHeight - TakerChipDrop), new Vector2(TakerChipWidth, TakerChipHeight), string.Empty, 30, UiTheme.AccentDark);
+            _takerChip.SetVisible(false);
             _coachBox = UiKit.Panel(c, "DTCuadro", new Vector2(360f, 850f), new Vector2(620f, 64f), new Color(0.059f, 0.063f, 0.086f, 0.82f));
             _coachBox.raycastTarget = false;
             _coachText = UiKit.Label(c, "DTTexto", new Vector2(360f, 850f), new Vector2(590f, 60f), string.Empty, 22, Color.white);
@@ -989,6 +991,7 @@ namespace Football.Game
             }
 
             MatchInput input = _controls.Read(_pointers, Time.realtimeSinceStartup);
+            UpdateTakerChip(input.Switch);
             int order = _pointers.Keyboard.ShoutSlot > 0 ? _pointers.Keyboard.ShoutSlot : _controls.OrderSlot;
             if (order > 0 && !IsPractice && !_paused && !_engine.IsFinished)
             {
@@ -2267,6 +2270,36 @@ namespace Football.Game
             if (_cameraButton != null)
             {
                 _cameraButton.Label.text = CareerText.Format("mx.camera_button", GameSettings.CameraLabel(_settings.CameraMode));
+            }
+        }
+
+        private const float TakerChipWidth = 520f, TakerChipHeight = 66f, TakerChipDrop = 84f; // debajo de la línea de ayuda
+        private static readonly Vector2 TakerChipAtPenalty = new Vector2(330f, 760f); // en el penal, a la izquierda: abajo de la ayuda está el arco
+        private UiButton _takerChip;
+        private MatchPlayer _takerShown;
+
+        /// <summary>Tu tiro libre, córner o penal espera: un cartel dice quién patea y, al tocarlo (o con CAMBIAR), pasa al siguiente.</summary>
+        private void UpdateTakerChip(bool switchPressed)
+        {
+            bool visible = !_paused && !_replaying && !Automatic && _engine.CanChangeTaker(0);
+            _takerChip.SetVisible(visible);
+            if (!visible)
+            {
+                _takerShown = null;
+                return;
+            }
+
+            Vector2? tap = FirstTap();
+            if (switchPressed || (tap.HasValue && _takerChip.Contains(tap.Value)))
+            {
+                _tape.NextTaker();
+            }
+
+            if (_takerShown != _engine.Taker)
+            {
+                _takerShown = _engine.Taker;
+                _takerChip.Place(_engine.CurrentRestart.Kind == RestartKind.Penalty ? TakerChipAtPenalty : new Vector2(960f, HintHeight - TakerChipDrop), new Vector2(TakerChipWidth, TakerChipHeight));
+                _takerChip.Label.text = string.Format(Locale.Get("mx.taker"), _takerShown.Number, PlayerLabels.Surname(_takerShown.Name).ToUpperInvariant());
             }
         }
 

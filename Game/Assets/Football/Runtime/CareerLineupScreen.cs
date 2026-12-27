@@ -38,7 +38,12 @@ namespace Football.Game
         private static readonly float[] Wastes = { 0f, 0.5f, 1f };
         private static readonly string[] TacticKeys = { "career.defensive_formation", "career.style", "career.role.fullbacks", "career.role.midfield", "career.role.strikers" };
 
-        private const int Options = 5, PenaltyRows = 8, DesignatedTakers = 5;
+        private const int Options = 5, PenaltyRows = 8;
+        private static readonly int[] Designated = { 5, 1, 1 }; // la tanda tiene cinco; en los tiros libres y los córners patea el primero que esté en la cancha
+        private static readonly AttributeId[][] DutyAttributes =
+        {
+            new[] { AttributeId.Finishing, AttributeId.Composure }, new[] { AttributeId.Shooting, AttributeId.Crossing }, new[] { AttributeId.Crossing, AttributeId.Passing }
+        };
         private const float PanelLeft = 1101f, PanelWidth = 738f, TabStep = 187f;
         private static readonly float[] TakerWidths = { 54f, 324f, 80f, 90f, 90f, 100f };
         private static readonly float[] TakerCentres = CentresOf(PanelLeft, TakerWidths);
@@ -49,7 +54,10 @@ namespace Football.Game
         private enum Tab { Eleven, Tactics, Instructions, Penalties }
 
         private readonly LineupBoard _board;
-        private readonly UiButton _prev, _next, _takerUp, _takerDown;
+        private readonly UiButton _prev, _next, _takerUp, _takerDown, _takerFirst;
+        private readonly UiButton[] _duties = new UiButton[MatchEngine.TakerDuties]; // en el orden de TakerDuty
+        private readonly Text _takerHint;
+        private TakerDuty _duty;
         private readonly UiButton[] _tabs = new UiButton[4], _option = new UiButton[Options];
         private readonly Text[] _optionName = new Text[Options], _optionHint = new Text[Options];
         private readonly Transform _optionPanel, _takerPanel;
@@ -97,10 +105,16 @@ namespace Football.Game
             }
 
             _takerPanel = CreateGroup(p, "Pateadores");
-            _takers = new TextGrid(_takerPanel, "Pateador", new Vector2(PanelLeft, 805f), 46f, TakerCentres, TakerWidths, PenaltyRows + 1, 21);
-            UiKit.Label(_takerPanel, "AyudaPenales", new Vector2(PanelLeft + PanelWidth * 0.5f, 371f), new Vector2(PanelWidth, 90f), Locale.Get("penalties.hint"), 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
-            _takerUp = UiKit.Button(_takerPanel, "Subir", new Vector2(PanelLeft + 82f, 285f), new Vector2(156f, 56f), Locale.Get("penalties.up"), 24, UiTheme.AccentDark);
-            _takerDown = UiKit.Button(_takerPanel, "Bajar", new Vector2(PanelLeft + 246f, 285f), new Vector2(156f, 56f), Locale.Get("penalties.down"), 24, UiTheme.AccentDark);
+            for (int i = 0; i < _duties.Length; i++)
+            {
+                _duties[i] = UiKit.Button(_takerPanel, "Tarea" + i, new Vector2(PanelLeft + 121f + i * 248f, 820f), new Vector2(238f, 46f), Locale.Get("takers.duty" + i), 25, UiTheme.Button);
+            }
+
+            _takers = new TextGrid(_takerPanel, "Pateador", new Vector2(PanelLeft, 768f), 43f, TakerCentres, TakerWidths, PenaltyRows + 1, 21);
+            _takerHint = UiKit.Label(_takerPanel, "AyudaPenales", new Vector2(PanelLeft + PanelWidth * 0.5f, 360f), new Vector2(PanelWidth, 84f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            _takerFirst = UiKit.Button(_takerPanel, "Primero", new Vector2(PanelLeft + 70f, 285f), new Vector2(140f, 56f), Locale.Get("takers.first"), 24, UiTheme.AccentDark);
+            _takerUp = UiKit.Button(_takerPanel, "Subir", new Vector2(PanelLeft + 204f, 285f), new Vector2(112f, 56f), Locale.Get("penalties.up"), 24, UiTheme.AccentDark);
+            _takerDown = UiKit.Button(_takerPanel, "Bajar", new Vector2(PanelLeft + 324f, 285f), new Vector2(112f, 56f), Locale.Get("penalties.down"), 24, UiTheme.AccentDark);
         }
 
         private static float[] CentresOf(float left, float[] widths)
@@ -267,21 +281,29 @@ namespace Football.Game
 
         private void RefreshTakers()
         {
-            _takerOrder = Session.EffectivePenaltyOrder();
+            _takerOrder = Session.EffectiveTakers(_duty);
+            for (int i = 0; i < _duties.Length; i++)
+            {
+                _duties[i].Background.color = i == (int)_duty ? UiTheme.Selected : UiTheme.Button;
+            }
+
+            _takerHint.text = Locale.Get("takers.hint" + (int)_duty);
+            AttributeId[] shown = DutyAttributes[(int)_duty];
             _takerSelected = _takerSelected >= _takerOrder.Count ? -1 : _takerSelected;
             _takers.Clear();
-            _takers.SetRow(0, "#", Locale.Get("career.col.name"), Locale.Get("career.col.pos"), Locale.Get("penalties.col.finishing"), Locale.Get("penalties.col.composure"), Locale.Get("penalties.col.quality"));
+            _takers.SetRow(0, "#", Locale.Get("career.col.name"), Locale.Get("career.col.pos"), Locale.Get("takers.col." + shown[0]), Locale.Get("takers.col." + shown[1]), Locale.Get("penalties.col.quality"));
             for (int k = 0; k < PenaltyRows && _takerOffset + k < _takerOrder.Count; k++)
             {
                 int index = _takerOffset + k;
                 Player pl = PlayerOf(_takerOrder[index]);
                 _takers.SetRow(k + 1, CareerText.Num(index + 1), CareerText.Fit((pl.FirstName + " " + pl.LastName).Trim(), 22), PlayerLabels.Code(pl.Position),
-                    CareerText.Num(pl.Attributes[AttributeId.Finishing]), CareerText.Num(pl.Attributes[AttributeId.Composure]), CareerText.Num(Mathf.RoundToInt(CareerSession.TakerQuality(pl) * 100f)));
-                _takers.SetColor(k + 1, 0, index < DesignatedTakers ? StatusColors.Good : UiTheme.TextDim);
+                    CareerText.Num(pl.Attributes[shown[0]]), CareerText.Num(pl.Attributes[shown[1]]), CareerText.Num(Mathf.RoundToInt(CareerSession.TakerQuality(pl, _duty) * 100f)));
+                _takers.SetColor(k + 1, 0, index < Designated[(int)_duty] ? StatusColors.Good : UiTheme.TextDim);
                 _takers.Highlight(k + 1, index == _takerSelected);
             }
 
             SetPages(_takerOffset, PenaltyRows, _takerOrder.Count);
+            _takerFirst.SetVisible(_takerSelected > 0);
             _takerUp.SetVisible(_takerSelected > 0);
             _takerDown.SetVisible(_takerSelected >= 0 && _takerSelected < _takerOrder.Count - 1);
         }
@@ -348,7 +370,7 @@ namespace Football.Game
 
             if (_tab == Tab.Penalties && _board.Auto.Contains(p))
             {
-                Session.SetPenaltyOrder(new int[0]);
+                Session.SetTakers(_duty, new int[0]);
                 _takerSelected = -1;
                 Host.SetStatus(Locale.Get("penalties.auto_done"));
                 Refresh();
@@ -466,6 +488,28 @@ namespace Football.Game
                 return true;
             }
 
+            for (int i = 0; i < _duties.Length; i++)
+            {
+                if (_duties[i].Contains(p))
+                {
+                    _duty = (TakerDuty)i;
+                    _takerSelected = -1;
+                    _takerOffset = 0;
+                    return true;
+                }
+            }
+
+            for (int i = 0; i < _starterIds.Count; i++)
+            {
+                if (_board.Tokens[i].Circle.Contains(p)) // tocarlo en la cancha lo busca en la lista
+                {
+                    _takerSelected = _takerOrder.IndexOf(_starterIds[i]);
+                    _takerOffset = Mathf.Max(0, _takerSelected) / PenaltyRows * PenaltyRows;
+                    return true;
+                }
+            }
+
+            if (_takerSelected > 0 && _takerFirst.Contains(p)) { MoveTaker(-_takerSelected); return true; }
             if (_takerSelected > 0 && _takerUp.Contains(p)) { MoveTaker(-1); return true; }
             if (_takerSelected >= 0 && _takerSelected < _takerOrder.Count - 1 && _takerDown.Contains(p)) { MoveTaker(1); return true; }
             int row = _takers.RowAt(p) - 1;
@@ -483,9 +527,9 @@ namespace Football.Game
             var order = new List<int>(_takerOrder);
             int other = _takerSelected + direction;
             int id = order[_takerSelected];
-            order[_takerSelected] = order[other];
-            order[other] = id;
-            Session.SetPenaltyOrder(order); // queda guardado el orden completo: lo elegido deja de ser automático
+            order.RemoveAt(_takerSelected);
+            order.Insert(other, id);
+            Session.SetTakers(_duty, order); // queda guardado el orden completo: lo elegido deja de ser automático
             _takerSelected = other;
             _takerOffset = other / PenaltyRows * PenaltyRows; // la lista sigue al jugador si cambia de página
             Host.SetStatus(Locale.Get("penalties.saved"));

@@ -30,6 +30,7 @@ namespace Football.Game
         private const float NameWidth = 120f; // lo que hay entre dos centrales
         private const float EnergyWidth = 84f, EnergyHeight = 9f, EnergyDrop = 31f; // barra de energía bajo el nombre
         private const float RowEnergyWidth = 84f;
+        private const float TakerLeft = 266f, TakerStep = 420f, TakerY = 122f; // debajo de la cancha
 
         private static readonly Color RowColor = UiTheme.Button;
         private static readonly Color Selected = UiTheme.Selected;
@@ -52,6 +53,9 @@ namespace Football.Game
         private readonly Image[] _dotEnergyBack = new Image[MaxRows], _dotEnergy = new Image[MaxRows]; // barra de energía bajo cada nombre de la cancha
         private readonly Text[] _fieldEnergy = new Text[MaxRows], _benchEnergy = new Text[MaxBench]; // porcentaje a la derecha de cada renglón
         private readonly UiButton _formationPrevious, _formationNext, _back, _defensive, _corners, _marking, _freeKicks, _manMark;
+        private readonly UiButton[] _takers = new UiButton[MatchEngine.TakerDuties]; // en el orden de TakerDuty
+        private static string[] TakerLabels => Locale.Many("tac.taker", MatchEngine.TakerDuties);
+        private static string[] TakerDone => Locale.Many("tac.taker_done", MatchEngine.TakerDuties);
         private static string[] FreeKickLabels => Locale.Many("tac.fk", 4);
         private static string[] CornerLabels => Locale.Many("tac.co", 7);
         private readonly Text _formation, _status, _message;
@@ -106,6 +110,11 @@ namespace Football.Game
                 _dotEnergyBack[i] = UiKit.Panel(t, "EnergiaFondo" + i, Vector2.zero, new Vector2(EnergyWidth, EnergyHeight), new Color(0f, 0f, 0f, 0.6f));
                 _dotEnergy[i] = UiKit.Panel(t, "EnergiaPunto" + i, Vector2.zero, new Vector2(EnergyWidth, EnergyHeight), UiTheme.Accent);
                 _dotEnergy[i].rectTransform.pivot = new Vector2(0f, 0.5f);
+            }
+
+            for (int i = 0; i < _takers.Length; i++)
+            {
+                _takers[i] = UiKit.Button(t, "Pateador" + i, new Vector2(TakerLeft + i * TakerStep, TakerY), new Vector2(TakerStep - 16f, 50f), string.Empty, 23, UiTheme.Button);
             }
 
             _message = UiKit.Label(t, "Aviso", new Vector2(960f, 75f), new Vector2(1300f, 40f), string.Empty, 26, UiTheme.Warning);
@@ -278,6 +287,10 @@ namespace Football.Game
             {
                 CycleManMark();
             }
+            else
+            {
+                ChooseTaker(point);
+            }
 
             int tapped = FieldAt(point);
             if (tapped >= 0)
@@ -314,6 +327,29 @@ namespace Football.Game
             }
 
             Refresh();
+        }
+
+        /// <summary>El jugador elegido pasa a patear los penales, los tiros libres o los córners.</summary>
+        private void ChooseTaker(Vector2 point)
+        {
+            for (int i = 0; i < _takers.Length; i++)
+            {
+                if (!_takers[i].Contains(point))
+                {
+                    continue;
+                }
+
+                if (_selected < 0 || _engine.Teams[0].Players[_selected].SentOff)
+                {
+                    _message.text = Locale.Get("tac.taker_pick");
+                    return;
+                }
+
+                MatchPlayer p = _engine.Teams[0].Players[_selected];
+                _tape.SetTakers((TakerDuty)i, new[] { p.PlayerId });
+                _message.text = string.Format(TakerDone[i], PlayerLabels.Surname(p.Name));
+                _selected = -1;
+            }
         }
 
         /// <summary>Marca personal del jugador elegido: pasa por los rivales de campo y vuelve a "sin marca".</summary>
@@ -415,6 +451,13 @@ namespace Football.Game
             _corners.Label.text = string.Format(Locale.Get("tac.corners"), CornerLabels[(int)team.Corners]);
             _freeKicks.Label.text = string.Format(Locale.Get("tac.freekicks"), FreeKickLabels[(int)team.FreeKicks]);
             _marking.Label.text = string.Format(Locale.Get("tac.marking"), Locale.Get(team.Marking == SetPieceMarking.Zonal ? "tac.zonal" : "tac.individual"));
+            for (int i = 0; i < _takers.Length; i++)
+            {
+                MatchPlayer taker = _engine.TakerFor(0, (TakerDuty)i);
+                _takers[i].Label.text = string.Format(TakerLabels[i], taker == null ? "—" : PlayerLabels.Surname(taker.Name).ToUpperInvariant());
+                _takers[i].Background.color = _selected >= 0 ? UiTheme.AccentDark : UiTheme.Button; // con un jugador elegido, se ofrecen
+            }
+
             MatchPlayer marked = _selected >= 0 ? team.Players[_selected].ManMark : null;
             _manMark.Label.text = string.Format(Locale.Get("tac.manmark"), marked != null ? marked.Number + " " + PlayerLabels.Surname(marked.Name) : Locale.Get("tac.manmark.none"));
             string window = _engine.InHalfTimeBreak ? Locale.Get("tac.halftime") : string.Format(Locale.Get("tac.windows"), _engine.WindowsLeft(0), rules.MaxSubstitutionWindows);

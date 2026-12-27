@@ -518,6 +518,30 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await tap(/^GOLEADORES$/); await step(4); await shot('goleadores'); if (!await has(/^MÁXIMOS ASISTIDORES$/)) throw new Error('no están los asistidores'); await tap(/^VOLVER$/); await step(4); if (!await has(/^TABLA COMPLETA$/)) throw new Error('VOLVER no vuelve a la Central');
     },
     // Las obras del club en un solo lugar: se empiezan dos del estadio, dos instalaciones y un proyecto, cada uno en su pantalla, y se ven las cinco juntas mientras pasan los días (D-272).
+    // Pateadores (D-276): se eligen en la Formación de la carrera, en el panel del DT y tocando el cartel mientras la pelota espera.
+    async pateadores() {
+      const all = async () => (await labels()).map(l => l.t), text = async re => (await all()).find(t => re.test(t)) || '';
+      await tap(/^MODO CARRERA/); await tap(/^NUEVA CARRERA/); await tap(/^ELEGIR CLUB/); await tap(/^DIRIGIR ESTE CLUB/); await step(30); await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20); await tap(/^ESCONDER LA GUÍA/, false);
+      await tap(/^PLANTILLA$/); await step(6); await tap(/^(ELEGIR )?(FORMACIÓN|ALINEACIÓN)/); await step(6); await tap(/^PATEADORES$/); await step(6); await shot('penales');
+      const rows = async () => { const l = await labels(), num = l.filter(x => /^\d+$/.test(x.t)), at = n => { const k = num.filter(x => x.t === String(n)).map(x => l.filter(y => Math.abs(y.y - x.y) < 4 && y.x > x.x && /[a-zé] [A-ZÁÉÍÓÚÑ]/.test(y.t))[0]).filter(Boolean)[0]; return k; }; return [1, 2, 3, 4, 5, 6].map(at); };
+      for (const duty of [/^TIROS LIBRES$/, /^CÓRNERS$/]) {
+        await tap(duty); await step(4); const before = await rows(); if (!before[4]) throw new Error('no se ve la lista: ' + (await all()).join(' | ').slice(0, 900));
+        await page.evaluate(([x, y]) => touch(x, y), [before[4].x, before[4].y]); await step(4); await tap(/^PRIMERO$/); await step(4); const after = await rows();
+        console.log(String(duty), before.map(r => r && r.t).join(', '), '→', after.map(r => r && r.t).join(', ')); if (after[0].t !== before[4].t || after[1].t !== before[0].t) throw new Error('no quedó primero'); await shot('lista');
+      }
+      await open(); await step(5); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick();
+      const no = await page.evaluate(() => __E.ForceMatch('Boca Juniors', 'River Plate', true)); if (no) throw new Error(no); await kick();
+      const force = async kind => { let bad = 'x'; for (let i = 0; i < 80 && bad; i++) { bad = await page.evaluate(k => __E.ForceSetPiece(k, 0), kind); if (bad) { if (i % 6 === 5) await page.evaluate(() => touch(400, 200)); await step(15); } } if (bad) throw new Error(kind + ': ' + bad); };
+      for (const kind of ['corner', 'falta', 'lejos', 'penal']) {
+        await step(30); await force(kind); let who = ''; for (let i = 0; i < 60 && !who; i++) { await step(6); who = await text(/^PATEA: /); }
+        if (kind === 'lejos') { if (who) throw new Error('en una falta lejana no se elige'); await shot(kind); continue; } if (!who) throw new Error(kind + ': no se ve quién patea: ' + (await all()).join(' | ').slice(0, 400)); await step(10); await shot(kind);
+        await tap(/^PATEA: /); await step(3); const next = await text(/^PATEA: /); console.log(kind, who, '→', next); if (!next || next === who) throw new Error(kind + ': no cambió el pateador'); await step(20); await shot(kind + '-cambiado');
+        if (kind !== 'penal') { await tap(/^PASE$/); await step(60); if (await text(/^PATEA: /)) throw new Error(kind + ': no pateó'); }
+      }
+      await tap(/^II$/); await step(10); await tap(/^PLANTEL Y T/); await step(10); await tap(/^PATEA CÓRNERS: /); await step(3); if (!(await text(/^Primero toca al jugador que va a patear/))) throw new Error('no pide el jugador');
+      const pick = (await labels()).filter(l => /^\s*\d+ {2}\S/.test(l.t))[6]; await page.evaluate(([x, y]) => touch(x, y), [pick.x, pick.y]); await step(3); await shot('dt'); await tap(/^PATEA CÓRNERS: /); await step(3); await shot('dt-elegido');
+      if (!(await text(/ patea los córners\.$/))) throw new Error('el panel no lo cambió: ' + (await all()).join(' | ').slice(0, 600)); console.log('panel del DT:', await text(/ patea los córners\.$/));
+    },
     async obras() {
       const all = async () => (await labels()).map(l => l.t).join(' | '), open = async () => { await tap(/^OFICINA$/); await step(4); await tap(/^OBRAS EN MARCHA$/i); await step(4); };
       await tap(/^MODO CARRERA/); await tap(/^NUEVA CARRERA/); await tap(/^ELEGIR CLUB/); await tap(/^DIRIGIR ESTE CLUB/); await step(30); await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20);
