@@ -31,6 +31,9 @@ arm() { # página
   node "$web/arm.mjs" "$1" "$dir/$name/bin/node"
 }
 
+# Huella del código que corre en la página: si cambia, el perfil quedó viejo.
+code_mark() { (cd "$web/.." && find Core Game/Assets/Football/Runtime Web -name '*.cs' -not -path '*/obj/*' -not -path '*/bin/*' -print0 | sort -z | xargs -0 sha256sum | sha256sum | cut -c1-16); }
+
 play() { # página, segundos por sesión, y si se graba el perfil
   local pids=() failed=0 plan
   for plan in partido entrada campeon final rendimiento cancha festejo carrera menus motor ${4:-}; do
@@ -53,6 +56,9 @@ if [ ! -d "$web/perfil" ]; then
   publish perfil "$out/potrero-perfil.html" -p:RunAOTCompilation=false -p:GrabarPerfil=true -- --perfil
   mkdir -p "$out/perfil"
   play "$out/potrero-perfil.html" 60 "$out/perfil"
+  code_mark > "$out/perfil/codigo.txt"
   mv "$out/perfil" "$web/perfil"
 fi
+# Solo se compila a código nativo lo que está en el perfil; lo que se agregó después corre interpretado y puede duplicar el costo de cada cuadro (D-282).
+[ "$(code_mark)" = "$(cat "$web/perfil/codigo.txt" 2>/dev/null)" ] || echo "AVISO: el código cambió desde que se grabó el perfil. Lo nuevo corre más lento: para entregar, Tools/build-web.sh --perfil"
 publish completo "$out/potrero.html" -p:RunAOTCompilation=true

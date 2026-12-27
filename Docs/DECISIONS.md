@@ -2747,3 +2747,10 @@ En la carrera, el cartel «NUEVA NOTIFICACIÓN» salía arriba, justo sobre las 
 - El aviso es ahora un renglón al pie, sobre la línea de estado, donde no hay botones. Tocarlo sigue abriendo el buzón.
 - Los mensajes de estado («Acordado: se hace el 01/07…») usan ese mismo renglón, así que la noticia espera tres segundos para no taparlos.
 - La prueba `pases` comprueba que el aviso no quede a la altura de las solapas.
+
+## D-282 · El perfil de la página se vuelve a grabar cuando el código cambia — Aceptada (error encontrado al medir, 27/12/2026)
+La página compila a código nativo solo los métodos que figuran en un perfil grabado antes; el resto se interpreta. Las animaciones nuevas (D-280) no estaban en ese perfil y duplicaban el costo del procesador: de 0,69 a 1,33 ms por cuadro en la nube.
+
+- Grabado de nuevo con `Tools/build-web.sh --perfil`, el costo volvió al de antes: 1,49 ms por cuadro a ritmo real contra 1,59 de la versión anterior. La página pasó de 15,7 a 16,3 MB (el límite es 16,8).
+- `build-web.sh` guarda una huella del código junto con el perfil y avisa al construir si quedó viejo. Para entregar hay que hacerlo con `--perfil`.
+- La página está cerca del límite: lo próximo que pese va a `Builds/recursos`.
