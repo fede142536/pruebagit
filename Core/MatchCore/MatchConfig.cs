@@ -746,8 +746,6 @@ namespace Football.Core.MatchCore
         public float NormalIntensity = 0.6f;
         /// <summary>Intensidad de un gol que empata o pone al frente.</summary>
         public float HighIntensity = 0.8f;
-        /// <summary>Cada cuántos goles del partido el goleador cambia su festejo preferido.</summary>
-        public int FavouriteRepeats = 3;
         /// <summary>Compañeros que van al abrazo con la intensidad más baja.</summary>
         public int MinMates = 3;
         /// <summary>Compañeros que van al abrazo en el gol más importante.</summary>
@@ -768,6 +766,12 @@ namespace Football.Core.MatchCore
         public float PoseSeconds = 1.5f;
         /// <summary>Lo mismo cuando el goleador baila (corrida al córner): el baile necesita más tiempo para verse.</summary>
         public float DanceSeconds = 2f;
+        /// <summary>El salto con giro: lo que dura todo (s) y en qué momento despega, después de darle la espalda a la gente (s).</summary>
+        public float LeapSeconds = 2.2f, LeapAt = 0.6f;
+        /// <summary>La cuna: cuánto dura (s) y la separación de los compañeros que se le ponen al lado (m).</summary>
+        public float CradleSeconds = 3.2f, CradleGap = 0.98f;
+        /// <summary>La palomita: cuánto dura (s), en qué momento se incorpora (s) y el freno sobre el césped (m/s²).</summary>
+        public float DiveSeconds = 2.5f, DiveRiseAt = 1.6f, DiveBrake = 5.4f;
         /// <summary>Rapidez al empezar a deslizarse de rodillas (m/s).</summary>
         public float SlideSpeed = 6.5f;
         /// <summary>Cuánto gira hacia la cabecera al festejar de cara al lateral (0 = de frente al lateral, 1 = a 45°).</summary>

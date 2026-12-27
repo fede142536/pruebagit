@@ -336,7 +336,13 @@ namespace Football.Core.MatchCore
         /// <summary>Corre con el balón en las manos hacia el medio.</summary>
         CarryBall,
         /// <summary>Arquero que espera parado un remate que le viene al cuerpo.</summary>
-        Save
+        Save,
+        /// <summary>Festejo: de espaldas a la gente, salta, gira en el aire y cae plantado con los brazos hacia abajo.</summary>
+        Leap,
+        /// <summary>Festejo: acuna a un bebé en los brazos.</summary>
+        Cradle,
+        /// <summary>Festejo: se tira de panza, resbala por el césped y se incorpora de rodillas con los puños apretados.</summary>
+        BellySlide
     }
 
 }

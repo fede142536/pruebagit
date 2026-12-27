@@ -238,6 +238,7 @@ namespace Football.Core.MatchCore
         {
             Config = config ?? throw new ArgumentNullException(nameof(config));
             _rng = rng ?? throw new ArgumentNullException(nameof(rng));
+            CelebrationOrder = GoalCelebration.OrderOf(rng.Seed);
             Momentum = new MatchMomentum(config.Momentum);
             if (config.TickRate <= 0 || config.Rules.HalfDuration <= 0f)
             {

@@ -19,7 +19,13 @@ namespace Football.Core.MatchCore
         /// <summary>Sigue perdiendo y queda poco: busca el balón en la red y lo lleva corriendo al medio.</summary>
         Hurry,
         /// <summary>El partido ya está definido: un abrazo corto y a seguir.</summary>
-        Quiet
+        Quiet,
+        /// <summary>De espaldas a la gente, salta, gira en el aire y cae plantado de cara a la tribuna.</summary>
+        Leap,
+        /// <summary>Acuna a un bebé en los brazos, con los compañeros en fila a sus costados haciendo lo mismo.</summary>
+        Cradle,
+        /// <summary>La palomita: se tira de panza y resbala por el césped.</summary>
+        Dive
     }
 
     /// <summary>Un festejo: qué hace el goleador, con cuánta intensidad se vive, cuántos compañeros lo acompañan y cuánto dura.</summary>
@@ -51,16 +57,16 @@ namespace Football.Core.MatchCore
         public float Seconds { get; }
 
         /// <summary>
-        /// Elige el festejo según el momento del partido y el jugador. No usa el azar del partido: el mismo gol se festeja siempre igual y
-        /// el resultado no depende del festejo.
+        /// Elige el festejo según el momento del partido. Los de siempre y los nuevos se van turnando: en un partido no se repite ninguno hasta que pasaron todos, y cada partido
+        /// los recorre en otro orden. No usa el azar del partido: el mismo gol se festeja siempre igual y el resultado no depende del festejo.
         /// </summary>
         /// <param name="c">Valores del festejo.</param>
         /// <param name="margin">Goles de ventaja del que convirtió, ya contado este gol (negativo = sigue perdiendo).</param>
         /// <param name="progress">Avance del partido: 0 al empezar, 1 al cumplirse los 90 minutos, más en el alargue.</param>
-        /// <param name="playerKey">Identidad del goleador (<see cref="KeyOf"/>): decide su festejo preferido.</param>
-        /// <param name="goalNumber">Número de gol del partido: hace que el mismo jugador no repita siempre.</param>
+        /// <param name="order">Orden en que se recorren en este partido (<see cref="OrderOf"/>).</param>
+        /// <param name="goalNumber">Número de gol del partido (1 el primero).</param>
         /// <returns>El festejo.</returns>
-        public static GoalCelebration Choose(CelebrationConfig c, int margin, float progress, uint playerKey, int goalNumber)
+        public static GoalCelebration Choose(CelebrationConfig c, int margin, float progress, uint order, int goalNumber)
         {
             if (margin < 0 && progress >= c.HurryFrom)
             {
@@ -74,32 +80,25 @@ namespace Football.Core.MatchCore
 
             bool levels = margin == 0 || margin == 1; // empata o pasa al frente
             float intensity = levels ? (progress >= c.LateFrom ? 1f : c.HighIntensity) : margin < 0 ? c.LowIntensity : c.NormalIntensity;
-            int favourite = (int)(playerKey % StyleCount);
-            int step = goalNumber % c.FavouriteRepeats == 0 ? 1 : 0; // de vez en cuando cambia su preferido
-            var style = (CelebrationStyle)((int)CelebrationStyle.Corner + (favourite + step) % StyleCount);
+            uint count = (uint)Turns.Length, start = order % count, stride = 1 + order / count % (count - 1); // como son siete, cualquier paso los recorre todos
+            CelebrationStyle style = Turns[(start + (uint)Math.Max(0, goalNumber - 1) * stride) % count];
             float mates = MathUtil.Lerp(c.MinMates, c.MaxMates, MathUtil.Clamp01((intensity - c.LowIntensity) / (1f - c.LowIntensity)));
             return new GoalCelebration(style, intensity, (int)MathF.Round(mates), MathUtil.Lerp(c.NormalSeconds, c.LongSeconds, intensity * intensity));
         }
 
-        private const int StyleCount = 4; // Corner, KneeSlide, HandToEar y Badge
-
-        /// <summary>Identidad estable de un jugador a partir de su nombre y su dorsal (siempre la misma, en cualquier equipo de pruebas).</summary>
-        /// <param name="name">Nombre.</param>
-        /// <param name="number">Dorsal.</param>
-        /// <returns>Número bien repartido.</returns>
-        public static uint KeyOf(string name, int number)
+        /// <summary>Los festejos que se turnan, los de siempre y los nuevos intercalados.</summary>
+        private static readonly CelebrationStyle[] Turns =
         {
-            unchecked
-            {
-                uint h = 2166136261u;
-                foreach (char ch in name ?? string.Empty)
-                {
-                    h = (h ^ ch) * 16777619u;
-                }
+            CelebrationStyle.Corner, CelebrationStyle.Leap, CelebrationStyle.KneeSlide, CelebrationStyle.Cradle, CelebrationStyle.HandToEar, CelebrationStyle.Dive, CelebrationStyle.Badge
+        };
 
-                h = (h ^ (uint)number) * 16777619u;
-                return (h ^ (h >> 15)) >> 3;
-            }
+        /// <summary>Orden de los festejos de un partido a partir de su semilla: siempre el mismo para el mismo partido, y sin gastar azar.</summary>
+        /// <param name="seed">Semilla del partido.</param>
+        /// <returns>Número bien repartido.</returns>
+        public static uint OrderOf(ulong seed)
+        {
+            ulong state = seed;
+            return (uint)(HashUtil.SplitMix64Next(ref state) >> 33);
         }
     }
 }

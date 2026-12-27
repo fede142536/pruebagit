@@ -22,6 +22,9 @@ namespace Football.Core.MatchCore
         private bool _posing, _hugging, _carrying;
         private Vec2 _celebrationSpot, _friendsSpot;
 
+        /// <summary>En qué orden se turnan los festejos en este partido (<see cref="GoalCelebration.OrderOf"/>): sale de la semilla.</summary>
+        public uint CelebrationOrder { get; set; }
+
         /// <summary>Festejo en curso (o el del último gol): lo usan la cámara, el público y el sonido.</summary>
         public GoalCelebration Celebration => _celebration;
 
@@ -53,7 +56,7 @@ namespace Football.Core.MatchCore
             {
                 int own = Teams[scoring].Stats.Goals, other = Teams[1 - scoring].Stats.Goals;
                 _celebration = GoalCelebration.Choose(Config.Celebration, own - other, Minute / (2f * Config.Rules.MinutesPerHalf),
-                    GoalCelebration.KeyOf(_celebrator.Name, _celebrator.Number), own + other);
+                    CelebrationOrder, own + other);
                 PlanCelebration(_celebrator);
             }
 
@@ -73,7 +76,7 @@ namespace Football.Core.MatchCore
                     _celebrator = Teams[1 - team].Players[0]; // lo ganó el arquero: corren todos hacia él
                 }
 
-                _celebration = new GoalCelebration(CelebrationStyle.KneeSlide, 1f, c.MaxMates, c.LongSeconds);
+                _celebration = new GoalCelebration(CelebrationOrder % 2 == 0 ? CelebrationStyle.KneeSlide : CelebrationStyle.Dive, 1f, c.MaxMates, c.LongSeconds);
                 _beatenCount = Nearest(Teams[1 - _celebrator.Team], _celebrator.Pos, null, c.DejectedRivals, _beaten);
             }
             else
@@ -94,7 +97,7 @@ namespace Football.Core.MatchCore
         public bool CelebrationInward => _celebrationInward;
 
         /// <summary>Hacia dónde mira el goleador mientras hace su gesto (unitario): la tribuna o, si se desliza de rodillas, hacia donde iba.</summary>
-        public Vec2 CelebrationFacing => _posing && _celebration.Style == CelebrationStyle.KneeSlide && Celebrator != null ? Vec2.FromAngle(Celebrator.Heading) : _standFacing.Normalized;
+        public Vec2 CelebrationFacing => _posing && Slides(_celebration.Style) && Celebrator != null ? Vec2.FromAngle(Celebrator.Heading) : _standFacing.Normalized;
 
         private void ResetCelebration()
         {
@@ -272,6 +275,13 @@ namespace Football.Core.MatchCore
             bool inner = k < c.HugMates;
             int slots = inner ? Math.Min(c.HugMates, _mateCount) : _mateCount - c.HugMates, slot = inner ? k : k - c.HugMates;
             float radius = (inner ? c.HugDistance : c.RingDistance) + (_hugging ? 0f : c.WaitDistance);
+            if (!_hugging && inner && Cradling)
+            {
+                // A sus costados y en la misma línea, todos de cara a la tribuna.
+                Vec2 facing = _standFacing.Normalized;
+                return scorer.Pos + new Vec2(-facing.Y, facing.X) * ((slot % 2 == 0 ? 1f : -1f) * (slot / 2 + 1) * c.CradleGap);
+            }
+
             if (_hugging && inner)
             {
                 // Alrededor de él y a la misma distancia entre sí, los primeros de frente: uno, cara a cara; dos, uno a cada lado de su pecho; cuatro, toda la vuelta.
@@ -354,7 +364,7 @@ namespace Football.Core.MatchCore
                 if (Vec2.Distance(scorer.Pos, _celebrationSpot) < c.CarryReach || _celebrationClock >= c.RunMaxSeconds)
                 {
                     _posing = true;
-                    _slideSpeed = _celebration.Style == CelebrationStyle.KneeSlide ? c.SlideSpeed : 0f;
+                    _slideSpeed = Slides(_celebration.Style) ? c.SlideSpeed : 0f;
                     scorer.Target = scorer.Pos;
                     TakePlaces(scorer, _mateCount);
                 }
@@ -375,15 +385,22 @@ namespace Football.Core.MatchCore
             {
                 MatchPlayer mate = _celebrationMates[k];
                 bool running = mate.Speed > c.StandSpeed || _celebrationClock >= k * c.MateDelay && Vec2.Distance(mate.Pos, scorer.Pos) > c.RingDistance + c.WaitDistance + 1f;
-                Show(mate, running ? PlayerAction.CelebrateRun : _hugging && k < c.HugMates ? PlayerAction.Hug : PlayerAction.ArmsUp);
+                bool cradle = Cradling && !_hugging && k < c.HugMates && scorer.Action == PlayerAction.Cradle && Vec2.Distance(mate.Pos, mate.Target) < Config.Player.StopRadius;
+                Show(mate, running ? PlayerAction.CelebrateRun : _hugging && k < c.HugMates ? PlayerAction.Hug : cradle ? PlayerAction.Cradle : PlayerAction.ArmsUp);
                 NestleIn(mate, dt);
                 bool there = _hugging || !_posing || Vec2.Distance(mate.Pos, mate.Target) < Config.Player.StopRadius; // primero llega y después se da vuelta: si no, camina de costado y se aleja
                 if (!running && there)
                 {
-                    Turn(mate, scorer.Pos - mate.Pos, dt);
+                    Turn(mate, cradle ? _standFacing : scorer.Pos - mate.Pos, dt);
                 }
             }
         }
+
+        /// <summary>Se tira al césped y resbala: avanza solo, mirando hacia donde iba.</summary>
+        private static bool Slides(CelebrationStyle style) => style == CelebrationStyle.KneeSlide || style == CelebrationStyle.Dive;
+
+        /// <summary>Está en el lugar y los compañeros se le ponen al lado para hacer la cuna todos juntos.</summary>
+        private bool Cradling => _posing && _celebration.Style == CelebrationStyle.Cradle;
 
         /// <summary>En el abrazo, el que ya llegó se arrima a su lugar de costado, sin dejar de mirar al goleador: si caminara, se iría para donde mira y dejaría un hueco.</summary>
         private void NestleIn(MatchPlayer mate, float dt)
@@ -441,8 +458,8 @@ namespace Football.Core.MatchCore
                 // Se deja caer y se desliza: avanza solo, cada vez más lento.
                 scorer.Speed = 0f;
                 scorer.Pos = Pitch.Clamp(scorer.Pos + Vec2.FromAngle(scorer.Heading) * (_slideSpeed * dt), MathF.Min(Config.Pitch.PlayerMargin, 0f));
-                _slideSpeed -= c.SlideBrake * dt;
-                Show(scorer, PlayerAction.KneeSlide);
+                _slideSpeed -= (_celebration.Style == CelebrationStyle.Dive ? c.DiveBrake : c.SlideBrake) * dt;
+                Show(scorer, PoseOf(_celebration.Style));
                 return;
             }
 
@@ -469,9 +486,10 @@ namespace Football.Core.MatchCore
                 return;
             }
 
-            if (_celebration.Style != CelebrationStyle.KneeSlide)
+            if (!Slides(_celebration.Style))
             {
-                Turn(scorer, _standFacing, dt);
+                bool backwards = _celebration.Style == CelebrationStyle.Leap && _poseClock < c.LeapAt; // primero les da la espalda; la media vuelta la da en el aire
+                Turn(scorer, backwards ? -_standFacing : _standFacing, dt);
             }
 
             Show(scorer, PoseOf(_celebration.Style));
@@ -481,7 +499,15 @@ namespace Football.Core.MatchCore
         private float AloneSeconds(CelebrationStyle style)
         {
             CelebrationConfig c = Config.Celebration;
-            return style == CelebrationStyle.Quiet ? 0f : style == CelebrationStyle.Corner ? c.DanceSeconds : c.PoseSeconds;
+            switch (style)
+            {
+                case CelebrationStyle.Quiet: return 0f;
+                case CelebrationStyle.Corner: return c.DanceSeconds;
+                case CelebrationStyle.Leap: return c.LeapSeconds;
+                case CelebrationStyle.Cradle: return c.CradleSeconds;
+                case CelebrationStyle.Dive: return c.DiveSeconds;
+                default: return c.PoseSeconds;
+            }
         }
 
         private static PlayerAction PoseOf(CelebrationStyle style)
@@ -492,6 +518,9 @@ namespace Football.Core.MatchCore
                 case CelebrationStyle.HandToEar: return PlayerAction.HandToEar;
                 case CelebrationStyle.Badge: return PlayerAction.BadgeKiss;
                 case CelebrationStyle.Quiet: return PlayerAction.ArmsUp;
+                case CelebrationStyle.Leap: return PlayerAction.Leap;
+                case CelebrationStyle.Cradle: return PlayerAction.Cradle;
+                case CelebrationStyle.Dive: return PlayerAction.BellySlide;
                 default: return PlayerAction.Celebrate;
             }
         }
