@@ -47,8 +47,10 @@ namespace Football.Core.MatchCore
         /// <summary>Lo deja quieto, sin nada del movimiento que traía.</summary>
         internal void Halt()
         {
-            Speed = SpeedFactor = TurnVelocity = TaskTimer = 0f;
-            Settled = false;
+            Speed = SpeedFactor = TurnVelocity = TaskTimer = Wound = 0f;
+            Facing = float.NaN;
+            Settled = Stepping = Sideways = false;
+            TurnSide = 0;
         }
 
         /// <summary>Rapidez actual (m/s).</summary>
@@ -87,6 +89,18 @@ namespace Football.Core.MatchCore
         public bool DiveStanding;
         /// <summary>El arquero se acomoda de costado, mirando la pelota, mientras viaja un remate.</summary>
         public bool Shuffling;
+        /// <summary>Hacia dónde va (rad): corriendo, hacia donde mira; con pasos de costado o hacia atrás, no.</summary>
+        public float Course;
+        /// <summary>Arquero: hacia dónde mira el cuerpo (rad); NaN hasta que se mueve por primera vez.</summary>
+        public float Facing = float.NaN;
+        /// <summary>En este paso no va exactamente hacia donde mira (ver <see cref="Course"/>).</summary>
+        public bool Sideways;
+        /// <summary>Se acomoda con pasos cortos, de cara a la pelota.</summary>
+        public bool Stepping;
+        /// <summary>Lo que viene girando para un mismo lado (rad, con signo): se va olvidando solo.</summary>
+        public float Wound;
+        /// <summary>Lado por el que eligió dar una media vuelta (+1, −1 o 0 si no está en eso).</summary>
+        public int TurnSide;
         /// <summary>Hay un remate en camino o está en plena estirada: no toma otras decisiones.</summary>
         public bool ShotStopping;
         /// <summary>Segundos en que la pelota agarrada todavía va de las manos estiradas al pecho.</summary>
@@ -211,7 +225,7 @@ namespace Football.Core.MatchCore
         public bool IsKeeper => Role == Position.Goalkeeper;
 
         /// <summary>Velocidad vectorial.</summary>
-        public Vec2 Velocity => Vec2.FromAngle(Heading) * Speed;
+        public Vec2 Velocity => Vec2.FromAngle(Course) * Speed;
 
         /// <summary>Habilidad de un atributo en [0, 1].</summary>
         public float Skill(AttributeId id) => MathUtil.Skill01(Attr[id]) * SkillScale;

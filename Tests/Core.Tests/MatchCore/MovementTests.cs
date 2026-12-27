@@ -99,6 +99,100 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void AShortStepBack_DoesNotTurnThePlayerAround([Values(3f, 12f)] float back)
+        {
+            var c = new PlayerConfig();
+            MatchPlayer p = Runner(c, 0f);
+            p.SpeedFactor = back > c.StepNear ? 0.6f : 1f;
+            p.Target = new Vec2(-back, 0f);
+            float turned = 0f;
+            for (int i = 0; i < 360; i++)
+            {
+                PlayerMotion.Step(p, Dt, c, watch: new Vec2(20f, 0f));
+                turned = MathF.Max(turned, MathF.Abs(MathUtil.AngleDiff(p.Heading, 0f)));
+                Assert.That(p.Speed, Is.LessThanOrEqualTo(c.BackSpeed + 0.01f), "de espaldas se va más despacio");
+            }
+
+            Assert.That(turned, Is.LessThan(0.1f), "no le da la espalda a la pelota");
+            Assert.That(Vec2.Distance(p.Pos, p.Target), Is.LessThan(0.3f), "y llega igual");
+        }
+
+        [Test]
+        public void ALongRunBack_IsRunFacingForward()
+        {
+            var c = new PlayerConfig();
+            MatchPlayer p = Runner(c, 0f);
+            p.Target = new Vec2(-40f, 0f);
+            float moved = 0f;
+            for (int i = 0; i < 180; i++)
+            {
+                PlayerMotion.Step(p, Dt, c, watch: new Vec2(20f, 0f));
+                moved = i == 20 ? -p.Pos.X : moved;
+            }
+
+            Assert.That(moved, Is.GreaterThan(0f), "ya va saliendo mientras se da vuelta");
+            Assert.That(MathF.Abs(MathUtil.AngleDiff(p.Heading, MathF.PI)), Is.LessThan(0.05f));
+            Assert.That(MathUtil.AngleDiff(p.Course, p.Heading), Is.EqualTo(0f).Within(1e-4f));
+            Assert.That(p.Speed, Is.GreaterThan(c.BackSpeed));
+        }
+
+        [Test]
+        public void TwoHalfTurns_AreThereAndBack_NotAFullSpin()
+        {
+            var c = new PlayerConfig();
+            MatchPlayer p = Runner(c, 0f);
+            for (int i = 0; i < 90; i++)
+            {
+                p.Target = p.Pos + Vec2.FromAngle(3f) * 30f; // casi media vuelta por la izquierda
+                PlayerMotion.Step(p, Dt, c);
+            }
+
+            Assert.That(p.Heading, Is.EqualTo(3f).Within(0.05f));
+            for (int i = 0; i < 90; i++)
+            {
+                p.Target = p.Pos + Vec2.FromAngle(6.1f) * 30f; // por la izquierda es apenas más corto
+                PlayerMotion.Step(p, Dt, c);
+            }
+
+            Assert.That(p.Heading, Is.EqualTo(6.1f - 2f * MathF.PI).Within(0.05f), "vuelve por donde vino");
+        }
+
+        [Test]
+        public void InAMatch_NobodySpinsOnHimself()
+        {
+            // Vueltas enteras (330 grados para el mismo lado en 3 segundos) por partido, entre los 22: antes, unas 260.
+            const int Window = 180, Matches = 4;
+            int spins = 0;
+            for (ulong seed = 21; seed < 21 + Matches; seed++)
+            {
+                MatchEngine e = MatchEngineTests.NewEngine(seed);
+                int n = e.Players.Length;
+                float[] before = e.Players.Select(p => p.Heading).ToArray(), sum = new float[n];
+                var last = new float[n, Window];
+                var rest = new int[n];
+                for (int tick = 0; !e.IsFinished; tick++)
+                {
+                    e.Tick();
+                    for (int i = 0; i < n; i++)
+                    {
+                        float turned = MathUtil.AngleDiff(e.Players[i].Heading, before[i]);
+                        before[i] = e.Players[i].Heading;
+                        sum[i] += turned - last[i, tick % Window];
+                        last[i, tick % Window] = turned;
+                        rest[i]--;
+                        if (rest[i] <= 0 && MathF.Abs(sum[i]) > 5.76f)
+                        {
+                            spins++;
+                            rest[i] = Window;
+                        }
+                    }
+                }
+            }
+
+            Assert.That(spins / (float)Matches, Is.LessThan(45f));
+        }
+
+        [Test]
         public void InAMatch_NobodyShakes()
         {
             // Por minuto en juego de cada uno: cuántas veces gira a un lado y al otro en menos de medio segundo. Antes, 57 los jugadores y 162 los arqueros.

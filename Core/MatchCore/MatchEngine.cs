@@ -570,6 +570,7 @@ namespace Football.Core.MatchCore
                     continue;
                 }
 
+                p.Sideways = false;
                 if (p.DiveAir > 0f)
                 {
                     DiveStep(p, dt);
@@ -587,7 +588,7 @@ namespace Football.Core.MatchCore
                     Vec2 planned = p.Target;
                     p.Target = p.Celebrating ? planned : planned + Avoidance(p);
                     p.Agility = p == Teams[p.Team].Controlled || p == _passTarget || p.Celebrating ? Config.Player.AlertAgility : 1f;
-                    PlayerMotion.Step(p, dt, Config.Player, FatigueScale, StartRadius(p), CarryPace(p));
+                    PlayerMotion.Step(p, dt, Config.Player, FatigueScale, StartRadius(p), CarryPace(p), Watch(p));
                     p.Target = planned;
                     if (p == Teams[p.Team].SecondPresser)
                     {
@@ -608,6 +609,10 @@ namespace Football.Core.MatchCore
                 p.Pos = Pitch.Clamp(p.Pos, margin);
                 KeepKeeperInFrontOfHisLine(p);
                 FaceTheBall(p, dt);
+                if (p.IsKeeper)
+                {
+                    KeeperLooks(p, dt);
+                }
 
                 if (p.StumbleTimer > 0f)
                 {
@@ -647,7 +652,7 @@ namespace Football.Core.MatchCore
         /// <summary>Un jugador parado gira poco a poco hacia el balón, como haría un jugador real atento a la jugada.</summary>
         private void FaceTheBall(MatchPlayer p, float dt)
         {
-            if (p.Speed > 0.3f)
+            if (p.Speed > 0.3f || p.Stepping)
             {
                 return;
             }
@@ -681,6 +686,30 @@ namespace Football.Core.MatchCore
 
             bool calm = p.IsKeeper && Vec2.Distance(Ball.Pos.Horizontal, Pitch.GoalCenter(team.DefendedEnd)) > Config.Player.KeeperCalmDistance;
             return calm ? Config.Player.KeeperStartRadius : Config.Player.StartRadius;
+        }
+
+        /// <summary>
+        /// Lo que mira el que se acomoda: la pelota. El que la lleva, el que saca y el que maneja la persona con el joystick van siempre de frente, y también los que
+        /// salen a presionar, a buscarla, a recibirla o a cabecear un centro: de costado llegaban tarde.
+        /// </summary>
+        private Vec2? Watch(MatchPlayer p)
+        {
+            TeamState team = Teams[p.Team];
+            bool led = team.IsHuman && p == team.Controlled && !p.Containing && team.Input.Move.Length > Config.Tuning.HumanMoveDeadZone;
+            bool after = p == _passTarget || p == team.Chaser || _crossLive && Owner == null && p.SpeedFactor >= 1f;
+            bool presses = !p.Containing && (p == team.Presser || p == team.Presser2 || p == team.SecondPresser);
+            return p == Owner || p.Celebrating || KeeperGuards(p) || after || presses || Phase == MatchPhase.SetPiece && p == _taker || led ? (Vec2?)null : Ball.Pos.Horizontal;
+        }
+
+        /// <summary>El arquero cubre el ángulo de un rival que la lleva cerca: va corriendo a su lugar, no de costado.</summary>
+        private bool KeeperGuards(MatchPlayer p) =>
+            p.IsKeeper && Owner != null && Owner.Team != p.Team && Vec2.Distance(Owner.Pos, p.Pos) < Config.Player.KeeperGuardRange;
+
+        /// <summary>Hacia dónde mira el cuerpo del arquero: a la pelota aunque corra a cubrir el ángulo (los pies van hacia donde corre).</summary>
+        private void KeeperLooks(MatchPlayer p, float dt)
+        {
+            float wanted = KeeperGuards(p) && !p.Diving ? (Ball.Pos.Horizontal - p.Pos).Angle : p.Heading;
+            p.Facing = float.IsNaN(p.Facing) ? wanted : p.Facing + MathUtil.Clamp(MathUtil.AngleDiff(wanted, p.Facing), -Config.Player.KeeperLookTurn * dt, Config.Player.KeeperLookTurn * dt);
         }
 
         private const float FaceSlackShare = 0.7f; // hasta dónde gira el que está quieto: un poco más adentro de lo que tolera, para no quedarse en el borde

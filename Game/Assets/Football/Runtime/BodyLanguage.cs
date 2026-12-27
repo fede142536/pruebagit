@@ -4,18 +4,16 @@ using UnityEngine;
 namespace Football.Game
 {
     /// <summary>
-    /// El porte de los jugadores durante el partido: hacia dónde ponen el cuerpo mientras se mueven (el que defiende retrocede y va de costado sin sacarle los ojos a la
-    /// pelota; el que ataca se perfila), quién marca agazapado y qué hace con las manos el que espera o el que quiere que se la den. Es solo imagen: no cambia lo que decide el
-    /// motor. Sin asignaciones por fotograma. Los números están en <c>view_tuning.json</c> (<c>Bearing</c>).
+    /// El porte de los jugadores durante el partido: quién marca agazapado, con cuánta rapidez mueve las piernas y qué hace con las manos el que espera o el que quiere que se la
+    /// den. Es solo imagen: no cambia lo que decide el motor (hacia dónde va y hacia dónde mira cada uno lo dice él). Sin asignaciones por fotograma. Los números están en <c>view_tuning.json</c> (<c>Bearing</c>).
     /// </summary>
     public sealed class BodyLanguage
     {
-        private const float FullTurn = 360f, StillSpeed = 0.35f, MatchMinutes = 90f, Never = -1f;
+        private const float StillSpeed = 0.35f, MatchMinutes = 90f, Never = -1f;
 
         private readonly int _perTeam;
-        private readonly float[] _body, _share, _pace, _idle, _until;
+        private readonly float[] _pace, _idle, _until;
         private readonly int[] _turns;
-        private readonly bool[] _facing, _known;
         private readonly Posture[] _posture;
         private readonly BearingTuning _tuning = ViewTuning.Current.Bearing;
         private int _attack = -1, _asker = -1;
@@ -27,14 +25,10 @@ namespace Football.Game
         public BodyLanguage(int players, int perTeam)
         {
             _perTeam = perTeam;
-            _body = new float[players];
-            _share = new float[players];
             _pace = new float[players];
-            _known = new bool[players];
             _idle = new float[players];
             _until = new float[players];
             _turns = new int[players];
-            _facing = new bool[players];
             _posture = new Posture[players];
         }
 
@@ -86,36 +80,6 @@ namespace Football.Game
             float advanced = Mathf.Sqrt(x * x + y * y) * tickRate / Mathf.Max(1, current.Tick - previous.Tick);
             _pace[player] = Mathf.Lerp(_pace[player], advanced, 1f - Mathf.Exp(-_tuning.PaceRate * deltaTime));
             return Mathf.Min(speed, Mathf.Max(advanced, _pace[player]) * _tuning.PaceSlack);
-        }
-
-        /// <summary>Hacia dónde pone el cuerpo un jugador que se mueve.</summary>
-        /// <param name="player">Índice del jugador.</param>
-        /// <param name="s">Estado del partido.</param>
-        /// <param name="heading">Hacia dónde se mueve (grados del plano del motor).</param>
-        /// <param name="speed">Rapidez (m/s).</param>
-        /// <param name="toBall">Hacia dónde está la pelota (grados del plano del motor).</param>
-        /// <param name="deltaTime">Tiempo del fotograma (s).</param>
-        /// <returns>Hacia dónde mira el cuerpo (grados del plano del motor).</returns>
-        public float Face(int player, MatchSnapshot s, float heading, float speed, float toBall, float deltaTime)
-        {
-            BearingTuning t = _tuning;
-            bool controlled = s.ControlledHome == player || s.ControlledAway == player, keeper = player % _perTeam == 0;
-            float limit = controlled ? (_facing[player] ? t.ControlledFaceUntil : t.ControlledFaceBelow) : _facing[player] ? t.FaceUntil : t.FaceBelow;
-            _facing[player] = s.Shuffling[player] || (s.OwnerIndex != player && speed < limit && Free(s.PlayerAction[player]));
-            float wanted = _facing[player] ? toBall : heading;
-            if (_facing[player] && !keeper && TeamOf(player) == _attack && speed > StillSpeed)
-            {
-                // El que ataca no corre de espaldas: se perfila hasta donde da el cuerpo, siempre por el mismo hombro.
-                float turned = Mathf.DeltaAngle(heading, _body[player]);
-                wanted = heading + Mathf.Clamp(turned + Mathf.DeltaAngle(turned, toBall - heading), -t.OpenBody, t.OpenBody);
-            }
-
-            _body[player] = _known[player] ? _body[player] : wanted;
-            _known[player] = true;
-            float step = Mathf.DeltaAngle(_body[player], wanted) * (1f - Mathf.Exp(-t.FaceRate * deltaTime)), most = t.FaceMaxTurn * deltaTime;
-            _body[player] = Mathf.Repeat(_body[player] + Mathf.Clamp(step, -most, most), FullTurn);
-            _share[player] = Mathf.MoveTowards(_share[player], _facing[player] ? 1f : 0f, deltaTime / t.FaceSeconds);
-            return Mathf.LerpAngle(heading, _body[player], Mathf.SmoothStep(0f, 1f, _share[player])); // corriendo a fondo, el cuerpo va exactamente hacia donde corre
         }
 
         /// <summary>Marca de cerca al que lleva la pelota.</summary>

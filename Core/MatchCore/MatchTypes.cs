@@ -274,6 +274,23 @@ namespace Football.Core.MatchCore
         public bool Dive;
     }
 
+    /// <summary>Lo que puede hacer la persona para recuperar la pelota en este momento (<see cref="MatchEngine.DefenceOf"/>).</summary>
+    public struct DefenceState
+    {
+        /// <summary>El rival tiene la pelota en juego.</summary>
+        public bool Active;
+        /// <summary>El jugador de la persona está al alcance y bien puesto: la entrada sale ya.</summary>
+        public bool CanTackle;
+        /// <summary>Está a distancia de barrer, de frente o de costado.</summary>
+        public bool CanSlide;
+        /// <summary>Está cerca pero por la espalda: entrar es casi siempre falta.</summary>
+        public bool Behind;
+        /// <summary>Hay un compañero bastante más cerca de la pelota: conviene CAMBIAR.</summary>
+        public bool BetterSwitch;
+        /// <summary>Compañero que salió por la segunda marca, o −1.</summary>
+        public int SecondIndex;
+    }
+
     /// <summary>Acción visible de un jugador, para elegir animación.</summary>
     public enum PlayerAction : byte
     {

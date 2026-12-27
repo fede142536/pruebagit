@@ -624,6 +624,40 @@ namespace Football.Core.MatchCore
         public float TurnAcceleration = 60f;
         /// <summary>Cuánto más rápido toma y corrige el giro el que maneja la persona (responde al dedo) y el que espera un pase (está atento).</summary>
         public float AlertAgility = 1.4f;
+        /// <summary>Con la pelota a la vista, un tramo más corto que esto (m) se hace con pasos, sin darse vuelta, aunque tenga apuro.</summary>
+        public float StepNear = 5f;
+        /// <summary>El arquero que tiene enfrente a un rival con la pelota a menos de esto (m) corre a cubrir el ángulo; el cuerpo mira a la pelota, girando hasta tanto (rad/s).</summary>
+        public float KeeperGuardRange = 25f, KeeperLookTurn = 8f;
+        /// <summary>Lo mismo para el que no tiene apuro (m).</summary>
+        public float StepFar = 16f;
+        /// <summary>Rapidez (m/s) hasta la que se considera que no tiene apuro.</summary>
+        public float StepSpeed = 4.6f;
+        /// <summary>El que ya va con pasos sigue así hasta esa distancia multiplicada por esto.</summary>
+        public float StepHold = 1.5f;
+        /// <summary>Rapidez máxima de costado (m/s).</summary>
+        public float SideSpeed = 4.8f;
+        /// <summary>Rapidez máxima de espaldas (m/s).</summary>
+        public float BackSpeed = 4.3f;
+        /// <summary>Parte de su giro que usa para seguir la pelota con el cuerpo mientras se acomoda.</summary>
+        public float StepTurnScale = 0.55f;
+        /// <summary>Lo que se puede correr la pelota (rad) sin que el que se acomoda gire el cuerpo: la sigue con la cabeza (con la mitad, cada pase los hacía rotar a todos).</summary>
+        public float StepLookSlack = 1.2f;
+        /// <summary>Con la pelota más cerca que esto (m) no gira para seguirla.</summary>
+        public float StepLookNear = 1f;
+        /// <summary>Diferencia (rad) entre hacia dónde va y hacia dónde mira desde la que todavía no corre de frente.</summary>
+        public float StepAlign = 0.4f;
+        /// <summary>Con qué rapidez se endereza lo que queda (rad/s).</summary>
+        public float StepAlignRate = 6f;
+        /// <summary>Desde qué ángulo (rad) una media vuelta se puede dar para cualquiera de los dos lados.</summary>
+        public float UnwindAngle = 2.5f;
+        /// <summary>Lo que tiene que venir girando (rad) para que la dé para el otro lado.</summary>
+        public float UnwindFrom = 1f;
+        /// <summary>Si ya viene girando más que esto (rad) para un lado, no sigue para el mismo: sale con pasos.</summary>
+        public float WoundMost = 1.8f;
+        /// <summary>Salvo que le falte menos que esto (rad).</summary>
+        public float WoundTurn = 0.6f;
+        /// <summary>Segundos en los que se olvida de lo que venía girando.</summary>
+        public float UnwindSeconds = 4f;
 
         /// <summary>Distancia del balón al jugador cuando lo conduce.</summary>
         public float CarryDistance = 0.55f;
@@ -1238,7 +1272,7 @@ namespace Football.Core.MatchCore
         /// <summary>Multiplicador de falta de una entrada de pie por detrás.</summary>
         public float StandingBehindFoulMultiplier = 1.3f;
         /// <summary>Multiplicador de falta en las entradas de la persona: con el joystick cuesta más medirlas.</summary>
-        public float HumanFoulScale = 0.53f;
+        public float HumanFoulScale = 0.34f;
         /// <summary>Probabilidad base de falta en una entrada.</summary>
         public float FoulBase = 0.3f;
         /// <summary>Probabilidad base de tarjeta amarilla en una falta.</summary>
@@ -1638,7 +1672,7 @@ namespace Football.Core.MatchCore
         /// <summary>Fuerza del auto-apuntado de pases del jugador humano (0..1).</summary>
         public float PassAssist = 0.6f;
         /// <summary>Qué tan bien defiende la IA al que encara: chance de sacarle la pelota a una persona y cuánto se cierran los demás (1 = Profesional).</summary>
-        public float Duel = 1f;
+        public float Duel = 1.12f;
         /// <summary>Cuánto suma a la chance de atajar del arquero de la IA ante el remate de una persona, que apunta mejor que la IA.</summary>
         public float KeeperSave = 0.25f;
         /// <summary>Multiplica la chance del equipo de una persona de sacarle la pelota a la IA (menor = la cuida mejor).</summary>
@@ -1945,6 +1979,8 @@ namespace Football.Core.MatchCore
         public RivalConfig Rival = new RivalConfig();
         /// <summary>Cómo se defiende al que encara con la pelota (D-268).</summary>
         public DuelConfig Duel = new DuelConfig();
+        /// <summary>Presión y segunda marca de la persona.</summary>
+        public HumanDefenceConfig HumanDefence = new HumanDefenceConfig();
         /// <summary>Movimiento sin balón: quién sale a buscar un espacio y hasta dónde.</summary>
         public OffBallConfig OffBall = new OffBallConfig();
         /// <summary>Reparto de los jugadores en los córners y tiros libres al área.</summary>
@@ -2006,17 +2042,17 @@ namespace Football.Core.MatchCore
         public DifficultyProfile[] Difficulties =
         {
             new DifficultyProfile { Name = "Beginner",     ReactionScale = 1.6f, PassErrorScale = 1.6f, ShotErrorScale = 1.6f, PressScale = 0.68f, DecisionNoiseScale = 2.0f, PlayerErrorScale = 0.5f, PassAssist = 0.9f, Reaction = 0.35f, Duel = 0.65f, KeeperSave = 0.05f, LoseBall = 1.15f },
-            new DifficultyProfile { Name = "Amateur",      ReactionScale = 1.25f, PassErrorScale = 1.2f, ShotErrorScale = 1.2f, PressScale = 0.88f, DecisionNoiseScale = 1.35f, PlayerErrorScale = 0.7f, PassAssist = 0.75f, Reaction = 0.7f, Duel = 0.85f, KeeperSave = 0.14f, LoseBall = 1f },
+            new DifficultyProfile { Name = "Amateur",      ReactionScale = 1.25f, PassErrorScale = 1.2f, ShotErrorScale = 1.2f, PressScale = 0.88f, DecisionNoiseScale = 1.35f, PlayerErrorScale = 0.7f, PassAssist = 0.75f, Reaction = 0.7f, Duel = 0.92f, KeeperSave = 0.14f, LoseBall = 1f },
             new DifficultyProfile { Name = "Professional", ReactionScale = 1.0f, PassErrorScale = 1.0f, ShotErrorScale = 1.0f, PressScale = 1.0f, DecisionNoiseScale = 1.0f, PlayerErrorScale = 0.85f, PassAssist = 0.6f },
-            new DifficultyProfile { Name = "World Class",  ReactionScale = 0.8f, PassErrorScale = 0.8f, ShotErrorScale = 0.8f, PressScale = 1.15f, DecisionNoiseScale = 0.6f, PlayerErrorScale = 1.0f, PassAssist = 0.4f, Reaction = 1.2f, Duel = 1.25f, KeeperSave = 0.31f, LoseBall = 0.7f },
-            new DifficultyProfile { Name = "Legend",       ReactionScale = 0.65f, PassErrorScale = 0.65f, ShotErrorScale = 0.65f, PressScale = 1.3f, DecisionNoiseScale = 0.3f, PlayerErrorScale = 1.0f, PassAssist = 0.2f, Reaction = 1.3f, Duel = 1.5f, KeeperSave = 0.36f, LoseBall = 0.6f }
+            new DifficultyProfile { Name = "World Class",  ReactionScale = 0.8f, PassErrorScale = 0.8f, ShotErrorScale = 0.8f, PressScale = 1.15f, DecisionNoiseScale = 0.6f, PlayerErrorScale = 1.0f, PassAssist = 0.4f, Reaction = 1.2f, Duel = 1.42f, KeeperSave = 0.31f, LoseBall = 0.7f },
+            new DifficultyProfile { Name = "Legend",       ReactionScale = 0.65f, PassErrorScale = 0.65f, ShotErrorScale = 0.65f, PressScale = 1.3f, DecisionNoiseScale = 0.3f, PlayerErrorScale = 1.0f, PassAssist = 0.2f, Reaction = 1.3f, Duel = 1.75f, KeeperSave = 0.36f, LoseBall = 0.6f }
         };
 
         /// <summary>Particularidades de cada formación (los valores se emparejaron con partidos de todas contra todas: BALANCE.md).</summary>
         public FormationProfile[] Shapes =
         {
             // Dos líneas de cuatro, juntas y ordenadas; sale directo a los dos puntas y tira centros.
-            new FormationProfile { Name = "4-4-2", Width = 0.05f, Directness = 0.18f, Tempo = 0.08f, LineHeight = 0.14f, PressIntensity = 0.12f, Compactness = 0.12f, WingPlay = 0.5f, MiddleWidth = 0.68f, WideDrop = 0.04f, StrikerStay = 0.03f, Cross = 0.02f, Breaks = 1.4f, OneTwo = 0.8f },
+            new FormationProfile { Name = "4-4-2", Width = 0.05f, Directness = 0.18f, Tempo = 0.08f, LineHeight = 0.08f, PressIntensity = 0.12f, WingPlay = 0.5f, MiddleWidth = 0.62f, WideDrop = 0.04f, StrikerStay = 0.03f, Cross = 0.02f, Breaks = 1.4f, OneTwo = 0.8f },
             // Extremos bien abiertos y presión alta; deja lugar a la espalda.
             new FormationProfile { Name = "4-3-3", Width = 0.25f, Tempo = 0.10f, LineHeight = 0.32f, PressIntensity = 0.28f, Compactness = -0.05f, WingPlay = 2.4f, WideWidth = 1.2f, WideDrop = -0.05f, WideRun = 1.3f, FullbackRun = 1.4f, Cross = 0.02f },
             // Doble cinco que cuida y enganche suelto entre líneas; toca y no se apura.
@@ -2024,7 +2060,7 @@ namespace Football.Core.MatchCore
             // Superioridad en el medio y carrileros de ida y vuelta: sin la pelota son cinco atrás.
             new FormationProfile { Name = "3-5-2", Directness = 0.05f, LineHeight = 0.02f, Compactness = 0.05f, WingPlay = 0.6f, WideWidth = 1.05f, WideDrop = 0.06f, WideRun = 1.4f, Cross = 0.02f },
             // Angosta: toques y paredes por adentro, con el enganche y dos puntas; los laterales dan la amplitud.
-            new FormationProfile { Name = "4-3-1-2", Width = -0.30f, Directness = -0.10f, Risk = 0.05f, Compactness = -0.18f, WingPlay = -2f, MiddleWidth = 0.65f, MiddleRun = 1.2f, FullbackRun = 1.8f, OneTwo = 1.5f, Breaks = 1.2f, Cross = -0.03f }
+            new FormationProfile { Name = "4-3-1-2", Width = -0.30f, Directness = -0.10f, Risk = 0.10f, Compactness = -0.18f, WingPlay = -2f, MiddleWidth = 0.65f, MiddleRun = 1.2f, FullbackRun = 1.8f, OneTwo = 1.35f, Breaks = 1.2f, Cross = -0.03f }
         };
 
         /// <summary>Estilos de juego disponibles.</summary>
@@ -2184,6 +2220,23 @@ namespace Football.Core.MatchCore
             c.KeeperBall.ReleaseRoom = 2.5f;
             return c;
         }
+    }
+
+    /// <summary>Defensa de la persona: cómo persigue la PRESIÓN, cómo sale la 2ª MARCA y cuándo se iluminan los botones.</summary>
+    public sealed class HumanDefenceConfig
+    {
+        /// <summary>Segundos por metro de distancia que se adelanta a la carrera del que lleva la pelota, y tope.</summary>
+        public float LeadPerMeter = 0.1f, LeadMost = 1f;
+        /// <summary>A esta distancia (m), y de frente, deja de cortarle el paso y va a la pelota.</summary>
+        public float CloseRange = 2.4f;
+        /// <summary>Segunda marca: otro compañero tiene que estar esto más cerca (m) para reemplazar al que ya salió.</summary>
+        public float SecondKeep = 4f;
+        /// <summary>Segunda marca: si el jugador de la persona está a menos de esto (m) del que la lleva, el compañero va por el lado contrario, a esta distancia (m).</summary>
+        public float TrapRange = 5f, TrapGap = 1f;
+        /// <summary>Botón BARRER: se ilumina con el rival a menos de esto (m) y de frente o de costado.</summary>
+        public float SlideShowRange = 2.6f;
+        /// <summary>Botón CAMBIAR: se ilumina si el jugador de la persona está a más de esto (m) de la pelota y otro está más cerca por esta diferencia (m).</summary>
+        public float SwitchShowFrom = 7f, SwitchShowGain = 4f;
     }
 
     /// <summary>Constantes de ajuste del motor del partido (antes fijas en el código): parada del arquero, salidas, entradas, controles humanos, decisiones del poseedor y planes del equipo.</summary>

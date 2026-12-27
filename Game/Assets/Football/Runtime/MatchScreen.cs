@@ -1266,6 +1266,13 @@ namespace Football.Game
             PenaltyRole turn = Automatic ? PenaltyRole.None : PenaltyTurn;
             _view.SetPenaltyAim((turn == PenaltyRole.Take || turn == PenaltyRole.Save) && !_replaying && _celebrationTimer <= 0f, turn == PenaltyRole.Save, _controls.AimSide, _controls.AimHeight, _controls.ShootCharge);
             MatchPlayer next = Automatic ? null : _engine.PreviewSwitchTarget(0);
+            DefenceState defence = Automatic ? default : _engine.DefenceOf(0);
+            if (!Automatic)
+            {
+                _controls.SetDefence(defence);
+            }
+
+            _view.SetSecondMarker(defence.Active ? defence.SecondIndex : -1);
             AllocProbe.Mark(AllocProbe.Part.Previews);
             _view.Render(_previous, _current, alpha, controlled, target, deltaTime, next != null ? next.Index : -1);
             AllocProbe.Mark(AllocProbe.Part.ViewRender);

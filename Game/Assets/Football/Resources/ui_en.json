@@ -2125,6 +2125,8 @@
   "touch.call": "CALL",
   "touch.contain": "CONTAIN",
   "touch.charge": "CHARGE",
+  "touch.steal": "TACKLE!",
+  "touch.slide_foul": "SLIDE\nIT'S A FOUL",
   "touch.coach": "BOSS",
   "guide.title": "YOUR FIRST DAY: FIVE THINGS TO GET STARTED",
   "guide.go": "GO",

@@ -93,7 +93,7 @@ namespace Football.Core.Tests.MatchCore
         private static float StaminaAfterPressing(bool press)
         {
             MatchEngine e = Setup(4, out _, out MatchPlayer mate);
-            for (int t = 0; t < 3 * OneSecond; t++)
+            for (int t = 0; t < OneSecond; t++) // en más tiempo, al que va a fondo ya le alcanzó para robarla y descansar
             {
                 e.SetInput(0, new MatchInput { SecondPress = press });
                 e.Tick();

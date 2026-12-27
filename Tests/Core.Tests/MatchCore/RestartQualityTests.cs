@@ -65,7 +65,8 @@ namespace Football.Core.Tests.MatchCore
         [TestCase(RestartKind.KickOff)]
         public void HumanPass_AtGoalKickAndKickOff_ReachesATeammate(RestartKind kind)
         {
-            Assert.That(HumanPassKept(kind, 60), Is.GreaterThanOrEqualTo(49), "el pase de la persona en el saque llega a un compañero casi siempre");
+            const int trials = 240; // en 480 saques: 85 % los del medio y 97 % los de arco; con 240 el error típico es 2,3 puntos
+            Assert.That(HumanPassKept(kind, trials) * 100 / trials, Is.GreaterThanOrEqualTo(78), "el pase de la persona en el saque llega a un compañero casi siempre");
         }
 
         [Test]

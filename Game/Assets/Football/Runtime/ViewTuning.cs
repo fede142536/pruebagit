@@ -752,20 +752,16 @@ namespace Football.Game
         public float RagGap = 1.3f;
     }
 
-    /// <summary>El porte de los jugadores en el partido (se leen de <c>Resources/view_tuning.json</c>): ver <see cref="BodyLanguage"/>.</summary>
+    /// <summary>El porte de los jugadores y de los árbitros en el partido (se leen de <c>Resources/view_tuning.json</c>): ver <see cref="BodyLanguage"/>.</summary>
     [Serializable]
     public sealed class BearingTuning
     {
-        /// <summary>El que se mueve a menos de esta velocidad (m/s) pone el cuerpo hacia la pelota, y deja de hacerlo al pasar la segunda.</summary>
+        /// <summary>El árbitro que se mueve a menos de esta velocidad (m/s) pone el cuerpo hacia la pelota, y deja de hacerlo al pasar la segunda.</summary>
         public float FaceBelow = 3.9f, FaceUntil = 5f;
-        /// <summary>Lo mismo para el jugador que maneja la persona: casi siempre corre hacia donde mira, para que se entienda el mando.</summary>
-        public float ControlledFaceBelow = 1.4f, ControlledFaceUntil = 2f;
-        /// <summary>Rapidez con que gira el cuerpo (1/s), tope (grados por segundo) y segundos que tarda en pasar de correr de frente a mirar la pelota.</summary>
-        public float FaceRate = 9f, FaceMaxTurn = 420f, FaceSeconds = 0.25f;
+        /// <summary>Rapidez con que gira el cuerpo (1/s) y tope (grados por segundo).</summary>
+        public float FaceRate = 9f, FaceMaxTurn = 420f;
         /// <summary>El que empuja contra otro no corre en el lugar: rapidez con que se nota (1/s) y margen sobre lo que avanza de verdad (fracción).</summary>
         public float PaceRate = 10f, PaceSlack = 1.15f;
-        /// <summary>Hasta dónde se perfila el que ataca (grados respecto de hacia dónde corre).</summary>
-        public float OpenBody = 65f;
         /// <summary>A menos de estos metros del que lleva la pelota, y a menos de esta velocidad (m/s), el rival marca agazapado.</summary>
         public float GuardDistance = 5.5f, GuardSpeed = 4.6f;
         /// <summary>Con la pelota a más de estos metros, el que está quieto descansa.</summary>

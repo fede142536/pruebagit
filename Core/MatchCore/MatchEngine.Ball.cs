@@ -552,7 +552,7 @@ namespace Football.Core.MatchCore
                     continue;
                 }
 
-                bool human = Teams[p.Team].IsHuman && Teams[p.Team].Controlled == p;
+                bool human = OnHumanOrders(p);
                 if (Vec2.Distance(p.Pos, owner.Pos) > (human ? rules.HumanTackleRange : rules.TackleRange))
                 {
                     continue;
@@ -627,6 +627,7 @@ namespace Football.Core.MatchCore
         private void SlideStep(MatchPlayer p, float dt)
         {
             p.Speed = MathF.Max(0f, p.Speed - Config.Rules.SlideDeceleration * dt);
+            p.Course = p.Heading;
             p.Pos += Vec2.FromAngle(p.Heading) * (p.Speed * dt);
         }
 

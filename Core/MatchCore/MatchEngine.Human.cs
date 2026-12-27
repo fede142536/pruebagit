@@ -453,10 +453,7 @@ namespace Football.Core.MatchCore
 
                     // Con la presión mantenida, entra de pie en cuanto alcanza al poseedor rival.
                     // Solo si está bien colocado (no por detrás): la presión premia la posición, no el botón.
-                    bool pressTackle = input.Press && Owner != null && Owner.Team != p.Team
-                                       && Vec2.Distance(p.Pos, Owner.Pos) <= Config.Rules.HumanTackleRange
-                                       && !IsBehind(p, Owner);
-                    p.WantsTackle = p.TackleWindow > 0f || pressTackle;
+                    p.WantsTackle = p.TackleWindow > 0f || input.Press && InTackleReach(p);
                 }
             }
         }
@@ -484,45 +481,6 @@ namespace Football.Core.MatchCore
             team.DefendBufferTimer = 0f;
         }
 
-        /// <summary>
-        /// Segunda marca: mientras la persona la mantiene y el rival tiene el balón, el compañero más cercano al poseedor
-        /// (sin contar al controlado ni al arquero, y a menos de <see cref="PlayerConfig.SecondPressMaxDistance"/>) sale a
-        /// presionarlo; la persona queda libre para cerrar líneas de pase.
-        /// </summary>
-        private void UpdateSecondPress(TeamState team)
-        {
-            MatchPlayer previous = team.SecondPresser;
-            team.SecondPresser = null;
-            if (!team.Input.SecondPress || Owner == null || Owner.Team == team.Index || BallInHands)
-            {
-                return;
-            }
-
-            MatchPlayer best = null;
-            float bestDistance = Config.Player.SecondPressMaxDistance;
-            for (int i = team.FirstOutfield; i < team.Players.Length; i++)
-            {
-                MatchPlayer p = team.Players[i];
-                if (p.SentOff || p == team.Controlled)
-                {
-                    continue;
-                }
-
-                float d = Vec2.Distance(p.Pos, Owner.Pos);
-                if (d < bestDistance)
-                {
-                    bestDistance = d;
-                    best = p;
-                }
-            }
-
-            team.SecondPresser = best;
-            if (best != null && best != previous)
-            {
-                best.DecisionTimer = 0f; // reacciona en este mismo paso
-            }
-        }
-
         /// <summary>Descarta los botones de golpeo ya usados (para que un pase guardado no se repita).</summary>
         private static void ConsumeKick(TeamState team)
         {
@@ -531,26 +489,6 @@ namespace Football.Core.MatchCore
             i.PassPower = 0f;
             team.Input = i;
             team.KickBufferTimer = 0f;
-        }
-
-        /// <summary>
-        /// Presión mantenida: si el defensor ya está de frente al poseedor rival va a por el balón y entra de pie al alcanzarlo;
-        /// si lo persigue por detrás, primero busca ponerse entre él y la portería. Con balón suelto va hacia el balón.
-        /// </summary>
-        private void ApplyPress(MatchPlayer p, MatchInput input)
-        {
-            float run = 0.5f * (1f + Config.Player.JogFraction);
-            bool rivalBall = Owner != null && Owner.Team != p.Team;
-            if (rivalBall)
-            {
-                p.Target = IsBehind(p, Owner) ? ContainPoint(p, Config.Tuning.PressLead) : Owner.Pos + Owner.Velocity * Config.Tuning.PressLead;
-            }
-            else
-            {
-                p.Target = _crossLive && HeadingPoint(out Vec2 drop) ? drop : Ball.Pos.Horizontal; // un centro se espera donde cae, no debajo de donde vuela
-            }
-
-            p.SpeedFactor = input.Sprint ? 1f : run;
         }
 
         private void HumanKick(MatchPlayer p, TeamState team, MatchInput input)

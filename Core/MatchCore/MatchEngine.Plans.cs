@@ -710,7 +710,12 @@ namespace Football.Core.MatchCore
             }
             else if (ownerTeam >= 0)
             {
-                if (p == team.Presser || p == team.Presser2 || p == team.SecondPresser)
+                if (p == team.SecondPresser)
+                {
+                    return; // sale por la segunda marca de la persona: lo dirige SecondPress en cada paso
+                }
+
+                if (p == team.Presser || p == team.Presser2)
                 {
                     // Contiene a distancia y solo se lanza a por el balón cuando la entrada tiene buenas opciones.
                     float distance = Vec2.Distance(p.Pos, Owner.Pos);

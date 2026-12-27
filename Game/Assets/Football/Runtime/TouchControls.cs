@@ -45,6 +45,7 @@ namespace Football.Game
         private const float SwipeDistance = 70f;      // cuánto hay que deslizar el dedo desde un botón para su segunda función
         private const float FlickRearm = 0.5f;        // el gesto de ESPRINT vuelve a estar listo cuando el dedo regresa a esta fracción
         private const float RushHold = 0.12f;         // CAMBIAR apretado este tiempo ya no es cambiar de jugador: sale el arquero
+        private const float SlideHold = 0.12f;        // BARRER apretado este tiempo sin deslizar: se barre ya
         private const float HintAside = 36f;
         private const float HintDelay = 0.12f;        // las ayudas aparecen si el dedo se queda: un toque rápido no las muestra
         private const float HintWidth = 250f, HintHeight = 46f, HintGap = 12f, HintIcon = 30f;
@@ -62,7 +63,12 @@ namespace Football.Game
         private static readonly Color ShotTint = new Color(0.93f, 0.24f, 0.2f), ShotFill = new Color(0.23f, 0.05f, 0.05f);
         private static readonly Color SprintTint = new Color(0.22f, 0.84f, 0.38f), SprintFill = new Color(0.02f, 0.19f, 0.12f);
         private static readonly Color PressTint = new Color(1f, 0.5f, 0.12f), PressFill = new Color(0.27f, 0.1f, 0.02f);
+        private static readonly Color GoTint = new Color(0.35f, 1f, 0.45f), GoFill = new Color(0.05f, 0.42f, 0.16f);
+        private static readonly Color StopTint = new Color(0.62f, 0.3f, 0.28f), StopFill = new Color(0.16f, 0.07f, 0.07f);
         private static readonly Color HintColor = new Color(0.02f, 0.04f, 0.09f, 0.82f), HintOn = new Color(0.1f, 0.45f, 0.24f, 0.95f);
+
+        /// <summary>Lo que dice un botón de defensa con su color: nada en especial, «ahora sí» (verde) o «ahora no» (apagado).</summary>
+        private enum Cue { None, Go, Stop }
 
         private sealed class Control
         {
@@ -82,7 +88,9 @@ namespace Football.Game
             public bool WithBall;         // se apoyó el dedo teniendo la pelota
             public Vector2 Start;
             public float Slide;
-            public Color BaseColor;
+            public Color BaseColor, Fill;
+            public Cue Cue;
+            public string TextKey;        // texto que muestra ahora, si cambia con la situación
         }
 
         private readonly Canvas _canvas;
@@ -104,6 +112,9 @@ namespace Football.Game
         private Vector2 _joystickOrigin;
         private Vector2 _joystick;
         private bool _rushing;
+        private bool _second;         // 2ª marca pedida: sigue mientras PRESIÓN esté apretado, sin sostener el dedo arriba
+        private bool _slid;           // la barrida de este toque ya salió
+        private float _opacity = 1f;
         private bool _leftHanded;
         private bool _big;
         private bool _enabled = true;
@@ -239,7 +250,7 @@ namespace Football.Game
             int font = place == Corner ? MainFont : place == NoPlace ? TopFont : SmallFont;
             UiButton button = UiKit.Button(parent, name, Vector2.zero, new Vector2(size, size), key != null ? Locale.Get(key) : string.Empty, font, tint, true);
             Transform root = button.Root.transform;
-            var control = new Control { Ui = button, Place = place, Size = size, BaseColor = tint, Swaps = true };
+            var control = new Control { Ui = button, Place = place, Size = size, BaseColor = tint, Fill = fill, Swaps = true };
             if (place != NoPlace)
             {
                 control.UpMark = Mark(root, new Vector2(size * 0.5f, size), tint);
@@ -492,26 +503,59 @@ namespace Football.Game
         public void SetStyle(float opacity, bool fixedJoystick)
         {
             _fixedJoystick = fixedJoystick;
+            _opacity = opacity;
             for (int i = 0; i < _controls.Length; i++)
             {
-                Control c = _controls[i];
-                Color ring = c.BaseColor;
-                ring.a = Mathf.Min(1f, opacity + RingExtraAlpha);
-                c.Ui.Background.color = ring;
-                if (c.Interior != null)
-                {
-                    Color inside = c.Interior.color;
-                    inside.a = Mathf.Min(1f, opacity + FillExtraAlpha);
-                    c.Interior.color = inside;
-                }
-
-                if (c.UpMark != null)
-                {
-                    c.UpMark.color = c.DownMark.color = ring;
-                }
+                Paint(_controls[i]);
             }
 
             HideJoystick();
+        }
+
+        private void Paint(Control c)
+        {
+            Color ring = c.Cue == Cue.Go ? GoTint : c.Cue == Cue.Stop ? StopTint : c.BaseColor;
+            ring.a = c.Cue == Cue.Go ? 1f : Mathf.Min(1f, _opacity + RingExtraAlpha);
+            c.Ui.Background.color = ring;
+            if (c.Interior != null)
+            {
+                Color inside = c.Cue == Cue.Go ? GoFill : c.Cue == Cue.Stop ? StopFill : c.Fill;
+                inside.a = c.Cue == Cue.Go ? 1f : Mathf.Min(1f, _opacity + FillExtraAlpha);
+                c.Interior.color = inside;
+            }
+
+            if (c.UpMark != null)
+            {
+                c.UpMark.color = c.DownMark.color = ring;
+            }
+        }
+
+        /// <summary>
+        /// Los botones de defensa dicen qué conviene en este momento: PRESIÓN pasa a ¡QUITAR! en verde cuando el rival está al alcance, BARRER se ilumina si llega de frente o de
+        /// costado y se apaga (FALTA) si va por la espalda, y CAMBIAR se ilumina cuando otro compañero está bastante más cerca.
+        /// </summary>
+        /// <param name="now">Situación (<see cref="MatchEngine.DefenceOf"/>).</param>
+        public void SetDefence(DefenceState now)
+        {
+            bool second = now.SecondIndex >= 0;
+            SetCue(_press, now.CanTackle || second ? Cue.Go : Cue.None, now.CanTackle ? "touch.steal" : second ? "btn.second" : "btn.press");
+            SetCue(_slide, now.CanSlide ? Cue.Go : now.Behind ? Cue.Stop : Cue.None, now.Behind ? "touch.slide_foul" : "btn.slide");
+            SetCue(_switch, now.BetterSwitch ? Cue.Go : Cue.None, null);
+        }
+
+        private void SetCue(Control c, Cue cue, string key)
+        {
+            if (key != null && c.TextKey != key)
+            {
+                c.TextKey = key;
+                c.Ui.Label.text = Locale.Get(key);
+            }
+
+            if (c.Cue != cue)
+            {
+                c.Cue = cue;
+                Paint(c);
+            }
         }
 
         /// <summary>Joystick en reposo: el flotante desaparece; el fijo queda visible en su lugar con la palanca centrada.</summary>
@@ -544,6 +588,7 @@ namespace Football.Game
 
         private void RefreshTexts()
         {
+            _press.TextKey = _slide.TextKey = null;
             _orders[OrderSlots].Ui.Label.text = Locale.Get("key.action." + (int)GameAction.TacticUp);
             _orders[OrderSlots + 1].Ui.Label.text = Locale.Get("key.action." + (int)GameAction.TacticDown);
         }
@@ -936,6 +981,10 @@ namespace Football.Game
             bool rushing = _switch.Slide < -SwipeDistance || (_switch.Held >= RushHold && _switch.Slide <= SwipeDistance);
             bool rush = _switch.Down && _context.CanRush && rushing, rushed = _switch.JustUp && _rushing;
             _rushing = rush || (_rushing && _switch.Down);
+            _second = _press.Down && _press.Slide >= -SwipeDistance && (_second || _press.Slide > SwipeDistance);
+            // BARRER sale apenas se ve que el dedo no va a deslizarse (el choque): esperar a que se levante la hacía llegar tarde.
+            bool wasSlid = _slid, slide = !_slid && !SlidUp(_slide) && (_slide.JustUp || (_slide.Down && _slide.Held >= SlideHold && _slide.Slide < SwipeDistance * FlickRearm));
+            _slid = (_slid || slide) && _slide.Down;
             bool tap = _sprint.JustUp && _sprint.WithBall && _sprint.Held < PassTapSeconds && Mathf.Abs(_sprint.Slide) < SwipeDistance;
             var input = new MatchInput
             {
@@ -946,9 +995,9 @@ namespace Football.Game
                 Through = (_through.JustUp && !SlidDown(_through)) || (!_context.InHands && kb.ThroughDown),
                 Cross = false,
                 Clear = _clear.JustDown || kb.ClearDown,
-                Slide = (_slide.JustUp && !SlidUp(_slide)) || kb.SlideDown,
+                Slide = slide || kb.SlideDown,
                 Press = _press.Down || kb.PressHeld,
-                SecondPress = (_press.Down && _press.Slide > SwipeDistance) || kb.SecondPressHeld,
+                SecondPress = _second || kb.SecondPressHeld,
                 Drop = _drop.JustDown || (_context.InHands && kb.ThroughDown),
                 Rush = rush || kb.RushHeld,
                 Switch = (_switch.JustUp && !rushed && !_context.KeeperLocked && (!SlidUp(_switch) || !_context.HasKeeper)) || kb.SwitchDown,
@@ -958,7 +1007,7 @@ namespace Football.Game
                 Skill = (_context.HasBall && (flick || tap)) || kb.SkillDown,
                 Contain = (below && !_context.HasBall) || kb.ContainHeld,
                 Shield = (below && _context.HasBall) || kb.ShieldHeld,
-                Charge = SlidUp(_slide) || kb.ChargeDown,
+                Charge = (!wasSlid && SlidUp(_slide)) || kb.ChargeDown,
                 Call = SlidDown(_through) || kb.CallDown,
                 OneTwo = SlidDown(_pass) || kb.OneTwoDown,
                 ShootHeld = _shoot.Down || kb.ShootHeld, // con el dedo todavía apretado también cabecea o volea

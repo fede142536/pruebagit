@@ -2125,6 +2125,8 @@
   "touch.call": "PEDIR",
   "touch.contain": "CONTENER",
   "touch.charge": "CHOQUE",
+  "touch.steal": "¡QUITAR!",
+  "touch.slide_foul": "BARRER\nES FALTA",
   "touch.coach": "DT",
   "guide.title": "TU PRIMER DÍA: CINCO COSAS PARA EMPEZAR",
   "guide.go": "IR",

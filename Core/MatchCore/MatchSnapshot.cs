@@ -20,6 +20,8 @@ namespace Football.Core.MatchCore
         public readonly float[] PlayerY = new float[PlayerCount];
         /// <summary>Orientación (radianes) de cada jugador.</summary>
         public readonly float[] PlayerHeading = new float[PlayerCount];
+        /// <summary>Hacia dónde va cada jugador (radianes): el que se acomoda va de costado o hacia atrás.</summary>
+        public readonly float[] PlayerCourse = new float[PlayerCount];
         /// <summary>Rapidez (m/s) de cada jugador.</summary>
         public readonly float[] PlayerSpeed = new float[PlayerCount];
         /// <summary>Acción visible de cada jugador.</summary>
@@ -101,7 +103,8 @@ namespace Football.Core.MatchCore
                 MatchPlayer p = engine.Players[i];
                 PlayerX[i] = p.Pos.X;
                 PlayerY[i] = p.Pos.Y;
-                PlayerHeading[i] = p.Heading;
+                PlayerHeading[i] = p.IsKeeper && !float.IsNaN(p.Facing) ? p.Facing : p.Heading;
+                PlayerCourse[i] = p.Sideways ? p.Course : p.Heading;
                 PlayerSpeed[i] = p.Speed;
                 PlayerAction[i] = p.Action;
                 SentOff[i] = p.SentOff;
