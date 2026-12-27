@@ -16,7 +16,7 @@ namespace Football.Game
         private const float OfferTop = 652f, OfferStep = 196f, VacantTop = 712f, VacantStep = 76f;
         private const float OffersX = 645f, VacantX = 1575f, ListWidth = 610f, BottomY = 92f;
         private static readonly Color Better = new Color(0.149f, 0.478f, 0.310f); // verde de «mejor», con letra blanca encima
-        private static readonly float[] FigureX = { 270f, 740f, 1210f, 1660f };
+        private static readonly float[] FigureX = { 292f, 762f, 1232f, 1680f };
 
         private readonly Text[] _figure = new Text[Figures], _figureHint = new Text[Figures];
         private readonly GameObject[] _offer = new GameObject[Offers];
@@ -80,9 +80,10 @@ namespace Football.Game
                 _bottom[i] = UiKit.Button(p, "Abajo" + i, new Vector2(265f + i * 463.3f, BottomY), new Vector2(450f, 76f), string.Empty, 28, UiTheme.Button);
             }
 
-            Transform ask = CreateGroup(p, "Pregunta");
+            Transform ask = CreateGroup(root, "Pregunta"); // fuera de la pantalla: el velo tapa también la barra de arriba
             _ask = ask.gameObject;
             UiKit.Panel(ask, "Velo", UiKit.Reference * 0.5f, UiKit.FullScreenSize, new Color(0f, 0f, 0f, 0.78f));
+            UiArt.Shape(UiKit.Panel(ask, "FondoTarjeta", new Vector2(960f, 540f), new Vector2(1180f, 480f), UiTheme.Card), UiArt.Chamfer); // opaco: el marco solo es translúcido
             UiTheme.FrameEdge(UiTheme.Frame(ask, "Tarjeta", new Vector2(960f, 540f), new Vector2(1180f, 480f))).color = UiTheme.Amber;
             _askTitle = UiKit.Label(ask, "Titulo", new Vector2(960f, 710f), new Vector2(1080f, 70f), string.Empty, 42, UiTheme.Text);
             _askText = UiKit.Label(ask, "Texto", new Vector2(960f, 555f), new Vector2(1060f, 200f), string.Empty, 28, UiTheme.Body);
@@ -121,9 +122,9 @@ namespace Football.Game
             Transform p = CreateGroup(parent, "Vacante" + i);
             _vacancy[i] = p.gameObject;
             float y = VacantTop - i * VacantStep;
-            _vacantCrest[i] = new ClubCrest(p, new Vector2(1305f, y), 56f);
-            _vacantName[i] = UiKit.Label(p, "Club", new Vector2(1470f, y + 15f), new Vector2(260f, 36f), string.Empty, 26, UiTheme.Text, TextAnchor.MiddleLeft);
-            _vacantInfo[i] = UiKit.Label(p, "Dato", new Vector2(1470f, y - 18f), new Vector2(260f, 32f), string.Empty, 21, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            _vacantCrest[i] = new ClubCrest(p, new Vector2(1320f, y), 56f);
+            _vacantName[i] = UiKit.Label(p, "Club", new Vector2(1483f, y + 15f), new Vector2(256f, 36f), string.Empty, 26, UiTheme.Text, TextAnchor.MiddleLeft);
+            _vacantInfo[i] = UiKit.Label(p, "Dato", new Vector2(1483f, y - 18f), new Vector2(256f, 32f), string.Empty, 21, UiTheme.TextDim, TextAnchor.MiddleLeft);
             _apply[i] = UiKit.Button(p, "Postularme", new Vector2(1735f, y), new Vector2(250f, 62f), string.Empty, 24, UiTheme.AccentDark);
             _vacantState[i] = UiKit.Label(p, "Estado", new Vector2(1735f, y), new Vector2(250f, 60f), string.Empty, 22, UiTheme.TextDim);
         }
@@ -166,9 +167,8 @@ namespace Football.Game
         {
             ManagerContract c = Session.MyContract;
             bool free = !Session.HasClub;
-            Club last = Session.LastClub;
             _figure[0].text = free ? Locale.Get("jobs.free") : Data.Club(Data.UserClubId).Name;
-            _figureHint[0].text = free ? last == null ? string.Empty : CareerText.Format("jobs.free_since", last.Name, Session.DaysWithoutClub)
+            _figureHint[0].text = free ? FreeSince()
                 : Data.Manager.Sacked ? Locale.Get("jobs.sacked") : CareerText.Format("jobs.since", CareerText.Date(c.Since));
             _figureHint[0].color = Data.Manager.Sacked ? UiTheme.Danger : UiTheme.TextDim;
             _figure[1].text = free ? "—" : CareerText.Format("jobs.per_week", CareerText.Price(c.WeeklyWage));
@@ -177,6 +177,12 @@ namespace Football.Game
             _figureHint[2].text = Locale.Get("jobs.prestige_hint");
             _figure[3].text = CareerText.Money(c.Earned);
             _figureHint[3].text = Locale.Get("jobs.earned_hint");
+        }
+
+        private string FreeSince()
+        {
+            int days = Session.DaysWithoutClub;
+            return Session.LastClub == null ? string.Empty : CareerText.Format(days == 0 ? "jobs.free_today" : days == 1 ? "jobs.free_yesterday" : "jobs.free_since", Session.LastClub.Name, days);
         }
 
         private string Level(int clubId)
@@ -264,7 +270,12 @@ namespace Football.Game
                 }
             }
 
-            return v.Closed ? "closed" : v.Applied ? "waiting" : Data.Manager.Sacked ? "sacked" : "reach";
+            if (!Session.HasClub && Session.LastClub != null && Session.LastClub.Id == v.ClubId)
+            {
+                return "former";
+            }
+
+            return v.Closed ? v.Applied ? "closed" : "refused" : v.Applied ? "waiting" : Data.Manager.Sacked ? "sacked" : "reach";
         }
 
         private void RefreshSteps()
