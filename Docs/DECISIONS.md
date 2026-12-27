@@ -2754,3 +2754,33 @@ La página compila a código nativo solo los métodos que figuran en un perfil g
 - Grabado de nuevo con `Tools/build-web.sh --perfil`, el costo volvió al de antes: 1,49 ms por cuadro a ritmo real contra 1,59 de la versión anterior. La página pasó de 15,7 a 16,3 MB (el límite es 16,8).
 - `build-web.sh` guarda una huella del código junto con el perfil y avisa al construir si quedó viejo. Para entregar hay que hacerlo con `--perfil`.
 - La página está cerca del límite: lo próximo que pese va a `Builds/recursos`.
+
+## D-283 · Mercado de técnicos: ofertas todo el año, renunciar y seguir sin club — Aceptada (pedido del usuario, 27/12/2026)
+«Permitir recibir ofertas para dirigir otros equipos, aceptarlas o no por mejor sueldo o mejor equipo. Renunciar y esperar a que en el mercado se abra una oferta de un equipo sin DT.» Antes las ofertas solo llegaban al cerrar la temporada o tras un despido, no decían cuánto pagaban y, sin ofertas, la carrera terminaba.
+
+- **El DT tiene contrato**: sueldo por semana (sale de la reputación y del plantel del club) y año de vencimiento. Si va bien, el club lo renueva y le sube el sueldo. Se suma lo ganado en toda la carrera.
+- **Los clubes se quedan sin técnico durante el año**, por malos resultados o porque otro club se lleva al suyo, y buscan reemplazo unos días. En ese lapso pueden llamar al usuario, que también se puede **postular**.
+- **La oferta dice en qué es mejor**: MEJOR EQUIPO, MEJOR SUELDO, la reputación y la posición de los dos clubes, y los dos sueldos. Se acepta, se rechaza o se **pide más** (una vez; el club puede mejorar o plantarse, nunca retira la oferta).
+- **Renunciar**: con contrato vigente cuesta 3 puntos de reputación; en el último año, nada. Se sigue **sin club**: pasan los días, se ven tablas y buzón, y «ESPERAR UNA OFERTA» avanza hasta que llame alguien. Nadie espera más de 35 días.
+- **El despido ya no termina la carrera**: se puede seguir sin club, igual que al renunciar.
+- El «cartel» (0 a 100) decide quién llama: la reputación propia más parte de la del club que se dirige.
+- Números en `career.json` (`Jobs.Market`). Las partidas viejas reciben un contrato al cargarlas.
+
+## D-284 · Con la pelota en las manos del arquero, los rivales se van — Aceptada (error señalado por el usuario, 27/12/2026)
+«Cuando agarra la pelota mi arquero con las manos, los delanteros rivales no dejan sacar libremente.» El que presionaba trataba al arquero como a cualquiera con la pelota: se le paraba a 1 metro, y el saque le pegaba en el cuerpo.
+
+- Mientras la tiene en las manos nadie lo presiona: los rivales salen del área corriendo y esperan a más de 12 metros.
+- Durante un segundo y hasta 7 metros, el saque pasa: no lo pueden tapar encima.
+- El arquero de una persona tiene 8 segundos para sacar (antes 6). El de la máquina espera hasta 2 segundos a que le dejen lugar, en vez de reventarla apurado.
+- Con la pelota **en los pies** (pase atrás) lo siguen presionando: es la regla.
+- Pasado el tiempo agregado, la jugada termina cuando la agarra el arquero.
+- Números en `match.json` y `match_indoor.json` (`KeeperBall`).
+
+## D-285 · El once inicial es fijo; lo que se cambia antes de jugar vale solo ese partido — Aceptada (pedido del usuario, 27/12/2026)
+«Así no tengo que armar la alineación inicial cada partido.» Había una sola alineación: cambiarla antes de un partido la cambiaba para siempre.
+
+- **ONCE INICIAL** (desde el menú) vale para todos los partidos: once, banco, dibujo, estilo, instrucciones y pateadores.
+- **ALINEACIÓN DE HOY** (desde la previa del partido) empieza como una copia del once inicial. Lo que se cambie ahí se usa en ese partido y después se descarta. «VOLVER AL ONCE INICIAL» lo descarta antes.
+- La pantalla dice siempre cuál de las dos se está editando, y la previa avisa «Cambios solo para este partido».
+- Un lesionado o suspendido **conserva su lugar** en el once inicial: el partido lo reemplaza y vuelve solo cuando está disponible.
+- El plan del partido se guarda con la partida.

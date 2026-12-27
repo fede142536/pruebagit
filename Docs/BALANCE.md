@@ -792,3 +792,26 @@ Las esperas casi no cambian: córner 2,2 s, tiro libre 1,9 → 2,1 s.
 El juego no cambió (600 a 700 partidos): 2,57 goles antes y después, 84,2 % de pases bien dados, 2,2 córners.
 
 **Espera del córner de la máquina, de 0,9 a 0,8 s** (800 partidos con cada valor, semilla 7): goles 2,47 y 2,47; atajadas 40,3 % y 41,9 % de los tiros al arco; pases completados 81,8 % y 81,8 %. No mueve el equilibrio. Dos pruebas tenían el límite pegado al valor real y fallaban por azar de la semilla; se volvieron a fijar con estas mediciones: atajadas (≈41 %, mínimo 34 %) y victorias del local según el nivel del rival (25 % / 36 % / 72 % contra nivel 2 / 1 / 0, 600 partidos).
+
+## Mercado de técnicos (D-283, 27/12/2026)
+
+Cuatro carreras por fila, simuladas día a día, con un DT de reputación inicial 50.
+
+| | Boca, 3 años | Quilmes, 3 años | Renunciando cada vez, 2 años |
+|---|---|---|---|
+| Ofertas por año | 1,0 a 2,7 | 12 a 14 | 4,5 a 6 |
+| Por qué llaman | mejor sueldo | mejor equipo y sin DT | sin DT |
+| Sueldo por semana | US$8 a 11 mil | US$2 a 3 mil | US$2 a 4 mil |
+| Ganado en total | US$1,3 a 1,5 M | US$0,2 a 0,5 M | US$0,2 M |
+
+Clubes que se quedan sin técnico: 36 a 46 por año entre las dos categorías. Sin club, la primera oferta llega a los 11 a 27 días de promedio y nunca después de 35.
+
+## Arquero con la pelota en las manos (D-284, 27/12/2026)
+
+| | Antes | Ahora |
+|---|---|---|
+| Rival más cercano al arquero de una persona | 1,0 m | **14,2 m** |
+| Con un rival a menos de 3 m | 97 % del tiempo | **0 %** |
+| Saques tocados por un rival en el primer segundo (máquina) | 22 de 43 | **1 de 25** |
+
+El juego no cambió: 2,49 goles por partido contra 2,50 (900 partidos de cada versión, mismas semillas). Finales de tiempo cortados por el seguro: 7 de 600 contra 5 de 600; la prueba miraba 28 tiempos y ahora mira 120, con un límite de 5 %.
