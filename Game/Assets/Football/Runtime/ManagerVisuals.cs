@@ -17,7 +17,9 @@ namespace Football.Game
         /// <summary>Rombo con círculo.</summary>
         Diamond,
         /// <summary>Cantón con estrella arriba a la izquierda.</summary>
-        Canton
+        Canton,
+        /// <summary>Cruz de lado a lado.</summary>
+        Cross
     }
 
     /// <summary>Bandera simplificada (franjas iguales y un adorno), dibujada con paneles.</summary>
@@ -59,6 +61,23 @@ namespace Football.Game
             new NationFlag { Code = "FR", Stripes = new[] { Blue, White, Red }, Vertical = true }
         };
 
+        private static readonly NationFlag England = new NationFlag { Code = "EN", Stripes = new[] { White }, Emblem = FlagEmblem.Cross, EmblemColor = Red };
+
+        /// <summary>Bandera del país de una liga (la argentina si no es de otro país o no está dibujada).</summary>
+        /// <param name="country">País, como está en el archivo de equipos; null = Argentina.</param>
+        public static NationFlag OfLeague(string country)
+        {
+            switch (country)
+            {
+                case "Brasil": return All[IndexOf("BR")];
+                case "Uruguay": return All[IndexOf("UY")];
+                case "España": return All[IndexOf("ES")];
+                case "Italia": return All[IndexOf("IT")];
+                case "Inglaterra": return England;
+                default: return All[0];
+            }
+        }
+
         /// <summary>Índice de una nación por código (0, Argentina, si no está).</summary>
         public static int IndexOf(string code)
         {
@@ -81,8 +100,9 @@ namespace Football.Game
         private const float SunShare = 0.3f;
         private const float CantonShare = 0.5f;
         private const float DiamondShare = 0.62f;
+        private const float CrossShare = 0.2f;
         private readonly Image[] _stripes = new Image[MaxStripes];
-        private readonly Image _canton, _diamond, _emblem;
+        private readonly Image _canton, _crossBar, _diamond, _emblem;
         private readonly Vector2 _center, _size;
         private readonly Transform _root;
 
@@ -102,6 +122,7 @@ namespace Football.Game
             }
 
             _canton = UiKit.Panel(_root, "Canton", center, size, Color.white);
+            _crossBar = UiKit.Panel(_root, "Cruz", center, size, Color.white);
             _diamond = UiKit.Panel(_root, "Rombo", center, size, Color.white);
             _diamond.rectTransform.localRotation = Quaternion.Euler(0f, 0f, 45f);
             _emblem = UiKit.Panel(_root, "Adorno", center, size, Color.white, true);
@@ -129,11 +150,18 @@ namespace Football.Game
             }
 
             float h = _size.y;
-            _canton.gameObject.SetActive(flag.Emblem == FlagEmblem.Canton);
+            bool cross = flag.Emblem == FlagEmblem.Cross;
+            _canton.gameObject.SetActive(flag.Emblem == FlagEmblem.Canton || cross);
             _diamond.gameObject.SetActive(flag.Emblem == FlagEmblem.Diamond);
-            _emblem.gameObject.SetActive(flag.Emblem != FlagEmblem.None);
+            _emblem.gameObject.SetActive(flag.Emblem != FlagEmblem.None && !cross);
+            _crossBar.gameObject.SetActive(cross);
             switch (flag.Emblem)
             {
+                case FlagEmblem.Cross:
+                    _canton.color = _crossBar.color = flag.EmblemColor;
+                    Place(_canton, _center, new Vector2(h * CrossShare, h));
+                    Place(_crossBar, _center, new Vector2(_size.x, h * CrossShare));
+                    break;
                 case FlagEmblem.CenterSun:
                     _emblem.color = flag.EmblemColor;
                     Place(_emblem, _center, new Vector2(h * SunShare, h * SunShare));

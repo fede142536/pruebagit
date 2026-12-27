@@ -46,7 +46,7 @@ Elegir club de la base de datos o crear uno (nombre, escudo, colores, equipacion
 | Socios y afición | Abonos, cuotas, lista de espera, fidelidad, peñas, satisfacción, precio de entradas | 4 |
 | Directiva y entorno | Objetivos de temporada, confianza, riesgo de despido, prensa, patrocinadores | 4 |
 | Cuerpo técnico | Entrenadores, preparadores, médicos, ojeadores, analistas con efecto real | 4 |
-| Competiciones | Ligas, copas nacionales, competiciones internacionales de clubes (liguilla + eliminatorias) | 5 |
+| Competiciones | Ligas, copas nacionales, competiciones internacionales de clubes (liguilla + eliminatorias); ligas de Brasil, Uruguay, España, Inglaterra e Italia que se juegan solas, con tabla, goleadores y campeones (D-314) | 5 |
 
 ### 3.3 Reglas de integración gestión ↔ partido
 - La **forma, moral, fatiga, lesiones y sanciones** de cada jugador entran al partido como modificadores de sus atributos efectivos.

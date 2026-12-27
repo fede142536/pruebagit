@@ -20,6 +20,7 @@ namespace Football.Game
         private const string LoadFloorKey = "football.loadfloor";
         private const string HomeKey = "football.home";
         private const string OpponentKey = "football.opponent";
+        private const string HomeNameKey = "football.home.name", OpponentNameKey = "football.opponent.name"; // el club, por nombre: el índice cambia si se suman equipos
         private const string HomeKitKey = "football.homekit";
         private const string AwayKitKey = "football.awaykit";
         private const string DifficultyKey = "football.difficulty";
@@ -230,8 +231,8 @@ namespace Football.Game
                 ScreenButtons = PlayerPrefs.GetInt(ScreenButtonsKey, Application.isMobilePlatform ? 1 : 0) == 1,
                 LoadStep = Mathf.Max(0, PlayerPrefs.GetInt(LoadStepKey, 0)),
                 LoadFloor = Mathf.Max(0, PlayerPrefs.GetInt(LoadFloorKey, 0)),
-                HomeTeam = Mathf.Clamp(PlayerPrefs.GetInt(HomeKey, 0), 0, teams - 1),
-                Opponent = Mathf.Clamp(PlayerPrefs.GetInt(OpponentKey, 1), 0, teams - 1),
+                HomeTeam = SavedTeam(HomeNameKey, HomeKey, 0),
+                Opponent = SavedTeam(OpponentNameKey, OpponentKey, 1),
                 HomeKit = Mathf.Clamp(PlayerPrefs.GetInt(HomeKitKey, 0), 0, 1),
                 AwayKit = Mathf.Clamp(PlayerPrefs.GetInt(AwayKitKey, 1), 0, 1),
                 Difficulty = Mathf.Clamp(PlayerPrefs.GetInt(DifficultyKey, 2), 0, TeamCatalog.DifficultyLabels.Length - 1),
@@ -270,6 +271,13 @@ namespace Football.Game
             return s;
         }
 
+        // Los ajustes guardados antes de sumar las ligas solo tienen el índice.
+        private static int SavedTeam(string nameKey, string indexKey, int fallback)
+        {
+            int named = TeamCatalog.FriendlyIndex(PlayerPrefs.GetString(nameKey, string.Empty));
+            return named >= 0 ? named : Mathf.Clamp(PlayerPrefs.GetInt(indexKey, fallback), 0, TeamCatalog.FriendlyTeams.Length - 1);
+        }
+
         /// <summary>
         /// Perfil gráfico de la primera vez: medio en el celular y en una PC con placa de video propia; bajo en una PC con gráficos integrados de Intel (por ejemplo, una HD Graphics 4000),
         /// donde la calidad media quizá no sostenga los FPS. Se puede cambiar en Ajustes.
@@ -300,6 +308,8 @@ namespace Football.Game
             PlayerPrefs.SetInt(LoadFloorKey, LoadFloor);
             PlayerPrefs.SetInt(HomeKey, HomeTeam);
             PlayerPrefs.SetInt(OpponentKey, Opponent);
+            PlayerPrefs.SetString(HomeNameKey, TeamCatalog.FriendlyTeams[HomeTeam].Name);
+            PlayerPrefs.SetString(OpponentNameKey, TeamCatalog.FriendlyTeams[Opponent].Name);
             PlayerPrefs.SetInt(HomeKitKey, HomeKit);
             PlayerPrefs.SetInt(AwayKitKey, AwayKit);
             PlayerPrefs.SetInt(DifficultyKey, Difficulty);

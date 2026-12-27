@@ -7,7 +7,7 @@
       "Name": "Flamengo",
       "ShortName": "FLA",
       "Style": "Counter Attack",
-      "Formation": "4-3-3",
+      "Formation": "4-2-3-1",
       "Home": {
         "Shirt": "#C8102E",
         "Secondary": "#111111",
@@ -70,7 +70,7 @@
       "Name": "Palmeiras",
       "ShortName": "PAL",
       "Style": "Defensive",
-      "Formation": "4-3-3",
+      "Formation": "4-3-1-2",
       "Home": {
         "Shirt": "#006437",
         "Secondary": "#FFFFFF",
@@ -126,7 +126,7 @@
       "Name": "Botafogo",
       "ShortName": "BOT",
       "Style": "Counter Attack",
-      "Formation": "4-4-2",
+      "Formation": "4-3-3",
       "Home": {
         "Shirt": "#111111",
         "Secondary": "#FFFFFF",
@@ -188,7 +188,7 @@
       "ShortName": "CAM",
       "CommonName": "Atl. Mineiro",
       "Style": "Counter Attack",
-      "Formation": "4-4-2",
+      "Formation": "4-2-3-1",
       "Home": {
         "Shirt": "#111111",
         "Secondary": "#FFFFFF",
@@ -248,7 +248,7 @@
       "Name": "Fluminense",
       "ShortName": "FLU",
       "Style": "Counter Attack",
-      "Formation": "4-4-2",
+      "Formation": "4-2-3-1",
       "Home": {
         "Shirt": "#8A1538",
         "Secondary": "#00613C",
@@ -308,7 +308,7 @@
       "Name": "Internacional",
       "ShortName": "INT",
       "Style": "High Press",
-      "Formation": "4-3-3",
+      "Formation": "4-2-3-1",
       "Home": {
         "Shirt": "#E5050F",
         "Secondary": "#FFFFFF",
@@ -367,7 +367,7 @@
       "Name": "São Paulo",
       "ShortName": "SAO",
       "Style": "Balanced",
-      "Formation": "4-4-2",
+      "Formation": "4-3-3",
       "Home": {
         "Shirt": "#FFFFFF",
         "Secondary": "#D50032",
@@ -899,7 +899,7 @@
       "Name": "Peñarol",
       "ShortName": "PEN",
       "Style": "Possession",
-      "Formation": "4-4-2",
+      "Formation": "4-2-3-1",
       "Home": {
         "Shirt": "#FFD100",
         "Secondary": "#111111",
@@ -1017,7 +1017,7 @@
       "ShortName": "LIV",
       "CommonName": "Liverpool (Mvd)",
       "Style": "High Press",
-      "Formation": "4-4-2",
+      "Formation": "4-2-3-1",
       "Home": {
         "Shirt": "#1B2A6B",
         "Secondary": "#111111",
@@ -1501,7 +1501,7 @@
       "Name": "Grêmio",
       "ShortName": "GRE",
       "Style": "Possession",
-      "Formation": "4-4-2",
+      "Formation": "4-3-3",
       "Home": {
         "Shirt": "#0D80BF",
         "Secondary": "#111111",
@@ -1561,7 +1561,7 @@
       "Name": "Corinthians",
       "ShortName": "COR",
       "Style": "High Press",
-      "Formation": "4-4-2",
+      "Formation": "4-3-3",
       "Home": {
         "Shirt": "#FFFFFF",
         "Secondary": "#111111",
@@ -1623,7 +1623,7 @@
       "Name": "Vasco da Gama",
       "ShortName": "VAS",
       "Style": "Counter Attack",
-      "Formation": "4-4-2",
+      "Formation": "4-3-3",
       "Home": {
         "Shirt": "#111111",
         "Secondary": "#FFFFFF",
@@ -1686,7 +1686,7 @@
       "Name": "Bahia",
       "ShortName": "BAH",
       "Style": "Counter Attack",
-      "Formation": "4-4-2",
+      "Formation": "4-3-1-2",
       "Home": {
         "Shirt": "#FFFFFF",
         "Secondary": "#0060AE",
@@ -2144,7 +2144,7 @@
       "ShortName": "DEF",
       "CommonName": "Defensor Sp.",
       "Style": "Possession",
-      "Formation": "4-3-3",
+      "Formation": "4-2-3-1",
       "Home": {
         "Shirt": "#5B2A86",
         "Secondary": "#FFFFFF",
@@ -2203,7 +2203,7 @@
       "ShortName": "TOR",
       "CommonName": "City Torque",
       "Style": "High Press",
-      "Formation": "4-4-2",
+      "Formation": "4-3-3",
       "Home": {
         "Shirt": "#6CACE4",
         "Secondary": "#FFFFFF",

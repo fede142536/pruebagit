@@ -33,13 +33,14 @@ namespace Football.Game
         /// <param name="clubs">Cuántos clubes tiene.</param>
         /// <param name="averages">Verdadero para la de promedios, que tiene otras columnas.</param>
         /// <param name="top">Borde de arriba.</param>
-        public StandingsBoard(Transform parent, int clubs, bool averages, float top = Top)
+        /// <param name="bottom">Borde de abajo.</param>
+        public StandingsBoard(Transform parent, int clubs, bool averages, float top = Top, float bottom = Bottom)
         {
             _clubs = clubs;
             _group = CareerPage.CreateGroup(parent, "Tabla" + clubs + (averages ? "Promedios" : string.Empty));
             int blocks = clubs > SingleBlock ? 2 : 1;
             _rows = RowsPerBlock(clubs);
-            float height = Mathf.Min(MaxRowHeight, (top - Bottom) / (_rows + 1));
+            float height = Mathf.Min(MaxRowHeight, (top - bottom) / (_rows + 1));
             float[] numbers = averages ? AverageNumbers : Numbers;
             _columns = numbers.Length + 2;
             _grids = new TextGrid[blocks];

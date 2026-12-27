@@ -1024,3 +1024,19 @@ Antes el rival hacía 0,4 faltas y veía entre 0,04 y 0,07 amarillas.
 - **Solo gambeteando** (20 partidos por nivel): el rival hace unas 15 faltas, con 4 amarillas, entre 0,4 y 0,85 rojas y 0,3 penales. Diferencia de gol por nivel: +9,5 / +4,3 / +1,2 / −0,7 / −0,8, como antes del cambio.
 - **IA contra IA** (1000 partidos): 2,94 goles por partido (tandas de 250 entre 2,86 y 3,05), 3,6 faltas, 0,83 amarillas y 0,05 rojas por equipo. Queda apenas arriba del objetivo (2,5 a 2,9).
 - **Simulador rápido:** `Fouls` 3,6, `Yellows` 0,9 y `StrengthSensitivity` 0,064 para seguir al motor (con 20 puntos de diferencia gana el 90 %; el motor, 95 %). La prueba que los compara usa ahora 2000 partidos en vez de 500: con 500 el resultado dependía del azar.
+
+## Ligas vivas (D-314 y D-315, 27/12/2026)
+
+60 carreras de un año (un campeón por liga en cada una):
+
+| Liga | Campeones | Goleador | Goles por partido |
+|---|---|---|---|
+| Brasileirão | Palmeiras 46 %, Flamengo 45 %, Botafogo 6 % | 18 goles | 2,76 |
+| Uruguay | Nacional 58 %, Peñarol 40 % | 20 goles | 2,79 |
+| LaLiga | Real Madrid 53 %, Barcelona 28 %, Atlético de Madrid 13 %, Betis 5 % | 24 goles | 2,75 |
+| Premier League | Arsenal 45 %, Manchester City 26 %, Liverpool 18 %, Chelsea 5 % | 22 goles | 2,69 |
+| Serie A | Inter 38 %, Napoli 18 %, Roma 18 %, Juventus 13 % | 22 goles | 2,72 |
+
+En todas gana el local el 45 % de las veces y empatan entre el 22 y el 24 %.
+
+- **Costo:** simular un año de carrera tarda lo mismo con las ligas nuevas que sin ellas (502 y 520 ms en la PC; la diferencia es ruido). Buscar entre los 4893 jugadores del mercado, 5 ms.

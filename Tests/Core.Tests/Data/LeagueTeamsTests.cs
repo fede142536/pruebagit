@@ -67,6 +67,26 @@ namespace Football.Core.Tests.Data
         }
 
         [Test]
+        public void TheBestPlayer_OfEveryClub_StartsTheMatch()
+        {
+            foreach (WorldLeagueRules rules in new WorldLeaguesConfig().Leagues)
+            {
+                foreach (TeamDefinition t in League(rules.Country))
+                {
+                    int[] eleven = TeamBuilder.PickLineup(t, TeamBuilder.ParseFormation(t.Formation));
+                    int best = t.Players.Max(p => p.Rating);
+                    Assert.That(eleven.Any(i => t.Players[i].Rating == best), Is.True, t.Name + ": la formación deja a su figura en el banco");
+                }
+            }
+
+            foreach ((string club, string star) in new[] { ("Real Madrid", "Jude Bellingham"), ("Flamengo", "Giorgian de Arrascaeta"), ("Napoli", "Kevin De Bruyne") })
+            {
+                TeamDefinition t = Foreign().Single(x => x.Name == club);
+                Assert.That(TeamBuilder.PickLineup(t, TeamBuilder.ParseFormation(t.Formation)).Select(i => t.Players[i].Name), Has.Member(star), club);
+            }
+        }
+
+        [Test]
         public void TheLevels_KeepTheirOrder()
         {
             TeamDefinition[] all = Load("argentina.json").Concat(Foreign()).ToArray();

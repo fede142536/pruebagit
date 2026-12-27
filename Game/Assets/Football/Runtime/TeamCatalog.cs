@@ -269,17 +269,127 @@ namespace Football.Game
         /// <param name="index">Índice en <see cref="FriendlyTeams"/>.</param>
         public static float FriendlyRating(int index)
         {
-            if (_friendlyRatings == null)
+            _friendlyRatings = _friendlyRatings ?? new float[FriendlyTeams.Length];
+            return RatingOf(_friendlyRatings, FriendlyTeams, index);
+        }
+
+        // Cada media se calcula recién cuando se ve: armar de golpe el once de más de cien clubes se nota en el teléfono.
+        private static float RatingOf(float[] known, TeamDefinition[] teams, int index)
+        {
+            if (known[index] <= 0f)
             {
-                _friendlyRatings = new float[FriendlyTeams.Length];
-                for (int i = 0; i < _friendlyRatings.Length; i++)
-                {
-                    _friendlyRatings[i] = TeamBuilder.LineupRating(FriendlyTeams[i]);
-                }
+                known[index] = TeamBuilder.LineupRating(teams[index]);
             }
 
-            return _friendlyRatings[index];
+            return known[index];
         }
+
+        private const string LeaguePrimera = "primera", LeagueNacional = "nacional";
+
+        /// <summary>Liga de un club, para filtrar: la Primera y el Nacional B argentinos o el país de los demás.</summary>
+        /// <param name="team">Club.</param>
+        public static string LeagueOf(TeamDefinition team) => team.IsForeign ? team.League.Trim() : team.VintageOnly ? LeagueNacional : LeaguePrimera;
+
+        /// <summary>Nombre de una liga de <see cref="LeagueOf"/> en el idioma actual (null = todas).</summary>
+        /// <param name="league">Liga.</param>
+        public static string LeagueLabel(string league) => league == null ? Locale.Get("team.league.all")
+            : league == LeaguePrimera || league == LeagueNacional ? Locale.Get("team.league." + league) : CountryLabel(league);
+
+        /// <summary>Nombre de un país en el idioma actual; el de una liga importada que no está en los textos, como vino en su archivo.</summary>
+        /// <param name="country">País, como está en el archivo de equipos.</param>
+        public static string CountryLabel(string country)
+        {
+            string key = "country." + country, text = Locale.Get(key);
+            return text.IndexOf(key, StringComparison.Ordinal) >= 0 ? country.ToUpperInvariant() : text;
+        }
+
+        private static string[] _friendlyLeagues;
+
+        /// <summary>Ligas de los clubes de <see cref="FriendlyTeams"/>: las argentinas, las que se juegan completas y las que solo tienen clubes de copa.</summary>
+        public static string[] FriendlyLeagues
+        {
+            get
+            {
+                if (_friendlyLeagues == null)
+                {
+                    var found = new List<string>();
+                    void Add(string league)
+                    {
+                        if (!found.Contains(league) && Array.Exists(FriendlyTeams, t => LeagueOf(t) == league))
+                        {
+                            found.Add(league);
+                        }
+                    }
+
+                    Add(LeaguePrimera);
+                    Add(LeagueNacional);
+                    foreach (string country in WorldCountries)
+                    {
+                        Add(country);
+                    }
+
+                    foreach (TeamDefinition team in FriendlyTeams)
+                    {
+                        Add(LeagueOf(team));
+                    }
+
+                    _friendlyLeagues = found.ToArray();
+                }
+
+                return _friendlyLeagues;
+            }
+        }
+
+        private static IEnumerable<string> WorldCountries
+        {
+            get
+            {
+                foreach (Football.Core.Competitions.WorldLeagueRules rules in CareerController.Configs().Career.World.Leagues)
+                {
+                    yield return rules.Country;
+                }
+            }
+        }
+
+        private static string[] _tournamentLeagues;
+
+        /// <summary>Ligas con las que se puede jugar un Torneo: la Primera argentina y las de otros países que están completas en el archivo de equipos.</summary>
+        public static string[] TournamentLeagues
+        {
+            get
+            {
+                if (_tournamentLeagues == null)
+                {
+                    var found = new List<string> { LeaguePrimera };
+                    foreach (string country in WorldCountries)
+                    {
+                        if (Array.FindAll(AllTeams, t => PlaysTournament(t, country)).Length >= MinTournamentClubs)
+                        {
+                            found.Add(country);
+                        }
+                    }
+
+                    _tournamentLeagues = found.ToArray();
+                }
+
+                return _tournamentLeagues;
+            }
+        }
+
+        private const int MinTournamentClubs = 4;
+
+        /// <summary>El club juega el Torneo de esa liga (los de otra división de su país, no).</summary>
+        /// <param name="team">Club.</param>
+        /// <param name="league">Liga de <see cref="TournamentLeagues"/>.</param>
+        public static bool PlaysTournament(TeamDefinition team, string league) => LeagueOf(team) == league && !team.LowerDivision;
+
+        /// <summary>País de una liga de <see cref="TournamentLeagues"/> para crear el Torneo; null en la argentina.</summary>
+        /// <param name="league">Liga.</param>
+        public static string CountryOf(string league) => league == null || league == LeaguePrimera || league == LeagueNacional ? null : league;
+
+        /// <summary>Índice en <see cref="FriendlyTeams"/> del club con ese nombre, o −1.</summary>
+        /// <param name="name">Nombre.</param>
+        public static int FriendlyIndex(string name) => string.IsNullOrEmpty(name) ? -1 : Array.FindIndex(FriendlyTeams, t => t.Name == name);
 
         /// <summary>Índice de club para la carrera y el torneo a partir de uno de amistoso (si es un club solo de amistosos, el primero).</summary>
         public static int CareerIndex(int friendlyIndex) => friendlyIndex >= 0 && friendlyIndex < ClassicCount ? friendlyIndex : 0;
@@ -288,16 +398,8 @@ namespace Football.Game
         /// <param name="index">Índice en <see cref="AllTeams"/>.</param>
         public static float RatingAll(int index)
         {
-            if (_allRatings == null)
-            {
-                _allRatings = new float[AllTeams.Length];
-                for (int i = 0; i < _allRatings.Length; i++)
-                {
-                    _allRatings[i] = TeamBuilder.LineupRating(AllTeams[i]);
-                }
-            }
-
-            return _allRatings[index];
+            _allRatings = _allRatings ?? new float[AllTeams.Length];
+            return RatingOf(_allRatings, AllTeams, index);
         }
 
         /// <summary>Equipos disponibles (el modo clásico de 30 clubes, los amistosos y el Torneo).</summary>
@@ -317,16 +419,8 @@ namespace Football.Game
         /// <summary>Media del once titular de un equipo.</summary>
         public static float Rating(int index)
         {
-            if (_ratings == null)
-            {
-                _ratings = new float[Teams.Length];
-                for (int i = 0; i < _ratings.Length; i++)
-                {
-                    _ratings[i] = TeamBuilder.LineupRating(Teams[i]);
-                }
-            }
-
-            return _ratings[index];
+            _ratings = _ratings ?? new float[Teams.Length];
+            return RatingOf(_ratings, Teams, index);
         }
 
         /// <summary>Nombre del estilo en el idioma actual.</summary>

@@ -601,7 +601,11 @@
       27
     ],
     "RatingSpread": 3,
-    "RegularAge": 23
+    "RegularAge": 23,
+    "StepDownGap": 3,
+    "StepDownAge": 30,
+    "StepDownPerYear": 1,
+    "StepDownHome": 3
   },
   "World": {
     "Leagues": [

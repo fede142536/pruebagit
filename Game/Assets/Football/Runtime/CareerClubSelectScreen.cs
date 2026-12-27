@@ -22,7 +22,9 @@ namespace Football.Game
         private const int TournamentRules = 4;
         private static readonly string[] FilterTiers = { null, "Big", "Mid", "Development" };
 
-        private readonly UiButton _back, _prev, _next, _go, _load, _filter, _size, _mode;
+        private readonly UiButton _back, _prev, _next, _go, _load, _filter, _size, _mode, _leaguePick;
+        private readonly CareerMarketFilters.OpenPicker _pick;
+        private string _tournamentLeague;
         private bool _vintage;
         private readonly Text _counter, _title, _centreTitle;
         private readonly System.Collections.Generic.List<int> _shown = new System.Collections.Generic.List<int>();
@@ -57,6 +59,12 @@ namespace Football.Game
                 return size >= TeamCatalog.ClassicCount ? 0 : size;
             }
         }
+
+        /// <summary>País de la liga del torneo; null en la argentina.</summary>
+        public string Country => ForTournament ? TeamCatalog.CountryOf(League) : null;
+
+        // Liga del torneo: una de TeamCatalog.TournamentLeagues (por defecto, la Primera argentina).
+        private string League => _tournamentLeague ?? TeamCatalog.TournamentLeagues[0];
 
         /// <summary>Se está eligiendo el club de un torneo suelto, no el de una carrera.</summary>
         public bool ForTournament { get; private set; }
@@ -105,8 +113,12 @@ namespace Football.Game
         private const int DefaultSize = 20;
 
         /// <summary>Crea la pantalla (oculta).</summary>
-        public CareerClubSelectScreen(Transform root, ICareerHost host) : base(root, "ElegirClub", host)
+        /// <param name="root">Área de diseño del contenedor.</param>
+        /// <param name="host">Contenedor.</param>
+        /// <param name="pick">Abre el cuadro para elegir (la liga del torneo).</param>
+        public CareerClubSelectScreen(Transform root, ICareerHost host, CareerMarketFilters.OpenPicker pick) : base(root, "ElegirClub", host)
         {
+            _pick = pick;
             Transform p = Panel;
             _back = UiKit.Button(p, "Volver", new Vector2(160f, 1020f), new Vector2(220f, 70f), Locale.Get("career.back"), 28, UiTheme.Button);
             _title = UiTheme.Heading(p, "Titulo", new Vector2(520f, 1020f), new Vector2(420f, 80f), Locale.Get("career.pick_club"), 50, UiTheme.Text);
@@ -114,6 +126,8 @@ namespace Football.Game
             _counter = UiKit.Label(p, "Contador", new Vector2(1845f, 1020f), new Vector2(110f, 60f), string.Empty, 28, UiTheme.TextDim);
             _size = UiKit.Button(p, "CantidadPrimera", new Vector2(1265f, 1020f), new Vector2(400f, 70f), string.Empty, 23, UiTheme.Button);
             _mode = UiKit.Button(p, "Modalidad", new Vector2(905f, 1020f), new Vector2(290f, 70f), string.Empty, 23, UiTheme.AccentDark);
+
+            _leaguePick = UiKit.Button(p, "LigaDelTorneo", new Vector2(1160f, 1020f), new Vector2(560f, 70f), string.Empty, 27, UiTheme.AccentDark);
 
             // Ficha del club.
             UiTheme.Frame(p, "Ficha", new Vector2(330f, 545f), new Vector2(580f, 760f));
@@ -173,6 +187,7 @@ namespace Football.Game
             _load.SetVisible(tournament && hasSave);
             _mode.SetVisible(!tournament);
             _size.SetVisible(!tournament);
+            _leaguePick.SetVisible(tournament);
             _division.gameObject.SetActive(!tournament);
             _budget.gameObject.SetActive(!tournament);
             _value.gameObject.SetActive(!tournament);
@@ -189,6 +204,7 @@ namespace Football.Game
         {
             Chosen = Mathf.Clamp(index, 0, TeamCatalog.ClassicCount - 1);
             _vintage = false;
+            _tournamentLeague = null; // el club que viene elegido es argentino
         }
 
         /// <inheritdoc />
@@ -205,10 +221,13 @@ namespace Football.Game
             _counter.text = Mathf.Max(1, _shown.IndexOf(Chosen) + 1) + " / " + _shown.Count;
             _tier.text = Locale.Get("career.tier." + (int)tier);
             int size = PrimeraSize;
+            _leaguePick.Label.text = CareerText.Format("tournament.league", TeamCatalog.LeagueLabel(League));
+            _league.text = ForTournament ? TeamCatalog.LeagueLabel(League) : Locale.Get("career.league");
+            _flag.Set(NationFlag.OfLeague(Country));
             _mode.Label.text = Locale.Get(_vintage ? "career.mode.vintage" : "career.mode.classic");
             _size.Label.text = _vintage ? Locale.Get("career.vintage_split")
                 : size == 0 ? Locale.Get("career.primera_all") : CareerText.Format("career.primera_size", size, TeamCatalog.ClassicCount - size);
-            int division = CareerSession.PreviewDivisions(_vintage ? TeamCatalog.VintageDatabase : TeamCatalog.Database, size)[Chosen];
+            int division = ForTournament ? 1 : CareerSession.PreviewDivisions(_vintage ? TeamCatalog.VintageDatabase : TeamCatalog.Database, size)[Chosen]; // el torneo no tiene divisiones
             _division.text = size == 0 ? Locale.Get("career.division_single") : Locale.Get(division == 1 ? "career.division_primera" : "career.division_b");
             _division.color = division == 1 || size == 0 ? UiTheme.Accent : UiTheme.Warning;
             _stadium.text = string.IsNullOrEmpty(info.City) ? info.Stadium : info.Stadium + " · " + info.City;
@@ -252,10 +271,13 @@ namespace Football.Game
                     _priority[i].color = UiTheme.AccentText;
                     _priority[i].text = CareerText.Num(i + 1);
                     _objective[i].text = Locale.Get("tournament.rule." + i);
-                    _target[i].text = Locale.Get("tournament.rule." + i + ".detail");
+                    _target[i].text = i == 0 && Country != null ? CareerText.Format("tournament.rule.0.abroad", CountClubs())
+                        : Locale.Get("tournament.rule." + i + ".detail");
                 }
             }
         }
+
+        private int CountClubs() => System.Array.FindAll(TeamCatalog.AllTeams, t => TeamCatalog.PlaysTournament(t, League)).Length;
 
         private void ShowRow(int i, bool on)
         {
@@ -275,14 +297,32 @@ namespace Football.Game
         private void RebuildShown()
         {
             _shown.Clear();
-            int pool = _vintage ? TeamCatalog.VintageCount : TeamCatalog.ClassicCount; // los clásicos son los primeros de la lista completa
+            int pool = ForTournament ? TeamCatalog.AllTeams.Length : _vintage ? TeamCatalog.VintageCount : TeamCatalog.ClassicCount; // los clásicos son los primeros de la lista completa
             for (int i = 0; i < pool; i++)
             {
+                if (ForTournament && !TeamCatalog.PlaysTournament(TeamCatalog.AllTeams[i], League))
+                {
+                    continue;
+                }
+
                 if (FilterTiers[_filterIndex] == null || TeamCatalog.AllTeams[i].Club?.Tier == FilterTiers[_filterIndex])
                 {
                     _shown.Add(i);
                 }
             }
+        }
+
+        private void PickLeague()
+        {
+            string[] leagues = TeamCatalog.TournamentLeagues;
+            _pick(Locale.Get("team.league.pick"), System.Array.ConvertAll(leagues, TeamCatalog.LeagueLabel), System.Array.IndexOf(leagues, League), i =>
+            {
+                _tournamentLeague = leagues[i];
+                _filterIndex = 0;
+                RebuildShown();
+                Chosen = _shown.Contains(Chosen) || _shown.Count == 0 ? Chosen : _shown[0];
+                Refresh();
+            });
         }
 
         private void Step(int direction)
@@ -305,7 +345,12 @@ namespace Football.Game
             if (_go.Contains(p)) { Host.Request(CareerAction.NewGame); return; }
             if (_prev.Contains(p)) { Step(-1); }
             else if (_next.Contains(p)) { Step(1); }
-            else if (_mode.Contains(p))
+            else if (ForTournament && _leaguePick.Contains(p))
+            {
+                PickLeague();
+                return;
+            }
+            else if (!ForTournament && _mode.Contains(p))
             {
                 _vintage = !_vintage;
                 _sizeIndex = -1;
@@ -315,7 +360,7 @@ namespace Football.Game
                     Chosen = _shown[0];
                 }
             }
-            else if (!_vintage && _size.Contains(p))
+            else if (!ForTournament && !_vintage && _size.Contains(p))
             {
                 int[] sizes = Sizes;
                 _sizeIndex = (CurrentIndex() + 1) % sizes.Length;

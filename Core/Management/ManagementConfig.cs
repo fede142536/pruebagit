@@ -52,6 +52,10 @@ namespace Football.Core.Management
         public long BaseValue = 400_000_000;
         /// <summary>El valor se multiplica por e^(esto × (media − 60)).</summary>
         public float ValuePerRating = 0.11f;
+        /// <summary>Media (la que se muestra) desde la que un jugador es figura mundial y su valor sube más rápido (D-315); en la liga argentina no llega casi nadie.</summary>
+        public float EliteFrom = 80f;
+        /// <summary>Por encima de <see cref="EliteFrom"/>, el valor se multiplica además por e^(esto × (media − EliteFrom)).</summary>
+        public float EliteValuePerRating = 0.16f;
         /// <summary>Edad de máximo valor.</summary>
         public int PeakValueAge = 26;
         /// <summary>Pérdida de valor por año de distancia a esa edad (fracción).</summary>

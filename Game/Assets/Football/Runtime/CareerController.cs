@@ -133,7 +133,7 @@ namespace Football.Game
             {
                 case CareerAction.NewGame:
                     _slot = _screen.ChosenSlot;
-                    StartNew(_screen.ChosenTeam, _screen.Manager, _screen.PrimeraSize, _screen.Vintage);
+                    StartNew(_screen.ChosenTeam, _screen.Manager, _screen.PrimeraSize, _screen.Vintage, _screen.Country);
                     break;
                 case CareerAction.Sacked:
                     Sack();
@@ -388,7 +388,7 @@ namespace Football.Game
             }
         }
 
-        private void StartNew(int teamIndex, ManagerProfile manager, int primeraSize, bool vintage)
+        private void StartNew(int teamIndex, ManagerProfile manager, int primeraSize, bool vintage, string country)
         {
             try
             {
@@ -396,7 +396,7 @@ namespace Football.Game
                 TeamDatabase db = vintage ? TeamCatalog.VintageDatabase : TeamCatalog.Database;
                 int seed = (int)(DateTime.Now.Ticks & int.MaxValue);
                 Session = CareerSession.NewGame(db, TeamCatalog.AllTeams[teamIndex].Name, DateTime.Now.Year, seed, Configs(), _tournament,
-                    _tournament ? null : manager, _tournament ? 0 : primeraSize);
+                    _tournament ? null : manager, _tournament ? 0 : primeraSize, _tournament ? country : null);
                 Session.SetMarketTeams(TeamCatalog.AllTeams); // con una sola división, también los del Nacional B
                 _screen.ShowSession(Session);
                 Save(false);

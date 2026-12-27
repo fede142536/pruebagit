@@ -34,6 +34,8 @@
   "ScoutingPerDay": 0.05,
   "BaseValue": 400000000,
   "ValuePerRating": 0.11,
+  "EliteFrom": 80,
+  "EliteValuePerRating": 0.16,
   "PeakValueAge": 26,
   "ValuePerYearFromPeak": 0.07,
   "AskFactor": [

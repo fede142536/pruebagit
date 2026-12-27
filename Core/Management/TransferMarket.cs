@@ -1,5 +1,6 @@
 using System;
 using Football.Core.Domain;
+using Football.Core.MatchCore;
 
 namespace Football.Core.Management
 {
@@ -28,6 +29,7 @@ namespace Football.Core.Management
             int age = player.AgeOn(today);
             double value = c.BaseValue * Math.Exp(c.ValuePerRating * (rating - 60f))
                            * Math.Max(0.15, 1.0 - c.ValuePerYearFromPeak * Math.Abs(age - c.PeakValueAge));
+            value *= Math.Exp(c.EliteValuePerRating * Math.Max(0f, RosterFactory.DisplayRating(player.Attributes, player.Position) - c.EliteFrom));
             if (age < c.PeakValueAge && player.Potential > rating)
             {
                 value *= 1.0 + 0.03 * (player.Potential - rating); // los jóvenes con proyección valen más

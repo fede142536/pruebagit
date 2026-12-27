@@ -20,7 +20,7 @@ namespace Football.Game
 
         private const int MaxLeagues = 6, Views = 4, ScorerRows = 10, RoundRows = 10, ChampionRows = 10, NameLength = 26;
         private const float LeagueY = 938f, LeagueStep = 226f, ViewY = 872f, ViewStep = 190f;
-        private const float BoardTop = 832f, ListTop = 790f, ListRow = 66f, HalfWidth = 890f, LeftX = 60f, RightX = 970f;
+        private const float BoardTop = 832f, BoardBottom = 108f, HintY = 86f, ListTop = 790f, ListRow = 66f, HalfWidth = 890f, LeftX = 60f, RightX = 970f;
         private const float RoundTop = 722f, RoundRow = 64f, HomeX = 560f, AwayX = 1360f, ScoreX = 960f, TeamWidth = 560f, CrestGap = 120f, CrestSize = 50f, DateX = 200f;
         private static readonly Vector2 LeagueSize = new Vector2(216f, 58f), ViewSize = new Vector2(180f, 54f);
         private static readonly string[] ViewKeys = { "world.tab.table", "world.tab.scorers", "world.tab.rounds", "world.tab.champions" };
@@ -58,7 +58,7 @@ namespace Football.Game
 
             _back = UiKit.Button(p, "Volver", new Vector2(1760f, LeagueY), new Vector2(210f, 58f), Locale.Get("career.back"), 27, UiTheme.AccentDark);
             _info = UiKit.Label(p, "Estado", new Vector2(1330f, ViewY), new Vector2(1070f, 50f), string.Empty, 27, UiTheme.Text, TextAnchor.MiddleRight);
-            _hint = UiKit.Label(p, "Ayuda", new Vector2(960f, 40f), new Vector2(1800f, 36f), string.Empty, 23, UiTheme.TextDim);
+            _hint = UiKit.Label(p, "Ayuda", new Vector2(960f, HintY), new Vector2(1800f, 36f), string.Empty, 23, UiTheme.TextDim);
             _empty = UiKit.Label(p, "Vacio", new Vector2(960f, 470f), new Vector2(1400f, 120f), string.Empty, 30, UiTheme.TextDim);
 
             _scorersGroup = CreateGroup(p, "Goleadores");
@@ -115,7 +115,7 @@ namespace Football.Game
                 _leagues[i].SetVisible(i < all.Count);
                 if (i < all.Count)
                 {
-                    _leagues[i].Label.text = Locale.Get("country." + all[i].Rules.Country);
+                    _leagues[i].Label.text = TeamCatalog.CountryLabel(all[i].Rules.Country);
                     _leagues[i].Background.color = i == _league ? UiTheme.Selected : UiTheme.Button;
                 }
             }
@@ -175,7 +175,7 @@ namespace Football.Game
             IReadOnlyList<Standing> table = league.Table();
             if (!_boards.TryGetValue(table.Count, out _board))
             {
-                _board = new StandingsBoard(Panel, table.Count, false, BoardTop);
+                _board = new StandingsBoard(Panel, table.Count, false, BoardTop, BoardBottom);
                 _boards[table.Count] = _board;
             }
 
@@ -203,14 +203,15 @@ namespace Football.Game
 
         private static string Legend(WorldLeague league)
         {
-            string text = Named(TableZone.Champion);
-            return league.Rules.LibertadoresSpots > 0 ? text + Named(TableZone.Libertadores) + Named(TableZone.Sudamericana) : text;
+            bool cups = league.Rules.LibertadoresSpots > 0; // las ligas europeas no reparten cupos de las copas de la carrera
+            return cups ? Named(TableZone.Champion) + Named(TableZone.Libertadores) + Named(TableZone.Sudamericana)
+                : Named(TableZone.Champion, Locale.Get("world.zone.champion"));
         }
 
-        private static string Named(TableZone zone)
+        private static string Named(TableZone zone, string own = null)
         {
             string name = CareerStandingsScreen.ZoneText(zone, out Color color);
-            return "<color=#" + ColorUtility.ToHtmlStringRGB(color) + ">" + name + "</color>     ";
+            return "<color=#" + ColorUtility.ToHtmlStringRGB(color) + ">" + (own ?? name) + "</color>     ";
         }
 
         private void FillScorers()

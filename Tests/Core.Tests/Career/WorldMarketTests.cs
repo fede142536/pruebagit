@@ -50,6 +50,17 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
+        public void TheStarsOfTheWorld_CostAccordingly_AndTheArgentineMarketDoesNotMove()
+        {
+            CareerSession s = Rich();
+            var flat = new Football.Core.Management.TransferMarket(new Football.Core.Management.ManagementConfig { EliteValuePerRating = 0f });
+            Player star = From(s, "España").Concat(From(s, "Inglaterra")).OrderByDescending(Rating).First();
+            Assert.That(s.MarketValueOf(star), Is.GreaterThan(4 * flat.Value(star, s.Data.Today)), star.LastName);
+            Player[] home = s.Data.Clubs.SelectMany(c => s.Squad(c.Id)).ToArray();
+            Assert.That(home.Count(p => s.MarketValueOf(p) > 1.05 * flat.Value(p, s.Data.Today)), Is.LessThanOrEqualTo(home.Length / 100), "la economía de la liga argentina queda como estaba");
+        }
+
+        [Test]
         public void APlayerOfOurLevel_Comes()
         {
             CareerSession s = Rich();

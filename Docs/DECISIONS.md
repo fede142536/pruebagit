@@ -3020,3 +3020,25 @@ El pedido: que no sea fácil, pero que los botones hagan lo que dicen. Lo que se
 - Si echan a un defensor, uno de los de arriba ocupa su lugar.
 - **En la carrera:** cinco amarillas o la doble amarilla cuestan un partido; la roja directa, dos. Con cuatro el jugador queda **apercibido** (aviso, plantel y once inicial). La cuenta empieza de cero cada temporada.
 - En el 3 contra 3 las tarjetas siguen con sus números de antes.
+
+## D-314 · Ligas vivas de Brasil, Uruguay, España, Inglaterra e Italia — Aceptada (27/12/2026)
+- Pedido del usuario: «arrancá con esas cinco ligas, equipos y ligas vivas». Quedan para más adelante las otras ligas y poder dirigir afuera.
+- **Datos:** `Data/teams/leagues.json` (78 clubes, 2034 jugadores) y los clubes de Brasil y Uruguay que ya estaban en `continental.json`, puestos al día. Nombres, dorsales, nacionalidad y años de nacimiento salen de Wikipedia; **las medias, los puestos finos y los colores son estimación propia**. Los escudos los dibuja el juego: los reales, solo si los sube el usuario (D-66).
+- Se generan con `Tools/DataGen/league_wiki.py` y `league_teams.py`; lo que se edita a mano está en `league_clubs.py`. La formación de cada club es la que mejor aprovecha a sus figuras: con la que salía por estilo, Bellingham, De Bruyne y Arrascaeta iban al banco.
+- **En la carrera cada liga juega sus partidos** en sus fechas reales: las sudamericanas dentro del año y las europeas de agosto a mayo. Al empezar en enero, las europeas ya van por la mitad.
+- **TEMPORADA → LIGAS DEL MUNDO:** tabla, goleadores, partidos fecha por fecha y campeones de cada año. Tocar un club muestra sus jugadores en el mercado. Cuando una termina, llega la noticia.
+- **Se conectan con lo demás:** los cupos de Libertadores y Sudamericana de Brasil y Uruguay salen de su tabla, y un club que vende o compra jugadores cambia de fuerza.
+- **Simplificado a propósito:** no hay descensos, porque faltan sus segundas divisiones, y la liga uruguaya se juega a dos ruedas, sin Apertura, Clausura ni Intermedio.
+- Se guarda solo lo jugado (`OperationsState.Blobs`), así las carreras ya empezadas también las tienen desde ahora. Números en `career.json` (`World`), código en `WorldLeague.cs` y `CareerSession.World.cs`.
+
+## D-315 · Fichar en las ligas del mundo — Aceptada (27/12/2026)
+- Los jugadores de las cinco ligas están en el mercado, con los mismos filtros (liga, equipo, puesto, edad y media).
+- **Una figura que juega a un nivel mucho más alto no quiere venir**, ni pagando la cláusula, ni a préstamo ni con el contrato por vencer. Acepta hasta 3 puntos por encima del club, 1 más por cada año desde los 30 y 3 más si es argentina: un veterano que vuelve al país es posible. Si el club crece, vienen mejores. La ficha lo avisa antes de ofertar.
+- **Precio de las figuras:** desde 80 de media el valor sube más rápido (`EliteFrom`, `EliteValuePerRating` en `management.json`). Antes un delantero de 89 costaba unos 19 millones de dólares. En la liga argentina no cambia casi nada (a lo sumo, a 1 de cada 100 jugadores).
+- El cupo de extranjeros sigue igual (el usuario pidió dejarlo así).
+
+## D-316 · Elegir liga en amistosos y torneos — Aceptada (27/12/2026)
+- **Amistoso:** arriba de la grilla se elige la liga (Primera, Nacional B, las cinco nuevas y los países que solo tienen clubes de copa). Se abre en la liga del club elegido, ALEATORIO sortea entre los que se ven y el filtro por jerarquía sigue.
+- La grilla usa siempre las mismas 16 tarjetas y calcula cada media recién cuando se ve: con 179 clubes, armar todas juntas se notaría en el teléfono.
+- Los ajustes guardan los equipos **por nombre**: con el número de orden, sumar clubes cambiaba el equipo que cada uno tenía elegido.
+- **Torneo:** botón LIGA en la ficha del club. Con una liga de otro país juegan todos contra todos, a una rueda, y no rige el cupo de extranjeros, que es una regla argentina. La carrera sigue siendo en la Argentina.

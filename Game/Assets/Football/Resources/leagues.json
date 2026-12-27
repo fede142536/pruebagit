@@ -65,7 +65,7 @@
       "Name": "Bragantino",
       "ShortName": "RBB",
       "Style": "High Press",
-      "Formation": "4-2-3-1",
+      "Formation": "4-3-3",
       "Home": {
         "Shirt": "#FFFFFF",
         "Secondary": "#D2002E",
@@ -567,7 +567,7 @@
       "Name": "Central Español",
       "ShortName": "CES",
       "Style": "Defensive",
-      "Formation": "4-4-2",
+      "Formation": "4-2-3-1",
       "Home": {
         "Shirt": "#111111",
         "Secondary": "#D7001E",
@@ -624,7 +624,7 @@
       "Name": "Cerro",
       "ShortName": "CRR",
       "Style": "Defensive",
-      "Formation": "4-4-2",
+      "Formation": "4-3-3",
       "Home": {
         "Shirt": "#7EC0EE",
         "Secondary": "#FFFFFF",
@@ -970,7 +970,7 @@
       "ShortName": "RMV",
       "CommonName": "Racing (Mvd)",
       "Style": "High Press",
-      "Formation": "4-2-3-1",
+      "Formation": "4-3-1-2",
       "Home": {
         "Shirt": "#00843D",
         "Secondary": "#FFFFFF",
@@ -1027,7 +1027,7 @@
       "Name": "Alavés",
       "ShortName": "AVS",
       "Style": "Defensive",
-      "Formation": "4-4-2",
+      "Formation": "4-3-1-2",
       "Home": {
         "Shirt": "#0761AF",
         "Secondary": "#FFFFFF",
@@ -1142,7 +1142,7 @@
       "ShortName": "ATM",
       "CommonName": "Atl. Madrid",
       "Style": "Counter Attack",
-      "Formation": "4-4-2",
+      "Formation": "4-3-3",
       "Home": {
         "Shirt": "#CB3524",
         "Secondary": "#FFFFFF",
@@ -1365,7 +1365,7 @@
       "Name": "Elche",
       "ShortName": "ELC",
       "Style": "Possession",
-      "Formation": "4-3-3",
+      "Formation": "4-3-1-2",
       "Home": {
         "Shirt": "#FFFFFF",
         "Secondary": "#00853F",
@@ -1422,7 +1422,7 @@
       "Name": "Espanyol",
       "ShortName": "ESY",
       "Style": "Counter Attack",
-      "Formation": "4-4-2",
+      "Formation": "4-3-3",
       "Home": {
         "Shirt": "#007FC8",
         "Secondary": "#FFFFFF",
@@ -1477,7 +1477,7 @@
       "Name": "Getafe",
       "ShortName": "GET",
       "Style": "Defensive",
-      "Formation": "4-4-2",
+      "Formation": "4-3-1-2",
       "Home": {
         "Shirt": "#005999",
         "Secondary": "#FFFFFF",
@@ -1586,7 +1586,7 @@
       "Name": "Málaga",
       "ShortName": "MLG",
       "Style": "Possession",
-      "Formation": "4-4-2",
+      "Formation": "4-3-1-2",
       "Home": {
         "Shirt": "#6AADE4",
         "Secondary": "#FFFFFF",
@@ -1863,7 +1863,7 @@
       "Name": "Real Madrid",
       "ShortName": "RMA",
       "Style": "Counter Attack",
-      "Formation": "4-3-3",
+      "Formation": "4-2-3-1",
       "Home": {
         "Shirt": "#FFFFFF",
         "Secondary": "#1B2A6B",
@@ -1908,7 +1908,7 @@
         {"Name": "Arda Güler", "Number": 15, "Position": "MCO", "Rating": 85, "Nationality": "TUR"},
         {"Name": "Rodrygo", "Number": 11, "Position": "ED", "Rating": 85, "Nationality": "BRA"},
         {"Name": "Brahim Díaz", "Number": 21, "Position": "ED", "Rating": 82, "Nationality": "MAR"},
-        {"Name": "Vinícius Júnior", "Number": 7, "Position": "EI", "Rating": 89, "Nationality": "BRA"},
+        {"Name": "Vinícius Júnior", "ShortName": "Vinícius Jr.", "Number": 7, "Position": "EI", "Rating": 89, "Nationality": "BRA"},
         {"Name": "Yan Diomande", "Number": 25, "Position": "EI", "Rating": 84, "Nationality": "CIV"},
         {"Name": "Kylian Mbappé", "Number": 10, "Position": "DC", "Rating": 92, "Nationality": "FRA"},
         {"Name": "Endrick", "Number": 9, "Position": "DC", "Rating": 81, "Nationality": "BRA"},
@@ -2109,7 +2109,7 @@
         "City": "Villarreal"
       },
       "Players": [
-        {"Name": "Luiz Júnior", "Number": 1, "Position": "POR", "Rating": 80, "Nationality": "BRA", "Age": 25},
+        {"Name": "Luiz Júnior", "ShortName": "Luiz Júnior", "Number": 1, "Position": "POR", "Rating": 80, "Nationality": "BRA", "Age": 25},
         {"Name": "Péter Gulácsi", "Number": 25, "Position": "POR", "Rating": 78, "Nationality": "HUN"},
         {"Name": "Rubén Gómez", "Number": 13, "Position": "POR", "Rating": 70, "Nationality": "ESP", "Age": 24},
         {"Name": "Santiago Mouriño", "Number": 15, "Position": "LD", "Rating": 80, "Nationality": "URU"},
@@ -2139,7 +2139,7 @@
       "Name": "Arsenal",
       "ShortName": "ARS",
       "Style": "Possession",
-      "Formation": "4-3-3",
+      "Formation": "4-2-3-1",
       "Home": {
         "Shirt": "#EF0107",
         "Secondary": "#FFFFFF",
@@ -2192,7 +2192,7 @@
       "Name": "Aston Villa",
       "ShortName": "AVL",
       "Style": "Possession",
-      "Formation": "4-2-3-1",
+      "Formation": "4-3-1-2",
       "Home": {
         "Shirt": "#7A003C",
         "Secondary": "#95BFE5",
@@ -2306,7 +2306,7 @@
       "Name": "Brentford",
       "ShortName": "BRE",
       "Style": "Counter Attack",
-      "Formation": "4-3-3",
+      "Formation": "4-2-3-1",
       "Home": {
         "Shirt": "#E30613",
         "Secondary": "#FFFFFF",
@@ -2363,7 +2363,7 @@
       "Name": "Brighton",
       "ShortName": "BHA",
       "Style": "Possession",
-      "Formation": "4-2-3-1",
+      "Formation": "4-3-1-2",
       "Home": {
         "Shirt": "#0057B8",
         "Secondary": "#FFFFFF",
@@ -2698,7 +2698,7 @@
       "Name": "Hull City",
       "ShortName": "HUL",
       "Style": "Counter Attack",
-      "Formation": "4-4-2",
+      "Formation": "4-3-3",
       "Home": {
         "Shirt": "#F5A12D",
         "Secondary": "#111111",
@@ -2755,7 +2755,7 @@
       "Name": "Ipswich Town",
       "ShortName": "IPS",
       "Style": "High Press",
-      "Formation": "4-2-3-1",
+      "Formation": "4-3-1-2",
       "Home": {
         "Shirt": "#0044A9",
         "Secondary": "#FFFFFF",
@@ -2924,7 +2924,7 @@
       "ShortName": "MCI",
       "CommonName": "Man. City",
       "Style": "Possession",
-      "Formation": "4-3-3",
+      "Formation": "4-2-3-1",
       "Home": {
         "Shirt": "#6CABDD",
         "Secondary": "#FFFFFF",
@@ -3094,7 +3094,7 @@
       "ShortName": "NFO",
       "CommonName": "Nott. Forest",
       "Style": "Counter Attack",
-      "Formation": "4-2-3-1",
+      "Formation": "4-3-3",
       "Home": {
         "Shirt": "#DD0000",
         "Secondary": "#FFFFFF",
@@ -3375,7 +3375,7 @@
       "Name": "Cagliari",
       "ShortName": "CGL",
       "Style": "Counter Attack",
-      "Formation": "4-4-2",
+      "Formation": "4-3-1-2",
       "Home": {
         "Shirt": "#A5112C",
         "Secondary": "#1B2A6B",
@@ -3432,7 +3432,7 @@
       "Name": "Como",
       "ShortName": "COM",
       "Style": "Possession",
-      "Formation": "4-2-3-1",
+      "Formation": "4-3-1-2",
       "Home": {
         "Shirt": "#1D4FA3",
         "Secondary": "#FFFFFF",
@@ -3489,7 +3489,7 @@
       "Name": "Fiorentina",
       "ShortName": "FIO",
       "Style": "Balanced",
-      "Formation": "4-3-3",
+      "Formation": "4-2-3-1",
       "Home": {
         "Shirt": "#4F2D7F",
         "Secondary": "#FFFFFF",
@@ -3546,7 +3546,7 @@
       "Name": "Frosinone",
       "ShortName": "FRO",
       "Style": "Counter Attack",
-      "Formation": "4-3-3",
+      "Formation": "4-2-3-1",
       "Home": {
         "Shirt": "#FFD400",
         "Secondary": "#0B3F9E",
@@ -3714,7 +3714,7 @@
       "Name": "Juventus",
       "ShortName": "JUV",
       "Style": "Possession",
-      "Formation": "4-2-3-1",
+      "Formation": "4-3-3",
       "Home": {
         "Shirt": "#FFFFFF",
         "Secondary": "#111111",
@@ -3828,7 +3828,7 @@
       "Name": "Lecce",
       "ShortName": "LEC",
       "Style": "Defensive",
-      "Formation": "4-3-3",
+      "Formation": "4-3-1-2",
       "Home": {
         "Shirt": "#FFE500",
         "Secondary": "#D7001E",
@@ -3999,7 +3999,7 @@
       "Name": "Napoli",
       "ShortName": "NAP",
       "Style": "High Press",
-      "Formation": "4-3-3",
+      "Formation": "4-2-3-1",
       "Home": {
         "Shirt": "#12A0D7",
         "Secondary": "#FFFFFF",
@@ -4055,7 +4055,7 @@
       "Name": "Parma",
       "ShortName": "PRM",
       "Style": "Defensive",
-      "Formation": "4-3-3",
+      "Formation": "4-3-1-2",
       "Home": {
         "Shirt": "#FFFFFF",
         "Secondary": "#111111",
@@ -4223,7 +4223,7 @@
       "Name": "Torino",
       "ShortName": "TRN",
       "Style": "Balanced",
-      "Formation": "4-4-2",
+      "Formation": "4-3-1-2",
       "Home": {
         "Shirt": "#8A1E03",
         "Secondary": "#FFFFFF",

@@ -130,8 +130,11 @@ def choose(players):
     return keepers + sorted((p for p in players if p['line'] != 'GK'), key=rank)[:MAX_SQUAD - len(keepers)]
 
 
+SHORT = {'Vinícius Júnior': 'Vinícius Jr.', 'Luiz Júnior': 'Luiz Júnior'}  # la última palabra no es el apellido
+
+
 def line(p):
-    return {'Name': p['name'], 'Number': p['n'], 'Position': p['pos'], 'Rating': p['rating'], 'Nationality': p['nation'], **({'Age': p['age']} if p['age'] else {})}
+    return {'Name': p['name'], **({'ShortName': SHORT[p['name']]} if p['name'] in SHORT else {}), 'Number': p['n'], 'Position': p['pos'], 'Rating': p['rating'], 'Nationality': p['nation'], **({'Age': p['age']} if p['age'] else {})}
 
 
 def club_info(f):
@@ -178,12 +181,13 @@ def enrich(team, f, country, rows, problems):
     rate(old + fresh, float(f['strength']))
     team['Players'] = [line(p) for p in old + fresh]
     team['Club'] = club_info(f)
+    team['Formation'] = f['formation'] or team['Formation']
 
 
 def dump(data, path):
     text = json.dumps(data, ensure_ascii=False, indent=2)
-    text = re.sub(r'\{\s*"Name": ("(?:[^"\\]|\\.)*"),\s*"Number": (\d+),\s*"Position": "(\w+)",\s*"Rating": (\d+),\s*"Nationality": "(\w*)"(?:,\s*"Age": (\d+))?\s*\}',
-                  lambda m: f'{{"Name": {m[1]}, "Number": {m[2]}, "Position": "{m[3]}", "Rating": {m[4]}, "Nationality": "{m[5]}"' + (f', "Age": {m[6]}' if m[6] else '') + '}', text)
+    text = re.sub(r'\{\s*"Name": ("(?:[^"\\]|\\.)*"(?:,\s*"ShortName": "(?:[^"\\]|\\.)*")?),\s*"Number": (\d+),\s*"Position": "(\w+)",\s*"Rating": (\d+),\s*"Nationality": "(\w*)"(?:,\s*"Age": (\d+))?\s*\}',
+                  lambda m: f'{{"Name": {re.sub(chr(10) + " *", " ", m[1])}, "Number": {m[2]}, "Position": "{m[3]}", "Rating": {m[4]}, "Nationality": "{m[5]}"' + (f', "Age": {m[6]}' if m[6] else '') + '}', text)
     with open(path, 'w') as out:
         out.write(text + '\n')
 

@@ -27,8 +27,8 @@ namespace Football.Game
     /// <summary>
     /// Elección de clubes para el amistoso. Arriba, las pestañas TU EQUIPO / EQUIPO RIVAL y el botón ALEATORIO. A la izquierda,
     /// una grilla de tarjetas cuadradas con el escudo procedural, el nombre y la media (OVR) de cada club; la elegida se
-    /// resalta. Con los 30 clubes de Primera la grilla se pagina (16 por página, con flechas y contador) y se puede filtrar por
-    /// jerarquía (TODOS, GRANDES, MEDIA TABLA, EN DESARROLLO). A la derecha, el escudo grande, el nombre, las estrellas, las camisetas CASA y VISITANTE lado a lado (se
+    /// resalta. Se elige la liga (las argentinas y las de otros países) y, dentro de ella, la jerarquía (TODOS, GRANDES, MEDIA TABLA, EN DESARROLLO); la grilla
+    /// se pagina de a 16, con flechas y contador, y reutiliza siempre las mismas tarjetas. A la derecha, el escudo grande, el nombre, las estrellas, las camisetas CASA y VISITANTE lado a lado (se
     /// alternan con un toque) y el jugador 3D con la camiseta elegida. Sin lógica de juego: solo cambia la elección.
     /// </summary>
     public sealed class TeamSelectScreen : MenuScreenBase
@@ -41,6 +41,7 @@ namespace Football.Game
         private const int Rows = 4;
         private const int PageSize = Columns * Rows;
         private const float PagerY = 133f;
+        private const int MaxRandomTries = 100;
         private static readonly string[] FilterTiers = { null, "Big", "Mid", "Development" };
         private readonly string[] _filterLabels = Locale.Many("team.filter", 4);
         private const float KitScale = 0.62f;
@@ -49,24 +50,27 @@ namespace Football.Game
 
         private sealed class ClubCard
         {
+            /// <summary>Club que muestra (índice en <see cref="TeamCatalog.FriendlyTeams"/>), o −1.</summary>
+            public int Team = -1;
             public UiButton Button;
             public Image Frame;
             public ClubCrest Crest;
             public Text Name, Rating;
 
-            /// <summary>Mueve toda la tarjeta (marco, botón, escudo y textos) a otro lugar de la grilla.</summary>
-            public void Move(Vector2 center)
+            /// <summary>Muestra un club, o esconde la tarjeta.</summary>
+            /// <param name="team">Índice en <see cref="TeamCatalog.FriendlyTeams"/>; −1 = ninguno.</param>
+            public void Show(int team)
             {
-                Frame.rectTransform.anchoredPosition = center;
-                Button.Place(center, new Vector2(CardSize, CardSize));
-                Crest.Root.anchoredPosition = center + new Vector2(0f, 18f);
-                Name.rectTransform.anchoredPosition = center + new Vector2(0f, -52f);
-                Rating.rectTransform.anchoredPosition = center + new Vector2(CardSize * 0.32f, CardSize * 0.36f);
-            }
+                bool visible = team >= 0;
+                if (visible && team != Team)
+                {
+                    TeamDefinition club = TeamCatalog.FriendlyTeams[team];
+                    Crest.Set(club);
+                    Name.text = TeamCatalog.ScoreboardName(club);
+                    Rating.text = Mathf.RoundToInt(TeamCatalog.FriendlyRating(team)).ToString();
+                }
 
-            /// <summary>Muestra u oculta toda la tarjeta.</summary>
-            public void SetVisible(bool visible)
-            {
+                Team = team;
                 Button.SetVisible(visible);
                 Crest.SetVisible(visible);
                 Name.gameObject.SetActive(visible);
@@ -79,7 +83,7 @@ namespace Football.Game
         }
 
         private readonly FriendlySetup _setup;
-        private readonly ClubCard[] _clubs;
+        private readonly ClubCard[] _cards = new ClubCard[PageSize];
         private readonly UiButton[] _sideTabs = new UiButton[2];
         private readonly UiButton _random, _back, _continue, _lineup;
         private readonly UiButton[] _kitButtons = new UiButton[2];
@@ -91,10 +95,12 @@ namespace Football.Game
         private readonly KitShowroom _showroom;
         private readonly UiButton _editKit;
         private readonly IRandom _randomSource = new SeededRandom((ulong)DateTime.Now.Ticks);
-        private readonly UiButton _prevPage, _nextPage, _filter;
+        private readonly UiButton _prevPage, _nextPage, _filter, _league;
+        private readonly PickerDialog _picker;
         private readonly Text _pageLabel;
         private readonly System.Collections.Generic.List<int> _shown = new System.Collections.Generic.List<int>();
         private int _side, _page, _filterIndex;
+        private string _leagueKey; // null = todas
 
         /// <summary>Lado elegido en las pestañas: 0 = tu equipo, 1 = el rival.</summary>
         public int Side => _side;
@@ -110,16 +116,15 @@ namespace Football.Game
             _sideTabs[0] = UiKit.Button(Root, "TuEquipo", new Vector2(1050f, 1005f), new Vector2(300f, 70f), Locale.Get("team.yours"), 30, UiTheme.Button);
             _sideTabs[1] = UiKit.Button(Root, "Rival", new Vector2(1370f, 1005f), new Vector2(300f, 70f), Locale.Get("team.rival"), 30, UiTheme.Button);
             _random = UiKit.Button(Root, "Aleatorio", new Vector2(1720f, 1005f), new Vector2(280f, 70f), Locale.Get("team.random"), 30, UiTheme.AccentDark);
-            _filter = UiKit.Button(Root, "Filtro", new Vector2(427f, 918f), new Vector2(714f, 48f), _filterLabels[0], 22, UiTheme.Button);
+            _league = UiKit.Button(Root, "LigaElegida", new Vector2(290f, 919f), new Vector2(440f, 56f), string.Empty, 25, UiTheme.AccentDark);
+            _filter = UiKit.Button(Root, "Filtro", new Vector2(652f, 919f), new Vector2(264f, 56f), _filterLabels[0], 23, UiTheme.Button);
             _prevPage = UiKit.Button(Root, "PaginaAnterior", new Vector2(250f, PagerY), new Vector2(110f, 50f), "<", 30, UiTheme.Button);
             _nextPage = UiKit.Button(Root, "PaginaSiguiente", new Vector2(610f, PagerY), new Vector2(110f, 50f), ">", 30, UiTheme.Button);
             _pageLabel = UiKit.Label(Root, "Pagina", new Vector2(430f, PagerY), new Vector2(200f, 40f), string.Empty, 24, UiTheme.TextDim);
 
-            TeamDefinition[] teams = TeamCatalog.FriendlyTeams;
-            _clubs = new ClubCard[teams.Length];
-            for (int i = 0; i < teams.Length; i++)
+            for (int i = 0; i < PageSize; i++)
             {
-                _clubs[i] = BuildClubCard(i, teams[i]);
+                _cards[i] = BuildClubCard(i);
             }
 
             // Panel derecho: escudo grande, nombre, estrellas, camisetas CASA / VISITANTE y jugador 3D.
@@ -146,25 +151,25 @@ namespace Football.Game
             _clash = UiKit.Label(Root, "Choque", new Vector2(960f, 44f), new Vector2(1400f, 30f), string.Empty, 22, UiTheme.Warning);
             _back = UiKit.Button(Root, "Atras", new Vector2(220f, 54f), new Vector2(300f, 76f), Locale.Get("common.back"), 36, UiTheme.Button);
             _continue = UiKit.Button(Root, "Continuar", new Vector2(1660f, 58f), new Vector2(400f, 84f), Locale.Get("team.continue"), 38, UiTheme.AccentDark);
+            _picker = new PickerDialog(Root);
         }
 
         private static Vector2 SlotCenter(int slot) =>
             new Vector2(GridLeft + CardSize * 0.5f + (slot % Columns) * (CardSize + CardGap), GridTop - CardSize * 0.5f - (slot / Columns) * (CardSize + CardGap));
 
-        private ClubCard BuildClubCard(int index, TeamDefinition team)
+        private ClubCard BuildClubCard(int index)
         {
-            Vector2 center = SlotCenter(index % PageSize);
+            Vector2 center = SlotCenter(index);
             var card = new ClubCard
             {
                 Frame = UiKit.Panel(Root, "Marco" + index, center, new Vector2(CardSize + 8f, CardSize + 8f), UiTheme.Accent)
             };
             card.Button = UiKit.Button(Root, "Club" + index, center, new Vector2(CardSize, CardSize), string.Empty, 10, CardColor);
             card.Crest = new ClubCrest(Root, center + new Vector2(0f, 18f), CardSize * 0.5f);
-            card.Crest.Set(team);
             card.Name = UiKit.Label(Root, "NombreClub" + index, center + new Vector2(0f, -52f), new Vector2(CardSize - 8f, 30f),
-                TeamCatalog.ScoreboardName(team), 18, UiTheme.Text);
+                string.Empty, 18, UiTheme.Text);
             card.Rating = UiKit.Label(Root, "Media" + index, center + new Vector2(CardSize * 0.32f, CardSize * 0.36f), new Vector2(50f, 30f),
-                Mathf.RoundToInt(TeamCatalog.FriendlyRating(index)).ToString(), 22, UiTheme.Gold);
+                string.Empty, 22, UiTheme.Gold);
             return card;
         }
 
@@ -188,7 +193,7 @@ namespace Football.Game
         {
             Action = TeamSelectAction.None;
             base.Show();
-            Refresh();
+            _leagueKey = TeamCatalog.LeagueOf(TeamCatalog.FriendlyTeams[_setup.Team(_side)]); // se abre en la liga del club elegido
             FollowChosen();
             Refresh();
             _showroom.SetVisible(true);
@@ -201,56 +206,60 @@ namespace Football.Game
             _showroom?.SetVisible(false); // sin pantalla a la vista, la cámara de la vitrina no dibuja
         }
 
-        /// <summary>Pasa a la página donde está el club elegido (si el filtro lo deja a la vista).</summary>
+        /// <summary>Muestra la liga y la página donde está el club elegido.</summary>
         private void FollowChosen()
         {
-            int position = _shown.IndexOf(_setup.Team(_side));
-            if (position < 0 && _filterIndex != 0)
+            int chosen = _setup.Team(_side);
+            if (_leagueKey != null || !_shown.Contains(chosen))
             {
-                _filterIndex = 0; // el club elegido quedó fuera del filtro: se vuelve a ver todos
-                Refresh();
-                position = _shown.IndexOf(_setup.Team(_side));
+                _leagueKey = TeamCatalog.LeagueOf(TeamCatalog.FriendlyTeams[chosen]);
             }
 
-            if (position >= 0)
+            RebuildShown();
+            if (!_shown.Contains(chosen))
             {
-                _page = position / PageSize;
+                _filterIndex = 0; // el club elegido quedó fuera del filtro: se vuelve a ver todos
+                RebuildShown();
+            }
+
+            _page = Mathf.Max(0, _shown.IndexOf(chosen)) / PageSize;
+        }
+
+        private void RebuildShown()
+        {
+            _shown.Clear();
+            for (int i = 0; i < TeamCatalog.FriendlyTeams.Length; i++)
+            {
+                TeamDefinition team = TeamCatalog.FriendlyTeams[i];
+                if ((_leagueKey == null || TeamCatalog.LeagueOf(team) == _leagueKey) && (FilterTiers[_filterIndex] == null || team.Club?.Tier == FilterTiers[_filterIndex]))
+                {
+                    _shown.Add(i);
+                }
             }
         }
 
         private void Refresh()
         {
             int chosen = _setup.Team(_side), other = _setup.Team(1 - _side);
-            _shown.Clear();
-            for (int i = 0; i < _clubs.Length; i++)
-            {
-                if (FilterTiers[_filterIndex] == null || TeamCatalog.FriendlyTeams[i].Club?.Tier == FilterTiers[_filterIndex])
-                {
-                    _shown.Add(i);
-                }
-            }
-
+            RebuildShown();
             int pages = Mathf.Max(1, (_shown.Count + PageSize - 1) / PageSize);
             _page = Mathf.Clamp(_page, 0, pages - 1);
             _pageLabel.text = (_page + 1) + " / " + pages + "  ·  " + _shown.Count;
+            _league.Label.text = TeamCatalog.LeagueLabel(_leagueKey);
             _filter.Label.text = _filterLabels[_filterIndex];
             _prevPage.SetVisible(pages > 1);
             _nextPage.SetVisible(pages > 1);
-            for (int i = 0; i < _clubs.Length; i++)
+            for (int i = 0; i < PageSize; i++)
             {
-                ClubCard card = _clubs[i];
-                int position = _shown.IndexOf(i);
-                bool onPage = position >= _page * PageSize && position < (_page + 1) * PageSize;
-                card.SetVisible(onPage);
-                if (!onPage)
+                int position = _page * PageSize + i;
+                ClubCard card = _cards[i];
+                card.Show(position < _shown.Count ? _shown[position] : -1);
+                if (card.Team >= 0)
                 {
-                    continue;
+                    card.Frame.gameObject.SetActive(card.Team == chosen);
+                    card.Button.Background.color = card.Team == chosen ? UiTheme.Selected : card.Team == other ? new Color(0.08f, 0.09f, 0.12f, 0.92f) : CardColor;
+                    card.Name.color = card.Team == other ? UiTheme.TextMuted : UiTheme.Text;
                 }
-
-                card.Move(SlotCenter(position - _page * PageSize));
-                card.Frame.gameObject.SetActive(i == chosen);
-                card.Button.Background.color = i == chosen ? UiTheme.Selected : i == other ? new Color(0.08f, 0.09f, 0.12f, 0.92f) : CardColor;
-                card.Name.color = i == other ? UiTheme.TextMuted : UiTheme.Text;
             }
 
             for (int s = 0; s < 2; s++)
@@ -280,6 +289,17 @@ namespace Football.Game
             _clash.text = mine && theirs ? Locale.Get("team.kitclash.both") : mine ? Locale.Get("team.kitclash.own") : theirs ? Locale.Get("team.kitclash") : string.Empty;
         }
 
+        private void PickLeague()
+        {
+            var keys = new System.Collections.Generic.List<string> { null };
+            keys.AddRange(TeamCatalog.FriendlyLeagues);
+            _picker.Show(Locale.Get("team.league.pick"), keys.ConvertAll(TeamCatalog.LeagueLabel).ToArray(), keys.IndexOf(_leagueKey), i =>
+            {
+                _leagueKey = keys[i];
+                _filterIndex = _page = 0;
+            });
+        }
+
         /// <summary>Procesa los toques del fotograma.</summary>
         public void Update()
         {
@@ -287,6 +307,12 @@ namespace Football.Game
             _showroom.Update(Time.unscaledDeltaTime);
             if (BackKey)
             {
+                if (_picker.Visible)
+                {
+                    _picker.Hide();
+                    return;
+                }
+
                 Action = TeamSelectAction.Back;
                 return;
             }
@@ -295,11 +321,19 @@ namespace Football.Game
             for (int t = 0; t < n; t++)
             {
                 Vector2 p = taps[t];
+                if (_picker.Visible)
+                {
+                    _picker.Tap(p);
+                    Refresh();
+                    continue;
+                }
+
                 for (int s = 0; s < 2; s++)
                 {
-                    if (_sideTabs[s].Contains(p))
+                    if (_sideTabs[s].Contains(p) && _side != s)
                     {
                         _side = s;
+                        FollowChosen(); // a la vista, el club que ese lado ya tiene
                     }
 
                     if (_kitButtons[s].Contains(p))
@@ -308,15 +342,19 @@ namespace Football.Game
                     }
                 }
 
-                for (int i = 0; i < _clubs.Length; i++)
+                foreach (ClubCard card in _cards)
                 {
-                    if (_clubs[i].Button.Root.activeSelf && _clubs[i].Button.Contains(p))
+                    if (card.Team >= 0 && card.Button.Contains(p))
                     {
-                        _setup.SetTeam(_side, i);
+                        _setup.SetTeam(_side, card.Team);
                     }
                 }
 
-                if (_filter.Contains(p))
+                if (_league.Contains(p))
+                {
+                    PickLeague();
+                }
+                else if (_filter.Contains(p))
                 {
                     _filterIndex = (_filterIndex + 1) % FilterTiers.Length;
                     _page = 0;
@@ -331,8 +369,7 @@ namespace Football.Game
                 }
                 else if (_random.Contains(p))
                 {
-                    int count = TeamCatalog.FriendlyTeams.Length;
-                    for (int tries = 0; tries < count && !_setup.SetTeam(_side, _randomSource.NextInt(0, count)); tries++)
+                    for (int tries = 0; tries < MaxRandomTries && _shown.Count > 0 && !_setup.SetTeam(_side, _shown[_randomSource.NextInt(0, _shown.Count)]); tries++)
                     {
                     }
 

@@ -146,6 +146,9 @@ namespace Football.Game
         /// <summary>Clubes de Primera elegidos para la partida nueva (0 = una sola división con todos).</summary>
         public int PrimeraSize { get; private set; }
 
+        /// <summary>País de la liga del torneo nuevo; null en la argentina (la carrera siempre lo es).</summary>
+        public string Country { get; private set; }
+
         /// <summary>true = «Fútbol vintage» (Primera de 20 + Nacional de 29); false = el modo clásico de 30 clubes.</summary>
         public bool Vintage { get; private set; }
 
@@ -265,7 +268,7 @@ namespace Football.Game
             _picker = new PickerDialog(Root);
             _lineup.CreatePicker(Root);
             _managerPage = new ManagerCreationScreen(Root, this);
-            _clubPage = new CareerClubSelectScreen(Root, this);
+            _clubPage = new CareerClubSelectScreen(Root, this, (title, options, picked, chosen) => _picker.Show(title, options, picked, chosen));
             _slotsPage = new CareerSlotsScreen(Root, this);
             _card = new PlayerCardPanel(parent);
         }
@@ -518,6 +521,7 @@ namespace Football.Game
                 case CareerAction.NewGame:
                     ChosenTeam = _clubPage.Chosen;
                     PrimeraSize = _clubPage.PrimeraSize;
+                    Country = _clubPage.Country;
                     Vintage = _clubPage.Vintage;
                     Action = action;
                     break;
@@ -809,7 +813,11 @@ namespace Football.Game
             }
             if (BackKey)
             {
-                if (_startPage == _clubPage && _clubPage.ForTournament)
+                if (_session == null && _picker.Visible)
+                {
+                    _picker.Hide();
+                }
+                else if (_startPage == _clubPage && _clubPage.ForTournament)
                 {
                     Action = CareerAction.Exit;
                 }
@@ -891,6 +899,12 @@ namespace Football.Game
             for (int t = 0; t < n && Action == CareerAction.None; t++)
             {
                 Vector2 p = Local(taps[t]);
+                if (_session == null && _picker.Visible)
+                {
+                    _picker.Tap(p); // modal: la liga del torneo
+                    continue;
+                }
+
                 if (_session == null)
                 {
                     if (_startPage != null)

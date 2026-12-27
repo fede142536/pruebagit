@@ -187,7 +187,7 @@ namespace Football.Game
         /// <summary>Nombre de una liga o copa.</summary>
         /// <param name="league">Liga.</param>
         public static string LeagueName(MarketLeague league) => league.Kind == MarketLeagueKind.Country
-            ? CareerText.Format("market.league.Country", Locale.Get("country." + league.Country)) : Locale.Get("market.league." + league.Kind);
+            ? CareerText.Format("market.league.Country", TeamCatalog.CountryLabel(league.Country)) : Locale.Get("market.league." + league.Kind);
 
         /// <summary>Nombre completo de un puesto.</summary>
         /// <param name="position">Puesto.</param>

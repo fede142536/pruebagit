@@ -209,12 +209,18 @@ namespace Football.Core.Career
         /// <param name="tournamentOnly">Modo Torneo: un solo campeonato a una rueda, sin temporadas siguientes.</param>
         /// <param name="manager">Director técnico del usuario (null = uno sin nombre).</param>
         /// <param name="primeraSize">Clubes de Primera (los mejores por su puesto de la tabla anual anterior o, sin dato, por la media del plantel); los demás juegan el Nacional B. 0 o todos los clubes = una sola división.</param>
+        /// <param name="country">Solo en el Torneo: país de la liga que se juega (<c>League</c> de sus clubes); null = la argentina.</param>
         public static CareerSession NewGame(TeamDatabase db, string userTeam, int season, int seed, CareerConfigs configs, bool tournamentOnly = false,
-            ManagerProfile manager = null, int primeraSize = 0)
+            ManagerProfile manager = null, int primeraSize = 0, string country = null)
         {
+            if (country != null && !tournamentOnly)
+            {
+                throw new ArgumentException("La carrera se juega en la liga argentina: solo el Torneo puede ser de otro país.", nameof(country));
+            }
+
             CareerConfig cc = configs.Career;
             TeamDefinition[] everyone = db.Teams; // los de otras ligas no juegan la liga argentina: son rivales de copa y venden jugadores
-            db = new TeamDatabase { Source = db.Source, Updated = db.Updated, Notes = db.Notes, Rivalries = db.Rivalries, FreeAgents = db.FreeAgents, Teams = db.Teams.Where(t => !t.IsForeign).ToArray() };
+            db = new TeamDatabase { Source = db.Source, Updated = db.Updated, Notes = db.Notes, Rivalries = db.Rivalries, FreeAgents = db.FreeAgents, Teams = db.Teams.Where(t => country == null ? !t.IsForeign : PlaysIn(t, country)).ToArray() };
             var rng = new SeededRandom((ulong)(uint)seed);
             var market = new TransferMarket(configs.Management);
             DateTime start = new DateTime(season, cc.SeasonStartMonth, cc.SeasonStartDay).AddDays(-cc.DaysBetweenRounds);
@@ -229,7 +235,7 @@ namespace Football.Core.Career
                 TeamDefinition def = db.Teams[t];
                 var club = new Club
                 {
-                    Id = t + 1, Name = def.Name, ShortName = def.ShortName ?? def.Name, Country = "Argentina",
+                    Id = t + 1, Name = def.Name, ShortName = def.ShortName ?? def.Name, Country = country ?? TeamDefinition.ArgentineLeague,
                     PrimaryColor = def.Home.Shirt, SecondaryColor = def.Home.Secondary
                 };
                 data.Clubs.Add(club);
@@ -466,7 +472,7 @@ namespace Football.Core.Career
             var first = new DateTime(season, cc.SeasonStartMonth, cc.SeasonStartDay);
             int aperturaId = CompetitionInfo.IdOf(season, TournamentKind.Apertura);
             int clausuraId = CompetitionInfo.IdOf(season, TournamentKind.Clausura);
-            Data.Competitions.Add(new CompetitionInfo { Id = aperturaId, Name = "Apertura " + season, Season = season, Kind = TournamentKind.Apertura });
+            Data.Competitions.Add(new CompetitionInfo { Id = aperturaId, Name = (AbroadRules?.Name ?? "Apertura") + " " + season, Season = season, Kind = TournamentKind.Apertura });
             List<Fixture> apertura = ids.Count >= cc.ZoneSplitFrom
                 ? FixtureGenerator.TwoZones(aperturaId, ids.OrderByDescending(c => Data.Finances[c].Reputation).ThenBy(c => c).ToList(), first,
                     cc.DaysBetweenRounds, new SeededRandom(Mix(season)))
@@ -860,7 +866,7 @@ namespace Football.Core.Career
             ClubIdentity identity = user ? null : IdentityOf(clubId);
             Formation formation = user ? UserFormation() : TeamBuilder.ParseFormation(identity.Formation);
             MatchTeamSetup setup = MatchPreparation.Prepare(club.Name, squad, Data.Conditions, formation, user ? UserStyle() : StyleOf(identity), home,
-                _cfg.Management, tactics?.Lineup, _cfg.Career.MaxForeignersPerMatch, _cfg.Career.HomeNationality);
+                _cfg.Management, tactics?.Lineup, MaxForeignersPerMatch, _cfg.Career.HomeNationality);
             if (user && !string.IsNullOrEmpty(tactics.DefensiveFormation))
             {
                 Formation defensive = TeamBuilder.ParseFormation(tactics.DefensiveFormation);
@@ -909,7 +915,7 @@ namespace Football.Core.Career
         {
             EnsurePlayableSquad();
             return MatchPreparation.Resolve(Data.Club(Data.UserClubId).Name, MatchSquad(Data.UserClubId), conditions, FormationOf(plan), plan.Tactics.Lineup,
-                _cfg.Career.MaxForeignersPerMatch, _cfg.Career.HomeNationality);
+                MaxForeignersPerMatch, _cfg.Career.HomeNationality);
         }
 
         /// <summary>Si la alineación que sale hoy la eligió el DT (false = la arma la computadora).</summary>
@@ -929,7 +935,7 @@ namespace Football.Core.Career
             var squad = new HashSet<int>(MatchSquad(Data.UserClubId).Select(p => p.Id));
             var all = starterIds.Concat(benchIds).ToList();
             if (starterIds.Count != FormationOf(plan).Slots.Length || benchIds.Count > MatchPreparation.BenchSize
-                || all.Any(id => !squad.Contains(id)) || all.Distinct().Count() != all.Count || ForeignAmong(all) > _cfg.Career.MaxForeignersPerMatch)
+                || all.Any(id => !squad.Contains(id)) || all.Distinct().Count() != all.Count || ForeignAmong(all) > MaxForeignersPerMatch)
             {
                 return false;
             }
@@ -1372,7 +1378,7 @@ namespace Football.Core.Career
         public int MaxForeigners => _cfg.Career.MaxForeignersPerClub;
 
         /// <summary>Máximo de extranjeros en la planilla de un partido.</summary>
-        public int MaxForeignersPerMatch => _cfg.Career.MaxForeignersPerMatch;
+        public int MaxForeignersPerMatch => AbroadRules != null ? int.MaxValue : _cfg.Career.MaxForeignersPerMatch; // el cupo es una regla de la liga argentina
 
         /// <summary>Fichar a este jugador rompería el cupo de extranjeros del club (ya tiene el máximo, contando los pases acordados, y el jugador no es argentino).</summary>
         /// <param name="p">Jugador que llegaría.</param>
