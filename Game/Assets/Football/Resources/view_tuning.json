@@ -813,6 +813,25 @@
     "HintSeconds": 2.0,
     "ApplauseLevel": 0.6
   },
+  "Cards": {
+    "Wait": 0.6,
+    "Seconds": 2.5,
+    "Gap": 1.7,
+    "Distance": 5.0,
+    "Aside": 0.9,
+    "Height": 1.75,
+    "Look": 1.5,
+    "Push": 0.12,
+    "Outside": 2.0,
+    "Clear": 0.75,
+    "LeaveSpeed": 2.3,
+    "LeaveAlong": 8.0,
+    "LeaveOutside": 2.4,
+    "LeaveMore": 25.0,
+    "BadgeWidth": 19.0,
+    "BadgeHeight": 27.0,
+    "BadgeGap": 5.0
+  },
   "Shade": {
     "Strength": 0.5,
     "Size": 0.74,

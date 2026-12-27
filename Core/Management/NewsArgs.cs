@@ -29,7 +29,7 @@ namespace Football.Core.Management
 
         private static readonly Dictionary<string, NewsArgKind[]> Kinds = new Dictionary<string, NewsArgKind[]>
         {
-            { "news.injury", FirstIsPlayer }, { "news.suspension", FirstIsPlayer }, { "news.promise_broken", FirstIsPlayer },
+            { "news.injury", FirstIsPlayer }, { "news.suspension", FirstIsPlayer }, { "news.one_yellow_away", FirstIsPlayer }, { "news.promise_broken", FirstIsPlayer },
             { "news.retired", FirstIsPlayer }, { "news.retired_to_staff", FirstIsPlayer }, { "news.relapse", FirstIsPlayer },
             { "news.callup_injury", FirstIsPlayer }, { "news.callup_back", FirstIsPlayer }, { "news.training_injury", FirstIsPlayer }, { "news.training_out", FirstIsPlayer },
             { "news.training_gain", FirstIsPlayer }, { "news.training_week", new[] { NewsArgKind.Plain, NewsArgKind.Player } }, { "news.leave_request", FirstIsPlayer },

@@ -115,7 +115,8 @@ namespace Football.Game
         {
             PlayerCondition c = Data.Conditions[id];
             return c.InjuryDays > 0 ? "  " + CareerText.Format("career.status.injured", c.InjuryDays)
-                : c.SuspendedMatches > 0 ? "  " + CareerText.Format("career.status.banned", c.SuspendedMatches) : string.Empty;
+                : c.SuspendedMatches > 0 ? "  " + CareerText.Format("career.status.banned", c.SuspendedMatches)
+                : Session.IsOneYellowAway(id) ? "  " + Locale.Get("career.status.booked") : string.Empty;
         }
 
         private bool Available(int id) => Data.Conditions[id].Available;
@@ -148,6 +149,7 @@ namespace Football.Game
                 // Ficha del color del club con número blanco o negro; selección, no disponible y fuera de posición, en el anillo.
                 Color? ring = selected ? UiTheme.Accent : !Available(pl.Id) ? LineupBoard.UnavailableRing : offPosition ? LineupBoard.OffPositionRing : (Color?)null;
                 _board.SetToken(i, spots[i], PlayerLabels.Code(slot.Role), PlayerLabels.Surname(pl.LastName), shown, kit, LineupBoard.ReadableOn(kit), ring, Data.Conditions[pl.Id].Fitness);
+                _board.SetCard(i, Session.IsOneYellowAway(pl.Id) ? CardBadges.Yellow : (Color?)null); // apercibido: con otra amarilla se pierde un partido
             }
 
             _board.Rating.text = CareerText.Format("lineup.rating", (sum / Mathf.Max(1, _starterIds.Count)).ToString("0.0", NumberText.Format));

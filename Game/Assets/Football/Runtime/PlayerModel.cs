@@ -76,7 +76,7 @@ namespace Football.Game
         private const float WaveBeat = 9f;
         private const float MoveBeat = 11f, FeintRoll = 14f, MoveLean = 12f, MoveLeg = 45f, MoveKnee = 35f, MoveArms = 25f;
         private const float ProtestLean = 6f, ProtestRoll = 7f, ProtestBeat = 5f, ProtestArm = 40f, ProtestSpread = 55f, ProtestShake = 12f;
-        private const float HurtLean = 42f, HurtRoll = 9f, HurtKnee = 70f, HurtArm = 70f, HurtSpread = 25f, ShowCardArm = 172f, ShowCardSpread = 12f;
+        private const float HurtLean = 26f, HurtRoll = 5f, HurtThigh = 46f, HurtKnee = 78f, HurtArm = 52f, HurtSpread = 9f, HurtBeat = 3.2f, HurtBreath = 3f, ShowCardArm = 172f, ShowCardSpread = 12f;
         private const float ChargeLean = 18f, ChargeRoll = -10f, ChargeArm = 55f, ShieldArms = 40f;
         private const float StumbleLean = 28f;
         private const float StumbleRoll = 12f;
@@ -732,12 +732,14 @@ namespace Football.Game
                     armSpreadR = ProtestSpread - Mathf.Sin(_actionTime * ProtestBeat * 2f) * ProtestShake;
                     break;
                 case PlayerAction.Hurt:
-                    // Sufre la falta: agachado, con una mano en la pierna y el cuerpo torcido por el dolor.
-                    lean = HurtLean;
+                    // Sufre la falta: agachado sobre las dos piernas, con las manos en las rodillas y el cuerpo que se mueve al respirar hondo.
+                    lean = HurtLean + Mathf.Sin(_actionTime * HurtBeat) * HurtBreath;
                     roll = HurtRoll;
+                    legL = -HurtThigh;
+                    legR = -HurtThigh * 0.8f;
                     kneeL = HurtKnee;
-                    kneeR = HurtKnee * 0.7f;
-                    armL = -HurtArm;
+                    kneeR = HurtKnee * 0.8f;
+                    armL = armR = -HurtArm;
                     armSpreadL = -HurtSpread;
                     armSpreadR = HurtSpread;
                     break;

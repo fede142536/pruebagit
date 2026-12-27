@@ -33,6 +33,7 @@ namespace Football.Core.Management
             _clubOfPlayer = clubOfPlayer;
             bus.Subscribe<PlayerInjured>(e => AddIfMine(e.PlayerId, "news.injury", e.PlayerId.ToString(CultureInfo.InvariantCulture), e.Days.ToString(CultureInfo.InvariantCulture)));
             bus.Subscribe<PlayerSuspended>(e => AddIfMine(e.PlayerId, "news.suspension", e.PlayerId.ToString(CultureInfo.InvariantCulture), e.Matches.ToString(CultureInfo.InvariantCulture)));
+            bus.Subscribe<PlayerOneYellowAway>(e => AddIfMine(e.PlayerId, "news.one_yellow_away", e.PlayerId.ToString(CultureInfo.InvariantCulture), e.Yellows.ToString(CultureInfo.InvariantCulture)));
             bus.Subscribe<PromiseBroken>(e => AddIfClub(e.ClubId, "news.promise_broken", e.PlayerId.ToString(CultureInfo.InvariantCulture)));
             bus.Subscribe<FacilityUpgraded>(e => AddIfClub(e.ClubId, "news.facility_upgraded", e.Kind.ToString(), e.Level.ToString(CultureInfo.InvariantCulture)));
             bus.Subscribe<YouthIntakeArrived>(e => AddIfClub(e.ClubId, "news.youth_intake", e.Count.ToString(CultureInfo.InvariantCulture), e.BestPotential.ToString(CultureInfo.InvariantCulture)));

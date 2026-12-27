@@ -2460,6 +2460,7 @@ namespace Football.Game
             AdvanceChampions(deltaTime);
             AdvanceEnding(deltaTime);
             AdvanceChange(deltaTime);
+            AdvanceCards(current, deltaTime);
             _confetti?.Update(deltaTime, _camPosition);
             _grass?.Update(deltaTime);
             _rain?.Update(deltaTime, new Vector2(Mathf.Lerp(previous.BallX, current.BallX, alpha), Mathf.Lerp(previous.BallY, current.BallY, alpha)),
@@ -2490,7 +2491,9 @@ namespace Football.Game
                     continue;
                 }
 
-                bool visible = !current.SentOff[i];
+                float leaveX = 0f, leaveY = 0f, leaveHeading = 0f, leaveSpeed = 0f;
+                bool leaves = current.SentOff[i] && LeavePose(i, out leaveX, out leaveY, out leaveHeading, out leaveSpeed);
+                bool visible = !current.SentOff[i] || leaves;
                 model.SetVisible(visible);
                 _visible[i] = visible;
                 if (!visible)
@@ -2505,6 +2508,24 @@ namespace Football.Game
                 float speed = Mathf.Lerp(previous.PlayerSpeed[i], current.PlayerSpeed[i], alpha);
                 float ground = 0f;
                 PlayerAction walkAction = current.PlayerAction[i];
+                if (leaves)
+                {
+                    x = leaveX;
+                    y = leaveY;
+                    heading = leaveHeading;
+                    speed = leaveSpeed;
+                    walkAction = PlayerAction.Idle;
+                }
+
+                if (_cardOn && i == _cardPlayer)
+                {
+                    x = _cardStand.x;
+                    y = _cardStand.y;
+                    heading = Mathf.Atan2(_cardSpot.y - y, _cardSpot.x - x) * Mathf.Rad2Deg; // de frente al árbitro
+                    speed = 0f;
+                    walkAction = PlayerAction.Protest;
+                }
+
                 if (_teamIntro)
                 {
                     EntrancePose(i, model, deltaTime, out x, out y, out heading, out speed);
@@ -2565,7 +2586,7 @@ namespace Football.Game
                 }
 
                 // Fuera de cuadro solo se lo coloca y se lo anima una de cada cuatro veces (22 jugadores con 20 huesos cada uno son lo más caro del fotograma en el teléfono).
-                if (!Staged && !model.OnCamera && ((_poseFrame + i) & OffscreenPoseMask) != 0)
+                if (!Staged && !leaves && !model.OnCamera && ((_poseFrame + i) & OffscreenPoseMask) != 0)
                 {
                     Vector3 spot = ToUnity(x, y, 0f);
                     model.MoveOnly(spot);
@@ -2596,7 +2617,13 @@ namespace Football.Game
                 model.MoveHeading = null;
                 model.Posture = Posture.None;
                 model.Guarding = false;
-                if (!Staged && !saving)
+                bool addressed = leaves || _cardOn && i == _cardPlayer; // el que ve la tarjeta mira al árbitro; el que se va, por dónde camina
+                if (addressed)
+                {
+                    model.Tired = leaves ? 1f : model.Tired;
+                    model.Posture = leaves && speed <= 0f ? Posture.HandsOnHips : Posture.None;
+                }
+                else if (!Staged && !saving)
                 {
                     // El cuerpo hacia donde mira y los pies hacia donde va: el que se acomoda retrocede o se corre de costado sin darse vuelta.
                     speed = _language.Pace(i, previous, current, speed, _tickRate, deltaTime);
@@ -2620,7 +2647,7 @@ namespace Football.Game
                     _partyPosing = action != PlayerAction.CelebrateRun;
                 }
 
-                if (_teamIntro || Closing)
+                if (_teamIntro || Closing || addressed)
                 {
                     relative = 0f; // en la entrada mira al frente (la pelota la lleva el árbitro) y en la fiesta ya no hay pelota
                     lookPitch = 0f;
@@ -2637,7 +2664,7 @@ namespace Football.Game
                 model.Injured = !Closing && current.Injured[i]; // en el festejo no duele nada
                 model.Pose(ToUnity(x, y, ground), heading, speed, ReferenceTopSpeed, action, -relative, diveRight, deltaTime,
                     current.DiveHeight[i], holdingThrow, holdingBall, lookPitch);
-                if (BlocksTheShot(i, ToUnity(x, y, 0f)))
+                if (BlocksTheShot(i, ToUnity(x, y, 0f)) || HidesTheCard(i, x, y))
                 {
                     model.SetVisible(false);
                 }
@@ -2720,7 +2747,7 @@ namespace Football.Game
 
             if (_controlArrow != null)
             {
-                if (CelebrationCloseUp || Closing || _penaltyView)
+                if (CelebrationCloseUp || Closing || _penaltyView || _cardOn)
                 {
                     controlled = passTarget = switchTarget = _runner = _second = -1; // en los planos del festejo y en los penales no hay flechas ni aros
                 }
@@ -3033,6 +3060,10 @@ namespace Football.Game
             {
                 ChangeCamera(out position, out lookAt);
             }
+            else if (_cardOn && live)
+            {
+                CardCamera(out position, out lookAt);
+            }
             else if (CelebrationPoseCamera(deltaTime, out position, out lookAt))
             {
                 _camReady = true; // planos del festejo: el goleador, la hinchada y el abrazo
@@ -3106,7 +3137,7 @@ namespace Football.Game
 
             if (_nearStand != null)
             {
-                bool wantNear = (_replayAngle != NoReplay || _review || _cameraMode == CameraPro) && SeesNearSide(position, lookAt) || _penaltyView && _aimedFreeKick && SeesNearSide(position, lookAt) || _teamIntro && !EntranceScript.Inside(_shot) || _introTime < _introDuration || CelebrationCloseUp || ChampionsNeedNearStand || EndingNeedsNearStand || _changing; // la tribuna del lateral de la cámara solo se ve mientras la cámara mira hacia ahí
+                bool wantNear = (_replayAngle != NoReplay || _review || _cameraMode == CameraPro) && SeesNearSide(position, lookAt) || _penaltyView && _aimedFreeKick && SeesNearSide(position, lookAt) || _teamIntro && !EntranceScript.Inside(_shot) || _introTime < _introDuration || CelebrationCloseUp || ChampionsNeedNearStand || EndingNeedsNearStand || _changing || _cardOn && SeesNearSide(position, lookAt); // la tribuna del lateral de la cámara solo se ve mientras la cámara mira hacia ahí
                 if (_nearStand.gameObject.activeSelf != wantNear)
                 {
                     _nearStand.gameObject.SetActive(wantNear);
@@ -3745,17 +3776,6 @@ namespace Football.Game
             renderer.sharedMaterial = Materials.Get(color);
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
-        }
-
-        /// <summary>El árbitro le muestra una tarjeta a un jugador (se acerca y levanta el brazo).</summary>
-        /// <param name="player">Índice del jugador en el motor.</param>
-        /// <param name="red">Roja (si no, amarilla).</param>
-        public void ShowCard(int player, bool red)
-        {
-            if (_officials != null && player >= 0 && player < _heads.Length)
-            {
-                _officials.ShowCard(new Vector2(ToEngineX(_heads[player]), ToEngineY(_heads[player])), red);
-            }
         }
 
         /// <summary>El juez de línea marca un fuera de juego.</summary>

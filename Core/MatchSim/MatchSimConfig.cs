@@ -12,7 +12,7 @@ namespace Football.Core.MatchSim
         /// <summary>Goles esperados por equipo entre equipos iguales (MatchCore con HalfDuration 180 s: 1,26; D-211).</summary>
         public float BaseGoals = 1.26f;
         /// <summary>Cuánto multiplica los goles cada punto de diferencia de fuerza: goles × e^(esto × diferencia).</summary>
-        public float StrengthSensitivity = 0.06f;
+        public float StrengthSensitivity = 0.064f;
         /// <summary>
         /// Variación del «tono» del partido, común a los dos equipos (desviación del logaritmo): hay partidos cerrados y
         /// abiertos. Con goles independientes salen menos empates que en el motor en tiempo real.
@@ -43,10 +43,10 @@ namespace Football.Core.MatchSim
         public float PassAccuracy = 0.857f;
         /// <summary>Acierto de pase extra por cada punto de pase medio por encima de 65.</summary>
         public float PassAccuracyPerPoint = 0.003f;
-        /// <summary>Faltas por equipo (MatchCore: 2,6).</summary>
-        public float Fouls = 2.6f;
-        /// <summary>Amarillas por equipo (MatchCore: 0,35).</summary>
-        public float Yellows = 0.35f;
+        /// <summary>Faltas por equipo (MatchCore: 3,6).</summary>
+        public float Fouls = 3.6f;
+        /// <summary>Amarillas por equipo (MatchCore: 0,9).</summary>
+        public float Yellows = 0.9f;
         /// <summary>Rojas por equipo (MatchCore: 0,02).</summary>
         public float Reds = 0.02f;
         /// <summary>Más faltas y tarjetas por cada nivel de rivalidad (igual que en el motor en tiempo real).</summary>

@@ -250,7 +250,7 @@ namespace Football.Core.MatchCore
             TackleOutcome outcome = Rules.ResolveTackle(_rng.NextFloat(), _rng.NextFloat(), foul, win);
             if (outcome == TackleOutcome.Foul)
             {
-                CommitFoul(p, owner);
+                CommitFoul(p, owner, FoulKind.Charge);
             }
             else if (outcome == TackleOutcome.Won)
             {

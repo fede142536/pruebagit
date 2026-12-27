@@ -150,9 +150,24 @@ namespace Football.Core.Tests.Management
         }
 
         [Test]
+        public void ASecondYellow_CostsFewerMatchesThanAStraightRed_AndDoesNotAddUp()
+        {
+            var config = new ManagementConfig();
+            var squad = new Dictionary<int, PlayerCondition> { [5] = new PlayerCondition { PlayerId = 5, AccumulatedYellows = 4 } };
+            var off = new PlayerReport { PlayerId = 5, Minutes = 60f, Rating = 5f, StaminaLeft = 1f, Stats = new PlayerMatchStats { Yellows = 2, Reds = 1 } };
+            new ReportApplier(config, new EventBus()).Apply(FakeReport(off, 0, 0), 0, squad, 1, new SeededRandom(1));
+            Assert.That(squad[5].SuspendedMatches, Is.EqualTo(config.SecondYellowBan));
+            Assert.That(config.SecondYellowBan, Is.LessThan(config.RedCardBan));
+            Assert.That(squad[5].AccumulatedYellows, Is.EqualTo(4), "la doble amarilla se paga con la expulsión");
+        }
+
+        [Test]
         public void YellowCards_Accumulate_IntoABan()
         {
-            var applier = new ReportApplier(new ManagementConfig(), new EventBus());
+            var bus = new EventBus();
+            var warnings = new List<PlayerOneYellowAway>();
+            bus.Subscribe<PlayerOneYellowAway>(e => warnings.Add(e));
+            var applier = new ReportApplier(new ManagementConfig(), bus);
             var squad = new Dictionary<int, PlayerCondition> { [5] = new PlayerCondition { PlayerId = 5 } };
             for (int m = 0; m < new ManagementConfig().YellowLimit; m++)
             {
@@ -162,6 +177,8 @@ namespace Football.Core.Tests.Management
 
             Assert.That(squad[5].SuspendedMatches, Is.EqualTo(1));
             Assert.That(squad[5].AccumulatedYellows, Is.EqualTo(0));
+            Assert.That(warnings, Has.Count.EqualTo(1), "se avisa una vez, con la penúltima amarilla");
+            Assert.That(warnings[0].Yellows, Is.EqualTo(new ManagementConfig().YellowLimit - 1));
         }
 
         [Test]

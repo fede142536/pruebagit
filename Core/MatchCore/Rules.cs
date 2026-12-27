@@ -246,25 +246,33 @@ namespace Football.Core.MatchCore
             return winRoll < winChance ? TackleOutcome.Won : TackleOutcome.Missed;
         }
 
-        /// <summary>Decide la tarjeta de una falta.</summary>
+        /// <summary>Decide la tarjeta de una falta según cómo fue y lo que cortó.</summary>
         /// <param name="roll">Tirada uniforme en [0, 1).</param>
-        /// <param name="aggression">Agresividad del infractor (0..1).</param>
-        /// <param name="previousYellows">Amarillas que ya tenía.</param>
-        /// <param name="c">Reglas.</param>
-        public static CardResult DecideCard(float roll, float aggression, int previousYellows, RulesConfig c)
+        /// <param name="foul">Lo que vio el árbitro.</param>
+        /// <param name="c">Criterio.</param>
+        public static CardResult DecideCard(float roll, in FoulFacts foul, CardConfig c)
         {
-            if (roll < c.RedBase)
+            bool behind = foul.Kind == FoulKind.SlideBehind;
+            if (foul.LastMan && (!foul.InArea || behind))
             {
                 return CardResult.Red;
             }
 
-            float yellow = c.YellowBase + c.YellowAggressionSpread * (aggression - 0.5f);
-            if (roll < c.RedBase + yellow)
+            float red = behind ? c.RedSlideBehind : c.Red;
+            if (roll < red)
             {
-                return previousYellows >= 1 ? CardResult.SecondYellow : CardResult.Yellow;
+                return CardResult.Red;
             }
 
-            return CardResult.None;
+            float yellow = foul.Kind == FoulKind.Standing ? c.Standing : foul.Kind == FoulKind.StandingBehind ? c.StandingBehind
+                : foul.Kind == FoulKind.Charge ? c.Charge : foul.Kind == FoulKind.Slide ? c.Slide : c.SlideBehind;
+            yellow = yellow * (1f + c.AggressionWeight * (foul.Aggression - 0.5f)) + c.RepeatStep * System.Math.Max(0, foul.Fouls - c.FoulsForgiven) + (foul.StopsAttack ? c.AttackBonus : 0f);
+            if (foul.Yellows >= 1)
+            {
+                return roll < red + yellow * c.BookedLeniency ? CardResult.SecondYellow : CardResult.None;
+            }
+
+            return foul.LastMan || roll < red + yellow ? CardResult.Yellow : CardResult.None;
         }
     }
 }

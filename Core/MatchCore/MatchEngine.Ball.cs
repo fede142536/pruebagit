@@ -580,7 +580,7 @@ namespace Football.Core.MatchCore
                         MissSmother(p);
                     }
 
-                    CommitFoul(p, owner);
+                    CommitFoul(p, owner, behind ? FoulKind.StandingBehind : FoulKind.Standing);
                     return;
                 }
 
@@ -660,7 +660,7 @@ namespace Football.Core.MatchCore
                     TackleOutcome outcome = Rules.ResolveTackle(_rng.NextFloat(), _rng.NextFloat(), foul, win);
                     if (outcome == TackleOutcome.Foul)
                     {
-                        CommitFoul(p, owner);
+                        CommitFoul(p, owner, fromBehind ? FoulKind.SlideBehind : FoulKind.Slide);
                         return;
                     }
 
@@ -728,7 +728,7 @@ namespace Football.Core.MatchCore
             Ball.Vel = new Vec3(direction.X * Config.Tuning.TackleKnockSpeed, direction.Y * Config.Tuning.TackleKnockSpeed, 0f);
         }
 
-        private void CommitFoul(MatchPlayer fouler, MatchPlayer victim)
+        private void CommitFoul(MatchPlayer fouler, MatchPlayer victim, FoulKind kind = FoulKind.Standing)
         {
             if (_practiceOn)
             {
@@ -743,10 +743,13 @@ namespace Football.Core.MatchCore
             Restart restart = Rules.Foul(Pitch, at, victim.Team, team.DefendedEnd);
             bool hold = restart.Kind != RestartKind.Penalty; // en un penal todos se van del área: reaccionan un instante, pero no se quedan quietos
 
-            CardResult card = Rules.DecideCard(_rng.NextFloat(), fouler.Skill(AttributeId.Aggression), fouler.Yellows, Config.Rules);
+            FoulFacts facts = FactsOf(fouler, victim, kind, !hold);
+            bool advantage = hold && !facts.LastMan && ShouldPlayAdvantage(victim, fouler, at); // al que se iba solo lo voltean: no puede seguir
+            facts.StopsAttack &= !advantage;
+            CardResult card = Rules.DecideCard(_rng.NextFloat(), facts, Config.Cards);
             if (fouler.IsKeeper && (card == CardResult.Red || card == CardResult.SecondYellow))
             {
-                card = CardResult.Yellow; // Sin sustitutos en esta fase: el portero nunca se expulsa.
+                card = fouler.Yellows > 0 ? CardResult.None : CardResult.Yellow; // al arquero no se lo expulsa: nadie más sabe atajar
             }
 
             React(fouler, PlayerAction.Protest, Config.Moves.FoulReactionSeconds, hold); // el que la comete reclama
@@ -764,7 +767,6 @@ namespace Football.Core.MatchCore
                 SendOff(fouler, at);
             }
 
-            bool advantage = restart.Kind != RestartKind.Penalty && ShouldPlayAdvantage(victim, fouler, at);
             if (!advantage)
             {
                 React(victim, PlayerAction.Hurt, Config.Moves.FoulReactionSeconds, hold); // el que la recibe sufre (si sigue la jugada, no)
@@ -867,6 +869,7 @@ namespace Football.Core.MatchCore
             Teams[p.Team].Stats.Reds++;
             DropPendingSubstitution(p);
             AddEvent(MatchEventType.RedCard, p.Team, p.Index, at);
+            CoverTheSentOff(p);
             if (Teams[p.Team].Controlled == p)
             {
                 Teams[p.Team].Controlled = null;

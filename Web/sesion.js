@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|offside|tabla|titulo|penales|tiros|tanda|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -477,6 +477,24 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await until('juego', s => s.phase === 'Playing', 2400); await step(20); await force('corner', 1); await until('córner', s => s.clear && s.phase === 'SetPiece'); await step(8);
       await buttons('córner en contra', ['PASE', 'DESPEJE', 'CAMBIAR'], ['PRESIÓN', 'BARRER', 'TIRO']); await shot('corner'); await tap(/^DESPEJE$/); await until('centro', s => s.phase === 'Playing'); for (let k = 0; k < 8; k++) { await step(6); await shot('corner-despues'); }
       console.log('penales pateados:', goals, 'goles de', rounds, '· del rival:', saves, 'sin gol de', rounds);
+    },
+    // Las tarjetas (D-313): la toma del árbitro, el expulsado que se va y las marcas del marcador, los nombres y la formación.
+    async tarjetas() {
+      const info = async () => (await page.evaluate(() => __E.CardInfo())).split(' ');
+      const until = async (what, ok, frames = 1500) => { for (let i = 0; i < frames; i += 3) { const s = await info(); if (ok(s)) return s; if (i % 90 === 0) await tap(/^SALTAR|^Toca la pantalla/, false); await step(3); } throw new Error('no llegó: ' + what + ' ' + (await info()).join(' ')); };
+      await step(5); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick();
+      const no = await page.evaluate(() => __E.ForceMatch('Boca Juniors', 'River Plate', true)); if (no) throw new Error(no); await kick();
+      for (const [kind, team, name] of [['amarilla', 1, 'amarilla'], ['doble', 1, 'doble'], ['amarilla', 0, 'propia'], ['roja', 1, 'roja']]) {
+        await until('juego', s => s[0] === 'Playing', 3000); await step(20);
+        let bad = 'x'; for (let i = 0; i < 80 && bad; i++) { bad = await page.evaluate(([k, t]) => __E.ForceSetPiece(k, t), [kind, team]); if (bad) await step(15); } if (bad) throw new Error(name + ': ' + bad);
+        await step(10); await shot('tarjeta-' + name + '-antes'); await until('toma', s => s[1] === '1', 90); await step(14); await shot('tarjeta-' + name + '-1'); await step(40); await shot('tarjeta-' + name + '-2');
+        if (name === 'propia') { await step(6); await page.evaluate(() => touch(420, 150)); await step(4); const s = await info(); if (s[1] !== '0') throw new Error('un toque no saltea la toma'); }
+        await until('vuelta', s => s[1] === '0', 240); await step(30); await shot('tarjeta-' + name + '-3'); await step(60); await shot('tarjeta-' + name + '-4');
+      }
+      const s = await info(); if (s[2] !== '1' || s[3] !== '0' || s[4] !== '2' || s[5] !== '2') throw new Error('cuenta de tarjetas: ' + s.join(' '));
+      // El menú del partido: la ficha del amonestado lleva su tarjeta.
+      await until('juego', s => s[0] === 'Playing', 3000); await step(30); await shot('tarjetas-juego');
+      await tap(/^II$/); await step(10); await tap(/^PLANTEL Y T/); await step(10); await shot('tarjetas-plantel');
     },
     // Tiros libres con mira (D-310) y comba (D-311): la cámara va detrás de la pelota, los puntos marcan el recorrido, TIRO a los costados le da comba y PASE sigue estando.
     async faltas() {

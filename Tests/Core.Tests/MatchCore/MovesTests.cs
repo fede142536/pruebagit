@@ -415,6 +415,7 @@ namespace Football.Core.Tests.MatchCore
             MatchPlayer victim = Carrier(e, new Vec2(Dir(e) * 20f, 0f));
             MatchPlayer fouler = e.Players[15];
             e.TestPlace(fouler, new Vec2(Dir(e) * 22f, 0f));
+            e.TestPlace(e.Players[14], new Vec2(Dir(e) * 40f, 3f)); // no era el último hombre
             e.TestCommitFoul(fouler, victim);
             Assert.That(e.TestHasEvent(MatchEventType.Advantage), Is.True);
             Assert.That(e.Phase, Is.EqualTo(MatchPhase.Playing), "con ventaja el juego sigue");
@@ -549,6 +550,7 @@ namespace Football.Core.Tests.MatchCore
             {
                 MatchEngine e = Isolated(seed);
                 e.Config.Moves.AdvantageMinProgress = 2f;
+                e.Config.Cards.LastMan = false;
                 e.SetHuman(0, false);
                 MatchPlayer victim = Carrier(e, new Vec2(Dir(e) * 20f, 0f));
                 MatchPlayer fouler = e.Players[15];

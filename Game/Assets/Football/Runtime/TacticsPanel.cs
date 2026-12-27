@@ -361,6 +361,7 @@ namespace Football.Game
                 float energy = Mathf.Clamp01(incoming != null ? MatchPlayer.StartStamina(_engine.Config.Player, incoming.Fitness) : p.Stamina);
                 Color? ring = i == _selected ? UiTheme.Accent : p.SentOff || p.Injured ? LineupBoard.UnavailableRing : incoming != null ? LineupBoard.OffPositionRing : (Color?)null;
                 _board.SetToken(i, spots[p.Spot], PlayerLabels.Code(p.Role), PlayerLabels.Surname(incoming != null ? incoming.Name : p.Name), rating, _kit, ink, ring, energy);
+                _board.SetCard(i, p.SentOff ? CardBadges.Red : incoming == null && p.Yellows > 0 ? CardBadges.Yellow : (Color?)null);
             }
 
             _board.HideTokensFrom(count);

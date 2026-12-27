@@ -31,8 +31,16 @@ namespace Football.Core.MatchCore
         public float CloseWeightAi = 0.25f;
         /// <summary>Distancia al poseedor (m) hasta la que se cierran o vuelven corriendo.</summary>
         public float CloseReach = 18f;
-        /// <summary>Faltas de la IA contra una persona: entra más seguido que antes, así que cada entrada es más limpia (en los niveles altos, más todavía).</summary>
-        public float FoulScale = 0.35f;
+        /// <summary>
+        /// Faltas de la IA contra una persona (en los niveles altos entra más limpio). Con 0,35 el rival hacía 0,4 faltas por partido y casi nunca veía una tarjeta (D-313).
+        /// </summary>
+        public float FoulScale = 2.8f;
+        /// <summary>Faltas del equipo a partir de las cuales el rival empieza a cuidarse (con el doble, hace la mitad).</summary>
+        public float FoulsBeforeCalm = 3f;
+        /// <summary>Faltas del rival dentro de su área: ahí mide la entrada.</summary>
+        public float AreaFoulScale = 0.35f;
+        /// <summary>Faltas de los compañeros de la persona: sin esto hacían el doble que el rival y ella no los maneja.</summary>
+        public float MatesFoulScale = 0.65f;
         /// <summary>Faltas del que le sale de frente a uno que encara, en los demás casos: llega parado y no a la carrera.</summary>
         public float FacingFoulScale = 0.6f;
         /// <summary>Distancia (m) entre el arquero y la pelota, al patear una persona, desde la que cuenta que salió a achicar.</summary>

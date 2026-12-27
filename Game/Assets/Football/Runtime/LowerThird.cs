@@ -12,7 +12,7 @@ namespace Football.Game
         private const float Width = 620f;
         private const float Height = 56f;
         private const float Margin = 20f;
-        private const float Top = 92f;          // debajo del marcador
+        private const float Top = 116f;         // debajo del marcador y de las tarjetas
         private const float SlideSeconds = 0.3f;
         private const float HoldSeconds = 3.2f;
 

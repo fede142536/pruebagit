@@ -47,6 +47,7 @@
   "news.press_link": "Rumor: te vinculan con {0} ({1}). Nada es oficial.",
   "news.injury": "Lesión: el jugador {0} estará {1} días de baja.",
   "news.suspension": "Sanción: el jugador {0} no podrá jugar {1} partido(s).",
+  "news.one_yellow_away": "Apercibido: {0} lleva {1} amarillas. Con la próxima se pierde un partido.",
   "news.promise_broken": "El jugador {0} está molesto: no se cumplió la promesa de minutos.",
   "news.facility_upgraded": "Obra terminada: {0} ya está en el nivel {1}.",
   "news.youth_intake": "Llegaron {0} juveniles de la cantera. El de más proyección tiene potencial {1}.",

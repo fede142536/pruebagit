@@ -110,6 +110,7 @@
   "career.status.ok": "OK",
   "career.status.injured": "Lesión {0} d",
   "career.status.banned": "Sanción {0}",
+  "career.status.booked": "Apercibido",
   "career.tactics": "TÁCTICA",
   "career.formation": "Con balón",
   "career.defensive_formation": "Sin balón",

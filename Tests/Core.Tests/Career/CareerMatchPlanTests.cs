@@ -32,6 +32,24 @@ namespace Football.Core.Tests.Career
             return s.PendingUserFixture.HomeClubId == s.Data.UserClubId ? home : away;
         }
 
+        [Test]
+        public void ASuspendedPlayer_DoesNotPlay_AndServesTheBan()
+        {
+            CareerSession s = CareerSession.NewGame(CareerSessionTests.Argentina(), "Rosario Central", 2027, 5, new CareerConfigs(), false, null, 30);
+            s.AdvanceToNextMatch();
+            int starter = Mine(s).Players[5].Id;
+            PlayerCondition c = s.Data.Conditions[starter];
+            c.AccumulatedYellows = new CareerConfigs().Management.YellowLimit - 1;
+            Assert.That(s.IsOneYellowAway(starter), Is.True);
+            Assert.That(Mine(s).Players.Any(p => p.Id == starter), Is.True, "el apercibido puede jugar");
+            c.SuspendedMatches = 1;
+            Assert.That(s.IsOneYellowAway(starter), Is.False);
+            MatchTeamSetup mine = Mine(s);
+            Assert.That(mine.Players.Concat(mine.Bench).Any(p => p.Id == starter), Is.False);
+            s.SimulateUserMatch();
+            Assert.That(c.SuspendedMatches, Is.Zero, "cumplió la fecha");
+        }
+
         // Cambia un titular por un suplente, el dibujo, el estilo, el ritmo y el que patea los córners, solo para hoy.
         private static int[] ChangeForToday(CareerSession s, int[] eleven, int[] bench)
         {

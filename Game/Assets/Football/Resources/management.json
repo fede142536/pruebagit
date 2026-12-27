@@ -18,6 +18,7 @@
   ],
   "MedicalLevelSaving": 0.08,
   "RedCardBan": 2,
+  "SecondYellowBan": 1,
   "YellowLimit": 5,
   "PromiseShare": [
     0,

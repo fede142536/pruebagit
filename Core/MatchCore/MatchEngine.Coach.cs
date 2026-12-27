@@ -275,8 +275,8 @@ namespace Football.Core.MatchCore
 
         /// <summary>Multiplicador de faltas del jugador que maneja la persona, de la IA que la enfrenta y del que espera de frente al que encara.</summary>
         private float HumanFouls(MatchPlayer p) => OnHumanOrders(p) ? Config.Rules.HumanFoulScale
-            : FacesHuman(Teams[p.Team]) ? Config.Duel.FoulScale / MathF.Max(1f, Teams[p.Team].Difficulty.Duel)
-            : _runner && !Beaten(p) ? Config.Duel.FacingFoulScale : 1f;
+            : (FacesHuman(Teams[p.Team]) ? Config.Duel.FoulScale * CareAgainstPerson(p) / MathF.Max(1f, Teams[p.Team].Difficulty.Duel)
+            : (_runner && !Beaten(p) ? Config.Duel.FacingFoulScale : 1f) * (Teams[p.Team].IsHuman ? Config.Duel.MatesFoulScale : 1f)) * (p.Yellows > 0 ? Config.Cards.BookedCare : 1f);
 
         /// <summary>Multiplicador de error por la presión de un clásico (los serenos lo sienten menos).</summary>
         private float RivalryPressure(MatchPlayer p) =>

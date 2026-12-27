@@ -138,6 +138,7 @@ namespace Football.Core.Tests.MatchCore
             for (ulong seed = 1; seed <= n; seed++)
             {
                 MatchEngine e = HumanWithMate(seed, out MatchPlayer me, out _);
+                e.Config.Rules.FoulBase = 0f; // acá se mide al que pica, no si a la persona le hacen falta mientras aguanta
                 float dir = e.Teams[0].AttackDirection;
                 e.TestPlace(e.Teams[1].Players[3], new Vec2(dir * 3f, -1.5f)); // tiene un rival encima
                 e.TestPlace(e.Teams[1].Players[4], new Vec2(dir * 14f, -6f));

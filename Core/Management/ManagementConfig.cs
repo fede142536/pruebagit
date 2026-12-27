@@ -28,8 +28,10 @@ namespace Football.Core.Management
         public int[] InjuryDays = { 4, 21 };
         /// <summary>Días de baja que ahorra cada nivel del departamento médico por encima del 1 (fracción).</summary>
         public float MedicalLevelSaving = 0.08f;
-        /// <summary>Partidos de sanción por roja.</summary>
+        /// <summary>Partidos de sanción por roja directa.</summary>
         public int RedCardBan = 2;
+        /// <summary>Partidos de sanción por doble amarilla.</summary>
+        public int SecondYellowBan = 1;
         /// <summary>Amarillas que acumuladas dan una fecha de sanción.</summary>
         public int YellowLimit = 5;
         /// <summary>Fracción de los partidos del equipo que cada promesa garantiza jugar (índice = promesa).</summary>

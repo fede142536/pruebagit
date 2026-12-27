@@ -1008,3 +1008,19 @@ IA, gol directo por tiro libre (400 de cada uno): 19 m 13 %, 22 m 14 %, 25 m 9 %
 Entrenamiento de tiros libres, con la mira y en el verde: 30 a 34 %.
 
 **Córners de la IA** (2.000 por jugada, goles): primer palo 13,9 % · segundo palo 15,6 % · punto penal 5,2 % · borde del área 6,0 % · llegadas de atrás 6,7 % (sin comba: 10,6 · 11,6 · 4,1 · 6,0 · 5,7).
+
+## Tarjetas (D-313, 27/12/2026)
+
+Persona automática contra la IA, 100 partidos por nivel (persona – rival):
+
+| Nivel | Faltas | Amarillas | Rojas | Ganados / empatados / perdidos |
+|---|---|---|---|---|
+| Principiante | 2,9 – 2,8 | 0,66 – 0,65 | — | 88 / 10 / 2 |
+| Profesional | 4,4 – 3,1 | 0,92 – 0,59 | 0,06 – 0,02 | 31 / 45 / 24 |
+| Leyenda | 5,5 – 2,7 | 1,54 – 0,42 | 0,17 – 0,02 | 10 / 36 / 54 |
+
+Antes el rival hacía 0,4 faltas y veía entre 0,04 y 0,07 amarillas.
+
+- **Solo gambeteando** (20 partidos por nivel): el rival hace unas 15 faltas, con 4 amarillas, entre 0,4 y 0,85 rojas y 0,3 penales. Diferencia de gol por nivel: +9,5 / +4,3 / +1,2 / −0,7 / −0,8, como antes del cambio.
+- **IA contra IA** (1000 partidos): entre 2,90 y 2,96 goles en las tandas leídas, 3,6 faltas, 0,83 amarillas y 0,05 rojas por equipo. Es el borde de arriba del objetivo (2,5 a 2,9).
+- **Simulador rápido:** `Fouls` 3,6, `Yellows` 0,9 y `StrengthSensitivity` 0,064 para seguir al motor (con 20 puntos de diferencia gana el 90 %; el motor, 95 %). La prueba que los compara usa ahora 2000 partidos en vez de 500: con 500 el resultado dependía del azar.

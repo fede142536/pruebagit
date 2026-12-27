@@ -60,6 +60,12 @@ namespace Football.Core.Career
     // posibilidad de apurar una recuperación a costa de una posible recaída (Blobs["rushed"]).
     public sealed partial class CareerSession
     {
+        /// <summary>Si el jugador está apercibido: puede jugar, pero con otra amarilla se pierde un partido.</summary>
+        /// <param name="playerId">Jugador del plantel.</param>
+        /// <returns>Verdadero si le falta una sola amarilla para la sanción.</returns>
+        public bool IsOneYellowAway(int playerId) =>
+            Data.Conditions.TryGetValue(playerId, out PlayerCondition c) && c.Available && c.AccumulatedYellows == _cfg.Management.YellowLimit - 1;
+
         private const string LoadKey = "load", RushedKey = "rushed";
         private readonly Dictionary<int, (float Load, float PrevMinutes)> _loads = new Dictionary<int, (float, float)>();
         private readonly Dictionary<int, DateTime> _rushed = new Dictionary<int, DateTime>();

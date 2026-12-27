@@ -549,6 +549,22 @@ namespace Football.Game
         public float DetailShare = 0.55f;
     }
 
+    /// <summary>La toma de la tarjeta y la salida del expulsado (se lee de <c>Resources/view_tuning.json</c>).</summary>
+    [Serializable]
+    public sealed class CardTuning
+    {
+        /// <summary>Lo que se ve de la falta antes del corte y lo que dura la toma (s): entran en la espera del saque (<c>CardConfig.ShowSeconds</c>).</summary>
+        public float Wait = 0.6f, Seconds = 2.5f;
+        /// <summary>Del árbitro al jugador; cámara: distancia, corrimiento hacia el árbitro, altura y adónde mira (m); cuánto se acerca (0 a 1).</summary>
+        public float Gap = 1.7f, Distance = 5f, Aside = 0.9f, Height = 1.75f, Look = 1.5f, Push = 0.12f;
+        /// <summary>Lo que la cámara puede salir de la cancha, y a cuánto de la línea de visión alguien tapa (m).</summary>
+        public float Outside = 2f, Clear = 0.75f;
+        /// <summary>El expulsado: velocidad (m/s), cuánto se corre hacia el medio, hasta dónde sale y cuánto camina por afuera (m).</summary>
+        public float LeaveSpeed = 2.3f, LeaveAlong = 8f, LeaveOutside = 2.4f, LeaveMore = 25f;
+        /// <summary>Tarjetas en el marcador: tamaño y separación (px).</summary>
+        public float BadgeWidth = 19f, BadgeHeight = 27f, BadgeGap = 5f;
+    }
+
     /// <summary>Los cambios durante el partido (se lee de <c>Resources/view_tuning.json</c>): el guion lo arma <see cref="ChangeScript"/>.</summary>
     [Serializable]
     public sealed class ChangeTuning
@@ -974,6 +990,8 @@ namespace Football.Game
         public EndingTuning Ending = new EndingTuning();
         /// <summary>Los cambios.</summary>
         public ChangeTuning Change = new ChangeTuning();
+        /// <summary>Las tarjetas.</summary>
+        public CardTuning Cards = new CardTuning();
         /// <summary>El oscurecido bajo los pies.</summary>
         public ShadeTuning Shade = new ShadeTuning();
         /// <summary>Los abrazos.</summary>

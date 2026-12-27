@@ -65,6 +65,10 @@ namespace Football.Core.Tests.Career
             {
                 s.Events.AutoResolve();
             }
+            else if (outcome == DayOutcome.ManagerSacked)
+            {
+                s.Data.Manager.Sacked = false; // aquí se prueban los pases, no el cargo: sigue en el club
+            }
         }
 
         private static Player Mine(CareerSession s, int skip = 0) =>

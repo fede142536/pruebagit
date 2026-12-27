@@ -232,6 +232,7 @@ namespace Football.Core.Tests.MatchCore
         {
             MatchEngine e = Isolated(seed);
             e.Config.Moves.AdvantageMinProgress = 2f; // estos escenarios miden el saque de la falta; la ventaja tiene sus propias pruebas (MovesTests)
+            e.Config.Cards.LastMan = false; // y el último hombre también (CardTests)
             MatchPlayer owner = e.Players[9];
             MatchPlayer defender = fouler ?? e.Players[13];
             e.TestPlace(owner, ownerAt);

@@ -152,24 +152,43 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(Rules.FoulChance(_cfg.Rules, 0.2f, 0.9f), Is.GreaterThan(Rules.FoulChance(_cfg.Rules, 0.9f, 0.2f)));
         }
 
+        private static FoulFacts Foul(FoulKind kind = FoulKind.Standing, float aggression = 0.5f, int yellows = 0) => new FoulFacts { Kind = kind, Aggression = aggression, Yellows = yellows };
+
         [Test]
         public void DecideCard_ShowsYellowRedAndSecondYellow()
         {
-            RulesConfig c = _cfg.Rules;
-            Assert.That(Rules.DecideCard(0.0f, 0.5f, 0, c), Is.EqualTo(CardResult.Red));
-            Assert.That(Rules.DecideCard(c.RedBase + 0.01f, 0.5f, 0, c), Is.EqualTo(CardResult.Yellow));
-            Assert.That(Rules.DecideCard(c.RedBase + 0.01f, 0.5f, 1, c), Is.EqualTo(CardResult.SecondYellow));
-            Assert.That(Rules.DecideCard(0.99f, 0.5f, 0, c), Is.EqualTo(CardResult.None));
-            Assert.That(Rules.DecideCard(0.99f, 0.5f, 1, c), Is.EqualTo(CardResult.None), "sin falta grave no hay segunda amarilla");
+            CardConfig c = _cfg.Cards;
+            Assert.That(Rules.DecideCard(0f, Foul(), c), Is.EqualTo(CardResult.Red));
+            Assert.That(Rules.DecideCard(c.Red + 0.01f, Foul(), c), Is.EqualTo(CardResult.Yellow));
+            Assert.That(Rules.DecideCard(c.Red + 0.01f, Foul(yellows: 1), c), Is.EqualTo(CardResult.SecondYellow));
+            Assert.That(Rules.DecideCard(0.99f, Foul(), c), Is.EqualTo(CardResult.None));
+            Assert.That(Rules.DecideCard(0.99f, Foul(yellows: 1), c), Is.EqualTo(CardResult.None), "sin falta grave no hay segunda amarilla");
         }
 
         [Test]
         public void AggressivePlayers_AreBookedMoreEasily()
         {
-            RulesConfig c = _cfg.Rules;
-            float roll = c.RedBase + c.YellowBase + 0.05f;
-            Assert.That(Rules.DecideCard(roll, 0.95f, 0, c), Is.EqualTo(CardResult.Yellow));
-            Assert.That(Rules.DecideCard(roll, 0.05f, 0, c), Is.EqualTo(CardResult.None));
+            CardConfig c = _cfg.Cards;
+            float roll = c.Red + c.Standing + 0.01f;
+            Assert.That(Rules.DecideCard(roll, Foul(aggression: 0.95f), c), Is.EqualTo(CardResult.Yellow));
+            Assert.That(Rules.DecideCard(roll, Foul(aggression: 0.05f), c), Is.EqualTo(CardResult.None));
+        }
+
+        [Test]
+        public void TheCard_DependsOnHowTheFoulWas()
+        {
+            CardConfig c = _cfg.Cards;
+            const float middle = 0.5f;
+            Assert.That(Rules.DecideCard(middle, Foul(), c), Is.EqualTo(CardResult.None), "un empujón de frente");
+            Assert.That(Rules.DecideCard(middle, Foul(FoulKind.SlideBehind), c), Is.EqualTo(CardResult.Yellow), "una barrida por detrás");
+            FoulFacts repeated = Foul(), cuts = Foul(FoulKind.StandingBehind), last = Foul();
+            repeated.Fouls = 5;
+            cuts.StopsAttack = last.LastMan = true;
+            Assert.That(Rules.DecideCard(middle, repeated, c), Is.EqualTo(CardResult.Yellow), "el que pega y pega");
+            Assert.That(Rules.DecideCard(middle, cuts, c), Is.EqualTo(CardResult.Yellow), "cortar un contraataque");
+            Assert.That(Rules.DecideCard(0.99f, last, c), Is.EqualTo(CardResult.Red), "el último hombre");
+            last.InArea = true;
+            Assert.That(Rules.DecideCard(0.99f, last, c), Is.EqualTo(CardResult.Yellow), "en el área y jugando la pelota: penal y amarilla");
         }
 
         // ---- Fuera de juego -------------------------------------------------------------------------------------

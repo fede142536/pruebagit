@@ -154,24 +154,35 @@ namespace Football.Game
         // Banderín: mástil fino y paño mitad amarillo y mitad rojo, en la mano derecha, apuntando hacia arriba y un poco al frente.
         private const float FlagPole = 0.5f, FlagCloth = 0.32f, FlagLean = 25f;
 
-        private const float CardShowSeconds = 2.4f, CardDistance = 2.2f, CardArrive = 0.9f;
-        private const float CardLength = 0.12f, CardWidth = 0.085f, CardThickness = 0.006f;
+        private const float CardRaiseAfter = 0.35f, CardSwap = 0.55f; // saca la tarjeta del bolsillo; con la doble amarilla, qué parte del tiempo se ve la amarilla
+        private const float CardTurn = 55f, CardLength = 0.15f, CardWidth = 0.11f, CardThickness = 0.006f;
         private GameObject _yellowCard, _redCard;
-        private float _cardTimer;
+        private float _cardTimer, _cardSeconds;
         private Vector2 _cardAt;
-        private bool _cardRed;
+        private bool _cardRed, _cardSecond;
 
-        /// <summary>
-        /// El árbitro se acerca al jugador amonestado, se para frente a él y le muestra la tarjeta con el brazo en alto.
-        /// </summary>
+        /// <summary>Dónde está el árbitro (plano del motor).</summary>
+        public Vector2 RefereeAt => _referee.Position;
+
+        /// <summary>El árbitro le muestra la tarjeta a un jugador con el brazo en alto.</summary>
         /// <param name="playerAt">Posición del jugador (plano del motor).</param>
+        /// <param name="spot">Dónde se para él.</param>
         /// <param name="red">Tarjeta roja (si no, amarilla).</param>
-        public void ShowCard(Vector2 playerAt, bool red)
+        /// <param name="second">Doble amarilla: primero la amarilla y después la roja.</param>
+        /// <param name="seconds">Cuánto la muestra.</param>
+        public void ShowCard(Vector2 playerAt, Vector2 spot, bool red, bool second, float seconds)
         {
             _cardAt = playerAt;
             _cardRed = red;
-            _cardTimer = CardShowSeconds;
+            _cardSecond = second;
+            _cardTimer = _cardSeconds = seconds;
+            _referee.Position = spot;
+            _referee.Heading = Mathf.Atan2(playerAt.y - spot.y, playerAt.x - spot.x) * Mathf.Rad2Deg;
+            _referee.Speed = 0f;
         }
+
+        /// <summary>Guarda la tarjeta y sigue el partido.</summary>
+        public void PutCardAway() => _cardTimer = 0f;
 
         private const float FlagSeconds = 2.6f;
         private float _flagTimer;
@@ -200,7 +211,7 @@ namespace Football.Game
             var holder = new GameObject("Tarjeta").transform;
             model.Attach(BodyBone.WristR, holder);
             holder.localPosition = new Vector3(0f, -0.1f, 0.02f);
-            holder.localRotation = Quaternion.Euler(180f, 0f, 0f);
+            holder.localRotation = Quaternion.Euler(180f, CardTurn, 0f); // un poco girada: la cámara está de costado y de canto no se vería
             AddPart(holder, "Carton", color, new Vector3(0f, CardLength * 0.5f, 0f), new Vector3(CardWidth, CardLength, CardThickness));
             return holder.gameObject;
         }
@@ -590,16 +601,14 @@ namespace Football.Game
             float gap = current.Phase == MatchPhase.SetPiece ? RefereeSetPieceDistance : RefereeBehind;
             if (_cardTimer > 0f)
             {
-                // Tarjeta: va hasta el jugador (por el lado donde ya está), se para frente a él y muestra la tarjeta.
+                // Tarjeta: parado frente al jugador, la saca del bolsillo y la levanta.
                 _cardTimer -= deltaTime;
-                Vector2 fromPlayer = _referee.Position - _cardAt;
-                Vector2 side = fromPlayer.sqrMagnitude > 0.01f ? fromPlayer.normalized : Vector2.up;
-                Vector2 spot = _cardAt + side * CardDistance;
-                Run(_referee, spot, RefereeTopSpeed, _cardAt, deltaTime);
-                bool arrived = (spot - _referee.Position).sqrMagnitude <= CardArrive * CardArrive;
-                Pose(_referee, arrived ? PlayerAction.ShowCard : PlayerAction.Idle, _cardAt, deltaTime);
-                _yellowCard?.SetActive(arrived && !_cardRed);
-                _redCard?.SetActive(arrived && _cardRed);
+                _referee.Speed = 0f;
+                Face(_referee, _cardAt, deltaTime);
+                bool up = _cardSeconds - _cardTimer >= CardRaiseAfter, red = _cardRed && (!_cardSecond || _cardTimer < _cardSeconds * (1f - CardSwap));
+                Pose(_referee, up ? PlayerAction.ShowCard : PlayerAction.Idle, _cardAt, deltaTime);
+                _yellowCard?.SetActive(up && !red);
+                _redCard?.SetActive(up && red);
                 return;
             }
 

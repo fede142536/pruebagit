@@ -1259,11 +1259,13 @@ namespace Football.Game
                 PlayerCondition c = d.Conditions[pl.Id];
                 string status = c.InjuryDays > 0 ? Format("career.status.injured", c.InjuryDays)
                     : c.SuspendedMatches > 0 ? Format("career.status.banned", c.SuspendedMatches)
-                    : _session.AgreedDealOf(pl.Id) != null ? Format("career.status.leaves", CareerText.ShortDate(_session.NextTransferDate)) : Locale.Get("career.status.ok");
+                    : _session.AgreedDealOf(pl.Id) != null ? Format("career.status.leaves", CareerText.ShortDate(_session.NextTransferDate))
+                    : _session.IsOneYellowAway(pl.Id) ? Locale.Get("career.status.booked") : Locale.Get("career.status.ok");
                 _squad.SetRow(i + 1, Num(pl.ShirtNumber) + "  " + FullName(pl), PositionCode(pl.Position), pl.Nationality, Num(pl.AgeOn(d.Today)), Num(_session.VisibleRating(pl)),
                     c.Form.ToString("0.0", NumberText.Format), Num((int)c.Morale), Num((int)(c.Fitness * 100f)) + "%",
                     pl.Contract != null ? pl.Contract.ExpiresOn.Year.ToString(CultureInfo.InvariantCulture) : "-", status);
                 int yearsLeft = _session.ContractYearsLeft(pl);
+                _squad.SetColor(i + 1, 9, !c.Available ? StatusColors.Bad : _session.IsOneYellowAway(pl.Id) ? StatusColors.Fair : UiTheme.Text);
                 _squad.SetColor(i + 1, 8, yearsLeft <= 1 ? StatusColors.Bad : yearsLeft == 2 ? StatusColors.Fair : UiTheme.Text); // los que vencen este año, en rojo
                 if (_session.IsForeign(pl))
                 {

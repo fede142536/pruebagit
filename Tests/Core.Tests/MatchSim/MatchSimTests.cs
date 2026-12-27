@@ -23,7 +23,7 @@ namespace Football.Core.Tests.MatchSim
             (0f, 0.33, 1.26, 1.26), (5f, 0.51, 1.61, 1.05), (10f, 0.73, 1.96, 0.67), (20f, 0.95, 3.01, 0.39)
         };
 
-        private const int Matches = 500;
+        private const int Matches = 2000;
 
         private static (double wins, double strong, double weak) Simulate(float gap, int matches = Matches)
         {
@@ -84,7 +84,7 @@ namespace Football.Core.Tests.MatchSim
         }
 
         [Test]
-        public void FiveHundredMatches_MatchTheRealTimeEngine_AtEveryStrengthGap()
+        public void ManyMatches_MatchTheRealTimeEngine_AtEveryStrengthGap()
         {
             foreach (var reference in Reference)
             {

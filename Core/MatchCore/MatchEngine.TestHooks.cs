@@ -187,7 +187,7 @@ namespace Football.Core.MatchCore
 
         internal bool TestHasEvent(MatchEventType type) => Events.CountOf(type) > 0;
 
-        internal void TestCommitFoul(MatchPlayer fouler, MatchPlayer victim) => CommitFoul(fouler, victim);
+        internal void TestCommitFoul(MatchPlayer fouler, MatchPlayer victim, FoulKind kind = FoulKind.Standing) => CommitFoul(fouler, victim, kind);
 
         internal float TestInterceptTime(MatchPlayer p, out Vec2 point) => InterceptTime(p, out point);
 

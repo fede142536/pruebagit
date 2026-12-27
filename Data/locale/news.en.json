@@ -47,6 +47,7 @@
   "news.press_link": "Rumour: you are linked with {0} ({1}). Nothing is official.",
   "news.injury": "Injury: player {0} will be out for {1} days.",
   "news.suspension": "Suspension: player {0} will miss {1} match(es).",
+  "news.one_yellow_away": "One card away: {0} has {1} yellow cards. The next one means missing a match.",
   "news.promise_broken": "Player {0} is unhappy: his playing-time promise was not kept.",
   "news.facility_upgraded": "Works finished: {0} is now level {1}.",
   "news.youth_intake": "{0} youth players arrived from the academy. The most promising has potential {1}.",

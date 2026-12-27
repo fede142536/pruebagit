@@ -1115,8 +1115,6 @@ namespace Football.Core.MatchCore
         public bool CornerCut = true;
         /// <summary>Lo mismo con el tiro libre que se puede jugar al área (<see cref="TuningConfig.SetPieceBoxMaxDistance"/>), después de la protesta por la falta.</summary>
         public bool FreeKickCut = true;
-        /// <summary>Tiro libre con tarjeta: segundos de más antes del corte, para que se vea.</summary>
-        public float FreeKickCardPause = 1.2f;
         /// <summary>Pausa entre ese corte y el saque de un córner que patea la máquina (s): lo justo para ver cómo quedó el área. Sin corte, tiempo para que todos entren.</summary>
         public float CornerDelay = 0.8f;
         /// <summary>Córner de la persona: tras el corte se ignoran los botones durante este tiempo (s), más corto que cualquier reacción: venían apretados de la jugada anterior.</summary>
@@ -1275,15 +1273,9 @@ namespace Football.Core.MatchCore
         /// <summary>Multiplicador de falta de una entrada de pie por detrás.</summary>
         public float StandingBehindFoulMultiplier = 1.3f;
         /// <summary>Multiplicador de falta en las entradas de la persona: con el joystick cuesta más medirlas.</summary>
-        public float HumanFoulScale = 0.34f;
+        public float HumanFoulScale = 0.24f;
         /// <summary>Probabilidad base de falta en una entrada.</summary>
         public float FoulBase = 0.3f;
-        /// <summary>Probabilidad base de tarjeta amarilla en una falta.</summary>
-        public float YellowBase = 0.09f;
-        /// <summary>Aumento de la amarilla según la agresividad (±).</summary>
-        public float YellowAggressionSpread = 0.25f;
-        /// <summary>Probabilidad de roja directa en una falta.</summary>
-        public float RedBase = 0.008f;
         /// <summary>Cambios máximos por equipo (reglamento: 5).</summary>
         public int MaxSubstitutions = 5;
         /// <summary>Ventanas de cambios durante el juego (reglamento: 3; los del entretiempo no cuentan).</summary>
@@ -1952,6 +1944,8 @@ namespace Football.Core.MatchCore
         public PlayerConfig Player = new PlayerConfig();
         /// <summary>Reglas.</summary>
         public RulesConfig Rules = new RulesConfig();
+        /// <summary>Tarjetas.</summary>
+        public CardConfig Cards = new CardConfig();
         /// <summary>Festejos de gol.</summary>
         public CelebrationConfig Celebration = new CelebrationConfig();
         /// <summary>Inteligencia artificial.</summary>
@@ -2166,7 +2160,7 @@ namespace Football.Core.MatchCore
             RulesConfig r = c.Rules;
             r.Offside = false;
             r.FoulBase = SmallPitchFoulBase; // el potrero y la práctica conservan sus faltas y tarjetas (D-211)
-            r.YellowBase = 0.14f;
+            c.Cards = CardConfig.Even(0.14f, 0.008f, 1.786f);
             r.HumanFoulScale = 1f;
             r.SetPieceDistance = 5f;
             r.FreeKickDirectMaxDistance = 14f;

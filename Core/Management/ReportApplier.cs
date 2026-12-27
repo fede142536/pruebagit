@@ -63,14 +63,19 @@ namespace Football.Core.Management
 
                 if (p.Stats.Reds > 0)
                 {
-                    cond.SuspendedMatches += c.RedCardBan;
-                    _bus.Publish(new PlayerSuspended { PlayerId = p.PlayerId, Matches = c.RedCardBan });
+                    int ban = p.Stats.Yellows >= 2 ? c.SecondYellowBan : c.RedCardBan; // la doble amarilla no suma a la cuenta de las cinco
+                    cond.SuspendedMatches += ban;
+                    _bus.Publish(new PlayerSuspended { PlayerId = p.PlayerId, Matches = ban });
                 }
                 else if (p.Stats.Yellows > 0 && (cond.AccumulatedYellows += p.Stats.Yellows) >= c.YellowLimit)
                 {
                     cond.AccumulatedYellows -= c.YellowLimit;
                     cond.SuspendedMatches += 1;
                     _bus.Publish(new PlayerSuspended { PlayerId = p.PlayerId, Matches = 1 });
+                }
+                else if (p.Stats.Yellows > 0 && cond.AccumulatedYellows == c.YellowLimit - 1)
+                {
+                    _bus.Publish(new PlayerOneYellowAway { PlayerId = p.PlayerId, Yellows = cond.AccumulatedYellows });
                 }
             }
 

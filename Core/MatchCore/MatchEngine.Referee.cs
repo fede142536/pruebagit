@@ -169,10 +169,9 @@ namespace Football.Core.MatchCore
             _boxCutDone = false;
             ResetPenalty();
             ForgetTheWay();
-            if (_boxCutPending && restart.Kind == RestartKind.FreeKick && Events.Count > 0
-                && (Events[Events.Count - 1].Type == MatchEventType.YellowCard || Events[Events.Count - 1].Type == MatchEventType.RedCard))
+            if (Events.Count > 0 && (Events[Events.Count - 1].Type == MatchEventType.YellowCard || Events[Events.Count - 1].Type == MatchEventType.RedCard))
             {
-                _phaseTimer += Config.Rules.FreeKickCardPause; // primero se ve la tarjeta
+                _phaseTimer = MathF.Max(_phaseTimer, Config.Cards.ShowSeconds); // primero se ve la tarjeta
             }
 
             for (int i = 0; i < Players.Length; i++)

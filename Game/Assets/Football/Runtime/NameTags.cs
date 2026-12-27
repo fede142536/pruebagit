@@ -34,6 +34,8 @@ namespace Football.Game
         private const float MinMoveSquared = 1f;
         private int _highlighted = -1;
         private int _count;
+        private readonly Image[] _booked = new Image[MatchSnapshot.PlayerCount]; // la amarilla, delante del nombre (se crea cuando hace falta)
+        private const float BookedGap = 14f;
 
         /// <summary>Crea las etiquetas (ocultas hasta <see cref="Setup"/>).</summary>
         public NameTags(Transform parent)
@@ -73,7 +75,39 @@ namespace Football.Game
             }
 
             _highlighted = -1;
+            MarkCards(engine);
             _canvas.gameObject.SetActive(true);
+        }
+
+        /// <summary>Marca con una tarjeta a los que tienen amarilla: con otra, se van.</summary>
+        /// <param name="engine">El partido.</param>
+        public void MarkCards(MatchEngine engine)
+        {
+            for (int i = 0; i < _count; i++)
+            {
+                bool booked = engine.Players[i].Yellows > 0;
+                if (booked && _booked[i] == null)
+                {
+                    CardTuning t = ViewTuning.Current.Cards;
+                    _booked[i] = UiKit.Panel(_labels[i].transform, "Amonestado", Vector2.zero, new Vector2(t.BadgeWidth, t.BadgeHeight), CardBadges.Yellow);
+                    _booked[i].raycastTarget = false;
+                }
+
+                if (_booked[i] != null)
+                {
+                    _booked[i].gameObject.SetActive(booked);
+                    PlaceCard(i);
+                }
+            }
+        }
+
+        private void PlaceCard(int i)
+        {
+            if (_booked[i] != null)
+            {
+                Vector2 size = _rects[i].sizeDelta;
+                _booked[i].rectTransform.anchoredPosition = new Vector2(size.x * 0.5f - _labels[i].preferredWidth * 0.5f - BookedGap, size.y * 0.5f);
+            }
         }
 
         /// <summary>Oculta todas las etiquetas.</summary>
@@ -105,12 +139,14 @@ namespace Football.Game
                 {
                     _labels[_highlighted].color = _highlighted < homeTeamColorIndex ? HomeColor : AwayColor;
                     _labels[_highlighted].fontSize = FontSize;
+                    PlaceCard(_highlighted);
                 }
 
                 if (controlled >= 0)
                 {
                     _labels[controlled].color = HighlightColor;
                     _labels[controlled].fontSize = HighlightFontSize;
+                    PlaceCard(controlled);
                 }
 
                 _highlighted = controlled;

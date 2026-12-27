@@ -229,6 +229,7 @@ namespace Football.Game
             _addedPanel = UiArt.Ribbon(board, "FondoAgregado", new Vector2(ScoreboardWidth + 44f, ScoreboardHeight * 0.5f), new Vector2(84f, ScoreboardHeight), new Color(0.05f, 0.06f, 0.09f, 0.9f));
             _addedLabel = UiKit.Label(board, "Agregado", new Vector2(ScoreboardWidth + 44f, ScoreboardHeight * 0.5f), new Vector2(68f, 50f), string.Empty, 28, new Color(1f, 0.85f, 0.2f));
             _addedPanel.gameObject.SetActive(false);
+            _cards = new CardBadges(board, 115f, 365f);
             _goalBrush = UiKit.Panel(c, "PinceladaGol", new Vector2(1010f, BannerY), new Vector2(1250f, 230f), Color.white); // el trazo es más macizo a la izquierda: se corre para centrar el texto en él
             _goalBrush.sprite = UiArt.Brush;
             _goalBrush.gameObject.SetActive(false);
@@ -682,6 +683,8 @@ namespace Football.Game
             _view.SetPartyTimes(_engine.Config.Celebration);
             _controls.PickGoal = _view.PickGoal;
             _nameTags.Setup(_engine);
+            _cards.Clear();
+            _cardShown = false;
             _nameTags.Hide(); // durante la presentación y las repeticiones no hay nombres flotando; reaparecen al jugar
             _radar.Setup(_engine, _engine.PlayersPerTeam == RadarTeamSize); // en 3 contra 3 no hace falta
             _radar.Hide(); // vuelve al jugar: la presentación va limpia
@@ -1285,7 +1288,7 @@ namespace Football.Game
             AllocProbe.Mark(AllocProbe.Part.ViewRender);
             MatchPlayer holder = _engine.Owner ?? _engine.LastToucher;
             bool cleanScreen = _celebrationTimer > 0f || _replaying; // festejo o repetición; el fotograma en que empieza la repetición también cuenta
-            bool penaltyView = _view.PenaltyView; // detrás del que patea: ni mapa ni nombres, solo el arco
+            bool penaltyView = _view.PenaltyView || _view.CardScene; // detrás del que patea: ni mapa ni nombres, solo el arco
             if (penaltyView)
             {
                 _radar.Hide();
@@ -1296,6 +1299,13 @@ namespace Football.Game
             }
 
             AllocProbe.Mark(AllocProbe.Part.Radar);
+            if (_view.CardScene != _cardShown)
+            {
+                _cardShown = _view.CardScene;
+                _banner.text = string.Empty;
+                ApplyControlsVisibility();
+            }
+
             if (!Automatic && !cleanScreen && penaltyView != _hudAway)
             {
                 _hudAway = penaltyView;
@@ -1721,6 +1731,15 @@ namespace Football.Game
                 }
 
                 input.SkipWait = _engine.Phase == MatchPhase.SetPiece && !_engine.AwaitingHumanRestart && _controls.FreeTap; // un toque en una parte libre de la pantalla salta la espera
+                if (_view.CardScene)
+                {
+                    input.SkipWait |= TappedThisFrame(); // en la toma de la tarjeta no hay botones: cualquier toque la saltea
+                    if (input.SkipWait || _engine.AwaitingHumanRestart)
+                    {
+                        _view.EndCardScene();
+                    }
+                }
+
                 _tape.SetInput(input);
             }
 
@@ -1863,8 +1882,8 @@ namespace Football.Game
                         }
 
                         break;
-                    case MatchEventType.YellowCard: ShowPlate(Locale.Get("mx.yellow"), new Color(1f, 0.85f, 0.1f), e); _audio.React(ReactMedium, true); _view.ShowCard(e.PlayerIndex, false); break;
-                    case MatchEventType.RedCard: ShowPlate(Locale.Get("mx.red"), new Color(0.9f, 0.15f, 0.15f), e); _audio.React(ReactStrong, true); _view.ShowCard(e.PlayerIndex, true); break;
+                    case MatchEventType.YellowCard: ShowPlate(Locale.Get("mx.yellow"), CardBadges.Yellow, e); _nameTags.MarkCards(_engine); _audio.React(ReactMedium, true); _view.ShowCard(e.PlayerIndex, false); break;
+                    case MatchEventType.RedCard: ShowPlate(Locale.Get("mx.red"), CardBadges.Red, e); _audio.React(ReactStrong, true); _view.ShowCard(e.PlayerIndex, true); break;
                     case MatchEventType.Penalty: text = _engine.ShootoutActive ? null : Locale.Get("mx.penalty"); _audio.Whistle(); break;
                     case MatchEventType.Corner: text = Locale.Get("mx.corner"); break;
                     case MatchEventType.ThrowIn: text = Locale.Get("mx.throw_in"); break;
@@ -1910,6 +1929,7 @@ namespace Football.Game
                         break;
                     case MatchEventType.Substitution:
                         NoteChange(e);
+                        _nameTags.MarkCards(_engine); // el que entra no hereda la amarilla
                         break;
                     case MatchEventType.Injury:
                         // Lesión leve: el árbitro para el juego para que se pueda hacer el cambio.
@@ -2023,6 +2043,13 @@ namespace Football.Game
                 }
 
                 QuitRequested |= _practiceHud.ExitRequested; // desafío o tutorial terminado: vuelve a la pantalla de Entrenamiento
+            }
+
+            if (!IsPractice)
+            {
+                int host = _hostIsSecondTeam ? 1 : 0;
+                _cards.Show(0, _engine.Teams[host].Stats.Yellows, _engine.Teams[host].Stats.Reds);
+                _cards.Show(1, _engine.Teams[1 - host].Stats.Yellows, _engine.Teams[1 - host].Stats.Reds);
             }
 
             if (home != _shownHome || away != _shownAway)
@@ -2521,6 +2548,8 @@ namespace Football.Game
         private static float ScoreboardMargin => ViewTuning.Current.Hud.ScoreboardMargin;
 
         private RectTransform _scoreboard;
+        private readonly CardBadges _cards;
+        private bool _cardShown; // los botones están guardados por la toma de una tarjeta
         private Image _weatherTint;
         private static readonly Color CloudyTint = new Color(0.32f, 0.38f, 0.48f, 0.16f), RainTint = new Color(0.1f, 0.16f, 0.26f, 0.34f), NightTint = new Color(0.02f, 0.05f, 0.16f, 0.2f);
         private const float RainChance = 0.2f, CloudChance = 0.25f, NightChance = 0.15f; // clima «al azar» de los amistosos
@@ -2897,7 +2926,7 @@ namespace Football.Game
             bool presenting = _presentation.Running || _view != null && (_view.TeamIntroRunning || _view.Closing); // las presentaciones van limpias, como en la televisión
             _scoreboardWanted = !presenting;
             _scoreboard.gameObject.SetActive(!presenting);
-            if (Automatic || !_settings.ScreenButtons || presenting)
+            if (Automatic || !_settings.ScreenButtons || presenting || _cardShown)
             {
                 _controls.ShowPauseOnly(); // en el ordenador se juega con el teclado: solo queda el botón de pausa (Ajustes → Controles lo vuelve a mostrar todo)
             }

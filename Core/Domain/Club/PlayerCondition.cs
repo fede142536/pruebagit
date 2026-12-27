@@ -83,4 +83,13 @@ namespace Football.Core.Domain
         /// <summary>Partidos de sanción.</summary>
         public int Matches;
     }
+
+    /// <summary>Un jugador queda apercibido: con la próxima amarilla se pierde un partido.</summary>
+    public struct PlayerOneYellowAway
+    {
+        /// <summary>Jugador.</summary>
+        public int PlayerId;
+        /// <summary>Amarillas que lleva en la cuenta.</summary>
+        public int Yellows;
+    }
 }

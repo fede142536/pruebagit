@@ -456,6 +456,19 @@ namespace Football.Web
                 return string.Empty;
             }
 
+            if (kind == "amarilla" || kind == "roja" || kind == "doble")
+            {
+                // La tarjeta es para un jugador de ese equipo: entra tarde contra el que lleva la pelota.
+                var fouler = engine.Teams[team].Players[3]; var victim = engine.Teams[1 - team].Players[9];
+                engine.TestPlace(victim, new Football.Core.Common.Vec2(-end * 12f, 9f)); engine.TestPlace(fouler, new Football.Core.Common.Vec2(-end * 13f, 9.6f)); engine.TestGiveBall(victim);
+                Football.Core.MatchCore.CardConfig cards = engine.Config.Cards; float red = cards.RedSlideBehind, yellow = cards.SlideBehind, advantage = engine.Config.Moves.AdvantageMinProgress;
+                cards.RedSlideBehind = kind == "roja" ? 1f : 0f; cards.SlideBehind = 9f; cards.LastMan = false; engine.Config.Moves.AdvantageMinProgress = 2f;
+                if (kind == "doble") fouler.Yellows = 1;
+                engine.TestCommitFoul(fouler, victim, Football.Core.MatchCore.FoulKind.SlideBehind);
+                cards.RedSlideBehind = red; cards.SlideBehind = yellow; cards.LastMan = true; engine.Config.Moves.AdvantageMinProgress = advantage;
+                return string.Empty;
+            }
+
             if (kind == "arco")
             {
                 for (int i = 1; i < engine.Teams[0].Players.Length; i++)
@@ -523,6 +536,17 @@ namespace Football.Web
             engine.TestGiveBall(striker);
             engine.Teams[0].Controlled = striker;
             return string.Empty;
+        }
+
+        /// <summary>Para las pruebas automáticas: «fase toma amarillas-propias rojas-propias amarillas-rivales rojas-rivales».</summary>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string CardInfo()
+        {
+            if (!(Match(out _) is Football.Core.MatchCore.MatchEngine engine)) return string.Empty;
+            Football.Core.Domain.TeamStats mine = engine.Teams[0].Stats, theirs = engine.Teams[1].Stats;
+            return engine.Phase + (typeof(MatchScreen).GetField("_view", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(typeof(GameRoot).GetField("_match", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(s_root?.GetComponent<GameRoot>())) is MatchView view && view.CardScene ? " 1 " : " 0 ") + mine.Yellows + " " + mine.Reds + " " + theirs.Yellows + " " + theirs.Reds;
         }
 
         /// <summary>Para las pruebas automáticas: la pelota («x y altura velocidad fase adentro lado») medida hacia el arco que ataca el usuario: x = 0 es la línea de gol y positivo, adentro.</summary>

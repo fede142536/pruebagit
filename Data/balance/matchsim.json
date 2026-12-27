@@ -1,6 +1,6 @@
 {
   "BaseGoals": 1.26,
-  "StrengthSensitivity": 0.06,
+  "StrengthSensitivity": 0.064,
   "Openness": 0.25,
   "StrengthSaturation": 53,
   "BaseShots": 6.6,
@@ -13,8 +13,8 @@
   "BasePasses": 60,
   "PassAccuracy": 0.857,
   "PassAccuracyPerPoint": 0.003,
-  "Fouls": 2.6,
-  "Yellows": 0.35,
+  "Fouls": 3.6,
+  "Yellows": 0.9,
   "Reds": 0.02,
   "RivalryFoulStep": 0.15,
   "HomeGoalBoost": 0.16,

@@ -58,7 +58,7 @@ Elegir club de la base de datos o crear uno (nombre, escudo, colores, equipacion
 ### 4.1 Realismo
 - **Balón:** gravedad, arrastre, rebote, rodadura con fricción, efecto (Magnus simplificado). Tipos: pase raso, filtrado, centro, disparo colocado/potente/con efecto, vaselina, despeje.
 - **Jugadores:** aceleración/desaceleración reales, giros con inercia, velocidad según atributos y fatiga, mezcla de animaciones.
-- **Reglas:** fuera de juego, faltas, tarjetas, penaltis, saques de banda/esquina/puerta, ventaja, prolongación, lesiones, sustituciones. VAR opcional (Fase 7).
+- **Reglas:** fuera de juego, faltas, tarjetas (según la falta, con último hombre y toma del árbitro, D-313), penaltis, saques de banda/esquina/puerta, ventaja, prolongación, lesiones, sustituciones. VAR opcional (Fase 7).
 - **Resultado emergente:** el marcador sale del juego, no de un número predefinido.
 
 ### 4.2 IA

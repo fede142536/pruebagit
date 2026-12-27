@@ -3011,3 +3011,12 @@ El pedido: que no sea fácil, pero que los botones hagan lo que dicen. Lo que se
 - Séptimo ejercicio de ENTRENAMIENTO: el rival patea, la persona elige el palo y toca ATAJAR. Con práctica libre o desafío de 10, con marca propia.
 - **Mirar cómo se perfila el que patea ayuda:** en 120 penales, quieto en el medio se atajan 12; adivinando, 34; leyendo el cuerpo, 40.
 - **Sin esperas** (`Practice.RestartDelay`): en el entrenamiento todos arrancan ya en su lugar, así que no se espera como en un partido. El rival patea cada 5 s (antes 7), y en PENALES y TIROS LIBRES se puede patear a los 0,5 s (antes 2,8 y 1,7).
+
+## D-313 · Tarjetas que funcionan y se ven — Aceptada (27/12/2026)
+- **Por qué parecían rotas:** contra una persona el rival casi no cometía faltas (0,4 por partido: una amarilla cada 15 o 20 partidos y ninguna roja), la tarjeta no miraba cómo había sido la falta, el árbitro casi no llegaba a mostrarla y el expulsado desaparecía.
+- **El rival ahora hace faltas:** unas 3 por partido y hasta 15 si se lo gambetea todo el tiempo. Se calma a partir de la tercera, se cuida en su área y el amonestado mete menos la pierna: gambetear sin parar no regala penales ni expulsiones, y la diferencia de gol por nivel quedó como estaba.
+- **La tarjeta depende de la falta:** empujón, desde atrás, choque, barrida o barrida desde atrás; suma si corta un ataque, si el jugador ya hizo varias y según su agresividad. El **último hombre** que corta una ocasión clara ve la roja (en el área, penal y amarilla). El arquero no se va expulsado. Números en `match.json` (`Cards`), código en `CardConfig.cs` y `MatchEngine.Cards.cs`.
+- **Se ve:** la cámara se acerca, el árbitro levanta la tarjeta (en la doble amarilla, primero la amarilla y después la roja) y el expulsado se va caminando. Un toque la saltea. Debajo del marcador quedan las tarjetas de cada equipo y el amonestado lleva la suya junto al nombre y en PLANTEL Y TÁCTICA.
+- Si echan a un defensor, uno de los de arriba ocupa su lugar.
+- **En la carrera:** cinco amarillas o la doble amarilla cuestan un partido; la roja directa, dos. Con cuatro el jugador queda **apercibido** (aviso, plantel y once inicial). La cuenta empieza de cero cada temporada.
+- En el 3 contra 3 las tarjetas siguen con sus números de antes.

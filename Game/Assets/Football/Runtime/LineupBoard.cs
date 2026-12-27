@@ -31,6 +31,8 @@ namespace Football.Game
             public Image EnergyPlate;
             /// <summary>Porcentaje de energía.</summary>
             public Text Energy;
+            /// <summary>Tarjeta del partido, arriba a la izquierda de la ficha.</summary>
+            public Image Card;
         }
 
         /// <summary>Textos de una fila de jugador, en columnas: puesto, nombre y media.</summary>
@@ -43,6 +45,7 @@ namespace Football.Game
         private const float BenchX = 1265f, ReserveX = 1675f, RowTop = 880f, RowStep = 56f, RowWidth = 396f, RowHeight = 50f, RowGap = 6f;
         private const float TokenSize = 100f, TitleWidth = 970f, TitleX = 103f;
         private const float KeeperMargin = 95f, AttackMargin = 90f, SideMargin = 90f; // de los puestos al borde de la cancha
+        private const float CardWidth = 22f, CardHeight = 31f, CardAside = 0.46f, CardUp = 0.36f; // la tarjeta, sobre el borde de la ficha
         private const float NameMaxWidth = 146f, PlateHeight = 40f, PlatePadding = 20f; // el ancho no se escala: es lo que hay entre dos centrales
         private const int NameFont = 33, RoleFont = 23, RatingFont = 36, RowFont = 28; // letra ancha y grande: los nombres son lo que más se lee
         private const float RowRoleWidth = 66f, RowRatingWidth = 56f, RowEnergyWidth = 66f, RowPadding = 14f;
@@ -155,6 +158,9 @@ namespace Football.Game
                 token.EnergyPlate = UiKit.Panel(parent, "EnergiaPlaca" + i, Vector2.zero, new Vector2(EnergyPlateWidth * _size, EnergyPlateHeight * _size), PlateColor);
                 token.Energy = UiKit.Label(parent, "Energia" + i, Vector2.zero, new Vector2(EnergyPlateWidth * _size, EnergyPlateHeight * _size), string.Empty, Font(EnergyFont), UiTheme.Accent);
                 token.Energy.font = UiArt.Button;
+                token.Card = UiKit.Panel(parent, "TarjetaTitular" + i, Vector2.zero, new Vector2(CardWidth * _size, CardHeight * _size), Color.white);
+                token.Card.raycastTarget = false;
+                token.Card.gameObject.SetActive(false);
                 ShowEnergy(token, false);
                 Tokens[i] = token;
             }
@@ -368,7 +374,22 @@ namespace Football.Game
                 Tokens[i].Role.gameObject.SetActive(false);
                 Tokens[i].Plate.gameObject.SetActive(false);
                 Tokens[i].Name.gameObject.SetActive(false);
+                Tokens[i].Card.gameObject.SetActive(false);
                 ShowEnergy(Tokens[i], false);
+            }
+        }
+
+        /// <summary>Marca una ficha con la tarjeta que vio en el partido (después de <see cref="SetToken"/>).</summary>
+        /// <param name="i">Número de ficha (0–10).</param>
+        /// <param name="card">Color de la tarjeta; null = sin tarjeta.</param>
+        public void SetCard(int i, Color? card)
+        {
+            Image image = Tokens[i].Card;
+            image.gameObject.SetActive(card.HasValue);
+            if (card.HasValue)
+            {
+                image.color = card.Value;
+                image.rectTransform.anchoredPosition = Tokens[i].Circle.Center + new Vector2(-CardAside, CardUp) * (TokenSize * _size);
             }
         }
 

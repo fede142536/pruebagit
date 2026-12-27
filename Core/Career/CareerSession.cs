@@ -1194,6 +1194,7 @@ namespace Football.Core.Career
             foreach (PlayerCondition c in Data.Conditions.Values)
             {
                 c.SeasonMinutes = 0f;
+                c.AccumulatedYellows = 0; // la cuenta de amarillas empieza de nuevo con cada temporada; las fechas de sanción se cumplen igual
                 c.DevMinutesMark = 0f;
                 c.RetiringAtEnd = false;
             }
