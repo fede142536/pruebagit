@@ -673,6 +673,8 @@ namespace Football.Game
             _view = new MatchView(_engine.Pitch, homeKit, awayKit, _engine.PlayersPerTeam, _engine.Config.TickRate, look, numbers, hostIsSecondTeam, HostKits(hostIsSecondTeam ? awayTeam : homeTeam), names, ShortName(hostIsSecondTeam ? awayTeam : homeTeam),
                 _engine.Teams[0].HasKeeper, _engine.Teams[1].HasKeeper, (hostIsSecondTeam ? awayTeam : homeTeam)?.Name);
             _view.ButtonsOnLeft = _settings.LeftHanded;
+            _view.SetPenaltyGoal(_engine.Config);
+            _controls.PickGoal = _view.PickGoal;
             _nameTags.Setup(_engine);
             _nameTags.Hide(); // durante la presentación y las repeticiones no hay nombres flotando; reaparecen al jugar
             _radar.Setup(_engine, _engine.PlayersPerTeam == RadarTeamSize); // en 3 contra 3 no hace falta
@@ -1228,7 +1230,7 @@ namespace Football.Game
                 target = preview != null ? preview.Index : -1;
             }
 
-            if (!Automatic && _engine.TryGetRestartAim(0, out Vec2 aimFrom, out Vec2 aimDir))
+            if (!Automatic && !_view.PenaltyView && _engine.TryGetRestartAim(0, out Vec2 aimFrom, out Vec2 aimDir))
             {
                 float aimCharge = Mathf.Max(_controls.PassCharge, Mathf.Max(_controls.CrossCharge, _controls.ShootCharge));
                 _view.SetAim(true, aimFrom.X, aimFrom.Y, aimDir.X, aimDir.Y, aimCharge);
@@ -1238,19 +1240,32 @@ namespace Football.Game
                 _view.SetAim(false, 0f, 0f, 0f, 0f, 0f);
             }
 
+            PenaltyRole turn = Automatic ? PenaltyRole.None : PenaltyTurn;
+            _view.SetPenaltyAim((turn == PenaltyRole.Take || turn == PenaltyRole.Save) && !_replaying && _celebrationTimer <= 0f, turn == PenaltyRole.Save, _controls.AimSide, _controls.AimHeight, _controls.ShootCharge);
             MatchPlayer next = Automatic ? null : _engine.PreviewSwitchTarget(0);
             AllocProbe.Mark(AllocProbe.Part.Previews);
             _view.Render(_previous, _current, alpha, controlled, target, deltaTime, next != null ? next.Index : -1);
             AllocProbe.Mark(AllocProbe.Part.ViewRender);
             MatchPlayer holder = _engine.Owner ?? _engine.LastToucher;
             bool cleanScreen = _celebrationTimer > 0f || _replaying; // festejo o repetición; el fotograma en que empieza la repetición también cuenta
-            if (!cleanScreen)
+            bool penaltyView = _view.PenaltyView; // detrás del que patea: ni mapa ni nombres, solo el arco
+            if (penaltyView)
+            {
+                _radar.Hide();
+            }
+            else if (!cleanScreen)
             {
                 _radar.Update(_current, _view, controlled, !Automatic && holder != null && holder.Team == 0);
             }
 
             AllocProbe.Mark(AllocProbe.Part.Radar);
-            if (!Automatic && !cleanScreen)
+            if (!Automatic && !cleanScreen && penaltyView != _hudAway)
+            {
+                _hudAway = penaltyView;
+                _playerHud.SetVisible(!penaltyView);
+            }
+
+            if (!Automatic && !cleanScreen && !penaltyView)
             {
                 float charge = Mathf.Max(_controls.ShootCharge, Mathf.Max(_controls.PassCharge, _controls.CrossCharge));
                 float stamina = controlled >= 0 ? _engine.Players[controlled].Stamina : 1f;
@@ -1258,7 +1273,7 @@ namespace Football.Game
             }
 
             AllocProbe.Mark(AllocProbe.Part.PlayerHud);
-            if (cleanScreen)
+            if (cleanScreen || penaltyView)
             {
                 _nameTags.Hide();
             }
@@ -1660,6 +1675,11 @@ namespace Football.Game
             bool humanHadBall = _engine.Owner != null && _engine.Owner.Team == 0 && _engine.Teams[0].Controlled == _engine.Owner;
             if (!Automatic)
             {
+                if (input.HasAim)
+                {
+                    input.AimSide *= -_engine.Teams[_engine.CurrentRestart.Team].AttackDirection; // de la pantalla (detrás del que patea) al campo
+                }
+
                 input.SkipWait = _engine.Phase == MatchPhase.SetPiece && !_engine.AwaitingHumanRestart && _controls.FreeTap; // un toque en una parte libre de la pantalla salta la espera
                 _tape.SetInput(input);
             }
@@ -1805,7 +1825,7 @@ namespace Football.Game
                         break;
                     case MatchEventType.YellowCard: ShowPlate(Locale.Get("mx.yellow"), new Color(1f, 0.85f, 0.1f), e); _audio.React(ReactMedium, true); _view.ShowCard(e.PlayerIndex, false); break;
                     case MatchEventType.RedCard: ShowPlate(Locale.Get("mx.red"), new Color(0.9f, 0.15f, 0.15f), e); _audio.React(ReactStrong, true); _view.ShowCard(e.PlayerIndex, true); break;
-                    case MatchEventType.Penalty: text = Locale.Get("mx.penalty"); _audio.Whistle(); break;
+                    case MatchEventType.Penalty: text = _engine.ShootoutActive ? null : Locale.Get("mx.penalty"); _audio.Whistle(); break;
                     case MatchEventType.Corner: text = Locale.Get("mx.corner"); break;
                     case MatchEventType.ThrowIn: text = Locale.Get("mx.throw_in"); break;
                     case MatchEventType.GoalKick: text = Locale.Get("mx.goal_kick"); break;
@@ -2003,7 +2023,8 @@ namespace Football.Game
                 bool ownRestart = stopped && _engine.CurrentRestart.Team == 0;
                 RestartKind kind = _engine.CurrentRestart.Kind;
                 _shownHasBall = hasBall;
-                _controls.SetContext(hasBall, ownHalf && !ownRestart, _engine.Teams[0].KeeperLock, _engine.Teams[0].HasKeeper, _engine.HeaderChance(0)); // en tus saques, TIRO y CENTRO desde cualquier lado
+                _controls.SetContext(hasBall, ownHalf && !ownRestart, _engine.Teams[0].KeeperLock, _engine.Teams[0].HasKeeper, _engine.HeaderChance(0),
+                    _engine.ClearanceChance(0), PenaltyTurn); // en tus saques, TIRO y CENTRO desde cualquier lado
                 ShowRestartHelp(kind);
             }
         }
@@ -2085,10 +2106,17 @@ namespace Football.Game
         /// <summary>Repetición del gol: los últimos segundos en cámara lenta (el partido espera).</summary>
         private bool _restartHelpShown;
 
+        /// <summary>Penal en juego en el que la persona patea o ataja.</summary>
+        private PenaltyRole PenaltyTurn => _engine.PenaltyToTake(0) && !_engine.PenaltyRunUp ? PenaltyRole.Take : _engine.PenaltyToSave(0) ? PenaltyRole.Save
+            : _engine.PenaltyScene ? PenaltyRole.Watch : PenaltyRole.None;
+
+        private bool _hudAway; // los datos del jugador están guardados mientras se ve un penal
+
         /// <summary>Mientras tu saque espera, una línea de ayuda dice cómo sacar (sin crear textos por fotograma).</summary>
         private void ShowRestartHelp(RestartKind kind)
         {
-            bool waiting = _engine.AwaitingHumanRestart && !_replaying;
+            bool save = PenaltyTurn == PenaltyRole.Save, against = kind == RestartKind.Corner && _engine.CurrentRestart.Team != 0;
+            bool waiting = (_engine.AwaitingHumanRestart || (_engine.Phase == MatchPhase.SetPiece && (save || (against && _engine.ClearanceChance(0))))) && !_replaying;
             if (waiting == _restartHelpShown)
             {
                 return;
@@ -2096,6 +2124,8 @@ namespace Football.Game
 
             _restartHelpShown = waiting;
             _hint.text = !waiting ? string.Empty
+                : save ? Locale.Get("mx.help.save")
+                : against ? Locale.Get("mx.help.corner_against")
                 : kind == RestartKind.Corner ? Locale.Get("mx.help.corner")
                 : _engine.CurrentRestart.Offside ? Locale.Get("mx.help.offside")
                 : kind == RestartKind.FreeKick ? Locale.Get("mx.help.freekick")

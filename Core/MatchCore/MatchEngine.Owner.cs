@@ -759,7 +759,7 @@ namespace Football.Core.MatchCore
                 : 1f + Config.Ai.KickTurnError * away;
         }
 
-        private void KickShot(MatchPlayer p, float power, bool human, float aimY = float.NaN, bool penalty = false, ShotStyle style = ShotStyle.Normal)
+        private void KickShot(MatchPlayer p, float power, bool human, float aimY = float.NaN, bool penalty = false, ShotStyle style = ShotStyle.Normal, float aimZ = float.NaN)
         {
             MovesConfig moves = Config.Moves;
             AiConfig ai = Config.Ai;
@@ -775,7 +775,7 @@ namespace Football.Core.MatchCore
                 aimY = side * (Pitch.GoalHalfWidth - (style == ShotStyle.Finesse ? moves.FinesseCornerMargin : ai.ShotCornerMargin));
             }
 
-            float aimHeight = MathUtil.Lerp(Config.Tuning.ShotMinHeight, Config.Tuning.ShotMaxHeight, _rng.NextFloat());
+            float aimHeight = float.IsNaN(aimZ) ? MathUtil.Lerp(Config.Tuning.ShotMinHeight, Config.Tuning.ShotMaxHeight, _rng.NextFloat()) : aimZ;
             var aim = new Vec2(goal.X, aimY);
             Vec2 delta = aim - origin;
 
@@ -919,7 +919,7 @@ namespace Football.Core.MatchCore
                 {
                     p.Action = PlayerAction.ThrowIn;
                 }
-                else if (_windStarted && UsesReleaseWind(_restart.Kind))
+                else if (_windStarted && (UsesReleaseWind(_restart.Kind) || _restart.Kind == RestartKind.Penalty))
                 {
                     p.Action = PlayerAction.Kick; // el gesto del saque ya arrancó con el armado: no se repite al soltar el balón
                 }

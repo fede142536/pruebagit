@@ -42,7 +42,7 @@ namespace Football.Core.MatchCore
 
         /// <summary>La orden pedida antes de tiempo sigue valiendo: el balón todavía viene en camino.</summary>
         private bool OrderStillWaits(int team) =>
-            Phase == MatchPhase.Playing && Owner == null && (_crossLive || _striker != null || IsPassComingTo(team));
+            ClearanceChance(team) || (Phase == MatchPhase.Playing && Owner == null && (_crossLive || _striker != null || IsPassComingTo(team)));
 
         /// <summary>
         /// El que va a recibir sale solo a buscar el balón: un centro, siempre (el joystick apunta el cabezazo); un pase, si la orden ya está
@@ -70,8 +70,9 @@ namespace Football.Core.MatchCore
                 return true;
             }
 
-            bool ordered = WantsKick(team), mine = _passActive && _passTeam == p.Team && _passTarget == p;
-            if (_crossLive && _lastKicker != null && _lastKicker.Team == p.Team && p != _lastKicker && HeadingTime(out Vec2 drop, out float seconds))
+            bool ordered = WantsKick(team), mine = _passActive && _passTeam == p.Team && _passTarget == p, stick = input.Move.Length > Config.Tuning.HumanMoveDeadZone;
+            bool goes = _crossLive && _lastKicker != null && p != _lastKicker && (_lastKicker.Team == p.Team || ordered || !stick); // el que defiende lo elige: con el joystick marca a su hombre
+            if (goes && HeadingTime(out Vec2 drop, out float seconds))
             {
                 float away = Vec2.Distance(p.Pos, drop);
                 if (away <= p.TopSpeed * seconds + Config.Aerial.Reach + c.CrossSlack)
@@ -81,7 +82,11 @@ namespace Football.Core.MatchCore
                 }
             }
 
-            bool stick = input.Move.Length > Config.Tuning.HumanMoveDeadZone;
+            if (ordered && !_crossLive && GoesToClear(p, out point))
+            {
+                return true;
+            }
+
             if (stick && !ordered)
             {
                 speed = input.Sprint ? 1f : Config.Reception.StickSpeed;
@@ -305,5 +310,9 @@ namespace Football.Core.MatchCore
         public float CrossAssist = 0.8f;
         /// <summary>Centro de la persona: distancia (m) al arco hasta la que un compañero cuenta como rematador.</summary>
         public float CrossMateRange = 20f;
+        /// <summary>Rebote en el área propia: con DESPEJAR o PASE pedidos, distancia (m) hasta la que el que maneja la persona va solo a la pelota.</summary>
+        public float LooseBallRange = 8f;
+        /// <summary>Despeje apuntado con el joystick: lo mínimo hacia adelante (−1 = hacia su arco, 0 = al costado). Más atrás sale el despeje de siempre.</summary>
+        public float ClearAimForward = -0.15f;
     }
 }

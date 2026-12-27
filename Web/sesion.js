@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|offside|tabla|titulo|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|offside|tabla|titulo|penales|tanda|guion> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -395,6 +395,50 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       const forced = await page.evaluate(() => { for (let i = 0; i < 900; i++) { const r = __E.ForceGoal(0, 1); if (!/^no hay/.test(r)) return r; step(1); } return ''; }); if (!forced) throw new Error('no se pudo hacer el gol');
       await page.evaluate(() => { for (let i = 0; i < 90 && !labels().some(l => /GO+L!/.test(l.t)); i++) step(1); }); await step(60); await page.evaluate(() => touch(400, 200)); for (let i = 0; i < 12; i++) { await step(30); await shot('repeticion'); }
       await page.evaluate(() => touch(400, 200)); await step(90); await tap(/^II$/); await step(10); await tap(/^PLANTEL Y T/); await step(10); await shot('energia'); if (!(await has(/^\d+%$/))) throw new Error('el once no muestra la energía: ' + (await labels()).map(l => l.t).join(' | ').slice(0, 500));
+    },
+    // Penales a mano (D-271) y córner en contra (D-270): se patea con la mira y se ataja eligiendo el palo; en el córner aparecen PASE y DESPEJE.
+    async penales() {
+      const info = async () => { const v = (await page.evaluate(() => __E.MatchInfo())).split(' '); return { goals: [+v[0], +v[1]], phase: v[2], scene: v[3] === '1', turn: v[4], run: v[5] === '1', clear: v[6] === '1', saves: [+v[7], +v[8]] }; };
+      const until = async (what, ok, frames = 900) => { for (let i = 0; i < frames; i += 3) { const s = await info(); if (ok(s)) return s; if (i % 90 === 0) await tap(/^SALTAR|^Toca la pantalla/, false); await step(3); } throw new Error('no llegó: ' + what + ' ' + JSON.stringify(await info())); };
+      const force = async (kind, team) => { let no = 'x'; for (let i = 0; i < 80 && no; i++) { no = await page.evaluate(([k, t]) => __E.ForceSetPiece(k, t), [kind, team]); if (no) { if (i % 6 === 5) await page.evaluate(() => touch(400, 200)); await step(15); } } if (no) throw new Error(kind + ': ' + no); };
+      const buttons = async (what, yes, not) => { const seen = (await labels()).map(l => l.t); for (const t of yes) if (!seen.includes(t)) throw new Error(what + ': falta ' + t + ' entre ' + seen.join(' | ').slice(0, 400)); for (const t of not) if (seen.includes(t)) throw new Error(what + ': sobra ' + t); };
+      const goal = [.5, .62]; // el arco queda en el centro de la pantalla
+      const press = (x, y, n = 1) => page.evaluate(([x, y, n]) => { const c = document.getElementById('c'); __E.Touch(3, 0, c.width * x, c.height * y); step(2); __E.Touch(3, 2, c.width * x, c.height * y); step(n); }, [x, y, n]);
+      const hold = async (re, frames) => { const l = (await labels()).find(l => re.test(l.t)); if (!l) throw new Error('no se ve ' + re); await page.evaluate(([x, y, n]) => { __E.Touch(4, 0, x, y); step(n); __E.Touch(4, 2, x, y); step(1); }, [l.x, l.y, frames]); };
+      await step(5); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick();
+      const no = await page.evaluate(() => __E.ForceMatch('Boca Juniors', 'River Plate', true)); if (no) throw new Error(no); await kick();
+      let goals = 0, saves = 0; const rounds = +option('--veces') || 2;
+      for (let i = 0; i < rounds; i++) {
+        await until('juego', s => s.phase === 'Playing'); await step(20); await force('penal', 0); await until('patear', s => s.turn === 'patea'); await step(25);
+        await buttons('patear', ['TIRO'], ['PASE', 'ATAJAR', 'BARRER']); if (!i) await shot('patear'); await press(i % 2 ? .37 : .63, goal[1]); if (!i) await shot('patear-mira');
+        const before = await info(); await hold(/^TIRO$/, 14); await until('carrera', s => s.run); await step(10); if (!i) await shot('patear-carrera');
+        await until('salió', s => s.phase !== 'SetPiece'); for (let k = 0; k < 6; k++) { await step(4, 1 / 60); if (!i) await shot('patear-tiro'); } await step(30); const after = await info(); goals += after.goals[0] > before.goals[0]; if (!i) await shot('patear-despues');
+      }
+      for (let i = 0; i < rounds; i++) {
+        await until('juego', s => s.phase === 'Playing', 2400); await step(20); await force('penal', 1); await until('atajar', s => s.turn === 'ataja'); await step(20);
+        await buttons('atajar', ['ATAJAR'], ['PRESIÓN', 'TIRO', 'BARRER']); await press(i % 2 ? .38 : .62, goal[1]); if (!i) await shot('atajar');
+        const before = await info(); await until('carrera', s => s.run); await step(20); if (!i) await shot('atajar-carrera'); await tap(/^ATAJAR$/);
+        await until('salió', s => s.phase !== 'SetPiece'); for (let k = 0; k < 6; k++) { await step(4, 1 / 60); if (!i) await shot('atajar-tiro'); } await step(30); const after = await info(); saves += after.goals[1] === before.goals[1]; if (!i) await shot('atajar-despues');
+      }
+      await until('juego', s => s.phase === 'Playing', 2400); await step(20); await force('corner', 1); await until('córner', s => s.clear && s.phase === 'SetPiece'); await step(8);
+      await buttons('córner en contra', ['PASE', 'DESPEJE', 'CAMBIAR'], ['PRESIÓN', 'BARRER', 'TIRO']); await shot('corner'); await tap(/^DESPEJE$/); await until('centro', s => s.phase === 'Playing'); for (let k = 0; k < 8; k++) { await step(6); await shot('corner-despues'); }
+      console.log('penales pateados:', goals, 'goles de', rounds, '· del rival:', saves, 'sin gol de', rounds);
+    },
+    // La tanda jugada a mano y el entrenamiento de penales (D-271): todos los tiros propios los patea la persona y los del rival los ataja.
+    async tanda() {
+      const info = async () => { const v = (await page.evaluate(() => __E.MatchInfo())).split(' '); return { phase: v[2], turn: v[4], run: v[5] === '1' }; };
+      await step(5); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick();
+      const no = await page.evaluate(() => __E.ForceMatch('Boca Juniors', 'River Plate', true)); if (no) throw new Error(no); await kick(); await play(60);
+      let last = '', kicks = 0, dives = 0, done = '';
+      for (let i = 0; i < 2500 && !/^[01]$/.test(done); i++) {
+        if (i < 40 || i % 20 === 0) done = await page.evaluate(() => __E.ForceShootout());
+        const s = await info(); if (s.turn === last) { await step(6); continue; } last = s.turn;
+        if (s.turn === 'patea') { await step(12); if (!kicks) await shot('tanda-patear'); const x = kicks % 2 ? .38 : .62; await page.evaluate(x => { const c = document.getElementById('c'); touch(c.width * x, c.height * .58); }, x); await tap(/^TIRO$/); kicks++; }
+        if (s.turn === 'ataja') { await step(12); if (!dives) await shot('tanda-atajar'); await page.evaluate(x => { const c = document.getElementById('c'); touch(c.width * x, c.height * .58); }, dives % 2 ? .4 : .6); await tap(/^ATAJAR$/); dives++; }
+      }
+      if (!/^[01]$/.test(done) || kicks < 3 || dives < 3) throw new Error('la tanda no se jugó a mano: ' + [done, kicks, dives]); console.log('tanda: pateó', kicks, 'atajó', dives, 'ganó', done);
+      await open(); await step(5); await tap(/^AHORA NO/, false); await step(5); await tap(/^ENTRENAMIENTO/); await step(5); await tap(/^PENALES$/); await step(5); await tap(/^PRACTICAR$/); await step(60); await tap(/^SALTAR|^DESCARTAR/, false); await step(60);
+      for (let i = 0; i < 4; i++) { for (let k = 0; k < 200 && (await info()).turn !== 'patea'; k++) await step(6); await step(12); if (!i) await shot('practica'); await tap(/^TIRO$/); await step(40); if (!i) await shot('practica-tiro'); } console.log('práctica: cuatro penales');
     },
     // Los cambios durante el partido: la escena de la banda con su placa, entera y salteada con un toque; uno, varios juntos, los del rival y en el 3 contra 3. Después vuelven los botones.
     async cambios() {

@@ -431,6 +431,33 @@ namespace Football.Web
             return string.Empty;
         }
 
+        /// <summary>Para las pruebas automáticas: se cobra ahora mismo un penal o un córner para un equipo (D-270, D-271).</summary>
+        /// <param name="kind">«penal» o «corner».</param>
+        /// <param name="team">Equipo que lo saca (0 = el del usuario).</param>
+        /// <returns>Vacío si se pudo.</returns>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string ForceSetPiece(string kind, int team)
+        {
+            if (!(Match(out _) is Football.Core.MatchCore.MatchEngine engine) || engine.Phase != Football.Core.MatchCore.MatchPhase.Playing) return "no está en juego";
+            float end = engine.Teams[team].AttackDirection;
+            bool penalty = kind == "penal";
+            engine.TestStartSetPiece(penalty ? Football.Core.MatchCore.RestartKind.Penalty : Football.Core.MatchCore.RestartKind.Corner, team,
+                penalty ? engine.Pitch.PenaltySpot(end) : new Football.Core.Common.Vec2(end * engine.Pitch.HalfLength, engine.Pitch.HalfWidth));
+            return string.Empty;
+        }
+
+        /// <summary>Para las pruebas automáticas: el marcador, la fase y el penal en juego («goles goles fase escena mira»).</summary>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string MatchInfo()
+        {
+            if (!(Match(out _) is Football.Core.MatchCore.MatchEngine engine)) return string.Empty;
+            return FormattableString.Invariant($"{engine.Teams[0].Stats.Goals} {engine.Teams[1].Stats.Goals} {engine.Phase} {(engine.PenaltyScene ? 1 : 0)} {(engine.PenaltyToTake(0) ? "patea" : engine.PenaltyToSave(0) ? "ataja" : "-")} {(engine.PenaltyRunUp ? 1 : 0)} {(engine.ClearanceChance(0) ? 1 : 0)} {engine.Teams[0].Stats.Saves} {engine.Teams[1].Stats.Saves}");
+        }
+
         /// <summary>Para las pruebas automáticas: el partido en curso termina con el usuario ganando por un gol y, si se dice, un título (D-234).</summary>
         /// <param name="title">Título que gana; vacío para que lo decida la partida (si era una final, es campeón).</param>
 #if BROWSER

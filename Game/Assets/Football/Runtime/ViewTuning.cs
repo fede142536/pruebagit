@@ -111,6 +111,24 @@ namespace Football.Game
         public float GoalCamHeight = 0.35f;
         /// <summary>Repetición: distancia de esa cámara por detrás de la línea de gol (m).</summary>
         public float GoalCamBehind = 3.2f;
+        /// <summary>Penal con una persona: metros detrás de la pelota.</summary>
+        public float PenaltyBehind = 10f;
+        /// <summary>Altura de esa cámara (m).</summary>
+        public float PenaltyHeight = 2.4f;
+        /// <summary>Cuánto se corre hacia el lado contrario a la carrera (m), para que el que patea no tape el arco.</summary>
+        public float PenaltyAside = 0.9f;
+        /// <summary>Altura a la que mira en el arco (m).</summary>
+        public float PenaltyLook = 0f;
+        /// <summary>Campo de visión (grados): más cerrado que en el juego, para que el arco se vea grande.</summary>
+        public float PenaltyFov = 26f;
+        /// <summary>Segundos que se queda después de resuelto, si la jugada sigue (rebote).</summary>
+        public float PenaltyHold = 0.7f;
+        /// <summary>Tamaño de la mira sin cargar (m).</summary>
+        public float PenaltyReticle = 0.62f;
+        /// <summary>Lo que crece la mira a toda fuerza (m): el tiro sale con más error.</summary>
+        public float PenaltyReticleGrow = 0.7f;
+        /// <summary>Tamaño de la mira al atajar (m): lo que cubre la estirada.</summary>
+        public float PenaltySaveReticle = 1.5f;
     }
 
     /// <summary>Ajustes de los controles táctiles (se leen de <c>Resources/view_tuning.json</c>).</summary>

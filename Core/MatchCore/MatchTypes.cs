@@ -259,6 +259,15 @@ namespace Football.Core.MatchCore
         public bool Call;
         /// <summary>Pared (impulso, con balón): toca al compañero apuntado y pica a buscar la devolución.</summary>
         public bool OneTwo;
+
+        /// <summary>Penal: hay una mira sobre el arco (<see cref="AimSide"/> y <see cref="AimHeight"/>); sirve para patear y para elegir a dónde se tira el arquero.</summary>
+        public bool HasAim;
+        /// <summary>Mira a lo ancho del arco: de −1 a 1, en el sentido de la Y del campo.</summary>
+        public float AimSide;
+        /// <summary>Altura de la mira: 0 al ras, 1 debajo del travesaño.</summary>
+        public float AimHeight;
+        /// <summary>Atajar un penal: el arquero se tira a la mira (impulso).</summary>
+        public bool Dive;
     }
 
     /// <summary>Acción visible de un jugador, para elegir animación.</summary>

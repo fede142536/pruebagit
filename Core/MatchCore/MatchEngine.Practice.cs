@@ -231,10 +231,10 @@ namespace Football.Core.MatchCore
 
             Vec2 spot = Drill == PracticeDrill.Penalties ? Pitch.PenaltySpot(user.AttackDirection) : FreeKickSpot(user, c);
             Vec2 toGoal = (Pitch.GoalCenter(user.AttackDirection) - spot).Normalized;
-            StandAt(_practiceTaker, spot - toGoal * Config.Tuning.TakerOffset, toGoal.Angle);
             _practicePlacing = true;
             StartSetPiece(new Restart(Drill == PracticeDrill.Penalties ? RestartKind.Penalty : RestartKind.FreeKick, PracticeUserTeam, spot));
             _practicePlacing = false;
+            StandAt(_practiceTaker, Drill == PracticeDrill.Penalties ? TakerSpot() : spot - toGoal * Config.Tuning.TakerOffset, toGoal.Angle);
             for (int i = 0; i < _wallSize; i++)
             {
                 if (TryWallSpot(_wall[i], _restart, out Vec2 at))

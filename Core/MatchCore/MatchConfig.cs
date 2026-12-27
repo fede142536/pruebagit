@@ -1736,6 +1736,8 @@ namespace Football.Core.MatchCore
         public RivalConfig Rival = new RivalConfig();
         /// <summary>Cómo se defiende al que encara con la pelota (D-268).</summary>
         public DuelConfig Duel = new DuelConfig();
+        /// <summary>Penales pateados y atajados por una persona.</summary>
+        public PenaltyConfig Penalty = new PenaltyConfig();
         /// <summary>Conducción de la IA con espacio, en cancha de once.</summary>
         public CarryConfig Carry = new CarryConfig();
         /// <summary>La atajada: cuándo se lanza el arquero y dónde toca la pelota.</summary>

@@ -14,6 +14,8 @@ namespace Football.Game
     /// <item>Atacando: PASE (↑ centro, o pase por alto en campo propio; ↓ pared), FILTRADO (↑ por alto; ↓ pedir desmarque),
     /// TIRO (↑ globo; ↓ colocado; en campo propio, DESPEJE) y ESPRINT (toque corto o ↑ regate; ↓ cubrir con el cuerpo).</item>
     /// <item>Defendiendo: PRESIÓN (↑ suma la segunda marca), CAMBIAR (↑ arquero), BARRER (↑ choque de hombro) y ESPRINT (↓ contener).</item>
+    /// <item>Córner en contra o pelota suelta en tu área: PASE (↑ por alto), DESPEJAR, CAMBIAR (↑ arquero) y ESPRINT (↓ contener) (D-270).</item>
+    /// <item>Penales: la mira se mueve con el joystick o tocando el arco; TIRO patea y ATAJAR se tira (D-271).</item>
     /// <item>Siempre: pausa y DT, arriba a la derecha.</item>
     /// </list>
     /// También acepta el teclado para probar en el ordenador. Produce un <see cref="MatchInput"/> por fotograma.
@@ -83,7 +85,7 @@ namespace Football.Game
 
         private readonly Canvas _canvas;
         private readonly Control _pass, _shoot, _clear, _through;
-        private readonly Control _slide, _press, _switch;
+        private readonly Control _slide, _press, _switch, _dive;
         private readonly Control _sprint, _pause, _coach;
         private readonly Image[] _hints = new Image[2];
         private readonly Text[] _hintTexts = new Text[2];
@@ -106,6 +108,11 @@ namespace Football.Game
         private bool _ownHalf;
         private bool _keeperLocked;
         private bool _header; // viene un centro: TIRO cabecea
+        private bool _clearing; // córner en contra o pelota suelta en tu área: DESPEJAR y PASE
+        private PenaltyRole _penalty;
+        private float _aimSide, _aimHeight = AimRest;   // mira del penal: a lo ancho (−1 izquierda de la pantalla) y de alto (0 a 1)
+        private int _aimPointer = NoPointer;
+        private const float AimRest = 0.4f, AimSpeedSide = 1.9f, AimSpeedHeight = 1.5f;
         private bool _justSwapped, _hasKeeper = true;
         private float _swapTime = float.NegativeInfinity, _now;
         private bool _keyboardShootWasHeld;
@@ -144,6 +151,7 @@ namespace Football.Game
             _press = Make(t, "Presionar", "btn.press", Side, PressTint, PressFill);
             _switch = Make(t, "Cambiar", "btn.switch", Diagonal, Color.white, Dark);
             _slide = Make(t, "Barrer", "btn.slide", Above, ShotTint, ShotFill);
+            _dive = Make(t, "Atajar", "btn.dive", Above, SprintTint, SprintFill);
 
             _sprint = Make(t, "Esprint", "touch.sprint_skill", Corner, SprintTint, SprintFill);
             _pause = Make(t, "Pausa", null, NoPlace, Color.white, Dark);
@@ -157,7 +165,7 @@ namespace Football.Game
             }
 
             _controls = new[] { _orders[0], _orders[1], _orders[2], _orders[3], _orders[4], _orders[5], _coach,
-                _pass, _shoot, _clear, _through, _slide, _press, _switch, _sprint, _pause };
+                _pass, _shoot, _clear, _through, _slide, _press, _switch, _dive, _sprint, _pause };
             _passBar = ChargeBar(_pass);
             _shootBar = ChargeBar(_shoot);
             for (int i = 0; i < _hints.Length; i++)
@@ -381,14 +389,33 @@ namespace Football.Game
         /// <param name="keeperLocked">Estás controlando al arquero.</param>
         /// <param name="hasKeeper">Tu equipo juega con arquero (en el 3 contra 3 no hay): si no, CAMBIAR no ofrece ARQUERO.</param>
         /// <param name="header">Viene un centro tuyo por el aire: TIRO dice CABEZAZO.</param>
-        public void SetContext(bool hasBall, bool ownHalf, bool keeperLocked, bool hasKeeper = true, bool header = false)
+        /// <param name="clearing">Córner en contra o pelota suelta en tu área: PASE y DESPEJAR en lugar de PRESIÓN y BARRER.</param>
+        /// <param name="penalty">Penal que te toca patear o atajar.</param>
+        public void SetContext(bool hasBall, bool ownHalf, bool keeperLocked, bool hasKeeper = true, bool header = false, bool clearing = false,
+            PenaltyRole penalty = PenaltyRole.None)
         {
-            if (hasBall == _hasBall && ownHalf == _ownHalf && keeperLocked == _keeperLocked && hasKeeper == _hasKeeper && header == _header)
+            clearing &= !hasBall && penalty == PenaltyRole.None;
+            if (clearing && !_clearing && (_press.Down || _slide.Down))
+            {
+                clearing = false; // el dedo está en un botón de defensa: no se lo cambia en la mano
+            }
+
+            if (hasBall == _hasBall && ownHalf == _ownHalf && keeperLocked == _keeperLocked && hasKeeper == _hasKeeper && header == _header && clearing == _clearing && penalty == _penalty)
             {
                 return;
             }
 
-            _justSwapped |= hasBall != _hasBall;
+            _justSwapped |= hasBall != _hasBall || clearing != _clearing;
+            if (penalty != _penalty && penalty != PenaltyRole.Watch)
+            {
+                _aimSide = 0f;
+                _aimHeight = AimRest;
+                _aimPointer = NoPointer;
+                _shoot.Held = 0f;
+            }
+
+            _clearing = clearing;
+            _penalty = penalty;
             _hasKeeper = hasKeeper;
             _hasBall = hasBall;
             _ownHalf = ownHalf;
@@ -397,21 +424,42 @@ namespace Football.Game
             ApplyVisibility();
         }
 
+        private bool Aiming => _penalty == PenaltyRole.Take || _penalty == PenaltyRole.Save;
+
+        /// <summary>PASE hacia arriba es un pase por alto y no un centro: en campo propio o sacándola del área.</summary>
+        private bool HighPass => _ownHalf || _clearing;
+
+        /// <summary>Convierte un punto del lienzo en una mira sobre el arco del penal (lo da la vista); falso si no cae en el arco.</summary>
+        public delegate bool GoalPicker(Vector2 canvasPoint, bool anywhere, out float side, out float height);
+
+        /// <summary>Quién traduce los toques sobre el arco en los penales.</summary>
+        public GoalPicker PickGoal { get; set; }
+
+        /// <summary>Mira del penal, a lo ancho del arco: −1 el palo de la izquierda de la pantalla, 1 el de la derecha.</summary>
+        public float AimSide => _aimSide;
+
+        /// <summary>Altura de la mira del penal: 0 al ras, 1 debajo del travesaño.</summary>
+        public float AimHeight => _aimHeight;
+
         private void ApplyVisibility()
         {
-            bool attack = _enabled && _hasBall;
-            bool defense = _enabled && !_hasBall;
-            _pass.Ui.SetVisible(attack);
+            bool open = _enabled && _penalty == PenaltyRole.None;
+            bool attack = open && _hasBall;
+            bool defense = open && !_hasBall;
+            _pass.Ui.SetVisible(attack || (defense && _clearing));
             _through.Ui.SetVisible(attack);
-            _shoot.Ui.SetVisible(attack && !_ownHalf);
-            _clear.Ui.SetVisible(attack && _ownHalf);
-            _press.Ui.SetVisible(defense);
+            _shoot.Ui.SetVisible((attack && !_ownHalf) || (_enabled && _penalty == PenaltyRole.Take));
+            _dive.Ui.SetVisible(_enabled && _penalty == PenaltyRole.Save);
+            _clear.Ui.SetVisible((attack && _ownHalf) || (defense && _clearing));
+            _press.Ui.SetVisible(defense && !_clearing);
             _switch.Ui.SetVisible(defense);
-            _slide.Ui.SetVisible(defense);
-            _sprint.Ui.SetVisible(_enabled);
-            SetSwipes(_pass, Locale.Get(_ownHalf ? "touch.high" : "btn.cross"), Locale.Get("touch.onetwo"));
+            _slide.Ui.SetVisible(defense && !_clearing);
+            _sprint.Ui.SetVisible(open);
+            SetSwipes(_pass, Locale.Get(HighPass ? "touch.high" : "btn.cross"), _clearing ? null : Locale.Get("touch.onetwo"));
             SetSwipes(_through, Locale.Get("touch.high"), Locale.Get("touch.call"));
-            SetSwipes(_shoot, Locale.Get("touch.chip"), Locale.Get("touch.placed"));
+            bool spot = _penalty == PenaltyRole.Take;
+            SetSwipes(_shoot, spot ? null : Locale.Get("touch.chip"), spot ? null : Locale.Get("touch.placed"));
+            SetSwipes(_dive, null, null);
             SetSwipes(_clear, null, null);
             SetSwipes(_press, Locale.Get("btn.second"), null);
             SetSwipes(_switch, _hasKeeper && !_keeperLocked ? Locale.Get("btn.keeper") : null, null);
@@ -551,7 +599,7 @@ namespace Football.Game
             ApplyVisibility();
             _pause.Ui.SetVisible(active);
             HideJoystick();
-            _joystickPointer = NoPointer;
+            _joystickPointer = _aimPointer = NoPointer;
             _joystick = Vector2.zero;
         }
 
@@ -641,6 +689,11 @@ namespace Football.Game
                 HideJoystick();
             }
 
+            if (_aimPointer != NoPointer && !HasPointer(pointers, _aimPointer))
+            {
+                _aimPointer = NoPointer;
+            }
+
             for (int i = 0; i < _controls.Length; i++)
             {
                 Control c = _controls[i];
@@ -715,6 +768,15 @@ namespace Football.Game
                 }
             }
 
+            if (Aiming && _enabled && _aimPointer == NoPointer && PickGoal != null && PickGoal(canvasPoint, false, out float side, out float height))
+            {
+                _aimPointer = id; // tocar el arco pone la mira ahí; atajando, es también a dónde se tira
+                _aimSide = side;
+                _aimHeight = height;
+                _goalTouched = true;
+                return;
+            }
+
             if (_joystickPointer == NoPointer && _fixedJoystick && _enabled)
             {
                 // Joystick fijo: solo responde si el dedo apoya sobre él (o muy cerca); su centro no se mueve.
@@ -750,8 +812,21 @@ namespace Football.Game
         /// <summary>En este cuadro se tocó una parte libre de la pantalla: ni un botón ni el joystick.</summary>
         public bool FreeTap { get; private set; }
 
+        private bool _goalTouched;
+
         private void OnHeld(int id, Vector2 canvasPoint)
         {
+            if (id == _aimPointer)
+            {
+                if (PickGoal != null && PickGoal(canvasPoint, true, out float side, out float height))
+                {
+                    _aimSide = side;
+                    _aimHeight = height;
+                }
+
+                return;
+            }
+
             if (id != _joystickPointer)
             {
                 for (int i = 0; i < _controls.Length; i++)
@@ -784,6 +859,12 @@ namespace Football.Game
 
         private void OnEnded(int id)
         {
+            if (id == _aimPointer)
+            {
+                _aimPointer = NoPointer;
+                return;
+            }
+
             if (id == _joystickPointer)
             {
                 _joystickPointer = NoPointer;
@@ -871,7 +952,7 @@ namespace Football.Game
                 SecondPress = (_press.Down && _press.Slide > SwipeDistance) || kb.SecondPressHeld,
                 Switch = (_switch.JustUp && !_keeperLocked && (!SlidUp(_switch) || !_hasKeeper)) || kb.SwitchDown,
                 Keeper = (_switch.JustUp && (_keeperLocked || (SlidUp(_switch) && _hasKeeper))) || kb.KeeperDown,
-                Lob = kb.LobHeld || (SlidUp(_pass) && _ownHalf) || SlidUp(_through) || SlidUp(_shoot),
+                Lob = kb.LobHeld || (SlidUp(_pass) && HighPass) || SlidUp(_through) || SlidUp(_shoot),
                 Finesse = kb.FinesseHeld || SlidDown(_shoot),
                 Skill = (_hasBall && (flick || tap)) || kb.SkillDown,
                 Contain = (below && !_hasBall) || kb.ContainHeld,
@@ -906,7 +987,7 @@ namespace Football.Game
             }
 
             float passHeld = -1f;
-            bool crossing = SlidUp(_pass) && !_ownHalf;
+            bool crossing = SlidUp(_pass) && !HighPass;
             float touchHeld = _pass.Held;
             if (_pass.JustUp)
             {
@@ -958,7 +1039,7 @@ namespace Football.Game
             }
 
             _keyboardCrossWasHeld = kb.CrossHeld;
-            bool aimsCross = _pass.Down && _pass.Slide > SwipeDistance && !_ownHalf;
+            bool aimsCross = _pass.Down && _pass.Slide > SwipeDistance && !HighPass;
             float crossNow = aimsCross ? _pass.Held : _keyboardCrossHeld;
             CrossCharge = crossNow < PassTapSeconds ? 0f : Mathf.Clamp01((crossNow - PassTapSeconds) / PassChargeSeconds);
             float heldNow = aimsCross ? 0f : _pass.Down ? _pass.Held : _keyboardPassHeld;
@@ -966,12 +1047,37 @@ namespace Football.Game
             ShowCharge(_passBar, _pass, Mathf.Max(PassCharge, aimsCross ? CrossCharge : 0f));
             ShowCharge(_shootBar, _shoot, ShootCharge);
 
-            if (input.Pass || input.Through || input.Cross || input.Shoot || input.Clear || input.Slide || input.Switch || input.Keeper)
+            if (Aiming)
+            {
+                AimPenalty(ref input, stick, kb);
+            }
+
+            _goalTouched = false;
+            if (input.Dive || input.Pass || input.Through || input.Cross || input.Shoot || input.Clear || input.Slide || input.Switch || input.Keeper)
             {
                 LastActionTime = realTime;
             }
 
             return input;
+        }
+
+        /// <summary>
+        /// Penal: pateando, el joystick corre la mira y la deja donde está al soltarlo; atajando, la mira va adonde apunta. Tocar el arco la pone ahí.
+        /// Los lados de la mira salen en el sentido de la pantalla: el partido los pasa al del campo.
+        /// </summary>
+        private void AimPenalty(ref MatchInput input, Vector2 stick, KeyboardState kb)
+        {
+            bool saving = _penalty == PenaltyRole.Save;
+            if (stick.sqrMagnitude > 0f && _aimPointer == NoPointer)
+            {
+                float dt = Time.unscaledDeltaTime;
+                _aimSide = saving ? stick.x : Mathf.Clamp(_aimSide + stick.x * AimSpeedSide * dt, -1f, 1f);
+                _aimHeight = saving ? Mathf.Clamp01(AimRest + stick.y * (stick.y > 0f ? 1f - AimRest : AimRest)) : Mathf.Clamp01(_aimHeight + stick.y * AimSpeedHeight * dt);
+            }
+
+            bool dive = saving && (_dive.JustDown || _goalTouched || kb.PassDown || kb.SlideDown || kb.ClearDown || kb.ShootHeld);
+            bool shoot = input.Shoot && !saving;
+            input = new MatchInput { HasAim = true, AimSide = _aimSide, AimHeight = _aimHeight, Dive = dive, Shoot = shoot, ShootPower = shoot ? input.ShootPower : 0f };
         }
 
         /// <summary>Carga del pase de 0 a 1 (para dibujar una barra), 0 si es un toque o no se está pulsando.</summary>
@@ -982,5 +1088,18 @@ namespace Football.Game
 
         /// <summary>Carga del tiro de 0 a 1 (para dibujar una barra), 0 si no se está cargando.</summary>
         public float ShootCharge => _shoot.Down || _keyboardShootWasHeld ? Mathf.Clamp01(_shoot.Held / ShootChargeSeconds) : 0f;
+    }
+
+    /// <summary>Qué le toca a la persona en un penal.</summary>
+    public enum PenaltyRole
+    {
+        /// <summary>No hay penal suyo en juego.</summary>
+        None,
+        /// <summary>Lo patea.</summary>
+        Take,
+        /// <summary>Lo ataja.</summary>
+        Save,
+        /// <summary>La pelota ya está en viaje (o arrancó la carrera): no queda nada que elegir.</summary>
+        Watch
     }
 }

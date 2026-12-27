@@ -551,6 +551,11 @@ namespace Football.Game
             }
         }
 
+        private const float PenaltyDepth = 5.5f, PenaltyAside = 10.5f;
+
+        /// <summary>Costado (Y del motor) desde donde el árbitro mira un penal: el de la carrera del que patea.</summary>
+        public float PenaltySide { get; set; } = 1f;
+
         private void UpdateReferee(Vector2 ball, MatchSnapshot current, float deltaTime)
         {
             // Cerca del balón pero del lado del centro (ve la jugada sin estorbar); en las pelotas paradas se queda más cerca.
@@ -578,6 +583,12 @@ namespace Football.Game
             Vector2 target = ball + away * Mathf.Min(gap, Mathf.Max(0f, distance));
             target.x = Mathf.Clamp(target.x, -_halfL, _halfL);
             target.y = Mathf.Clamp(target.y, -_halfW + RefereeTouchlineMargin, _halfW - RefereeTouchlineMargin);
+            if (current.PenaltyScene)
+            {
+                // Penal: al costado del arco, sobre la línea del área chica, donde ve la línea y no tapa la cámara.
+                target = new Vector2((ball.x < 0f ? -1f : 1f) * (_halfL - PenaltyDepth), PenaltyAside * PenaltySide);
+            }
+
             target = KeepClearOfPlayers(target, current);
             Run(_referee, target, RefereeTopSpeed, ball, deltaTime);
             Pose(_referee, PlayerAction.Idle, ball, deltaTime);

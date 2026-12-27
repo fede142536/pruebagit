@@ -28,6 +28,7 @@ namespace Football.Core.MatchCore
 
         private bool CutsToTheBox(in Restart r) => r.Kind == RestartKind.Corner
             ? Config.Rules.CornerCut
+            : r.Kind == RestartKind.Penalty ? ManualPenalty && _shootout == null && !_practiceOn // después de la protesta, todos afuera del área y el que patea listo
             : Config.Rules.FreeKickCut && FullSided && _shootout == null && IsBoxPlay(r);
 
         /// <summary>Al tiro libre se corta después de la protesta (y de la tarjeta, si hubo); al córner, apenas la pelota terminó de salir.</summary>
@@ -45,7 +46,7 @@ namespace Football.Core.MatchCore
 
             PlaceForTheBox(_restart.Team);
             PlaceForTheBox(1 - _restart.Team); // después: la marca hombre a hombre se para según dónde quedó su rival
-            _phaseTimer = HumanTakes(Teams[_restart.Team]) ? 0f : Config.Rules.CornerDelay * TimeWasteFactor(Teams[_restart.Team]);
+            _phaseTimer = HumanTakes(Teams[_restart.Team]) || ManualPenalty ? 0f : Config.Rules.CornerDelay * TimeWasteFactor(Teams[_restart.Team]);
             CutCount++;
         }
 

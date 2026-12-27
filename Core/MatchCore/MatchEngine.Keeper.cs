@@ -92,7 +92,7 @@ namespace Football.Core.MatchCore
                 MatchPlayer keeper = Teams[t].Players[0];
                 keeper.Shuffling = false;
                 keeper.ShotStopping = keeper.DiveAir > 0f || (keeper.IsKeeper && keeper.RecoverTimer > 0f);
-                if (keeper.ShotStopping || _saveRolled || !ShotThreatens(keeper))
+                if (TendPenalty(keeper) || keeper.ShotStopping || _saveRolled || !ShotThreatens(keeper))
                 {
                     continue;
                 }

@@ -163,6 +163,7 @@ namespace Football.Core.MatchCore
             _windTimer = _faceTimer = _shortWait = _setUpWait = 0f;
             _boxCutPending = CutsToTheBox(restart);
             _boxCutDone = false;
+            ResetPenalty();
             if (_boxCutPending && restart.Kind == RestartKind.FreeKick && Events.Count > 0
                 && (Events[Events.Count - 1].Type == MatchEventType.YellowCard || Events[Events.Count - 1].Type == MatchEventType.RedCard))
             {
@@ -282,6 +283,7 @@ namespace Football.Core.MatchCore
         private void TickSetPiece(float dt)
         {
             TickTimers(dt);
+            ChooseBoxDefender();
             _planTimer -= dt;
             if (_planTimer <= 0f)
             {
@@ -321,15 +323,21 @@ namespace Football.Core.MatchCore
             }
 
             _takerTimeout -= dt;
-            float distance = Vec2.Distance(_taker.Pos, _restart.Position);
-            if (distance <= TakerReachDistance || _takerTimeout <= 0f)
+            bool there = TakerInPlace;
+            if (there || _takerTimeout <= 0f)
             {
-                if (distance > TakerReachDistance)
+                if (!there)
                 {
                     _taker.Pos = TakerSpot();
                 }
 
                 _takerArrived = true; // llegó: se queda quieto donde está y se da vuelta
+                if (ManualPenalty)
+                {
+                    TickPenalty(dt);
+                    return;
+                }
+
                 bool throwIn = _restart.Kind == RestartKind.ThrowIn;
                 if (throwIn)
                 {
@@ -519,7 +527,7 @@ namespace Football.Core.MatchCore
         /// <summary>Donde se para el que saca: pegado a la línea en un lateral, detrás del balón en los demás saques.</summary>
         private Vec2 TakerSpot() => _restart.Kind == RestartKind.ThrowIn
             ? _restart.Position + new Vec2(0f, (_restart.Position.Y > 0f ? 1f : -1f) * Config.Rules.ThrowInStandOutside)
-            : _restart.Position - new Vec2(Teams[_restart.Team].AttackDirection * Config.Tuning.TakerOffset, 0f);
+            : ManualPenalty ? RunUpSpot(_taker) : _restart.Position - new Vec2(Teams[_restart.Team].AttackDirection * Config.Tuning.TakerOffset, 0f);
         private MatchInput _pendingInput;
         private float _windTimer, _faceTimer, _shortWait;
 
@@ -592,12 +600,13 @@ namespace Football.Core.MatchCore
         /// <summary>El saque está listo y espera a que la persona elija (para mostrar la ayuda en pantalla).</summary>
         public bool AwaitingHumanRestart =>
             Phase == MatchPhase.SetPiece && _taker != null && HumanTakes(Teams[_taker.Team]) && _phaseTimer <= 0f
-            && Vec2.Distance(_taker.Pos, _restart.Position) <= TakerReachDistance && !IgnoresEarlyPress;
+            && TakerInPlace && !IgnoresEarlyPress && !_runUp && !(ManualPenalty && _pendingExec);
 
         /// <summary>Recién cortada la escena del córner o del tiro libre: un botón que venía apretado de la jugada anterior no cuenta.</summary>
-        private bool IgnoresEarlyPress => (_restart.Kind == RestartKind.Corner || _boxCutDone) && _humanRestartTimer <= Config.Rules.CornerInputGrace;
+        private bool IgnoresEarlyPress => ManualPenalty ? _penaltyWait <= Config.Penalty.InputGrace
+            : (_restart.Kind == RestartKind.Corner || _boxCutDone) && _humanRestartTimer <= Config.Rules.CornerInputGrace;
 
-        private bool HumanTakes(TeamState team) => team.IsHuman && (_restart.Kind != RestartKind.Penalty || _shootout != null || _practiceOn); // los penales del partido los patea la IA; los de la tanda y la práctica, la persona
+        private static bool HumanTakes(TeamState team) => team.IsHuman; // también los penales del partido (D-271)
 
         private float RestartDelayFor(RestartKind kind)
         {
@@ -713,13 +722,7 @@ namespace Football.Core.MatchCore
                 ? MathUtil.Lerp(Config.Player.HumanPassPowerMin, Config.Player.HumanPassPowerMax, MathUtil.Clamp01(input.PassPower))
                 : 1f;
 
-            if (kind == RestartKind.Penalty)
-            {
-                // Penal de la tanda: la persona apunta con el joystick (a qué lado y a qué altura del arco) y elige la fuerza; cualquier botón patea.
-                float penaltyPower = input.ShootPower > 0f ? MathUtil.Clamp01(input.ShootPower) : Config.Tuning.PenaltyPower;
-                KickShot(t, penaltyPower, true, HumanAimY(t, team, input), true);
-            }
-            else if (kind == RestartKind.ThrowIn)
+            if (kind == RestartKind.ThrowIn)
             {
                 HumanThrowIn(t, team, input);
             }

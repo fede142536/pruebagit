@@ -1264,7 +1264,7 @@ namespace Football.Core.MatchCore
                 {
                     float goalSign = Teams[r.Team].AttackDirection;
                     float edge = Pitch.HalfLength - Config.Pitch.PenaltyAreaDepth - Config.Tuning.PenaltyWait;
-                    target = new Vec2(goalSign * edge, (p.Slot - 5) * 4.5f);
+                    target = new Vec2(goalSign * edge, ManualPenalty ? PenaltyWaitY(p, taking) : (p.Slot - 5) * 4.5f);
                 }
 
                 if (r.Kind == RestartKind.KickOff && dir * target.X > -Config.Tuning.KickoffOwnHalfLimit)

@@ -37,7 +37,11 @@ namespace Football.Core.MatchCore
 
             current.Move = input.Move;
             current.Sprint = input.Sprint;
-            current.ShootPower = input.ShootPower;
+            if (input.Shoot || !current.Shoot)
+            {
+                current.ShootPower = input.ShootPower; // un tiro que espera la pelota conserva la fuerza con la que se soltó el botón
+            }
+
             if (input.Pass || input.Through)
             {
                 current.PassPower = input.PassPower;
@@ -47,6 +51,12 @@ namespace Football.Core.MatchCore
             {
                 current.CrossPower = input.CrossPower;
             }
+
+            if (HasKickInput(input))
+            {
+                current.Pass = current.Through = current.Cross = current.Shoot = current.Clear = false; // si cambió de idea antes de que llegue la pelota, vale lo último que pidió
+            }
+
             current.Pass |= input.Pass;
             current.Through |= input.Through;
             current.Cross |= input.Cross;
@@ -70,6 +80,18 @@ namespace Football.Core.MatchCore
             current.OneTwo |= input.OneTwo;
             current.SkipWait |= input.SkipWait;
             current.TacticStep += input.TacticStep;
+            if (HasKickInput(input) || !HasKickInput(current))
+            {
+                current.HasAim = input.HasAim; // con el remate ya pedido, vale la mira que tenía al soltar el botón
+                current.AimSide = input.AimSide;
+                current.AimHeight = input.AimHeight;
+            }
+
+            if (input.Dive)
+            {
+                OrderDive(team, input);
+            }
+
             if (input.Tackle || input.Slide)
             {
                 Teams[team].DefendBufferTimer = Config.Player.HumanDefendBuffer;
@@ -78,7 +100,7 @@ namespace Football.Core.MatchCore
             if (input.Pass || input.Through || input.Cross || input.Shoot || input.Clear)
             {
                 // Con un pase de un compañero en camino, la orden espera hasta que llegue el balón (pase de primera).
-                Teams[team].KickBufferTimer = IsPassComingTo(team) || (_crossLive && Owner == null) ? Config.Player.HumanFirstTimeBuffer : Config.Player.HumanInputBuffer;
+                Teams[team].KickBufferTimer = IsPassComingTo(team) || (_crossLive && Owner == null) || ClearanceChance(team) ? Config.Player.HumanFirstTimeBuffer : Config.Player.HumanInputBuffer;
             }
 
             Teams[team].Input = current;
@@ -161,7 +183,11 @@ namespace Football.Core.MatchCore
                     team.KickBufferTimer = Config.Player.HumanInputBuffer; // la orden larga vale mientras el balón venga en camino: si alguien lo tocó, ya no
                 }
 
-                team.KickBufferTimer -= _dt;
+                if (Phase != MatchPhase.SetPiece || !ClearanceChance(t))
+                {
+                    team.KickBufferTimer -= _dt; // lo pedido mientras el rival acomoda el córner espera a que lo tire
+                }
+
                 if (team.KickBufferTimer <= 0f)
                 {
                     i.Pass = i.Through = i.Cross = i.Shoot = i.Clear = false;
@@ -189,7 +215,7 @@ namespace Football.Core.MatchCore
 
         private MatchPlayer NearestToBall(TeamState team, MatchPlayer exclude)
         {
-            Vec2 ball = Ball.Pos.Horizontal;
+            Vec2 ball = SwitchPoint(team);
             bool keeperAllowed = Pitch.InPenaltyArea(team.DefendedEnd, ball);
             MatchPlayer best = null;
             float bestDistance = float.MaxValue;
@@ -550,7 +576,8 @@ namespace Football.Core.MatchCore
             }
             else if (input.Clear)
             {
-                KickCross(p, ClearanceTarget(p, Ball.Pos.Horizontal, team.AttackDirection), true, 0f, KickKind.Clearance);
+                Vec2 at = Ball.Pos.Horizontal, usual = ClearanceTarget(p, at, team.AttackDirection) - at;
+                KickCross(p, Pitch.Clamp(at + ClearDirection(team, usual.Normalized) * usual.Length, -Config.Tuning.SafeMarginToLine), true, 0f, KickKind.Clearance);
             }
         }
 

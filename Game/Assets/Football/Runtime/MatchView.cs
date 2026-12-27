@@ -2385,6 +2385,7 @@ namespace Football.Game
             _aimHeadRenderer = _aimHead.GetComponent<Renderer>();
             _aimShaft.gameObject.SetActive(false);
             _aimHead.gameObject.SetActive(false);
+            BuildReticle();
         }
 
         // ---- Dibujo por fotograma ---------------------------------------------------------------------------------
@@ -2513,6 +2514,7 @@ namespace Football.Game
             }
 
             UpdateCornerView(current);
+            UpdatePenaltyView(current, deltaTime);
 
             if (_walkOff)
             {
@@ -2781,9 +2783,9 @@ namespace Football.Game
 
             if (_controlArrow != null)
             {
-                if (CelebrationCloseUp || Closing)
+                if (CelebrationCloseUp || Closing || _penaltyView)
                 {
-                    controlled = passTarget = switchTarget = -1; // en los planos del festejo no hay flechas ni aros
+                    controlled = passTarget = switchTarget = -1; // en los planos del festejo y en los penales no hay flechas ni aros
                 }
 
                 PlaceIndicator(_controlArrow, previous, current, alpha, controlled, ArrowHeight + Mathf.Sin(_clock * 5f) * ArrowBob);
@@ -3029,6 +3031,7 @@ namespace Football.Game
             _cameraZ = Mathf.Lerp(_cameraZ, targetZ, follow);
             Transform t = _camera.transform;
             Vector3 position, lookAt;
+            bool penalty = false;
             if (_teamIntro)
             {
                 EntranceCamera(deltaTime, scale, c, out position, out lookAt);
@@ -3048,6 +3051,11 @@ namespace Football.Game
             else if (CelebrationPoseCamera(deltaTime, out position, out lookAt))
             {
                 _camReady = true; // planos del festejo: el goleador, la hinchada y el abrazo
+            }
+            else if (_penaltyView && live)
+            {
+                PenaltyCamera(c, deltaTime, out position, out lookAt);
+                penalty = true;
             }
             else if (!float.IsNaN(_presentationX))
             {
@@ -3147,6 +3155,11 @@ namespace Football.Game
 
             t.localPosition = position;
             t.LookAt(lookAt);
+            float fov = penalty ? c.PenaltyFov : CameraFov;
+            if (_camera.fieldOfView != fov)
+            {
+                _camera.fieldOfView = fov;
+            }
         }
 
         /// <summary>

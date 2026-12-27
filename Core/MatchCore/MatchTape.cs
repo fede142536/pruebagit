@@ -21,7 +21,8 @@ namespace Football.Core.MatchCore
             Pass = 1 << 7, Through = 1 << 8, Cross = 1 << 9, Shoot = 1 << 10, Tackle = 1 << 11, Switch = 1 << 12, Slide = 1 << 13, Clear = 1 << 14, Keeper = 1 << 15,
             SkipWait = 1 << 16, Skill = 1 << 17, Charge = 1 << 18, Call = 1 << 19, OneTwo = 1 << 20, Preset = 1 << 21, Power = 1 << 22,
             ShootHeld = 1 << 23, PassHeld = 1 << 24, // mantenidos que se agregaron después: el lugar de los demás no cambia
-            Held = Sprint | Press | SecondPress | Contain | Shield | Lob | Finesse | ShootHeld | PassHeld
+            Aim = 1 << 25, Dive = 1 << 26,           // la mira de los penales (con Aim siguen dos bytes) y la estirada
+            Held = Sprint | Press | SecondPress | Contain | Shield | Lob | Finesse | ShootHeld | PassHeld | Aim
         }
 
         private const int StartBytes = 1 << 16;  // alcanza para un partido común sin agrandarse
@@ -75,7 +76,7 @@ namespace Football.Core.MatchCore
         public void SetInput(in MatchInput input)
         {
             Keys keys = Pack(input);
-            MatchInput rounded = Unpack(keys, Steps(input.Move.X), Steps(input.Move.Y), Level(input.ShootPower), Level(input.PassPower), Level(input.CrossPower), input.TacticStep);
+            MatchInput rounded = Unpack(keys, Steps(input.Move.X), Steps(input.Move.Y), Level(input.ShootPower), Level(input.PassPower), Level(input.CrossPower), input.TacticStep, Steps(input.AimSide), Level(input.AimHeight));
             _engine.SetInput(0, rounded);
             bool held = (keys & ~(Keys.Held | Keys.Power)) == Keys.None;
             if (_any && held && Same(rounded, _last))
@@ -99,6 +100,12 @@ namespace Football.Core.MatchCore
             if ((keys & Keys.Preset) != 0)
             {
                 Byte((byte)(sbyte)input.TacticStep);
+            }
+
+            if ((keys & Keys.Aim) != 0)
+            {
+                Byte((byte)Steps(input.AimSide));
+                Byte(Level(input.AimHeight));
             }
         }
 
@@ -326,9 +333,12 @@ namespace Football.Core.MatchCore
                     bool power = (keys & Keys.Power) != 0;
                     byte shoot = power ? r.Byte() : (byte)0, pass = power ? r.Byte() : (byte)0, cross = power ? r.Byte() : (byte)0;
                     int preset = (keys & Keys.Preset) != 0 ? (sbyte)r.Byte() : 0;
+                    bool aim = (keys & Keys.Aim) != 0;
+                    sbyte side = aim ? (sbyte)r.Byte() : (sbyte)0;
+                    byte height = aim ? r.Byte() : (byte)0;
                     if (!changesOnly)
                     {
-                        SetInput(Unpack(keys, x, y, shoot, pass, cross, preset));
+                        SetInput(Unpack(keys, x, y, shoot, pass, cross, preset, side, height));
                     }
 
                     break;
@@ -407,11 +417,13 @@ namespace Football.Core.MatchCore
             if (i.ShootHeld) k |= Keys.ShootHeld;
             if (i.PassHeld) k |= Keys.PassHeld;
             if (i.TacticStep != 0) k |= Keys.Preset;
+            if (i.HasAim) k |= Keys.Aim;
+            if (i.Dive) k |= Keys.Dive;
             if (Level(i.ShootPower) != 0 || Level(i.PassPower) != 0 || Level(i.CrossPower) != 0) k |= Keys.Power;
             return k;
         }
 
-        private static MatchInput Unpack(Keys k, sbyte x, sbyte y, byte shoot, byte pass, byte cross, int preset) => new MatchInput
+        private static MatchInput Unpack(Keys k, sbyte x, sbyte y, byte shoot, byte pass, byte cross, int preset, sbyte side, byte height) => new MatchInput
         {
             Move = new Vec2(x / StickSteps, y / StickSteps), ShootPower = shoot / PowerSteps, PassPower = pass / PowerSteps, CrossPower = cross / PowerSteps, TacticStep = preset,
             Sprint = (k & Keys.Sprint) != 0, Press = (k & Keys.Press) != 0, SecondPress = (k & Keys.SecondPress) != 0, Contain = (k & Keys.Contain) != 0,
@@ -419,11 +431,13 @@ namespace Football.Core.MatchCore
             Cross = (k & Keys.Cross) != 0, Shoot = (k & Keys.Shoot) != 0, Tackle = (k & Keys.Tackle) != 0, Switch = (k & Keys.Switch) != 0, Slide = (k & Keys.Slide) != 0,
             Clear = (k & Keys.Clear) != 0, Keeper = (k & Keys.Keeper) != 0, SkipWait = (k & Keys.SkipWait) != 0, Skill = (k & Keys.Skill) != 0, Charge = (k & Keys.Charge) != 0,
             Call = (k & Keys.Call) != 0, OneTwo = (k & Keys.OneTwo) != 0,
-            ShootHeld = (k & Keys.ShootHeld) != 0, PassHeld = (k & Keys.PassHeld) != 0
+            ShootHeld = (k & Keys.ShootHeld) != 0, PassHeld = (k & Keys.PassHeld) != 0,
+            HasAim = (k & Keys.Aim) != 0, Dive = (k & Keys.Dive) != 0,
+            AimSide = (k & Keys.Aim) != 0 ? side / StickSteps : 0f, AimHeight = (k & Keys.Aim) != 0 ? height / PowerSteps : 0f
         };
 
         // Solo lo que el motor mantiene de un cuadro a otro: con eso igual y sin impulsos, repetir la llamada no cambia nada.
-        private static bool Same(in MatchInput a, in MatchInput b) => a.Move.X == b.Move.X && a.Move.Y == b.Move.Y && a.ShootPower == b.ShootPower
+        private static bool Same(in MatchInput a, in MatchInput b) => a.Move.X == b.Move.X && a.Move.Y == b.Move.Y && a.ShootPower == b.ShootPower && a.AimSide == b.AimSide && a.AimHeight == b.AimHeight
             && (Pack(a) & Keys.Held) == (Pack(b) & Keys.Held);
 
         private void Begin(Op op)

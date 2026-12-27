@@ -160,7 +160,7 @@ namespace Football.Core.MatchCore
                 Vec2 at;
                 if (p == _shootoutTaker)
                 {
-                    at = new Vec2(spot.X - Config.Tuning.TakerOffset, 0f);
+                    at = TakerSpot();
                 }
                 else if (p.Team != kickingTeam && p.IsKeeper && team.HasKeeper)
                 {

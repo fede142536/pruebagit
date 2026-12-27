@@ -297,7 +297,8 @@ namespace Football.Core.MatchCore
         private void HeadAway(MatchPlayer p)
         {
             AerialConfig c = Config.Aerial;
-            Vec2 away = new Vec2(Teams[p.Team].AttackDirection, (Ball.Pos.Y >= 0f ? 1f : -1f) * c.ClearSide).Normalized;
+            TeamState team = Teams[p.Team];
+            Vec2 away = ClearDirection(team, new Vec2(team.AttackDirection, (Ball.Pos.Y >= 0f ? 1f : -1f) * c.ClearSide).Normalized);
             float angle = away.Angle + _rng.NextGaussian(0f, c.ClearErrorDeg * MathUtil.Deg2Rad * (1f - c.ErrorSkill * p.Skill(AttributeId.Heading)));
             Vec2 flat = Vec2.FromAngle(angle) * c.ClearSpeed;
             Ball.Vel = new Vec3(flat.X, flat.Y, c.ClearLift);

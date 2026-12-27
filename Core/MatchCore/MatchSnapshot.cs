@@ -78,6 +78,10 @@ namespace Football.Core.MatchCore
         public int CutCount;
         /// <summary>Córner o tiro libre al área con todos ya en su lugar (<see cref="MatchEngine.BoxRestart"/>).</summary>
         public bool BoxRestart;
+        /// <summary>Penal con una persona de un lado (<see cref="MatchEngine.PenaltyScene"/>): la cámara va detrás del que patea.</summary>
+        public bool PenaltyScene;
+        /// <summary>Tanda de penales todavía sin ganador.</summary>
+        public bool InShootout;
         /// <summary>Hay un centro en el aire y se sabe dónde va a caer (<see cref="HeaderX"/>, <see cref="HeaderY"/>).</summary>
         public bool HeaderComing;
         /// <summary>Caída del centro a la altura de la cabeza, a lo largo del campo (m).</summary>
@@ -127,6 +131,8 @@ namespace Football.Core.MatchCore
             Tick = engine.TickCount;
             CutCount = engine.CutCount;
             BoxRestart = engine.BoxRestart;
+            PenaltyScene = engine.PenaltyScene;
+            InShootout = engine.ShootoutActive && !engine.ShootoutDecided;
             HeaderComing = engine.TryGetHeaderSpot(out Vec2 drop);
             HeaderX = drop.X;
             HeaderY = drop.Y;
