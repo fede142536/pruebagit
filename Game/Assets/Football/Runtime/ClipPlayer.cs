@@ -31,6 +31,7 @@ namespace Football.Game
         private static readonly int[] ArmBones = { (int)BodyBone.ShoulderL, (int)BodyBone.ElbowL, (int)BodyBone.WristL, (int)BodyBone.ShoulderR, (int)BodyBone.ElbowR, (int)BodyBone.WristR };
         private readonly Quaternion[] _arms = new Quaternion[ArmBones.Length];
         private float _armShare;
+        private bool _carrying, _carried;
         private AnimClip _clip;
         private float _time, _sinceStart;
         private float _jump; // cuánto despega en el cabezazo (m)
@@ -166,17 +167,28 @@ namespace Football.Game
             else
             {
                 _step = deltaTime;
-                Choose(action, speed, diveRight, diveHeight, holdingThrow, holdingBall);
+                Choose(action, speed, diveRight, diveHeight, holdingThrow);
             }
 
             _sinceStart += deltaTime;
             _stride.Advance(deltaTime, speed, moveYaw, spin, Alert, Injured); // sigue corriendo por debajo de los gestos: al terminar, el pie que toca es el que tocaba
-            // Corriendo de festejo las piernas son las del clip y los brazos, los de la pose hecha a mano (entran y salen de a poco).
-            _armShare = Mathf.MoveTowards(_armShare, CelebrationPoses.IsRun(action) ? 1f : 0f, deltaTime / ArmBlendSeconds);
+            // Corriendo de festejo las piernas son las del clip y los brazos, los de la pose hecha a mano (entran y salen de a poco). El arquero con la pelota
+            // en las manos también camina con las piernas de siempre: del clip que la abraza solo salen los brazos.
+            _carrying = holdingBall && _holdBall != null && _clip == Strides;
+            _armShare = Mathf.MoveTowards(_armShare, CelebrationPoses.IsRun(action) || _carrying ? 1f : 0f, deltaTime / ArmBlendSeconds);
             if (_clip != null)
             {
                 Advance(deltaTime);
-                for (int k = 0; k < ArmBones.Length && _armShare > 0f; k++)
+                if (_carrying)
+                {
+                    _mix.Clear();
+                    _mix.Add(_holdBall, ClipCurve.At(_holdBall, _holdBall.Length * AnimClips.Fps), 1f);
+                    _mix.Write(_bones);
+                }
+
+                // Al soltarla quedan los últimos brazos con que la abrazaba mientras se mezclan con los de la carrera.
+                _carried = _carrying || (_carried && _armShare > 0f && !CelebrationPoses.IsRun(action));
+                for (int k = 0; k < ArmBones.Length && _armShare > 0f && (_carrying || !_carried); k++)
                 {
                     _arms[k] = _bones[ArmBones[k]].localRotation;
                 }
@@ -192,7 +204,7 @@ namespace Football.Game
             _inertia.Apply(_bones, deltaTime);
         }
 
-        private void Choose(PlayerAction action, float speed, bool diveRight, float diveHeight, bool holdingThrow, bool holdingBall)
+        private void Choose(PlayerAction action, float speed, bool diveRight, float diveHeight, bool holdingThrow)
         {
             bool edge = action != _lastAction;
             _lastAction = action;
@@ -200,7 +212,7 @@ namespace Football.Game
             _kneltFor = action == PlayerAction.Rush || (action == PlayerAction.Save && Kneeling && DiveIn <= 0f) ? _kneltFor + _step : 0f;
 
             // Una pose sostenida sigue mientras siga vigente su estado.
-            if (_clip != null && _clip.Hold && _time >= _clip.Length && !HoldStillValid(action, holdingThrow, holdingBall))
+            if (_clip != null && _clip.Hold && _time >= _clip.Length && !HoldStillValid(action, holdingThrow))
             {
                 StartClip(null, 1f, 0, Hold.None);
             }
@@ -279,12 +291,6 @@ namespace Football.Game
                 return;
             }
 
-            if (holdingBall && _holdBall != null)
-            {
-                KeepOrStart(_holdBall, Hold.Ball);
-                return;
-            }
-
             if (action == PlayerAction.Rush && _rush != null && !_rose)
             {
                 // Se tiró a los pies: una sola vez y en el lugar; después se levanta como de una estirada.
@@ -326,12 +332,11 @@ namespace Football.Game
             }
         }
 
-        private bool HoldStillValid(PlayerAction action, bool holdingThrow, bool holdingBall)
+        private bool HoldStillValid(PlayerAction action, bool holdingThrow)
         {
             switch (_hold)
             {
                 case Hold.Throw: return holdingThrow;
-                case Hold.Ball: return holdingBall;
                 case Hold.Rush: return action == PlayerAction.Rush;
                 case Hold.Save: return action == PlayerAction.Save;
                 case Hold.Dance: return action == PlayerAction.Celebrate;

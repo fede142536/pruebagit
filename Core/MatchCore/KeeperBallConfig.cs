@@ -8,6 +8,16 @@ namespace Football.Core.MatchCore
     [Serializable]
     public sealed class KeeperBallConfig
     {
+        /// <summary>Segundos reales que un arquero, de la persona o de la IA, puede tener la pelota en las manos desde que la agarra; al cumplirse la juega solo (D-299).</summary>
+        public float HoldSeconds = 6f;
+        /// <summary>Segundos que tarda la pelota en bajar de las manos al pie.</summary>
+        public float DropSeconds = 0.35f;
+        /// <summary>Arquero de la IA: probabilidad de bajarla y jugarla con el pie, con Distribution = 0.</summary>
+        public float FeetBase = 0.08f;
+        /// <summary>Lo que suma a esa probabilidad jugar bien con los pies (Distribution = 100).</summary>
+        public float FeetSkill = 0.4f;
+        /// <summary>El arquero de la IA solo la baja si el rival más cercano está a esta distancia o más (m).</summary>
+        public float FeetRoom = 14f;
         /// <summary>Metros afuera del área donde esperan los rivales mientras el arquero la tiene en las manos.</summary>
         public float WaitOutside = 3f;
         /// <summary>Distancia mínima que los rivales le dejan al arquero, esté donde esté dentro del área (m).</summary>

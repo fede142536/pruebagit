@@ -594,10 +594,10 @@ namespace Football.Core.MatchCore
 
                 if (Owner == p)
                 {
-                    if (p.IsKeeper && KeeperHolding(p) && p.ActionTimer <= 0f)
+                    if (p.IsKeeper && KeeperHolding(p))
                     {
-                        p.HoldTime += dt;
-                        if (p.HoldTime > (human ? Config.Ai.HumanKeeperMaxHold : Config.Ai.KeeperMaxHold))
+                        p.HoldTime += dt; // corre desde que la agarra, también mientras se levanta
+                        if (p.HoldTime >= Config.KeeperBall.HoldSeconds * Pace && p.ActionTimer <= 0f)
                         {
                             p.HoldTime = 0f; // un arquero no se queda con el balón en las manos para siempre: lo juega largo a un compañero libre o lo despeja
                             MatchPlayer outlet = KeeperDistributionTarget(p);
@@ -629,7 +629,7 @@ namespace Football.Core.MatchCore
 
                 p.HoldTime = 0f;
                 p.DecisionTimer -= dt;
-                bool urgent = p.IsKeeper && _shotLive;
+                bool urgent = p.IsKeeper && (_shotLive || RushOrdered(team));
                 if (p.DecisionTimer > 0f && !urgent)
                 {
                     continue;
@@ -972,7 +972,15 @@ namespace Football.Core.MatchCore
                 return;
             }
 
-            if (OneOnOne(team))
+            bool ordered = RushOrdered(team);
+            if (ordered && Owner == null)
+            {
+                InterceptTime(keeper, out keeper.Target); // la pelota está suelta y lo mandaron a buscarla
+                keeper.SpeedFactor = 1f;
+                return;
+            }
+
+            if (ordered ? Owner.Team != team.Index : OneOnOne(team))
             {
                 // Mano a mano: sale corriendo a achicar el ángulo y, si llega, se tira a los pies (ResolveTackles).
                 AiConfig ai = Config.Ai;

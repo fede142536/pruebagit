@@ -78,6 +78,8 @@ namespace Football.Core.MatchCore
             current.Charge |= input.Charge;
             current.Call |= input.Call;
             current.OneTwo |= input.OneTwo;
+            current.Drop |= input.Drop;
+            current.Rush = input.Rush;
             current.SkipWait |= input.SkipWait;
             current.TacticStep += input.TacticStep;
             if (HasKickInput(input) || !HasKickInput(current))
@@ -170,7 +172,7 @@ namespace Football.Core.MatchCore
             {
                 TeamState team = Teams[t];
                 MatchInput i = team.Input;
-                i.Switch = i.Keeper = i.Skill = i.Charge = i.Call = i.OneTwo = i.SkipWait = false;
+                i.Switch = i.Keeper = i.Skill = i.Charge = i.Call = i.OneTwo = i.Drop = i.SkipWait = false;
                 i.TacticStep = 0;
                 team.DefendBufferTimer -= _dt;
                 if (team.DefendBufferTimer <= 0f)
@@ -345,6 +347,7 @@ namespace Football.Core.MatchCore
 
                 ApplyTacticStep(t);
                 MatchInput input = team.Input;
+                _dropAsked = input.Drop && KeeperHolding(p) ? p : _dropAsked;
                 if (p.SlideTimer > 0f || p.RecoverTimer > 0f)
                 {
                     continue; // barriendo o levantándose: no responde
@@ -390,6 +393,11 @@ namespace Football.Core.MatchCore
                         p.Shielding = true; // también protege quieto
                         p.Action = PlayerAction.Shield;
                         p.ActionDisplayTimer = Config.Tuning.ActionDisplay;
+                    }
+
+                    if (_dropAsked == p)
+                    {
+                        PutDown(p);
                     }
 
                     if (input.Skill)

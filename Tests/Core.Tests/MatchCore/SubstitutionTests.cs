@@ -94,7 +94,7 @@ namespace Football.Core.Tests.MatchCore
             e.TestPlace(keeper, new Vec2(team.DefendedEnd * (e.Config.Pitch.Length * 0.5f - 6f), 0f));
             e.TestGiveBall(keeper);
             team.Controlled = keeper;
-            int ticks = (int)((e.Config.Ai.HumanKeeperMaxHold + 1f) * e.Config.TickRate);
+            int ticks = (int)((e.Config.KeeperBall.HoldSeconds + 1f) * e.Config.TickRate);
             for (int i = 0; i < ticks && e.Owner == keeper; i++)
             {
                 e.Tick();

@@ -62,14 +62,16 @@ namespace Football.Core.MatchCore
 
             TeamState kicking = Teams[kickingTeam];
             _taker = KickoffTaker(kicking);
+            _restart = new Restart(RestartKind.KickOff, kickingTeam, Vec2.Zero);
+            _pendingExec = _windStarted = _takerArrived = false;
+            _setUpWait = _faceTimer = 0f;
+            _handled = null;
+            ForgetTheWay();
             // Un único ejecutante, del lado rival del balón y de frente a su propio arco: el pase atrás sale sin girar.
-            float kdir = kicking.AttackDirection;
-            _taker.Pos = new Vec2(kdir * Config.Tuning.TakerOffset, 0f);
-            _taker.Target = _taker.Pos;
-            _taker.Heading = kdir > 0f ? MathF.PI : 0f;
+            _taker.Pos = _taker.Target = BehindTheBall;
+            _taker.Heading = _way;
             PlaceKickoffReceivers(kicking, circle);
 
-            _restart = new Restart(RestartKind.KickOff, kickingTeam, Vec2.Zero);
             Phase = MatchPhase.SetPiece;
             _phaseTimer = Config.Rules.KickoffDelay;
             _takerTimeout = Config.Rules.TakerTimeout;
@@ -161,6 +163,7 @@ namespace Football.Core.MatchCore
             _humanRestartTimer = 0f;
             _pendingExec = _windStarted = _takerArrived = false;
             _windTimer = _faceTimer = _shortWait = _setUpWait = 0f;
+            _handled = null;
             _boxCutPending = CutsToTheBox(restart);
             _tidyPending = restart.Kind == RestartKind.GoalKick && Config.Rules.GoalKickCut && FullSided && _shootout == null && !_practiceOn;
             _boxCutDone = false;

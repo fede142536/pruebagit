@@ -439,7 +439,7 @@ namespace Football.Web
         }
 
         /// <summary>Para las pruebas automáticas: se cobra ahora mismo un penal, un córner, una falta o un saque de arco para un equipo (D-270, D-271, D-276).</summary>
-        /// <param name="kind">«penal», «corner», «falta» (cerca del área), «lejos» (en mitad de cancha), «arco» (saque de arco con los dos equipos todavía en el área) o «manos» (el arquero la tiene en las manos y tres delanteros encima, D-284).</param>
+        /// <param name="kind">«penal», «corner», «falta» (cerca del área), «lejos» (en mitad de cancha), «arco» (saque de arco con los dos equipos todavía en el área) «manos» (el arquero la tiene en las manos y tres delanteros encima, D-284), «saque» (del medio, D-298) o «solo» (su delantero se va solo contra el arquero, D-300).</param>
         /// <param name="team">Equipo que lo saca (0 = el del usuario).</param>
         /// <returns>Vacío si se pudo.</returns>
 #if BROWSER
@@ -465,6 +465,29 @@ namespace Football.Web
                 }
 
                 engine.TestStartSetPiece(Football.Core.MatchCore.RestartKind.GoalKick, team, new Football.Core.Common.Vec2(-end * (engine.Pitch.HalfLength - 5.5f), 4f));
+                return string.Empty;
+            }
+
+            if (kind == "saque")
+            {
+                engine.TestKickoff(team);
+                return string.Empty;
+            }
+
+            if (kind == "solo")
+            {
+                float line = engine.Pitch.HalfLength;
+                for (int i = 1; i < engine.Teams[0].Players.Length; i++)
+                {
+                    engine.TestPlace(engine.Teams[team].Players[i], new Football.Core.Common.Vec2(end * (line - 42f - i % 4 * 3f), i * 5f - 28f));
+                    engine.TestPlace(engine.Teams[1 - team].Players[i], new Football.Core.Common.Vec2(end * (line - 44f - i % 4 * 3f), i * 5f - 26f));
+                }
+
+                engine.TestPlace(engine.Teams[1 - team].Players[0], new Football.Core.Common.Vec2(end * (line - 2.5f), 0f));
+                Football.Core.MatchCore.MatchPlayer striker = engine.Teams[team].Players[engine.Teams[team].Players.Length - 1];
+                engine.TestPlace(striker, new Football.Core.Common.Vec2(end * (line - 30f), 2f));
+                striker.Heading = end > 0f ? 0f : Mathf.PI;
+                engine.TestGiveBall(striker);
                 return string.Empty;
             }
 
@@ -524,7 +547,7 @@ namespace Football.Web
             return FormattableString.Invariant($"{engine.Teams[0].Stats.Goals} {engine.Teams[1].Stats.Goals} {engine.Phase} {(engine.PenaltyScene ? 1 : 0)} {(engine.PenaltyToTake(0) ? "patea" : engine.PenaltyToSave(0) ? "ataja" : "-")} {(engine.PenaltyRunUp ? 1 : 0)} {(engine.ClearanceChance(0) ? 1 : 0)} {engine.Teams[0].Stats.Saves} {engine.Teams[1].Stats.Saves}");
         }
 
-        /// <summary>Para las pruebas automáticas: quién tiene la pelota («arquero», «otro» o «nadie»), quién la tocó por última vez (equipo) y a cuántos metros del arquero está el rival más cercano (D-284).</summary>
+        /// <summary>Para las pruebas automáticas: quién tiene la pelota («arquero», «otro» o «nadie»), quién la tocó por última vez (equipo) y a cuántos metros del arquero está el rival más cercano (D-284); después, dónde está el arquero, los segundos que le quedan, si la juega con el pie, si se lo puede hacer salir y qué lado defiende.</summary>
         /// <param name="team">Equipo del arquero.</param>
 #if BROWSER
         [JSExport]
@@ -539,7 +562,7 @@ namespace Football.Web
                 if (!p.SentOff && !p.IsKeeper) nearest = Mathf.Min(nearest, Football.Core.Common.Vec2.Distance(p.Pos, keeper.Pos));
             }
 
-            return FormattableString.Invariant($"{(engine.Owner == keeper ? "arquero" : engine.Owner != null ? "otro" : "nadie")} {(engine.LastToucher != null ? engine.LastToucher.Team : -1)} {nearest:F1}");
+            return FormattableString.Invariant($"{(engine.Owner == keeper ? "arquero" : engine.Owner != null ? "otro" : "nadie")} {(engine.LastToucher != null ? engine.LastToucher.Team : -1)} {nearest:F1} {keeper.Pos.X:F2} {keeper.Pos.Y:F2} {engine.KeeperSecondsLeft(team):F2} {(keeper.FeetOnly ? 1 : 0)} {(engine.KeeperCanRush(team) ? 1 : 0)} {engine.Teams[team].DefendedEnd}");
         }
 
         /// <summary>Para las pruebas automáticas: los dos equipos parados en sus puestos y un volante con la pelota en el medio, con un rival adelante (D-293). Vacío si se pudo.</summary>

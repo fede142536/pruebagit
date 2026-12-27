@@ -259,6 +259,10 @@ namespace Football.Core.MatchCore
         public bool Call;
         /// <summary>Pared (impulso, con balón): toca al compañero apuntado y pica a buscar la devolución.</summary>
         public bool OneTwo;
+        /// <summary>Bajar la pelota al pie (impulso, con el arquero que la tiene en las manos): la sigue jugando con los pies y ya no la puede volver a agarrar.</summary>
+        public bool Drop;
+        /// <summary>Que salga el arquero (mantenido, sin balón): corre a achicarle al que viene con la pelota, o a buscarla si está suelta.</summary>
+        public bool Rush;
 
         /// <summary>Penal: hay una mira sobre el arco (<see cref="AimSide"/> y <see cref="AimHeight"/>); sirve para patear y para elegir a dónde se tira el arquero.</summary>
         public bool HasAim;

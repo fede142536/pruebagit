@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Football.Core.Common;
+using Football.Core.Domain;
 using Football.Core.MatchCore;
 using NUnit.Framework;
 
@@ -95,8 +96,134 @@ namespace Football.Core.Tests.MatchCore
 
             float seconds = held / 60f;
             Assert.That(seconds, Is.GreaterThan(0.5f), "no la revienta contra el que tiene adelante");
-            Assert.That(seconds, Is.LessThan(e.Config.Ai.KeeperMaxHold + 1f), "ni se queda con ella");
+            Assert.That(seconds, Is.LessThan(e.Config.KeeperBall.HoldSeconds), "ni se queda con ella");
             Assert.That(e.LastToucher.Team, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void HeHasSixSeconds_CountedFromTheCatch_AndThenItGoesByItself([Values] bool human, [Values(1f, 0.75f, 1.4f)] float pace)
+        {
+            MatchEngine e = Crowded(out MatchPlayer keeper, human);
+            e.Config.KeeperBall.RoomToPlay = e.Config.KeeperBall.WaitForRoom = 100f; // que la IA espere todo lo que pueda
+            keeper.ActionTimer = 1.2f;                                               // todavía se está levantando de la estirada: también cuenta
+            e.Pace = pace; // el partido reproducido más lento o más rápido: los seis segundos son de reloj
+            int ticks = 0;
+            while (e.Owner == keeper && ticks < 900)
+            {
+                float left = e.KeeperSecondsLeft(0);
+                Assert.That(left, Is.EqualTo(6f - ticks / 60f / pace).Within(0.05f), "la cuenta que se muestra");
+                e.Tick();
+                ticks++;
+            }
+
+            Assert.That(ticks / 60f / pace, Is.EqualTo(6f).Within(0.1f));
+            Assert.That(e.Ball.Vel.Length, Is.GreaterThan(5f), "sale jugada, no se le cae");
+            Assert.That(e.KeeperSecondsLeft(0), Is.LessThan(0f));
+        }
+
+        [Test]
+        public void HeCanPutItDown_AndPlayItWithHisFeet_ButNotPickItUpAgain()
+        {
+            MatchEngine e = Crowded(out MatchPlayer keeper);
+            for (int i = 0; i < 180; i++)
+            {
+                e.Tick(); // que se alejen
+            }
+
+            keeper.ActionTimer = 0.4f; // se lo pide mientras todavía se está levantando: la baja apenas puede
+            e.SetInput(0, new MatchInput { Drop = true });
+            for (int i = 0; i < 24; i++)
+            {
+                e.Tick();
+            }
+
+            float last = e.Ball.Pos.Z;
+            for (int i = 0; i < 32; i++)
+            {
+                e.Tick();
+                Assert.That(e.Ball.Pos.Z, Is.LessThanOrEqualTo(last + 1e-3f), "baja de a poco");
+                Assert.That(last - e.Ball.Pos.Z, Is.LessThan(0.25f), "sin saltar al piso");
+                last = e.Ball.Pos.Z;
+            }
+
+            Assert.That(e.Owner, Is.SameAs(keeper));
+            Assert.That(last, Is.LessThan(0.05f), "queda en el pie");
+            Assert.That(e.KeeperSecondsLeft(0), Is.LessThan(0f), "ya no corre la cuenta");
+            float dir = -e.Teams[0].DefendedEnd;
+            for (int i = 0; i < 60 && e.Owner == keeper; i++)
+            {
+                e.SetInput(0, new MatchInput { Move = new Vec2(dir, 0f) });
+                e.Tick();
+                Assert.That(keeper.FeetOnly && e.Ball.Pos.Z < 0.05f, "la sigue llevando con el pie dentro del área");
+            }
+
+            // La deja unos metros adelante sin que la toque nadie: tampoco la puede agarrar.
+            e.TestKickPass(keeper, new Vec3(dir * 4f, 0f, 0f));
+            for (int i = 0; i < 240 && e.Owner == null; i++)
+            {
+                e.SetInput(0, new MatchInput { Move = (e.Ball.Pos.Horizontal - keeper.Pos).Normalized });
+                e.Tick();
+            }
+
+            Assert.That(e.Owner == keeper && !keeper.FeetOnly, Is.False);
+        }
+
+        [Test]
+        public void WalkingOutOfTheAreaWithTheBall_PutsItDown()
+        {
+            MatchEngine e = Crowded(out MatchPlayer keeper);
+            float dir = -e.Teams[0].DefendedEnd;
+            bool wasOut = false;
+            e.TestPlace(keeper, new Vec2(-dir * (e.Pitch.HalfLength - e.Config.Pitch.PenaltyAreaDepth + 0.5f), 0f));
+            foreach (MatchPlayer p in e.Teams[1].Players)
+            {
+                e.TestPlace(p, new Vec2(dir * 40f, 0f));
+            }
+
+            for (int i = 0; i < 200 && e.Owner == keeper; i++)
+            {
+                wasOut |= !e.Pitch.InPenaltyArea(-dir, keeper.Pos);
+                e.SetInput(0, new MatchInput { Move = new Vec2(wasOut && i > 60 ? -dir : dir, 0f) });
+                e.Tick();
+            }
+
+            Assert.That(wasOut, Is.True);
+            Assert.That(keeper.FeetOnly, Is.True, "salió con la pelota en las manos: al volver al área no la vuelve a agarrar");
+        }
+
+        [Test]
+        public void TheAiKeeper_SometimesPlaysWithHisFeet_MoreIfHeIsGoodAtIt()
+        {
+            int Feet(byte distribution)
+            {
+                int feet = 0;
+                for (ulong seed = 1; seed <= 60; seed++)
+                {
+                    MatchEngine e = MatchEngineTests.NewEngine(seed);
+                    e.TestBeginOpenPlay();
+                    MatchPlayer keeper = e.Players[0];
+                    keeper.Attr[AttributeId.Distribution] = distribution;
+                    e.TestPlace(keeper, new Vec2(e.Teams[0].DefendedEnd * 46f, 0f));
+                    foreach (MatchPlayer p in e.Teams[1].Players)
+                    {
+                        e.TestPlace(p, new Vec2(-e.Teams[0].DefendedEnd * 10f, p.Index - 16f));
+                    }
+
+                    e.TestGiveBall(keeper);
+                    for (int i = 0; i < 240 && e.Owner == keeper && !keeper.FeetOnly; i++)
+                    {
+                        e.Tick();
+                    }
+
+                    feet += e.Owner == keeper && keeper.FeetOnly ? 1 : 0;
+                }
+
+                return feet;
+            }
+
+            int good = Feet(95), bad = Feet(5);
+            Assert.That(good, Is.InRange(15, 40), "la baja una parte de las veces");
+            Assert.That(bad, Is.LessThan(good / 2));
         }
     }
 }

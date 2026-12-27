@@ -733,7 +733,7 @@ namespace Football.Core.MatchCore
         /// <summary>Altura del centro de la esfera de alcance del portero (m).</summary>
         public float KeeperReachHeight = 1.0f;
         /// <summary>Probabilidad base de parada cuando el balón entra en el alcance.</summary>
-        public float KeeperSaveBase = 0.88f;
+        public float KeeperSaveBase = 0.83f;
         /// <summary>Variación de la parada según la habilidad del portero (±).</summary>
         public float KeeperSaveSkillSpread = 0.30f;
         /// <summary>Velocidad de tiro a partir de la cual la parada se vuelve más difícil (m/s).</summary>
@@ -1434,14 +1434,6 @@ namespace Football.Core.MatchCore
         /// <summary>Distancia a la que un delantero se adelanta a su ancla para desmarcarse (m).</summary>
         public float RunAhead = 10f;
 
-        /// <summary>Segundos de simulación que un arquero puede tener el balón en las manos antes de despejarlo a la fuerza.</summary>
-        public float KeeperMaxHold = 3f;
-
-        /// <summary>
-        /// Segundos que el arquero controlado por el usuario puede tener el balón en las manos (el reglamento da 8) antes de
-        /// que lo juegue solo, como la IA. Evita que se pueda «congelar» el partido.
-        /// </summary>
-        public float HumanKeeperMaxHold = 8f;
         /// <summary>Línea defensiva: peso con el que cada defensor se alinea con la línea común (0 = solo su ancla).</summary>
         public float DefLineWeight = 0.7f;
         /// <summary>Línea defensiva: metros que se retrasa el lado contrario al balón (coberturas escalonadas).</summary>
@@ -1859,6 +1851,8 @@ namespace Football.Core.MatchCore
         public float StandingReach = 0.55f;
         /// <summary>Altura (m) hasta la que llega con las manos sin saltar.</summary>
         public float StandingHeight = 2.1f;
+        /// <summary>Lo que gana saltando por encima de esa altura (m): más arriba, la pelota le pasa por encima. Bajo el travesaño llega a todo; el que salió se come el globo.</summary>
+        public float JumpReach = 0.7f;
         /// <summary>Segundos que mantiene la postura después de atajar parado.</summary>
         public float StandingHold = 0.35f;
         /// <summary>Parado agarra pelotas más rápidas: factor sobre la velocidad máxima que puede atrapar.</summary>
@@ -1957,6 +1951,8 @@ namespace Football.Core.MatchCore
         public SaveConfig Saves = new SaveConfig();
         /// <summary>El arquero con la pelota en las manos: los rivales lo dejan sacar.</summary>
         public KeeperBallConfig KeeperBall = new KeeperBallConfig();
+        /// <summary>El arquero que sale a achicar.</summary>
+        public KeeperRushConfig KeeperRush = new KeeperRushConfig();
         /// <summary>Localía.</summary>
         public CrowdConfig Crowd = new CrowdConfig();
         /// <summary>Últimos minutos.</summary>
@@ -2171,7 +2167,7 @@ namespace Football.Core.MatchCore
             a.CoverDepth = 4f;
             a.CoverRadius = 10f;
             a.KeeperMaxDepth = 3f;
-            a.KeeperRushDistance = 9f; // con los 15 m de la cancha grande salía casi hasta el medio
+            a.KeeperRushDistance = 9f; // con los de la cancha grande salía casi hasta el medio
             a.InterceptHorizon = 2f;
             a.HoldSafeDistance = 4f;
             a.HoldRadius = 1.5f;

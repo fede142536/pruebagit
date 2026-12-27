@@ -139,7 +139,7 @@ namespace Football.Core.Tests.MatchCore
             e.TestGiveBall(striker);
             int shots = e.Teams[0].Stats.Shots;
             float from = Vec2.Distance(striker.Pos, goal), closest = from;
-            for (float t = 0f; t < 8f && e.Teams[0].Stats.Shots == shots; t += Dt)
+            for (float t = 0f; t < 8f && e.Teams[0].Stats.Shots == shots && e.Owner?.Team != 1; t += Dt)
             {
                 e.Tick();
                 closest = Math.Min(closest, Vec2.Distance(striker.Pos, goal));

@@ -65,7 +65,7 @@ namespace Football.Game
         {
             GameAction.Press, GameAction.SecondPress, GameAction.Slide, GameAction.Clear, GameAction.Sprint, GameAction.Switch, GameAction.Keeper,
             GameAction.Contain, GameAction.Charge, GameAction.TacticDown, GameAction.TacticUp,
-            GameAction.Shout1, GameAction.Shout2, GameAction.Shout3, GameAction.Shout4
+            GameAction.Shout1, GameAction.Shout2, GameAction.Shout3, GameAction.Shout4, GameAction.Rush
         };
 
         // Valores por defecto, en el orden de las listas de acciones.
@@ -79,7 +79,7 @@ namespace Football.Game
         {
             PadButton.R2, PadButton.R3, PadButton.Circle, PadButton.L2, PadButton.R1, PadButton.L1, PadButton.Share,
             PadButton.Cross, PadButton.Triangle, PadButton.None, PadButton.None,
-            PadButton.DpadUp, PadButton.DpadDown, PadButton.DpadLeft, PadButton.DpadRight
+            PadButton.DpadUp, PadButton.DpadDown, PadButton.DpadLeft, PadButton.DpadRight, PadButton.Square
         };
         private static readonly int[][] Current = { new int[AttackDefaults.Length], new int[DefenseDefaults.Length] };
         private static bool _loaded;

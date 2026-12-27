@@ -71,6 +71,8 @@ namespace Football.Game
         public bool SkillDown;
         /// <summary>Contener mantenido.</summary>
         public bool ContainHeld;
+        /// <summary>Que salga el arquero, mantenido.</summary>
+        public bool RushHeld;
         /// <summary>Proteger el balón mantenido.</summary>
         public bool ShieldHeld;
         /// <summary>Choque de hombro pulsado en este fotograma.</summary>
@@ -395,6 +397,7 @@ namespace Football.Game
             Keyboard.FinesseHeld = Held(kb, GameAction.Finesse);
             Keyboard.SkillDown = Pressed(kb, GameAction.Skill);
             Keyboard.ContainHeld = Held(kb, GameAction.Contain);
+            Keyboard.RushHeld = Held(kb, GameAction.Rush);
             Keyboard.ShieldHeld = Held(kb, GameAction.Shield);
             Keyboard.ChargeDown = Pressed(kb, GameAction.Charge);
             Keyboard.CallDown = Pressed(kb, GameAction.Call);
@@ -474,6 +477,7 @@ namespace Football.Game
                     case GameAction.Finesse: Keyboard.FinesseHeld |= held; break;
                     case GameAction.Skill: Keyboard.SkillDown |= down; break;
                     case GameAction.Contain: Keyboard.ContainHeld |= held; break;
+                    case GameAction.Rush: Keyboard.RushHeld |= held; break;
                     case GameAction.Shield: Keyboard.ShieldHeld |= held; break;
                     case GameAction.Charge: Keyboard.ChargeDown |= down; break;
                     case GameAction.Call: Keyboard.CallDown |= down; break;
@@ -676,6 +680,7 @@ namespace Football.Game
             Keyboard.FinesseHeld = Held(GameAction.Finesse);
             Keyboard.SkillDown = Pressed(GameAction.Skill);
             Keyboard.ContainHeld = Held(GameAction.Contain);
+            Keyboard.RushHeld = Held(GameAction.Rush);
             Keyboard.ShieldHeld = Held(GameAction.Shield);
             Keyboard.ChargeDown = Pressed(GameAction.Charge);
             Keyboard.CallDown = Pressed(GameAction.Call);

@@ -81,6 +81,11 @@ namespace Football.Core.MatchCore
         private float StretchTo(MatchPlayer keeper, Vec3 at)
         {
             float side = at.Y - keeper.Pos.Y, above = MathF.Max(0f, at.Z - Config.Saves.StandingHeight);
+            if (above > Config.Saves.JumpReach)
+            {
+                return float.MaxValue; // le pasa por arriba aunque salte
+            }
+
             return MathF.Sqrt(side * side + above * above);
         }
 
@@ -174,6 +179,7 @@ namespace Football.Core.MatchCore
                            - c.KeeperSaveEdgePenalty * edge * urgency
                            - c.KeeperUrgencyPenalty * urgency * (c.KeeperUrgencyBodyShare + (1f - c.KeeperUrgencyBodyShare) * edge)
                            + c.KeeperComfortBonus * comfort
+                           + Smothered()
                            + KeeperAgainstHuman(keeper);
             return MathUtil.Clamp(chance, Config.Tuning.MinSaveChance, Config.Tuning.MaxSaveChance);
         }

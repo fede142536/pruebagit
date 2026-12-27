@@ -207,10 +207,23 @@ namespace Football.Core.MatchCore
 
             CarryConfig c = Config.Carry;
             TeamState rivals = Teams[1 - p.Team];
-            bool keeperOut = rivals.HasKeeper && Vec2.Distance(rivals.Players[0].Pos, pos) <= c.KeeperClose;
+            float gap = rivals.HasKeeper ? Vec2.Distance(rivals.Players[0].Pos, pos) : float.MaxValue;
+            bool keeperOut = gap <= c.KeeperClose;
+            if (gap <= Config.KeeperRush.PlanGap)
+            {
+                PlanPastTheKeeper(p, pos, goal, goalDistance);
+                if (RoundTheKeeper(p, pos, goal, out Vec2 beside))
+                {
+                    p.Target = beside; // le salió el arquero: lo gambetea y define con el arco libre
+                    p.SpeedFactor = 1f;
+                    _holder = null;
+                    return true;
+                }
+            }
+
             if (goalDistance <= c.FinishDistance || keeperOut && goalDistance <= Config.Ai.ShootZoneDistance)
             {
-                KickShot(p, ShotPower(goalDistance), false);
+                KickShot(p, ShotPower(goalDistance), false, float.NaN, false, keeperOut && _past == PastKeeper.Chip ? ShotStyle.Chip : ShotStyle.Normal);
                 return true;
             }
 

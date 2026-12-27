@@ -13,7 +13,7 @@ namespace Football.Game
             string K(GameAction a) => KeyBindings.KeyName(KeyBindings.Get(a));
             string Fill(int column) => column >= columns.Length ? string.Empty : string.Format(columns[column], K(GameAction.Up), K(GameAction.Left), K(GameAction.Down), K(GameAction.Right),
                 K(GameAction.Sprint), K(GameAction.Pass), K(GameAction.Shoot), K(GameAction.Clear), K(GameAction.Press), K(GameAction.Slide), K(GameAction.SecondPress), K(GameAction.Switch),
-                K(GameAction.Keeper), K(GameAction.Pause));
+                K(GameAction.Keeper), K(GameAction.Pause), K(GameAction.Rush));
             return new[] { Fill(0), Fill(1) };
         }
     }

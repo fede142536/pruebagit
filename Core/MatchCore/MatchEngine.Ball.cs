@@ -47,7 +47,7 @@ namespace Football.Core.MatchCore
         /// <summary>El arquero dentro de su área lleva el balón en las manos: no se le puede quitar ni se le escapa.</summary>
         private bool KeeperHolding(MatchPlayer p) => p.IsKeeper && !p.FeetOnly && Pitch.InPenaltyArea(Teams[p.Team].DefendedEnd, p.Pos);
 
-        private float _settleLeft;
+        private float _settleLeft, _settleSeconds;
         private MatchPlayer _settleOwner;
         private Vec3 _settleFrom;
 
@@ -57,19 +57,25 @@ namespace Football.Core.MatchCore
             PlayerConfig c = Config.Player;
             if (KeeperHolding(p))
             {
+                _handled = p;
                 Ball.Pos = HeldBall(p, dt);
                 Ball.Vel = new Vec3(p.Velocity.X, p.Velocity.Y, 0f);
                 Ball.Spin = 0f;
                 return;
             }
 
+            if (_handled == p && !p.FeetOnly)
+            {
+                LetItDown(p); // salió del área con la pelota en las manos: la tiene que bajar
+            }
+
             Vec2 front = p.Pos + Vec2.FromAngle(p.Heading) * c.CarryDistance;
             Vec2 velocity = p.Velocity;
-            if (_settleLeft > 0f && _settleOwner == p && c.ReceptionSettleSeconds > 0f)
+            if (_settleLeft > 0f && _settleOwner == p)
             {
                 // Recepción: el balón no salta al pie; baja y se acomoda delante del jugador en una fracción de segundo.
                 _settleLeft = MathF.Max(0f, _settleLeft - dt);
-                float t = 1f - _settleLeft / c.ReceptionSettleSeconds;
+                float t = 1f - _settleLeft / _settleSeconds;
                 float eased = t * t * (3f - 2f * t);
                 Ball.Pos = new Vec3(MathUtil.Lerp(_settleFrom.X, front.X, eased), MathUtil.Lerp(_settleFrom.Y, front.Y, eased), MathUtil.Lerp(_settleFrom.Z, 0f, eased));
             }
@@ -264,14 +270,17 @@ namespace Football.Core.MatchCore
             }
 
             _releaseLeft = 0f;
-            p.FeetOnly = backpass; // pase atrás de un compañero: nada de manos
+            p.FeetOnly = backpass || (_handled == p && p.IsKeeper); // pase atrás de un compañero, o ya la había soltado y no la tocó nadie más: nada de manos
 
+            _feetDecided = false;
+            _dropAsked = null;
+            _pastFor = null;
             CountPossessionChange(p);
             float heightAtTouch = Ball.Pos.Z;
             Owner = p;
             _holder = null;
             _boxOwner = null;
-            _settleLeft = p.IsKeeper ? 0f : Config.Player.ReceptionSettleSeconds;
+            _settleLeft = _settleSeconds = p.IsKeeper ? 0f : Config.Player.ReceptionSettleSeconds;
             _settleFrom = Ball.Pos;
             _settleOwner = p;
             Ball.Vel = Vec3.Zero;
@@ -362,6 +371,11 @@ namespace Football.Core.MatchCore
         /// <param name="clean">El jugador se quedó con el balón. Un mal control o un rebote en un compañero no completan el pase.</param>
         private bool OnTouch(MatchPlayer p, bool deliberate, bool clean = true)
         {
+            if (p != _handled)
+            {
+                _handled = null;
+            }
+
             if (_shootout != null && _shootoutKickLive)
             {
                 if (p.IsKeeper || p.Team != Teams[_shootout.NextTeam].Index)
@@ -487,8 +501,12 @@ namespace Football.Core.MatchCore
             float cut = rules.CutWindow > 0f ? owner.CutTimer / rules.CutWindow : 0f;
             fromBehind = Rules.IsFromBehind(rules, front);
             fromFront = front >= rules.FrontThreshold && facing >= rules.FrontThreshold;
-            return Rules.TackleWinChance(rules, tackler.Skill(AttributeId.Tackling), owner.Skill(AttributeId.Dribbling), facing, front, cut);
+            return Rules.TackleWinChance(rules, TackleSkill(tackler), owner.Skill(AttributeId.Dribbling), facing, front, cut);
         }
+
+        /// <summary>Con qué disputa: el arquero sale a los pies con las manos, no con el quite de un defensor.</summary>
+        private static float TackleSkill(MatchPlayer p) =>
+            p.IsKeeper ? 0.5f * (p.Skill(AttributeId.Handling) + p.Skill(AttributeId.GoalkeeperPositioning)) : p.Skill(AttributeId.Tackling);
 
         private void ResolveTackles()
         {
@@ -521,7 +539,7 @@ namespace Football.Core.MatchCore
 
                 Teams[p.Team].Stats.Tackles++;
                 p.Stats.Tackles++;
-                float tackling = p.Skill(AttributeId.Tackling);
+                float tackling = TackleSkill(p);
                 float winChance = ContextTackleChance(p, owner, out bool behind, out bool front) * OwnerEvasionScale(owner, p) * RivalKeepsBall(owner) * DuelScale(p) + (human ? rules.HumanTackleBonus : 0f) + CrowdTackle(p);
                 // De frente y mirando al balón es una entrada limpia casi siempre; por detrás, falta fácil.
                 float foulChance = Rules.FoulChance(rules, tackling, p.Skill(AttributeId.Aggression)) * RivalryFouls(p)

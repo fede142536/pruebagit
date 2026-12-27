@@ -661,6 +661,7 @@ namespace Football.Game
                 Describe(bookmark, seed, home, away, homeKit, awayKit, difficulty, halfMinutes, look, hostIsSecondTeam);
             }
 
+            _tape.SetPace(_speed); // los seis segundos del arquero son de reloj, con cualquier duración y velocidad
             _view?.Destroy();
             var numbers = new int[home.Players.Length + away.Players.Length];
             var names = new string[numbers.Length];
@@ -766,7 +767,7 @@ namespace Football.Game
             ApplyLiveSettings();
             ApplyControlsVisibility(); // con la presentación en marcha: sin marcador ni botones encima
             _side.Reset(true);
-            _controls.SetContext(true, true, false);
+            _controls.SetContext(new PadContext { HasBall = true, OwnHalf = true, HasKeeper = true });
             _shownHasBall = true;
             _debug.SetVisible(_settings.ShowDebug || benchmark);
             _debug.Reset();
@@ -2048,8 +2049,12 @@ namespace Football.Game
                 bool ownRestart = stopped && _engine.CurrentRestart.Team == 0;
                 RestartKind kind = _engine.CurrentRestart.Kind;
                 _shownHasBall = hasBall;
-                _controls.SetContext(hasBall, ownHalf && !ownRestart, _engine.Teams[0].KeeperLock, _engine.Teams[0].HasKeeper, _engine.HeaderChance(0),
-                    _engine.ClearanceChance(0), PenaltyTurn); // en tus saques, TIRO y CENTRO desde cualquier lado
+                _controls.SetContext(new PadContext
+                {
+                    HasBall = hasBall, OwnHalf = ownHalf && !ownRestart, // en tus saques, TIRO y CENTRO desde cualquier lado
+                    KeeperLocked = _engine.Teams[0].KeeperLock, HasKeeper = _engine.Teams[0].HasKeeper, Header = _engine.HeaderChance(0),
+                    Clearing = _engine.ClearanceChance(0), InHands = _engine.KeeperSecondsLeft(0) >= 0f, CanRush = _engine.KeeperCanRush(0), Penalty = PenaltyTurn
+                });
                 ShowRestartHelp(kind);
             }
         }
@@ -2180,10 +2185,46 @@ namespace Football.Game
 
         private bool _hudAway; // los datos del jugador están guardados mientras se ve un penal
 
-        /// <summary>Mientras tu saque espera, una línea de ayuda dice cómo sacar (sin crear textos por fotograma).</summary>
+        private const int KeeperHurry = 3; // con estos segundos o menos, la cuenta va en rojo
+        private int _keeperSeconds = -1;
+        private string[] _keeperHints;
+
+        // Un texto por segundo, preparados de una vez: la cuenta del arquero no crea textos durante el partido.
+        private string[] KeeperHints
+        {
+            get
+            {
+                if (_keeperHints == null)
+                {
+                    _keeperHints = new string[Mathf.CeilToInt(_engine.Config.KeeperBall.HoldSeconds) + 1];
+                    for (int i = 0; i < _keeperHints.Length; i++)
+                    {
+                        _keeperHints[i] = string.Format(Locale.Get("mx.help.keeper_hands"), i);
+                    }
+                }
+
+                return _keeperHints;
+            }
+        }
+
+        /// <summary>Mientras tu saque espera, una línea de ayuda dice cómo sacar; con la pelota en las manos de tu arquero, cuánto le queda para jugarla.</summary>
         private void ShowRestartHelp(RestartKind kind)
         {
             bool save = PenaltyTurn == PenaltyRole.Save, against = kind == RestartKind.Corner && _engine.CurrentRestart.Team != 0;
+            int seconds = _replaying ? -1 : Mathf.CeilToInt(_engine.KeeperSecondsLeft(0));
+            if (seconds != _keeperSeconds)
+            {
+                _keeperSeconds = seconds;
+                _restartHelpShown = false; // lo pisa la cuenta del arquero: si después hay un saque, se vuelve a escribir
+                _hint.text = seconds < 0 ? string.Empty : KeeperHints[Mathf.Min(seconds, KeeperHints.Length - 1)];
+                _hint.color = seconds >= 0 && seconds <= KeeperHurry ? UiTheme.Danger : Color.white;
+            }
+
+            if (seconds >= 0)
+            {
+                return;
+            }
+
             bool waiting = (_engine.AwaitingHumanRestart || (_engine.Phase == MatchPhase.SetPiece && (save || (against && _engine.ClearanceChance(0))))) && !_replaying;
             if (waiting == _restartHelpShown)
             {

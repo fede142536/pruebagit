@@ -2641,7 +2641,7 @@ namespace Football.Game
 
                 if (!Closing && WearsGloves(i))
                 {
-                    ReachForBall(i, model, previous, current, saving, new Vector3(bx, bz, by), deltaTime);
+                    ReachForBall(i, model, previous, current, saving, holdingBall, new Vector3(bx, bz, by), deltaTime);
                 }
 
                 _heads[i] = ToUnity(x, y, NameHeight);
@@ -2772,7 +2772,7 @@ namespace Football.Game
         private float _inHands;
         private Vector3 _handsAt;
 
-        private void ReachForBall(int index, PlayerModel model, MatchSnapshot previous, MatchSnapshot current, bool saving, Vector3 ball, float deltaTime)
+        private void ReachForBall(int index, PlayerModel model, MatchSnapshot previous, MatchSnapshot current, bool saving, bool holding, Vector3 ball, float deltaTime)
         {
             int side = index < _perTeam ? 0 : 1;
             ball.y += BallVisualSize * 0.5f;
@@ -2793,6 +2793,11 @@ namespace Football.Game
             else if (gathering)
             {
                 _reach[side] = 1f; // agarrada de pie: las manos la acompañan hasta el pecho
+                _reachAt[side] = ball;
+            }
+            else if (holding)
+            {
+                _reach[side] = Mathf.MoveTowards(_reach[side], 1f, GrabRate * deltaTime); // camina con ella: las manos no la sueltan aunque el cuerpo se mueva
                 _reachAt[side] = ball;
             }
             else

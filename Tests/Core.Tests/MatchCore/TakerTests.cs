@@ -50,6 +50,33 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void TheKickOffTaker_NeverWalksOverTheBall_AndPassesBackFacingHisTeam([Values(1UL, 2UL, 3UL)] ulong seed, [Values(0, 1)] int team, [Values] bool human)
+        {
+            MatchEngine e = MatchEngineTests.NewEngine(seed);
+            e.SetHuman(0, human);
+            for (int half = 0; half < 2; half++)
+            {
+                e.TestKickoff(team); // el segundo, después de otro saque: no le queda nada anotado del anterior
+                float dir = e.Teams[team].AttackDirection;
+                MatchPlayer taker = e.Taker;
+                bool sent = false;
+                for (int i = 0; i < 900 && e.Phase == MatchPhase.SetPiece; i++)
+                {
+                    Assert.That(taker.Pos.Length, Is.GreaterThan(0.45f), "no camina por encima de la pelota");
+                    Assert.That(taker.Pos.X * dir, Is.GreaterThan(-0.1f), "queda del lado del rival, no detrás de la pelota de espaldas a los suyos");
+                    e.SetInput(0, new MatchInput { Pass = e.AwaitingHumanRestart && !sent && i > 120 });
+                    sent |= e.AwaitingHumanRestart && i > 120;
+                    e.Tick();
+                }
+
+                Assert.That(e.Phase, Is.EqualTo(MatchPhase.Playing), "se sacó");
+                Assert.That(e.Ball.Vel.X * dir, Is.LessThan(0.5f), "la pelota va para atrás o al costado");
+                Vec2 way = e.Ball.Vel.Horizontal.Normalized;
+                Assert.That(Vec2.Dot(Vec2.FromAngle(taker.Heading), way), Is.GreaterThan(0.5f), "la patea hacia donde mira");
+            }
+        }
+
+        [Test]
         public void WhilePersonAims_TheTakerWalksAroundTheBall_AndNeverOverIt()
         {
             MatchEngine e = SetPiece(3, RestartKind.FreeKick, 60f, 0f, true);

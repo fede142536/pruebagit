@@ -427,7 +427,11 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(fromBackward, Is.LessThanOrEqualTo(e.Config.Rules.KickoffAimDeg + 0.5f), "el saque se apunta hacia el propio campo");
 
             e.SetInput(0, new MatchInput { Pass = true, Move = new Vec2(0f, 1f) });
-            e.Tick();
+            for (int i = 0; i < 60 && e.Phase == MatchPhase.SetPiece; i++)
+            {
+                e.Tick(); // el que saca se acomoda alrededor de la pelota y la toca (D-298)
+            }
+
             Assert.That(e.Phase, Is.EqualTo(MatchPhase.Playing));
         }
 

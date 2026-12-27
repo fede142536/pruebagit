@@ -380,6 +380,12 @@ namespace Football.Core.MatchCore
                 return;
             }
 
+            if (PlaysFromHisFeet(p))
+            {
+                PutDown(p);
+                return;
+            }
+
             if (TryReturnOneTwo(p))
             {
                 return;
@@ -861,8 +867,9 @@ namespace Football.Core.MatchCore
             {
                 // Globo: parábola que cae un poco más allá de la línea; si el arquero salió, entra; si no, lo ataja.
                 float chipDistance = distance + moves.ChipOverGoalLine;
-                float chipLoft = moves.ChipLoftDeg * MathUtil.Deg2Rad;
-                float chipSpeed = Ballistics.LobSpeed(chipDistance, chipLoft, Config.Ball);
+                float chipLoft = ChipLoft(origin, goal, chipDistance, 1 - p.Team);
+                float chipSpeed = Ballistics.LobSpeed(chipDistance, chipLoft, Config.Ball)
+                                  * (1f + _rng.NextGaussian(0f, Config.KeeperRush.ChipPowerError * (1f - 0.6f * finishing) * pressure * errorScale)); // corta le vuelve a las manos; larga, se va por arriba
                 Ballistics.Launch(Ball, Vec2.FromAngle(angle), chipSpeed, chipLoft, 0f);
                 AfterKick(p, KickKind.Shot, null);
                 return;
@@ -1044,6 +1051,7 @@ namespace Football.Core.MatchCore
 
             if (kind == KickKind.Shot)
             {
+                NoteCloseDown(p);
                 if (_shootout == null)
                 {
                     team.Stats.Shots++;

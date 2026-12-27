@@ -5,7 +5,7 @@ using Football.Core.Domain;
 namespace Football.Core.MatchCore
 {
     /// <summary>
-    /// El que saca con el pie (tiro libre, córner, saque de arco) se para detrás de la pelota respecto de hacia dónde la va a jugar. Antes se
+    /// El que saca con el pie (del medio, tiro libre, córner, saque de arco) se para detrás de la pelota respecto de hacia dónde la va a jugar. Antes se
     /// quedaba donde llegaba, a dos metros de la pelota y de cualquier lado: en la mitad de los tiros libres rápidos quedaba delante de ella y
     /// le pegaba para atrás suyo.
     /// </summary>
@@ -19,8 +19,8 @@ namespace Football.Core.MatchCore
         private int _wayTurns;           // veces que cambió de idea porque le taparon el pase
         private MatchPlayer _wayMate;    // a quién se la va a dar
 
-        /// <summary>Saques que se patean desde el piso y en los que el que saca puede venir de cualquier lado. El del medio y los penales tienen su propio lugar.</summary>
-        private bool GoesBehindTheBall => _restart.Kind == RestartKind.FreeKick || _restart.Kind == RestartKind.Corner || _restart.Kind == RestartKind.GoalKick;
+        /// <summary>Saques que se patean desde el piso. En el del medio la pelota va para atrás: el que saca queda del lado del rival, de frente a su arco (D-298). Los penales tienen su propio lugar.</summary>
+        private bool GoesBehindTheBall => _restart.Kind == RestartKind.KickOff || _restart.Kind == RestartKind.FreeKick || _restart.Kind == RestartKind.Corner || _restart.Kind == RestartKind.GoalKick;
 
         /// <summary>Lugar del que patea: detrás de la pelota, en línea con hacia dónde la va a jugar.</summary>
         private Vec2 BehindTheBall => _restart.Position - Vec2.FromAngle(_way) * Config.Tuning.TakerOffset;

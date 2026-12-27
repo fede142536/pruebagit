@@ -483,7 +483,7 @@ namespace Football.Core.Tests.MatchCore
                 }
             }
 
-            gk.HoldTime = f.Config.Ai.KeeperMaxHold + 1f;
+            gk.HoldTime = f.Config.KeeperBall.HoldSeconds;
             gk.ActionTimer = 0f;
             gk.OwnerTimer = 0f;
             for (int i = 0; i < 4 && f.Owner == gk; i++)

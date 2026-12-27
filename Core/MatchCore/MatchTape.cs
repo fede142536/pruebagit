@@ -12,7 +12,7 @@ namespace Football.Core.MatchCore
     /// </summary>
     public sealed class MatchTape
     {
-        private enum Op : byte { Input, SkipCelebration, Shootout, Shout, SecondHalf, Tactics, Talk, SetPieces, Swap, Substitution, ManMark, Formation, DefensiveFormation, PassAssist, Takers, NextTaker }
+        private enum Op : byte { Input, SkipCelebration, Shootout, Shout, SecondHalf, Tactics, Talk, SetPieces, Swap, Substitution, ManMark, Formation, DefensiveFormation, PassAssist, Takers, NextTaker, Pace }
 
         [Flags]
         private enum Keys
@@ -22,7 +22,8 @@ namespace Football.Core.MatchCore
             SkipWait = 1 << 16, Skill = 1 << 17, Charge = 1 << 18, Call = 1 << 19, OneTwo = 1 << 20, Preset = 1 << 21, Power = 1 << 22,
             ShootHeld = 1 << 23, PassHeld = 1 << 24, // mantenidos que se agregaron después: el lugar de los demás no cambia
             Aim = 1 << 25, Dive = 1 << 26,           // la mira de los penales (con Aim siguen dos bytes) y la estirada
-            Held = Sprint | Press | SecondPress | Contain | Shield | Lob | Finesse | ShootHeld | PassHeld | Aim
+            Drop = 1 << 27, Rush = 1 << 28,          // bajar la pelota al pie y que salga el arquero (mantenido)
+            Held = Sprint | Press | SecondPress | Contain | Shield | Lob | Finesse | ShootHeld | PassHeld | Aim | Rush
         }
 
         private const int StartBytes = 1 << 16;  // alcanza para un partido común sin agrandarse
@@ -267,13 +268,31 @@ namespace Football.Core.MatchCore
             }
 
             Begin(Op.PassAssist);
+            Real(value);
+            _engine.Teams[0].HumanPassAssist = value;
+        }
+
+        /// <summary>Ritmo con que se reproduce el partido (<see cref="MatchEngine.Pace"/>).</summary>
+        /// <param name="value">Segundos de simulación por segundo de verdad.</param>
+        public void SetPace(float value)
+        {
+            if (_engine.Pace == value)
+            {
+                return;
+            }
+
+            Begin(Op.Pace);
+            Real(value);
+            _engine.Pace = value;
+        }
+
+        private void Real(float value)
+        {
             int bits = BitConverter.SingleToInt32Bits(value);
             for (int shift = 0; shift < 32; shift += 8)
             {
                 Byte((byte)(bits >> shift));
             }
-
-            _engine.Teams[0].HumanPassAssist = value;
         }
 
         // ------------------------------------------------------------------ repetición
@@ -412,10 +431,13 @@ namespace Football.Core.MatchCore
                 case Op.ManMark: SetManMark(PlayerAt(r.Byte()), PlayerAt(r.Byte())); break;
                 case Op.Formation: SetFormation(Formations.Find(r.Text())); break;
                 case Op.DefensiveFormation: SetDefensiveFormation(Formations.Find(r.Text())); break;
-                case Op.PassAssist: SetPassAssist(BitConverter.Int32BitsToSingle(r.Byte() | r.Byte() << 8 | r.Byte() << 16 | r.Byte() << 24)); break;
+                case Op.PassAssist: SetPassAssist(Real(r)); break;
+                case Op.Pace: SetPace(Real(r)); break;
                 default: throw new ArgumentException("Orden desconocida.");
             }
         }
+
+        private static float Real(Reader r) => BitConverter.Int32BitsToSingle(r.Byte() | r.Byte() << 8 | r.Byte() << 16 | r.Byte() << 24);
 
         private MatchPlayer PlayerAt(byte index) => index == byte.MaxValue ? null : _engine.Players[index];
 
@@ -424,6 +446,9 @@ namespace Football.Core.MatchCore
         private static sbyte Steps(float v) => (sbyte)MathF.Round(MathUtil.Clamp(v, -1f, 1f) * StickSteps);
 
         private static byte Level(float v) => (byte)MathF.Round(MathUtil.Clamp01(v) * PowerSteps);
+
+        /// <summary>El mismo pedido después de pasar por la cinta: lo que un botón nuevo no agregue acá se pierde en el partido (las pruebas revisan todos los campos).</summary>
+        internal static MatchInput RoundTrip(in MatchInput i) => Unpack(Pack(i), 0, 0, Level(i.ShootPower), Level(i.PassPower), Level(i.CrossPower), i.TacticStep, 0, 0);
 
         private static Keys Pack(in MatchInput i)
         {
@@ -449,6 +474,8 @@ namespace Football.Core.MatchCore
             if (i.Charge) k |= Keys.Charge;
             if (i.Call) k |= Keys.Call;
             if (i.OneTwo) k |= Keys.OneTwo;
+            if (i.Drop) k |= Keys.Drop;
+            if (i.Rush) k |= Keys.Rush;
             if (i.ShootHeld) k |= Keys.ShootHeld;
             if (i.PassHeld) k |= Keys.PassHeld;
             if (i.TacticStep != 0) k |= Keys.Preset;
@@ -465,7 +492,7 @@ namespace Football.Core.MatchCore
             Shield = (k & Keys.Shield) != 0, Lob = (k & Keys.Lob) != 0, Finesse = (k & Keys.Finesse) != 0, Pass = (k & Keys.Pass) != 0, Through = (k & Keys.Through) != 0,
             Cross = (k & Keys.Cross) != 0, Shoot = (k & Keys.Shoot) != 0, Tackle = (k & Keys.Tackle) != 0, Switch = (k & Keys.Switch) != 0, Slide = (k & Keys.Slide) != 0,
             Clear = (k & Keys.Clear) != 0, Keeper = (k & Keys.Keeper) != 0, SkipWait = (k & Keys.SkipWait) != 0, Skill = (k & Keys.Skill) != 0, Charge = (k & Keys.Charge) != 0,
-            Call = (k & Keys.Call) != 0, OneTwo = (k & Keys.OneTwo) != 0,
+            Call = (k & Keys.Call) != 0, OneTwo = (k & Keys.OneTwo) != 0, Drop = (k & Keys.Drop) != 0, Rush = (k & Keys.Rush) != 0,
             ShootHeld = (k & Keys.ShootHeld) != 0, PassHeld = (k & Keys.PassHeld) != 0,
             HasAim = (k & Keys.Aim) != 0, Dive = (k & Keys.Dive) != 0,
             AimSide = (k & Keys.Aim) != 0 ? side / StickSteps : 0f, AimHeight = (k & Keys.Aim) != 0 ? height / PowerSteps : 0f

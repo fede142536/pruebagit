@@ -36,6 +36,20 @@ namespace Football.Core.Tests.MatchCore
             return b;
         }
 
+        private static System.Collections.Generic.IEnumerable<string> Buttons() => typeof(MatchInput).GetFields().Where(f => f.FieldType == typeof(bool)).Select(f => f.Name);
+
+        [TestCaseSource(nameof(Buttons))]
+        public void EveryButton_GoesThroughTheTape_WithoutPressingAnother(string button)
+        {
+            object pressed = new MatchInput();
+            typeof(MatchInput).GetField(button).SetValue(pressed, true);
+            MatchInput back = MatchTape.RoundTrip((MatchInput)pressed);
+            foreach (string name in Buttons())
+            {
+                Assert.That(typeof(MatchInput).GetField(name).GetValue(back), Is.EqualTo(name == button), name);
+            }
+        }
+
         // Tiempos cortitos: casi nunca hay goles y el partido llega a los penales, sin depender de encontrar una semilla que empate.
         private const float ShortHalf = 12f;
 
@@ -83,7 +97,7 @@ namespace Football.Core.Tests.MatchCore
                         ShootPower = hand.NextFloat(), PassPower = hand.NextFloat(), CrossPower = hand.NextFloat(), Tackle = hand.NextFloat() < 0.01f, Slide = hand.NextFloat() < 0.01f,
                         Switch = hand.NextFloat() < 0.01f, Skill = hand.NextFloat() < 0.01f, OneTwo = hand.NextFloat() < 0.01f, Call = hand.NextFloat() < 0.01f,
                         SkipWait = hand.NextFloat() < 0.01f, TacticStep = hand.NextFloat() < 0.001f ? -1 : 0, Finesse = hand.NextFloat() < 0.1f, Lob = hand.NextFloat() < 0.1f,
-                        ShootHeld = hand.NextFloat() < 0.05f, PassHeld = hand.NextFloat() < 0.05f
+                        ShootHeld = hand.NextFloat() < 0.05f, PassHeld = hand.NextFloat() < 0.05f, Drop = hand.NextFloat() < 0.05f, Rush = hand.NextFloat() < 0.1f
                     });
                 }
 
@@ -99,6 +113,7 @@ namespace Football.Core.Tests.MatchCore
                         case 4: tape.SetManMark(own.Players[hand.NextInt(1, 11)], hand.NextInt(0, 2) == 0 ? null : e.Teams[1].Players[hand.NextInt(1, 11)]); break;
                         case 5: tape.SetFormation(Formations.All[hand.NextInt(0, Formations.All.Length)]); break;
                         case 6: tape.SetDefensiveFormation(hand.NextInt(0, 2) == 0 ? null : Formations.F352); break;
+                        case 9: tape.SetPace(0.5f + hand.NextFloat()); break;
                         case 7: tape.SetSetPieces((CornerRoutine)hand.NextInt(0, 3), SetPieceMarking.Zonal, (FreeKickRoutine)hand.NextInt(0, 2)); break;
                         case 8: tape.SetTakers((TakerDuty)hand.NextInt(0, 3), hand.NextInt(0, 3) == 0 ? null : new[] { own.Players[hand.NextInt(1, 11)].PlayerId, own.Players[hand.NextInt(1, 11)].PlayerId }); break;
                         default: tape.SetPassAssist(hand.NextFloat()); break;
