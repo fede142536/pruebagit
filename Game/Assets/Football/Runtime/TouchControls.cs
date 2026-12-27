@@ -120,7 +120,7 @@ namespace Football.Game
         private float _keyboardCrossHeld;
         private bool _keyboardPassWasHeld;
         private float _keyboardPassHeld;
-        private RectTransform _passBar, _shootBar;
+        private Image _passBar, _shootBar;
         private float _width = UiKit.Reference.x;
         private int _layoutScreenWidth;
         private Rect _layoutSafeArea;
@@ -200,19 +200,23 @@ namespace Football.Game
         }
 
         /// <summary>Barra amarilla dentro del botón que muestra la carga de potencia mientras se mantiene pulsado.</summary>
-        private static RectTransform ChargeBar(Control c)
+        private static Image ChargeBar(Control c)
         {
-            Image bar = UiKit.Panel(c.Ui.Root.transform, "Carga", new Vector2(c.Size * 0.5f, c.Size * BarHeight),
+            return UiKit.Panel(c.Ui.Root.transform, "Carga", new Vector2(c.Size * 0.5f, c.Size * BarHeight),
                 new Vector2(0f, ChargeBarHeight), new Color(1f, 0.85f, 0.2f, 0.95f));
-            return (RectTransform)bar.transform;
         }
 
-        private static void ShowCharge(RectTransform bar, Control c, float charge)
+        private void ShowCharge(Image bar, Control c, float charge)
         {
             float width = charge > 0f ? c.Size * BarWidth * charge : 0f;
-            if (Mathf.Abs(bar.sizeDelta.x - width) > 0.5f)
+            if (Mathf.Abs(bar.rectTransform.sizeDelta.x - width) > 0.5f)
             {
-                bar.sizeDelta = new Vector2(width, ChargeBarHeight);
+                bar.rectTransform.sizeDelta = new Vector2(width, ChargeBarHeight);
+            }
+
+            if (width > 0f)
+            {
+                bar.color = ChargeTint;
             }
         }
 
@@ -1079,6 +1083,9 @@ namespace Football.Game
             bool shoot = input.Shoot && !saving;
             input = new MatchInput { HasAim = true, AimSide = _aimSide, AimHeight = _aimHeight, Dive = dive, Shoot = shoot, ShootPower = shoot ? input.ShootPower : 0f };
         }
+
+        /// <summary>Color de la barrita del botón que se está cargando: el mismo que la barra del jugador.</summary>
+        public Color ChargeTint { get; set; } = Color.yellow;
 
         /// <summary>Está por sacar un córner o un tiro libre al área: la carga elige el palo y va más despacio, para poder apuntar.</summary>
         public bool AimingCross { get; set; }

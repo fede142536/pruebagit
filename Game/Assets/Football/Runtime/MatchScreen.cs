@@ -1290,7 +1290,9 @@ namespace Football.Game
                 float charge = Mathf.Max(_controls.ShootCharge, Mathf.Max(_controls.PassCharge, _controls.CrossCharge));
                 float stamina = controlled >= 0 ? _engine.Players[controlled].Stamina : 1f;
                 float limit = _controls.ShootCharge > 0f && !_crossSpotShown ? TouchControls.ShotCharge(_engine.Config.Tuning.HumanShotTopPower) : 0f;
-                _playerHud.Update(_view, controlled, charge, ZoneOf(charge), limit, stamina);
+                ChargeZone zone = ZoneOf(charge);
+                _controls.ChargeTint = PlayerHud.ColorOf(zone, charge);
+                _playerHud.Update(_view, controlled, charge, zone, limit, stamina);
             }
 
             AllocProbe.Mark(AllocProbe.Part.PlayerHud);
@@ -2583,6 +2585,7 @@ namespace Football.Game
             }
 
             _paused = paused;
+            _playerHud.HideCharge();
             if (!paused)
             {
                 _controls.IgnoreHeldButtons(); // el ✕ que tocó REANUDAR no debe salir como pase al soltarlo
