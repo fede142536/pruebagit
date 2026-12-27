@@ -2785,3 +2785,31 @@ La página compila a código nativo solo los métodos que figuran en un perfil g
 - La pantalla dice siempre cuál de las dos se está editando, y la previa avisa «Cambios solo para este partido».
 - Un lesionado o suspendido **conserva su lugar** en el once inicial: el partido lo reemplaza y vuelve solo cuando está disponible.
 - El plan del partido se guarda con la partida.
+
+## D-286 · La altura del tiro la elige la carga, y la barra lo dice antes de soltar — Aceptada (error señalado por el usuario, 27/12/2026)
+«Siempre la barra de tiro está en rojo y el disparo sale rasante, no alto.» La barra se llenaba en 0,8 segundos y desde la mitad ya iba al rojo, sin que el rojo quisiera decir nada. Y la altura del tiro era al azar: no dependía de la carga, y como el cálculo no contaba el freno del aire, de lejos llegaba casi un metro más abajo de lo apuntado.
+
+- **Más tiempo apretado, más alta**: un toque sale rasante, a media carga va a media altura, casi a fondo va al ángulo y a fondo se va por arriba. Vale para el tiro en movimiento, el tiro libre y la volea.
+- **La barra dice qué va a salir**: RASANTE, MEDIA ALTURA (verde), AL ÁNGULO (amarillo), SE VA ALTA (rojo). El rojo es solo eso, y una marca blanca muestra hasta dónde se puede cargar.
+- La carga completa tarda 1,2 segundos (antes 0,8), para poder elegir.
+- Los tiros de la máquina no cambiaron.
+- Números en `match.json` y `match_indoor.json` (`Tuning.HumanShot…`) y `view_tuning.json` (`Hud`, `Controls`).
+
+## D-287 · La red cede con la pelota, y la pelota no sale del arco — Aceptada (error señalado por el usuario, 27/12/2026)
+«Muchas veces la pelota rompe la red en los goles y la red no se mueve. Si la pelota entra en el arco no debe salir.» El fondo de la red era una placa rígida que se corría al cruzar la línea, no cuando pegaba la pelota; los costados y el techo no existían para la pelota, y el tope estaba 40 cm detrás de la red dibujada.
+
+- **La red es del partido, no del dibujo**: fondo, costados y techo frenan la pelota y ceden según la fuerza del tiro (hasta 85 cm). Una vez adentro no vuelve a cruzar la línea; queda en el arco hasta que la van a buscar.
+- **Se ve ceder donde pega**: los hilos se estiran hasta la pelota, vuelven con un rebote y ondulan. Cuelga solo de los palos y del travesaño: las esquinas también se mueven, así que un tiro al ángulo se lleva la red puesta.
+- Un tiro que se va por el costado la hunde desde afuera y no la atraviesa. Si da en el palo, la red tiembla.
+- Quieta no cuesta nada: la malla se recalcula solo mientras se mueve (`GoalNet.cs`).
+- Números en `match.json` y `match_indoor.json` (`Net`) y `view_tuning.json` (`Net`).
+
+## D-288 · El córner va de palo a palo, y un aro marca dónde cae — Aceptada (error señalado por el usuario, 27/12/2026)
+«El centro es con toda la potencia y llega al primer palo.» La carga iba de 12 a 45 metros, y casi todo ese recorrido caía antes del arco. Además el punto se calculaba en el piso y no a la altura de la cabeza, sin contar la comba. PASE, sin deslizar, la mandaba fuerte y por el piso a un defensor.
+
+- **Un toque de PASE** es un centro al compañero mejor ubicado para cabecear.
+- **Mantenerlo** la lleva del primer palo al segundo. La barra dice PRIMER PALO, AL MEDIO o SEGUNDO PALO, y un **aro en el césped** marca dónde cae. El joystick cambia la dirección.
+- TIRO y CENTRO hacen lo mismo en el córner. El pase corto sigue: PASE con un compañero a menos de 14 metros hacia donde se apunta.
+- En el tiro libre al costado del área, CENTRO funciona igual y TIRO va al arco.
+- Como la pelota está quieta, el centro sale con la mitad del error de uno en movimiento.
+- Números en `match.json` y `match_indoor.json` (`Rules.SetPieceCross…`, `Aerial.CrossAimSteps`).

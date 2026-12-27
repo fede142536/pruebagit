@@ -6,7 +6,8 @@ namespace Football.Game
 {
     /// <summary>
     /// La red de un arco: fondo, costados y techo en una sola malla de hilos que se deforma donde pega la pelota, vuelve con un rebote y ondula
-    /// (D-287). La pelota manda: el hilo llega siempre hasta donde está ella, así que no la atraviesa. Quieta no cuesta nada: la malla solo se
+    /// (D-287). Cuelga de los palos y del travesaño; lo demás es soga, esquinas incluidas: por eso una pelota al ángulo también se lleva la red
+    /// puesta. La pelota manda: el hilo llega siempre hasta donde está ella, así que no la atraviesa. Quieta no cuesta nada: la malla solo se
     /// recalcula mientras se mueve. Sin basura por fotograma.
     /// </summary>
     public sealed class GoalNet
@@ -16,8 +17,7 @@ namespace Football.Game
 
         private readonly Mesh _mesh;
         private readonly Vector3[] _rest, _moved;
-        private readonly int[] _from = new int[Panels + 1];
-        private readonly float[] _hold;       // cuánto se puede mover cada vértice: nada en los caños, todo lejos de ellos
+        private readonly float[] _free;       // cuánto se puede mover cada vértice: nada en los caños de la boca, todo lejos de ellos
         private readonly Vector3[] _outward = new Vector3[Panels];
         private readonly Vector3[] _contact = new Vector3[Panels];
         private readonly float[] _give = new float[Panels], _speed = new float[Panels], _wave = new float[Panels], _age = new float[Panels];
@@ -49,17 +49,16 @@ namespace Football.Game
             var vertices = new List<Vector3>();
             var normals = new List<Vector3>();
             var triangles = new List<int>();
-            var hold = new List<float>();
+            var free = new List<float>();
             Vector3 along = new Vector3(end, 0f, 0f), up = Vector3.up, across = new Vector3(0f, 0f, 1f);
-            Panel(Back, along * depth - across * halfWidth, across, halfWidth * 2f, up, height, true);
-            Panel(Left, -across * halfWidth, along, depth, up, height, true);
-            Panel(Right, across * halfWidth, along, depth, up, height, true);
-            Panel(Roof, up * height - across * halfWidth, across, halfWidth * 2f, along, depth, false);
-            _from[Panels] = vertices.Count;
+            Panel(Back, along * depth - across * halfWidth, across, halfWidth * 2f, up, height);
+            Panel(Left, -across * halfWidth, along, depth, up, height);
+            Panel(Right, across * halfWidth, along, depth, up, height);
+            Panel(Roof, up * height - across * halfWidth, across, halfWidth * 2f, along, depth);
 
             _rest = vertices.ToArray();
             _moved = vertices.ToArray();
-            _hold = hold.ToArray();
+            _free = free.ToArray();
             _mesh = new Mesh { name = "Red" };
             _mesh.MarkDynamic();
             _mesh.SetVertices(vertices);
@@ -76,26 +75,25 @@ namespace Football.Game
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.receiveShadows = false;
 
-            void Panel(int panel, Vector3 corner, Vector3 u, float width, Vector3 v, float tall, bool looseBottom)
+            void Panel(int panel, Vector3 corner, Vector3 u, float width, Vector3 v, float tall)
             {
                 NetTuning t = ViewTuning.Current.Net;
-                _from[panel] = vertices.Count;
                 int columns = Mathf.Max(1, Mathf.RoundToInt(width / t.Cell)), rows = Mathf.Max(1, Mathf.RoundToInt(tall / t.Cell));
                 for (int i = 0; i <= columns; i++)
                 {
-                    Thread(corner + u * (width * i / columns), v, tall, u, rows);
+                    Thread(corner + u * (width * i / columns), v, tall, u, rows, i == 0 || i == columns ? t.Border : t.Thread);
                 }
 
                 for (int i = 0; i <= rows; i++)
                 {
-                    Thread(corner + v * (tall * i / rows), u, width, v, columns);
+                    Thread(corner + v * (tall * i / rows), u, width, v, columns, i == 0 || i == rows ? t.Border : t.Thread);
                 }
 
                 // Hilo: una tira que se dobla cada par de cuadros, de los dos lados.
-                void Thread(Vector3 start, Vector3 direction, float length, Vector3 wide, int cells)
+                void Thread(Vector3 start, Vector3 direction, float length, Vector3 wide, int cells, float thickness)
                 {
                     int bends = Mathf.Max(1, Mathf.CeilToInt((float)cells / CellsPerBend));
-                    Vector3 thick = wide * (t.Thread * 0.5f);
+                    Vector3 thick = wide * (thickness * 0.5f);
                     for (int face = -1; face <= 1; face += 2)
                     {
                         Vector3 normal = _outward[panel] * face;
@@ -104,15 +102,12 @@ namespace Football.Game
                         for (int k = 0; k <= bends; k++)
                         {
                             Vector3 at = start + direction * (length * k / bends);
-                            float a = Vector3.Dot(at - corner, u), b = Vector3.Dot(at - corner, v);
-                            float edge = Mathf.Min(Mathf.Min(a, width - a), tall - b);
-                            edge = looseBottom ? edge : Mathf.Min(edge, b);
-                            float free = Mathf.Clamp01(edge / t.EdgeWidth);
+                            float loose = Mathf.Clamp01(end * at.x / t.EdgeWidth);
                             for (int s = -1; s <= 1; s += 2)
                             {
                                 vertices.Add(at + thick * s);
                                 normals.Add(normal);
-                                hold.Add(free);
+                                free.Add(loose);
                             }
 
                             if (k == 0)
@@ -225,27 +220,37 @@ namespace Football.Game
             return beside && into > 0f && into < ViewTuning.Current.Net.OutsideReach ? -into : 0f;
         }
 
+        /// <summary>
+        /// Mueve cada nudo según las caras que están cediendo. El tirón de una cara se reparte por toda la red (entero en esa cara y cada vez menos
+        /// hasta la de enfrente), así los paños siguen unidos en las esquinas.
+        /// </summary>
         private void Bend(NetTuning t)
         {
+            System.Array.Copy(_rest, _moved, _rest.Length);
             for (int p = 0; p < Panels; p++)
             {
                 float give = _give[p], wave = _wave[p], phase = _age[p] * t.WaveSpeed;
-                Vector3 outward = _outward[p], contact = _contact[p];
-                bool flat = give == 0f && wave == 0f;
-                for (int i = _from[p]; i < _from[p + 1]; i++)
+                if (give == 0f && wave == 0f)
                 {
-                    Vector3 rest = _rest[i];
-                    if (flat || _hold[i] == 0f)
+                    continue;
+                }
+
+                Vector3 outward = _outward[p], contact = _contact[p];
+                float width = p == Back ? _depth : p == Roof ? _height : _half * 2f, middle = p == Left || p == Right ? 0.5f : 0f;
+                for (int i = 0; i < _rest.Length; i++)
+                {
+                    if (_free[i] == 0f)
                     {
-                        _moved[i] = rest;
                         continue;
                     }
 
+                    Vector3 rest = _rest[i];
+                    float share = _free[i] * (Vector3.Dot(rest, outward) / width + middle);
                     Vector3 away = rest - contact;
                     away -= outward * Vector3.Dot(away, outward);
                     float distance = away.magnitude, past = Mathf.Max(0f, distance - t.TipRadius) / t.Spread;
                     float move = give / (1f + past * past) + wave * Mathf.Sin(phase - distance * t.WaveLength) / (1f + distance);
-                    _moved[i] = rest + outward * (move * _hold[i]);
+                    _moved[i] += outward * (move * share);
                 }
             }
         }

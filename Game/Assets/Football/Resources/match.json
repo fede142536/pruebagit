@@ -44,8 +44,8 @@
     "LobDragCompensation": 1.12
   },
   "Net": {
-    "Drag": 40,
-    "MaxStretch": 0.65,
+    "Drag": 28,
+    "MaxStretch": 0.85,
     "Spring": 40,
     "ReturnSpeed": 0.9,
     "Friction": 6
@@ -211,6 +211,7 @@
     "SetPieceCrossMin": 12,
     "SetPieceCrossMax": 45,
     "SetPieceCrossSpread": 5.5,
+    "SetPieceCrossError": 0.5,
     "SetPieceCrossTap": 0.5,
     "SetPieceLongMin": 30,
     "SetPieceLongMax": 62,

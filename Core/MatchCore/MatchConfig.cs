@@ -374,9 +374,9 @@ namespace Football.Core.MatchCore
     public sealed class NetConfig
     {
         /// <summary>Freno de los hilos (1/s): la red se estira la velocidad de la pelota dividida por esto.</summary>
-        public float Drag = 40f;
+        public float Drag = 28f;
         /// <summary>Metros que se estira como mucho.</summary>
-        public float MaxStretch = 0.65f;
+        public float MaxStretch = 0.85f;
         /// <summary>Fuerza con la que vuelve (1/s²).</summary>
         public float Spring = 40f;
         /// <summary>Velocidad (m/s) con la que devuelve la pelota, como mucho: cae y queda adentro.</summary>

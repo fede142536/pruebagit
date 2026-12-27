@@ -76,13 +76,15 @@ solo copia las carpetas del juego; puedes abrirlo con el Bloc de notas para verl
 
    **Durante el partido:** abajo al centro hay un radar (solo en 11 contra 11); cuando tu equipo tiene la pelota, los
    compañeros que quedan fuera de cámara aparecen como fichas con su dorsal en el borde. Bajo tu jugador se ve la barra de
-   potencia al mantener PASE o TIRO (verde → amarillo → rojo) y la de resistencia cuando se cansa. El aro tenue marca a quién
+   carga al mantener PASE o TIRO: el tiro sale más alto cuanto más se mantiene, y la barra dice cómo va a salir (RASANTE, MEDIA
+   ALTURA, AL ÁNGULO; en rojo, SE VA ALTA). También la de resistencia cuando se cansa. El aro tenue marca a quién
    pasarías con CAMBIAR. Tras un gol hay una repetición en cámara lenta (toca para saltarla). En Ajustes se pueden apagar el
    sonido y la vibración.
 
    **Saques (laterales, de arco, córners y tiros libres de tu equipo):** el juego espera a que el ejecutante llegue a la
-   pelota y a que el resto se acomode; después **apuntas con el joystick** y tocas PASE (mantén para más fuerza). En córners y
-   tiros libres también sirven CENTRO y TIRO. Si no haces nada en 8 s, saca la máquina.
+   pelota y a que el resto se acomode; después **apuntas con el joystick** y tocas PASE (mantén para más fuerza). En los
+   córners, un toque de PASE es un centro al mejor ubicado y, si lo mantienes, va del primer palo al segundo: el aro del césped
+   marca dónde cae. En los tiros libres, TIRO va al arco y CENTRO al área. Si no haces nada en 8 s, saca la máquina.
 
    **Mando físico** (Xbox, PlayStation o Bluetooth genérico; requiere el sistema de entrada nuevo): stick izquierdo mover,
    A/✕ pase (mantener = potencia), B/○ tiro (mantener) o barrida sin balón, X/□ filtrado, Y/△ centro, RB esprint, LB cambiar,

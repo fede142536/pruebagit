@@ -2118,18 +2118,11 @@ namespace Football.Game
             for (int end = -1; end <= 1; end += 2)
             {
                 float x = end * _pitch.HalfLength;
-                float back = x + end * depth;
                 // Postes y travesaño cilíndricos (con brillo por la luz de borde del material).
                 StaticShape("Poste", MeshKit.Cylinder, white, new Vector3(x, height * 0.5f, -halfGoal), new Vector3(post, height, post));
                 StaticShape("Poste", MeshKit.Cylinder, white, new Vector3(x, height * 0.5f, halfGoal), new Vector3(post, height, post));
                 StaticShape("Larguero", MeshKit.Cylinder, white, new Vector3(x, height, 0f), new Vector3(post, halfGoal * 2f + post, post),
                     Quaternion.Euler(90f, 0f, 0f));
-                // Armazón de la red y, entre los caños, la malla de hilos: de cerca se ve la tribuna a través.
-                StaticShape("Red", MeshKit.Box, net, new Vector3(back, height * 0.5f, -halfGoal), new Vector3(0.05f, height, 0.05f));
-                StaticShape("Red", MeshKit.Box, net, new Vector3(back, height * 0.5f, halfGoal), new Vector3(0.05f, height, 0.05f));
-                StaticShape("Red", MeshKit.Box, net, new Vector3(back, height, 0f), new Vector3(0.05f, 0.05f, halfGoal * 2f));
-                StaticShape("Red", MeshKit.Box, net, new Vector3((x + back) * 0.5f, height, -halfGoal), new Vector3(depth, 0.04f, 0.04f));
-                StaticShape("Red", MeshKit.Box, net, new Vector3((x + back) * 0.5f, height, halfGoal), new Vector3(depth, 0.04f, 0.04f));
                 _nets[end < 0 ? 0 : 1] = new GoalNet(_root.transform, new Vector3(x, 0f, 0f), end, halfGoal, height, depth, net, _meshes);
             }
         }

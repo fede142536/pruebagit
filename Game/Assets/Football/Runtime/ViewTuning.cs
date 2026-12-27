@@ -139,7 +139,9 @@ namespace Football.Game
         public float Cell = 0.24f;
         /// <summary>Grosor del hilo (m).</summary>
         public float Thread = 0.035f;
-        /// <summary>A esta distancia de los caños la red ya se mueve libre (m).</summary>
+        /// <summary>Grosor de la soga que une los paños (m).</summary>
+        public float Border = 0.06f;
+        /// <summary>A esta distancia de los palos y del travesaño la red ya se mueve libre (m).</summary>
         public float EdgeWidth = 0.3f;
         /// <summary>Radio de la punta que forma la pelota (m).</summary>
         public float TipRadius = 0.16f;

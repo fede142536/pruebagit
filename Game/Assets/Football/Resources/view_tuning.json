@@ -84,6 +84,7 @@
   "Net": {
     "Cell": 0.24,
     "Thread": 0.035,
+    "Border": 0.06,
     "EdgeWidth": 0.3,
     "TipRadius": 0.16,
     "Spread": 0.75,

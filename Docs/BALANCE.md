@@ -815,3 +815,30 @@ Clubes que se quedan sin técnico: 36 a 46 por año entre las dos categorías. S
 | Saques tocados por un rival en el primer segundo (máquina) | 22 de 43 | **1 de 25** |
 
 El juego no cambió: 2,49 goles por partido contra 2,50 (900 partidos de cada versión, mismas semillas). Finales de tiempo cortados por el seguro: 7 de 600 contra 5 de 600; la prueba miraba 28 tiempos y ahora mira 120, con un límite de 5 %.
+
+## Tiro por carga, red y córner (D-286 a D-288, 27/12/2026)
+
+**Altura a la que llega el tiro de la persona** (300 tiros por casilla, rival con arquero):
+
+| Carga | 11 m, antes | 11 m, ahora | 18 m, antes | 18 m, ahora | 26 m, antes | 26 m, ahora |
+|---|---|---|---|---|---|---|
+| Toque | 0,9 a 1,0 m | **0,21** | 0,6 a 0,8 m | **0,25** | 0,4 a 0,5 m | **0,28** |
+| Media | igual | **1,29** | igual | **1,28** | igual | **1,24** |
+| Al ángulo | igual | **1,85** | igual | **1,84** | igual | **1,80** |
+| A fondo | igual | **2,62** (78 % arriba) | igual | **2,61** (70 %) | igual | **2,57** (62 %) |
+
+Goles según la carga: a 11 m, 62 a 72 % (antes 61 a 76 %); a 18 m, 6 a 26 % (antes 7 a 39 %: a fondo ya no conviene); a 26 m, 1 a 2 % (antes 1 %). Subirla rinde más que un tiro rasante, y pasarse se paga.
+
+**Red**: 836 goles de prueba en las dos canchas y los dos arcos, de 1,5 a 33 m/s. Ninguno atraviesa la red ni vuelve a salir. Cede hasta 0,85 m al fondo, 0,33 al costado y 0,22 arriba.
+
+**Córner de la persona**: metros desde el primer palo, a la altura de la cabeza (el segundo palo está a 7,3; 300 por fila).
+
+| Carga | Antes | Ahora |
+|---|---|---|
+| Un cuarto | −6,8 (100 % corto) | **1,1** |
+| Media | −4,1 | **3,8** |
+| Tres cuartos | −1,2 | **6,4** |
+| A fondo | 1,6 | **9,0** |
+| Toque | −3,2 (79 % corto) | al mejor ubicado (2,1 de promedio) |
+
+El primero en tocarla es del equipo que saca entre 38 y 54 % de las veces.

@@ -2138,7 +2138,7 @@ namespace Football.Game
         private void AimCross()
         {
             Restart restart = _engine.CurrentRestart;
-            bool any = restart.Kind == RestartKind.Corner; // en el córner todos los botones son un centro; en el tiro libre, solo CENTRO (TIRO va al arco)
+            bool any = restart.Kind == RestartKind.Corner || restart.Indirect; // todos los botones son un centro; en el tiro libre directo, solo CENTRO (TIRO va al arco)
             float charge = any ? Mathf.Max(_controls.CrossCharge, Mathf.Max(_controls.PassCharge, _controls.ShootCharge)) : _controls.CrossCharge;
             bool aimed = any && _controls.Stick.sqrMagnitude > 0.01f;
             bool box = _engine.TryGetCrossSpot(0, charge > 0f ? charge : _engine.Config.Rules.SetPieceCrossTap, out _crossSpot);
