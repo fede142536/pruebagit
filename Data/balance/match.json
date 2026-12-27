@@ -412,7 +412,7 @@
     "HumanTeamOffsideMargin": 0.6,
     "RunAhead": 10,
     "KeeperMaxHold": 3,
-    "HumanKeeperMaxHold": 6,
+    "HumanKeeperMaxHold": 8,
     "DefLineWeight": 0.7,
     "DefLineStagger": 4,
     "DefLineStepUp": 5,
@@ -1064,6 +1064,14 @@
     "BounceMaxHeight": 0.5,
     "GreatChance": 0.5,
     "GreatStretch": 2.6
+  },
+  "KeeperBall": {
+    "WaitOutside": 3,
+    "Room": 12,
+    "ReleaseRoom": 7,
+    "ReleaseSeconds": 1,
+    "WaitForRoom": 2,
+    "RoomToPlay": 9
   },
   "Crowd": {
     "HomeErrorStep": 0.14,

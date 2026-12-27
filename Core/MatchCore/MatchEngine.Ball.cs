@@ -129,7 +129,7 @@ namespace Football.Core.MatchCore
             for (int i = 0; i < Players.Length; i++)
             {
                 MatchPlayer p = Players[i];
-                if (p.SentOff || p.KickTimer > 0f || p.SlideTimer > 0f || p.RecoverTimer > 0f || p == _beatenKeeper || p == _saver)
+                if (p.SentOff || p.KickTimer > 0f || p.SlideTimer > 0f || p.RecoverTimer > 0f || p == _beatenKeeper || p == _saver || MustLetGo(p))
                 {
                     continue; // un arquero que ya falló la atajada de este tiro no lo vuelve a tocar; el que lo va a atajar lo espera con las manos
                 }
@@ -263,6 +263,7 @@ namespace Football.Core.MatchCore
                 return;
             }
 
+            _releaseLeft = 0f;
             p.FeetOnly = backpass; // pase atrás de un compañero: nada de manos
 
             CountPossessionChange(p);

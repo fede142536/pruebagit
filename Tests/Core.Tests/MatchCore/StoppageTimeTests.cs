@@ -213,7 +213,7 @@ namespace Football.Core.Tests.MatchCore
         public void AfterTheAddedTime_TheHalfEndsOnlyWhenThePlayHasFinished()
         {
             int halves = 0, goalEnds = 0, safetyEnds = 0;
-            for (ulong seed = 1; seed <= 14; seed++)
+            for (ulong seed = 1; seed <= 60; seed++)
             {
                 MatchEngine e = MatchEngineTests.NewEngine(seed);
                 int lastHalf = 1;
@@ -238,8 +238,8 @@ namespace Football.Core.Tests.MatchCore
                 }
             }
 
-            Assert.That(halves, Is.EqualTo(28));
-            Assert.That(safetyEnds, Is.LessThanOrEqualTo(2), "casi siempre la parte termina con el balón parado, no por el seguro");
+            Assert.That(halves, Is.EqualTo(120));
+            Assert.That(safetyEnds, Is.LessThanOrEqualTo(halves / 20), "casi siempre la parte termina con el balón parado, no por el seguro");
             Assert.That(goalEnds, Is.LessThanOrEqualTo(halves), "los goles en el descuento cierran la parte después de su pausa");
         }
     }

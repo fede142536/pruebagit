@@ -494,7 +494,7 @@ namespace Football.Core.MatchCore
         {
             MatchPlayer previous = team.SecondPresser;
             team.SecondPresser = null;
-            if (!team.Input.SecondPress || Owner == null || Owner.Team == team.Index)
+            if (!team.Input.SecondPress || Owner == null || Owner.Team == team.Index || BallInHands)
             {
                 return;
             }

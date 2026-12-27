@@ -1271,10 +1271,10 @@ namespace Football.Core.MatchCore
         public float KeeperMaxHold = 3f;
 
         /// <summary>
-        /// Segundos que el arquero controlado por el usuario puede tener el balón en las manos (el reglamento da 6) antes de
+        /// Segundos que el arquero controlado por el usuario puede tener el balón en las manos (el reglamento da 8) antes de
         /// que lo juegue solo, como la IA. Evita que se pueda «congelar» el partido.
         /// </summary>
-        public float HumanKeeperMaxHold = 6f;
+        public float HumanKeeperMaxHold = 8f;
         /// <summary>Línea defensiva: peso con el que cada defensor se alinea con la línea común (0 = solo su ancla).</summary>
         public float DefLineWeight = 0.7f;
         /// <summary>Línea defensiva: metros que se retrasa el lado contrario al balón (coberturas escalonadas).</summary>
@@ -1780,6 +1780,8 @@ namespace Football.Core.MatchCore
         public CarryConfig Carry = new CarryConfig();
         /// <summary>La atajada: cuándo se lanza el arquero y dónde toca la pelota.</summary>
         public SaveConfig Saves = new SaveConfig();
+        /// <summary>El arquero con la pelota en las manos: los rivales lo dejan sacar.</summary>
+        public KeeperBallConfig KeeperBall = new KeeperBallConfig();
         /// <summary>Localía.</summary>
         public CrowdConfig Crowd = new CrowdConfig();
         /// <summary>Últimos minutos.</summary>
@@ -1984,6 +1986,9 @@ namespace Football.Core.MatchCore
             a.HoldRadius = 1.5f;
             a.WalkDistance = 5f;
             a.SupportSearchRadius = 5f;
+            c.KeeperBall.WaitOutside = 1f;
+            c.KeeperBall.Room = c.KeeperBall.RoomToPlay = 4f;
+            c.KeeperBall.ReleaseRoom = 2.5f;
             return c;
         }
     }

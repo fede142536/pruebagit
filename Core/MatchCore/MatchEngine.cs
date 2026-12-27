@@ -159,6 +159,11 @@ namespace Football.Core.MatchCore
                 return true;
             }
 
+            if (BallInHands)
+            {
+                return false; // la agarró el arquero: la jugada terminó
+            }
+
             return MathF.Abs(Ball.Pos.X) > Pitch.HalfLength * (1f - Config.Rules.DangerZoneFraction);
         }
 
@@ -461,6 +466,7 @@ namespace Football.Core.MatchCore
         {
             _reboundTimer -= dt;
             _passAge += dt;
+            _releaseLeft -= dt;
             Teams[0].CounterTimer -= dt;
             Teams[1].CounterTimer -= dt;
             Teams[0].CounterPressTimer -= dt;

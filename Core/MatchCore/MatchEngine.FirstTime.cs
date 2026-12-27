@@ -38,7 +38,7 @@ namespace Football.Core.MatchCore
         /// <summary>Quiere rematar (TIRO soltado o todavía apretado).</summary>
         private static bool WantsShot(TeamState team) => team.Input.Shoot || (!team.HoldSpent && team.Input.ShootHeld);
 
-        private static bool CanPlay(MatchPlayer p) => !p.SentOff && p.KickTimer <= 0f && p.SlideTimer <= 0f && p.RecoverTimer <= 0f;
+        private bool CanPlay(MatchPlayer p) => !p.SentOff && p.KickTimer <= 0f && p.SlideTimer <= 0f && p.RecoverTimer <= 0f && !MustLetGo(p);
 
         /// <summary>La orden pedida antes de tiempo sigue valiendo: el balón todavía viene en camino.</summary>
         private bool OrderStillWaits(int team) =>

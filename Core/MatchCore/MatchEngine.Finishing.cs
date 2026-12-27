@@ -158,7 +158,7 @@ namespace Football.Core.MatchCore
             {
                 MatchPlayer p = Players[i];
                 float distance = Vec2.Distance(p.Pos, at);
-                if (distance < best && !p.SentOff && p.KickTimer <= 0f && p.SlideTimer <= 0f && p.RecoverTimer <= 0f)
+                if (distance < best && CanPlay(p))
                 {
                     best = distance;
                     nearest = p;

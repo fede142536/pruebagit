@@ -364,6 +364,13 @@ namespace Football.Core.MatchCore
 
         private void OwnerDecide(MatchPlayer p)
         {
+            if (WaitsForRoom(p))
+            {
+                p.Target = p.Pos; // con la pelota en las manos no hay apuro: espera a que se alejen
+                p.SpeedFactor = 0f;
+                return;
+            }
+
             if (TryReturnOneTwo(p))
             {
                 return;
@@ -377,7 +384,7 @@ namespace Football.Core.MatchCore
             float noise = DecisionNoise(p);
             _optionCount = 0;
 
-            if (Pitch.InPenaltyArea(team.DefendedEnd, pos) && opponentDistance < ai.ClearancePressure)
+            if (Pitch.InPenaltyArea(team.DefendedEnd, pos) && opponentDistance < ai.ClearancePressure && !KeeperHolding(p))
             {
                 KickCross(p, ClearanceTarget(p, pos, dir), false, 0f, KickKind.Clearance);
                 return;
@@ -928,6 +935,7 @@ namespace Football.Core.MatchCore
         private void AfterKick(MatchPlayer p, KickKind kind, MatchPlayer target)
         {
             TeamState team = Teams[p.Team];
+            NoteKeeperRelease(p);
             Owner = null;
             LastToucher = p;
             _lastKicker = p;

@@ -127,7 +127,7 @@ namespace Football.Core.MatchCore
             {
                 MatchPlayer p = Players[i];
                 float distance = Vec2.Distance(p.Pos, at);
-                if (p.SentOff || p.KickTimer > 0f || p.SlideTimer > 0f || p.RecoverTimer > 0f || distance > (p.IsKeeper && p.Team != attacking ? c.KeeperReach : c.Reach))
+                if (p.SentOff || p.KickTimer > 0f || p.SlideTimer > 0f || p.RecoverTimer > 0f || MustLetGo(p) || distance > (p.IsKeeper && p.Team != attacking ? c.KeeperReach : c.Reach))
                 {
                     continue;
                 }

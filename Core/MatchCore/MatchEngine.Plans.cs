@@ -284,12 +284,12 @@ namespace Football.Core.MatchCore
                 }
             }
 
-            if (first != null && firstDistance <= trigger)
+            if (first != null && firstDistance <= trigger && !BallInHands)
             {
                 team.Presser = first;
             }
 
-            if (second != null && (counterPress || intensity >= Config.Tuning.PressSecondIntensity) && secondDistance <= trigger * Config.Tuning.PressSecondFactor)
+            if (second != null && !BallInHands && (counterPress || intensity >= Config.Tuning.PressSecondIntensity) && secondDistance <= trigger * Config.Tuning.PressSecondFactor)
             {
                 team.Presser2 = second;
             }
@@ -758,6 +758,7 @@ namespace Football.Core.MatchCore
             }
 
             bool hurry = positional && ownerTeam >= 0 && ownerTeam != p.Team && CloseDown(p, team, ref target);
+            hurry |= ownerTeam >= 0 && ownerTeam != p.Team && BallInHands && GiveKeeperRoom(p, ref target);
             target = Pitch.Clamp(target, Config.Tuning.TargetMargin);
             if (hurry)
             {
