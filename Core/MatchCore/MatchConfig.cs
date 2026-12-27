@@ -916,7 +916,7 @@ namespace Football.Core.MatchCore
         /// <summary>Tiro libre con tarjeta: segundos de más antes del corte, para que se vea.</summary>
         public float FreeKickCardPause = 1.2f;
         /// <summary>Pausa entre ese corte y el saque de un córner que patea la máquina (s): lo justo para ver cómo quedó el área. Sin corte, tiempo para que todos entren.</summary>
-        public float CornerDelay = 0.9f;
+        public float CornerDelay = 0.8f;
         /// <summary>Córner de la persona: tras el corte se ignoran los botones durante este tiempo (s), más corto que cualquier reacción: venían apretados de la jugada anterior.</summary>
         public float CornerInputGrace = 0.2f;
         /// <summary>Ángulo máximo del saque del medio respecto del frente (grados): hacia delante o al costado.</summary>

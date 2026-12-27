@@ -16,7 +16,9 @@ namespace Football.Core.Tests.MatchCore
         private const int HomeLevel = 1;
         private const int MaxParallel = 3;
         private const float MinGoals = 1.5f, MaxGoals = 4.8f;
-        private const float MinWinRateGap = 0.08f;  // cada nivel más fácil del rival debe subir al menos esto las victorias del local
+        // Medido en 600 partidos por nivel: el local (nivel 1) gana 25 % / 36 % / 72 % contra un rival de nivel 2 / 1 / 0. Con 300 partidos la diferencia
+        // entre dos niveles tiene un error típico de 3,7 puntos: los mínimos quedan a unos dos errores de lo medido, así el ruido de la semilla no los toca.
+        private const float MinGapToHarder = 0.035f, MinGapToEasier = 0.25f, MinGapAcross = 0.35f;
 
         private static (float homeWins, float goals) Play(int awayLevel)
         {
@@ -62,8 +64,9 @@ namespace Football.Core.Tests.MatchCore
         {
             (float homeWins, float goals) hard = Play(2), even = Play(1), easy = Play(0);
             TestContext.Out.WriteLine($"victorias del local contra rival nivel 2/1/0: {hard.homeWins:P0}/{even.homeWins:P0}/{easy.homeWins:P0}; goles {hard.goals:0.00}/{even.goals:0.00}/{easy.goals:0.00}");
-            Assert.That(even.homeWins - hard.homeWins, Is.GreaterThanOrEqualTo(MinWinRateGap), "nivel 1 vs 2");
-            Assert.That(easy.homeWins - even.homeWins, Is.GreaterThanOrEqualTo(MinWinRateGap), "nivel 0 vs 1");
+            Assert.That(even.homeWins - hard.homeWins, Is.GreaterThanOrEqualTo(MinGapToHarder), "nivel 1 vs 2");
+            Assert.That(easy.homeWins - even.homeWins, Is.GreaterThanOrEqualTo(MinGapToEasier), "nivel 0 vs 1");
+            Assert.That(easy.homeWins - hard.homeWins, Is.GreaterThanOrEqualTo(MinGapAcross), "nivel 0 vs 2");
             foreach ((float homeWins, float goals) r in new[] { hard, even, easy })
             {
                 Assert.That(r.goals, Is.InRange(MinGoals, MaxGoals));

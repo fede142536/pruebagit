@@ -790,3 +790,5 @@ Las esperas casi no cambian: córner 2,2 s, tiro libre 1,9 → 2,1 s.
 | Segundo tiempo, diferencia de 5 o más | 3,8 | 1,0 |
 
 El juego no cambió (600 a 700 partidos): 2,57 goles antes y después, 84,2 % de pases bien dados, 2,2 córners.
+
+**Espera del córner de la máquina, de 0,9 a 0,8 s** (800 partidos con cada valor, semilla 7): goles 2,47 y 2,47; atajadas 40,3 % y 41,9 % de los tiros al arco; pases completados 81,8 % y 81,8 %. No mueve el equilibrio. Dos pruebas tenían el límite pegado al valor real y fallaban por azar de la semilla; se volvieron a fijar con estas mediciones: atajadas (≈41 %, mínimo 34 %) y victorias del local según el nivel del rival (25 % / 36 % / 72 % contra nivel 2 / 1 / 0, 600 partidos).

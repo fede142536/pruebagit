@@ -192,7 +192,7 @@
     "CornerCut": true,
     "FreeKickCut": true,
     "FreeKickCardPause": 1.2,
-    "CornerDelay": 0.9,
+    "CornerDelay": 0.8,
     "CornerInputGrace": 0.2,
     "KickoffAimDeg": 100,
     "ThrowInAimDeg": 80,

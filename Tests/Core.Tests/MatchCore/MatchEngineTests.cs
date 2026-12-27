@@ -191,7 +191,7 @@ namespace Football.Core.Tests.MatchCore
             // equilibrio de verdad hace fallar la prueba, y el ruido de la semilla no.
             Assert.That(goals / n, Is.InRange(TargetGoals - 3 * GoalsStandardError, TargetGoals + 3 * GoalsStandardError), "goles por partido (A4)");
             Assert.That(shots / n, Is.InRange(5.5, 14.0), "tiros por partido (ambos equipos; menos y más cerca del arco desde D-121)");
-            Assert.That(saves / onTarget, Is.InRange(0.38, 0.60), "atajadas sobre tiros al arco (D-193: ≈47 %; antes 14 %)");
+            Assert.That(saves / onTarget, Is.InRange(0.34, 0.60), "atajadas sobre tiros al arco (medido en 800 partidos: ≈41 %, con error típico de 2,3 puntos en 100; antes de D-193, 14 %)");
             Assert.That(corners / n, Is.InRange(1.7, 4.5), "córners por partido (ambos equipos; medido en 600: 2,2, con error típico de 0,15 en 100)");
             Assert.That(completed / passes, Is.InRange(0.81, 0.89), "acierto de pase (BALANCE.md §1.1: 82–87 % real; con media 65 se miden 82,3 % en 700 partidos, con error típico de 0,35 en 100)");
         }

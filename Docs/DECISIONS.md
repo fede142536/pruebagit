@@ -2712,7 +2712,7 @@ Mediciones en `BALANCE.md`. Archivo nuevo del núcleo: `MatchEngine.Taker.cs`. P
 - **Durante el partido**: en el panel del DT, tres botones PATEA PENALES / TIROS LIBRES / CÓRNERS.
 - **Con la pelota quieta**: el cartel «PATEA: 10 PAREDES ›» cambia de pateador con un toque (o con CAMBIAR), sin gastar tiempo de juego.
 
-Las faltas lejos del arco las sigue sacando el que está más cerca, para no demorar. Archivos nuevos del núcleo: `MatchEngine.Takers.cs`, `TakerDuty.cs`. Se quitaron los textos `penalties.hint` y `penalties.col.*`, que ya no se usan.
+Las faltas lejos del arco las sigue sacando el que está más cerca, para no demorar. Como el pateador ahora se acomoda detrás de la pelota (D-276), la espera del córner de la máquina (`CornerDelay`) bajó de 0,9 a 0,8 s: el córner del rival no tarda más que antes (2,15 s contra 2,23 de mediana, 60 partidos). Archivos nuevos del núcleo: `MatchEngine.Takers.cs`, `TakerDuty.cs`. Se quitaron los textos `penalties.hint` y `penalties.col.*`, que ya no se usan.
 
 ## D-278 · Poco tiempo agregado cuando el partido está definido — Aceptada (pedido del usuario, 27/12/2026)
 «Cuando hay mucha diferencia de gol, no es necesario sumar muchos minutos.» El agregado sigue saliendo del tiempo perdido (D-261), pero con tres goles de diferencia no pasa de **2 minutos**, y con cuatro o más, de **1**. En una llave de ida y vuelta cuenta la diferencia que menos define, así no se corta una serie abierta. Con cuatro goles en un tiempo pasó de 4,7 minutos a 1,9 de promedio; con cinco o más, de 5,5 a 1,1 (el máximo, de 9 a 2). Los partidos parejos no cambian. Números en `match.json` (`Rules`).
