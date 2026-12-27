@@ -139,6 +139,7 @@ namespace Football.Game
             _board.Formation.text = team.Formation.Name;
 
             int count = Mathf.Min(Tokens, setup.Players.Length);
+            Vector2[] spots = _board.SlotPositions(team.Formation.Slots);
             float sum = 0f;
             for (int i = 0; i < count; i++)
             {
@@ -146,7 +147,7 @@ namespace Football.Game
                 FormationSlot slot = team.Formation.Slots[i];
                 int rating = Mathf.RoundToInt(RosterFactory.DisplayRating(p.Attributes, slot.Role));
                 sum += rating;
-                _board.SetToken(i, _board.SlotPosition(slot.X, slot.Y), PlayerLabels.Code(slot.Role), PlayerLabels.Surname(p.Name), rating, shirt, ink);
+                _board.SetToken(i, spots[i], PlayerLabels.Code(slot.Role), PlayerLabels.Surname(p.Name), rating, shirt, ink);
             }
 
             _board.HideTokensFrom(count);

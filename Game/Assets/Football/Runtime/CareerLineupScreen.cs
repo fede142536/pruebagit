@@ -235,6 +235,7 @@ namespace Football.Game
             Color kit = KitColors.From(TeamOf(club).Home).Shirt;
             float sum = 0f;
             _board.HideTokensFrom(_starterIds.Count);
+            Vector2[] spots = _board.SlotPositions(formation.Slots);
             for (int i = 0; i < MaxStarters && i < _starterIds.Count; i++)
             {
                 Player pl = PlayerOf(_starterIds[i]);
@@ -245,7 +246,7 @@ namespace Football.Game
                 bool offPosition = PlayerRatings.LineOf(pl.Position) != PlayerRatings.LineOf(slot.Role);
                 // Ficha del color del club con número blanco o negro; selección, no disponible y fuera de posición, en el anillo.
                 Color? ring = selected ? UiTheme.Accent : !Available(pl.Id) ? LineupBoard.UnavailableRing : offPosition ? LineupBoard.OffPositionRing : (Color?)null;
-                _board.SetToken(i, _board.SlotPosition(slot.X, slot.Y), PlayerLabels.Code(slot.Role), PlayerLabels.Surname(pl.LastName), shown, kit, LineupBoard.ReadableOn(kit), ring, Data.Conditions[pl.Id].Fitness);
+                _board.SetToken(i, spots[i], PlayerLabels.Code(slot.Role), PlayerLabels.Surname(pl.LastName), shown, kit, LineupBoard.ReadableOn(kit), ring, Data.Conditions[pl.Id].Fitness);
             }
 
             _board.Rating.text = CareerText.Format("lineup.rating", (sum / Mathf.Max(1, _starterIds.Count)).ToString("0.0", NumberText.Format));

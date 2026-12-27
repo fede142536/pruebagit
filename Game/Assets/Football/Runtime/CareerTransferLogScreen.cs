@@ -11,7 +11,7 @@ namespace Football.Game
     /// </summary>
     public sealed class CareerTransferLogScreen : CareerPage
     {
-        private const int Rows = 10;
+        private const int Rows = 10, NameLength = 20;
         private const float Left = 85f, RowHeight = 54f, FirstRowY = 752f;
         private static readonly float[] Widths = { 110f, 400f, 90f, 80f, 90f, 310f, 310f, 180f, 180f };
 
@@ -140,7 +140,18 @@ namespace Football.Game
 
         private static string Known(int value) => value > 0 ? CareerText.Num(value) : "—";
 
-        private static string Club(string name, bool free) => free ? Locale.Get("transferlog.free") : name.Length > 0 ? CareerText.Fit(name, 20) : "—";
+        // Un nombre largo va con su forma corta («Godoy Cruz»), no cortado con puntos.
+        private string Club(string name, bool free)
+        {
+            if (free || name.Length == 0)
+            {
+                return free ? Locale.Get("transferlog.free") : "—";
+            }
+
+            var club = name.Length > NameLength ? Session.Data.Clubs.Find(c => c.Name == name) : null;
+            return CareerText.Fit(club != null ? ClubLabel(club, NameLength) : name, NameLength);
+        }
+
 
         // Lo que pagó el club propio lleva signo menos y lo que cobró, más.
         private static string Fee(TransferLogEntry e) =>

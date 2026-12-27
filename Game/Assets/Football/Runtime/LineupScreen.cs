@@ -40,7 +40,7 @@ namespace Football.Game
             _card = new PlayerCardPanel(parent);
             _picker = new FormationPicker(Root);
             _title = _board.Title;
-            _board.Hint.text = Locale.Get("lineup.swaphint") + "  ·  " + Locale.Get("formation.hint") + "  ·  " + Locale.Get("card.hint");
+            _board.Hint.text = Locale.Get("lineup.swaphint") + "  ·  " + Locale.Get("card.hint");
             _tokens = _board.Tokens;
             _bench = _board.Bench;
             _reserves = _board.Reserves;
@@ -82,6 +82,7 @@ namespace Football.Game
             float sum = 0f;
             int starters = squad.Formation.Slots.Length; // 11, o 3 en la cancha cerrada
             _board.HideTokensFrom(starters);
+            Vector2[] spots = _board.SlotPositions(squad.Formation.Slots);
             for (int i = 0; i < starters && i < _tokens.Length; i++)
             {
                 PlayerDefinition p = team.Players[squad.Starters[i]];
@@ -90,7 +91,7 @@ namespace Football.Game
                 sum += effective;
                 // La ficha va siempre del color del club con el número en blanco o negro según el contraste; la selección y el aviso de fuera de posición van en el anillo.
                 Color? ring = IsSelected(SquadGroup.Starter, i) ? UiTheme.Accent : effective < p.Rating ? LineupBoard.OffPositionRing : (Color?)null;
-                _board.SetToken(i, _board.SlotPosition(slot.X, slot.Y), UiTheme.Code(slot.Role), TeamBuilder.DisplayName(p), effective, kit.Shirt, LineupBoard.ReadableOn(kit.Shirt), ring);
+                _board.SetToken(i, spots[i], UiTheme.Code(slot.Role), TeamBuilder.DisplayName(p), effective, kit.Shirt, LineupBoard.ReadableOn(kit.Shirt), ring);
             }
 
             _rating.text = string.Format(Locale.Get("lineup.rating"), (sum / starters).ToString("F1", System.Globalization.CultureInfo.InvariantCulture));

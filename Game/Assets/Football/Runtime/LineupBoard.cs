@@ -1,3 +1,4 @@
+using Football.Core.Domain;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -47,6 +48,10 @@ namespace Football.Game
         private const float RowRoleWidth = 66f, RowRatingWidth = 56f, RowEnergyWidth = 66f, RowPadding = 14f;
         private const float EnergyWidth = 118f, EnergyHeight = 9f, EnergyPlateWidth = 72f, EnergyPlateHeight = 32f; // energía de la ficha: barra bajo el nombre y porcentaje al costado
         private const int EnergyFont = 25;
+        private const float TokenRoomX = 172f, TokenRoomY = 136f; // lo que ocupa una ficha con el nombre abajo y la energía al costado
+        private const float SpreadShare = 0.3f;
+        private const int SpreadPasses = 40;
+        private static readonly Vector2[] s_push = new Vector2[11];
         private static readonly Color PlateColor = new Color(0.03f, 0.05f, 0.1f, 0.82f);
 
         private readonly Vector2 _scale, _offset;
@@ -55,6 +60,7 @@ namespace Football.Game
 
         /// <summary>Fichas de los titulares.</summary>
         public readonly Token[] Tokens = new Token[11];
+        private readonly Vector2[] _spots = new Vector2[11];
         /// <summary>Filas de suplentes.</summary>
         public readonly UiButton[] Bench;
         /// <summary>Filas de no convocados.</summary>
@@ -230,6 +236,61 @@ namespace Football.Game
             float y = PitchCenterY - PitchHeight * 0.5f + KeeperMargin + Mathf.Clamp01(advance / 0.75f) * (PitchHeight - KeeperMargin - AttackMargin);
             float x = PitchCenterX - side * (PitchWidth * 0.5f - SideMargin);
             return At(new Vector2(x, y));
+        }
+
+        /// <summary>Puntos de todos los puestos de una formación, separados lo justo para que ninguna ficha tape el nombre o la energía de otra (la 3-5-2 tiene cinco en fila por el medio).</summary>
+        /// <param name="slots">Puestos; el primero es el arquero. El arreglo que devuelve se reutiliza en la próxima llamada.</param>
+        public Vector2[] SlotPositions(FormationSlot[] slots)
+        {
+            int count = Mathf.Min(slots.Length, _spots.Length);
+            for (int i = 0; i < count; i++)
+            {
+                _spots[i] = SlotPosition(slots[i].X, slots[i].Y);
+            }
+
+            Spread(_spots, count, new Vector2(TokenRoomX, TokenRoomY) * _size, SlotPosition(1f, 0f).y);
+            return _spots;
+        }
+
+        /// <summary>Aparta las fichas que se pisan, por el lado que menos haya que moverlas. La primera (el arquero) no se mueve.</summary>
+        /// <param name="at">Centros de las fichas.</param>
+        /// <param name="count">Cuántas se usan.</param>
+        /// <param name="room">Ancho y alto que ocupa cada una con su nombre.</param>
+        /// <param name="top">Lo más arriba que puede quedar una ficha.</param>
+        public static void Spread(Vector2[] at, int count, Vector2 room, float top)
+        {
+            for (int pass = 0; pass < SpreadPasses; pass++)
+            {
+                for (int i = 0; i < count; i++)
+                {
+                    Vector2 push = Vector2.zero;
+                    for (int j = 0; j < count; j++)
+                    {
+                        Vector2 d = at[i] - at[j];
+                        float x = room.x - Mathf.Abs(d.x), y = room.y - Mathf.Abs(d.y);
+                        if (j == i || x <= 0f || y <= 0f)
+                        {
+                            continue;
+                        }
+
+                        if (y <= x)
+                        {
+                            push.y += Mathf.Sign(d.y) * y * SpreadShare;
+                        }
+                        else
+                        {
+                            push.x += Mathf.Sign(d.x) * x * SpreadShare;
+                        }
+                    }
+
+                    s_push[i] = i == 0 ? Vector2.zero : push;
+                }
+
+                for (int i = 0; i < count; i++) // todas a la vez: así los dos lados quedan iguales
+                {
+                    at[i] = new Vector2(at[i].x + s_push[i].x, Mathf.Min(top, at[i].y + s_push[i].y));
+                }
+            }
         }
 
         /// <summary>Pone una ficha de titular en su puesto con sus datos.</summary>

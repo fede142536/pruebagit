@@ -1529,7 +1529,6 @@
   "line.attack": "ataque",
   "formation.title": "ELEGIR FORMACIÓN",
   "formation.close": "Toca una formación para usarla, o fuera de las tarjetas para volver",
-  "formation.hint": "Toca la formación para comparar las cinco",
   "formation.rating": "Media de tu once: {0}",
   "formation.rival": "{0} juega {1}",
   "formation.442.idea": "Dos líneas de cuatro bien juntas y dos puntas. Juego directo y centros al área.",

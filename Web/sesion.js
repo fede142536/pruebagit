@@ -711,9 +711,17 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       const pick = async (name, photo) => { await tap(shape); await step(4); const seen = (await all()).filter(t => shape.test(t)); await shot(photo); if (new Set(seen).size !== 5 || !(await has(/^ELEGIR FORMACIÓN$/))) throw new Error(photo + ': no se ven las cinco: ' + seen);
         const card = (await labels()).filter(l => l.t === name).at(-1); await page.waitForTimeout(260); await page.evaluate(([x, y]) => touch(x, y), [card.x, card.y]); await step(6); if (await has(/^ELEGIR FORMACIÓN$/) || (await now()) !== name) throw new Error(photo + ': quedó ' + await now() + ' en vez de ' + name); await shot(photo + '-elegida'); };
       await step(5); await tap(/^PARTIDO AMISTOSO/); await step(6); await tap(/^EDITAR ALINEACIÓN$/); await step(6); await pick('4-3-1-2', 'amistoso'); await tap(/^(LISTO|VOLVER|ATRÁS|GUARDAR)$/); await step(6); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick(); const no = await page.evaluate(() => __E.ForceMatch('Boca Juniors', 'Racing Club', true)); if (no) throw new Error(no);
-      for (let i = 0; i < 80 && !(await has(/^(PASE|PRESIÓN)$/)); i++) { if (i % 4 === 3) await page.evaluate(() => touch(400, 200)); await step(15); } await tap(/^II$/); await step(6); await tap(/^PLANTEL Y T/); await step(6); await pick('4-3-3', 'pausa'); await close(false); await step(5);
+      for (let i = 0; i < 80 && !(await has(/^(PASE|PRESIÓN)$/)); i++) { if (i % 4 === 3) await page.evaluate(() => touch(400, 200)); await step(15); } await tap(/^II$/); await step(6); await tap(/^PLANTEL Y T/); await step(6); await pick('3-5-2', 'pausa'); await close(false); await step(5);
       await tap(/^MODO CARRERA/); await tap(/^NUEVA CARRERA/); await tap(/^ELEGIR CLUB/); await tap(/^DIRIGIR ESTE CLUB/); await step(30); await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20); await tap(/^ESCONDER LA GUÍA/, false);
-      await tap(/^PLANTILLA$/); await step(6); await tap(/^ONCE INICIAL/); await step(6); await pick('3-5-2', 'carrera'); console.log('formaciones: amistoso, pausa y carrera');
+      await tap(/^PLANTILLA$/); await step(6); await tap(/^ONCE INICIAL/); await step(6); await pick('3-5-2', 'carrera');
+      const roles = /^(POR|LD|LI|DFC|MCD|MC|MCO|MD|MI|ED|EI|DC|SD)$/; // cada ficha con su nombre y su energía, sin pisar a otra
+      for (let k = 0; k < 5; k++) {
+        const [scale, half] = await page.evaluate(() => { const c = document.getElementById('c'); return [c.height / 1080, c.width / 2]; }), at = (await labels()).filter(l => roles.test(l.t) && l.x < half).map(l => [l.x / scale, l.y / scale]);
+        if (at.length !== 11) throw new Error('fichas a la vista: ' + at.length); let worst = 1e9;
+        for (let i = 0; i < 11; i++) for (let j = 0; j < i; j++) { const dx = Math.abs(at[i][0] - at[j][0]), dy = Math.abs(at[i][1] - at[j][1]); worst = Math.min(worst, Math.max(dx / 120, dy / 90)); }
+        const name = await now(); await shot('fichas-' + name); console.log(name, 'separación', worst.toFixed(2)); if (worst < .97) throw new Error(name + ': hay fichas encimadas'); await tap(/^>$/); await step(4);
+      }
+      console.log('formaciones: amistoso, pausa y carrera');
     },
     async titular() {
       const all = async () => (await labels()).map(l => l.t), text = async re => (await all()).find(t => re.test(t)) || '';

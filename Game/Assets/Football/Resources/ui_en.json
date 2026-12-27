@@ -1529,7 +1529,6 @@
   "line.attack": "attack",
   "formation.title": "CHOOSE A FORMATION",
   "formation.close": "Tap a formation to use it, or outside the cards to go back",
-  "formation.hint": "Tap the formation to compare all five",
   "formation.rating": "Your eleven's rating: {0}",
   "formation.rival": "{0} play {1}",
   "formation.442.idea": "Two tight banks of four and two strikers. Direct play and crosses into the box.",

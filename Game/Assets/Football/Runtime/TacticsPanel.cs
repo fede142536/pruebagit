@@ -24,6 +24,7 @@ namespace Football.Game
         private const float PitchMargin = 0.9f;     // las bandas y las líneas de fondo no se usan: los puntos quedan dentro
         private const float DotSize = 54f;
         private const float DotRing = 5f;
+        private const float DotRoomX = 124f, DotRoomY = 92f; // lo que ocupa cada punto con su nombre y su energía
         private const float LineWidth = 3f;
         private const float RowTop = 760f;
         private const float RowStep = 56f;
@@ -45,6 +46,8 @@ namespace Football.Game
         private Color _kit = new Color(0.8f, 0.2f, 0.2f);
 
         private readonly GameObject _root;
+        private readonly Vector2[] _spots = new Vector2[MaxRows];
+        private Formation _spotsFor;
         private readonly UiButton[] _field = new UiButton[MaxRows];
         private readonly UiButton[] _bench = new UiButton[MaxBench];
         private readonly Image[] _dotRings = new Image[MaxRows];            // anillo de cada punto: selección, cambio pedido o expulsado
@@ -159,6 +162,24 @@ namespace Football.Game
             float x = PitchCenterX - slot.Y * PitchWidth * 0.5f * PitchMargin;
             float y = PitchCenterY - PitchHeight * 0.5f * PitchMargin + slot.X * PitchHeight * PitchMargin;
             return new Vector2(x, y);
+        }
+
+        // Los puntos de la formación, sin que un nombre quede debajo de otra ficha; se calculan solo cuando cambia el dibujo.
+        private Vector2[] SpotsOf(Formation formation)
+        {
+            if (_spotsFor != formation)
+            {
+                _spotsFor = formation;
+                int count = Mathf.Min(formation.Slots.Length, MaxRows);
+                for (int i = 0; i < count; i++)
+                {
+                    _spots[i] = PitchPoint(formation.Slots[i]);
+                }
+
+                LineupBoard.Spread(_spots, count, new Vector2(DotRoomX, DotRoomY), PitchCenterY + PitchHeight * 0.5f * PitchMargin);
+            }
+
+            return _spots;
         }
 
         private static Color LineColor(Position role)
@@ -442,7 +463,7 @@ namespace Football.Game
         private void PlaceDot(int i, MatchPlayer p, bool pending)
         {
             TeamState team = _engine.Teams[0];
-            Vector2 at = PitchPoint(team.Formation.Slots[p.Spot]);
+            Vector2 at = SpotsOf(team.Formation)[p.Spot];
             _dots[i].Place(at, new Vector2(DotSize, DotSize));
             ((RectTransform)_dotNames[i].transform).anchoredPosition = at - new Vector2(0f, DotSize * 0.5f + 10f);
             PlayerMatchView incoming = pending ? _engine.PendingIncoming(0, p.Index) : null;

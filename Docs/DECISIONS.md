@@ -2888,3 +2888,11 @@ La página compila a código nativo solo los métodos que figuran en un perfil g
 - La **3-5-2 no se podía elegir en la carrera**: faltaba en la lista. Corregido.
 - Los partidos simulados tienen los mismos cruces, más suaves (`matchsim.json`).
 - Números en `match.json` (`Shapes`) y `career.json` (`Identity`), código en `FormationProfile.cs` y `MatchEngine.Shape.cs`. La prueba `formaciones` de la página las elige en el amistoso, la pausa y la carrera.
+
+## D-296 · Las fichas de la formación no se tapan — Aceptada (27/12/2026)
+
+- Mirando las cinco formaciones en la pantalla, en la 3-5-2 el líbero tapaba al arquero y en la 4-3-3 quedaba a medias la energía del volante central: hay cinco puestos casi en fila por el medio.
+- Ahora el dibujo **aparta lo justo las fichas que se pisan**, por el lado que menos haya que moverlas y con los dos costados iguales. Vale para el once (amistoso y carrera), la presentación del partido y la pausa. Es solo el dibujo: los puestos en la cancha no cambian.
+- El historial de mercados muestra los clubes largos con su **nombre corto** («Godoy Cruz») en vez de cortados con puntos.
+- Se sacó de la alineación el aviso «Toca la formación para comparar las cinco»: junto a los otros dos hacía que todo quedara en letra chica y en dos renglones. El botón azul del centro es el que abre la comparación.
+- Código en `LineupBoard.Spread`. La prueba `formaciones` de la página mide la separación en las cinco.
