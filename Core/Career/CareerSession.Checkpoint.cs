@@ -58,7 +58,7 @@ namespace Football.Core.Career
         private void MidSeasonCheckpoint()
         {
             CheckpointConfig cc = CheckCfg;
-            if (Data.Today.Month != cc.Month || Data.Today.Day != cc.Day)
+            if (!HasClub || Data.Today.Month != cc.Month || Data.Today.Day != cc.Day)
             {
                 return;
             }

@@ -129,6 +129,11 @@ namespace Football.Core.Career
         {
             Data = data ?? throw new ArgumentNullException(nameof(data));
             _cfg = configs ?? throw new ArgumentNullException(nameof(configs));
+            if (IsFree(data))
+            {
+                data.UserClubId = 0; // el DT está sin club: el que figura guardado es solo una referencia
+            }
+
             _aiFormation = TeamBuilder.ParseFormation(_cfg.Career.Formation);
             _simClock = new SimClock(data.Today);
             SeedAnnouncedCompetitions();
@@ -186,6 +191,7 @@ namespace Football.Core.Career
                 SeedInitialReserve(); // una partida nueva (o guardada antes de existir la reserva) empieza con juveniles de 16 a 19 años en la reserva de cada club
             }
 
+            PrepareCoaches();
             PendingUserFixture = TodaysUserFixture() ?? ContinentalFixtureToday();
         }
 
@@ -481,7 +487,7 @@ namespace Football.Core.Career
                 }
             }
 
-            Data.SeasonStartCash = Data.Finances[Data.UserClubId].Cash;
+            Data.SeasonStartCash = HasClub ? Data.Finances[Data.UserClubId].Cash : 0L;
             if (Data.TournamentOnly)
             {
                 return; // Torneo: una sola rueda
@@ -578,17 +584,25 @@ namespace Football.Core.Career
             {
                 WeeklyScouting();
                 ShortlistWeek();
-                RecruitingWeek();
                 AiTransfersWeek();
-                PressWeek();
+                if (HasClub)
+                {
+                    RecruitingWeek();
+                    PressWeek();
+                }
+
                 if (Data.Today.Day <= 7)
                 {
                     AiManagersMonth();
                 }
 
                 YouthWeek();
-                TrainingWeek();
-                RivalOffers();
+                if (HasClub)
+                {
+                    TrainingWeek();
+                    RivalOffers();
+                }
+
                 foreach (Club c in Data.Clubs)
                 {
                     FixShirtNumbers(Data, c.Id); // los canteranos y los fichados reciben dorsal
@@ -611,6 +625,7 @@ namespace Football.Core.Career
             CheckCompetitionEnds();
             TickContinental();
             ReviewSupporters();
+            CoachMarketDay();
             if (Data.Manager.Sacked)
             {
                 return DayOutcome.ManagerSacked;
@@ -635,7 +650,7 @@ namespace Football.Core.Career
             }
 
             Sponsors.CheckMidSeason();
-            return Events.TryTrigger() ? DayOutcome.EventPending : DayOutcome.Continue;
+            return HasClub && Events.TryTrigger() ? DayOutcome.EventPending : DayOutcome.Continue;
         }
 
         /// <summary>Avanza hasta el próximo partido del usuario (o el fin de temporada).</summary>
@@ -837,13 +852,14 @@ namespace Football.Core.Career
             Club club = Data.Club(clubId);
             List<Player> squad = MatchSquad(clubId);
             bool user = clubId == Data.UserClubId;
+            UserTactics tactics = user ? PlanInUse.Tactics : null;
             Formation formation = user ? UserFormation() : _aiFormation;
             ClubIdentity identity = user ? null : IdentityOf(clubId);
             MatchTeamSetup setup = MatchPreparation.Prepare(club.Name, squad, Data.Conditions, formation, user ? UserStyle() : StyleOf(identity), home,
-                _cfg.Management, user ? Data.Tactics.Lineup : null, _cfg.Career.MaxForeignersPerMatch, _cfg.Career.HomeNationality);
-            if (user && !string.IsNullOrEmpty(Data.Tactics.DefensiveFormation))
+                _cfg.Management, tactics?.Lineup, _cfg.Career.MaxForeignersPerMatch, _cfg.Career.HomeNationality);
+            if (user && !string.IsNullOrEmpty(tactics.DefensiveFormation))
             {
-                Formation defensive = TeamBuilder.ParseFormation(Data.Tactics.DefensiveFormation);
+                Formation defensive = TeamBuilder.ParseFormation(tactics.DefensiveFormation);
                 setup.DefensiveFormation = defensive.Slots.Length == formation.Slots.Length ? defensive : null;
             }
 
@@ -864,14 +880,24 @@ namespace Football.Core.Career
 
         /// <summary>
         /// Alineación que saldría hoy: la elegida por el DT (con los lesionados y sancionados reemplazados) o la automática.
-        /// Sirve para dibujar el once y el banco en la pantalla de alineación.
         /// </summary>
-        public MatchPreparation.Lineup UserLineup() =>
-            MatchPreparation.Resolve(Data.Club(Data.UserClubId).Name, MatchSquad(Data.UserClubId), Data.Conditions, UserFormation(), Data.Tactics.Lineup,
+        public MatchPreparation.Lineup UserLineup() => LineupOf(PlanInUse, Data.Conditions);
+
+        /// <summary>
+        /// Once y banco de un plan, para dibujarlos en la pantalla de alineación. El once inicial elegido se muestra como lo armó el DT, también con los
+        /// lesionados y sancionados: el partido los reemplaza y al volver recuperan su lugar. El de un partido y el automático, con los que pueden jugar.
+        /// </summary>
+        /// <param name="plan">Plan.</param>
+        public MatchPreparation.Lineup LineupOf(UserPlan plan) => LineupOf(plan, plan.OnlyForMatch || !plan.HasCustomLineup ? Data.Conditions : NobodyOut);
+
+        private static readonly Dictionary<int, PlayerCondition> NobodyOut = new Dictionary<int, PlayerCondition>();
+
+        private MatchPreparation.Lineup LineupOf(UserPlan plan, IReadOnlyDictionary<int, PlayerCondition> conditions) =>
+            MatchPreparation.Resolve(Data.Club(Data.UserClubId).Name, MatchSquad(Data.UserClubId), conditions, FormationOf(plan), plan.Tactics.Lineup,
                 _cfg.Career.MaxForeignersPerMatch, _cfg.Career.HomeNationality);
 
-        /// <summary>Si el DT eligió su alineación (false = la arma la computadora).</summary>
-        public bool HasCustomLineup => !string.IsNullOrWhiteSpace(Data.Tactics.Lineup);
+        /// <summary>Si la alineación que sale hoy la eligió el DT (false = la arma la computadora).</summary>
+        public bool HasCustomLineup => PlanInUse.HasCustomLineup;
 
         /// <summary>
         /// Guarda la alineación elegida: un titular por puesto de la formación y el banco. Rechaza ids que no sean del plantel, repetidos o
@@ -879,35 +905,43 @@ namespace Football.Core.Career
         /// </summary>
         /// <param name="starterIds">Ids de los titulares, uno por puesto.</param>
         /// <param name="benchIds">Ids de los suplentes (hasta <see cref="MatchPreparation.BenchSize"/>).</param>
+        /// <param name="plan">Plan que cambia (null = el once inicial).</param>
         /// <returns>Verdadero si quedó guardada.</returns>
-        public bool SetUserLineup(IReadOnlyList<int> starterIds, IReadOnlyList<int> benchIds)
+        public bool SetUserLineup(IReadOnlyList<int> starterIds, IReadOnlyList<int> benchIds, UserPlan plan = null)
         {
+            plan = plan ?? BasePlan;
             var squad = new HashSet<int>(MatchSquad(Data.UserClubId).Select(p => p.Id));
             var all = starterIds.Concat(benchIds).ToList();
-            if (starterIds.Count != UserFormation().Slots.Length || benchIds.Count > MatchPreparation.BenchSize
+            if (starterIds.Count != FormationOf(plan).Slots.Length || benchIds.Count > MatchPreparation.BenchSize
                 || all.Any(id => !squad.Contains(id)) || all.Distinct().Count() != all.Count || ForeignAmong(all) > _cfg.Career.MaxForeignersPerMatch)
             {
                 return false;
             }
 
-            Data.Tactics.Lineup = MatchPreparation.FormatLineup(starterIds, benchIds);
+            plan.Tactics.Lineup = MatchPreparation.FormatLineup(starterIds, benchIds);
             return true;
         }
 
         /// <summary>Vuelve a la alineación automática.</summary>
-        public void ClearUserLineup() => Data.Tactics.Lineup = string.Empty;
+        /// <param name="plan">Plan que cambia (null = el once inicial).</param>
+        public void ClearUserLineup(UserPlan plan = null) => (plan ?? BasePlan).Tactics.Lineup = string.Empty;
 
-        /// <summary>Formación con balón del usuario.</summary>
-        public Formation UserFormation() => TeamBuilder.ParseFormation(Data.Tactics.Formation);
+        /// <summary>Formación con balón del usuario en el partido de hoy.</summary>
+        public Formation UserFormation() => FormationOf(PlanInUse);
+
+        /// <summary>Formación con balón de un plan.</summary>
+        /// <param name="plan">Plan.</param>
+        public static Formation FormationOf(UserPlan plan) => TeamBuilder.ParseFormation(plan.Tactics.Formation);
 
         /// <summary>Estilo del usuario con los roles por línea aplicados.</summary>
         public TeamStyle UserStyle()
         {
-            TeamStyle style = TeamBuilder.ParseStyle(Data.Tactics.Style, _cfg.Match).Clone();
-            style.FullbackDuty = Data.Tactics.FullbackDuty;
-            style.MidfieldDuty = Data.Tactics.MidfieldDuty;
-            style.StrikerDuty = Data.Tactics.StrikerDuty;
-            ApplyInstructions(style);
+            UserPlan plan = PlanInUse;
+            TeamStyle style = TeamBuilder.ParseStyle(plan.Tactics.Style, _cfg.Match).Clone();
+            style.FullbackDuty = plan.Tactics.FullbackDuty;
+            style.MidfieldDuty = plan.Tactics.MidfieldDuty;
+            style.StrikerDuty = plan.Tactics.StrikerDuty;
+            ApplyInstructions(style, plan.Instructions);
             return style;
         }
 
@@ -961,8 +995,8 @@ namespace Football.Core.Career
         public List<Standing> AnnualTable(int season, int division) =>
             Table(f => f.CompetitionId / 10 == season && (division == 2 ? KindOf(f) == TournamentKind.NacionalB : IsFirstDivisionLeague(f)));
 
-        /// <summary>División del club del usuario (1 si no hay divisiones).</summary>
-        public int UserDivision => Data.PrimeraSize > 0 && !Data.TournamentOnly ? Data.Club(Data.UserClubId).Division : 1;
+        /// <summary>División del club del usuario, o del último que dirigió si está sin club (1 si no hay divisiones).</summary>
+        public int UserDivision => Data.PrimeraSize > 0 && !Data.TournamentOnly ? (HasClub ? Data.Club(Data.UserClubId) : LastClub)?.Division ?? 1 : 1;
 
         private static TournamentKind KindOf(Fixture f) => (TournamentKind)(f.CompetitionId % 10);
 
@@ -1057,10 +1091,19 @@ namespace Football.Core.Career
         private void EndSeason()
         {
             CareerConfig cc = _cfg.Career;
-            ReviewSeasonWithTheBoard();
+            if (HasClub)
+            {
+                ReviewSeasonWithTheBoard();
+                RenewManager();
+            }
+
             Data.Talks.Clear(); // las negociaciones de renovación no pasan de una temporada a la otra
             Sponsors.OnSeasonEnd(); // se evalúan los desafíos y se cobra el bono o se rescinde antes de cerrar nada (con la tabla y la división de la temporada que termina)
-            RecordRecap();
+            if (HasClub)
+            {
+                RecordRecap();
+            }
+
             if (HasDivisions)
             {
                 ApplyDivisionChanges();
@@ -1107,7 +1150,7 @@ namespace Football.Core.Career
                 {
                     // Se queda en su club solo si el puesto está libre (y nunca como DT del club del usuario, que es el usuario); si no, pasa a la bolsa
                     // de técnicos libres. Antes se sumaba siempre y los clubes acumulaban DT (y sueldos) sin límite.
-                    bool taken = Data.Staff.Any(x => x.ClubId == p.ClubId && x.Role == s.Role) || (s.Role == StaffRole.Manager && p.ClubId == Data.UserClubId);
+                    bool taken = Data.Staff.Any(x => x.ClubId == p.ClubId && x.Role == s.Role) || (s.Role == StaffRole.Manager && (p.ClubId == Data.UserClubId || (p.ClubId > 0 && VacancyOf(p.ClubId.Value) != null))); // el club sin DT ya está buscando el suyo
                     s.ClubId = taken ? null : p.ClubId;
                     s.WeeklyWage = s.Ability * cc.StaffWagePerAbility;
                     Data.Staff.Add(s);
@@ -1146,6 +1189,7 @@ namespace Football.Core.Career
             _inbox.Post("news.season_end", Data.Season.ToString(CultureInfo.InvariantCulture));
             Data.Season++;
             RefreshOutsiders();
+            SeasonCoachChanges();
             StartSeason();
             CompleteAgreedDeals(); // si la temporada nueva arranca con el libro abierto, los que estaban acordados ya se ven en el plantel
         }
@@ -1442,6 +1486,11 @@ namespace Football.Core.Career
         private void OnMonthClosed(MonthClosed e)
         {
             MonthlyClubReview(e.Date);
+            if (!HasClub)
+            {
+                return;
+            }
+
             _dressing.MonthlyReview(Data.UserClubId, Squad(Data.UserClubId), SquadConditions(Data.UserClubId), e.Date);
             DressingMonth();
         }

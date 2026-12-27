@@ -67,7 +67,7 @@ namespace Football.Core.Career
         public SponsorContract Contract => Ops.Contract != null && Ops.Contract.Season == _s.Data.Season ? Ops.Contract : null;
 
         /// <summary>Falta elegir sponsor: no hay contrato esta temporada, no se rechazó ofrecerlo y hay sponsors para la categoría.</summary>
-        public bool NeedsChoice => !_s.Data.TournamentOnly && Contract == null && Ops.DeclinedSeason != _s.Data.Season && Offers().Count > 0;
+        public bool NeedsChoice => !_s.Data.TournamentOnly && _s.HasClub && Contract == null && Ops.DeclinedSeason != _s.Data.Season && Offers().Count > 0;
 
         /// <summary>Convierte unidades de los archivos de datos en dinero del juego.</summary>
         /// <param name="units">Unidades (por ejemplo 4000 para «$4.000»).</param>

@@ -204,7 +204,7 @@ namespace Football.Core.Career
         /// <summary>En los últimos días de la ventana llegan más ofertas por los jugadores del usuario (y el buzón avisa el primer día).</summary>
         private void DeadlineDay()
         {
-            if (!IsDeadlineDay)
+            if (!IsDeadlineDay || !HasClub)
             {
                 return;
             }

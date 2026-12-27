@@ -835,7 +835,71 @@
     "SackedReach": 4,
     "PoachReach": 12,
     "MaxOffers": 3,
-    "NewJobPopularity": 65
+    "NewJobPopularity": 65,
+    "Market": {
+      "WageShare": 0.06,
+      "MaxWageShare": 0.12,
+      "WagePerReputation": 0.01,
+      "WageFactorMin": 0.8,
+      "WageFactorMax": 1.5,
+      "WageSpread": 0.12,
+      "WageRounding": 10000,
+      "ContractYears": [
+        1,
+        3
+      ],
+      "RenewalYears": 2,
+      "RenewalPopularity": 60,
+      "RenewalRaise": 0.15,
+      "SeveranceShare": 0.5,
+      "ReputationOnResign": 3,
+      "ClubPrestigeShare": 0.4,
+      "Reach": 8,
+      "LongShotReach": 8,
+      "CallDays": [
+        3,
+        10
+      ],
+      "AnswerDays": [
+        12,
+        21
+      ],
+      "ApplyDays": [
+        2,
+        4
+      ],
+      "MoveOnDays": [
+        2,
+        6
+      ],
+      "SeasonOfferDays": 30,
+      "EmployedChance": 0.5,
+      "FreeChance": 0.6,
+      "AppliedChance": 0.8,
+      "LongShotChance": 0.25,
+      "EmployedPopularity": 50,
+      "SettledDays": 60,
+      "PayReach": 25,
+      "PayRaise": [
+        1.1,
+        1.4
+      ],
+      "AskRaise": 0.15,
+      "AskChance": 0.5,
+      "AskChancePerReputation": 0.02,
+      "AskChanceMin": 0.15,
+      "AskChanceMax": 0.85,
+      "WaitMaxDays": 35,
+      "ReturnDays": 365,
+      "MaxVacancies": 6,
+      "LureChance": 0.3,
+      "LureGap": [
+        5,
+        25
+      ],
+      "Shortlist": 5,
+      "SeasonChangeChance": 0.08
+    }
   },
   "Training": {
     "GrowthScale": [

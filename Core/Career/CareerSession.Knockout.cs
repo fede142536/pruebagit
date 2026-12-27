@@ -27,7 +27,7 @@ namespace Football.Core.Career
         public bool WentToExtraTime(int fixtureId) => Data.Ops.ExtraTimeFixtures.Contains(fixtureId);
 
         /// <summary>Orden de pateadores elegido por el usuario (vacío = automático por calidad).</summary>
-        public IReadOnlyList<int> PenaltyOrder => Data.Ops.PenaltyOrder;
+        public IReadOnlyList<int> PenaltyOrder => PlanInUse.TakerOrder(TakerDuty.Penalties);
 
         /// <summary>
         /// Elige los pateadores de penales del usuario: los cinco primeros son los designados y el resto el orden de la muerte súbita.
@@ -42,9 +42,10 @@ namespace Football.Core.Career
         /// <summary>Elige los pateadores del usuario para una pelota parada. Se ignoran los repetidos y los que no son del plantel de primera.</summary>
         /// <param name="duty">Penales, tiros libres o córners.</param>
         /// <param name="playerIds">Jugadores en orden: patea el primero que esté en la cancha. Vacío = automático.</param>
-        public void SetTakers(TakerDuty duty, IEnumerable<int> playerIds)
+        /// <param name="plan">Plan que cambia (null = el once inicial).</param>
+        public void SetTakers(TakerDuty duty, IEnumerable<int> playerIds, UserPlan plan = null)
         {
-            List<int> order = Data.Ops.TakerOrder(duty);
+            List<int> order = (plan ?? BasePlan).TakerOrder(duty);
             var valid = new HashSet<int>(Squad(Data.UserClubId).Select(p => p.Id));
             var chosen = playerIds.Where(valid.Contains).Distinct().ToList();
             order.Clear();
@@ -53,14 +54,15 @@ namespace Football.Core.Career
 
         /// <summary>El usuario eligió los pateadores de esa pelota parada (falso = automático).</summary>
         /// <param name="duty">Penales, tiros libres o córners.</param>
-        public bool HasChosenTakers(TakerDuty duty) => Data.Ops.TakerOrder(duty).Count > 0;
+        public bool HasChosenTakers(TakerDuty duty) => PlanInUse.TakerOrder(duty).Count > 0;
 
         /// <summary>Orden de pateadores que vale hoy: el elegido completado por calidad.</summary>
         /// <param name="duty">Penales, tiros libres o córners.</param>
-        public List<int> EffectiveTakers(TakerDuty duty)
+        /// <param name="plan">De qué plan (null = el que sale hoy).</param>
+        public List<int> EffectiveTakers(TakerDuty duty, UserPlan plan = null)
         {
             List<Player> squad = Squad(Data.UserClubId).ToList();
-            List<int> order = Data.Ops.TakerOrder(duty).Where(id => squad.Any(p => p.Id == id)).ToList();
+            List<int> order = (plan ?? PlanInUse).TakerOrder(duty).Where(id => squad.Any(p => p.Id == id)).ToList();
             order.AddRange(squad.OrderByDescending(p => TakerQuality(p, duty)).ThenBy(p => p.Id).Select(p => p.Id).Where(id => !order.Contains(id)));
             return order;
         }
@@ -82,10 +84,11 @@ namespace Football.Core.Career
         /// <summary>Pateadores elegidos por el usuario, para el partido (null = automático).</summary>
         private int[][] ChosenTakers()
         {
+            UserPlan plan = PlanInUse;
             var takers = new int[MatchCore.MatchEngine.TakerDuties][];
             for (int i = 0; i < takers.Length; i++)
             {
-                List<int> order = Data.Ops.TakerOrder((TakerDuty)i);
+                List<int> order = plan.TakerOrder((TakerDuty)i);
                 takers[i] = order.Count == 0 ? null : order.ToArray();
             }
 
@@ -174,7 +177,7 @@ namespace Football.Core.Career
                     onPitch = Squad(clubId);
                 }
 
-                takers[side] = OrderedTakers(onPitch, clubId == Data.UserClubId ? Data.Ops.PenaltyOrder : null);
+                takers[side] = OrderedTakers(onPitch, clubId == Data.UserClubId ? PlanInUse.TakerOrder(TakerDuty.Penalties) : null);
                 Player keeper = onPitch.Where(p => p.Position == Position.Goalkeeper).OrderByDescending(p => p.Attributes[AttributeId.Reflexes]).FirstOrDefault()
                                 ?? Squad(clubId).Where(p => p.Position == Position.Goalkeeper).OrderByDescending(p => p.Attributes[AttributeId.Reflexes]).FirstOrDefault();
                 keepers[side] = keeper == null ? 0.5f : MathUtil.Clamp01((keeper.Attributes[AttributeId.Reflexes] + keeper.Attributes[AttributeId.Positioning]) / 200f);

@@ -93,7 +93,7 @@ namespace Football.Core.Career
             }
         }
 
-        /// <summary>El primer lunes de cada mes: los técnicos de la computadora con una racha muy mala pueden ser despedidos y reemplazados.</summary>
+        /// <summary>El primer lunes de cada mes: los técnicos de la computadora con una racha muy mala pueden ser despedidos; el club queda sin técnico unos días.</summary>
         private void AiManagersMonth()
         {
             int sacked = 0;
@@ -115,7 +115,7 @@ namespace Football.Core.Career
                     continue;
                 }
 
-                ReplaceAiManager(club, manager);
+                DismissAiManager(club, manager, _dayRng.Fork("despido" + club.Id));
                 sacked++;
             }
         }
@@ -161,28 +161,6 @@ namespace Football.Core.Career
             }
 
             return played == 0 ? 3.0 : points / (double)played;
-        }
-
-        private void ReplaceAiManager(Club club, StaffMember old)
-        {
-            StaffMember next = Data.Staff.Where(s => !s.ClubId.HasValue && s.Role == StaffRole.Manager).OrderByDescending(s => s.Ability).ThenBy(s => s.Id).FirstOrDefault();
-            old.ClubId = null;
-            if (next == null)
-            {
-                int id = Math.Max(Data.Staff.Count == 0 ? 1 : Data.Staff.Max(s => s.Id) + 1, _history.NextStaffId);
-                _history.NextStaffId = id + 1;
-                int ability = Math.Max(1, Math.Min(20, old.Ability + _dayRng.NextInt(-World.NewAbilitySpread, World.NewAbilitySpread + 1)));
-                next = new StaffMember
-                {
-                    Id = id, Role = StaffRole.Manager, Ability = ability, WeeklyWage = ability * _cfg.Career.StaffWagePerAbility, Name = StaffNames[(id * 5) % StaffNames.Length]
-                };
-                Data.Staff.Add(next);
-            }
-
-            next.ClubId = club.Id;
-            EnsureIdentities();
-            AssignIdentities(new[] { club.Id }, null); // el DT nuevo arma el equipo según el plantel que encuentra
-            _inbox.Post("news.ai_sacked", club.Name, old.Name, next.Name);
         }
 
         internal void TestAiTransfersWeek() => AiTransfersWeek();

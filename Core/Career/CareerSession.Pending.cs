@@ -21,12 +21,14 @@ namespace Football.Core.Career
             SyncContinental();
             SyncTraining();
             SyncJobs();
+            SyncCoachMarket();
             SyncAnalysis();
             SyncMedical();
             SyncMentors();
             SyncAgents();
             SyncShortlist();
             SyncInstructions();
+            SyncMatchPlan();
             SyncCallups();
             SyncRecruiting();
             SyncAgreed();
@@ -49,6 +51,7 @@ namespace Football.Core.Career
             Safely(RestoreContinental);
             Safely(RestoreOutside);
             Safely(RestoreTraining);
+            Safely(RestoreCoachMarket); // antes que las ofertas: las viejas sin sueldo lo calculan con el cartel del DT
             Safely(RestoreJobs);
             Safely(RestoreAnalysis);
             Safely(RestoreMedical);
@@ -56,6 +59,7 @@ namespace Football.Core.Career
             Safely(RestoreAgents);
             Safely(RestoreShortlist);
             Safely(RestoreInstructions);
+            Safely(RestoreMatchPlan);
             Safely(RestoreCallups);
             Safely(RestoreRecruiting);
             Safely(RestoreAgreed);

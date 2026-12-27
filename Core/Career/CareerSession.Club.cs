@@ -450,6 +450,7 @@ namespace Football.Core.Career
 
         private void OnWeekPassed(WeekPassed e)
         {
+            PayManager();
             ProjectsWeek();
             foreach (KeyValuePair<int, StadiumState> pair in Data.Stadiums)
             {
@@ -558,7 +559,7 @@ namespace Football.Core.Career
                 }
             }
 
-            if (Data.TournamentOnly)
+            if (Data.TournamentOnly || !HasClub)
             {
                 return;
             }

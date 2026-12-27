@@ -45,7 +45,8 @@ namespace Football.Core.Tests.Career
             Assert.That(d.Club(d.UserClubId).Name, Is.EqualTo(UserTeam));
             Assert.That(d.Clubs.All(c => s.Squad(c.Id).Count >= 20), Is.True);
             Assert.That(d.Players.Values.Where(p => p.ClubId.HasValue).All(p => p.Contract != null && p.Contract.WeeklyWage > 0), Is.True);
-            Assert.That(d.Staff.Count(st => st.ClubId == d.UserClubId), Is.EqualTo(4));
+            Assert.That(d.Staff.Count(st => st.ClubId == d.UserClubId), Is.EqualTo(3), "ojeador, médico y DT de juveniles: el DT es el usuario");
+            Assert.That(d.Staff.Count(st => st.ClubId == d.Clubs.First(c => c.Id != d.UserClubId && s.VacancyOf(c.Id) == null).Id), Is.EqualTo(4));
             Assert.That(d.Competitions.Select(c => c.Kind), Is.EquivalentTo(new[] { TournamentKind.Apertura, TournamentKind.Clausura, TournamentKind.Cup }));
             // Dos zonas de 15: 14 partidos de zona y 1 interzonal por club en cada torneo = 30 × 15 / 2 partidos.
             Assert.That(d.Fixtures.Count(f => f.CompetitionId == CompetitionInfo.IdOf(2027, TournamentKind.Apertura)), Is.EqualTo(30 * 15 / 2));

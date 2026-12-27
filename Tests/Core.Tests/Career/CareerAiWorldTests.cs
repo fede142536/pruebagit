@@ -89,7 +89,7 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
-        public void AManagerOnATerribleRun_IsReplaced()
+        public void AManagerOnATerribleRun_IsSacked_AndTheClubLooksForAnotherForSomeDays()
         {
             CareerSession s = CareerSessionTests.NewCareer(124);
             s.Config.Career.AiWorld.SackChance = 1f;
@@ -104,9 +104,16 @@ namespace Football.Core.Tests.Career
 
             s.TestAiManagersMonth();
             Assert.That(old.ClubId, Is.Null, "el técnico anterior queda libre");
+            CoachVacancy vacancy = s.VacancyOf(club.Id);
+            Assert.That(vacancy, Is.Not.Null, "el club queda sin técnico");
+            Assert.That(vacancy.Previous, Is.EqualTo(old.Name));
+            Assert.That(s.Inbox.Items.Any(n => n.Key == "news.dt_vacant"), Is.True);
+            vacancy.Until = s.Data.Today;
+            s.TestCoachMarketDay();
             StaffMember now = s.Data.Staff.First(x => x.ClubId == club.Id && x.Role == StaffRole.Manager);
             Assert.That(now.Id, Is.Not.EqualTo(old.Id));
-            Assert.That(s.Inbox.Items.Any(n => n.Key == "news.ai_sacked"), Is.True);
+            Assert.That(s.VacancyOf(club.Id), Is.Null);
+            Assert.That(s.Inbox.Items.Any(n => n.Key == "news.dt_hired"), Is.True);
         }
 
         [Test]
@@ -114,7 +121,7 @@ namespace Football.Core.Tests.Career
         {
             CareerSession s = CareerSessionTests.NewCareer(125);
             s.Config.Career.AiWorld.SackChance = 1f;
-            foreach (Club c in s.Data.Clubs.Where(c => c.Id != s.Data.UserClubId))
+            foreach (Club c in s.Data.Clubs.Where(c => c.Id != s.Data.UserClubId && s.VacancyOf(c.Id) == null))
             {
                 Assert.That(s.Data.Staff.Count(x => x.ClubId == c.Id && x.Role == StaffRole.Manager), Is.EqualTo(1));
             }

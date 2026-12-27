@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using Football.Core.Domain;
 
 namespace Football.Core.Career
@@ -28,7 +30,9 @@ namespace Football.Core.Career
         /// <summary>Empezó una temporada nueva y hay que elegir sponsor.</summary>
         SponsorChoice,
         /// <summary>Se alcanzó el tope de días de seguridad.</summary>
-        SafetyLimit
+        SafetyLimit,
+        /// <summary>El DT está sin club y le llegó una oferta de trabajo.</summary>
+        JobOffer
     }
 
     /// <summary>Resumen de lo que pasó durante una simulación.</summary>
@@ -67,6 +71,7 @@ namespace Football.Core.Career
             int target = Math.Max(1, amount);
             int dayLimit = MaxDaysToNextMatch * (goal == SimulationGoal.Seasons ? target : 1);
             DateTime until = date ?? Data.Today;
+            var known = new HashSet<int>(_jobOffers.Select(o => o.ClubId));
             while (summary.Days < dayLimit)
             {
                 if (goal == SimulationGoal.UntilDate && Data.Today >= until)
@@ -112,6 +117,13 @@ namespace Football.Core.Career
                     break;
                 }
 
+                if (!HasClub && _jobOffers.Any(o => known.Add(o.ClubId)))
+                {
+                    summary.SeasonsFinished += outcome == DayOutcome.SeasonFinished ? 1 : 0;
+                    summary.Stop = SimulationStop.JobOffer;
+                    break;
+                }
+
                 if (outcome == DayOutcome.SeasonFinished)
                 {
                     summary.SeasonsFinished++;
@@ -137,6 +149,11 @@ namespace Football.Core.Career
             summary.Today = Data.Today;
             return summary;
         }
+
+        /// <summary>Sin club: deja pasar los días hasta que llegue una oferta nueva o se cumpla el plazo.</summary>
+        /// <param name="days">Días como máximo; 0 = hasta que llame alguien.</param>
+        /// <returns>Qué pasó (<see cref="SimulationStop.JobOffer"/> si llegó una oferta).</returns>
+        public SimulationSummary WaitForOffer(int days = 0) => Simulate(SimulationGoal.UntilDate, 1, Data.Today.AddDays(days > 0 ? days : MarketCfg.WaitMaxDays + 7));
 
         private void Count(SimulationSummary summary)
         {

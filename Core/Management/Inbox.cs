@@ -38,7 +38,7 @@ namespace Football.Core.Management
             bus.Subscribe<YouthIntakeArrived>(e => AddIfClub(e.ClubId, "news.youth_intake", e.Count.ToString(CultureInfo.InvariantCulture), e.BestPotential.ToString(CultureInfo.InvariantCulture)));
             bus.Subscribe<TransferCompleted>(e =>
             {
-                if (e.BuyerClubId == _clubId || e.SellerClubId == _clubId)
+                if (_clubId > 0 && (e.BuyerClubId == _clubId || e.SellerClubId == _clubId))
                 {
                     Add(e.BuyerClubId == _clubId ? "news.transfer_in" : "news.transfer_out", e.PlayerId.ToString(CultureInfo.InvariantCulture), e.Fee.ToString(CultureInfo.InvariantCulture));
                 }

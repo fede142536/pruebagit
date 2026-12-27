@@ -67,7 +67,8 @@ namespace Football.Core.Persistence
                     ("@primera", data.PrimeraSize),
                     ("@lineup", t.Lineup ?? string.Empty),
                     ("@level", (int)data.TicketLevel), ("@override", data.NextPriceOverride), ("@startcash", data.SeasonStartCash),
-                    ("@seed", data.Seed), ("@season", data.Season), ("@today", DateFormat.ToText(data.Today)), ("@user", data.UserClubId),
+                    ("@seed", data.Seed), ("@season", data.Season), ("@today", DateFormat.ToText(data.Today)),
+                    ("@user", data.UserClubId > 0 ? data.UserClubId : data.Clubs[0].Id), // sin club: una referencia válida; el estado de la carrera dice que está libre
                     ("@tournament", data.TournamentOnly ? 1 : 0), ("@formation", t.Formation ?? string.Empty),
                     ("@defensive", t.DefensiveFormation ?? string.Empty), ("@style", t.Style ?? string.Empty), ("@fb", (int)t.FullbackDuty),
                     ("@mid", (int)t.MidfieldDuty), ("@st", (int)t.StrikerDuty));
@@ -351,10 +352,10 @@ namespace Football.Core.Persistence
                     ("@club", clubId), ("@player", playerId), ("@k", (double)Math.Max(0f, Math.Min(1f, knowledge))));
             }
 
-            foreach (NewsItem n in data.News)
+            foreach (NewsItem n in data.News) // las que llegaron sin club llevan una referencia válida: el club de una noticia no se usa para mostrarla
             {
                 SqlHelper.Execute(Connection, "INSERT INTO news (club_id, date, key, args, read) VALUES (@club, @date, @key, @args, @read)", tx,
-                    ("@club", n.ClubId), ("@date", DateFormat.ToText(n.Date)), ("@key", n.Key),
+                    ("@club", n.ClubId > 0 ? n.ClubId : data.Clubs[0].Id), ("@date", DateFormat.ToText(n.Date)), ("@key", n.Key),
                     ("@args", string.Join(ArgsSeparator.ToString(), n.Args ?? Array.Empty<string>())), ("@read", n.Read ? 1 : 0));
             }
         }

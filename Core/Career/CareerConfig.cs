@@ -485,6 +485,92 @@ namespace Football.Core.Career
         public int MaxOffers = 3;
         /// <summary>Popularidad con la directiva al empezar en un club nuevo.</summary>
         public float NewJobPopularity = 65f;
+        /// <summary>Contrato del DT, clubes sin técnico, ofertas durante el año y carrera sin club.</summary>
+        public CoachMarketConfig Market = new CoachMarketConfig();
+    }
+
+    /// <summary>Mercado de técnicos (vive en <c>career.json</c>): sueldo del DT, vacantes, ofertas y tiempo sin club.</summary>
+    [System.Serializable]
+    public sealed class CoachMarketConfig
+    {
+        /// <summary>Sueldo de un DT como parte de los sueldos semanales del club que dirige.</summary>
+        public float WageShare = 0.06f;
+        /// <summary>Tope del sueldo de un DT, como parte de los sueldos semanales del club.</summary>
+        public float MaxWageShare = 0.12f;
+        /// <summary>Cuánto cambia el sueldo por cada punto que el cartel del DT supera (o no alcanza) la reputación del club.</summary>
+        public float WagePerReputation = 0.01f;
+        /// <summary>Piso y techo de ese ajuste.</summary>
+        public float WageFactorMin = 0.8f, WageFactorMax = 1.5f;
+        /// <summary>Diferencia propia de cada club (unos pagan más que otros), hacia arriba o hacia abajo.</summary>
+        public float WageSpread = 0.12f;
+        /// <summary>Los sueldos se redondean a este múltiplo (pesos).</summary>
+        public long WageRounding = 10_000;
+        /// <summary>Años de contrato que se ofrecen: mínimo y máximo (contando la temporada en curso).</summary>
+        public int[] ContractYears = { 1, 3 };
+        /// <summary>Al vencer, la directiva renueva por estos años si está conforme.</summary>
+        public int RenewalYears = 2;
+        /// <summary>Popularidad mínima para que la renovación traiga aumento.</summary>
+        public float RenewalPopularity = 60f;
+        /// <summary>Aumento de esa renovación.</summary>
+        public float RenewalRaise = 0.15f;
+        /// <summary>Parte de lo que quedaba de contrato que cobra el DT cuando lo echan.</summary>
+        public float SeveranceShare = 0.5f;
+        /// <summary>Reputación que se pierde al renunciar con contrato vigente.</summary>
+        public float ReputationOnResign = 3f;
+        /// <summary>Cuánto del nombre del club pesa en el cartel del DT, por encima de su reputación.</summary>
+        public float ClubPrestigeShare = 0.4f;
+        /// <summary>Un club sin técnico llama a un DT cuyo cartel esté hasta estos puntos por debajo de su reputación.</summary>
+        public float Reach = 8f;
+        /// <summary>Con una postulación, puntos extra a los que se puede aspirar (con pocas chances).</summary>
+        public float LongShotReach = 8f;
+        /// <summary>Días entre que un club queda sin técnico y elige a quién llamar (mínimo y máximo).</summary>
+        public int[] CallDays = { 3, 10 };
+        /// <summary>Días que un club espera la respuesta antes de contratar a otro (mínimo y máximo).</summary>
+        public int[] AnswerDays = { 12, 21 };
+        /// <summary>Días que tarda en contestar una postulación (mínimo y máximo).</summary>
+        public int[] ApplyDays = { 2, 4 };
+        /// <summary>Días que tarda un club en contratar a otro después de un rechazo (mínimo y máximo).</summary>
+        public int[] MoveOnDays = { 2, 6 };
+        /// <summary>Días de plazo de las ofertas que llegan al cerrar la temporada o tras un despido.</summary>
+        public int SeasonOfferDays = 30;
+        /// <summary>Probabilidad de que un club sin técnico al alcance llame a un DT que está trabajando.</summary>
+        public float EmployedChance = 0.5f;
+        /// <summary>Probabilidad de que llame a un DT sin club.</summary>
+        public float FreeChance = 0.6f;
+        /// <summary>Probabilidad de que acepte una postulación al alcance.</summary>
+        public float AppliedChance = 0.8f;
+        /// <summary>Probabilidad de que acepte una postulación por encima del alcance.</summary>
+        public float LongShotChance = 0.25f;
+        /// <summary>Popularidad mínima para que otro club llame durante la temporada a un DT que está trabajando.</summary>
+        public float EmployedPopularity = 50f;
+        /// <summary>Días en el club antes de que otro llame.</summary>
+        public int SettledDays = 60;
+        /// <summary>Un club más chico tienta con mejor sueldo hasta esta diferencia de reputación.</summary>
+        public float PayReach = 25f;
+        /// <summary>Cuánto mejora el sueldo actual un club más chico para tentar (mínimo y máximo).</summary>
+        public float[] PayRaise = { 1.1f, 1.4f };
+        /// <summary>Lo que suma pedir más sueldo.</summary>
+        public float AskRaise = 0.15f;
+        /// <summary>Probabilidad base de que acepten ese pedido.</summary>
+        public float AskChance = 0.5f;
+        /// <summary>Cuánto suma a esa probabilidad cada punto del cartel del DT sobre la reputación del club.</summary>
+        public float AskChancePerReputation = 0.02f;
+        /// <summary>Piso y techo de la probabilidad de que acepten pagar más.</summary>
+        public float AskChanceMin = 0.15f, AskChanceMax = 0.85f;
+        /// <summary>Días sin club y sin ofertas después de los cuales un club al alcance se queda sin técnico y llama.</summary>
+        public int WaitMaxDays = 35;
+        /// <summary>Días que un club no vuelve a llamar a un DT que se fue de ahí.</summary>
+        public int ReturnDays = 365;
+        /// <summary>Vacantes a la vez a partir de las cuales nadie le saca el técnico a otro club.</summary>
+        public int MaxVacancies = 6;
+        /// <summary>Probabilidad de que un club contrate al técnico de otro más chico (que queda vacante).</summary>
+        public float LureChance = 0.3f;
+        /// <summary>Diferencia de reputación (mínima y máxima) entre el club que contrata y el que pierde a su técnico.</summary>
+        public float[] LureGap = { 5f, 25f };
+        /// <summary>Entre cuántos técnicos libres elige un club.</summary>
+        public int Shortlist = 5;
+        /// <summary>Probabilidad de que un club cambie de técnico al terminar la temporada.</summary>
+        public float SeasonChangeChance = 0.08f;
     }
 
     /// <summary>Cuerpo médico (vive en <c>career.json</c>): cómo se mide la carga de un jugador, su riesgo de lesión y qué pasa si se lo apura.</summary>

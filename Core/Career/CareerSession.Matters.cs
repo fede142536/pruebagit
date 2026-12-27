@@ -58,6 +58,23 @@ namespace Football.Core.Career
                 return list;
             }
 
+            Matter offers = null;
+            if (_jobOffers.Count > 0)
+            {
+                DateTime first = _jobOffers.Where(o => o.Expires != default).Select(o => o.Expires).DefaultIfEmpty(DateTime.MaxValue).Min();
+                offers = new Matter { Kind = MatterKind.JobOffers, Count = _jobOffers.Count, ClubId = _jobOffers[0].ClubId, DaysLeft = first == DateTime.MaxValue ? -1 : DaysUntil(first) };
+            }
+
+            if (!HasClub)
+            {
+                if (offers != null)
+                {
+                    list.Add(offers);
+                }
+
+                return list; // sin club no hay plantel ni socios que esperen nada
+            }
+
             foreach (PendingOffer o in _offers.Where(o => Data.Players.TryGetValue(o.Offer.PlayerId, out Player p) && p.ClubId == Data.UserClubId))
             {
                 list.Add(new Matter { Kind = MatterKind.Offer, PlayerId = o.Offer.PlayerId, ClubId = o.Offer.BuyerClubId, Amount = o.Offer.Fee, DaysLeft = OfferDaysLeft(o) });
@@ -70,12 +87,12 @@ namespace Football.Core.Career
             }
 
             list.AddRange(LeaveRequests.Select(l => new Matter { Kind = MatterKind.LeaveRequest, PlayerId = l.PlayerId, DaysLeft = DaysUntil(l.Deadline) }));
-            if (_jobOffers.Count > 0)
+            if (offers != null)
             {
-                list.Add(new Matter { Kind = MatterKind.JobOffers, Count = _jobOffers.Count, ClubId = _jobOffers[0].ClubId });
+                list.Add(offers);
             }
 
-            if (MatchPreparation.TryParseLineup(Data.Tactics.Lineup, out List<int> starters, out _))
+            if (MatchPreparation.TryParseLineup(PlanInUse.Tactics.Lineup, out List<int> starters, out _))
             {
                 List<int> chosen = starters.Where(id => Data.Players.TryGetValue(id, out Player p) && p.ClubId == Data.UserClubId
                     && Data.Conditions.TryGetValue(id, out PlayerCondition c) && !c.Available).ToList();
