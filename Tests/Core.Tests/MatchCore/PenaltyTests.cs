@@ -201,6 +201,30 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(100f * hinted / n, Is.GreaterThan(97f));
         }
 
+        /// <summary>Llevar el joystick a fondo (lo natural en el teléfono) no puede ser peor que apuntar justo: el arquero llega hasta donde llega.</summary>
+        [Test]
+        public void TheStickPushedAllTheWay_SavesLikeAGoodAim()
+        {
+            int Saves(float side, int n = 600)
+            {
+                int saved = 0;
+                for (ulong seed = 1; seed <= (ulong)n; seed++)
+                {
+                    MatchEngine e = Penalty(seed, 1);
+                    Until(e, () => e.PenaltyRunUp, 15f);
+                    e.SetInput(0, Aim(seed % 2 == 0 ? side : -side, 0.4f, dive: true));
+                    Until(e, () => e.Phase == MatchPhase.Playing, 4f);
+                    saved += Outcome(e, 1) == End.Saved ? 1 : 0;
+                }
+
+                return 100 * saved / n;
+            }
+
+            int good = Saves(0.75f), full = Saves(1f);
+            TestContext.Out.WriteLine($"apuntando a 0,75: ataja {good}%; con el joystick a fondo: {full}%");
+            Assert.That(full, Is.GreaterThanOrEqualTo(good - 5));
+        }
+
         [Test]
         public void ReadingTheBody_SavesMore_AndStandingStillSavesLittle()
         {

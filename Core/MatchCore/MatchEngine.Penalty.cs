@@ -246,7 +246,8 @@ namespace Football.Core.MatchCore
         {
             if (PenaltyToSave(team))
             {
-                PenaltyAim(input.AimSide, input.AimHeight, out _diveY, out _diveZ);
+                float far = Config.Penalty.DiveFar; // nadie se tira más allá de donde llega: con el joystick a fondo pasaba de largo
+                PenaltyAim(MathUtil.Clamp(input.AimSide, -far, far), input.AimHeight, out _diveY, out _diveZ);
                 _diveChosen = true;
             }
         }

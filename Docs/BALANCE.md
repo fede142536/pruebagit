@@ -757,6 +757,10 @@ Persona simulada contra el arquero de la máquina (y al revés), jugadores de la
 | Elige un palo al azar | **25 %** |
 | Mira cómo se perfila el que patea | **36 %** |
 | No se tira | 5 % |
+| Con el joystick a fondo, a un palo al azar | **20 %** (7 % antes del tope) |
+
+Tope (27/12/2026): el arquero de la persona se tira hasta `DiveFar` (82 % del arco), igual que el de la máquina. Sin ese tope, llevar el
+joystick a fondo o tocar junto al palo —lo natural en el teléfono— lo hacía pasar de largo aun acertando el lado: 22 atajadas de 158 en la página.
 
 Siempre al mismo palo convierte algo menos que variando: 435 contra 449 de 540. Los penales de máquina contra máquina no cambiaron (85,6 %).
 

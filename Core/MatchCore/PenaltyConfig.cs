@@ -85,7 +85,7 @@ namespace Football.Core.MatchCore
         public float Learn = 0.35f;
         /// <summary>Lo más cerca del medio (fracción del arco) a donde se tira.</summary>
         public float DiveNear = 0.38f;
-        /// <summary>Lo más lejos (fracción del arco) a donde se tira.</summary>
+        /// <summary>Lo más lejos (fracción del arco) a donde se tira, lo maneje la IA o la persona.</summary>
         public float DiveFar = 0.82f;
 
         /// <summary>Pateador de la IA: chance de tirarla al medio.</summary>

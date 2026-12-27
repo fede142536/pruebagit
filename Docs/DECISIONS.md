@@ -2651,6 +2651,7 @@ Archivo: `MatchEngine.Clearing.cs`. Pruebas: `ClearingTests` y el plan `penales`
 - La cámara va detrás del pateador en los dos casos, con el arco entero a la vista.
 - El rival no se entera de lo que elige la persona: decide con el azar con semilla y con los penales anteriores de esa tanda (si siempre se patea al mismo lado, se acuerda).
 - Sin tocar nada, el penal se patea solo al terminar el tiempo de espera: el partido no se traba.
+- El arquero de la persona se tira hasta donde llega (`DiveFar`), igual que el de la máquina: con el joystick a fondo pasaba de largo.
 
 Mediciones en `BALANCE.md`. La guía de Ajustes → Controles suma los penales y los córners, a dos columnas y con letra más grande. Archivos: `MatchEngine.Penalty.cs` y `PenaltyConfig.cs` en el núcleo; `MatchView.Penalty.cs` (nuevo) en la capa Unity. Pruebas: `PenaltyTests`, `ShootoutTests` y los planes `penales` y `tanda`.
 
