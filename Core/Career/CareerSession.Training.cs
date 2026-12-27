@@ -12,9 +12,13 @@ namespace Football.Core.Career
     {
         private const string TrainingKey = "training";
         private TrainingPlan _training = new TrainingPlan();
+        private readonly List<AttributeId> _gained = new List<AttributeId>();
 
         /// <summary>Plan de entrenamiento vigente.</summary>
         public TrainingPlan Training => _training;
+
+        /// <summary>Parámetros del entrenamiento (para mostrar cuánto rinde la puesta a punto).</summary>
+        public TrainingConfig TrainingSettings => _cfg.Career.Training;
 
         /// <summary>Cambia el enfoque y la intensidad del entrenamiento (rige desde la próxima semana).</summary>
         /// <param name="focus">Enfoque.</param>
@@ -108,7 +112,7 @@ namespace Football.Core.Career
         {
             int free = _cfg.Career.Training.IndividualSlots - _training.Individual.Count;
             var picks = TrainingCandidates()
-                .Where(p => !_training.Individual.ContainsKey(p.Id) && Data.Conditions[p.Id].InjuryDays <= 0 && p.Potential > PlayerRatings.Overall(p.Attributes, p.Position))
+                .Where(p => !_training.Individual.ContainsKey(p.Id) && Data.Conditions[p.Id].InjuryDays <= 0 && !AtTrainingCeiling(p, WeakestTrainingAttribute(p)))
                 .Take(Math.Max(0, free)).Select(p => p.Id).ToList();
             return SetIndividualTrainingMany(picks).Assigned;
         }
@@ -130,6 +134,51 @@ namespace Football.Core.Career
         {
             TrainingConfig cfg = _cfg.Career.Training;
             return (_training.GrowthScale(cfg) * FacilityGrowth(), _training.RecoveryScale(cfg), _training.InjuryChance(cfg) * ProjectInjuryFactor());
+        }
+
+        /// <summary>Lo que dejó el entrenamiento en un jugador del plantel.</summary>
+        public sealed class TrainingResult
+        {
+            /// <summary>Jugador.</summary>
+            public Player Player;
+            /// <summary>Atributos que subieron en la última semana (uno por punto).</summary>
+            public readonly List<AttributeId> Week = new List<AttributeId>();
+            /// <summary>Puntos de atributo ganados en la temporada.</summary>
+            public int Season;
+            /// <summary>Cambio de su media desde que empezó la temporada.</summary>
+            public int RatingChange;
+        }
+
+        /// <summary>Informe del entrenamiento: los que mejoraron en la última semana primero y después los que más mejoraron en la temporada.</summary>
+        public List<TrainingResult> TrainingReport()
+        {
+            var rows = new Dictionary<int, TrainingResult>();
+            TrainingResult Row(int id)
+            {
+                if (!rows.TryGetValue(id, out TrainingResult row) && Data.Players.TryGetValue(id, out Player p) && p.ClubId == Data.UserClubId)
+                {
+                    int start = Data.Conditions[id].SeasonStartRating;
+                    rows[id] = row = new TrainingResult { Player = p, RatingChange = start > 0 ? (int)Math.Round(PlayerRatings.Overall(p.Attributes, p.Position)) - start : 0 };
+                }
+
+                return row;
+            }
+
+            foreach (TrainingGain g in _training.LastGains)
+            {
+                Row(g.PlayerId)?.Week.Add(g.Attribute);
+            }
+
+            foreach (KeyValuePair<int, int> g in _training.SeasonGains)
+            {
+                TrainingResult row = Row(g.Key);
+                if (row != null)
+                {
+                    row.Season = g.Value;
+                }
+            }
+
+            return rows.Values.OrderByDescending(r => r.Week.Count).ThenByDescending(r => r.Season).ThenBy(r => r.Player.Id).ToList();
         }
 
         /// <summary>Jugadores del plantel que pueden tener entrenamiento individual: los jóvenes primero y, entre ellos, los que más margen de mejora tienen.</summary>
@@ -178,6 +227,8 @@ namespace Football.Core.Career
             int medical = Data.Facilities[Data.UserClubId][FacilityKind.Medical].Level;
             float saving = 1f - _cfg.Management.MedicalLevelSaving * (Math.Max(1, medical) - 1);
             float chance = _training.InjuryChance(cfg) * ProjectInjuryFactor();
+            _training.LastInjuries = 0;
+            _training.DrillWeek(cfg);
             float morale = cfg.WeeklyMorale[(int)_training.Intensity];
             foreach (Player p in FullRoster(Data.UserClubId))
             {
@@ -186,8 +237,11 @@ namespace Football.Core.Career
                 if (cond.InjuryDays <= 0 && cond.AwayDays <= 0 && rng.NextFloat() < chance)
                 {
                     cond.InjuryDays = Math.Max(1, (int)Math.Ceiling(rng.NextInt(cfg.InjuryDays[0], cfg.InjuryDays[1] + 1) * saving));
+                    _training.LastInjuries++;
                     _inbox.Post("news.training_out", p.Id.ToString(Inv), cond.InjuryDays.ToString(Inv)); // una sola noticia por lesión, con los días
                 }
+
+                Work(p, cond, rng);
             }
 
             foreach (int playerId in _training.Individual.Keys.ToList())
@@ -208,19 +262,68 @@ namespace Football.Core.Career
                 }
 
                 float byAge = Math.Max(cfg.IndividualMinShare, 1f - Math.Max(0, age - cfg.IndividualSlowAge) * cfg.IndividualAgeDrop);
+                if (AtTrainingCeiling(p, t.Attribute))
+                {
+                    t.Progress = 0f; // llegó a su techo: la pantalla lo avisa en vez de dar vueltas sin sumar nada
+                    continue;
+                }
+
                 t.Progress += cfg.IndividualPointsPerWeek * byAge * cfg.GrowthScale[(int)_training.Intensity] * FacilityGrowth();
                 while (t.Progress >= 1f)
                 {
                     t.Progress -= 1f;
-                    if (p.Attributes[t.Attribute] < AttributeScale.Max && PlayerRatings.Overall(p.Attributes, p.Position) < p.Potential + cfg.IndividualCeiling)
-                    {
-                        p.Attributes[t.Attribute] = p.Attributes[t.Attribute] + 1;
-                        _inbox.Post("news.training_gain", p.Id.ToString(Inv), "attr." + t.Attribute);
-                    }
+                    p.Attributes[t.Attribute] = Math.Min(AttributeScale.Max, p.Attributes[t.Attribute] + 1);
+                    _training.Record(p.Id, t.Attribute);
+                    _inbox.Post("news.training_gain", p.Id.ToString(Inv), "attr." + t.Attribute);
                 }
             }
 
+            PostTrainingWeek();
             SyncTraining();
+        }
+
+        /// <summary>El jugador ya no puede subir ese atributo entrenando: está al máximo o su media llegó a su techo.</summary>
+        /// <param name="p">Jugador.</param>
+        /// <param name="attribute">Atributo.</param>
+        public bool AtTrainingCeiling(Player p, AttributeId attribute) => p.Attributes[attribute] >= AttributeScale.Max
+            || PlayerRatings.Overall(p.Attributes, p.Position) >= p.Potential + _cfg.Career.Training.IndividualCeiling;
+
+        /// <summary>Trabajo de la semana de un jugador: a cualquier edad (hasta que deja de rendir) suma en lo que se enfoca el plantel.</summary>
+        private void Work(Player p, PlayerCondition cond, Common.IRandom rng)
+        {
+            TrainingConfig cfg = _cfg.Career.Training;
+            int tier = Array.FindIndex(cfg.WorkAges, limit => p.AgeOn(Data.Today) <= limit);
+            if (tier < 0 || cond.InjuryDays > 0 || cond.AwayDays > 0)
+            {
+                return;
+            }
+
+            _gained.Clear();
+            YouthDevelopment.Apply(p, cond, cfg.WorkPointsPerWeek * cfg.WorkShare[tier] * _training.GrowthScale(cfg) * FacilityGrowth(), rng, cfg.WorkCeiling,
+                TrainingPlan.PoolFor(_training.Focus, p.Position), 1f, _gained);
+            RecordGains(p);
+        }
+
+        private void RecordGains(Player p)
+        {
+            foreach (AttributeId id in _gained)
+            {
+                _training.Record(p.Id, id);
+            }
+        }
+
+        /// <summary>Un solo aviso por semana con lo que mejoró el plantel; se nombra al de más media.</summary>
+        private void PostTrainingWeek()
+        {
+            _training.LastGains.RemoveAll(g => !Data.Players.ContainsKey(g.PlayerId));
+            if (_training.LastGains.Count == 0)
+            {
+                return;
+            }
+
+            TrainingGain best = _training.LastGains.OrderByDescending(g => PlayerRatings.Overall(Data.Players[g.PlayerId].Attributes, Data.Players[g.PlayerId].Position))
+                .ThenBy(g => g.PlayerId).First();
+            _inbox.Post("news.training_week", _training.LastGains.Count.ToString(Inv), best.PlayerId.ToString(Inv), "attr." + best.Attribute);
         }
     }
 }

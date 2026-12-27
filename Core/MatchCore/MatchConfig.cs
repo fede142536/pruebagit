@@ -1226,11 +1226,11 @@ namespace Football.Core.MatchCore
         /// <summary>Velocidad máxima de un tiro (m/s).</summary>
         public float ShotSpeedMax = 31f;
         /// <summary>Error angular típico de un tiro con Shooting = 1 (grados).</summary>
-        public float ShotAngleErrorDeg = 3f;
+        public float ShotAngleErrorDeg = 2.6f;
         /// <summary>Cuánto empeora la puntería de un pase o remate si el jugador mira para otro lado (fracción extra de error con el cuerpo de espaldas al destino).</summary>
         public float KickTurnError = 0.6f;
         /// <summary>Error típico de la elevación (grados).</summary>
-        public float ShotLoftErrorDeg = 4f;
+        public float ShotLoftErrorDeg = 3f;
         /// <summary>Margen respecto al poste al apuntar a una esquina (m).</summary>
         public float ShotCornerMargin = 0.8f;
         /// <summary>Giro máximo que se da a un tiro con efecto (rad/s).</summary>
@@ -1800,6 +1800,8 @@ namespace Football.Core.MatchCore
         public RivalConfig Rival = new RivalConfig();
         /// <summary>Cómo se defiende al que encara con la pelota (D-268).</summary>
         public DuelConfig Duel = new DuelConfig();
+        /// <summary>Reparto de los jugadores en los córners y tiros libres al área.</summary>
+        public BoxPlayConfig BoxPlay = new BoxPlayConfig();
         /// <summary>Penales pateados y atajados por una persona.</summary>
         public PenaltyConfig Penalty = new PenaltyConfig();
         /// <summary>Conducción de la IA con espacio, en cancha de once.</summary>
@@ -1964,6 +1966,7 @@ namespace Football.Core.MatchCore
             a.ThreatExponent = 4f;
             c.Player.KeeperSaveBase = 0.40f; // y la atajada de antes
             a.ShotAngleErrorDeg = 12f; // el 3 contra 3 no cambia con el ajuste de goles del 11 contra 11
+            a.ShotLoftErrorDeg = 4f;
             c.Aerial.Reach = c.Aerial.KeeperReach = 0f; // en la cancha chica no hay centros que cabecear
             c.Tuning.HumanAimOverflow = -0.3f; // arco más chico
             a.PassArrivalSpeed = 7f; // ni con el de atajadas, llegadas y córners (D-193)
@@ -2263,10 +2266,6 @@ namespace Football.Core.MatchCore
         public float ThrowInDefendDistance = 2f;
         /// <summary>Lateral: a cuántos metros del receptor, hacia su propio arco, marca el defensor.</summary>
         public float ThrowMarkDistance = 1.5f;
-        /// <summary>Córner: puesto (número de lugar en la formación) del defensor que cubre el palo del lado del córner.</summary>
-        public int PostGuardNearSlot = 2;
-        /// <summary>Córner: puesto del defensor que cubre el palo opuesto.</summary>
-        public int PostGuardFarSlot = 3;
         /// <summary>Córner: cuánto se mete el defensor del palo respecto de la línea de gol y del poste, en metros.</summary>
         public float PostGuardInset = 0.6f;
         /// <summary>Constante de ajuste del motor (Plans).</summary>

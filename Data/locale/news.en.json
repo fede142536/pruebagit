@@ -2,6 +2,7 @@
   "news.training_out": "{0} got injured in training: {1} days out.",
   "news.training_injury": "Training injury: {0} got hurt working this week.",
   "news.training_gain": "{0} improved with individual training: {1} +1.",
+  "news.training_week": "Improvements from this week of training: {0}. The standout, {1}: {2} +1.",
   "news.board_warning": "The board warns you: popularity dropped to {0}. If it keeps falling you could be sacked.",
   "news.job_offers": "{0} job offers arrived from other clubs. Check them in the Office.",
   "news.job_accepted": "You left {1} and took charge of {0}.",

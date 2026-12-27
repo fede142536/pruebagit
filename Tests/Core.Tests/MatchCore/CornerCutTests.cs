@@ -122,14 +122,13 @@ namespace Football.Core.Tests.MatchCore
         {
             MatchEngine e = Corner(9, true, x => x.SetSetPieces(1, CornerRoutine.Mixed, SetPieceMarking.ManToMan));
             TicksUntil(e, () => e.AwaitingHumanRestart, 60);
-            int close = 0;
-            for (int s = 4; s < 11; s++)
+            float dir = e.Teams[0].AttackDirection;
+            MatchPlayer[] headers = e.Teams[0].Players.Where(p => p != e.Taker && dir * p.Pos.X > e.Pitch.HalfLength - 16f).ToArray();
+            Assert.That(headers, Has.Length.GreaterThanOrEqualTo(4));
+            foreach (MatchPlayer rival in headers)
             {
-                MatchPlayer rival = e.Teams[0].Players[s];
-                close += rival != e.Taker && Vec2.Distance(rival.Pos, e.Teams[1].Players[s].Pos) < 3f ? 1 : 0;
+                Assert.That(e.Teams[1].Players.Where(p => !p.IsKeeper).Min(p => Vec2.Distance(p.Pos, rival.Pos)), Is.LessThan(3f), "cada uno al lado del suyo");
             }
-
-            Assert.That(close, Is.GreaterThanOrEqualTo(5), "cada uno al lado del suyo");
         }
 
         [Test]

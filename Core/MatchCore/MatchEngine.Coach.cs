@@ -200,63 +200,72 @@ namespace Football.Core.MatchCore
         private MatchPlayer CornerReceiver(TeamState team) =>
             _cornerRoutine == CornerRoutine.Short ? ShortCornerPlayer(team) : _cornerRoutine == CornerRoutine.EdgeOfBox ? EdgeCornerPlayer(team) : null;
 
-        /// <summary>Lugar de un atacante en el área según la jugada de córner (o tiro libre cercano) de su equipo.</summary>
-        private Vec2 AttackingBoxSpot(TeamState team, MatchPlayer p, Restart r, float goalSign)
+        /// <summary>Lugar en el área de un atacante según la jugada de córner (o tiro libre cercano) de su equipo.</summary>
+        /// <param name="order">Su lugar entre los que van al área: 0 es el mejor de cabeza.</param>
+        /// <param name="r">Saque.</param>
+        /// <param name="goalSign">Lado del arco que se ataca.</param>
+        private Vec2 AttackingBoxSpot(int order, in Restart r, float goalSign)
         {
+            TuningConfig t = Config.Tuning;
             float goalX = goalSign * Pitch.HalfLength;
-            bool corner = r.Kind == RestartKind.Corner;
-            CornerRoutine routine = corner ? _cornerRoutine : CornerRoutine.Mixed;
+            CornerRoutine routine = r.Kind == RestartKind.Corner ? _cornerRoutine : CornerRoutine.Mixed;
             float postSide = r.Position.Y >= 0f ? 1f : -1f;
             switch (routine)
             {
-                case CornerRoutine.NearPost:
-                    return new Vec2(goalX - goalSign * (Config.Tuning.BoxAttackDepth + Config.Tuning.BoxStep * (p.Slot % 3)),
-                        postSide * (Pitch.GoalHalfWidth + ((p.Slot % 3) - 1) * Config.Tuning.NearPostSpread));
-                case CornerRoutine.FarPost:
-                    return new Vec2(goalX - goalSign * (Config.Tuning.BoxAttackDepth + Config.Tuning.BoxStep * (p.Slot % 3)),
-                        -postSide * (Pitch.GoalHalfWidth + ((p.Slot % 3) - 1) * Config.Tuning.NearPostSpread));
+                case CornerRoutine.NearPost when order < 3:
+                case CornerRoutine.FarPost when order < 3: // tres cargan ese palo; los demás, como siempre
+                    return new Vec2(goalX - goalSign * (t.BoxAttackDepth + t.BoxStep * (order % 3)),
+                        (routine == CornerRoutine.NearPost ? postSide : -postSide) * (Pitch.GoalHalfWidth + ((order % 3) - 1) * t.NearPostSpread));
                 case CornerRoutine.PenaltySpot:
-                    return new Vec2(goalX - goalSign * (Config.Pitch.PenaltySpotDistance + ((p.Slot % 3) - 1) * Config.Tuning.SpotSpread),
-                        ((p.Slot * 7) % 5 - 2) * Config.Tuning.SpotSpread);
-                case CornerRoutine.Short when p == ShortCornerPlayer(team):
-                    return Pitch.Clamp(r.Position + new Vec2(-goalSign * Config.Tuning.ShortCornerBack, -postSide * Config.Tuning.ShortCornerInward), Config.Tuning.TargetMargin);
-                case CornerRoutine.EdgeOfBox when p == EdgeCornerPlayer(team):
-                    return EdgeCornerSpot(goalSign, postSide);
+                    return new Vec2(goalX - goalSign * (Config.Pitch.PenaltySpotDistance + ((order % 3) - 1) * t.SpotSpread),
+                        ((order * 7) % 5 - 2) * t.SpotSpread);
                 case CornerRoutine.LateRuns:
-                    return new Vec2(goalSign * (Pitch.HalfLength - Config.Tuning.EdgeCornerDepth - Config.Tuning.BoxStep * (p.Slot % 2)),
-                        -postSide * ((p.Slot % 5) - 1) * Config.Tuning.SpotSpread);
+                    return new Vec2(goalSign * (Pitch.HalfLength - t.EdgeCornerDepth - t.BoxStep * (order % 2)),
+                        -postSide * ((order % 5) - 1) * t.SpotSpread);
                 default:
-                    return new Vec2(goalSign * (Pitch.HalfLength - Config.Tuning.BoxAttackDepth - Config.Tuning.BoxStep * (p.Slot % 3)), ((p.Slot * 7) % 9 - 4) * 3.2f);
+                    return new Vec2(goalSign * (Pitch.HalfLength - t.BoxAttackDepth - t.BoxStep * (order % 3)), ((order * 7) % 9 - 4) * 3.2f);
             }
         }
 
-        /// <summary>Lugar de un defensor en su área: por zonas (sectores fijos) o marcando a su rival del mismo puesto.</summary>
-        private Vec2 DefendingBoxSpot(TeamState team, MatchPlayer p, TeamState attackers, float goalSign)
+        /// <summary>Lugar de un defensor en su área: por zonas (del medio hacia afuera) o marcando a un rival de los que van a cabecear.</summary>
+        /// <param name="team">Equipo que defiende.</param>
+        /// <param name="p">Defensor.</param>
+        /// <param name="order">Su lugar entre los que marcan en el área: 0 es el mejor de cabeza.</param>
+        /// <param name="goalSign">Lado del arco que se defiende.</param>
+        private Vec2 DefendingBoxSpot(TeamState team, MatchPlayer p, int order, float goalSign)
         {
-            if (_restart.Kind == RestartKind.Corner && (p.Slot == Config.Tuning.PostGuardNearSlot || p.Slot == Config.Tuning.PostGuardFarSlot))
-            {
-                // Hombres en los palos: uno en el palo del córner y otro en el opuesto, apenas dentro de la línea de gol.
-                float cornerSide = _restart.Position.Y >= 0f ? 1f : -1f;
-                float side = p.Slot == Config.Tuning.PostGuardNearSlot ? cornerSide : -cornerSide;
-                return new Vec2(goalSign * (Pitch.HalfLength - Config.Tuning.PostGuardInset), side * (Pitch.GoalHalfWidth - Config.Tuning.PostGuardInset));
-            }
-
             if (p.ManMark != null && p.ManMark != _taker && !p.ManMark.SentOff)
             {
                 return ManMarkSpot(p);
             }
 
-            if (team.Marking == SetPieceMarking.ManToMan && p.Slot < attackers.Players.Length)
+            if (team.Marking == SetPieceMarking.ManToMan)
             {
-                MatchPlayer rival = attackers.Players[p.Slot];
-                if (!rival.SentOff && rival != _taker)
+                MatchPlayer rival = InTheBox(Teams[1 - team.Index], order); // el mejor de cabeza toma al mejor de cabeza
+                if (rival != null)
                 {
                     Vec2 goal = Pitch.GoalCenter(team.DefendedEnd);
                     return rival.Pos + (goal - rival.Pos).Normalized * Config.Tuning.ManMarkDistance;
                 }
             }
 
-            return new Vec2(goalSign * (Pitch.HalfLength - Config.Tuning.BoxDefendDepth - Config.Tuning.BoxStep * (p.Slot % 3)), ((p.Slot * 5) % 9 - 4) * 2.8f);
+            return new Vec2(goalSign * (Pitch.HalfLength - Config.Tuning.BoxDefendDepth - Config.Tuning.BoxStep * (order % 3)),
+                (order % 2 == 0 ? -1f : 1f) * ((order + 1) / 2) * Config.BoxPlay.ZoneSpacing);
+        }
+
+        /// <summary>El atacante que va al área con ese orden; null si no hay.</summary>
+        private MatchPlayer InTheBox(TeamState attackers, int order)
+        {
+            for (int i = 0; i < attackers.Players.Length; i++)
+            {
+                MatchPlayer a = attackers.Players[i];
+                if (_boxRole[a.Index] == BoxRole.Box && _boxOrder[a.Index] == order && !a.SentOff)
+                {
+                    return a;
+                }
+            }
+
+            return null;
         }
 
         /// <summary>Multiplicador de faltas por la rivalidad del partido.</summary>

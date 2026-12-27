@@ -55,6 +55,7 @@ namespace Football.Core.MatchCore
             SetTakers(team, duty, new[] { next.PlayerId });
             Vec2 place = next.Pos;
             _taker = next;
+            PickBoxRoles(_restart); // el que pateaba toma otra tarea
             Teams[team].Controlled = next;
             next.Pos = TakerSpot();
             old.Pos = place;

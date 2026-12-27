@@ -479,6 +479,7 @@ namespace Football.Core.Career
             }
 
             AnnounceRetirements();
+            _training.SeasonGains.Clear();
             foreach (Player p in Data.Players.Values)
             {
                 if (p.ClubId.HasValue && Data.Conditions.TryGetValue(p.Id, out PlayerCondition start))
@@ -596,6 +597,7 @@ namespace Football.Core.Career
                     AiManagersMonth();
                 }
 
+                _training.LastGains.Clear(); // el informe de la semana empieza de cero
                 YouthWeek();
                 if (HasClub)
                 {
@@ -866,6 +868,10 @@ namespace Football.Core.Career
             if (user)
             {
                 setup.Takers = ChosenTakers();
+                foreach (PlayerMatchView view in setup.Players.Concat(setup.Bench))
+                {
+                    _training.ApplyDrill(view, _cfg.Career.Training); // lo que se trabajó en la semana se nota en la cancha
+                }
             }
             else
             {

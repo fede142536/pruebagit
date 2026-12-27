@@ -2,6 +2,7 @@
   "news.training_out": "{0} se lesionó entrenando: {1} días de baja.",
   "news.training_injury": "Lesión en el entrenamiento: {0} se lastimó trabajando esta semana.",
   "news.training_gain": "{0} mejoró con el entrenamiento individual: {1} +1.",
+  "news.training_week": "Mejoras en la semana de entrenamiento: {0}. La más destacada, {1}: {2} +1.",
   "news.board_warning": "La directiva te advierte: la popularidad cayó a {0}. Si sigue bajando, te podrían despedir.",
   "news.job_offers": "Llegaron {0} ofertas de trabajo de otros clubes. Revisalas en la Oficina.",
   "news.job_accepted": "Dejaste {1} y asumiste como DT de {0}.",

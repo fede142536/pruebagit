@@ -352,7 +352,9 @@ namespace Football.Core.Career
                         points *= _training.GrowthScale(cc.Training) * MentoringScale(p.Id) * FacilityGrowth(); // el plan de entrenamiento del usuario (intensidad y enfoque) y su mentor
                     }
 
-                    YouthDevelopment.Apply(p, cond, points, rng, 0f, mine ? TrainingPlan.PoolOf(_training.Focus) : null, cc.Training.PoolShare);
+                    _gained.Clear();
+                    YouthDevelopment.Apply(p, cond, points, rng, 0f, mine ? TrainingPlan.PoolFor(_training.Focus, p.Position) : null, cc.Training.PoolShare, mine ? _gained : null);
+                    RecordGains(p);
                 }
             }
         }

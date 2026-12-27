@@ -217,17 +217,18 @@ namespace Football.Core.MatchCore
             TeamState team = Teams[taker.Team];
             float goalSign = team.AttackDirection;
             float postSide = _restart.Position.Y >= 0f ? 1f : -1f;
-            for (int i = 2; i < team.Players.Length; i++)
+            for (int i = team.FirstOutfield; i < team.Players.Length; i++)
             {
                 MatchPlayer p = team.Players[i];
-                if (p == taker || p.SentOff || p.IsKeeper)
+                if (p == taker || p.SentOff || _boxRole[p.Index] != BoxRole.Box)
                 {
-                    continue;
+                    continue; // los que esperan el rebote y los que cuidan la contra no se mueven
                 }
 
                 // Reparto: primer palo, punto penal y segundo palo.
-                float y = postSide * (1 - p.Slot % 3) * Pitch.GoalHalfWidth;
-                float depth = p.Slot % 3 == 1 ? Config.Pitch.PenaltySpotDistance : Config.Tuning.BoxAttackDepth;
+                int order = _boxOrder[p.Index];
+                float y = postSide * (1 - order % 3) * Pitch.GoalHalfWidth;
+                float depth = order % 3 == 1 ? Config.Pitch.PenaltySpotDistance : Config.Tuning.BoxAttackDepth;
                 p.RunOrderTarget = new Vec2(goalSign * (Pitch.HalfLength - depth), y);
                 p.RunOrderTimer = Config.Moves.CornerRunSeconds;
                 p.DecisionTimer = 0f;

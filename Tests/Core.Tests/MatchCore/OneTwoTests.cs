@@ -135,9 +135,10 @@ namespace Football.Core.Tests.MatchCore
         [Test]
         public void ManMark_KeepsTheMarkerMuchCloserToHisRival()
         {
-            // Medido con 480 partidos: 6,0 m contra 13,1 m (0,46). Con 24 partidos la razón va de 0,42 a 0,52; con tres, como estaba antes, llegaba a 0,79 por azar.
+            // Medido con 480 partidos: 6,0 m contra 13,1 m (0,46). Con 24 partidos la razón va de 0,42 a 0,56 (desde D-290 la zona
+            // también queda algo más cerca); con tres, como estaba antes, llegaba a 0,79 por azar.
             float zone = MeanDistance(false), man = MeanDistance(true);
-            Assert.That(man, Is.LessThan(zone * 0.55f), $"personal {man:0.0} m contra zona {zone:0.0} m");
+            Assert.That(man, Is.LessThan(zone * 0.62f), $"personal {man:0.0} m contra zona {zone:0.0} m");
         }
 
         [Test]
@@ -305,7 +306,8 @@ namespace Football.Core.Tests.MatchCore
         {
             MatchEngine e = Corner(CornerRoutine.LateRuns, 4);
             float dir = e.Teams[0].AttackDirection;
-            float Depth() => e.Teams[0].Players.Skip(2).Where(p => p.RunOrderTimer > 0f).Average(p => dir * p.Pos.X);
+            MatchPlayer[] runners = e.Teams[0].Players.Where(p => p.RunOrderTimer > 0f).ToArray();
+            float Depth() => runners.Average(p => dir * p.Pos.X);
             float waiting = Depth();
             Assert.That(waiting, Is.LessThan(e.Pitch.HalfLength - 14f), "esperan lejos del arco");
             for (int i = 0; i < 70; i++)
@@ -313,7 +315,7 @@ namespace Football.Core.Tests.MatchCore
                 e.Tick();
             }
 
-            Assert.That(e.Teams[0].Players.Skip(2).Average(p => dir * p.Pos.X), Is.GreaterThan(waiting + 1.5f), "entran corriendo");
+            Assert.That(Depth(), Is.GreaterThan(waiting + 1.5f), "entran corriendo");
         }
     }
 }

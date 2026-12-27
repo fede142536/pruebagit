@@ -216,8 +216,9 @@ namespace Football.Core.Tests.MatchCore
         {
             MatchEngine e = CornerSetUp(CornerRoutine.Mixed, marking, out _);
             float dir = e.Teams[0].AttackDirection;
-            MatchPlayer near = e.Teams[1].Players[e.Config.Tuning.PostGuardNearSlot];
-            MatchPlayer far = e.Teams[1].Players[e.Config.Tuning.PostGuardFarSlot];
+            MatchPlayer[] posts = e.Teams[1].Players.Where(p => !p.IsKeeper && dir * p.Target.X > e.Pitch.HalfLength - 1.5f).OrderByDescending(p => p.Target.Y).ToArray();
+            Assert.That(posts, Has.Length.EqualTo(2), "uno en cada palo");
+            MatchPlayer near = posts[0], far = posts[1];
             Assert.That(dir * near.Target.X, Is.GreaterThan(e.Pitch.HalfLength - 1.5f), "en la línea de gol");
             Assert.That(dir * far.Target.X, Is.GreaterThan(e.Pitch.HalfLength - 1.5f), "en la línea de gol");
             Assert.That(near.Target.Y, Is.GreaterThan(0f), "el primero, en el palo del lado del córner");
@@ -394,21 +395,9 @@ namespace Football.Core.Tests.MatchCore
             double Gap(SetPieceMarking marking)
             {
                 MatchEngine e = CornerSetUp(CornerRoutine.Mixed, marking, out _);
-                double total = 0;
-                int n = 0;
-                for (int s = 2; s < e.Teams[1].Players.Length; s++)
-                {
-                    MatchPlayer rival = e.Teams[0].Players[s];
-                    if (rival == e.Taker)
-                    {
-                        continue;
-                    }
-
-                    total += Vec2.Distance(e.Teams[1].Players[s].Target, rival.Pos);
-                    n++;
-                }
-
-                return total / n;
+                float dir = e.Teams[0].AttackDirection;
+                return e.Teams[0].Players.Where(p => p != e.Taker && dir * p.Pos.X > e.Pitch.HalfLength - 16f)
+                    .Average(rival => e.Teams[1].Players.Where(p => !p.IsKeeper).Min(p => Vec2.Distance(p.Target, rival.Pos)));
             }
 
             Assert.That(Gap(SetPieceMarking.ManToMan), Is.LessThan(Gap(SetPieceMarking.Zonal) * 0.6), "pegados a su marca");

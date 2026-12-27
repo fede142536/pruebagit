@@ -43,13 +43,14 @@ namespace Football.Core.MatchCore
 
             WatchRunner();
             int ownerTeam = Owner != null ? Owner.Team : -1;
+            bool boxOn = BoxStillOn();
             for (int t = 0; t < 2; t++)
             {
                 PlayState state = ownerTeam == t ? PlayState.Attacking : (ownerTeam == -1 ? PlayState.Loose : PlayState.Defending);
                 for (int i = 0; i < Teams[t].Players.Length; i++)
                 {
                     MatchPlayer p = Teams[t].Players[i];
-                    p.Anchor = ComputeAnchor(p, state);
+                    p.Anchor = boxOn && TryHoldSpot(p, out Vec2 held) ? held : ComputeAnchor(p, state);
                 }
             }
 
@@ -90,6 +91,11 @@ namespace Football.Core.MatchCore
             float y = slot.Y * dir * Pitch.HalfWidth * Config.Tuning.AnchorWidthUse * width * DutyWidth(duty, state);
             y = MathUtil.Clamp(y, -Pitch.HalfWidth + Config.Tuning.SideMargin, Pitch.HalfWidth - Config.Tuning.SideMargin);
             y += (Ball.Pos.Y - y) * (state == PlayState.Defending && FullSided ? Config.Block.BallShiftY : ai.BallShiftY) * (state == PlayState.Loose ? Config.Tuning.LooseShiftFactor : 1f);
+
+            if (state == PlayState.Defending || state == PlayState.Loose && LastToucher != null && LastToucher.Team != p.Team)
+            {
+                y = TuckIn(p, team, y); // también mientras viaja un pase del rival
+            }
 
             if (state == PlayState.Defending && team.WingGuard != 0)
             {
@@ -723,6 +729,12 @@ namespace Football.Core.MatchCore
                     {
                         speed = Vec2.Distance(p.Pos, mark) > ai.ManMarkSprintDistance ? 1f : run; // marca personal: no lo pierde de vista
                     }
+                    else if (_boxHold > 0f && Pitch.InPenaltyArea(team.DefendedEnd, mark))
+                    {
+                        target = Vec2.Lerp(p.Anchor, goalSide, Config.BoxPlay.HoldMark); // segunda jugada de un córner: nadie queda suelto en el área
+                        speed = Vec2.Distance(p.Pos, target) > Config.BoxPlay.HoldMarkSprint ? 1f : run;
+                        positional = false;
+                    }
                 }
 
                 if (team.DefLineActive && positional && p.ManMark == null && IsLineDefender(p))
@@ -1253,12 +1265,9 @@ namespace Football.Core.MatchCore
                     target = receiver + (Pitch.GoalCenter(team.DefendedEnd) - receiver).Normalized * Config.Tuning.ThrowMarkDistance;
                 }
 
-                if (IsBoxPlay(r) && p.Slot >= 2)
+                if (IsBoxPlay(r) && TryBoxSpot(p, r, out Vec2 boxSpot))
                 {
-                    float goalSign = Teams[r.Team].AttackDirection;
-                    target = taking
-                        ? AttackingBoxSpot(team, p, r, goalSign)
-                        : DefendingBoxSpot(team, p, Teams[r.Team], goalSign);
+                    target = boxSpot;
                 }
 
                 if (r.Kind == RestartKind.GoalKick && FullSided && !taking && Pitch.InPenaltyArea(dir, target))

@@ -121,6 +121,27 @@ namespace Football.Core.MatchCore
                 : MathUtil.Lerp(Config.Block.NearMarkBlend, normal, MathUtil.Clamp01(Vec2.Distance(marked.Pos, Owner.Pos) / Config.Block.NearMarkRange));
         }
 
+        /// <summary>
+        /// Un lateral no mira de lejos el ataque por el medio: cuanto más cerca de su arco está la pelota, más se cierra al lado de su central. Solo se
+        /// abre cuando la juegan por su banda (D-290).
+        /// </summary>
+        /// <param name="p">Jugador que defiende.</param>
+        /// <param name="team">Su equipo.</param>
+        /// <param name="y">Lugar a lo ancho según su puesto.</param>
+        private float TuckIn(MatchPlayer p, TeamState team, float y)
+        {
+            if (!FullSided || p.Role != Position.LeftBack && p.Role != Position.RightBack)
+            {
+                return y;
+            }
+
+            BlockConfig b = Config.Block;
+            float side = y >= 0f ? 1f : -1f;
+            float near = MathUtil.Clamp01((b.TuckFrom - (Pitch.HalfLength - team.DefendedEnd * Ball.Pos.X)) / (b.TuckFrom - b.TuckFull));
+            float away = 1f - MathUtil.Clamp01(side * Ball.Pos.Y / b.TuckOwnSide);
+            return MathUtil.Lerp(y, side * b.TuckWidth + Ball.Pos.Y * b.TuckShift, near * away);
+        }
+
         /// <summary>Velocidad con la que un jugador sin la pelota vuelve a su lugar: el que quedó adelantado corre; el que ya está cerca, se acomoda.</summary>
         private float RecoverySpeed(MatchPlayer p, TeamState team, Vec2 target, float speed)
         {

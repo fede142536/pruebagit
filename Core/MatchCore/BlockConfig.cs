@@ -48,6 +48,16 @@ namespace Football.Core.MatchCore
         public float WalkDistance = 6f;
         /// <summary>Cuánto se corre el bloque hacia el lado de la pelota al defender (0..1; reemplaza a <see cref="AiConfig.BallShiftY"/>).</summary>
         public float BallShiftY = 0.22f;
+        /// <summary>Al defender, los laterales se empiezan a cerrar con la pelota a esta distancia de su línea de fondo (m)…</summary>
+        public float TuckFrom = 58f;
+        /// <summary>…y ya están cerrados del todo con la pelota a esta (m).</summary>
+        public float TuckFull = 34f;
+        /// <summary>A cuántos metros del medio de la cancha queda un lateral cerrado, con la pelota en el medio.</summary>
+        public float TuckWidth = 14f;
+        /// <summary>Cuánto se corre además hacia el lado de la pelota (0..1).</summary>
+        public float TuckShift = 0.25f;
+        /// <summary>Con la pelota abierta por su banda a estos metros del medio, o más, no se cierra: sale a buscarla.</summary>
+        public float TuckOwnSide = 18f;
     }
 
     /// <summary>

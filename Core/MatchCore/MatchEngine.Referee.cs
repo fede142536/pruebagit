@@ -184,6 +184,7 @@ namespace Football.Core.MatchCore
             PickCornerRoutine(restart);
             PickThrowSupport(restart);
             PickWall(restart);
+            PickBoxRoles(restart);
             PickThrowMarks(restart);
             TeamState takingTeam = Teams[restart.Team];
             if (takingTeam.IsHuman && _taker != null)
@@ -676,6 +677,7 @@ namespace Football.Core.MatchCore
             t.ActionTimer = 0f;
             t.SpeedFactor = 0f;
             StartCornerRuns(t);
+            HoldTheBox();
             _offsideExempt = ExemptFromOffside;
         }
 

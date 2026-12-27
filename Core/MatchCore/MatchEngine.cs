@@ -263,6 +263,8 @@ namespace Football.Core.MatchCore
 
             PlayersPerTeam = home.Players.Length;
             Players = new MatchPlayer[2 * PlayersPerTeam];
+            _boxRole = new BoxRole[Players.Length];
+            _boxOrder = new int[Players.Length];
             _scratchX = new float[PlayersPerTeam];
             _offsideFlag = new bool[Players.Length];
             _claimed = new bool[Players.Length];
@@ -467,6 +469,7 @@ namespace Football.Core.MatchCore
         {
             _reboundTimer -= dt;
             _passAge += dt;
+            _boxHold -= dt;
             _releaseLeft -= dt;
             Teams[0].CounterTimer -= dt;
             Teams[1].CounterTimer -= dt;

@@ -131,6 +131,108 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
+        public void TheSquad_ImprovesAtAnyWorkingAge_InWhatItTrains()
+        {
+            int Gains(TrainingFocus focus)
+            {
+                int total = 0;
+                for (int seed = 40; seed < 43; seed++)
+                {
+                    CareerSession s = CareerSessionTests.NewCareer(seed);
+                    s.SetTraining(focus, TrainingIntensity.Hard);
+                    var grown = s.Squad(s.Data.UserClubId).Where(p => p.Position != Position.Goalkeeper && p.AgeOn(s.Data.Today) >= 25 && p.AgeOn(s.Data.Today) <= 28).ToList();
+                    AttributeId[] pool = TrainingPlan.PoolOf(TrainingFocus.Attacking);
+                    int before = grown.Sum(p => pool.Sum(a => p.Attributes[a]));
+                    PlayDays(s, 16 * 7);
+                    total += grown.Sum(p => pool.Sum(a => p.Attributes[a])) - before;
+                }
+
+                return total;
+            }
+
+            int attacking = Gains(TrainingFocus.Attacking);
+            Assert.That(attacking, Is.GreaterThanOrEqualTo(8), "los de 25 a 28 también mejoran: antes el plan solo servía para los juveniles");
+            Assert.That(attacking, Is.GreaterThan(Gains(TrainingFocus.Defending) + 5), "y mejoran en lo que se eligió");
+        }
+
+        [Test]
+        public void TheReport_TellsWhoImproved_AndSurvivesSaving()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(24);
+            s.SetTraining(TrainingFocus.Technical, TrainingIntensity.Hard);
+            Assert.That(s.TrainingReport(), Is.Empty);
+            var before = s.FullRoster(s.Data.UserClubId).ToDictionary(p => p.Id, p => AttributeSet.All.Sum(a => p.Attributes[a]));
+            PlayDays(s, 6 * 7);
+            var rows = s.TrainingReport();
+            Assert.That(rows, Is.Not.Empty);
+            Assert.That(s.Inbox.Items.Any(n => n.Key == "news.training_week"), Is.True, "y el buzón lo cuenta");
+            Assert.That(rows.Sum(r => r.Season), Is.GreaterThanOrEqualTo(rows.Sum(r => r.Week.Count)));
+            foreach (CareerSession.TrainingResult r in rows.Where(r => before.ContainsKey(r.Player.Id) && r.Player.AgeOn(s.Data.Today) < 28))
+            {
+                Assert.That(AttributeSet.All.Sum(a => r.Player.Attributes[a]) - before[r.Player.Id], Is.EqualTo(r.Season), "lo que dice el informe es lo que subió");
+            }
+
+            TrainingPlan back = TrainingPlan.Decode(s.Training.Encode());
+            Assert.That(back.SeasonGains, Is.EquivalentTo(s.Training.SeasonGains));
+            Assert.That(back.LastGains, Is.EqualTo(s.Training.LastGains));
+            Assert.That(back.Drill, Is.EqualTo(s.Training.Drill));
+        }
+
+        [Test]
+        public void TheFocus_IsFeltOnThePitch_AndBalancedChangesNothing()
+        {
+            var cfg = new TrainingConfig();
+            PlayerMatchView View()
+            {
+                var v = new PlayerMatchView { Role = Position.Striker };
+                foreach (AttributeId a in AttributeSet.All)
+                {
+                    v.Attributes[a] = 70;
+                }
+
+                return v;
+            }
+
+            var plan = new TrainingPlan();
+            plan.DrillWeek(cfg);
+            PlayerMatchView same = View();
+            plan.ApplyDrill(same, cfg);
+            Assert.That(AttributeSet.All.All(a => same.Attributes[a] == 70), Is.True, "equilibrado: como los rivales");
+
+            plan.Focus = TrainingFocus.Attacking;
+            plan.DrillWeek(cfg);
+            plan.DrillWeek(cfg);
+            PlayerMatchView sharp = View();
+            plan.ApplyDrill(sharp, cfg);
+            Assert.That(sharp.Attributes[AttributeId.Finishing], Is.GreaterThanOrEqualTo(73), "dos semanas de ataque se notan");
+            Assert.That(sharp.Attributes[AttributeId.Tackling], Is.InRange(66, 69), "y lo que no se trabaja se resiente un poco");
+
+            plan.Focus = TrainingFocus.Balanced;
+            for (int i = 0; i < 6; i++)
+            {
+                plan.DrillWeek(cfg);
+            }
+
+            Assert.That(plan.Drill.All(d => Math.Abs(d) < 1e-4f), Is.True, "al volver a equilibrado se pierde");
+        }
+
+        [Test]
+        public void AnOldSave_KeepsItsPlan_AndAPlayerAtHisCeilingIsTold()
+        {
+            TrainingPlan old = TrainingPlan.Decode("3|2|7:4:0.5");
+            Assert.That(old.Focus, Is.EqualTo(TrainingFocus.Attacking));
+            Assert.That(old.Individual.ContainsKey(7), Is.True);
+            Assert.That(old.Drill, Is.All.EqualTo(0f));
+            Assert.That(old.SeasonGains, Is.Empty);
+
+            CareerSession s = CareerSessionTests.NewCareer(25);
+            Player p = s.TrainingCandidates()[0];
+            Assert.That(s.AtTrainingCeiling(p, AttributeId.Passing), Is.False);
+            p.Potential = 1;
+            Assert.That(s.AtTrainingCeiling(p, AttributeId.Passing), Is.True);
+        }
+
+        [Test]
         public void HardTraining_CausesMoreTrainingInjuriesThanLight()
         {
             int Injuries(TrainingIntensity intensity)

@@ -170,8 +170,10 @@ namespace Football.Core.Management
         /// <returns>Cantidad de atributos que subieron.</returns>
         /// <param name="pool">Atributos del enfoque de entrenamiento (null si no hay).</param>
         /// <param name="poolShare">Fracción de los puntos que cae en <paramref name="pool"/>.</param>
+        /// <param name="gained">Si se pasa, recibe los atributos que subieron.</param>
         /// <param name="ceilingBonus">Puntos por encima del potencial hasta los que todavía puede subir (0 para los jóvenes; un margen chico para los que rinden bien en su madurez).</param>
-        public static int Apply(Player p, PlayerCondition cond, float points, IRandom rng, float ceilingBonus = 0f, AttributeId[] pool = null, float poolShare = 0f)
+        public static int Apply(Player p, PlayerCondition cond, float points, IRandom rng, float ceilingBonus = 0f, AttributeId[] pool = null, float poolShare = 0f,
+            System.Collections.Generic.List<AttributeId> gained = null)
         {
             cond.DevProgress += points;
             AttributeId[] key = PlayerRatings.KeyAttributes(PlayerRatings.LineOf(p.Position));
@@ -190,6 +192,7 @@ namespace Football.Core.Management
                 if (p.Attributes[id] < AttributeScale.Max)
                 {
                     p.Attributes[id] = p.Attributes[id] + 1;
+                    gained?.Add(id);
                     raised++;
                 }
             }
