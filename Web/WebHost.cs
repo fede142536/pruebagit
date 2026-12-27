@@ -542,6 +542,46 @@ namespace Football.Web
             return FormattableString.Invariant($"{(engine.Owner == keeper ? "arquero" : engine.Owner != null ? "otro" : "nadie")} {(engine.LastToucher != null ? engine.LastToucher.Team : -1)} {nearest:F1}");
         }
 
+        /// <summary>Para las pruebas automáticas: los dos equipos parados en sus puestos y un volante con la pelota en el medio, con un rival adelante (D-293). Vacío si se pudo.</summary>
+        /// <param name="team">Equipo que tiene la pelota.</param>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string ForceBuildUp(int team)
+        {
+            if (!(Match(out _) is Football.Core.MatchCore.MatchEngine engine) || engine.Phase != Football.Core.MatchCore.MatchPhase.Playing) return "no está en juego";
+            float end = engine.Teams[team].AttackDirection;
+            Football.Core.MatchCore.MatchPlayer[] mine = engine.Teams[team].Players, theirs = engine.Teams[1 - team].Players;
+            Football.Core.MatchCore.MatchPlayer carrier = mine[mine.Length - 4];
+            var at = new Football.Core.Common.Vec2(end * 6f, carrier.Pos.Y * 0.3f);
+            engine.TestPlace(carrier, at);
+            engine.TestGiveBall(carrier);
+            for (int i = 0; i < mine.Length; i++)
+            {
+                if (mine[i] != carrier) engine.TestPlace(mine[i], engine.TestAnchor(mine[i], true));
+                engine.TestPlace(theirs[i], engine.TestAnchor(theirs[i], false));
+            }
+
+            engine.TestPlace(theirs[theirs.Length - 4], at + new Football.Core.Common.Vec2(end * 4f, 0f));
+            carrier.Heading = end > 0f ? 0f : Mathf.PI;
+            engine.TestGiveBall(carrier);
+            engine.Teams[team].Controlled = carrier;
+            return string.Empty;
+        }
+
+        /// <summary>Para las pruebas automáticas: la pared en curso (D-293). «no» si no hay; si hay, quién tiene la pelota («recibe», «pica», «nadie», «otro»), si la persona maneja al que recibe, si el que pica quedó solo y su lugar respecto de la pelota.</summary>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string OneTwoInfo()
+        {
+            if (!(Match(out _) is Football.Core.MatchCore.MatchEngine engine)) return string.Empty;
+            Football.Core.MatchCore.MatchPlayer runner = engine.OneTwoRunner, partner = engine.OneTwoPartner;
+            if (runner == null) return "no " + (engine.Owner != null ? engine.Owner.Index : -1);
+            string holds = engine.Owner == null ? "nadie" : engine.Owner == partner ? "recibe" : engine.Owner == runner ? "pica" : "otro";
+            return FormattableString.Invariant($"{holds} {(partner != null && engine.Teams[runner.Team].Controlled == partner ? 1 : 0)} {(engine.OneTwoRunnerFree ? 1 : 0)} {runner.Index} {runner.Team} {runner.Pos.X:F1} {runner.Pos.Y:F1}");
+        }
+
         /// <summary>Para las pruebas automáticas: el partido en curso termina con el usuario ganando por un gol y, si se dice, un título (D-234).</summary>
         /// <param name="title">Título que gana; vacío para que lo decida la partida (si era una final, es campeón).</param>
 #if BROWSER

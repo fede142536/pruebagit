@@ -54,6 +54,30 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void HumanOneTwo_WithNobodyWhereItIsAimed_FindsTheBestPlacedTeammate()
+        {
+            int received = 0;
+            for (ulong seed = 1; seed <= 20; seed++)
+            {
+                MatchEngine e = HumanWithMate(seed, out MatchPlayer me, out MatchPlayer mate);
+                float dir = e.Teams[0].AttackDirection;
+                MatchPlayer marked = e.Teams[0].Players[7];
+                e.TestPlace(mate, new Vec2(-dir * 4f, 18f)); // más lejos que una pared común, y de costado
+                e.TestPlace(marked, new Vec2(-dir * 4f, -9f));
+                e.TestPlace(e.Teams[1].Players[7], new Vec2(-dir * 4.5f, -7.5f)); // tapado
+                me.Heading = new Vec2(dir, 0f).Angle;
+                e.SetInput(0, new MatchInput { OneTwo = true });
+                e.Tick();
+                Assert.That(e.OneTwoPartner, Is.SameAs(mate), "sin joystick y sin nadie adelante no se queda sin hacer nada, semilla " + seed);
+                e.SetInput(0, new MatchInput());
+                Run(e, 2.5f, () => e.Owner == mate);
+                received += e.Owner == mate ? 1 : 0;
+            }
+
+            Assert.That(received, Is.GreaterThanOrEqualTo(15), "y casi siempre le llega");
+        }
+
+        [Test]
         public void HumanOneTwo_ThePersonTakesTheReceiver_AndDecidesWhenToGiveItBack()
         {
             int received = 0, completed = 0;

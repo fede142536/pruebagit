@@ -31,7 +31,7 @@ namespace Football.Game
         {
             Transform root = CareerPage.CreateGroup(parent, "ElegirFormacion");
             _root = root.gameObject;
-            UiKit.Panel(root, "Velo", UiKit.Reference * 0.5f, UiKit.FullScreenSize, new Color(0.02f, 0.03f, 0.06f, 0.94f));
+            UiKit.Panel(root, "Velo", UiKit.Reference * 0.5f, UiKit.FullScreenSize, new Color(0.02f, 0.03f, 0.06f, 0.985f));
             UiTheme.Heading(root, "Titulo", new Vector2(560f, 1010f), new Vector2(1000f, 70f), Locale.Get("formation.title"), 48, UiTheme.Text);
             _rival = UiKit.Label(root, "Rival", new Vector2(1460f, 1010f), new Vector2(800f, 60f), string.Empty, 28, UiTheme.Gold, TextAnchor.MiddleRight);
             float left = 960f - (Cards - 1) * 0.5f * (CardWidth + CardGap);

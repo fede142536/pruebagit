@@ -31,9 +31,17 @@ namespace Football.Core.MatchCore
         /// </summary>
         private void HumanOneTwo(MatchPlayer p, TeamState team, MatchInput input)
         {
-            if (!ChooseHumanTarget(p, team, input, false, 0f, out Vec2 point, out MatchPlayer target, Config.Moves.OneTwoMaxDistance) || target == null || target.IsKeeper)
+            if (!ChooseHumanTarget(p, team, input, false, 0f, out Vec2 point, out MatchPlayer target, Config.Moves.OneTwoMaxDistance) || target.IsKeeper)
             {
-                return;
+                // No hay nadie donde apunta (o no apuntó): la toca con el mejor ubicado de alrededor, en vez de no hacer nada.
+                MatchPlayer mate = OneTwoMateAround(p, team, input);
+                if (mate == null)
+                {
+                    return;
+                }
+
+                target = mate;
+                point = PassTargetPoint(Ball.Pos.Horizontal, mate);
             }
 
             bool back = p == _oneTwoPartner && target == _oneTwoRunner;
@@ -41,6 +49,34 @@ namespace Football.Core.MatchCore
             StartOneTwo(p, target);
             _oneTwoReturned = back; // la devuelve y pica él: otra pared encadenada
             team.Controlled = target; // desde ya, para poder pedir la devolución de primera
+        }
+
+        /// <summary>El compañero con más aire y mejor camino para una pared, prefiriendo a los que están hacia donde apunta la persona; null si no hay ninguno.</summary>
+        private MatchPlayer OneTwoMateAround(MatchPlayer p, TeamState team, MatchInput input)
+        {
+            MovesConfig m = Config.Moves;
+            Vec2 ball = Ball.Pos.Horizontal, aim = input.Move.Length > Config.Tuning.HumanMoveDeadZone ? input.Move.Normalized : Vec2.FromAngle(p.Heading);
+            MatchPlayer best = null;
+            float bestScore = float.MinValue;
+            for (int i = team.FirstOutfield; i < team.Players.Length; i++)
+            {
+                MatchPlayer mate = team.Players[i];
+                float distance = Vec2.Distance(ball, mate.Pos);
+                if (mate == p || mate.SentOff || distance < Config.Ai.PassMinDistance || distance > m.OneTwoReturnDistance)
+                {
+                    continue;
+                }
+
+                float score = MathF.Min(m.OneTwoSearchFree, NearestOpponentDistance(mate.Pos, p.Team)) + m.OneTwoAimWeight * Vec2.Dot(aim, (mate.Pos - ball) / distance)
+                              - (PassLaneSlack(ball, mate.Pos, distance, p.Team) > 0f ? m.OneTwoLaneCost : 0f) - m.OneTwoFarCost * MathF.Max(0f, distance - m.OneTwoMaxDistance);
+                if (score > bestScore)
+                {
+                    bestScore = score;
+                    best = mate;
+                }
+            }
+
+            return best;
         }
 
         /// <summary>La IA convierte algunos pases cortos en pared cuando tiene un rival encima por delante.</summary>

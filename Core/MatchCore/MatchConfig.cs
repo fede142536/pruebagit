@@ -367,6 +367,8 @@ namespace Football.Core.MatchCore
         public float OneTwoAimDeg = 65f;
         /// <summary>Pared de la persona: preferencia por el que picó frente a los demás compañeros apuntados.</summary>
         public float OneTwoAimBonus = 0.6f;
+        /// <summary>Pared de la persona sin nadie donde apunta: cuánto prefiere, en metros de aire, al compañero que está hacia ese lado antes que al de atrás.</summary>
+        public float OneTwoAimWeight = 4f;
         /// <summary>Pared: segundos que el que pica sigue corriendo a buscar la devolución.</summary>
         public float OneTwoReturnSeconds = 2f;
         /// <summary>Pared de la IA: segundos que el compañero aguanta el balón esperando que el que picó quede solo.</summary>

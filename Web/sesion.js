@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|offside|tabla|titulo|penales|tiros|tanda|obras|guion|tecnicos|titular|entreno> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|offside|tabla|titulo|penales|tiros|tanda|obras|guion|tecnicos|titular|entreno|pared|formaciones> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -688,6 +688,33 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
         for (let i = 0; i < 6; i++) { await page.waitForTimeout(280); await tap(drill === 'DEFENSA' ? /^BARRER$/ : /^TIRO$/, false); await step(70); } await shot('cancha-' + drill.toLowerCase().replace(/ /g, '-'));
         console.log('cancha', drill, before, '→', await score(), '|', (await all()).filter(t => /GOL|INT|CORTASTE|RIVAL/.test(t)).join(' · ').slice(0, 160)); await close(false);
       } },
+    // La pared con los gestos de verdad: PASE hacia abajo, la persona pasa a manejar al que recibe y se la devuelve cuando el aro se pone verde (D-293).
+    async pared() {
+      const info = async () => (await page.evaluate(() => __E.OneTwoInfo())).split(' '), tries = 10; let mine = 0, free = 0, given = 0, reached = 0;
+      await step(5); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick(); const no = await page.evaluate(() => __E.ForceMatch('Boca Juniors', 'Racing Club', true)); if (no) throw new Error(no);
+      for (let t = 0; t < tries; t++) {
+        let bad = 'x'; for (let i = 0; i < 160 && bad; i++) { bad = await page.evaluate(() => __E.ForceBuildUp(0)); if (bad) { if (i % 4 === 3) await page.evaluate(() => touch(400, 200)); await step(15); } } if (bad) throw new Error(bad);
+        await step(2, 1 / 60); await page.waitForTimeout(260); await slide(/^PASE$/, -1); let now = await info(), runner = -1, control = false, sent = false;
+        for (let i = 0; i < 240; i++) {
+          if (now[0] === 'no') { if (sent && +now[1] === runner) { reached++; await shot('devuelta-' + t); break; } if (runner >= 0 ? !sent || +now[1] >= 0 : i > 40) break; }
+          else { runner = +now[3]; if (now[1] === '1' && !control) { control = true; mine++; await shot('recibe-' + t); }
+            if (!sent && now[0] === 'recibe' && now[2] === '1') { free++; await shot('libre-' + t); await page.waitForTimeout(260); await tap(/^PASE$/, false); sent = true; given++; } }
+          await step(1, 1 / 60); now = await info();
+        }
+      }
+      console.log('paredes', tries, '· la persona maneja al que recibe', mine, '· quedó solo', free, '· se la devolvió', given, '· la recibió', reached);
+      if (mine < tries * .8) throw new Error('el control no pasa al que recibe'); if (free < 3 || reached < 2) throw new Error('casi nunca queda solo o no le llega');
+    },
+    // Las cinco formaciones a la vista en el amistoso, en la pausa y en la carrera: tocar una la elige.
+    async formaciones() {
+      const all = async () => (await labels()).map(l => l.t), shape = /^\d(-\d)+$/, now = async () => (await all()).find(t => shape.test(t));
+      const pick = async (name, photo) => { await tap(shape); await step(4); const seen = (await all()).filter(t => shape.test(t)); await shot(photo); if (new Set(seen).size !== 5 || !(await has(/^ELEGIR FORMACIÓN$/))) throw new Error(photo + ': no se ven las cinco: ' + seen);
+        const card = (await labels()).filter(l => l.t === name).at(-1); await page.waitForTimeout(260); await page.evaluate(([x, y]) => touch(x, y), [card.x, card.y]); await step(6); if (await has(/^ELEGIR FORMACIÓN$/) || (await now()) !== name) throw new Error(photo + ': quedó ' + await now() + ' en vez de ' + name); await shot(photo + '-elegida'); };
+      await step(5); await tap(/^PARTIDO AMISTOSO/); await step(6); await tap(/^EDITAR ALINEACIÓN$/); await step(6); await pick('4-3-1-2', 'amistoso'); await tap(/^(LISTO|VOLVER|ATRÁS|GUARDAR)$/); await step(6); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick(); const no = await page.evaluate(() => __E.ForceMatch('Boca Juniors', 'Racing Club', true)); if (no) throw new Error(no);
+      for (let i = 0; i < 80 && !(await has(/^(PASE|PRESIÓN)$/)); i++) { if (i % 4 === 3) await page.evaluate(() => touch(400, 200)); await step(15); } await tap(/^II$/); await step(6); await tap(/^PLANTEL Y T/); await step(6); await pick('4-3-3', 'pausa'); await close(false); await step(5);
+      await tap(/^MODO CARRERA/); await tap(/^NUEVA CARRERA/); await tap(/^ELEGIR CLUB/); await tap(/^DIRIGIR ESTE CLUB/); await step(30); await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20); await tap(/^ESCONDER LA GUÍA/, false);
+      await tap(/^PLANTILLA$/); await step(6); await tap(/^ONCE INICIAL/); await step(6); await pick('3-5-2', 'carrera'); console.log('formaciones: amistoso, pausa y carrera');
+    },
     async titular() {
       const all = async () => (await labels()).map(l => l.t), text = async re => (await all()).find(t => re.test(t)) || '';
       const shape = async () => (await all()).find(t => /^\d(-\d)+$/.test(t));

@@ -828,6 +828,7 @@
     "OneTwoOwnShotDistance": 20,
     "OneTwoAimDeg": 65,
     "OneTwoAimBonus": 0.6,
+    "OneTwoAimWeight": 4,
     "OneTwoReturnSeconds": 2,
     "OneTwoMaxHold": 1.8,
     "AiOneTwoRate": 0.45,

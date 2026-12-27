@@ -2855,10 +2855,11 @@ La página compila a código nativo solo los métodos que figuran en un perfil g
 «Permite que el jugador que lanza primero la pelota se largue en carrera y el que recibe, déjame que yo dé el pase, así espero que el jugador en carrera se encuentre solo.» Antes la devolución era automática y el control seguía con el que picaba.
 
 - PARED toca al compañero mejor puesto y **el control pasa a él**. El que tocó sale en carrera a buscar un hueco lejos de su marca y sin quedar en fuera de juego.
+- Si no hay nadie donde apuntas (o no apuntaste), la toca con el **mejor ubicado de alrededor**. Antes el botón no hacía nada.
 - Un **aro en el césped** lo acompaña: naranja mientras está marcado, verde cuando está solo y el pase llega. PASE sin mover el joystick se la da a él; con el joystick, a donde apuntes. También se puede devolver de primera, gambetear o patear.
 - **La IA hace lo mismo**: el que recibe aguanta la pelota y la devuelve cuando el que pica quedó solo; si no se libera, sigue la jugada.
 - La lección PARED del entrenamiento se aprueba cuando la devolución llega.
-- Números en `match.json` (`Moves.OneTwo…`), código en `MatchEngine.OneTwo.cs`.
+- Números en `match.json` (`Moves.OneTwo…`), código en `MatchEngine.OneTwo.cs`. La prueba `pared` de la página la hace con los gestos táctiles.
 
 ## D-294 · Los que no tienen la pelota buscan el espacio — Aceptada (pedido del usuario, 27/12/2026)
 «Los futbolistas sin balón pueden buscar el espacio, tanto para mí y para la IA.» Se quedaban en su puesto de la formación aunque estuvieran marcados.
@@ -2886,4 +2887,4 @@ La página compila a código nativo solo los métodos que figuran en un perfil g
 - **En la carrera todos los rivales jugaban 4-4-2.** Ahora cada club tiene la suya: la de su archivo o, si no, la que mejor le queda a su plantel y su estilo. Cambia con el DT, y el informe del rival la dice con un consejo. Las partidas guardadas la reciben al abrirlas.
 - La **3-5-2 no se podía elegir en la carrera**: faltaba en la lista. Corregido.
 - Los partidos simulados tienen los mismos cruces, más suaves (`matchsim.json`).
-- Números en `match.json` (`Shapes`) y `career.json` (`Identity`), código en `FormationProfile.cs` y `MatchEngine.Shape.cs`.
+- Números en `match.json` (`Shapes`) y `career.json` (`Identity`), código en `FormationProfile.cs` y `MatchEngine.Shape.cs`. La prueba `formaciones` de la página las elige en el amistoso, la pausa y la carrera.
