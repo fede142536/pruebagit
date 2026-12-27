@@ -740,3 +740,24 @@ Máquina contra máquina (400 partidos de `HeadlessSim`, semilla 1; por equipo s
 | Córners | 1,3 | 1,0 |
 
 En el juego armado (versión web, Profesional, Boca – River): 24 corridas iguales de alguien que esquiva y no pasa, empezando entre 34 y 65 m del arco. Llegaba a patear en **11**; ahora, en **2**.
+
+## Penales a mano (D-271, 26/12/2026)
+Persona simulada contra el arquero de la máquina (y al revés), jugadores de la misma media:
+
+| Cómo patea | Gol | Atajado | Afuera |
+|---|---|---|---|
+| Junto al palo, fuerza media | **84 %** | 10 % | 6 % |
+| Junto al palo, suave | 83 % | 17 % | 0 % |
+| Al ángulo, a toda fuerza | **63 %** | 9 % | 28 % |
+| Cerca del arquero | 69 % | 31 % | 0 % |
+| Al medio | 87 % | 13 % | 0 % |
+
+| Cómo ataja | Ataja |
+|---|---|
+| Elige un palo al azar | **25 %** |
+| Mira cómo se perfila el que patea | **36 %** |
+| No se tira | 5 % |
+
+Siempre al mismo palo convierte algo menos que variando: 435 contra 449 de 540. Los penales de máquina contra máquina no cambiaron (85,6 %).
+
+Córner en contra (D-270): de 60, en **39** jugó la pelota un defensor como se le pidió.

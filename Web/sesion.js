@@ -389,9 +389,9 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await go(/^POTRERO 3 CONTRA 3/, null, true, '0:1:20', /^¡?(Triunfo de|El clásico)/, false);
     },
     // Las versiones nuevas del final (D-275), con distintos ánimos. --version 2 --animo local,bronca para ver solo algunas.
-    async finales() {
+    async finales(some = [[1, 'epico'], [2, 'local'], [3, 'visitante']]) {
       const END = /^FINAL DEL PARTIDO/, MOODS = { epico: ['River Plate', true, '1:1:20,0:2:60,0:2:92'], local: ['Racing Club', true, '0:1:30'], visitante: ['Racing Club', false, '0:1:30'], empate: ['Rosario Central', true, '0:1:30,1:2:40'], derrota: ['Racing Club', true, '1:1:20'], bronca: ['Racing Club', true, '1:2:93'] };
-      const only = option('--version'), moods = option('--animo'), list = only ? (moods || Object.keys(MOODS).join()).split(',').map(m => [+only, m]) : [[1, 'epico'], [1, 'derrota'], [2, 'local'], [2, 'bronca'], [2, 'empate'], [3, 'visitante'], [3, 'empate'], [3, 'bronca']];
+      const only = option('--version'), moods = option('--animo'), list = only ? (moods || Object.keys(MOODS).join()).split(',').map(m => [+only, m]) : some;
       let first = true;
       for (const [version, mood] of list) {
         const [rival, home, goals] = MOODS[mood]; if (!first) await close(); first = false;
@@ -402,6 +402,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
         console.log('final ' + version + ', ' + mood + ': ' + s + ' s'); if (s < 5 || s >= 30) throw new Error('el final duró ' + s + ' s');
       }
     },
+    async amargos() { await this.finales([[1, 'derrota'], [2, 'bronca'], [3, 'empate'], [3, 'derrota']]); },
     // De visitante, el dueño de casa se presenta primero; el sorteo dice quién saca y cambia de un partido a otro. Después, un gol con sus repeticiones y el once con la energía.
     async previa() {
       await step(5); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick(); const kicks = new Set();
@@ -498,7 +499,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     async guion() {
       for (const t of (option('--toques') || '').split('>').filter(Boolean)) {
         if (t[0] === '@') { await step(3); await shot(t.slice(1)); } else if (t[0] === '*') await step(+t.slice(1));
-        else if (t[0] === '#') { const [x, y] = t.slice(1).split(',').map(Number); await page.evaluate(([x, y]) => touch(innerWidth / 2 + (x - 960) * innerHeight / 1080, innerHeight - y * innerHeight / 1080), [x, y]); await step(10); }
+        else if (t[0] === '#') { const [x, y] = t.slice(1).split(',').map(Number); await page.evaluate(([x, y]) => { const c = document.getElementById('c'); touch(c.width / 2 + (x - 960) * c.height / 1080, y * c.height / 1080); }, [x, y]); await step(10); }
         else if (t === '~') { if (await has(/^RESOLVER$/)) { await page.evaluate(() => touch(innerWidth / 2 - 480 * innerHeight / 1080, innerHeight * .648)); await step(5); await tap(/^RESOLVER$/); await step(10); } }
         else if (t[0] === '?') { await tap(new RegExp(t.slice(1)), false); await step(4); } else { await tap(new RegExp(t)); await step(4); }
       }

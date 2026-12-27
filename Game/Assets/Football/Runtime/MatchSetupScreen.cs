@@ -185,7 +185,7 @@ namespace Football.Game
         private readonly SettingsList _list;
         private readonly UiButton _keys, _rosters, _back;
         private readonly GameObject _guidePanel;
-        private readonly Text _guide;
+        private readonly Text _guide, _guideMore;
         private readonly UiButton _guideButton;
         private SettingCategory _category;
 
@@ -211,15 +211,15 @@ namespace Football.Game
 
             _list = new SettingsList(Root, new Vector2(490f, 800f), new Vector2(880f, 60f), 68f, 10, 940f, 2); // dos columnas: el audio tiene una fila por canción
             // Guía de controles: solo en la pestaña de controles, sobre un panel opaco para que se lea bien.
-            Image panel = UiArt.Shape(UiKit.Panel(Root, "Guia", new Vector2(1430f, 500f), new Vector2(880f, 700f), UiTheme.Card), UiArt.Chamfer);
+            Image panel = UiArt.Shape(UiKit.Panel(Root, "Guia", new Vector2(960f, 495f), new Vector2(1720f, 700f), UiTheme.Card), UiArt.Chamfer);
             _guidePanel = panel.gameObject;
-            UiKit.Label(panel.transform, "TituloGuia", new Vector2(440f, 655f), new Vector2(800f, 50f), Locale.Get("settings.guide"), 34, Color.white);
-            _guide = UiKit.Label(panel.transform, "Texto", new Vector2(440f, 320f), new Vector2(800f, 600f), string.Empty, 23, UiTheme.Text,
-                TextAnchor.UpperLeft);
+            UiKit.Label(panel.transform, "TituloGuia", new Vector2(860f, 655f), new Vector2(800f, 50f), Locale.Get("settings.guide"), 34, Color.white);
+            _guide = UiKit.Label(panel.transform, "Texto", new Vector2(450f, 310f), new Vector2(820f, 600f), string.Empty, 30, UiTheme.Text, TextAnchor.UpperLeft);
+            _guideMore = UiKit.Label(panel.transform, "TextoResto", new Vector2(1310f, 310f), new Vector2(780f, 600f), string.Empty, 30, UiTheme.Text, TextAnchor.UpperLeft);
             _guidePanel.SetActive(false);
             _keys = UiKit.Button(Root, "Teclas", new Vector2(1130f, 60f), new Vector2(460f, 84f), Locale.Get("settings.keys"), 26, UiTheme.Button);
             _rosters = UiKit.Button(Root, "Planteles", new Vector2(1610f, 60f), new Vector2(460f, 84f), Locale.Get("settings.rosters"), 26, UiTheme.Button);
-            // La guía tapa la segunda columna de ajustes: se abre con su botón y cualquier toque la cierra (antes quedaba siempre encima y los toques
+            // La guía tapa los ajustes, a dos columnas para que se lea en el teléfono: se abre con su botón y cualquier toque la cierra (antes quedaba siempre encima y los toques
             // cambiaban a ciegas los ajustes de debajo).
             _guideButton = UiKit.Button(Root, "BotonGuia", new Vector2(700f, 60f), new Vector2(360f, 84f), Locale.Get("settings.guide"), 26, UiTheme.Button);
             _back = UiKit.Button(Root, "Atras", new Vector2(220f, 60f), new Vector2(300f, 84f), Locale.Get("common.back"), 36, UiTheme.Button);
@@ -268,7 +268,9 @@ namespace Football.Game
                 Vector2 p = taps[t];
                 if (_guideButton.Root.activeSelf && _guideButton.Contains(p))
                 {
-                    _guide.text = ControlsHelp.Text(); // con las teclas asignadas ahora
+                    string[] columns = ControlsHelp.Columns(); // con las teclas asignadas ahora
+                    _guide.text = columns[0];
+                    _guideMore.text = columns[1];
                     _guidePanel.SetActive(true);
                     return;
                 }

@@ -2632,3 +2632,66 @@ Encontrado al probar D-268, en la versión web. Con el aparato ocupado, si la p�
 - Medido guardando 130 KB y recargando al instante, con el procesador ocupado: antes se perdían 55 de 120; ahora, **0 de 120**.
 
 Archivo: `Web/host.js`. Prueba: el plan `salir` de `--probar`.
+
+## D-270 · En el córner en contra se despeja o se sale jugando — Aceptada (pedido del usuario, 26/12/2026)
+«En los corners en contra, permite despejar o pasar la pelota, no están esas opciones.»
+
+- Desde que el rival acomoda la pelota aparecen **PASE** y **DESPEJE** (en lugar de PRESIÓN y BARRER, que ahí no sirven). Los otros dos botones no se mueven (D-224).
+- Se tocan **antes de que llegue la pelota**: el jugador que manejas va a buscarla y la juega de primera, con la cabeza o con el pie. El despeje sale lejos del arco; el pase, a un compañero hacia donde apunta el joystick.
+- Un cartel lo explica mientras el rival acomoda la pelota. Vale también para cualquier pelota suelta en el área propia.
+- Medido con 60 córners en contra: en 39 la jugó un defensor como se le pidió; en los demás llegó antes el rival o el arquero. Es una disputa, no una garantía.
+
+Archivo: `MatchEngine.Clearing.cs`. Pruebas: `ClearingTests` y el plan `penales`.
+
+## D-271 · Los penales se patean y se atajan a mano — Aceptada (pedido del usuario, 26/12/2026)
+«Permite patear los penales y atajarlos manualmente.» Vale para el penal en el partido, la tanda y la práctica del Entrenamiento.
+
+- **Patear**: la mira se mueve con el joystick o tocando el arco. Se mantiene TIRO para cargar la fuerza y se suelta para que corra. Más fuerza da menos tiempo al arquero, pero abre el tiro: el aro de la mira crece con la carga.
+- **Atajar**: se elige el palo igual, y ATAJAR lo confirma. El cuerpo del pateador insinúa el lado un instante antes de pegarle. No es seguro: a veces engaña.
+- La cámara va detrás del pateador en los dos casos, con el arco entero a la vista.
+- El rival no se entera de lo que elige la persona: decide con el azar con semilla y con los penales anteriores de esa tanda (si siempre se patea al mismo lado, se acuerda).
+- Sin tocar nada, el penal se patea solo al terminar el tiempo de espera: el partido no se traba.
+
+Mediciones en `BALANCE.md`. La guía de Ajustes → Controles suma los penales y los córners, a dos columnas y con letra más grande. Archivos: `MatchEngine.Penalty.cs` y `PenaltyConfig.cs` en el núcleo; `MatchView.Penalty.cs` (nuevo) en la capa Unity. Pruebas: `PenaltyTests`, `ShootoutTests` y los planes `penales` y `tanda`.
+
+## D-272 · Todas las obras del club en una sola pantalla — Aceptada (pedido del usuario, 26/12/2026)
+«Permite ver en un solo lugar las remodelaciones que estoy haciendo.» Las obras estaban repartidas entre Instalaciones, Estadio y Proyectos.
+
+- **OBRAS EN MARCHA** (Modo Carrera → Oficina) junta las tres: qué se hace, qué va a dar, cuánto avanzó, cuándo termina y cuánto se pagó. También avisa si una está parada por falta de dinero.
+- Arriba, cuántas hay, lo pagado y la próxima en terminar. A la derecha, las terminadas hace poco. Abajo, dónde empezar otra.
+- Al tocar una se abre la pantalla donde se maneja. No cambia ninguna regla: solo lee lo que ya existía.
+
+Archivos nuevos: `CareerSession.Works.cs` y `CareerWorksScreen.cs`. Pruebas: `ClubWorksTests` y el plan `obras`.
+
+## D-273 · Tres festejos nuevos, y todos se turnan — Aceptada (pedido del usuario, 26/12/2026)
+«Haz tres animaciones diferentes para: la entrada de los equipos, para la celebración de los goles y para el final de los partidos. La idea es rotarlas y usar las viejas y las nuevas.»
+
+- **Salto con giro**: llega corriendo de espaldas a la tribuna, salta, gira en el aire y cae con los brazos abiertos.
+- **La cuna**: mece un bebé imaginario y los compañeros se le ponen a los lados a hacer lo mismo.
+- **La panzada**: se tira de panza hacia la gente, resbala y termina de rodillas.
+- Con los cuatro de antes son **siete**. No se repite ninguno hasta que salieron todos; el orden cambia de un partido a otro (sale de la semilla). Los goles con motivo propio (sobre la hora, el que descuenta apurado, el penal que define la tanda) siguen eligiendo el suyo.
+- El festejo favorito de cada jugador deja de existir: repetía siempre el mismo.
+
+Tiempos en `match.json` (`Celebration`). Archivo nuevo: `PartyPoses.cs`. Pruebas: `CelebrationTests` y el plan `festejo` (`--solo 7,8,9` para ver solo los nuevos).
+
+## D-274 · Tres entradas nuevas — Aceptada (pedido del usuario, 26/12/2026)
+Se suman a la de D-230 y se turnan en orden: una por partido, y se recuerda cuál toca aunque se cierre el juego (`SceneRotation`).
+
+- **Desde el aire**: la cámara baja sobre el estadio hasta la manga, los equipos salen caminando y, después de las formaciones, los dos planteles se saludan uno por uno.
+- **A la carrera**: el local sale corriendo entre papelitos y va a saludar a su popular. Cierra con la arenga.
+- **La foto**: los capitanes al frente, los botines que pisan el césped, los equipos vistos desde arriba y la foto de cada once, con destellos.
+
+Las cuatro conservan lo que se pidió antes: orden de local y visitante, las dos formaciones, el resultado del sorteo (D-251), y un toque las saltea. Duran entre 30 y 36 segundos.
+
+Archivo nuevo: `SceneRotation.cs`. Pruebas: los planes `entrada` y `entradas`.
+
+## D-275 · Tres finales nuevos — Aceptada (pedido del usuario, 26/12/2026)
+Se suman al de D-235, también por turno. Cada uno sigue contando **cómo terminó**: cambia según el ánimo del equipo de la persona (triunfo, empate, derrota, derrota con bronca) y si juega de local.
+
+- **Desde arriba**: el árbitro pita, cada uno reacciona a su manera, y la cámara baja del cielo sobre la ronda del que ganó, con los otros tirados en el césped. Termina en la manga.
+- **Con la gente**: todo el equipo se tira de panza frente a la popular y la fiesta se ve desde la tribuna, entre los hinchas. Si empató, se saludan los capitanes; si perdió, uno queda solo, boca arriba.
+- **Con el DT**: el plantel lo lanza por el aire. Si empató, se saludan los dos técnicos; si perdió, el DT va a abrazar a un jugador.
+
+En la cancha cerrada (3 contra 3) sigue siempre el de antes: los nuevos necesitan la tribuna y la manga. Un toque lo saltea y dura entre 8 y 16 segundos. Ajustes en `view_tuning.json` (`Ending`).
+
+Pruebas: los planes `finales` y `amargos` (`--version 2 --animo local,bronca` para ver solo algunos).

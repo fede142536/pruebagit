@@ -171,6 +171,9 @@ Implementada en `Game/Assets/Football/Runtime` (Fase 1; **sin ejecutar aún en U
 | `HugCircle`, `HugArms`, `FootShade` | Abrazos: a quién agarra cada brazo, y cómo lo rodea hasta apoyar la mano en la espalda; y la sombra de contacto bajo los pies (D-243) |
 | `CelebrationCamera`, `BenchHuddle` | Festejos: reparto de planos (solo cuentas) y el banco abrazado con el DT (D-224) |
 | `EntranceScript`, `ChampionScript`, `EndingScript` (con sus `…Poses`), `InflatableTunnel`, `ChampionStage`, `SolidBuilder`, `PaperRain` | Entrada de los equipos (D-230), fiesta de campeón (D-234) y final del partido según cómo terminó (D-235; lo lee `MatchEnding` en el núcleo): guion, lugares y cámaras en cuentas puras; gestos y escenografía aparte |
+| `SceneRotation`, `PartyPoses` | Qué versión de la entrada y del final toca en cada partido (cuatro de cada una, por turno: D-274 y D-275), y los gestos de cuerpo entero del salto, la cuna y la panzada (D-273) |
+| `MatchView.Penalty` | Cámara, mira y toque sobre el arco en los penales a mano (D-271; las reglas están en `MatchEngine.Penalty`) |
+| `CareerWorksScreen` | Todas las obras del club juntas (D-272; las junta `CareerSession.Works`) |
 | `CrestArt`, `ClubCrest`, `ChestCrests`, `KitSprite` | Escudos de fantasía (menús y pecho de los jugadores, a color) y camisetas de los menús: la forma y la luz se calculan una vez y cada club pone sus colores (D-238) |
 | `CrestLibrary`, `CrestFit` | Escudos que pone el usuario: dónde se buscan, y cómo se limpian para todos los lugares (D-242) y se encajan en el pecho (D-239) |
 | `StandBanners`, `BannerCanvas`, `BrushFont`, `ClothSheet`, `ClubWords` | Trapos, banderas y telón: se pintan una vez al armar el estadio, con los apodos de `Resources/crowd_words.json` (D-224) |
