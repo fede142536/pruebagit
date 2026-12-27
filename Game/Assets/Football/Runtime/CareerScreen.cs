@@ -444,6 +444,7 @@ namespace Football.Game
         public void SetStatus(string text)
         {
             _status.text = text ?? string.Empty;
+            _statusTime = _status.text.Length > 0 ? StatusSeconds : 0f;
         }
 
         /// <summary>Cartel de alerta en el centro de la pantalla (contorno ámbar); se cierra con un toque.</summary>
@@ -629,6 +630,12 @@ namespace Football.Game
             }
 
             _toast.Tick(Time.unscaledDeltaTime);
+            _statusTime -= Time.unscaledDeltaTime;
+            if (_statusTime > 0f)
+            {
+                return; // la respuesta a lo que se acaba de tocar va en el mismo renglón: primero se lee esa
+            }
+
             if (!_toast.Visible && _toastSummary > 0)
             {
                 _toast.ShowMany(_toastSummary);
@@ -642,6 +649,8 @@ namespace Football.Game
         }
 
         private bool _newsListed;
+        private const float StatusSeconds = 3f; // lo que se deja leer un mensaje de estado antes de que salga una noticia
+        private float _statusTime;
 
         // Pestaña de la barra a la que pertenece una pantalla: 0 central, 1 plantilla, 2 traspasos, 3 oficina, 4 temporada.
         private int TabOf(CareerSection section)

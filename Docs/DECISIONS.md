@@ -2740,3 +2740,10 @@ Las faltas lejos del arco las sigue sacando el que está más cerca, para no dem
 - **Bicicleta, amague y protesta** iban atados a la zancada: las piernas vibraban unas 25 veces por segundo. Ahora van con el reloj.
 
 Números en `view_tuning.json` (`Stride` y `Living`).
+
+## D-281 · El aviso de noticias va al pie y no tapa botones — Aceptada (error encontrado al probar, 27/12/2026)
+En la carrera, el cartel «NUEVA NOTIFICACIÓN» salía arriba, justo sobre las solapas de cada pantalla (TRANSFERIBLES, OFERTAS, CESIONES…). Si llegaba una noticia en el momento de tocar una solapa, el toque caía en el cartel y el juego se iba a la Central. Lo mostró la prueba `pases` de la página: fallaba una vez de cada tantas.
+
+- El aviso es ahora un renglón al pie, sobre la línea de estado, donde no hay botones. Tocarlo sigue abriendo el buzón.
+- Los mensajes de estado («Acordado: se hace el 01/07…») usan ese mismo renglón, así que la noticia espera tres segundos para no taparlos.
+- La prueba `pases` comprueba que el aviso no quede a la altura de las solapas.

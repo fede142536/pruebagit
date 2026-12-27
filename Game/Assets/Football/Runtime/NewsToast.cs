@@ -3,10 +3,11 @@ using UnityEngine.UI;
 
 namespace Football.Game
 {
-    /// <summary>Aviso emergente de una noticia nueva del buzón: una tarjeta arriba, con la campana, el tema y el texto, que se retira sola a los pocos segundos.</summary>
+    /// <summary>Aviso emergente de una noticia nueva del buzón: un renglón al pie, con la campana, el tema y el texto, que se retira solo a los pocos segundos.
+    /// Abajo de todo no tapa ningún botón: arriba cubría las solapas de cada pantalla y, al tocarlas, abría el buzón.</summary>
     public sealed class NewsToast
     {
-        private const float CenterX = 960f, CenterY = 900f, Width = 1180f, Height = 130f, Seconds = 4f, IconSize = 58f;
+        private const float CenterX = 960f, CenterY = 28f, Width = 1850f, Height = 50f, Seconds = 5f, IconSize = 38f, TagWidth = 430f, TextWidth = 1230f;
         private readonly GameObject _root;
         private readonly Text _tag, _text;
         private readonly IconView _bell;
@@ -20,10 +21,11 @@ namespace Football.Game
             _root = g.gameObject;
             UiArt.Shape(UiKit.Panel(g, "Borde", new Vector2(CenterX, CenterY), new Vector2(Width + 6f, Height + 6f), UiTheme.AccentStrong), UiArt.Chamfer);
             UiArt.Shape(UiKit.Panel(g, "Fondo", new Vector2(CenterX, CenterY), new Vector2(Width, Height), UiTheme.Card), UiArt.Chamfer);
-            _bell = new IconView(g, "Campana", new Vector2(CenterX - Width * 0.5f + 60f, CenterY), IconSize);
-            _tag = UiKit.Label(g, "Tema", new Vector2(CenterX + 40f, CenterY + 32f), new Vector2(Width - 180f, 34f), string.Empty, 24, UiTheme.Accent, TextAnchor.MiddleLeft);
-            _text = UiKit.Label(g, "Texto", new Vector2(CenterX + 40f, CenterY - 18f), new Vector2(Width - 180f, 76f), string.Empty, 27, UiTheme.Text, TextAnchor.UpperLeft);
-            _text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            _bell = new IconView(g, "Campana", new Vector2(CenterX - Width * 0.5f + 36f, CenterY), IconSize);
+            _tag = UiKit.Label(g, "Tema", new Vector2(CenterX - Width * 0.5f + 70f + TagWidth * 0.5f, CenterY), new Vector2(TagWidth, Height), string.Empty, 23, UiTheme.Accent, TextAnchor.MiddleLeft);
+            _text = UiKit.Label(g, "Texto", new Vector2(CenterX + Width * 0.5f - 30f - TextWidth * 0.5f, CenterY), new Vector2(TextWidth, Height), string.Empty, 27, UiTheme.Text, TextAnchor.MiddleLeft);
+            UiKit.FitToBox(_tag);
+            UiKit.FitToBox(_text); // la noticia larga se achica hasta entrar en el renglón
             _root.SetActive(false);
         }
 
@@ -37,6 +39,7 @@ namespace Football.Game
             _text.text = text;
             _bell.Set(TileIconKind.Bell, UiTheme.AccentStrong, UiTheme.Card);
             _timer = Seconds;
+            _root.transform.SetAsLastSibling(); // tapa la línea de pie, que vuelve cuando el aviso se va
             _root.SetActive(true);
         }
 
