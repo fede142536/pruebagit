@@ -138,9 +138,6 @@ namespace Football.Game
                 case CareerAction.Sacked:
                     Sack();
                     break;
-                case CareerAction.EndCareer:
-                    EndCareer();
-                    break;
                 case CareerAction.LoadGame:
                     _slot = _screen.ChosenSlot;
                     Load();
@@ -337,14 +334,12 @@ namespace Football.Game
             ? Path.Combine(Application.persistentDataPath, TournamentFileName)
             : CareerSlots.PathOf(Application.persistentDataPath, _slot);
 
-        /// <summary>La directiva echó al DT: la carrera termina (se borra la partida) y se vuelve a crear un DT.</summary>
-        // Despido: si hay clubes que ofrecen trabajo, se muestran sus ofertas; si no hay ninguna (o el DT las rechaza), la carrera termina.
+        // Despido: en la carrera se sigue sin club, desde el mercado de técnicos; en un torneo suelto no hay adónde ir y la partida termina.
         private void Sack()
         {
-            if (Session != null && Session.JobOffers.Count > 0)
+            if (Session != null && !Session.Data.TournamentOnly)
             {
-                _screen.ShowSession(Session);
-                _screen.Open(CareerSection.JobOffers);
+                _screen.ShowSession(Session); // la carrera sigue: se abre el mercado de técnicos, con las ofertas que haya o sin club
                 return;
             }
 

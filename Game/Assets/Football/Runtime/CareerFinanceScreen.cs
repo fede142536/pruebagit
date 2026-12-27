@@ -281,6 +281,13 @@ namespace Football.Game
 
             for (int i = 0; i < ShownStaff.Length; i++)
             {
+                if (ShownStaff[i] == StaffRole.Manager)
+                {
+                    _staffText[i].text = CareerText.Format("jobs.staff_you", d.Manager.FullName, CareerText.Price(Session.MyContract.WeeklyWage));
+                    _hire[i].SetVisible(false); // el técnico es el usuario
+                    continue;
+                }
+
                 StaffMember s = d.Staff.Find(x => x.ClubId == d.UserClubId && x.Role == ShownStaff[i]);
                 _staffText[i].text = Locale.Get("career.staff." + (int)ShownStaff[i]) + ": "
                                      + (s == null ? "-" : s.Name + " (" + s.Ability + ") " + CareerText.Money(s.WeeklyWage));
@@ -316,7 +323,7 @@ namespace Football.Game
                     Host.SetStatus(Locale.Get(Session.Finance.StartUpgrade(d.UserClubId, (FacilityKind)i, d.Today) ? "career.upgrade_started" : "career.upgrade_failed"));
                 }
 
-                if (_hire[i].Contains(p))
+                if (_hire[i].Root.activeSelf && _hire[i].Contains(p))
                 {
                     StaffMember s = d.Staff.Find(x => x.ClubId == d.UserClubId && x.Role == ShownStaff[i]);
                     int ability = Math.Min(MaxStaffAbility, (s?.Ability ?? 0) + StaffImprovement);

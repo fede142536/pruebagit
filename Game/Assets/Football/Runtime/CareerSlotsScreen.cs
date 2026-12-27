@@ -86,7 +86,7 @@ namespace Football.Game
                 }
                 else
                 {
-                    _title[i].text = s.ClubName;
+                    _title[i].text = s.ClubName.Length > 0 ? s.ClubName : Locale.Get("jobs.free");
                     _detail[i].text = string.Format(NumberText.Format, Locale.Get("slots.detail"), s.ManagerName, s.Season,
                         s.Today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture));
                     _main[i].Label.text = Locale.Get("slots.continue");

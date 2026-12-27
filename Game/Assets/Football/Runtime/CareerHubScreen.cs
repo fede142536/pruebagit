@@ -1080,11 +1080,12 @@ namespace Football.Game
             _kitNote.text = KitContrast.Difference(KitColors.Shown(KitContrast.KitOf(left, leftChoice)), KitColors.Shown(KitContrast.KitOf(right, rightChoice))) < KitContrast.Clear ? Locale.Get("career.prematch.clash") : string.Empty;
 
             _modeOptions.Label.text = CareerMatchOptionsScreen.Summary(Host.Settings.MatchOptionsOf(Session));
+            UserPlan plan = Session.PlanInUse;
             MatchPreparation.Lineup lineup = Session.UserLineup();
             float average = lineup.Starters.Count == 0 ? 0f : (float)lineup.Starters.Average(x => Session.VisibleRating(x));
             int injured = Session.Squad(d.UserClubId).Count(x => d.Conditions[x.Id].InjuryDays > 0 || d.Conditions[x.Id].SuspendedMatches > 0);
-            _lineupText.text = CareerText.Format("career.prematch.lineup_summary", d.Tactics.Formation, Locale.Get("style." + d.Tactics.Style), CareerText.Num(Mathf.RoundToInt(average)), injured,
-                Session.HasCustomLineup ? Locale.Get("career.prematch.custom") : Locale.Get("career.prematch.auto"));
+            _lineupText.text = CareerText.Format("career.prematch.lineup_summary", plan.Tactics.Formation, Locale.Get("style." + plan.Tactics.Style), CareerText.Num(Mathf.RoundToInt(average)), injured,
+                Locale.Get(plan.OnlyForMatch ? "career.prematch.only_today" : plan.HasCustomLineup ? "career.prematch.custom" : "career.prematch.auto"));
         }
 
         /// <summary>Si el toque cae sobre una camiseta, la elige para ese equipo (local o visitante); devuelve verdadero si eligió alguna.</summary>
@@ -1144,7 +1145,7 @@ namespace Football.Game
             {
                 _mode.SetActive(false);
                 _reopenPrematch = true; // al volver de la alineación se reabre esta pantalla
-                Host.OpenFrom(CareerSection.Lineup, CareerSection.Hub);
+                Host.OpenMatchLineup(CareerSection.Hub);
             }
             else if (_modeOptions.Contains(p))
             {

@@ -42,10 +42,8 @@ namespace Football.Game
         PickClub,
         /// <summary>De la elección de club al DT (la resuelve la pantalla).</summary>
         BackToManager,
-        /// <summary>La directiva despidió al DT: se miran las ofertas de trabajo (si no hay ninguna, termina la carrera).</summary>
-        Sacked,
-        /// <summary>El DT despedido no acepta ninguna oferta: se borra la partida y se vuelve al menú.</summary>
-        EndCareer
+        /// <summary>La directiva despidió al DT: se abre el mercado de técnicos y la carrera sigue.</summary>
+        Sacked
     }
 
     /// <summary>
@@ -364,12 +362,6 @@ namespace Football.Game
             _status.rectTransform.sizeDelta = new Vector2(StatusWidth, StatusHeight);
             _status.alignment = TextAnchor.MiddleRight;
             SetTopBarVisible(true);
-            bool career = !session.Data.TournamentOnly;
-            for (int i = 0; i < Sections; i++)
-            {
-                _bar[i].SetVisible(career || i <= (int)CareerSection.Squad);
-            }
-
             Open(session.Sponsors.NeedsChoice ? CareerSection.Sponsor : CareerSection.Hub); // al empezar (y cada temporada) se elige el sponsor
             Show();
             CheckPopups();
@@ -394,6 +386,13 @@ namespace Football.Game
         {
             Open(section);
             _back = back; // después de Open: abrir otra sección no debe borrar el destino de vuelta
+        }
+
+        /// <inheritdoc />
+        public void OpenMatchLineup(CareerSection back)
+        {
+            _lineup.ForTheMatch = true;
+            OpenFrom(CareerSection.Lineup, back);
         }
 
         /// <inheritdoc />
@@ -550,7 +549,7 @@ namespace Football.Game
                     _hub.ShowRequest();
                     break;
                 case MatterKind.JobOffers: OpenFrom(CareerSection.JobOffers, back); break;
-                case MatterKind.Unavailable: OpenFrom(CareerSection.Lineup, back); break;
+                case MatterKind.Unavailable: OpenMatchLineup(back); break; // el lesionado conserva su lugar en el once inicial: se lo reemplaza por hoy
                 case MatterKind.LeaveRequest:
                 case MatterKind.Prospects: OpenFrom(CareerSection.Recruiting, back); break;
                 default: OpenFrom(CareerSection.Contracts, back); break;
@@ -572,7 +571,7 @@ namespace Football.Game
         {
             item.Read = true;
             CareerSection section = InboxText.SectionOf(item.Key);
-            if (_session.Data.TournamentOnly || section == CareerSection.JobOffers && _session.JobOffers.Count == 0)
+            if (_session.Data.TournamentOnly)
             {
                 section = CareerSection.Standings; // el torneo no tiene las pantallas de gestión
             }
@@ -689,9 +688,17 @@ namespace Football.Game
             Open(CareerSection.Reports);
         }
 
+        // Sin club (o recién despedido) solo se puede mirar el mercado de técnicos, las tablas y el buzón: lo demás es del club.
+        private bool OnlyTheMarket => _session != null && !_session.Data.TournamentOnly && (!_session.HasClub || _session.Data.Manager.Sacked);
+
         /// <inheritdoc />
         public void Open(CareerSection section)
         {
+            if (OnlyTheMarket && section != CareerSection.Standings && section != CareerSection.Inbox)
+            {
+                section = CareerSection.JobOffers;
+            }
+
             if (section == CareerSection.Hub && _session != null && _session.TakeGuideIntro())
             {
                 section = CareerSection.Assistant; // primer día de una carrera nueva: la guía, una sola vez
@@ -756,6 +763,7 @@ namespace Football.Game
             int highlighted = TabOf(section);
             for (int i = 0; i < Sections; i++)
             {
+                _bar[i].SetVisible(OnlyTheMarket ? i == 0 : _session == null || !_session.Data.TournamentOnly || i <= (int)CareerSection.Squad);
                 _bar[i].Background.color = i == highlighted ? UiTheme.MosaicColor(i + BarColorOffset) : UiTheme.Button;
                 _bar[i].Label.color = i == highlighted ? UiTheme.OnAccent : UiTheme.TextDim; // pestaña activa rellena con el color de su sección
             }
@@ -842,6 +850,14 @@ namespace Football.Game
                 {
                     // atrás cierra primero el panel de simulación
                 }
+                else if (_session != null && _section == CareerSection.JobOffers && _jobs.CloseModal())
+                {
+                    // atrás cierra primero la pregunta
+                }
+                else if (OnlyTheMarket && _section == CareerSection.JobOffers)
+                {
+                    Action = CareerAction.Exit; // sin club, el mercado de técnicos hace de central
+                }
                 else if (_session != null && _section != CareerSection.Hub)
                 {
                     Open(TakeBack(CareerSection.Hub)); // desde cualquier sección, atrás vuelve (a donde se vino o a la central); solo desde la central se sale
@@ -915,6 +931,12 @@ namespace Football.Game
                 if (_section == CareerSection.Calendar && _calendar.ModalOpen)
                 {
                     _calendar.Tap(p); // el panel de simulación es modal
+                    continue;
+                }
+
+                if (_section == CareerSection.JobOffers && _jobs.ModalOpen)
+                {
+                    _jobs.Tap(p); // la pregunta (irse del club, renunciar) es modal
                     continue;
                 }
 
@@ -1039,6 +1061,12 @@ namespace Football.Game
         private void RefreshHeader()
         {
             CareerData d = _session.Data;
+            if (!_session.HasClub)
+            {
+                _header.text = Locale.Get("jobs.free").ToUpperInvariant() + "   ·   " + CareerText.Date(d.Today) + "   ·   " + Locale.Get("manager.dt") + " " + d.Manager.FullName;
+                return;
+            }
+
             string manager = d.TournamentOnly || d.Manager.FullName.Length == 0 ? string.Empty : "   ·   " + Locale.Get("manager.dt") + " " + d.Manager.FullName;
             _header.text = d.Club(d.UserClubId).Name.ToUpperInvariant() + "   ·   " + d.Today.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture)
                            + "   ·   " + CareerText.Money(d.Finances[d.UserClubId].Cash)

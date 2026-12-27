@@ -95,8 +95,7 @@ namespace Football.Game
                                   || t.Section == CareerSection.Stadium || t.Section == CareerSection.Notifications || t.IsCurrency
                                   || t.Section == CareerSection.Training || t.Section == CareerSection.JobOffers || t.Section == CareerSection.Medical || t.Section == CareerSection.Dressing || t.Section == CareerSection.Agents || t.Section == CareerSection.Shortlist || t.Section == CareerSection.Assistant || t.Section == CareerSection.DataCenter
                                   || t.Section == CareerSection.Projects || t.Section == CareerSection.Works || t.Section == CareerSection.Recap;
-                bool hiddenJobs = t.Section == CareerSection.JobOffers && Session.JobOffers.Count == 0; // la baldosa de ofertas solo aparece cuando hay ofertas
-                if ((!tournament || !careerOnly) && !hiddenJobs)
+                if (!tournament || !careerOnly)
                 {
                     tiles.Add(t);
                 }
@@ -110,7 +109,7 @@ namespace Football.Game
                 {
                     Title = Locale.Get("career.menu." + t.Key),
                     Subtitle = Locale.Get("career.menu." + t.Key + ".desc"),
-                    Badge = t.IsCurrency ? CurrencyLabel() : t.Section == CareerSection.Works ? WorksLabel() : string.Empty,
+                    Badge = t.IsCurrency ? CurrencyLabel() : t.Section == CareerSection.Works ? WorksLabel() : t.Section == CareerSection.JobOffers ? OffersLabel() : string.Empty,
                     Icon = t.Icon,
                     Enabled = true,
                     Tint = UiTheme.MosaicColor(_tab + 1) // el mismo color que la pestaña de la barra
@@ -127,6 +126,13 @@ namespace Football.Game
         {
             int count = Session.WorksInProgress().Count;
             return count > 0 ? CareerText.Format("works.badge", count) : string.Empty;
+        }
+
+        // Cuántos clubes esperan respuesta del DT.
+        private string OffersLabel()
+        {
+            int count = Session.JobOffers.Count;
+            return count == 0 ? string.Empty : count == 1 ? Locale.Get("jobs.badge_one") : CareerText.Format("jobs.badge", count);
         }
 
         private string CurrencyLabel() => Session.Currency == Football.Core.Career.CareerMoney.Dollars ? Locale.Get("career.currency.usd") : Locale.Get("career.currency.ars");

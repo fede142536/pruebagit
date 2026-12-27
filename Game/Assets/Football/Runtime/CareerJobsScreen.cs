@@ -1,21 +1,46 @@
+using System.Collections.Generic;
 using Football.Core.Career;
+using Football.Core.Domain;
 using UnityEngine;
 using UnityEngine.UI;
 
 namespace Football.Game
 {
     /// <summary>
-    /// Ofertas de trabajo de otros clubes: llegan tras una buena temporada (el DT puede irse a un club más grande) o tras un despido (si no acepta ninguna, la carrera
-    /// termina). Cada oferta muestra el club y su reputación; aceptar lo cambia de club con la popularidad de un recién llegado.
+    /// Mercado de técnicos: el contrato y el cartel del DT, las ofertas de otros clubes (se aceptan, se rechazan o se les pide más sueldo) y los clubes que se
+    /// quedaron sin técnico, a los que uno se puede postular. Desde acá se renuncia y, sin club, se dejan pasar los días hasta que llame alguno (D-283).
     /// </summary>
     public sealed class CareerJobsScreen : CareerPage
     {
-        private const int Slots = 3;
-        private readonly ClubCrest[] _crest = new ClubCrest[Slots];
-        private readonly Text[] _name = new Text[Slots], _detail = new Text[Slots];
-        private readonly UiButton[] _accept = new UiButton[Slots];
-        private readonly UiButton _decline;
-        private readonly Text _title, _empty;
+        private const int Offers = 3, Vacant = 7, Figures = 4;
+        private const float OfferTop = 652f, OfferStep = 196f, VacantTop = 712f, VacantStep = 76f;
+        private const float OffersX = 645f, VacantX = 1575f, ListWidth = 610f, BottomY = 92f;
+        private static readonly Color Better = new Color(0.149f, 0.478f, 0.310f); // verde de «mejor», con letra blanca encima
+        private static readonly float[] FigureX = { 270f, 740f, 1210f, 1660f };
+
+        private readonly Text[] _figure = new Text[Figures], _figureHint = new Text[Figures];
+        private readonly GameObject[] _offer = new GameObject[Offers];
+        private readonly ClubCrest[] _offerCrest = new ClubCrest[Offers];
+        private readonly Text[] _offerName = new Text[Offers], _offerClub = new Text[Offers], _offerPay = new Text[Offers], _offerWhy = new Text[Offers];
+        private readonly Image[] _clubTag = new Image[Offers], _payTag = new Image[Offers];
+        private readonly UiButton[] _accept = new UiButton[Offers], _more = new UiButton[Offers], _decline = new UiButton[Offers];
+        private readonly GameObject[] _vacancy = new GameObject[Vacant];
+        private readonly ClubCrest[] _vacantCrest = new ClubCrest[Vacant];
+        private readonly Text[] _vacantName = new Text[Vacant], _vacantInfo = new Text[Vacant], _vacantState = new Text[Vacant];
+        private readonly UiButton[] _apply = new UiButton[Vacant];
+        private readonly Text _offersTitle, _noOffers, _noVacant, _page;
+        private readonly UiButton _previous, _next;
+        private readonly UiButton[] _bottom = new UiButton[Figures];
+        private readonly GameObject _ask;
+        private readonly Text _askTitle, _askText;
+        private readonly UiButton _askYes, _askNo;
+        private List<CoachVacancy> _vacancies = new List<CoachVacancy>();
+        private int _offset, _askClub;
+
+        /// <summary>Lo que hace cada botón de abajo según la situación del DT.</summary>
+        private enum Step { None, Back, Resign, Tables, Inbox, Week, Wait, StayFree }
+
+        private readonly Step[] _steps = new Step[Figures];
 
         /// <summary>Crea la pantalla (oculta).</summary>
         /// <param name="root">Área de diseño del contenedor.</param>
@@ -23,19 +48,104 @@ namespace Football.Game
         public CareerJobsScreen(Transform root, ICareerHost host) : base(root, "OfertasTrabajo", host)
         {
             Transform p = Panel;
-            UiTheme.Frame(p, "Fondo", new Vector2(960f, 565f), new Vector2(1840f, 810f));
-            _title = UiKit.Label(p, "Titulo", new Vector2(960f, 910f), new Vector2(1600f, 60f), string.Empty, 36, UiTheme.Gold);
-            _empty = UiKit.Label(p, "SinOfertas", new Vector2(960f, 560f), new Vector2(1400f, 60f), Locale.Get("jobs.none"), 28, UiTheme.TextDim);
-            for (int i = 0; i < Slots; i++)
+            UiTheme.Frame(p, "Contrato", new Vector2(960f, 890f), new Vector2(1840f, 128f));
+            for (int i = 0; i < Figures; i++)
             {
-                float y = 760f - i * 190f;
-                _crest[i] = new ClubCrest(p, new Vector2(330f, y), 120f);
-                _name[i] = UiKit.Label(p, "Club" + i, new Vector2(800f, y + 30f), new Vector2(700f, 50f), string.Empty, 34, UiTheme.Text, TextAnchor.MiddleLeft);
-                _detail[i] = UiKit.Label(p, "Detalle" + i, new Vector2(800f, y - 30f), new Vector2(700f, 44f), string.Empty, 25, UiTheme.TextDim, TextAnchor.MiddleLeft);
-                _accept[i] = UiKit.Button(p, "Aceptar" + i, new Vector2(1500f, y), new Vector2(340f, 84f), Locale.Get("jobs.accept"), 30, UiTheme.AccentDark);
+                UiKit.Label(p, "Rotulo" + i, new Vector2(FigureX[i], 930f), new Vector2(430f, 32f), Locale.Get("jobs.figure" + i), 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
+                _figure[i] = UiKit.Label(p, "Dato" + i, new Vector2(FigureX[i], 892f), new Vector2(430f, 46f), string.Empty, 34, UiTheme.Text, TextAnchor.MiddleLeft);
+                _figureHint[i] = UiKit.Label(p, "Aclaracion" + i, new Vector2(FigureX[i], 853f), new Vector2(430f, 32f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
             }
 
-            _decline = UiKit.Button(p, "Rechazar", new Vector2(960f, 150f), new Vector2(620f, 76f), string.Empty, 26, UiTheme.Button);
+            UiTheme.Frame(p, "Ofertas", new Vector2(OffersX, 483f), new Vector2(1210f, 662f));
+            _offersTitle = UiTheme.Heading(p, "TituloOfertas", new Vector2(OffersX, 782f), new Vector2(1140f, 44f), string.Empty, 30, UiTheme.Text);
+            _noOffers = UiKit.Label(p, "SinOfertas", new Vector2(OffersX, 470f), new Vector2(1000f, 220f), string.Empty, 28, UiTheme.TextDim);
+            for (int i = 0; i < Offers; i++)
+            {
+                BuildOffer(p, i);
+            }
+
+            UiTheme.Frame(p, "Vacantes", new Vector2(VacantX, 483f), new Vector2(ListWidth, 662f));
+            UiTheme.Heading(p, "TituloVacantes", new Vector2(VacantX, 782f), new Vector2(ListWidth - 60f, 44f), Locale.Get("jobs.vacant_title"), 30, UiTheme.Text);
+            _noVacant = UiKit.Label(p, "SinVacantes", new Vector2(VacantX, 470f), new Vector2(520f, 160f), Locale.Get("jobs.vacant_none"), 26, UiTheme.TextDim);
+            for (int i = 0; i < Vacant; i++)
+            {
+                BuildVacancy(p, i);
+            }
+
+            _previous = UiKit.Button(p, "Anteriores", new Vector2(VacantX - 130f, 186f), new Vector2(110f, 48f), "<", 28, UiTheme.Button);
+            _next = UiKit.Button(p, "Siguientes", new Vector2(VacantX + 130f, 186f), new Vector2(110f, 48f), ">", 28, UiTheme.Button);
+            _page = UiKit.Label(p, "Pagina", new Vector2(VacantX, 186f), new Vector2(140f, 44f), string.Empty, 24, UiTheme.TextDim);
+            for (int i = 0; i < _bottom.Length; i++)
+            {
+                _bottom[i] = UiKit.Button(p, "Abajo" + i, new Vector2(265f + i * 463.3f, BottomY), new Vector2(450f, 76f), string.Empty, 28, UiTheme.Button);
+            }
+
+            Transform ask = CreateGroup(p, "Pregunta");
+            _ask = ask.gameObject;
+            UiKit.Panel(ask, "Velo", UiKit.Reference * 0.5f, UiKit.FullScreenSize, new Color(0f, 0f, 0f, 0.78f));
+            UiTheme.FrameEdge(UiTheme.Frame(ask, "Tarjeta", new Vector2(960f, 540f), new Vector2(1180f, 480f))).color = UiTheme.Amber;
+            _askTitle = UiKit.Label(ask, "Titulo", new Vector2(960f, 710f), new Vector2(1080f, 70f), string.Empty, 42, UiTheme.Text);
+            _askText = UiKit.Label(ask, "Texto", new Vector2(960f, 555f), new Vector2(1060f, 200f), string.Empty, 28, UiTheme.Body);
+            _askYes = UiKit.Button(ask, "Si", new Vector2(690f, 370f), new Vector2(480f, 84f), string.Empty, 30, UiTheme.AccentDark);
+            _askNo = UiKit.Button(ask, "No", new Vector2(1230f, 370f), new Vector2(480f, 84f), Locale.Get("jobs.ask_no"), 30, UiTheme.Button);
+            _ask.SetActive(false);
+        }
+
+        private void BuildOffer(Transform parent, int i)
+        {
+            Transform p = CreateGroup(parent, "Oferta" + i);
+            _offer[i] = p.gameObject;
+            float y = OfferTop - i * OfferStep;
+            UiArt.Shape(UiKit.Panel(p, "Tarjeta", new Vector2(OffersX, y), new Vector2(1150f, 184f), UiTheme.Card), UiArt.Chamfer);
+            _offerCrest[i] = new ClubCrest(p, new Vector2(148f, y), 128f);
+            _offerName[i] = UiKit.Label(p, "Club", new Vector2(430f, y + 60f), new Vector2(400f, 48f), string.Empty, 34, UiTheme.Text, TextAnchor.MiddleLeft);
+            _clubTag[i] = Tag(p, "MejorClub", new Vector2(738f, y + 60f), Locale.Get("jobs.tag_club"));
+            _payTag[i] = Tag(p, "MejorSueldo", new Vector2(738f, y + 22f), Locale.Get("jobs.tag_pay"));
+            _offerClub[i] = UiKit.Label(p, "Nivel", new Vector2(430f, y + 18f), new Vector2(400f, 36f), string.Empty, 24, UiTheme.Body, TextAnchor.MiddleLeft);
+            _offerPay[i] = UiKit.Label(p, "Sueldo", new Vector2(535f, y - 22f), new Vector2(610f, 38f), string.Empty, 26, UiTheme.Gold, TextAnchor.MiddleLeft);
+            _offerWhy[i] = UiKit.Label(p, "Motivo", new Vector2(535f, y - 62f), new Vector2(610f, 34f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            _accept[i] = UiKit.Button(p, "Aceptar", new Vector2(1032f, y + 42f), new Vector2(350f, 76f), Locale.Get("jobs.accept"), 28, UiTheme.AccentDark);
+            _more[i] = UiKit.Button(p, "PedirMas", new Vector2(943f, y - 44f), new Vector2(172f, 68f), Locale.Get("jobs.more"), 24, UiTheme.Button);
+            _decline[i] = UiKit.Button(p, "Rechazar", new Vector2(1121f, y - 44f), new Vector2(172f, 68f), Locale.Get("jobs.decline"), 24, UiTheme.Button);
+        }
+
+        private static Image Tag(Transform parent, string name, Vector2 center, string text)
+        {
+            Image tag = UiArt.Shape(UiKit.Panel(parent, name, center, new Vector2(196f, 32f), Better), UiArt.Chamfer);
+            UiKit.Label(tag.transform, "Texto", new Vector2(98f, 16f), new Vector2(184f, 28f), text, 20, Color.white);
+            return tag;
+        }
+
+        private void BuildVacancy(Transform parent, int i)
+        {
+            Transform p = CreateGroup(parent, "Vacante" + i);
+            _vacancy[i] = p.gameObject;
+            float y = VacantTop - i * VacantStep;
+            _vacantCrest[i] = new ClubCrest(p, new Vector2(1305f, y), 56f);
+            _vacantName[i] = UiKit.Label(p, "Club", new Vector2(1470f, y + 15f), new Vector2(260f, 36f), string.Empty, 26, UiTheme.Text, TextAnchor.MiddleLeft);
+            _vacantInfo[i] = UiKit.Label(p, "Dato", new Vector2(1470f, y - 18f), new Vector2(260f, 32f), string.Empty, 21, UiTheme.TextDim, TextAnchor.MiddleLeft);
+            _apply[i] = UiKit.Button(p, "Postularme", new Vector2(1735f, y), new Vector2(250f, 62f), string.Empty, 24, UiTheme.AccentDark);
+            _vacantState[i] = UiKit.Label(p, "Estado", new Vector2(1735f, y), new Vector2(250f, 60f), string.Empty, 22, UiTheme.TextDim);
+        }
+
+        /// <summary>Hay una pregunta abierta: nada más recibe toques.</summary>
+        public bool ModalOpen => Visible && _ask.activeSelf;
+
+        /// <summary>Cierra la pregunta abierta sin hacer nada.</summary>
+        /// <returns>Verdadero si había una.</returns>
+        public bool CloseModal()
+        {
+            bool open = ModalOpen;
+            _ask.SetActive(false);
+            return open;
+        }
+
+        /// <inheritdoc />
+        public override void SetVisible(bool visible)
+        {
+            _offset = visible ? _offset : 0;
+            _ask.SetActive(false);
+            base.SetVisible(visible);
         }
 
         /// <inheritdoc />
@@ -46,58 +156,323 @@ namespace Football.Game
                 return;
             }
 
-            CareerData d = Data;
-            bool sacked = d.Manager.Sacked;
-            _title.text = Locale.Get(sacked ? "jobs.title_sacked" : "jobs.title");
-            _decline.Label.text = sacked ? Locale.Get("jobs.end_career") : CareerText.Format("jobs.stay", d.Club(d.UserClubId).Name);
-            _empty.gameObject.SetActive(Session.JobOffers.Count == 0);
-            for (int i = 0; i < Slots; i++)
+            RefreshContract();
+            RefreshOffers();
+            RefreshVacancies();
+            RefreshSteps();
+        }
+
+        private void RefreshContract()
+        {
+            ManagerContract c = Session.MyContract;
+            bool free = !Session.HasClub;
+            Club last = Session.LastClub;
+            _figure[0].text = free ? Locale.Get("jobs.free") : Data.Club(Data.UserClubId).Name;
+            _figureHint[0].text = free ? last == null ? string.Empty : CareerText.Format("jobs.free_since", last.Name, Session.DaysWithoutClub)
+                : Data.Manager.Sacked ? Locale.Get("jobs.sacked") : CareerText.Format("jobs.since", CareerText.Date(c.Since));
+            _figureHint[0].color = Data.Manager.Sacked ? UiTheme.Danger : UiTheme.TextDim;
+            _figure[1].text = free ? "—" : CareerText.Format("jobs.per_week", CareerText.Price(c.WeeklyWage));
+            _figureHint[1].text = free ? Locale.Get("jobs.no_contract") : CareerText.Format("jobs.until", c.EndSeason);
+            _figure[2].text = CareerText.Num(Mathf.RoundToInt(Session.Prestige)) + " / 100";
+            _figureHint[2].text = Locale.Get("jobs.prestige_hint");
+            _figure[3].text = CareerText.Money(c.Earned);
+            _figureHint[3].text = Locale.Get("jobs.earned_hint");
+        }
+
+        private string Level(int clubId)
+        {
+            int place = Session.LeaguePlace(clubId);
+            string division = Locale.Get(Data.Club(clubId).Division == 2 ? "jobs.second" : "jobs.first");
+            return place > 0 ? CareerText.Format("jobs.place", place, division) : division;
+        }
+
+        private void RefreshOffers()
+        {
+            IReadOnlyList<JobOffer> offers = Session.JobOffers;
+            _offersTitle.text = offers.Count == 0 ? Locale.Get("jobs.title") : CareerText.Format("jobs.title_count", offers.Count);
+            _noOffers.gameObject.SetActive(offers.Count == 0);
+            _noOffers.text = Locale.Get(Data.Manager.Sacked ? "jobs.none_sacked" : Session.HasClub ? "jobs.none" : "jobs.none_free");
+            int own = Session.HasClub ? Data.UserClubId : Session.LastClub != null ? Session.LastClub.Id : 0;
+            for (int i = 0; i < Offers; i++)
             {
-                bool shown = i < Session.JobOffers.Count;
-                _crest[i].SetVisible(shown);
-                _name[i].gameObject.SetActive(shown);
-                _detail[i].gameObject.SetActive(shown);
-                _accept[i].SetVisible(shown);
+                bool shown = i < offers.Count;
+                _offer[i].SetActive(shown);
                 if (!shown)
                 {
                     continue;
                 }
 
-                Football.Core.Domain.Club club = d.Club(Session.JobOffers[i].ClubId);
-                _crest[i].Set(TeamOf(club));
-                _name[i].text = club.Name;
-                float reputation = d.Finances[club.Id].Reputation;
-                _detail[i].text = CareerText.Format("jobs.detail", Mathf.RoundToInt(reputation), CareerText.Money(d.Finances[club.Id].TransferBudget),
-                    Locale.Get(Session.JobOffers[i].Reason == JobOfferReason.Sacked ? "jobs.reason_sacked" : "jobs.reason_poached"));
+                JobOffer o = offers[i];
+                Club club = Data.Club(o.ClubId);
+                _offerCrest[i].Set(TeamOf(club));
+                _offerName[i].text = club.Name;
+                int reputation = Mathf.RoundToInt(Data.Finances[club.Id].Reputation);
+                _offerClub[i].text = Level(club.Id) + "  ·  " + (own > 0
+                    ? CareerText.Format("jobs.reputation_vs", Mathf.RoundToInt(Data.Finances[own].Reputation), reputation) : CareerText.Format("jobs.reputation", reputation));
+                _offerPay[i].text = CareerText.Format(Session.HasClub ? "jobs.pay_vs" : "jobs.pay", CareerText.Price(o.WeeklyWage), CareerText.Price(Session.MyContract.WeeklyWage), Data.Season + o.Years - 1);
+                _offerWhy[i].text = Locale.Get("jobs.reason." + o.Reason) + (o.Expires > Data.Today ? "  ·  " + CareerText.Format("jobs.waits", CareerText.ShortDate(o.Expires)) : string.Empty);
+                _clubTag[i].gameObject.SetActive(Session.IsBetterClub(o));
+                _payTag[i].gameObject.SetActive(Session.HasClub && Session.IsBetterPay(o));
+                _more[i].Label.text = Locale.Get(o.Asked ? "jobs.asked" : "jobs.more");
+                _more[i].Label.color = o.Asked ? UiTheme.TextMuted : UiTheme.Text;
+            }
+        }
+
+        private void RefreshVacancies()
+        {
+            _vacancies = Session.Vacancies;
+            if (_offset >= _vacancies.Count)
+            {
+                _offset = 0;
+            }
+
+            _noVacant.gameObject.SetActive(_vacancies.Count == 0);
+            int pages = Mathf.Max(1, (_vacancies.Count + Vacant - 1) / Vacant);
+            _page.text = pages > 1 ? CareerText.Format("career.page", _offset / Vacant + 1, pages) : string.Empty;
+            _previous.SetVisible(pages > 1);
+            _next.SetVisible(pages > 1);
+            for (int i = 0; i < Vacant; i++)
+            {
+                bool shown = _offset + i < _vacancies.Count;
+                _vacancy[i].SetActive(shown);
+                if (!shown)
+                {
+                    continue;
+                }
+
+                CoachVacancy v = _vacancies[_offset + i];
+                Club club = Data.Club(v.ClubId);
+                _vacantCrest[i].Set(TeamOf(club));
+                _vacantName[i].text = ClubLabel(club, 18);
+                _vacantInfo[i].text = CareerText.Format("jobs.vacant_info", Mathf.RoundToInt(Data.Finances[club.Id].Reputation), CareerText.Price(Session.WageAt(club.Id)));
+                bool can = Session.CanApply(club.Id), longShot = Session.OutlookOf(club.Id) == ApplyOutlook.LongShot;
+                _apply[i].SetVisible(can);
+                _apply[i].Label.text = Locale.Get(longShot ? "jobs.try" : "jobs.apply");
+                _apply[i].Background.color = longShot ? UiTheme.Button : UiTheme.AccentDark;
+                _vacantState[i].gameObject.SetActive(!can);
+                _vacantState[i].text = can ? string.Empty : Locale.Get("jobs.state." + StateOf(v));
+            }
+        }
+
+        private string StateOf(CoachVacancy v)
+        {
+            foreach (JobOffer o in Session.JobOffers)
+            {
+                if (o.ClubId == v.ClubId)
+                {
+                    return "wants";
+                }
+            }
+
+            return v.Closed ? "closed" : v.Applied ? "waiting" : Data.Manager.Sacked ? "sacked" : "reach";
+        }
+
+        private void RefreshSteps()
+        {
+            if (Data.Manager.Sacked)
+            {
+                SetSteps(Step.StayFree, Step.Tables, Step.Inbox, Step.None);
+            }
+            else if (Session.HasClub)
+            {
+                SetSteps(Step.Back, Step.None, Step.None, Session.CanResign ? Step.Resign : Step.None);
+            }
+            else
+            {
+                SetSteps(Step.Tables, Step.Inbox, Step.Week, Step.Wait);
+            }
+        }
+
+        private void SetSteps(params Step[] steps)
+        {
+            for (int i = 0; i < _bottom.Length; i++)
+            {
+                _steps[i] = steps[i];
+                _bottom[i].SetVisible(steps[i] != Step.None);
+                if (steps[i] != Step.None)
+                {
+                    _bottom[i].Label.text = Locale.Get("jobs.step." + steps[i]);
+                    _bottom[i].Background.color = steps[i] == Step.Resign ? UiTheme.Danger : steps[i] == Step.Wait || steps[i] == Step.StayFree ? UiTheme.AccentDark : UiTheme.Button;
+                }
             }
         }
 
         /// <inheritdoc />
         public override void Tap(Vector2 p)
         {
-            for (int i = 0; i < Slots && i < Session.JobOffers.Count; i++)
+            if (_ask.activeSelf)
             {
-                if (_accept[i].Contains(p))
+                TapQuestion(p);
+                return;
+            }
+
+            for (int i = 0; i < Offers && i < Session.JobOffers.Count; i++)
+            {
+                if (TapOffer(Session.JobOffers[i], i, p))
                 {
-                    Session.AcceptJob(Session.JobOffers[i].ClubId);
-                    Host.SetStatus(string.Empty);
-                    Host.Open(CareerSection.Hub);
                     return;
                 }
             }
 
-            if (_decline.Contains(p))
+            for (int i = 0; i < Vacant && _offset + i < _vacancies.Count; i++)
             {
-                if (Data.Manager.Sacked)
+                if (_apply[i].Root.activeSelf && _apply[i].Contains(p))
                 {
-                    Host.Request(CareerAction.EndCareer);
+                    int club = _vacancies[_offset + i].ClubId;
+                    if (Session.ApplyForJob(club))
+                    {
+                        Done(CareerText.Format("jobs.applied", Data.Club(club).Name));
+                    }
+
+                    return;
+                }
+            }
+
+            if (_previous.Root.activeSelf && (_previous.Contains(p) || _next.Contains(p)))
+            {
+                int pages = (_vacancies.Count + Vacant - 1) / Vacant, page = _offset / Vacant + (_next.Contains(p) ? 1 : pages - 1);
+                _offset = page % pages * Vacant;
+                Refresh();
+                return;
+            }
+
+            for (int i = 0; i < _bottom.Length; i++)
+            {
+                if (_steps[i] != Step.None && _bottom[i].Contains(p))
+                {
+                    Do(_steps[i]);
+                    return;
+                }
+            }
+        }
+
+        private bool TapOffer(JobOffer offer, int i, Vector2 p)
+        {
+            string club = Data.Club(offer.ClubId).Name;
+            if (_accept[i].Contains(p))
+            {
+                if (Session.HasClub && !Data.Manager.Sacked)
+                {
+                    Ask(offer.ClubId, CareerText.Format("jobs.leave_title", club), CareerText.Format("jobs.leave_text", Data.Club(Data.UserClubId).Name, club), Locale.Get("jobs.leave_yes"), UiTheme.AccentDark);
                 }
                 else
                 {
-                    Session.DeclineJobOffers();
-                    Host.Open(CareerSection.Menu);
+                    Accept(offer.ClubId);
+                }
+
+                return true;
+            }
+
+            if (_more[i].Contains(p))
+            {
+                if (offer.Asked)
+                {
+                    Host.SetStatus(Locale.Get("jobs.asked_once"));
+                }
+                else
+                {
+                    bool raised = Session.AskForMore(offer.ClubId);
+                    Done(CareerText.Format(raised ? "jobs.more_yes" : "jobs.more_no", club, CareerText.Price(offer.WeeklyWage)));
+                }
+
+                return true;
+            }
+
+            if (_decline[i].Contains(p))
+            {
+                Session.DeclineJob(offer.ClubId);
+                Done(CareerText.Format("jobs.declined", club));
+                return true;
+            }
+
+            return false;
+        }
+
+        private void Do(Step step)
+        {
+            switch (step)
+            {
+                case Step.Back:
+                    Host.Open(Host.TakeBack(CareerSection.Hub));
+                    break;
+                case Step.Resign:
+                    float cost = Session.ResignCost;
+                    string club = Data.Club(Data.UserClubId).Name;
+                    Ask(0, CareerText.Format("jobs.resign_title", club),
+                        CareerText.Format("jobs.resign_text", club) + " " + (cost > 0f ? CareerText.Format("jobs.resign_cost", Mathf.RoundToInt(cost)) : Locale.Get("jobs.resign_free")),
+                        Locale.Get("jobs.resign_yes"), UiTheme.Danger);
+                    break;
+                case Step.Tables:
+                    Host.OpenFrom(CareerSection.Standings, CareerSection.JobOffers);
+                    break;
+                case Step.Inbox:
+                    Host.OpenFrom(CareerSection.Inbox, CareerSection.JobOffers);
+                    break;
+                case Step.StayFree:
+                    Session.StayWithoutClub();
+                    Done(Locale.Get("jobs.now_free"));
+                    break;
+                default:
+                    Wait(step == Step.Week ? 7 : 0);
+                    break;
+            }
+        }
+
+        private void Wait(int days)
+        {
+            SimulationSummary r = Session.WaitForOffer(days);
+            Done(r.Stop == SimulationStop.JobOffer ? CareerText.Format("jobs.offer_came", Data.Club(Session.JobOffers[Session.JobOffers.Count - 1].ClubId).Name)
+                : CareerText.Format("jobs.nobody_called", r.Days));
+        }
+
+        private void Ask(int club, string title, string text, string yes, Color color)
+        {
+            _askClub = club;
+            _askTitle.text = title;
+            _askText.text = text;
+            _askYes.Label.text = yes;
+            _askYes.Background.color = color;
+            _ask.SetActive(true);
+            _ask.transform.SetAsLastSibling();
+        }
+
+        private void TapQuestion(Vector2 p)
+        {
+            if (_askYes.Contains(p))
+            {
+                _ask.SetActive(false);
+                if (_askClub > 0)
+                {
+                    Accept(_askClub);
+                }
+                else if (Session.Resign())
+                {
+                    Done(Locale.Get("jobs.now_free"));
                 }
             }
+            else if (_askNo.Contains(p))
+            {
+                _ask.SetActive(false);
+            }
+        }
+
+        private void Accept(int club)
+        {
+            if (!Session.AcceptJob(club))
+            {
+                return;
+            }
+
+            Host.Open(Session.Sponsors.NeedsChoice ? CareerSection.Sponsor : CareerSection.Hub);
+            Host.SetStatus(CareerText.Format("jobs.accepted", Data.Club(club).Name));
+            Host.Request(CareerAction.AutoSave);
+        }
+
+        private void Done(string status)
+        {
+            Host.Open(CareerSection.JobOffers); // redibuja también la barra: sin club solo queda el mercado de técnicos
+            Host.SetStatus(status);
+            Host.Request(CareerAction.AutoSave);
         }
     }
 }

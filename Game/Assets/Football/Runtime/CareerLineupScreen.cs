@@ -16,8 +16,8 @@ namespace Football.Game
     /// (once y banco, táctica, instrucciones y pateadores de penales). En la primera, a la izquierda la cancha con el once inicial en los puestos de la formación, en el centro los
     /// suplentes (hasta nueve) y a la derecha los jugadores no convocados. Se toca un jugador y después otro para intercambiarlos
     /// (titular con titular cambia los puestos; titular con suplente o con no convocado, el que juega; suplente con no convocado, el banco).
-    /// Cada cambio se guarda en la partida y es la alineación con la que sale el equipo; los lesionados y sancionados que se dejen en el once
-    /// los reemplaza el partido. «AUTOMÁTICA» devuelve la elección a la computadora.
+    /// Abierta desde el menú edita el once inicial, que vale para todos los partidos; abierta antes de jugar, un plan que vale solo para ese partido (D-285).
+    /// Los lesionados y sancionados que se dejen en el once los reemplaza el partido. «AUTOMÁTICA» devuelve la elección a la computadora.
     /// </summary>
     public sealed class CareerLineupScreen : CareerPage
     {
@@ -45,6 +45,7 @@ namespace Football.Game
             new[] { AttributeId.Finishing, AttributeId.Composure }, new[] { AttributeId.Shooting, AttributeId.Crossing }, new[] { AttributeId.Crossing, AttributeId.Passing }
         };
         private const float PanelLeft = 1101f, PanelWidth = 738f, TabStep = 187f;
+        private const float ScopeY = 188f, ScopeTextWide = 690f, ScopeTextNarrow = 424f;
         private static readonly float[] TakerWidths = { 54f, 324f, 80f, 90f, 90f, 100f };
         private static readonly float[] TakerCentres = CentresOf(PanelLeft, TakerWidths);
 
@@ -70,6 +71,13 @@ namespace Football.Game
         private int _reserveOffset, _takerOffset, _takerSelected = -1;
         private List<int> _takerOrder = new List<int>();
         private Tab _tab;
+        private UserPlan _plan;
+        private readonly UiButton _toBase;
+        private readonly Image _scope;
+        private readonly Text _scopeText;
+
+        /// <summary>Se está por jugar: los cambios valen solo para el partido de hoy. Lo pide quien abre la pantalla y dura hasta que se cierra.</summary>
+        public bool ForTheMatch { get; set; }
 
         /// <summary>Crea la pantalla (oculta).</summary>
         public CareerLineupScreen(Transform root, ICareerHost host) : base(root, "Alineacion", host)
@@ -87,6 +95,9 @@ namespace Football.Game
             _next = UiKit.Button(p, "Siguiente", new Vector2(1675f + 130f, 285f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
             _page = UiKit.Label(p, "Pagina", new Vector2(1675f, 285f), new Vector2(140f, 50f), string.Empty, 25, UiTheme.TextDim);
             _mode = UiKit.Label(p, "Modo", new Vector2(1265f, 285f), new Vector2(390f, 40f), string.Empty, 25, UiTheme.Amber);
+            _scope = UiArt.Shape(UiKit.Panel(p, "Alcance", new Vector2(PanelLeft + PanelWidth * 0.5f, ScopeY), new Vector2(PanelWidth, 88f), UiTheme.Card), UiArt.Chamfer);
+            _scopeText = UiKit.Label(p, "AlcanceTexto", Vector2.zero, new Vector2(ScopeTextWide, 80f), string.Empty, 24, UiTheme.Text, TextAnchor.MiddleLeft);
+            _toBase = UiKit.Button(p, "VolverAlOnceInicial", new Vector2(PanelLeft + PanelWidth - 150f, ScopeY), new Vector2(276f, 68f), Locale.Get("lineup.to_base"), 24, UiTheme.Button);
             _board.BenchHeader.text = Locale.Get("lineup.bench").ToUpperInvariant();
             _board.ReservesHeader.text = Locale.Get("lineup.reserves").ToUpperInvariant();
             for (int i = 0; i < _tabs.Length; i++)
@@ -140,8 +151,15 @@ namespace Football.Game
         /// <inheritdoc />
         public override void SetVisible(bool visible)
         {
+            if (!visible && Visible && Session != null)
+            {
+                Session.TidyMatchPlan(); // si no cambió nada, hoy sale el once inicial
+                ForTheMatch = false;
+            }
+
             if (visible)
             {
+                _plan = ForTheMatch ? Session.OpenMatchPlan() : Session.BasePlan;
                 _selectedIndex = -1;
                 _reserveOffset = 0;
                 ShowTab(Tab.Eleven);
@@ -151,10 +169,10 @@ namespace Football.Game
             base.SetVisible(visible);
         }
 
-        /// <summary>Lee del núcleo la alineación que saldría hoy (la elegida o la automática).</summary>
+        /// <summary>Lee del núcleo la alineación del plan que se edita (la elegida o la automática).</summary>
         private void LoadFromSession()
         {
-            MatchPreparation.Lineup l = Session.UserLineup();
+            MatchPreparation.Lineup l = Session.LineupOf(_plan);
             _starterIds.Clear();
             _benchIds.Clear();
             _reserveIds.Clear();
@@ -185,10 +203,11 @@ namespace Football.Game
                 return;
             }
 
-            Formation formation = Session.UserFormation();
+            Formation formation = CareerSession.FormationOf(_plan);
             _board.Formation.text = formation.Name;
             Club club = Data.Club(Data.UserClubId);
-            _board.Title.text = Locale.Get("lineup.title_career") + " · " + club.Name.ToUpperInvariant();
+            _board.Title.text = Locale.Get(_plan.OnlyForMatch ? "lineup.title_match" : "lineup.title_career") + " · " + club.Name.ToUpperInvariant();
+            RefreshScope();
             Color kit = KitColors.From(TeamOf(club).Home).Shirt;
             float sum = 0f;
             _board.HideTokensFrom(_starterIds.Count);
@@ -233,6 +252,19 @@ namespace Football.Game
             }
         }
 
+        // Qué se está editando: el once inicial, que vale siempre, o la alineación de hoy, que no lo cambia.
+        private void RefreshScope()
+        {
+            bool canReturn = _plan.OnlyForMatch && Session.MatchPlanDiffers;
+            _toBase.SetVisible(canReturn);
+            _scope.color = _plan.OnlyForMatch ? UiTheme.Selected : UiTheme.Card;
+            _scopeText.color = _plan.OnlyForMatch ? UiTheme.Gold : UiTheme.Body;
+            _scopeText.text = Locale.Get(_plan.OnlyForMatch ? "lineup.scope_match" : Session.MatchPlan != null ? "lineup.scope_base_today" : "lineup.scope_base");
+            float width = canReturn ? ScopeTextNarrow : ScopeTextWide;
+            _scopeText.rectTransform.sizeDelta = new Vector2(width, 80f);
+            _scopeText.rectTransform.anchoredPosition = new Vector2(PanelLeft + 24f + width * 0.5f, ScopeY);
+        }
+
         private void SetPages(int offset, int rows, int count)
         {
             int pages = Mathf.Max(1, (count + rows - 1) / rows);
@@ -252,7 +284,7 @@ namespace Football.Game
         private void RefreshTactics()
         {
             SetPages(0, 1, 0);
-            UserTactics t = Data.Tactics;
+            UserTactics t = _plan.Tactics;
             string[] values =
             {
                 string.IsNullOrEmpty(t.DefensiveFormation) ? Locale.Get("career.same") : t.DefensiveFormation, Locale.Get("style." + t.Style),
@@ -267,7 +299,7 @@ namespace Football.Game
         private void RefreshInstructions()
         {
             SetPages(0, 1, 0);
-            TacticInstructions t = Session.Instructions;
+            TacticInstructions t = _plan.Instructions;
             string[] values =
             {
                 Locale.Get("instr.tempo." + Nearest(Tempos, t.Tempo)), Locale.Get("instr.focus." + Nearest(Focuses, t.AttackFocus)), Locale.Get(t.CounterAttack ? "instr.on" : "instr.off"),
@@ -281,7 +313,7 @@ namespace Football.Game
 
         private void RefreshTakers()
         {
-            _takerOrder = Session.EffectiveTakers(_duty);
+            _takerOrder = Session.EffectiveTakers(_duty, _plan);
             for (int i = 0; i < _duties.Length; i++)
             {
                 _duties[i].Background.color = i == (int)_duty ? UiTheme.Selected : UiTheme.Button;
@@ -344,7 +376,7 @@ namespace Football.Game
             }
 
             SetPages(_reserveOffset, ReserveRows, _reserveIds.Count);
-            _mode.text = Locale.Get(Session.HasCustomLineup ? "lineup.manual" : "lineup.automatic");
+            _mode.text = Locale.Get(_plan.HasCustomLineup ? "lineup.manual" : "lineup.automatic");
         }
 
         private static string Name(Player p) => string.IsNullOrEmpty(p.FirstName) ? p.LastName : p.FirstName[0] + ". " + p.LastName;
@@ -355,6 +387,17 @@ namespace Football.Game
             if (_board.Done.Contains(p))
             {
                 Host.Open(Host.TakeBack(CareerSection.Squad)); // desde la pantalla previa al partido vuelve a ella
+                return;
+            }
+
+            if (_toBase.Root.activeSelf && _toBase.Contains(p))
+            {
+                Session.DropMatchPlan();
+                _plan = Session.OpenMatchPlan();
+                _selectedIndex = _takerSelected = -1;
+                LoadFromSession();
+                Host.SetStatus(Locale.Get("lineup.back_to_base"));
+                Refresh();
                 return;
             }
 
@@ -370,7 +413,7 @@ namespace Football.Game
 
             if (_tab == Tab.Penalties && _board.Auto.Contains(p))
             {
-                Session.SetTakers(_duty, new int[0]);
+                Session.SetTakers(_duty, new int[0], _plan);
                 _takerSelected = -1;
                 Host.SetStatus(Locale.Get("penalties.auto_done"));
                 Refresh();
@@ -379,7 +422,7 @@ namespace Football.Game
 
             if (_tab == Tab.Eleven && _board.Auto.Contains(p))
             {
-                Session.ClearUserLineup();
+                Session.ClearUserLineup(_plan);
                 _selectedIndex = -1;
                 LoadFromSession();
                 Host.SetStatus(Locale.Get("lineup.reset"));
@@ -389,9 +432,9 @@ namespace Football.Game
 
             if (_board.FormationPrevious.Contains(p) || _board.FormationNext.Contains(p))
             {
-                int at = System.Array.IndexOf(FormationNames, Data.Tactics.Formation);
+                int at = System.Array.IndexOf(FormationNames, _plan.Tactics.Formation);
                 int step = _board.FormationNext.Contains(p) ? 1 : -1;
-                Data.Tactics.Formation = FormationNames[((at < 0 ? 0 : at) + step + FormationNames.Length) % FormationNames.Length];
+                _plan.Tactics.Formation = FormationNames[((at < 0 ? 0 : at) + step + FormationNames.Length) % FormationNames.Length];
                 _selectedIndex = -1;
                 LoadFromSession();
             }
@@ -456,7 +499,7 @@ namespace Football.Game
 
         private void CycleTactic(int option)
         {
-            UserTactics t = Data.Tactics;
+            UserTactics t = _plan.Tactics;
             switch (option)
             {
                 case 0:
@@ -473,9 +516,9 @@ namespace Football.Game
 
         private void CycleInstruction(int option)
         {
-            TacticInstructions t = Session.Instructions;
+            TacticInstructions t = _plan.Instructions;
             Session.SetInstructions(option == 0 ? NextValue(Tempos, t.Tempo) : t.Tempo, option == 1 ? NextValue(Focuses, t.AttackFocus) : t.AttackFocus,
-                option == 2 ? !t.CounterAttack : t.CounterAttack, option == 3 ? !t.OffsideTrap : t.OffsideTrap, option == 4 ? NextValue(Wastes, t.TimeWasting) : t.TimeWasting);
+                option == 2 ? !t.CounterAttack : t.CounterAttack, option == 3 ? !t.OffsideTrap : t.OffsideTrap, option == 4 ? NextValue(Wastes, t.TimeWasting) : t.TimeWasting, _plan);
         }
 
         private bool TapTakers(Vector2 p)
@@ -529,7 +572,7 @@ namespace Football.Game
             int id = order[_takerSelected];
             order.RemoveAt(_takerSelected);
             order.Insert(other, id);
-            Session.SetTakers(_duty, order); // queda guardado el orden completo: lo elegido deja de ser automático
+            Session.SetTakers(_duty, order, _plan); // queda guardado el orden completo: lo elegido deja de ser automático
             _takerSelected = other;
             _takerOffset = other / PenaltyRows * PenaltyRows; // la lista sigue al jugador si cambia de página
             Host.SetStatus(Locale.Get("penalties.saved"));
@@ -620,7 +663,7 @@ namespace Football.Game
 
         private void Save()
         {
-            if (!Session.SetUserLineup(_starterIds, _benchIds))
+            if (!Session.SetUserLineup(_starterIds, _benchIds, _plan))
             {
                 bool foreign = Session.ForeignAmong(_starterIds.Concat(_benchIds)) > Session.MaxForeignersPerMatch;
                 Host.SetStatus(Locale.Get(foreign ? "lineup.foreign_limit" : "lineup.invalid"));
@@ -629,7 +672,7 @@ namespace Football.Game
             }
 
             bool injured = _starterIds.Any(id => !Available(id));
-            Host.SetStatus(Locale.Get(injured ? "lineup.saved_injured" : "lineup.saved"));
+            Host.SetStatus(Locale.Get(injured ? "lineup.saved_injured" : _plan.OnlyForMatch ? "lineup.saved_match" : "lineup.saved"));
         }
     }
 }

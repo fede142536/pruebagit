@@ -141,6 +141,9 @@ namespace Football.Game
         /// <summary>Abre una sección y recuerda a cuál volver cuando se salga de ella (por ejemplo, de la alineación a la pantalla previa al partido).</summary>
         void OpenFrom(CareerSection section, CareerSection back);
 
+        /// <summary>Abre la alineación para el partido que se está por jugar: lo que se cambie vale solo para ese partido.</summary>
+        void OpenMatchLineup(CareerSection back);
+
         /// <summary>A qué sección volver: la que se recordó con <see cref="OpenFrom"/> (una sola vez) o la indicada por defecto.</summary>
         CareerSection TakeBack(CareerSection fallback);
     }
