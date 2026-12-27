@@ -289,6 +289,7 @@ namespace Football.Core.MatchCore
                 return;
             }
 
+            BallInNet &= Phase == MatchPhase.GoalPause;
             switch (Phase)
             {
                 case MatchPhase.Playing:

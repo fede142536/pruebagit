@@ -131,6 +131,42 @@ namespace Football.Game
         public float PenaltySaveReticle = 1.5f;
     }
 
+    /// <summary>La red de los arcos: cómo se dibuja y cómo se mueve (D-287). Lo que cede con la pelota lo decide el partido (<c>NetConfig</c>).</summary>
+    [Serializable]
+    public sealed class NetTuning
+    {
+        /// <summary>Lado de cada cuadro (m).</summary>
+        public float Cell = 0.24f;
+        /// <summary>Grosor del hilo (m).</summary>
+        public float Thread = 0.035f;
+        /// <summary>A esta distancia de los caños la red ya se mueve libre (m).</summary>
+        public float EdgeWidth = 0.3f;
+        /// <summary>Radio de la punta que forma la pelota (m).</summary>
+        public float TipRadius = 0.16f;
+        /// <summary>Qué tan ancho es el bulto: a esta distancia de la punta se mueve la mitad (m).</summary>
+        public float Spread = 0.75f;
+        /// <summary>Fuerza con la que vuelve (1/s²).</summary>
+        public float Spring = 150f;
+        /// <summary>Freno del vaivén (1/s).</summary>
+        public float Damping = 5f;
+        /// <summary>Diferencia (m) con la que la pelota que vuelve sigue sosteniendo la red.</summary>
+        public float Slack = 0.02f;
+        /// <summary>Onda que sale del golpe: altura, como parte de lo que se estiró.</summary>
+        public float WaveShare = 0.22f;
+        /// <summary>Velocidad de la onda (rad/s).</summary>
+        public float WaveSpeed = 22f;
+        /// <summary>Largo de la onda (rad/m).</summary>
+        public float WaveLength = 3.2f;
+        /// <summary>Qué tan rápido se apaga (1/s).</summary>
+        public float WaveDecay = 2.6f;
+        /// <summary>Altura del temblor si la pelota da en un palo (m).</summary>
+        public float TremblePush = 0.05f;
+        /// <summary>Por debajo de esto se considera quieta (m).</summary>
+        public float Still = 0.004f;
+        /// <summary>Hasta dónde puede hundirla una pelota desde afuera (m).</summary>
+        public float OutsideReach = 0.75f;
+    }
+
     /// <summary>Ajustes de los controles táctiles (se leen de <c>Resources/view_tuning.json</c>).</summary>
     [Serializable]
     public sealed class ControlsTuning
@@ -139,8 +175,10 @@ namespace Football.Game
         public float JoystickRadius = 130f;
         /// <summary>Zonas muertas que ofrece Ajustes (fracción del radio); el ajuste elige una.</summary>
         public float[] DeadZones = { 0.06f, 0.12f, 0.2f };
-        /// <summary>Segundos para cargar el tiro al máximo.</summary>
-        public float ShootChargeSeconds = 0.8f;
+        /// <summary>Segundos para cargar el tiro al máximo: hay tiempo de elegir la altura (D-286).</summary>
+        public float ShootChargeSeconds = 1.2f;
+        /// <summary>Segundos para llevar el córner o el tiro libre al área del primer palo al segundo (D-288).</summary>
+        public float CrossAimSeconds = 1.1f;
         /// <summary>Segundos para cargar el pase al máximo.</summary>
         public float PassChargeSeconds = 0.7f;
         /// <summary>Un toque de pase más corto que esto es un pase automático (s).</summary>
@@ -650,6 +688,14 @@ namespace Football.Game
     {
         /// <summary>Separación del marcador respecto de la esquina superior izquierda (unidades).</summary>
         public float ScoreboardMargin = 20f;
+        /// <summary>Barra del tiro: desde qué altura del arco (fracción) deja de decir rasante.</summary>
+        public float ShotMidFrom = 0.24f;
+        /// <summary>Barra del tiro: desde qué altura del arco (fracción) va al ángulo y se pone amarilla.</summary>
+        public float ShotHighFrom = 0.62f;
+        /// <summary>Barra del córner: fracción del arco, desde el primer palo, hasta la que se considera primer palo (y lo mismo, del otro lado, el segundo).</summary>
+        public float CrossPostShare = 0.27f;
+        /// <summary>Barra del córner: más lejos que esto de la línea (m) ya no se habla de palos.</summary>
+        public float CrossPostDepth = 14f;
     }
 
     /// <summary>La hinchada: cuánta gente entra en cada fila, quiénes van a cada tribuna y a qué ritmo cantan (se lee de <c>Resources/view_tuning.json</c>).</summary>
@@ -884,6 +930,8 @@ namespace Football.Game
         public CameraTuning Camera = new CameraTuning();
         /// <summary>Controles táctiles.</summary>
         public ControlsTuning Controls = new ControlsTuning();
+        /// <summary>La red de los arcos.</summary>
+        public NetTuning Net = new NetTuning();
         /// <summary>Interfaz del partido.</summary>
         public HudTuning Hud = new HudTuning();
         /// <summary>Césped.</summary>

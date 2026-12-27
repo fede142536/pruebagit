@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|offside|tabla|titulo|penales|tanda|obras|guion|tecnicos|titular> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|offside|tabla|titulo|penales|tiros|tanda|obras|guion|tecnicos|titular> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -418,6 +418,36 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       const forced = await page.evaluate(() => { for (let i = 0; i < 900; i++) { const r = __E.ForceGoal(0, 1); if (!/^no hay/.test(r)) return r; step(1); } return ''; }); if (!forced) throw new Error('no se pudo hacer el gol');
       await page.evaluate(() => { for (let i = 0; i < 90 && !labels().some(l => /GO+L!/.test(l.t)); i++) step(1); }); await step(60); await page.evaluate(() => touch(400, 200)); for (let i = 0; i < 12; i++) { await step(30); await shot('repeticion'); }
       await page.evaluate(() => touch(400, 200)); await step(90); await tap(/^II$/); await step(10); await tap(/^PLANTEL Y T/); await step(10); await shot('energia'); if (!(await has(/^\d+%$/))) throw new Error('el once no muestra la energía: ' + (await labels()).map(l => l.t).join(' | ').slice(0, 500));
+    },
+    // Tiro, red y córner (D-286 a D-288): la altura sale de la carga, la barra lo dice antes de soltar, la pelota no atraviesa la red ni vuelve a salir, y el córner cae donde marca el aro.
+    async tiros() {
+      const ball = async () => { const v = (await page.evaluate(() => __E.BallInfo())).split(' '); return { x: +v[0], y: +v[1], z: +v[2], v: +v[3], phase: v[4], net: v[5] === '1', end: +v[6] }; };
+      const force = async what => { let no = 'x'; for (let i = 0; i < 160 && no; i++) { no = await page.evaluate(what); if (no) { if (i % 4 === 3) await page.evaluate(() => touch(400, 200)); await step(15); } } if (no) throw new Error('no se pudo armar: ' + no); };
+      const down = async re => { await page.waitForTimeout(260); const l = (await labels()).find(l => re.test(l.t)); if (!l) throw new Error('no se ve ' + re + ' entre ' + (await labels()).map(l => l.t).join(' | ').slice(0, 400)); await page.evaluate(([x, y]) => { __E.Touch(5, 0, x, y); step(1, 1 / 60); }, [l.x, l.y]); return l; };
+      const up = l => page.evaluate(([x, y]) => { __E.Touch(5, 2, x, y); step(1, 1 / 60); }, [l.x, l.y]);
+      const near = end => page.evaluate(e => __E.CloseUp(e * 46.5, 2.6, -8.5, e * 53.6, 1.15, 0, 34), end); // de cerca, para ver ceder la red
+      const word = async list => (await labels()).map(l => l.t).find(t => list.includes(t)) || '';
+      await step(5); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick();
+      const no = await page.evaluate(() => __E.ForceMatch('Boca Juniors', 'River Plate', true)); if (no) throw new Error(no); await kick();
+      const heights = ['RASANTE', 'MEDIA ALTURA', 'AL ÁNGULO', 'SE VA ALTA'], posts = ['PRIMER PALO', 'AL MEDIO', 'SEGUNDO PALO']; let last = -1, goals = 0;
+      for (const [frames, wanted] of [[6, 'RASANTE'], [34, 'MEDIA ALTURA'], [52, 'AL ÁNGULO'], [80, 'SE VA ALTA']]) {
+        await force(() => __E.ForceChance(17)); await step(6, 1 / 60); const finger = await down(/^TIRO$/); await step(frames, 1 / 60); const said = await word(heights); await shot('barra-' + frames); await up(finger);
+        let at = null, top = 0, deep = 0, wide = 0, back = false, went = false, since = 0;
+        for (let i = 0; i < 260; i++) { await step(1, 1 / 60); const b = await ball(); if (at === null && b.x > -.3 && b.x < 3) at = b.z; if (b.net) { went = true; top = Math.max(top, b.z); deep = Math.max(deep, b.x); wide = Math.max(wide, Math.abs(b.y)); if (b.x < 0) back = true; } if (went && since++ % 3 === 0 && since < 40) { await near(b.end); await shot('red-' + frames); await page.evaluate(() => __E.CloseUp(0, 0, 0, 0, 0, 0, 0)); } if (went && !b.net) break; }
+        console.log(wanted + ': la barra dijo «' + said + '», llegó a ' + (at === null ? '¿?' : at.toFixed(2)) + ' m' + (went ? ', gol; fondo ' + deep.toFixed(2) + ' m, costado ' + wide.toFixed(2) + ', altura ' + top.toFixed(2) : ', no entró'));
+        if (said !== wanted) throw new Error('la barra decía «' + said + '» y tenía que decir «' + wanted + '»'); if (at === null || at <= last) throw new Error('más carga no la levantó: ' + at + ' después de ' + last); last = at; goals += went;
+        if (back) throw new Error('la pelota salió del arco después del gol'); if (deep > 2.3 || wide > 4.1 || top > 2.75) throw new Error('la pelota atravesó la red');
+      }
+      if (goals < 2) throw new Error('casi ninguna entró: ' + goals);
+      const drops = [];
+      for (const [frames, wanted] of [[26, 'PRIMER PALO'], [46, 'AL MEDIO'], [70, 'SEGUNDO PALO']]) {
+        await force(() => __E.ForceSetPiece('corner', 0)); for (let i = 0; i < 200 && !/^espera/.test(await page.evaluate(() => __E.ForceCorner(-1, 0))); i++) await step(3); await step(10);
+        const finger = await down(/^PASE$/); await step(frames, 1 / 60); const said = await word(posts); await shot('corner-' + frames); await up(finger);
+        let drop = null, highest = 0; for (let i = 0; i < 260 && drop === null; i++) { await step(1, 1 / 60); const b = await ball(); highest = Math.max(highest, b.z); if (highest > 2.4 && b.z < 2.25) drop = 3.66 - b.y; if (i === 40) await shot('corner-vuelo'); }
+        console.log('córner ' + wanted + ': la barra dijo «' + said + '», cayó a ' + (drop === null ? '¿?' : drop.toFixed(1)) + ' m del primer palo (el segundo está a 7,3)');
+        if (said !== wanted) throw new Error('córner: decía «' + said + '» y tenía que decir «' + wanted + '»'); drops.push(drop); await step(60);
+      }
+      if (drops.some(d => d === null) || drops[0] < -3 || drops[0] > 3 || !(drops[1] > drops[0]) || !(drops[2] > drops[1]) || drops[2] < 4.5) throw new Error('el córner no va de palo a palo: ' + drops.map(d => d && d.toFixed(1)));
     },
     // Penales a mano (D-271) y córner en contra (D-270): se patea con la mira y se ataja eligiendo el palo; en el córner aparecen PASE y DESPEJE.
     async penales() {

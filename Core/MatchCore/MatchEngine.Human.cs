@@ -705,7 +705,7 @@ namespace Football.Core.MatchCore
             float spin = (origin.Y > 0f ? -1f : 1f) * Config.Tuning.CrossSpin * dir;
             if (Pitch.Progress(dir, origin.X) >= ai.CrossMinProgress * Config.Tuning.HumanCrossProgressFactor)
             {
-                KickCross(p, HumanCrossTarget(p, team, 0f), true, spin, KickKind.Cross);
+                KickCross(p, HumanCrossTarget(p, team), true, spin, KickKind.Cross);
                 return;
             }
 
@@ -719,8 +719,7 @@ namespace Football.Core.MatchCore
         /// </summary>
         /// <param name="p">El que lo tira.</param>
         /// <param name="team">Su equipo.</param>
-        /// <param name="reach">Distancia que marca la carga del botón (m): prefiere al compañero que esté por ahí. 0 = no se cargó.</param>
-        private Vec2 HumanCrossTarget(MatchPlayer p, TeamState team, float reach)
+        private Vec2 HumanCrossTarget(MatchPlayer p, TeamState team)
         {
             FirstTimeConfig c = Config.FirstTime;
             float dir = team.AttackDirection;
@@ -739,8 +738,7 @@ namespace Football.Core.MatchCore
                 }
 
                 float score = MathF.Min(NearestOpponentDistance(mate.Pos, team.Index), Config.Aerial.CrossFreeDistance) - Config.Aerial.CrossDepthWeight * MathF.Abs(away - Config.Pitch.PenaltySpotDistance)
-                              + Config.Aerial.CrossHeadingWeight * AerialStrength(mate, team.Index)
-                              - (reach > 0f ? Config.Aerial.CrossReachWeight * MathF.Abs(Vec2.Distance(mate.Pos, origin) - reach) : 0f);
+                              + Config.Aerial.CrossHeadingWeight * AerialStrength(mate, team.Index);
                 if (score > bestScore)
                 {
                     bestScore = score;
@@ -750,7 +748,7 @@ namespace Football.Core.MatchCore
 
             if (best == null)
             {
-                return reach > 0f ? Pitch.Clamp(origin + RestartAim(Vec2.Zero) * reach, -Config.Tuning.SafeMarginToLine) : usual;
+                return usual;
             }
 
             float flight = CrossFlightSeconds(Vec2.Distance(origin, best.Pos));

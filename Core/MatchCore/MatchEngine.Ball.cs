@@ -900,6 +900,7 @@ namespace Football.Core.MatchCore
             switch (r.Kind)
             {
                 case BoundaryKind.Goal:
+                    BallInNet = true;
                     ScoreGoal(r.EndSign, r.Exit);
                     break;
                 case BoundaryKind.Touchline:
@@ -988,6 +989,24 @@ namespace Football.Core.MatchCore
         /// <summary>Jugador que festeja el último gol (corre hacia el banderín más cercano durante la pausa), o null.</summary>
         public MatchPlayer Celebrator => Phase == MatchPhase.GoalPause ? _celebrator : null;
 
+        /// <summary>La pelota entró y está dentro de la red.</summary>
+        public bool BallInNet { get; private set; }
+
+        /// <summary>Un paso de la pelota que ya salió o entró: sigue con su envión y la red la frena, del lado de adentro o del de afuera.</summary>
+        private void RollBehindTheLine(float dt)
+        {
+            Vec3 before = Ball.Pos;
+            BallPhysics.Step(Ball, dt, Config.Ball, Pitch);
+            if (BallInNet)
+            {
+                NetPhysics.HoldInside(Ball, before, dt, Config.Net, Config.Ball.Radius, Pitch);
+            }
+            else
+            {
+                NetPhysics.HoldOutside(Ball, before, dt, Config.Net, Config.Ball.Radius, Pitch);
+            }
+        }
+
         private void TickGoalPause(float dt)
         {
             TickTimers(dt);
@@ -1001,14 +1020,8 @@ namespace Football.Core.MatchCore
             KeepStamina(true);
             MovePlayers(dt);
             KeepStamina(false);
-            BallPhysics.Step(Ball, dt, Config.Ball, Pitch);
+            RollBehindTheLine(dt);
             TickCelebration(dt);
-            float limit = Pitch.HalfLength + Config.Tuning.NetDepth;
-            if (MathF.Abs(Ball.Pos.X) > limit)
-            {
-                Ball.Pos.X = MathF.Sign(Ball.Pos.X) * limit;
-                Ball.Vel.X *= -0.1f;
-            }
 
             _phaseTimer -= dt;
             if (_phaseTimer <= 0f)

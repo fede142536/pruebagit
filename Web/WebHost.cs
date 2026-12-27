@@ -482,6 +482,38 @@ namespace Football.Web
             return string.Empty;
         }
 
+        /// <summary>Para las pruebas automáticas: el jugador del usuario queda solo frente al arco con la pelota, y el arquero corrido, para probar el tiro y la red (D-286, D-287).</summary>
+        /// <param name="distance">Metros hasta el arco.</param>
+        /// <returns>Vacío si se pudo.</returns>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string ForceChance(float distance)
+        {
+            if (!(Match(out _) is Football.Core.MatchCore.MatchEngine engine) || engine.Phase != Football.Core.MatchCore.MatchPhase.Playing) return "no está en juego";
+            float end = engine.Teams[0].AttackDirection, line = engine.Pitch.HalfLength;
+            for (int i = 0; i < engine.Teams[1].Players.Length; i++) engine.TestPlace(engine.Teams[1].Players[i], new Football.Core.Common.Vec2(end * (i == 0 ? line - 1f : 0f), i == 0 ? 12f : i * 5f - 28f));
+            for (int i = 1; i < engine.Teams[0].Players.Length; i++) engine.TestPlace(engine.Teams[0].Players[i], new Football.Core.Common.Vec2(-end * 6f, i * 5f - 28f));
+            Football.Core.MatchCore.MatchPlayer striker = engine.Teams[0].Players[engine.Teams[0].Players.Length - 1];
+            engine.TestPlace(striker, new Football.Core.Common.Vec2(end * (line - distance), 1f));
+            striker.Heading = end > 0f ? 0f : Mathf.PI;
+            engine.TestGiveBall(striker);
+            engine.Teams[0].Controlled = striker;
+            return string.Empty;
+        }
+
+        /// <summary>Para las pruebas automáticas: la pelota («x y altura velocidad fase adentro lado») medida hacia el arco que ataca el usuario: x = 0 es la línea de gol y positivo, adentro.</summary>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string BallInfo()
+        {
+            if (!(Match(out _) is Football.Core.MatchCore.MatchEngine engine)) return string.Empty;
+            Football.Core.MatchCore.BallState ball = engine.Ball;
+            float end = engine.Teams[0].AttackDirection;
+            return FormattableString.Invariant($"{ball.Pos.X * end - engine.Pitch.HalfLength:F3} {ball.Pos.Y:F3} {ball.Pos.Z:F3} {ball.Vel.Length:F2} {engine.Phase} {(engine.BallInNet ? 1 : 0)} {end}");
+        }
+
         /// <summary>Para las pruebas automáticas: el marcador, la fase y el penal en juego («goles goles fase escena mira»).</summary>
 #if BROWSER
         [JSExport]

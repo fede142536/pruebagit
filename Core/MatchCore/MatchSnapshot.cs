@@ -56,6 +56,8 @@ namespace Football.Core.MatchCore
         public float BallY;
         /// <summary>Altura del balón.</summary>
         public float BallZ;
+        /// <summary>El balón está dentro de la red de un arco (<see cref="MatchEngine.BallInNet"/>).</summary>
+        public bool BallInNet;
         /// <summary>Índice del jugador con el balón, o -1.</summary>
         public int OwnerIndex;
         /// <summary>Jugador controlado por la persona en el equipo local, o -1.</summary>
@@ -119,6 +121,7 @@ namespace Football.Core.MatchCore
             BallX = engine.Ball.Pos.X;
             BallY = engine.Ball.Pos.Y;
             BallZ = engine.Ball.Pos.Z;
+            BallInNet = engine.BallInNet;
             OwnerIndex = engine.Owner != null ? engine.Owner.Index : -1;
             ControlledHome = engine.Teams[0].Controlled != null ? engine.Teams[0].Controlled.Index : -1;
             ControlledAway = engine.Teams[1].Controlled != null ? engine.Teams[1].Controlled.Index : -1;

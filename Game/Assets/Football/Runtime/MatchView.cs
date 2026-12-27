@@ -38,7 +38,6 @@ namespace Football.Game
         private const float ReferenceTopSpeed = 9f;
         private const float BoardDistance = 4f;
         private const float BoardHeight = 0.9f;
-        private const float GoalDepth = 1.6f;
 
         /// <summary>Tonos de piel (jugadores, hinchas y DT).</summary>
         public static readonly Color[] SkinTones =
@@ -86,17 +85,11 @@ namespace Football.Game
         private static float SetPieceLookAhead => ViewTuning.Current.Camera.SetPieceLookAhead;
         private static float SetPieceZoom => ViewTuning.Current.Camera.SetPieceZoom;
         private TrailRenderer _trail;
-        private readonly Transform[] _netBack = new Transform[2];
-        private readonly Vector3[] _netRest = new Vector3[2];
-        private readonly float[] _netBulge = new float[2];
-        private readonly float[] _netVelocity = new float[2];
+        private readonly GoalNet[] _nets = new GoalNet[2];
         private float _shake;
         private float _introTime = float.MaxValue, _introDuration;
         private int _focusPlayer = -1;
 
-        private const float NetBulgeDepth = 0.7f;
-        private const float NetSpring = 18f;
-        private const float NetDamping = 4f;
         private const float ShakeDecay = 6f;
         private const float ShakeFrequency = 37f;
         private const float IntroHeight = 70f;
@@ -2119,12 +2112,13 @@ namespace Football.Game
             const float post = 0.12f;
             float halfGoal = _pitch.GoalHalfWidth;
             float height = _pitch.GoalHeight;
+            float depth = _pitch.Config.GoalDepth;
             Color white = Color.white;
             Color net = new Color(0.75f, 0.78f, 0.8f);
             for (int end = -1; end <= 1; end += 2)
             {
                 float x = end * _pitch.HalfLength;
-                float back = x + end * GoalDepth;
+                float back = x + end * depth;
                 // Postes y travesaño cilíndricos (con brillo por la luz de borde del material).
                 StaticShape("Poste", MeshKit.Cylinder, white, new Vector3(x, height * 0.5f, -halfGoal), new Vector3(post, height, post));
                 StaticShape("Poste", MeshKit.Cylinder, white, new Vector3(x, height * 0.5f, halfGoal), new Vector3(post, height, post));
@@ -2134,74 +2128,10 @@ namespace Football.Game
                 StaticShape("Red", MeshKit.Box, net, new Vector3(back, height * 0.5f, -halfGoal), new Vector3(0.05f, height, 0.05f));
                 StaticShape("Red", MeshKit.Box, net, new Vector3(back, height * 0.5f, halfGoal), new Vector3(0.05f, height, 0.05f));
                 StaticShape("Red", MeshKit.Box, net, new Vector3(back, height, 0f), new Vector3(0.05f, 0.05f, halfGoal * 2f));
-                StaticShape("Red", MeshKit.Box, net, new Vector3((x + back) * 0.5f, height, -halfGoal), new Vector3(GoalDepth, 0.04f, 0.04f));
-                StaticShape("Red", MeshKit.Box, net, new Vector3((x + back) * 0.5f, height, halfGoal), new Vector3(GoalDepth, 0.04f, 0.04f));
-                var middle = new Vector3((x + back) * 0.5f, height * 0.5f, 0f);
-                for (int side = -1; side <= 1; side += 2)
-                {
-                    StaticShape("Red", NetMesh(GoalDepth, height), net, middle + new Vector3(0f, 0f, side * halfGoal), Vector3.one, Quaternion.Euler(0f, 90f, 0f));
-                }
-
-                StaticShape("Red", NetMesh(halfGoal * 2f, GoalDepth), net, new Vector3(middle.x, height, 0f), Vector3.one, Quaternion.Euler(0f, 0f, 90f));
-                Transform backNet = Shape("Red", NetMesh(halfGoal * 2f, height), net, new Vector3(back, height * 0.5f, 0f), Vector3.one);
-                int k = end < 0 ? 0 : 1;
-                _netBack[k] = backNet;
-                _netRest[k] = backNet.localPosition;
+                StaticShape("Red", MeshKit.Box, net, new Vector3((x + back) * 0.5f, height, -halfGoal), new Vector3(depth, 0.04f, 0.04f));
+                StaticShape("Red", MeshKit.Box, net, new Vector3((x + back) * 0.5f, height, halfGoal), new Vector3(depth, 0.04f, 0.04f));
+                _nets[end < 0 ? 0 : 1] = new GoalNet(_root.transform, new Vector3(x, 0f, 0f), end, halfGoal, height, depth, net, _meshes);
             }
-        }
-
-        private const float NetCell = 0.24f, NetThread = 0.035f;
-
-        /// <summary>Malla de la red: hilos cruzados en el plano YZ, de los dos lados, centrada en el origen.</summary>
-        private Mesh NetMesh(float width, float height)
-        {
-            var vertices = new List<Vector3>();
-            var normals = new List<Vector3>();
-            var triangles = new List<int>();
-            void Thread(float z0, float y0, float z1, float y1)
-            {
-                for (int face = -1; face <= 1; face += 2)
-                {
-                    int first = vertices.Count;
-                    vertices.Add(new Vector3(0f, y0, z0));
-                    vertices.Add(new Vector3(0f, y1, z0));
-                    vertices.Add(new Vector3(0f, y1, z1));
-                    vertices.Add(new Vector3(0f, y0, z1));
-                    for (int k = 0; k < 4; k++)
-                    {
-                        normals.Add(new Vector3(face, 0f, 0f));
-                    }
-
-                    int a = face < 0 ? 1 : 3, c = face < 0 ? 3 : 1;
-                    triangles.Add(first);
-                    triangles.Add(first + a);
-                    triangles.Add(first + 2);
-                    triangles.Add(first);
-                    triangles.Add(first + 2);
-                    triangles.Add(first + c);
-                }
-            }
-
-            const float half = NetThread * 0.5f;
-            int columns = Mathf.Max(1, Mathf.RoundToInt(width / NetCell)), rows = Mathf.Max(1, Mathf.RoundToInt(height / NetCell));
-            for (int i = 0; i <= columns; i++)
-            {
-                float z = ((float)i / columns - 0.5f) * width;
-                Thread(z - half, -height * 0.5f, z + half, height * 0.5f);
-            }
-
-            for (int i = 0; i <= rows; i++)
-            {
-                float y = ((float)i / rows - 0.5f) * height;
-                Thread(-width * 0.5f, y - half, width * 0.5f, y + half);
-            }
-
-            var mesh = new Mesh { name = "Red" };
-            mesh.SetVertices(vertices);
-            mesh.SetNormals(normals);
-            mesh.SetTriangles(triangles, 0);
-            _meshes.Add(mesh);
-            return mesh;
         }
 
         // ---- Jugadores, balón e indicadores -----------------------------------------------------------------------------
@@ -2534,10 +2464,13 @@ namespace Football.Game
             UpdateCrowd(deltaTime, Mathf.Lerp(previous.BallX, current.BallX, alpha), (_hostIsSecondTeam ? -1f : 1f) * Mathf.Lerp(previous.MomentumBalance, current.MomentumBalance, alpha));
             UpdateCelebration(deltaTime);
             UpdateBigScreens(deltaTime);
-            AnimateNets(deltaTime);
             float bx = Mathf.Lerp(previous.BallX, current.BallX, alpha);
             float by = Mathf.Lerp(previous.BallY, current.BallY, alpha);
             float bz = Mathf.Lerp(previous.BallZ, current.BallZ, alpha);
+            for (int k = 0; k < _nets.Length; k++)
+            {
+                _nets[k]?.Update(ToUnity(bx, by, bz + BallVisualSize * 0.5f), BallVisualSize * 0.5f, current.BallInNet, deltaTime);
+            }
 
             // La ropa se va ensuciando a lo largo del partido.
             Materials.SetDirt(current.Minute / DirtFullMinute * MaxDirt);
@@ -2901,8 +2834,34 @@ namespace Football.Game
         }
 
         /// <summary>Marca en el césped dónde cae el centro: se cierra a medida que la pelota baja, para saber cuándo cabecear.</summary>
+        private bool _crossAimed;
+        private float _crossSpotX, _crossSpotY;
+
+        /// <summary>Córner o tiro libre al área que se está cargando: un aro en el césped muestra dónde va a caer (D-288).</summary>
+        /// <param name="show">Mostrarlo.</param>
+        /// <param name="x">Dónde cae, a lo largo del campo (m).</param>
+        /// <param name="y">Dónde cae, a lo ancho (m).</param>
+        public void SetCrossSpot(bool show, float x, float y)
+        {
+            _crossAimed = show;
+            _crossSpotX = x;
+            _crossSpotY = y;
+        }
+
         private void PlaceDropRing(MatchSnapshot current, bool playing, float ballHeight)
         {
+            if (_crossAimed)
+            {
+                if (!_dropRing.gameObject.activeSelf)
+                {
+                    _dropRing.gameObject.SetActive(true);
+                }
+
+                _dropRing.localScale = new Vector3(CrossRingSize, 1f, CrossRingSize);
+                _dropRing.localPosition = ToUnity(_crossSpotX, _crossSpotY, DropRingHeight);
+                return;
+            }
+
             bool show = playing && current.HeaderComing;
             if (_dropRing.gameObject.activeSelf != show)
             {
@@ -2917,7 +2876,7 @@ namespace Football.Game
             }
         }
 
-        private const float DropRingSize = 1.1f, DropRingPerMeter = 0.35f, DropRingHeight = 0.045f;
+        private const float DropRingSize = 1.1f, DropRingPerMeter = 0.35f, DropRingHeight = 0.045f, CrossRingSize = 2.2f;
 
         private static void PlaceIndicator(Transform indicator, MatchSnapshot previous, MatchSnapshot current, float alpha, int player, float height)
         {
@@ -3172,7 +3131,7 @@ namespace Football.Game
         /// <param name="dirX">Dirección, X del motor.</param>
         /// <param name="dirY">Dirección, Y del motor.</param>
         /// <param name="charge">Carga de 0 a 1.</param>
-        public void SetAim(bool show, float x, float y, float dirX, float dirY, float charge)
+        public void SetAim(bool show, float x, float y, float dirX, float dirY, float charge, ChargeZone zone = ChargeZone.Pass)
         {
             _setPieceView = show;
             if (_aimShaft == null)
@@ -3200,7 +3159,7 @@ namespace Football.Game
             _aimHead.localRotation = rotation * Quaternion.Euler(0f, 45f, 0f);
             _aimHead.localScale = new Vector3(AimWidth * 2.2f, 0.02f, AimWidth * 2.2f);
             _aimHead.localPosition = ToUnity(x + dirX * length, y + dirY * length, 0.05f);
-            Material m = _aimMaterials[charge < 0.34f ? 0 : charge < 0.67f ? 1 : 2];
+            Material m = _aimMaterials[zone == ChargeZone.ShotOver ? 2 : zone == ChargeZone.ShotHigh ? 1 : 0]; // rojo solo si se va por arriba
             _aimShaftRenderer.sharedMaterial = m;
             _aimHeadRenderer.sharedMaterial = m;
             _setPieceX = x + dirX * SetPieceLookAhead;
@@ -3571,28 +3530,11 @@ namespace Football.Game
             _shake = Mathf.Max(_shake, amount);
         }
 
-        /// <summary>La red de la portería indicada se infla hacia atrás y vuelve, como al recibir el balón.</summary>
+        /// <summary>La pelota dio en un palo o en el travesaño: la red de ese arco tiembla.</summary>
         /// <param name="endSign">Extremo de la portería (+1 o -1 en X del motor).</param>
-        public void BulgeNet(float endSign)
+        public void TrembleNet(float endSign)
         {
-            _netBulge[endSign < 0f ? 0 : 1] = 1f;
-        }
-
-        private void AnimateNets(float deltaTime)
-        {
-            for (int k = 0; k < 2; k++)
-            {
-                if (_netBack[k] == null)
-                {
-                    continue;
-                }
-
-                // Muelle amortiguado: se estira y vuelve con un pequeño rebote.
-                _netVelocity[k] += (-NetSpring * _netBulge[k] - NetDamping * _netVelocity[k]) * deltaTime;
-                _netBulge[k] += _netVelocity[k] * deltaTime;
-                float end = k == 0 ? -1f : 1f;
-                _netBack[k].localPosition = _netRest[k] + new Vector3(end * NetBulgeDepth * Mathf.Max(0f, _netBulge[k]), 0f, 0f);
-            }
+            _nets[endSign < 0f ? 0 : 1]?.Tremble();
         }
 
         /// <summary>

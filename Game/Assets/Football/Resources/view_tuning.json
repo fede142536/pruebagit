@@ -65,7 +65,8 @@
   "Controls": {
     "JoystickRadius": 130.0,
     "DeadZones": [0.06, 0.12, 0.2],
-    "ShootChargeSeconds": 0.8,
+    "ShootChargeSeconds": 1.2,
+    "CrossAimSeconds": 1.1,
     "PassChargeSeconds": 0.7,
     "PassTapSeconds": 0.2,
     "ShootMinPower": 0.35,
@@ -80,8 +81,29 @@
     "SwapGuardSeconds": 0.2,
     "LooseBallGraceSeconds": 0.5
   },
+  "Net": {
+    "Cell": 0.24,
+    "Thread": 0.035,
+    "EdgeWidth": 0.3,
+    "TipRadius": 0.16,
+    "Spread": 0.75,
+    "Spring": 150.0,
+    "Damping": 5.0,
+    "Slack": 0.02,
+    "WaveShare": 0.22,
+    "WaveSpeed": 22.0,
+    "WaveLength": 3.2,
+    "WaveDecay": 2.6,
+    "TremblePush": 0.05,
+    "Still": 0.004,
+    "OutsideReach": 0.75
+  },
   "Hud": {
-    "ScoreboardMargin": 20.0
+    "ScoreboardMargin": 20.0,
+    "ShotMidFrom": 0.24,
+    "ShotHighFrom": 0.62,
+    "CrossPostShare": 0.27,
+    "CrossPostDepth": 14.0
   },
   "Pitch": {
     "Base": {"r": 0.17, "g": 0.5, "b": 0.17, "a": 1.0},

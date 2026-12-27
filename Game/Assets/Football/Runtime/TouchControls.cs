@@ -24,7 +24,7 @@ namespace Football.Game
     {
         private static float JoystickRadius => ViewTuning.Current.Controls.JoystickRadius;
         private static float ShootChargeSeconds => ViewTuning.Current.Controls.ShootChargeSeconds;
-        private static float PassChargeSeconds => ViewTuning.Current.Controls.PassChargeSeconds;
+        private float PassChargeSeconds => AimingCross ? ViewTuning.Current.Controls.CrossAimSeconds : ViewTuning.Current.Controls.PassChargeSeconds;
         private static float PassTapSeconds => ViewTuning.Current.Controls.PassTapSeconds; // un toque más corto es un pase automático
         private const float ChargeBarHeight = 14f;
         private static float ShootMinPower => ViewTuning.Current.Controls.ShootMinPower;
@@ -975,7 +975,7 @@ namespace Football.Game
             if (_shoot.JustUp || (_keyboardShootWasHeld && !keyboardHeld))
             {
                 input.Shoot = true;
-                input.ShootPower = Mathf.Max(ShootMinPower, Mathf.Clamp01(_shoot.Held / ShootChargeSeconds));
+                input.ShootPower = Mathf.Lerp(ShootMinPower, 1f, Mathf.Clamp01(_shoot.Held / ShootChargeSeconds));
                 _shoot.Held = 0f;
             }
 
@@ -1079,6 +1079,17 @@ namespace Football.Game
             bool shoot = input.Shoot && !saving;
             input = new MatchInput { HasAim = true, AimSide = _aimSide, AimHeight = _aimHeight, Dive = dive, Shoot = shoot, ShootPower = shoot ? input.ShootPower : 0f };
         }
+
+        /// <summary>Está por sacar un córner o un tiro libre al área: la carga elige el palo y va más despacio, para poder apuntar.</summary>
+        public bool AimingCross { get; set; }
+
+        /// <summary>Fuerza del tiro que saldría con esa carga (0..1): un toque ya tiene la mínima.</summary>
+        /// <param name="charge">Carga (<see cref="ShootCharge"/>).</param>
+        public static float ShotPower(float charge) => Mathf.Lerp(ShootMinPower, 1f, charge);
+
+        /// <summary>Carga con la que sale un tiro de esa fuerza (lo contrario de <see cref="ShotPower"/>).</summary>
+        /// <param name="power">Fuerza (0..1).</param>
+        public static float ShotCharge(float power) => Mathf.InverseLerp(ShootMinPower, 1f, power);
 
         /// <summary>Carga del pase de 0 a 1 (para dibujar una barra), 0 si es un toque o no se está pulsando.</summary>
         public float PassCharge { get; private set; }

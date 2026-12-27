@@ -538,6 +538,7 @@ namespace Football.Core.MatchCore
             }
 
             Show(scorer, PlayerAction.CarryBall);
+            BallInNet = false;
             Vec2 at = scorer.Pos + Vec2.FromAngle(scorer.Heading) * c.CarryAhead;
             Ball.Pos = new Vec3(at.X, at.Y, c.CarryHeight);
             Ball.Vel = Vec3.Zero;

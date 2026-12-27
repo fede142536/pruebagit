@@ -522,7 +522,7 @@ namespace Football.Core.MatchCore
         /// <summary>El balón que salió sigue rodando (y frenándose) hasta que pasa el tiempo, se detiene o la persona salta la espera; entonces se pone en el punto de saque.</summary>
         private void LingerBall(float dt, bool skip)
         {
-            BallPhysics.Step(Ball, dt, Config.Ball, Pitch);
+            RollBehindTheLine(dt);
             float limitX = Pitch.HalfLength + Config.Tuning.BallOutMargin, limitY = Pitch.HalfWidth + Config.Tuning.BallOutMargin;
             Ball.Pos.X = MathUtil.Clamp(Ball.Pos.X, -limitX, limitX);
             Ball.Pos.Y = MathUtil.Clamp(Ball.Pos.Y, -limitY, limitY);
@@ -735,8 +735,8 @@ namespace Football.Core.MatchCore
 
             if (stick.Length < Config.Tuning.AimDeadZone)
             {
-                // Sin joystick: córner al punto penal; el resto, al centro del cono.
-                return _restart.Kind == RestartKind.Corner ? (Pitch.PenaltySpot(team.AttackDirection) - at).Normalized : center;
+                // Sin joystick: córner al medio del área; el resto, al centro del cono.
+                return _restart.Kind == RestartKind.Corner ? (BoxMiddle(team.AttackDirection) - at).Normalized : center;
             }
 
             float diff = MathUtil.AngleDiff(stick.Angle, center.Angle);
@@ -756,6 +756,14 @@ namespace Football.Core.MatchCore
             Vec2 aim = RestartAim(input.Move);
             bool aimed = input.Move.Length > Config.Tuning.HumanMoveDeadZone;
             input.Move = aim; // la asistencia de pase busca compañeros en la dirección permitida
+            if (input.Pass && _restart.Kind == RestartKind.Corner && (input.PassPower > 0f || !ShortCornerOption(t)))
+            {
+                // Sin nadie cerca que la pida corta, PASE también es el centro: por el piso iba fuerte al primer palo y la cortaba un rival (D-288).
+                input.Pass = false;
+                input.Cross = true;
+                input.CrossPower = input.PassPower;
+            }
+
             BeginRestart(t);
             Vec2 at = _restart.Position;
             RestartKind kind = _restart.Kind;
@@ -771,11 +779,13 @@ namespace Football.Core.MatchCore
             {
                 KickShot(t, input.ShootPower > 0f ? input.ShootPower : Config.Tuning.FreeKickPower, true, HumanAimY(t, team, input));
             }
-            else if (!aimed && IsBoxPlay(_restart) && (input.Cross || input.Shoot))
+            else if (IsBoxPlay(_restart) && (input.Cross || input.Shoot))
             {
-                // Sin tocar el joystick, el centro va solo al compañero mejor ubicado para cabecear; si se cargó el botón, a uno que esté a esa distancia.
-                float charge = MathUtil.Clamp01(input.Cross ? input.CrossPower : input.ShootPower);
-                KickCross(t, HumanCrossTarget(t, team, charge > 0f ? MathUtil.Lerp(r.SetPieceCrossMin, r.SetPieceCrossMax, charge) : 0f), true, kind == RestartKind.Corner ? CornerSpin(team, at) : 0f);
+                // Un toque va solo al compañero mejor ubicado para cabecear; con carga o joystick cae donde marca el aro del césped (D-288).
+                float charge = input.Cross ? MathUtil.Clamp01(input.CrossPower)
+                    : MathUtil.Clamp01((input.ShootPower - Config.Tuning.HumanShotLowPower) / (1f - Config.Tuning.HumanShotLowPower));
+                Vec2 spot = aimed || charge > 0f ? CrossSpot(team, aimed ? aim : BoxMiddle(team.AttackDirection) - at, charge > 0f ? charge : r.SetPieceCrossTap) : HumanCrossTarget(t, team);
+                KickCross(t, spot, true, kind == RestartKind.Corner ? CornerSpin(team, at) : 0f, KickKind.Cross, true);
                 _crossFromSetPiece = true;
             }
             else if (input.Shoot || input.Clear)
@@ -797,6 +807,7 @@ namespace Football.Core.MatchCore
             {
                 // PASE en un saque (de arco, tiro libre, córner): jugada corta y rasa a un compañero cercano; el pelotazo es el centro (o el modificador alto).
                 float reach = input.Lob ? float.MaxValue
+                    : kind == RestartKind.Corner ? r.ShortCornerDistance
                     : kind == RestartKind.GoalKick ? Config.Moves.GoalKickPassDistance : Config.Moves.RestartShortPassDistance;
                 // El pase de un saque busca al compañero con un cono más abierto que el de juego: si no, no encontraba a nadie y el balón se regalaba.
                 bool found = ChooseHumanTarget(t, team, input, input.Through, 0f, out Vec2 point, out MatchPlayer target, reach, Config.Moves.RestartPassAngleDeg, true);
@@ -809,6 +820,58 @@ namespace Football.Core.MatchCore
             }
 
             _offsideExempt = false;
+        }
+
+        /// <summary>En el córner, ¿hay un compañero que se acercó a pedirla corta?</summary>
+        private bool ShortCornerOption(MatchPlayer taker)
+        {
+            MatchPlayer[] mates = Teams[taker.Team].Players;
+            for (int i = 0; i < mates.Length; i++)
+            {
+                MatchPlayer mate = mates[i];
+                if (mate != taker && !mate.SentOff && Vec2.Distance(mate.Pos, _restart.Position) <= Config.Rules.ShortCornerDistance)
+                {
+                    return true;
+                }
+            }
+
+            return false;
+        }
+
+        /// <summary>
+        /// Dónde cae, a la altura de la cabeza, un córner o tiro libre al área de la persona: la dirección es la del joystick (sin tocarlo, al medio del
+        /// arco) y la carga lo lleva del primer palo al segundo. Antes la carga iba de 12 a 45 m, se medía en el piso y no contaba la comba: casi todo
+        /// caía antes del primer palo.
+        /// </summary>
+        private Vec2 CrossSpot(TeamState team, Vec2 aim, float charge)
+        {
+            float dir = team.AttackDirection, line = Pitch.HalfLength - Config.Aerial.CrossMinDepth;
+            Vec2 at = _restart.Position;
+            float distance = Vec2.Distance(at, BoxMiddle(dir)) + (2f * charge - 1f) * Config.Rules.SetPieceCrossSpread;
+            Vec2 spot = Pitch.Clamp(at + aim.Normalized * distance, -Config.Tuning.SafeMarginToLine);
+            return new Vec2(dir * MathF.Min(dir * spot.X, line), spot.Y); // más pegado a la línea la agarra el arquero o se va
+        }
+
+        /// <summary>El medio del área, a la distancia de la línea a la que se tiran los córners.</summary>
+        private Vec2 BoxMiddle(float attackDirection) => new Vec2(attackDirection * (Pitch.HalfLength - Config.Tuning.CornerTargetDepth), 0f);
+
+        /// <summary>Córner o tiro libre al área que está por sacar la persona: dónde caería el centro con esa carga (para dibujarlo en el césped).</summary>
+        /// <param name="team">Equipo de la persona.</param>
+        /// <param name="charge">Carga del botón (0..1).</param>
+        /// <param name="spot">Dónde cae, a la altura de la cabeza.</param>
+        /// <returns>Falso si no hay un saque así esperando.</returns>
+        public bool TryGetCrossSpot(int team, float charge, out Vec2 spot)
+        {
+            bool waiting = AwaitingHumanRestart && _taker.Team == team && IsBoxPlay(_restart);
+            spot = Vec2.Zero;
+            if (waiting)
+            {
+                TeamState mine = Teams[team];
+                bool aimed = mine.Input.Move.Length > Config.Tuning.HumanMoveDeadZone;
+                spot = CrossSpot(mine, aimed ? RestartAim(mine.Input.Move) : BoxMiddle(mine.AttackDirection) - _restart.Position, MathUtil.Clamp01(charge));
+            }
+
+            return waiting;
         }
 
         /// <summary>

@@ -1250,10 +1250,13 @@ namespace Football.Game
             if (!Automatic && !_view.PenaltyView && _engine.TryGetRestartAim(0, out Vec2 aimFrom, out Vec2 aimDir))
             {
                 float aimCharge = Mathf.Max(_controls.PassCharge, Mathf.Max(_controls.CrossCharge, _controls.ShootCharge));
-                _view.SetAim(true, aimFrom.X, aimFrom.Y, aimDir.X, aimDir.Y, aimCharge);
+                AimCross();
+                _view.SetAim(true, aimFrom.X, aimFrom.Y, aimDir.X, aimDir.Y, aimCharge, ZoneOf(aimCharge));
             }
             else
             {
+                _controls.AimingCross = _crossSpotShown = false;
+                _view.SetCrossSpot(false, 0f, 0f);
                 _view.SetAim(false, 0f, 0f, 0f, 0f, 0f);
             }
 
@@ -1286,7 +1289,8 @@ namespace Football.Game
             {
                 float charge = Mathf.Max(_controls.ShootCharge, Mathf.Max(_controls.PassCharge, _controls.CrossCharge));
                 float stamina = controlled >= 0 ? _engine.Players[controlled].Stamina : 1f;
-                _playerHud.Update(_view, controlled, charge, stamina);
+                float limit = _controls.ShootCharge > 0f && !_crossSpotShown ? TouchControls.ShotCharge(_engine.Config.Tuning.HumanShotTopPower) : 0f;
+                _playerHud.Update(_view, controlled, charge, ZoneOf(charge), limit, stamina);
             }
 
             AllocProbe.Mark(AllocProbe.Part.PlayerHud);
@@ -1796,7 +1800,6 @@ namespace Football.Game
                         }
 
                         _audio.Goal(e.Team == (_hostIsSecondTeam ? 1 : 0), _engine.Celebration.Intensity);
-                        _view.BulgeNet(e.X >= 0f ? 1f : -1f);
                         Celebrate(e.Team, !_benchmark && !IsPractice, true);
                         if (!_benchmark && !IsPractice) // en el entrenamiento no hay festejo ni repetición: sigue el próximo intento
                         {
@@ -1882,6 +1885,7 @@ namespace Football.Game
                         }
 
                         _view.Shake(PostShake);
+                        _view.TrembleNet(e.X);
                         _audio.Post();
                         break;
                     case MatchEventType.Substitution:
@@ -2126,6 +2130,49 @@ namespace Football.Game
         /// <summary>Penal en juego en el que la persona patea o ataja.</summary>
         private PenaltyRole PenaltyTurn => _engine.PenaltyToTake(0) && !_engine.PenaltyRunUp ? PenaltyRole.Take : _engine.PenaltyToSave(0) ? PenaltyRole.Save
             : _engine.PenaltyScene ? PenaltyRole.Watch : PenaltyRole.None;
+
+        private bool _crossSpotShown;
+        private Vec2 _crossSpot;
+
+        /// <summary>Tu córner o tiro libre al área: mientras se carga (o se apunta con el joystick), el aro del césped marca dónde cae.</summary>
+        private void AimCross()
+        {
+            Restart restart = _engine.CurrentRestart;
+            bool any = restart.Kind == RestartKind.Corner; // en el córner todos los botones son un centro; en el tiro libre, solo CENTRO (TIRO va al arco)
+            float charge = any ? Mathf.Max(_controls.CrossCharge, Mathf.Max(_controls.PassCharge, _controls.ShootCharge)) : _controls.CrossCharge;
+            bool aimed = any && _controls.Stick.sqrMagnitude > 0.01f;
+            bool box = _engine.TryGetCrossSpot(0, charge > 0f ? charge : _engine.Config.Rules.SetPieceCrossTap, out _crossSpot);
+            _controls.AimingCross = box;
+            _crossSpotShown = box && (charge > 0f || aimed);
+            _view.SetCrossSpot(_crossSpotShown, _crossSpot.X, _crossSpot.Y);
+        }
+
+        /// <summary>Qué va a salir si se suelta el botón ahora: la altura del tiro, el palo del centro o un pase.</summary>
+        private ChargeZone ZoneOf(float charge)
+        {
+            HudTuning t = ViewTuning.Current.Hud;
+            if (charge <= 0f)
+            {
+                return ChargeZone.Pass;
+            }
+
+            if (_crossSpotShown)
+            {
+                float half = _engine.Pitch.GoalHalfWidth, side = _engine.CurrentRestart.Position.Y >= 0f ? 1f : -1f;
+                float along = (half - side * _crossSpot.Y) / (2f * half);
+                return _engine.Pitch.HalfLength - Mathf.Abs(_crossSpot.X) > t.CrossPostDepth ? ChargeZone.Pass
+                    : along < t.CrossPostShare ? ChargeZone.CrossNear : along < 1f - t.CrossPostShare ? ChargeZone.CrossMiddle : ChargeZone.CrossFar;
+            }
+
+            if (_controls.ShootCharge <= 0f)
+            {
+                return ChargeZone.Pass;
+            }
+
+            float power = TouchControls.ShotPower(charge), height = _engine.HumanShotHeight(power) / _engine.Pitch.GoalHeight;
+            return power > _engine.Config.Tuning.HumanShotTopPower ? ChargeZone.ShotOver
+                : height >= t.ShotHighFrom ? ChargeZone.ShotHigh : height >= t.ShotMidFrom ? ChargeZone.ShotMid : ChargeZone.ShotLow;
+        }
 
         private bool _hudAway; // los datos del jugador están guardados mientras se ve un penal
 

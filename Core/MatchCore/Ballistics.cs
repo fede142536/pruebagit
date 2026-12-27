@@ -8,6 +8,7 @@ namespace Football.Core.MatchCore
     public static class Ballistics
     {
         private const int GroundSpeedIterations = 3;
+        private const int LoftIterations = 8;
         private const float MinSinDouble = 0.05f;
 
         /// <summary>
@@ -53,6 +54,29 @@ namespace Football.Core.MatchCore
             float cos = MathF.Cos(loftAngle);
             float fall = MathF.Max(MinSinDouble, distance * MathF.Tan(loftAngle) + MathF.Max(0f, drop));
             return distance / cos * MathF.Sqrt(c.Gravity / (2f * fall)) * c.LobDragCompensation;
+        }
+
+        /// <summary>
+        /// Elevación de un tiro para que pase por esa altura al llegar a esa distancia, contando el freno del aire. Sin contarlo, un tiro de
+        /// lejos llegaba casi un metro más abajo de donde se apuntaba.
+        /// </summary>
+        /// <param name="distance">Distancia horizontal (m).</param>
+        /// <param name="rise">Metros que tiene que subir desde donde se patea.</param>
+        /// <param name="speed">Velocidad total de salida (m/s).</param>
+        /// <param name="c">Parámetros del balón.</param>
+        /// <returns>Ángulo de elevación (rad); puede ser negativo si hay que bajarla.</returns>
+        public static float ShotLoft(float distance, float rise, float speed, BallConfig c)
+        {
+            float d = MathF.Max(distance, 1f), v = MathF.Max(speed, 1f), k = 2f * c.AirDrag * d;
+            float fall = k > MathUtil.Epsilon ? 2f * d * d * (MathF.Exp(k) - 1f - k) / (k * k) : d * d; // distancia² con el freno del aire
+            float loft = MathF.Atan2(rise, d);
+            for (int i = 0; i < LoftIterations; i++)
+            {
+                float along = v * MathF.Cos(loft);
+                loft = MathF.Atan2(rise + 0.5f * c.Gravity * fall / (along * along), d);
+            }
+
+            return loft;
         }
 
         /// <summary>Da al balón una velocidad de salida.</summary>

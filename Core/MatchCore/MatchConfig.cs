@@ -19,6 +19,8 @@ namespace Football.Core.MatchCore
         public float GoalWidth = 7.32f;
         /// <summary>Altura del larguero.</summary>
         public float GoalHeight = 2.44f;
+        /// <summary>De la línea de gol al fondo de la red.</summary>
+        public float GoalDepth = 1.6f;
         /// <summary>Profundidad del área grande.</summary>
         public float PenaltyAreaDepth = 16.5f;
         /// <summary>Mitad del ancho del área grande.</summary>
@@ -305,8 +307,8 @@ namespace Football.Core.MatchCore
         public float CrossDepthWeight = 0.25f;
         /// <summary>Centro de la persona: peso del juego aéreo del que lo espera.</summary>
         public float CrossHeadingWeight = 3f;
-        /// <summary>Saque al área cargado, sin tocar el joystick: puntos que pierde un compañero por cada metro entre su distancia y la que marca la carga.</summary>
-        public float CrossReachWeight = 1f;
+        /// <summary>Centro de la persona: cuántas veces se corrige la puntería para que pase justo por el punto elegido.</summary>
+        public int CrossAimSteps = 4;
         /// <summary>Centro de la persona: metros que se le adelanta, como mucho, al que viene corriendo.</summary>
         public float CrossLeadMax = 4f;
         /// <summary>Centro de la persona: a no menos de estos metros de la línea del arco.</summary>
@@ -365,6 +367,22 @@ namespace Football.Core.MatchCore
         public float WoodworkRestitution = 0.55f;
         /// <summary>Compensación del arrastre al calcular la velocidad de un pase en parábola.</summary>
         public float LobDragCompensation = 1.12f;
+    }
+
+    /// <summary>La red del arco: cuánto cede con la pelota (D-287).</summary>
+    [Serializable]
+    public sealed class NetConfig
+    {
+        /// <summary>Freno de los hilos (1/s): la red se estira la velocidad de la pelota dividida por esto.</summary>
+        public float Drag = 40f;
+        /// <summary>Metros que se estira como mucho.</summary>
+        public float MaxStretch = 0.65f;
+        /// <summary>Fuerza con la que vuelve (1/s²).</summary>
+        public float Spring = 40f;
+        /// <summary>Velocidad (m/s) con la que devuelve la pelota, como mucho: cae y queda adentro.</summary>
+        public float ReturnSpeed = 0.9f;
+        /// <summary>Roce de los hilos (1/s): lo que pierde la pelota en las otras direcciones mientras los toca.</summary>
+        public float Friction = 6f;
     }
 
     /// <summary>Movimiento, resistencia y control del balón de los jugadores.</summary>
@@ -938,6 +956,12 @@ namespace Football.Core.MatchCore
         public float SetPieceCrossMin = 12f;
         /// <summary>Distancia de un centro de pelota parada con potencia máxima (m).</summary>
         public float SetPieceCrossMax = 45f;
+        /// <summary>Córner o tiro libre al área de la persona: metros antes y después del medio del área entre la carga mínima (primer palo) y la máxima (segundo).</summary>
+        public float SetPieceCrossSpread = 5.5f;
+        /// <summary>Córner o tiro libre al área de la persona: parte del error de un centro de jugada que le queda (la pelota está quieta).</summary>
+        public float SetPieceCrossError = 0.5f;
+        /// <summary>Córner o tiro libre al área: carga que se cuenta si se apuntó con el joystick y se tocó sin mantener.</summary>
+        public float SetPieceCrossTap = 0.5f;
         /// <summary>Distancia de un pelotazo largo (botón TIRO en saques que no son tiro libre) con potencia mínima (m).</summary>
         public float SetPieceLongMin = 30f;
         /// <summary>Distancia de ese pelotazo con potencia máxima (m).</summary>
@@ -1740,6 +1764,8 @@ namespace Football.Core.MatchCore
         public PitchConfig Pitch = new PitchConfig();
         /// <summary>Balón.</summary>
         public BallConfig Ball = new BallConfig();
+        /// <summary>La red de los arcos.</summary>
+        public NetConfig Net = new NetConfig();
         /// <summary>Jugadores.</summary>
         public PlayerConfig Player = new PlayerConfig();
         /// <summary>Reglas.</summary>
@@ -2039,8 +2065,6 @@ namespace Football.Core.MatchCore
         /// <summary>Constante de ajuste del motor (Ball).</summary>
         public float ActionDisplay = 0.3f;
         /// <summary>Constante de ajuste del motor (Ball).</summary>
-        public float NetDepth = 2f;
-        /// <summary>Constante de ajuste del motor (Ball).</summary>
         public float NoShotDistance = 15f;
         /// <summary>Constante de ajuste del motor (Coach).</summary>
         public float NearPostSpread = 1.6f;
@@ -2125,6 +2149,18 @@ namespace Football.Core.MatchCore
         public float ShotMinHeight = 0.3f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>
         public float ShotMaxHeight = 1.9f;
+        /// <summary>Tiro de la persona: fuerza con la que sale rasante (la de un toque corto del botón).</summary>
+        public float HumanShotLowPower = 0.35f;
+        /// <summary>Tiro de la persona: altura con esa fuerza, como fracción de la del arco.</summary>
+        public float HumanShotLowHeight = 0.08f;
+        /// <summary>Tiro de la persona: fuerza con la que va al ángulo. Entre la mínima y esta la altura sube pareja; pasada, se va por arriba.</summary>
+        public float HumanShotTopPower = 0.85f;
+        /// <summary>Tiro de la persona: altura del tiro al ángulo, como fracción de la del arco.</summary>
+        public float HumanShotTopHeight = 0.84f;
+        /// <summary>Tiro de la persona: altura con el botón cargado a fondo, como fracción de la del arco.</summary>
+        public float HumanShotOverHeight = 1.08f;
+        /// <summary>Tiro de la persona: qué parte del error de altura de siempre le queda; la altura la elige con la carga.</summary>
+        public float HumanShotLoftError = 0.5f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>
         public float ShotPressureWeight = 0.5f;
         /// <summary>Constante de ajuste del motor (Owner).</summary>

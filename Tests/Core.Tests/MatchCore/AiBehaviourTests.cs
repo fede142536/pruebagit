@@ -450,8 +450,8 @@ namespace Football.Core.Tests.MatchCore
             }
         }
 
-        [TestCase(true, 10f)]  // apuntando con el joystick, cae donde marca la carga
-        [TestCase(false, 6f)]  // sin joystick va a un compañero: la carga elige al del segundo palo
+        [TestCase(true, 7f)]  // la carga lo lleva del primer palo al segundo, con joystick y sin él (D-288)
+        [TestCase(false, 7f)]
         public void ChargedCrossFromACorner_GoesFartherThanAShortOne(bool aimed, float farther)
         {
             float Landing(float power)

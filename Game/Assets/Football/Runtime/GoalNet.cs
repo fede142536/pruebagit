@@ -1,0 +1,253 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.Rendering;
+
+namespace Football.Game
+{
+    /// <summary>
+    /// La red de un arco: fondo, costados y techo en una sola malla de hilos que se deforma donde pega la pelota, vuelve con un rebote y ondula
+    /// (D-287). La pelota manda: el hilo llega siempre hasta donde está ella, así que no la atraviesa. Quieta no cuesta nada: la malla solo se
+    /// recalcula mientras se mueve. Sin basura por fotograma.
+    /// </summary>
+    public sealed class GoalNet
+    {
+        private const int Back = 0, Left = 1, Right = 2, Roof = 3, Panels = 4;
+        private const int CellsPerBend = 2;
+
+        private readonly Mesh _mesh;
+        private readonly Vector3[] _rest, _moved;
+        private readonly int[] _from = new int[Panels + 1];
+        private readonly float[] _hold;       // cuánto se puede mover cada vértice: nada en los caños, todo lejos de ellos
+        private readonly Vector3[] _outward = new Vector3[Panels];
+        private readonly Vector3[] _contact = new Vector3[Panels];
+        private readonly float[] _give = new float[Panels], _speed = new float[Panels], _wave = new float[Panels], _age = new float[Panels];
+        private readonly float _depth, _half, _height, _end;
+        private readonly Vector3 _origin;
+        private bool _moving, _inside;
+
+        /// <summary>Arma la red en su lugar, quieta.</summary>
+        /// <param name="parent">Padre en la escena.</param>
+        /// <param name="line">Centro de la línea de gol, en el piso.</param>
+        /// <param name="end">Extremo de la cancha (+1 o −1 en X).</param>
+        /// <param name="halfWidth">Mitad de la distancia entre los palos (m).</param>
+        /// <param name="height">Altura del travesaño (m).</param>
+        /// <param name="depth">De la línea al fondo (m).</param>
+        /// <param name="color">Color de los hilos.</param>
+        /// <param name="ownedMeshes">Recibe la malla para destruirla con el estadio.</param>
+        public GoalNet(Transform parent, Vector3 line, float end, float halfWidth, float height, float depth, Color color, List<Mesh> ownedMeshes)
+        {
+            _origin = line;
+            _end = end;
+            _half = halfWidth;
+            _height = height;
+            _depth = depth;
+            _outward[Back] = new Vector3(end, 0f, 0f);
+            _outward[Left] = new Vector3(0f, 0f, -1f);
+            _outward[Right] = new Vector3(0f, 0f, 1f);
+            _outward[Roof] = new Vector3(0f, 1f, 0f);
+
+            var vertices = new List<Vector3>();
+            var normals = new List<Vector3>();
+            var triangles = new List<int>();
+            var hold = new List<float>();
+            Vector3 along = new Vector3(end, 0f, 0f), up = Vector3.up, across = new Vector3(0f, 0f, 1f);
+            Panel(Back, along * depth - across * halfWidth, across, halfWidth * 2f, up, height, true);
+            Panel(Left, -across * halfWidth, along, depth, up, height, true);
+            Panel(Right, across * halfWidth, along, depth, up, height, true);
+            Panel(Roof, up * height - across * halfWidth, across, halfWidth * 2f, along, depth, false);
+            _from[Panels] = vertices.Count;
+
+            _rest = vertices.ToArray();
+            _moved = vertices.ToArray();
+            _hold = hold.ToArray();
+            _mesh = new Mesh { name = "Red" };
+            _mesh.MarkDynamic();
+            _mesh.SetVertices(vertices);
+            _mesh.SetNormals(normals);
+            _mesh.SetTriangles(triangles, 0);
+            _mesh.bounds = new Bounds(new Vector3(end * depth * 0.5f, height * 0.5f, 0f), new Vector3(depth, height, halfWidth * 2f) + Vector3.one * 2f);
+            ownedMeshes.Add(_mesh);
+            var go = new GameObject("Red");
+            go.transform.SetParent(parent, false);
+            go.transform.localPosition = line;
+            go.AddComponent<MeshFilter>().sharedMesh = _mesh;
+            var renderer = go.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = Materials.Get(color);
+            renderer.shadowCastingMode = ShadowCastingMode.Off;
+            renderer.receiveShadows = false;
+
+            void Panel(int panel, Vector3 corner, Vector3 u, float width, Vector3 v, float tall, bool looseBottom)
+            {
+                NetTuning t = ViewTuning.Current.Net;
+                _from[panel] = vertices.Count;
+                int columns = Mathf.Max(1, Mathf.RoundToInt(width / t.Cell)), rows = Mathf.Max(1, Mathf.RoundToInt(tall / t.Cell));
+                for (int i = 0; i <= columns; i++)
+                {
+                    Thread(corner + u * (width * i / columns), v, tall, u, rows);
+                }
+
+                for (int i = 0; i <= rows; i++)
+                {
+                    Thread(corner + v * (tall * i / rows), u, width, v, columns);
+                }
+
+                // Hilo: una tira que se dobla cada par de cuadros, de los dos lados.
+                void Thread(Vector3 start, Vector3 direction, float length, Vector3 wide, int cells)
+                {
+                    int bends = Mathf.Max(1, Mathf.CeilToInt((float)cells / CellsPerBend));
+                    Vector3 thick = wide * (t.Thread * 0.5f);
+                    for (int face = -1; face <= 1; face += 2)
+                    {
+                        Vector3 normal = _outward[panel] * face;
+                        bool turned = Vector3.Dot(Vector3.Cross(direction, wide), normal) < 0f;
+                        int first = vertices.Count;
+                        for (int k = 0; k <= bends; k++)
+                        {
+                            Vector3 at = start + direction * (length * k / bends);
+                            float a = Vector3.Dot(at - corner, u), b = Vector3.Dot(at - corner, v);
+                            float edge = Mathf.Min(Mathf.Min(a, width - a), tall - b);
+                            edge = looseBottom ? edge : Mathf.Min(edge, b);
+                            float free = Mathf.Clamp01(edge / t.EdgeWidth);
+                            for (int s = -1; s <= 1; s += 2)
+                            {
+                                vertices.Add(at + thick * s);
+                                normals.Add(normal);
+                                hold.Add(free);
+                            }
+
+                            if (k == 0)
+                            {
+                                continue;
+                            }
+
+                            int n = first + 2 * k;
+                            triangles.Add(n - 2);
+                            triangles.Add(turned ? n - 1 : n);
+                            triangles.Add(turned ? n : n - 1);
+                            triangles.Add(n - 1);
+                            triangles.Add(turned ? n + 1 : n);
+                            triangles.Add(turned ? n : n + 1);
+                        }
+                    }
+                }
+            }
+        }
+
+        /// <summary>Tiembla entera (la pelota dio en el palo o en el travesaño).</summary>
+        public void Tremble()
+        {
+            for (int p = 0; p < Panels; p++)
+            {
+                _contact[p] = p == Back ? new Vector3(_end * _depth, _height * 0.7f, 0f) : p == Roof ? new Vector3(_end * _depth * 0.5f, _height, 0f)
+                    : new Vector3(_end * _depth * 0.5f, _height * 0.6f, p == Left ? -_half : _half);
+                _wave[p] = Mathf.Max(_wave[p], ViewTuning.Current.Net.TremblePush);
+                _age[p] = 0f;
+            }
+
+            _moving = true;
+        }
+
+        /// <summary>Anima un fotograma: si la pelota toca alguna cara la estira hasta donde está; si no, la red vuelve sola.</summary>
+        /// <param name="ball">Centro de la pelota.</param>
+        /// <param name="radius">Radio con el que se dibuja (m).</param>
+        /// <param name="inside">La pelota está adentro del arco.</param>
+        /// <param name="deltaTime">Segundos.</param>
+        public void Update(Vector3 ball, float radius, bool inside, float deltaTime)
+        {
+            Vector3 at = ball - _origin;
+            float depth = _end * at.x;
+            _inside = inside || (_inside && depth > 0f); // el que la va a buscar la saca por la boca del arco
+            bool near = depth > -radius && depth < _depth + 2f && Mathf.Abs(at.z) < _half + 1f && at.y < _height + 1f;
+            if (!near && !_moving)
+            {
+                return;
+            }
+
+            NetTuning t = ViewTuning.Current.Net;
+            bool still = true;
+            for (int p = 0; p < Panels; p++)
+            {
+                float push = near ? Push(p, at, depth, radius) : 0f;
+                float before = _give[p];
+                if (push != 0f && Mathf.Abs(push) >= Mathf.Abs(before) - t.Slack)
+                {
+                    if (Mathf.Abs(push) > Mathf.Abs(before))
+                    {
+                        _wave[p] = Mathf.Max(_wave[p], Mathf.Abs(push) * t.WaveShare); // sigue entrando: la onda sale de acá
+                        _age[p] = 0f;
+                    }
+
+                    _give[p] = push;
+                    _speed[p] = 0f;
+                    _contact[p] = at;
+                }
+                else
+                {
+                    _speed[p] += (-t.Spring * before - t.Damping * _speed[p]) * deltaTime;
+                    _give[p] = before + _speed[p] * deltaTime;
+                }
+
+                _age[p] += deltaTime;
+                _wave[p] *= Mathf.Exp(-t.WaveDecay * deltaTime);
+                bool rests = Mathf.Abs(_give[p]) < t.Still && Mathf.Abs(_speed[p]) < t.Still * 4f && _wave[p] < t.Still;
+                if (rests)
+                {
+                    _give[p] = _speed[p] = _wave[p] = 0f;
+                }
+
+                still &= rests;
+            }
+
+            if (still && !_moving)
+            {
+                return;
+            }
+
+            _moving = !still;
+            Bend(t);
+            _mesh.SetVertices(_moved);
+        }
+
+        /// <summary>Cuánto empuja la pelota una cara: positivo hacia afuera, negativo hacia adentro (un tiro que se va y pega del otro lado).</summary>
+        private float Push(int panel, Vector3 at, float depth, float radius)
+        {
+            float side = panel == Left ? -at.z : at.z, wall = panel == Back ? _depth : panel == Roof ? _height : _half;
+            float coordinate = panel == Back ? depth : panel == Roof ? at.y : side;
+            if (_inside)
+            {
+                return Mathf.Max(0f, coordinate + radius - wall);
+            }
+
+            bool beside = panel == Back || (depth > 0f && depth < _depth);
+            beside &= panel == Roof || at.y < _height;
+            beside &= panel == Left || panel == Right || Mathf.Abs(at.z) < _half;
+            float into = wall + radius - coordinate;
+            return beside && into > 0f && into < ViewTuning.Current.Net.OutsideReach ? -into : 0f;
+        }
+
+        private void Bend(NetTuning t)
+        {
+            for (int p = 0; p < Panels; p++)
+            {
+                float give = _give[p], wave = _wave[p], phase = _age[p] * t.WaveSpeed;
+                Vector3 outward = _outward[p], contact = _contact[p];
+                bool flat = give == 0f && wave == 0f;
+                for (int i = _from[p]; i < _from[p + 1]; i++)
+                {
+                    Vector3 rest = _rest[i];
+                    if (flat || _hold[i] == 0f)
+                    {
+                        _moved[i] = rest;
+                        continue;
+                    }
+
+                    Vector3 away = rest - contact;
+                    away -= outward * Vector3.Dot(away, outward);
+                    float distance = away.magnitude, past = Mathf.Max(0f, distance - t.TipRadius) / t.Spread;
+                    float move = give / (1f + past * past) + wave * Mathf.Sin(phase - distance * t.WaveLength) / (1f + distance);
+                    _moved[i] = rest + outward * (move * _hold[i]);
+                }
+            }
+        }
+    }
+}

@@ -232,8 +232,10 @@ namespace Football.Core.MatchCore
             float angle = delta.Angle + _rng.NextGaussian(0f, f.VolleyAngleErrorDeg * MathUtil.Deg2Rad * error);
             float speed = MathUtil.Lerp(f.VolleySpeedMin, f.VolleySpeedMax, p.Skill(AttributeId.Shooting));
             float flight = distance / speed;
-            float height = MathUtil.Lerp(Config.Tuning.ShotMinHeight, Config.Tuning.ShotMaxHeight, _rng.NextFloat());
-            float vertical = (height - Ball.Pos.Z) / flight + 0.5f * Config.Ball.Gravity * flight + _rng.NextGaussian(0f, f.VolleyVerticalError * error);
+            bool charged = team.IsHuman && team.Input.Shoot && team.Input.ShootPower > 0f; // soltó el botón: la altura es la que cargó
+            float height = charged ? HumanShotHeight(team.Input.ShootPower) : MathUtil.Lerp(Config.Tuning.ShotMinHeight, Config.Tuning.ShotMaxHeight, _rng.NextFloat());
+            float vertical = (height - Ball.Pos.Z) / flight + 0.5f * Config.Ball.Gravity * flight
+                             + _rng.NextGaussian(0f, f.VolleyVerticalError * error * (charged ? Config.Tuning.HumanShotLoftError : 1f));
             Vec2 flat = Vec2.FromAngle(angle) * speed;
             Ball.Vel = new Vec3(flat.X, flat.Y, vertical);
             Ball.Spin = 0f;

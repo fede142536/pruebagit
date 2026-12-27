@@ -800,7 +800,9 @@ namespace Football.Core.MatchCore
                 aimY = side * (Pitch.GoalHalfWidth - (style == ShotStyle.Finesse ? moves.FinesseCornerMargin : ai.ShotCornerMargin));
             }
 
-            float aimHeight = float.IsNaN(aimZ) ? MathUtil.Lerp(Config.Tuning.ShotMinHeight, Config.Tuning.ShotMaxHeight, _rng.NextFloat()) : aimZ;
+            bool charged = human && float.IsNaN(aimZ); // la persona elige la altura con la carga del botón (D-286)
+            float aimHeight = charged ? HumanShotHeight(power)
+                : float.IsNaN(aimZ) ? MathUtil.Lerp(Config.Tuning.ShotMinHeight, Config.Tuning.ShotMaxHeight, _rng.NextFloat()) : aimZ;
             var aim = new Vec2(goal.X, aimY);
             Vec2 delta = aim - origin;
 
@@ -860,13 +862,18 @@ namespace Football.Core.MatchCore
             float speed = MathUtil.Lerp(ai.ShotSpeedMin, ai.ShotSpeedMax, MathUtil.Clamp01(power * (0.55f + 0.45f * p.Skill(AttributeId.Shooting))));
             float flight = distance / MathF.Max(speed, 1f);
             float loft = MathF.Atan2(aimHeight + 0.5f * Config.Ball.Gravity * flight * flight, MathF.Max(distance, 1f));
-            loft += _rng.NextGaussian(0f, ai.ShotLoftErrorDeg * MathUtil.Deg2Rad * (1f - 0.5f * finishing) * errorScale);
-            loft = MathUtil.Clamp(loft, 0f, 60f * MathUtil.Deg2Rad);
-
             if (style == ShotStyle.Finesse)
             {
                 speed *= moves.FinesseShotSpeed;
             }
+
+            if (charged)
+            {
+                loft = Ballistics.ShotLoft(delta.Length, aimHeight - Ball.Pos.Z, speed, Config.Ball);
+            }
+
+            loft += _rng.NextGaussian(0f, ai.ShotLoftErrorDeg * MathUtil.Deg2Rad * (1f - 0.5f * finishing) * errorScale * (charged ? Config.Tuning.HumanShotLoftError : 1f));
+            loft = MathUtil.Clamp(loft, 0f, 60f * MathUtil.Deg2Rad);
 
             float spin = style == ShotStyle.Finesse ? curl : _rng.NextGaussian(0f, ai.ShotMaxSpin * Config.Tuning.ShotCurl);
             Ballistics.Launch(Ball, Vec2.FromAngle(angle), speed, loft, spin);
@@ -878,7 +885,49 @@ namespace Football.Core.MatchCore
             }
         }
 
-        private void KickCross(MatchPlayer p, Vec2 target, bool human, float spin, KickKind kind = KickKind.Cross)
+        /// <summary>
+        /// Altura a la que apunta un tiro de la persona según la carga: un toque sale rasante, a media carga va a media altura, casi a fondo va al
+        /// ángulo y a fondo se va por arriba. Antes era al azar, se cargara lo que se cargara.
+        /// </summary>
+        /// <param name="power">Fuerza del tiro (0..1).</param>
+        /// <returns>Altura (m) al llegar al arco.</returns>
+        public float HumanShotHeight(float power)
+        {
+            TuningConfig t = Config.Tuning;
+            float share = power <= t.HumanShotTopPower
+                ? MathUtil.Lerp(t.HumanShotLowHeight, t.HumanShotTopHeight, MathUtil.Clamp01((power - t.HumanShotLowPower) / (t.HumanShotTopPower - t.HumanShotLowPower)))
+                : MathUtil.Lerp(t.HumanShotTopHeight, t.HumanShotOverHeight, MathUtil.Clamp01((power - t.HumanShotTopPower) / (1f - t.HumanShotTopPower)));
+            return share * Pitch.GoalHeight;
+        }
+
+        /// <summary>A dónde hay que apuntar para que un centro pase por un punto a la altura de la cabeza: se prueba el vuelo y se corrige lo que se corrió.</summary>
+        private Vec2 CrossAimPoint(Vec2 target, float loft, float spin)
+        {
+            Vec2 origin = Ball.Pos.Horizontal, aim = target;
+            for (int i = 0; i < Config.Aerial.CrossAimSteps; i++)
+            {
+                Vec2 delta = aim - origin;
+                _shotProbe.Pos = Ball.Pos;
+                Ballistics.Launch(_shotProbe, delta, Ballistics.LobSpeed(delta.Length, loft, Config.Ball), loft, spin);
+                if (!BallPhysics.DropTo(_shotProbe, Config.Ball, Config.Aerial.ContactHeight, Config.Aerial.FlightStep, out Vec2 drop, out _))
+                {
+                    return target; // tan cerca que no llega a subir a esa altura
+                }
+
+                aim += target - drop;
+            }
+
+            return aim;
+        }
+
+        /// <summary>Pelota por el aire a un punto.</summary>
+        /// <param name="p">El que patea.</param>
+        /// <param name="target">Adónde va.</param>
+        /// <param name="human">La patea la persona.</param>
+        /// <param name="spin">Efecto (rad/s).</param>
+        /// <param name="kind">Centro o despeje.</param>
+        /// <param name="atHead">Pasa por el punto a la altura de la cabeza, contando el aire y la comba (si no, es donde picaría sin ellos).</param>
+        private void KickCross(MatchPlayer p, Vec2 target, bool human, float spin, KickKind kind = KickKind.Cross, bool atHead = false)
         {
             if (_lining)
             {
@@ -888,7 +937,8 @@ namespace Football.Core.MatchCore
 
             AiConfig ai = Config.Ai;
             Vec2 origin = Ball.Pos.Horizontal;
-            Vec2 delta = target - origin;
+            float loft = ai.CrossLoftDeg * MathUtil.Deg2Rad;
+            Vec2 delta = (atHead ? CrossAimPoint(target, loft, spin) : target) - origin;
             float distance = delta.Length;
             float skill = p.Skill(AttributeId.Crossing);
             DifficultyProfile diff = Teams[p.Team].Difficulty;
@@ -896,13 +946,18 @@ namespace Football.Core.MatchCore
             float sigma = ai.PassAngleErrorDeg * MathUtil.Deg2Rad * (1f - Config.Tuning.CrossErrorSkill * skill) * (1f + distance / 30f) * errorScale
                           * FatigueError(p) * TalkError(p) * RivalryPressure(p) * CrowdError(p);
             sigma *= TurnedAwayFactor(p, delta.Angle) * WeakFootFactor(p, delta.Angle);
+            if (atHead && _restartKick)
+            {
+                errorScale *= Config.Rules.SetPieceCrossError; // pelota quieta y un aro que marca dónde cae: tiene que caer ahí
+                sigma *= Config.Rules.SetPieceCrossError;
+            }
+
             float angle = delta.Angle + _rng.NextGaussian(0f, sigma);
             if (!_restartKick)
             {
                 p.Heading = angle;
             }
 
-            float loft = ai.CrossLoftDeg * MathUtil.Deg2Rad;
             float speed = Ballistics.LobSpeed(distance, loft, Config.Ball);
             speed *= 1f + _rng.NextGaussian(0f, Config.Tuning.CrossSpeedError * (1f - Config.Tuning.CrossErrorSkill * skill) * errorScale);
             Ballistics.Launch(Ball, Vec2.FromAngle(angle), speed, loft, spin);
