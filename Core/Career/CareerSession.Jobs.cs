@@ -257,6 +257,7 @@ namespace Football.Core.Career
             }
 
             TakeRecap(); // el resumen del club anterior ya no se presenta (queda en el historial)
+            TakeCeremonies(); // tampoco el cartel de un torneo que se jugó con ese club: «terminaste en el puesto 6» hablaría de otro equipo
             _lastAnalysis = null;
             Data.Ops.Blobs[BoardWarnKey] = "0";
             SyncAgents();

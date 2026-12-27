@@ -629,7 +629,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await tap(/^PEDIR MÁS$/); await step(4); await shot('pedir-mas'); await need(/mejoró la oferta|no paga más/, 'no contestó'); const l = (await labels()).map(x => x.t), club = l[l.findIndex(t => t === 'ACEPTAR') - 1]; console.log('mensaje:', l.find(t => /mejoró la oferta|no paga más/.test(t)));
       await open(); await step(5); await tap(/^MODO CARRERA/); await tap(/^CONTINUAR$/); await step(30); await need(/ACEPTAR/, 'al volver a entrar se perdió la oferta'); await shot('al-volver');
       await tap(/^ACEPTAR$/); await step(30); await shot('club-nuevo'); await need(/Sos el nuevo técnico de/, 'no firmó'); await tap(/^FIRMA US/, false); await step(3); await tap(/^FIRMAR CONTRATO/, false); await step(20); if (!(await has(/^PLANTILLA$/))) throw new Error('no se ve el club nuevo: ' + (await all()).slice(0, 500));
-      await tap(/^PLANTILLA$/); await step(5); await shot('plantel-nuevo'); await go(30); await market(); await shot('mercado-nuevo'); await need(/por semana/, 'no hay contrato nuevo');
+      if (await has(/^FINAL DEL /)) throw new Error('muestra un torneo jugado con el club anterior'); await tap(/^PLANTILLA$/); await step(5); await shot('plantel-nuevo'); await go(30); await market(); await shot('mercado-nuevo'); await need(/por semana/, 'no hay contrato nuevo');
     },
     // El once inicial es fijo: lo que se cambia antes de jugar vale solo para ese partido (D-285). Y con la pelota en las manos del arquero, los rivales se van y dejan sacar (D-284).
     async titular() {

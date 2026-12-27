@@ -186,6 +186,7 @@ namespace Football.Game
             _ceremony = CreateGroup(p, "Cartel").gameObject;
             Transform c = _ceremony.transform;
             UiKit.Panel(c, "Velo", new Vector2(960f, 540f), new Vector2(1920f, 1080f), new Color(0f, 0f, 0f, 0.75f));
+            UiArt.Shape(UiKit.Panel(c, "FondoTarjeta", new Vector2(960f, 540f), new Vector2(980f, 620f), UiTheme.Card), UiArt.Chamfer); // opaco: el marco solo es translúcido
             UiTheme.Frame(c, "Tarjeta", new Vector2(960f, 540f), new Vector2(980f, 620f));
             for (int i = 0; i < _ceremonyStars.Length; i++)
             {

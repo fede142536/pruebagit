@@ -2764,6 +2764,7 @@ La página compila a código nativo solo los métodos que figuran en un perfil g
 - **Renunciar**: con contrato vigente cuesta 3 puntos de reputación; en el último año, nada. Se sigue **sin club**: pasan los días, se ven tablas y buzón, y «ESPERAR UNA OFERTA» avanza hasta que llame alguien. Nadie espera más de 35 días.
 - **El despido ya no termina la carrera**: se puede seguir sin club, igual que al renunciar.
 - El «cartel» (0 a 100) decide quién llama: la reputación propia más parte de la del club que se dirige.
+- Al dejar un club se borran los carteles de fin de torneo que quedaron sin ver: en el club nuevo decían «Terminaste en el puesto 6» por un torneo dirigido en el anterior.
 - Números en `career.json` (`Jobs.Market`). Las partidas viejas reciben un contrato al cargarlas.
 
 ## D-284 · Con la pelota en las manos del arquero, los rivales se van — Aceptada (error señalado por el usuario, 27/12/2026)

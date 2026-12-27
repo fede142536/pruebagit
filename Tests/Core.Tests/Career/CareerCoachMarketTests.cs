@@ -449,6 +449,21 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
+        public void TheEndOfATournamentPlayedWithTheOldClub_IsNotShownAtTheNewOne()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(500);
+            for (int i = 0; i < 300 && !s.HasCeremony; i++)
+            {
+                Day(s);
+            }
+
+            Assert.That(s.HasClub && s.HasCeremony, Is.True, "terminó un torneo dirigiendo al primer club y el cartel espera");
+            Assert.That(s.Resign(), Is.True);
+            Assert.That(s.HasCeremony, Is.False, "el puesto del club anterior no se presenta como propio en el nuevo");
+            Assert.That(Reload(s).HasCeremony, Is.False);
+        }
+
+        [Test]
         public void ComingAndGoingForTwoSeasons_NothingBreaks([Values(601, 602, 603)] int seed)
         {
             CareerSession s = CareerSessionTests.NewCareer(seed);
