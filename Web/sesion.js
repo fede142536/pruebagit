@@ -426,7 +426,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       const buttons = async (what, yes, not) => { const seen = (await labels()).map(l => l.t); for (const t of yes) if (!seen.includes(t)) throw new Error(what + ': falta ' + t + ' entre ' + seen.join(' | ').slice(0, 400)); for (const t of not) if (seen.includes(t)) throw new Error(what + ': sobra ' + t); };
       const goal = [.5, .62]; // el arco queda en el centro de la pantalla
       const press = (x, y, n = 1) => page.evaluate(([x, y, n]) => { const c = document.getElementById('c'); __E.Touch(3, 0, c.width * x, c.height * y); step(2); __E.Touch(3, 2, c.width * x, c.height * y); step(n); }, [x, y, n]);
-      const hold = async (re, frames) => { const l = (await labels()).find(l => re.test(l.t)); if (!l) throw new Error('no se ve ' + re); await page.evaluate(([x, y, n]) => { __E.Touch(4, 0, x, y); step(n); __E.Touch(4, 2, x, y); step(1); }, [l.x, l.y, frames]); };
+      const hold = async (re, frames) => { await page.waitForTimeout(250); /* al cambiar de dueño la pelota los botones ignoran el dedo 0,2 s de reloj (SwapGuardSeconds) y acá los cuadros van más rápido */ const l = (await labels()).find(l => re.test(l.t)); if (!l) throw new Error('no se ve ' + re); await page.evaluate(([x, y, n]) => { __E.Touch(4, 0, x, y); step(n); __E.Touch(4, 2, x, y); step(1); }, [l.x, l.y, frames]); };
       await step(5); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick();
       const no = await page.evaluate(() => __E.ForceMatch('Boca Juniors', 'River Plate', true)); if (no) throw new Error(no); await kick();
       let goals = 0, saves = 0; const rounds = +option('--veces') || 2;

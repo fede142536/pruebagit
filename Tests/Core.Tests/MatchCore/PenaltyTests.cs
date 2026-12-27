@@ -86,6 +86,46 @@ namespace Football.Core.Tests.MatchCore
             }
         }
 
+        /// <summary>Con el partido andando y después de cada gol, el remate pedido desde que aparece el botón nunca se pierde.</summary>
+        [Test]
+        public void AShotIsNeverLost_WhateverTheTeamsWereDoing()
+        {
+            int lost = 0;
+            for (ulong seed = 1; seed <= 12; seed++)
+            {
+                MatchEngine e = MatchEngineTests.NewEngine(seed);
+                e.SetHuman(0, true);
+                for (int k = 0; k < 4; k++)
+                {
+                    Until(e, () => e.Phase == MatchPhase.Playing, 90f);
+                    Until(e, () => false, 0.7f);
+                    Until(e, () => e.Phase == MatchPhase.Playing, 90f);
+                    e.TestStartSetPiece(RestartKind.Penalty, 0, e.Pitch.PenaltySpot(e.Teams[0].AttackDirection));
+                    Until(e, () => e.PenaltyToTake(0), 30f);
+                    Until(e, () => false, 0.8f, () => Aim(0.7f, 0.3f));
+                    Until(e, () => false, 0.45f, () => new MatchInput { HasAim = true, AimSide = 0.7f, AimHeight = 0.3f, ShootHeld = true });
+                    e.SetInput(0, Aim(0.7f, 0.3f, true, 0.6f));
+                    Until(e, () => e.PenaltyRunUp, 3f, () => Aim(-0.7f, 0.9f));
+                    lost += e.PenaltyRunUp ? 0 : 1;
+                    Until(e, () => e.Phase == MatchPhase.Playing, 40f);
+                    Until(e, () => false, 2f);
+                }
+            }
+
+            Assert.That(lost, Is.Zero, "remates perdidos");
+        }
+
+        /// <summary>El botón que venía apretado de la jugada no patea el penal.</summary>
+        [Test]
+        public void AButtonCarriedFromThePlay_DoesNotTakeThePenalty()
+        {
+            MatchEngine e = Penalty(4, 0);
+            e.SetInput(0, new MatchInput { Shoot = true, ShootPower = 0.8f });
+            Until(e, () => e.PenaltyRunUp, 8f, () => Aim(0f, 0.4f));
+            Assert.That(e.PenaltyRunUp, Is.False);
+            Assert.That(e.AwaitingHumanRestart, Is.True, "sigue esperando a la persona");
+        }
+
         [TestCase(0.9f, 0.1f)]
         [TestCase(-0.9f, 0.6f)]
         [TestCase(0f, 0.9f)]
