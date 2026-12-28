@@ -3111,3 +3111,35 @@ Medición en `BALANCE.md`. `CareerLongRunTests` exige ahora que el nivel de los 
 Probado y descartado: que el rival pierda el paso cuando se le entra (no sumaba), que la barrida deje la pelota al pie (se perdía más que pasándola) y subir la firmeza del rival al ser gambeteado (no compensaba nada).
 
 La prueba de la persona que gambetea sola pasa a aceptar hasta 3,8 goles de ventaja en Profesional (antes 2). Con una muestra tres veces mayor, la versión anterior ya daba 2,3; ahora da 3,0. Ese jugador simulado presiona los noventa minutos sin demora, algo que ninguna persona hace.
+
+## D-322 · Pretemporada: vacaciones, preparación y estado físico — Aceptada (pedido del usuario, 28/12/2026)
+«Crea las pretemporadas. Antes de cada inicio de temporada […] planea el tiempo de vacaciones y entrenamientos para preparar el físico para el inicio de temporada». Entre la última fecha y el debut había semanas vacías: el calendario pasaba y el plantel seguía igual.
+
+- **Cuándo.** Empieza al cerrar cada temporada y termina en el debut. Una carrera nueva arranca el 4 de enero, tres semanas antes de la primera fecha, con el plantel recién vuelto (antes, el 18). El Torneo suelto no tiene pretemporada.
+- **Vacaciones o trabajo.** Se eligen las semanas de preparación (de 2 a 6); los días que quedan son las vacaciones. Con menos de 14 días vuelven con pocas ganas (−6 de moral); con 21 o más, contentos (+4), pero cada día parado cuesta físico, más a los de 29 años o más y a los de poca resistencia.
+- **Cada semana, un trabajo**: físico (el que más acerca a la forma, y cansa), equilibrado, técnico, ataque, defensa o recuperación. Hasta el debut manda ese plan; el de ENTRENAMIENTO vuelve después, sin tocarse.
+- **Se ve antes de elegir**: con qué energía llega el plantel y con cuál llegan los rivales, que también se preparan. Llegar mal se nota en los primeros partidos: arrancan con menos energía. La diferencia se borra jugando, en un mes. Entrenar en pretemporada lesiona una vez y media lo que en el año.
+- **Sin ventaja escondida**: el plan de base deja parejo con los rivales. Rinde más el que planifica, y no hay que tocar nada para seguir.
+- **Partidas guardadas.** Una carrera anterior que está entre dos temporadas empieza la pretemporada con los días que le queden. Si el campeonato ya arrancó, la tiene al año siguiente.
+- **Dónde.** TEMPORADA → PRETEMPORADA (`CareerPreSeasonScreen`): línea de tiempo con vacaciones, semanas, partidos y debut, y tres vistas: PLAN, TORNEOS y AMISTOSOS. El plan sin revisar y las invitaciones salen en PARA RESOLVER; el paso 2 de la guía del primer día lleva ahí.
+- Los ajustes están en `preSeason`, en `career.json`.
+
+## D-323 · Torneos de verano: varias invitaciones, con rivales y premios distintos — Aceptada (pedido del usuario, 28/12/2026)
+«Los mini torneos, permite que reciba varias ofertas, cada una con equipos diferentes y con un premio diferente según los equipos».
+
+- **Hasta cuatro invitaciones por pretemporada**, que llegan en días distintos y vencen tres días antes de empezar. Hay diez torneos con nombres inventados: en Mar del Plata, Córdoba, Salta, el Río de la Plata, Brasil, el Pacífico, Miami, el Mediterráneo, Madrid y Londres. A los de Europa y Miami invitan solo a clubes con prestigio.
+- **Tres formatos**: partido único; triangular, todos contra todos; y cuadrangular, con semifinal, final y tercer puesto. El partido único y el cuadrangular, si hay empate, van directo a los penales; el triangular se define por puntos.
+- **El premio sale de los equipos**: del prestigio y el nivel de los que participan. Boca cobra unos US$ 255.000 por ganar un cuadrangular en Chile y US$ 1.430.000 por ganarle a Atlético de Madrid, Napoli y Betis. Hay tres pagos: por ir, por salir segundo y por ser campeón.
+- **Un viaje largo cansa** y se dice en la oferta. Un torneo que choca con otro partido no se puede aceptar, y la pantalla dice por qué.
+- **Los partidos se juegan** en la cancha, en vista táctica o con resultado rápido, como los oficiales. Ganar la final tiene su fiesta de campeón (D-234).
+- Las invitaciones que ya no se pueden aceptar no quedan en PARA RESOLVER.
+
+## D-324 · Amistosos contra cualquier club, con ingresos — Aceptada (pedido del usuario, 28/12/2026)
+«La posibilidad de crear amistosos contra cualquier equipo y ambos generan ingresos para el club».
+
+- **Cualquier club del juego**: Primera, Nacional B, las cinco ligas de afuera y los de las copas. Se elige liga, rival, fecha y si es de local o de visitante. Hasta cuatro por pretemporada, con tres días entre partidos y tres antes del debut.
+- **Lo que deja se ve antes de arreglarlo**: público, recaudación y lo que le queda al club. De local se paga al visitante, más caro cuanto más grande; de visitante paga el local. Se pueden cancelar hasta dos días antes.
+- **Sirven para el físico, no para la tabla.** Cansan, dan ritmo y pueden lesionar; en la forma y la moral pesan la mitad que un partido oficial. No cuentan para goles, tarjetas, minutos ni récords.
+- **Finanzas**: los premios y las recaudaciones de verano tienen su rubro, «Pretemporada».
+- **De paso, un error viejo corregido**: los partidos de **local** de Libertadores y Sudamericana contra clubes de otro país no se podían empezar en 3D, porque el público se calculaba con un rival que no estaba en la liga. Tiene su prueba.
+- **Pruebas ajustadas** por la fecha nueva de inicio: una copa continental espera 105 días en lugar de 90; la de rendimiento anual quita el trabajo de la semana de pretemporada, que antes no existía; y la de reclutamiento se detiene al llegar el informe.

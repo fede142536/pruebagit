@@ -115,7 +115,7 @@ namespace Football.Core.Career
                 list.Add(new Matter { Kind = MatterKind.Prospects, Count = _prospects.Count, DaysLeft = DaysUntil(_prospects.Min(p => p.ValidUntil)) });
             }
 
-            List<PreSeasonCup> cups = PreSeasonOffers();
+            List<PreSeasonCup> cups = PreSeasonOffers().FindAll(c => CanJoin(c) == PreSeasonAnswer.Done); // las que chocan con lo ya arreglado no esperan nada
             if (cups.Count > 0)
             {
                 list.Add(new Matter { Kind = MatterKind.PreSeasonOffers, Count = cups.Count, Latest = cups.Max(c => c.Id), DaysLeft = DaysUntil(cups[0].Deadline) });

@@ -1090,3 +1090,43 @@ Persona simulada: ve con 0,25 s de demora, presiona dos tercios del tiempo y cam
 
 - **Presionar siempre con los dos botones** deja al rival en 1,6 remates por partido: rinde, pero cansa a los dos jugadores.
 - **Partidos con botones al azar**: 549 de once y 728 de 3 contra 3, sin fallas.
+
+## Pretemporada (D-322 a D-324, 28/12/2026)
+
+Medido con el simulador: Boca Juniors, Rosario Central y Deportivo Riestra, primera y segunda temporada.
+
+**Cómo se llega al debut según las semanas de trabajo** (Boca, 65 días entre temporadas; los rivales llegan con 86 %)
+
+| Semanas | Vacaciones | Energía prevista |
+|---|---|---|
+| 2 | 54 días | 72 % |
+| 3 | 47 días | 82 % |
+| 4 | 40 días | 87 % |
+| **5 (la que viene puesta)** | 33 días | **90 %** |
+| 6 | 26 días | 91 % |
+
+- **Primera temporada**, plan de base (3 semanas): previsto 86 % a 87 %. Un mes después del debut, los propios y los rivales están entre 76 % y 90 %: la diferencia del verano ya no se nota.
+- **Lesiones** en toda la pretemporada con el plan de base: ninguna o una.
+
+**Invitaciones y premios** (en dólares)
+
+| Torneo y rivales (Boca) | Por ir | Campeón | Segundo |
+|---|---|---|---|
+| Partido único con Tigre | 115.000 | 375.000 | — |
+| Cuadrangular con Colo-Colo, Junior e Independiente del Valle | 75.000 | 255.000 | 100.000 |
+| Cuadrangular con Nacional, Colón y Peñarol | 80.000 | 275.000 | 110.000 |
+| Triangular con Ipswich Town y Chapecoense | 195.000 | 645.000 | 255.000 |
+| Cuadrangular con Atlético de Madrid, Napoli y Betis | 430.000 | 1.430.000 | 570.000 |
+
+**Amistosos: lo que le queda al club** (en dólares)
+
+| Rival | Boca, de local | Boca, de visitante | Central, de local | Riestra, de local |
+|---|---|---|---|---|
+| River Plate | 154.000 | 72.000 | 101.000 | 16.000 |
+| Real Madrid | 168.000 | 38.000 | 110.000 | 18.000 |
+| Flamengo | 160.000 | 38.000 | 105.000 | 17.000 |
+| Aldosivi | 122.000 | 39.000 | 81.000 | 11.000 |
+
+Una pretemporada completa le deja a Boca entre US$ 0,4 y 2 millones, según lo que acepte y gane, contra unos US$ 14 millones de ingresos del año: ayuda, no reemplaza a la taquilla.
+
+**Carreras al azar**: 8 semillas, entre 12 y 20 temporadas cada una, con guardado y reapertura en el medio: ninguna se trabó ni perdió partidos.

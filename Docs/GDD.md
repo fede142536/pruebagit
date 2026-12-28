@@ -47,6 +47,7 @@ Elegir club de la base de datos o crear uno (nombre, escudo, colores, equipacion
 | Directiva y entorno | Objetivos de temporada, confianza, riesgo de despido, prensa, patrocinadores | 4 |
 | Cuerpo técnico | Entrenadores, preparadores, médicos, ojeadores, analistas con efecto real | 4 |
 | Competiciones | Ligas, copas nacionales, competiciones internacionales de clubes (liguilla + eliminatorias); ligas de Brasil, Uruguay, España, Inglaterra e Italia que se juegan solas, con tabla, goleadores y campeones (D-314) | 5 |
+| Pretemporada | Antes de cada temporada: vacaciones y semanas de preparación que deciden con qué físico se llega al debut; hasta cuatro invitaciones a torneos de verano, con rivales y premios distintos; amistosos contra cualquier club, con ingresos (D-322 a D-324) | 4 |
 
 ### 3.3 Reglas de integración gestión ↔ partido
 - La **forma, moral, fatiga, lesiones y sanciones** de cada jugador entran al partido como modificadores de sus atributos efectivos.

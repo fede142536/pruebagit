@@ -19,7 +19,7 @@ namespace Football.Game
         private enum View { Plan, Cups, Friendlies }
 
         private const int Views = 3, MaxWeeks = 6, CupRows = 4, MaxRivals = 3, MatchRows = 7, MaxMarks = 8;
-        private const float Left = 90f, Right = 1830f, TabY = 936f, StripY = 800f, StripHeight = 92f, MarkY = 712f, BodyTop = 636f;
+        private const float Left = 90f, Right = 1830f, TabY = 930f, StripY = 800f, StripHeight = 92f, MarkY = 712f, BodyTop = 636f;
         private const float WeekRow = 82f, CupRow = 140f, MatchRow = 74f, DaysPerWeek = 7f;
         private static readonly string[] ViewKeys = { "pre.view.plan", "pre.view.cups", "pre.view.friendlies" };
         private static readonly TrainingFocus[] Focuses =
@@ -35,7 +35,7 @@ namespace Football.Game
         private readonly Text _summary, _closed;
 
         // Línea de tiempo.
-        private readonly Image _holidayBox, _today;
+        private readonly Image _holidayBox, _today, _past;
         private readonly Text _holidayText, _todayText, _openerText;
         private readonly Image[] _weekBox = new Image[MaxWeeks], _markLine = new Image[MaxMarks];
         private readonly Text[] _weekBoxText = new Text[MaxWeeks], _markText = new Text[MaxMarks];
@@ -53,6 +53,8 @@ namespace Football.Game
         private readonly Text[] _cupName = new Text[CupRows], _cupDates = new Text[CupRows], _cupMoney = new Text[CupRows], _cupState = new Text[CupRows];
         private readonly ClubCrest[,] _cupCrest = new ClubCrest[CupRows, MaxRivals];
         private readonly Text[,] _cupRival = new Text[CupRows, MaxRivals];
+        private readonly StarRating[,] _cupLevel = new StarRating[CupRows, MaxRivals];
+        private readonly Transform[,] _cupLevelGroup = new Transform[CupRows, MaxRivals];
         private readonly UiButton[] _join = new UiButton[CupRows], _decline = new UiButton[CupRows];
         private readonly Text _noCups;
         private readonly List<PreSeasonCup> _cups = new List<PreSeasonCup>();
@@ -69,7 +71,7 @@ namespace Football.Game
         private List<PreSeasonMatch> _matches = new List<PreSeasonMatch>();
         private List<DateTime> _days = new List<DateTime>();
         private MarketLeague _pickedLeague = new MarketLeague(MarketLeagueKind.FirstDivision);
-        private int _rival, _owner;
+        private int _rival, _owner, _season;
         private DateTime _date;
         private bool _home = true;
         private View _view;
@@ -109,7 +111,8 @@ namespace Football.Game
                 _markText[m] = UiKit.Label(_strip, "MarcaDia" + m, Vector2.zero, new Vector2(80f, 40f), string.Empty, 23, UiTheme.Gold, TextAnchor.MiddleLeft);
             }
 
-            _today = UiKit.Panel(_strip, "Hoy", Vector2.zero, new Vector2(6f, StripHeight + 26f), UiTheme.Text);
+            _past = UiKit.Panel(_strip, "Pasado", Vector2.zero, Vector2.one, new Color(0f, 0f, 0f, 0.38f)); // los días que ya pasaron, apagados
+            _today = UiKit.Panel(_strip, "Hoy", Vector2.zero, new Vector2(6f, 26f), UiTheme.Text);
             _todayText = UiKit.Label(_strip, "HoyTexto", Vector2.zero, new Vector2(120f, 34f), Locale.Get("pre.today"), 22, UiTheme.Text);
 
             Transform plan = _groups[0] = CreateGroup(p, "Plan");
@@ -128,7 +131,7 @@ namespace Football.Game
             for (int w = 0; w < MaxWeeks; w++)
             {
                 float y = 558f - w * WeekRow;
-                _weekName[w] = UiKit.Label(plan, "SemanaNombre" + w, new Vector2(1105f, y), new Vector2(270f, 70f), string.Empty, 25, UiTheme.Text, TextAnchor.MiddleLeft);
+                _weekName[w] = UiKit.Label(plan, "SemanaNombre" + w, new Vector2(1130f, y), new Vector2(270f, 70f), string.Empty, 25, UiTheme.Text, TextAnchor.MiddleLeft);
                 _weekFocus[w] = UiKit.Button(plan, "SemanaTrabajo" + w, new Vector2(1385f, y), new Vector2(270f, 68f), string.Empty, 27, UiTheme.Button);
                 _weekEffect[w] = UiKit.Label(plan, "SemanaEfecto" + w, new Vector2(1682f, y), new Vector2(300f, 70f), string.Empty, 23, UiTheme.TextDim, TextAnchor.MiddleLeft);
             }
@@ -137,14 +140,16 @@ namespace Football.Game
             for (int i = 0; i < CupRows; i++)
             {
                 float y = 574f - i * CupRow;
-                _cupCard[i] = UiKit.Panel(cups, "Torneo" + i, new Vector2(960f, y), new Vector2(Right - Left, CupRow - 10f), UiTheme.Card);
+                _cupCard[i] = UiKit.Panel(cups, "Torneo" + i, new Vector2(960f, y), new Vector2(Right - Left, CupRow - 10f), UiTheme.Button);
                 _cupName[i] = UiKit.Label(cups, "TorneoNombre" + i, new Vector2(335f, y + 37f), new Vector2(460f, 46f), string.Empty, 31, UiTheme.Gold, TextAnchor.MiddleLeft);
                 _cupDates[i] = UiKit.Label(cups, "TorneoFechas" + i, new Vector2(335f, y - 23f), new Vector2(460f, 72f), string.Empty, 24, UiTheme.TextDim, TextAnchor.MiddleLeft);
                 for (int r = 0; r < MaxRivals; r++)
                 {
                     float x = 660f + r * 178f;
-                    _cupCrest[i, r] = new ClubCrest(cups, new Vector2(x, y + 20f), 72f);
-                    _cupRival[i, r] = UiKit.Label(cups, "TorneoRival" + i + "_" + r, new Vector2(x, y - 41f), new Vector2(172f, 36f), string.Empty, 23, UiTheme.Text);
+                    _cupCrest[i, r] = new ClubCrest(cups, new Vector2(x, y + 28f), 62f);
+                    _cupRival[i, r] = UiKit.Label(cups, "TorneoRival" + i + "_" + r, new Vector2(x, y - 21f), new Vector2(172f, 34f), string.Empty, 23, UiTheme.Text);
+                    _cupLevelGroup[i, r] = CreateGroup(cups, "TorneoNivel" + i + "_" + r);
+                    _cupLevel[i, r] = new StarRating(_cupLevelGroup[i, r], new Vector2(x, y - 49f));
                 }
 
                 _cupMoney[i] = UiKit.Label(cups, "TorneoPremio" + i, new Vector2(1292f, y), new Vector2(330f, 116f), string.Empty, 25, UiTheme.Text, TextAnchor.MiddleLeft);
@@ -195,7 +200,11 @@ namespace Football.Game
 
         /// <summary>Elige la vista: 0 el plan, 1 los torneos, 2 los amistosos.</summary>
         /// <param name="view">Vista.</param>
-        public void ShowView(int view) => _view = (View)Mathf.Clamp(view, 0, Views - 1);
+        public void ShowView(int view)
+        {
+            _view = (View)Mathf.Clamp(view, 0, Views - 1);
+            _season = Session.Data.Season;
+        }
 
         /// <inheritdoc />
         public override void Refresh()
@@ -203,6 +212,11 @@ namespace Football.Game
             if (Session == null)
             {
                 return;
+            }
+
+            if (_season != Data.Season)
+            {
+                ShowView((int)View.Plan); // cada pretemporada empieza por el plan
             }
 
             bool active = Session.PreSeasonActive;
@@ -277,7 +291,9 @@ namespace Football.Game
 
             _openerText.text = CareerText.Format("pre.strip_opener", CareerText.ShortDate(plan.Opener));
             float today = X(Data.Today);
-            _today.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(today, Left + 3f, Right), StripY);
+            _past.rectTransform.anchoredPosition = new Vector2((Left + today) * 0.5f, StripY);
+            _past.rectTransform.sizeDelta = new Vector2(Mathf.Max(0f, today - Left), StripHeight);
+            _today.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(today, Left + 3f, Right), StripY + StripHeight * 0.5f + 4f);
             _todayText.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(today, Left + 40f, Right - 60f), StripY + StripHeight * 0.5f + 28f);
             _matches = Session.UserPreSeasonMatches();
             for (int m = 0; m < MaxMarks; m++)
@@ -409,15 +425,18 @@ namespace Football.Game
                 _cupDates[i].text = on ? Dates(cup) : string.Empty;
                 _cupMoney[i].text = on ? Prizes(cup) : string.Empty;
                 _cupState[i].text = on && !offered ? StateOf(cup) : string.Empty;
+                _cupState[i].color = on && cup.ChampionClubId == Data.UserClubId ? UiTheme.Gold : UiTheme.AccentText;
                 for (int r = 0; r < MaxRivals; r++)
                 {
                     bool rival = on && r + 1 < cup.ClubIds.Count;
                     _cupCrest[i, r].SetVisible(rival);
+                    _cupLevelGroup[i, r].gameObject.SetActive(rival);
                     Club club = rival ? Data.Club(cup.ClubIds[r + 1]) : null;
                     _cupRival[i, r].text = rival ? ClubLabel(club, 15) : string.Empty;
                     if (rival)
                     {
                         _cupCrest[i, r].Set(TeamOf(club));
+                        _cupLevel[i, r].Set(RatingOf(club));
                     }
                 }
 

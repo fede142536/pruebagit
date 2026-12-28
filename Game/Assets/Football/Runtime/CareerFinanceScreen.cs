@@ -170,7 +170,7 @@ namespace Football.Game
             _donut = new DonutChart(p, new Vector2(520f, 370f), 380f, LegendRows, UiTheme.Card);
             for (int i = 0; i < LegendRows; i++)
             {
-                float y = 590f - i * 56f;
+                float y = 602f - i * 52f;
                 _legendColor[i] = UiKit.Panel(p, "LeyendaColor" + i, new Vector2(1000f, y), new Vector2(30f, 30f), SliceColors[i]);
                 _legend[i] = UiKit.Label(p, "Leyenda" + i, new Vector2(1380f, y), new Vector2(700f, 44f), string.Empty, 25, UiTheme.Text, TextAnchor.MiddleLeft);
             }

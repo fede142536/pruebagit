@@ -379,6 +379,44 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
+        public void ThePlanAndTheInvitations_WaitInTheListOfMatters_UntilTheyAreAnswered()
+        {
+            CareerSession s = New();
+            Assert.That(s.Matters().Any(m => m.Kind == MatterKind.PreSeasonPlan), Is.True);
+            s.ConfirmPreSeason();
+            Assert.That(s.Matters().Any(m => m.Kind == MatterKind.PreSeasonPlan), Is.False);
+
+            Matter offers = s.Matters().Find(m => m.Kind == MatterKind.PreSeasonOffers);
+            Assert.That(offers.Count, Is.EqualTo(s.PreSeasonOffers().Count));
+            Assert.That(offers.DaysLeft, Is.GreaterThanOrEqualTo(0));
+            Assert.That(s.JoinCup(s.PreSeasonOffers()[0].Id), Is.EqualTo(PreSeasonAnswer.Done));
+            int open = s.PreSeasonOffers().Count(c => s.CanJoin(c) == PreSeasonAnswer.Done);
+            Assert.That(s.Matters().Find(m => m.Kind == MatterKind.PreSeasonOffers)?.Count ?? 0, Is.EqualTo(open), "la que choca con lo aceptado no espera respuesta");
+            s.PreSeasonOffers().ForEach(c => s.DeclineCup(c.Id));
+            Assert.That(s.Matters().Any(m => m.Kind == MatterKind.PreSeasonOffers), Is.False);
+        }
+
+        [Test]
+        public void TheFirstInvitations_BringForeignRivals_AndTheMatchesShowInTheCalendarWithTheirCrowd()
+        {
+            Assert.That(Enumerable.Range(1, 6).SelectMany(seed => { CareerSession x = New(seed: seed); return x.PreSeasonOffers().SelectMany(c => c.Rivals).Select(id => x.Data.Club(id).Country); }).Distinct().Count(), Is.GreaterThan(1));
+
+            CareerSession s = New();
+            int official = s.CalendarFixtures(s.Data.Season).Count;
+            int river = s.Data.Clubs.First(c => c.Name == "River Plate").Id;
+            DateTime day = s.FriendlyDays()[0];
+            Assert.That(s.ArrangeFriendly(river, true, day), Is.EqualTo(PreSeasonAnswer.Done));
+            List<Fixture> calendar = s.CalendarFixtures(s.Data.Season);
+            Assert.That(calendar.Count, Is.EqualTo(official + 1));
+            Assert.That(calendar.Select(f => f.Date), Is.Ordered);
+            Fixture friendly = s.PreSeasonFixtureOn(day);
+            Assert.That(CareerSession.IsPreSeason(friendly), Is.True);
+            Assert.That(s.PreSeasonFixtureOn(day.AddDays(1)), Is.Null);
+            float share = s.PreSeasonCrowd(friendly, out int capacity);
+            Assert.That(share * capacity, Is.EqualTo(s.QuoteFriendly(river, true).Spectators).Within(capacity * 0.01f));
+        }
+
+        [Test]
         public void EveryClub_IsAValidRival()
         {
             CareerSession s = New("Deportivo Riestra");

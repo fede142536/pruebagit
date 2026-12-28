@@ -142,7 +142,7 @@ namespace Football.Game
         // Cuántos torneos de verano esperan respuesta o, si no hay, que la pretemporada está en marcha.
         private string PreSeasonLabel()
         {
-            int offers = Session.PreSeasonOffers().Count;
+            int offers = Session.PreSeasonOffers().FindAll(c => Session.CanJoin(c) == Football.Core.Career.PreSeasonAnswer.Done).Count;
             return offers == 1 ? Locale.Get("pre.badge_one") : offers > 1 ? CareerText.Format("pre.badge", offers) : Session.PreSeasonActive ? Locale.Get("pre.badge_on") : string.Empty;
         }
 
