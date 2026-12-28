@@ -5,6 +5,7 @@ Uso: python3 Web/revisar_textos.py [--pantallas] archivo.jsonl [más archivos]. 
 Con --pantallas dice además qué pantallas tienen su contenido cargado a un lado (muchas lo están a propósito: es una ayuda, no una falla).
 """
 import json
+import os
 import re
 import sys
 
@@ -16,6 +17,19 @@ BUTTON_HEIGHT = 150.0                   # hasta esta altura, un recuadro es un b
 ON_PURPOSE = re.compile(r'^(FÚTBOL DE PRIMERA|TOTAL REMODELACIÓN\b.*|DISTANCIA|VACACIONES \d+ días)$', re.S)
 # Nombres y números de los jugadores en la cancha: siguen a cada uno y se cruzan cuando ellos se cruzan.
 PLAYER = re.compile(r'^\d+( [^\d]+)?$')
+
+
+def floating():
+    """Rótulos que acompañan al jugador o que entran deslizándose: la carga del tiro y del centro, y la placa del goleador."""
+    folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Data', 'locale')
+    words = set()
+    for name in ('ui.es.json', 'ui.en.json'):
+        with open(os.path.join(folder, name), encoding='utf-8') as file:
+            words.update(re.findall(r'"mx\.charge\.\d+": "([^"]+)"', file.read()))
+    return re.compile(r"^(\d+(\+\d+)?'.*|" + '|'.join(re.escape(w) for w in sorted(words)) + ')$', re.S)
+
+
+FLOATING = floating()
 
 
 def load(line):
@@ -46,7 +60,7 @@ def check(boxes, texts):
     shown = [t for t in texts if not any(b[4] > t['order'] and (b[5] or b[2] - b[0] > 500 and b[3] - b[1] > 300)
                                          and inside(b, (t['box'][0] + t['box'][2]) / 2, (t['box'][1] + t['box'][3]) / 2) for b in boxes)]
     for t in shown:
-        if ON_PURPOSE.match(t['text']):
+        if ON_PURPOSE.match(t['text']) or FLOATING.match(t['text']):
             continue
         x0, y0, x1, y1 = t['box']
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
@@ -63,7 +77,10 @@ def check(boxes, texts):
         if b[3] - b[1] > BUTTON_HEIGHT:
             continue
         mates = [o for o in shown if o is not t and inside(b, (o['box'][0] + o['box'][2]) / 2, (o['box'][1] + o['box'][3]) / 2)]
-        if t['anchor'] % 3 == 1 and not mates and abs(cx - (b[0] + b[2]) / 2) > CENTER:
+        # Con un dibujo a un costado del recuadro (la flecha de INTERIOR), el texto se centra en lo que queda.
+        drawing = any(o is not b and b[4] < o[4] < t['order'] and o[2] - o[0] < (b[2] - b[0]) * 0.4 and inside(b, (o[0] + o[2]) / 2, (o[1] + o[3]) / 2)
+                      and not x0 < (o[0] + o[2]) / 2 < x1 for o in boxes)
+        if t['anchor'] % 3 == 1 and not mates and not drawing and abs(cx - (b[0] + b[2]) / 2) > CENTER:
             yield 'CORRIDO', cx - (b[0] + b[2]) / 2, t
         if not mates and abs(cy - (b[1] + b[3]) / 2) > CENTER:
             yield 'ALTO/BAJO', cy - (b[1] + b[3]) / 2, t

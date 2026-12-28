@@ -225,8 +225,8 @@ namespace Football.Game
             _matchLine = UiKit.Label(o, "PartidoLinea", new Vector2(960f, 865f), new Vector2(1600f, 40f), string.Empty, 26, UiTheme.TextDim);
 
             // Camisetas de los dos equipos (local a la izquierda, visitante a la derecha); cada uno elige titular o alternativa.
-            _leftTitle = UiKit.Label(o, "LocalTitulo", new Vector2(330f, 800f), new Vector2(560f, 44f), string.Empty, 28, UiTheme.Accent);
-            _rightTitle = UiKit.Label(o, "VisitanteTitulo", new Vector2(1590f, 800f), new Vector2(560f, 44f), string.Empty, 28, UiTheme.Accent);
+            _leftTitle = UiKit.Label(o, "LocalTitulo", new Vector2(330f, 800f), new Vector2(460f, 44f), string.Empty, 28, UiTheme.Accent);
+            _rightTitle = UiKit.Label(o, "VisitanteTitulo", new Vector2(1590f, 800f), new Vector2(460f, 44f), string.Empty, 28, UiTheme.Accent);
             for (int side = 0; side < 2; side++)
             {
                 float cx = side == 0 ? 330f : 1590f;
