@@ -74,7 +74,9 @@ namespace Football.Game
         /// <summary>Historial de los mercados de fichajes, ventana por ventana (se abre desde el menú de mercado).</summary>
         TransferLog,
         /// <summary>Ligas de otros países.</summary>
-        WorldLeagues
+        WorldLeagues,
+        /// <summary>Pretemporada: vacaciones, preparación, torneos de verano y amistosos (se abre desde el menú de temporada).</summary>
+        PreSeason
     }
 
     /// <summary>Lo que una pantalla de carrera necesita del contenedor: la partida, la línea de estado y la navegación.</summary>

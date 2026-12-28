@@ -274,6 +274,8 @@ namespace Football.Core.Career
         public ShortlistConfig Shortlist = new ShortlistConfig();
         /// <summary>Clubes de afuera de las ligas de la partida que venden jugadores.</summary>
         public OutsideMarketConfig Outside = new OutsideMarketConfig();
+        /// <summary>Pretemporada: vacaciones, preparación física, torneos de verano y amistosos.</summary>
+        public PreSeasonConfig PreSeason = new PreSeasonConfig();
         /// <summary>Ligas de otros países que se juegan solas mientras corre la carrera.</summary>
         public Football.Core.Competitions.WorldLeaguesConfig World = new Football.Core.Competitions.WorldLeaguesConfig();
         /// <summary>Reclutamiento de juveniles en las provincias.</summary>

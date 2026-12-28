@@ -50,6 +50,7 @@ namespace Football.Game
             },
             new[]
             {
+                new Tile { Section = CareerSection.PreSeason, Key = "preseason", Icon = TileIconKind.Trophy },
                 new Tile { Section = CareerSection.Calendar, Key = "calendar", Icon = TileIconKind.Calendar }, new Tile { Section = CareerSection.History, Key = "history", Icon = TileIconKind.Clock }, new Tile { Section = CareerSection.Recap, Key = "recap", Icon = TileIconKind.Gauge },
                 new Tile { Section = CareerSection.WorldLeagues, Key = "world", Icon = TileIconKind.Table },
                 new Tile { Section = CareerSection.Hub, Key = "tables", Icon = TileIconKind.Table }
@@ -96,7 +97,7 @@ namespace Football.Game
                                   || t.Section == CareerSection.Transfers || t.Section == CareerSection.Office || t.Section == CareerSection.Finance
                                   || t.Section == CareerSection.Stadium || t.Section == CareerSection.Notifications || t.IsCurrency
                                   || t.Section == CareerSection.Training || t.Section == CareerSection.JobOffers || t.Section == CareerSection.Medical || t.Section == CareerSection.Dressing || t.Section == CareerSection.Agents || t.Section == CareerSection.Shortlist || t.Section == CareerSection.TransferLog || t.Section == CareerSection.Assistant || t.Section == CareerSection.DataCenter
-                                  || t.Section == CareerSection.Projects || t.Section == CareerSection.Works || t.Section == CareerSection.Recap || t.Section == CareerSection.WorldLeagues;
+                                  || t.Section == CareerSection.Projects || t.Section == CareerSection.Works || t.Section == CareerSection.Recap || t.Section == CareerSection.WorldLeagues || t.Section == CareerSection.PreSeason;
                 if (!tournament || !careerOnly)
                 {
                     tiles.Add(t);
@@ -111,7 +112,8 @@ namespace Football.Game
                 {
                     Title = Locale.Get("career.menu." + t.Key),
                     Subtitle = Locale.Get("career.menu." + t.Key + ".desc"),
-                    Badge = t.IsCurrency ? CurrencyLabel() : t.Section == CareerSection.Works ? WorksLabel() : t.Section == CareerSection.JobOffers ? OffersLabel() : string.Empty,
+                    Badge = t.IsCurrency ? CurrencyLabel() : t.Section == CareerSection.Works ? WorksLabel() : t.Section == CareerSection.JobOffers ? OffersLabel()
+                        : t.Section == CareerSection.PreSeason ? PreSeasonLabel() : string.Empty,
                     Icon = t.Icon,
                     Enabled = true,
                     Tint = UiTheme.MosaicColor(_tab + 1) // el mismo color que la pestaña de la barra
@@ -135,6 +137,13 @@ namespace Football.Game
         {
             int count = Session.JobOffers.Count;
             return count == 0 ? string.Empty : count == 1 ? Locale.Get("jobs.badge_one") : CareerText.Format("jobs.badge", count);
+        }
+
+        // Cuántos torneos de verano esperan respuesta o, si no hay, que la pretemporada está en marcha.
+        private string PreSeasonLabel()
+        {
+            int offers = Session.PreSeasonOffers().Count;
+            return offers == 1 ? Locale.Get("pre.badge_one") : offers > 1 ? CareerText.Format("pre.badge", offers) : Session.PreSeasonActive ? Locale.Get("pre.badge_on") : string.Empty;
         }
 
         private string CurrencyLabel() => Session.Currency == Football.Core.Career.CareerMoney.Dollars ? Locale.Get("career.currency.usd") : Locale.Get("career.currency.ars");

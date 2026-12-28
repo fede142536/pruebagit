@@ -211,7 +211,8 @@ namespace Football.Core.Career
             SignContract(offer.WeeklyWage, offer.Years);
             _jobOffers.Clear();
             _inbox.SetClub(clubId);
-            PendingUserFixture = TodaysUserFixture() ?? ContinentalFixtureToday();
+            BeginPreSeason(); // si todavía no empezó el campeonato, arma la pretemporada del club nuevo
+            PendingUserFixture = UserFixtureToday();
             _inbox.Post(previous.Length > 0 ? "news.job_accepted" : "news.job_accepted_free", Data.Club(clubId).Name, previous);
             SyncCoachMarket();
             SyncJobs();
@@ -247,6 +248,7 @@ namespace Football.Core.Career
             _offers.Clear();
             _scoutAssignments.Clear();
             _training = new Management.TrainingPlan();
+            ClosePreSeason();
             _loads.Clear();
             _rushed.Clear();
             _mentors.Clear();

@@ -27,12 +27,14 @@ namespace Football.Core.Management
         /// <param name="squad">Estado de todos los jugadores del club (por id), incluidos los que no jugaron.</param>
         /// <param name="medicalLevel">Nivel del departamento médico (1–5).</param>
         /// <param name="rng">Azar (días de baja).</param>
-        public void Apply(MatchReport report, int side, IDictionary<int, PlayerCondition> squad, int medicalLevel, IRandom rng)
+        /// <param name="friendly">Partido no oficial: cansa y puede lesionar, pesa menos en la forma y la moral, y no cuenta para minutos, promesas ni tarjetas.</param>
+        public void Apply(MatchReport report, int side, IDictionary<int, PlayerCondition> squad, int medicalLevel, IRandom rng, bool friendly = false)
         {
             ManagementConfig c = _config;
             TeamReport team = report.Teams[side];
             int goalsFor = team.Goals, goalsAgainst = report.Teams[1 - side].Goals;
             int result = goalsFor > goalsAgainst ? 0 : goalsFor == goalsAgainst ? 1 : 2;
+            float weight = friendly ? c.FriendlyWeight : 1f;
             var played = new HashSet<int>();
             foreach (PlayerReport p in team.Players)
             {
@@ -42,23 +44,32 @@ namespace Football.Core.Management
                 }
 
                 played.Add(p.PlayerId);
-                cond.Debuted = true; // el canterano que pisa la cancha en primera ya puede bajar a la reserva
-                cond.SeasonMinutes += p.Minutes;
-                cond.MinutesSincePromise += p.Minutes;
+                if (!friendly)
+                {
+                    cond.Debuted = true; // el canterano que pisa la cancha en primera ya puede bajar a la reserva
+                    cond.SeasonMinutes += p.Minutes;
+                    cond.MinutesSincePromise += p.Minutes;
+                }
+
                 cond.Fitness = Math.Max(0f, Math.Min(cond.Fitness, p.StaminaLeft) - c.MatchWearPer90 * MathUtil.Clamp01(p.Minutes / 90f));
                 if (p.Rating > 0f)
                 {
-                    cond.Form += c.FormSmoothing * (p.Rating - cond.Form);
-                    cond.Morale += c.RatingMorale * (p.Rating - 6f);
+                    cond.Form += weight * c.FormSmoothing * (p.Rating - cond.Form);
+                    cond.Morale += weight * c.RatingMorale * (p.Rating - 6f);
                 }
 
-                cond.Morale += c.ResultMorale[result];
+                cond.Morale += weight * c.ResultMorale[result];
                 cond.Morale = MathUtil.Clamp(cond.Morale, 0f, 100f);
                 if (p.Stats.Injured)
                 {
                     float saving = 1f - c.MedicalLevelSaving * (Math.Max(1, medicalLevel) - 1);
                     cond.InjuryDays = (int)Math.Ceiling(rng.NextInt(c.InjuryDays[0], c.InjuryDays[1] + 1) * saving);
                     _bus.Publish(new PlayerInjured { PlayerId = p.PlayerId, Days = cond.InjuryDays });
+                }
+
+                if (friendly)
+                {
+                    continue; // las tarjetas de un amistoso no se arrastran al campeonato
                 }
 
                 if (p.Stats.Reds > 0)
@@ -77,6 +88,11 @@ namespace Football.Core.Management
                 {
                     _bus.Publish(new PlayerOneYellowAway { PlayerId = p.PlayerId, Yellows = cond.AccumulatedYellows });
                 }
+            }
+
+            if (friendly)
+            {
+                return; // tampoco sirve para cumplir una fecha de sanción
             }
 
             foreach (PlayerCondition cond in squad.Values)

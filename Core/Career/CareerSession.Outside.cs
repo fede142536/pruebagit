@@ -42,6 +42,8 @@ namespace Football.Core.Career
             }
 
             StartWorld();
+            StartMissingPreSeason();
+            InviteWithEveryone();
         }
 
         private DateTime FirstDayOf(int season) => new DateTime(season, _cfg.Career.SeasonStartMonth, _cfg.Career.SeasonStartDay).AddDays(-_cfg.Career.DaysBetweenRounds);
@@ -199,7 +201,7 @@ namespace Football.Core.Career
                 Data.Ops.Blobs[OutsideLeftKey] = _outside.Encode();
             }
 
-            var used = new HashSet<int>(Data.Players.Values.Where(p => p.ClubId < 0).Select(p => p.ClubId.Value).Concat(Data.Loans.Select(l => l.OwnerClubId)));
+            var used = new HashSet<int>(Data.Players.Values.Where(p => p.ClubId < 0).Select(p => p.ClubId.Value).Concat(Data.Loans.Select(l => l.OwnerClubId)).Concat(PreSeasonClubs()));
             Data.Ops.Blobs[OutsideClubsKey] = string.Join(";", Data.ForeignClubs.Values.Where(c => OutsideMarket.IsOutsideClub(c.Id) && used.Contains(c.Id)).OrderBy(c => c.Id)
                 .Select(c => c.Id.ToString(Inv) + "|" + Clean(c.Name) + "|" + Clean(c.ShortName) + "|" + Clean(c.Country) + "|" + c.Division.ToString(Inv)));
         }

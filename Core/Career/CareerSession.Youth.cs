@@ -353,7 +353,7 @@ namespace Football.Core.Career
                     }
 
                     _gained.Clear();
-                    YouthDevelopment.Apply(p, cond, points, rng, 0f, mine ? TrainingPlan.PoolFor(_training.Focus, p.Position) : null, cc.Training.PoolShare, mine ? _gained : null);
+                    YouthDevelopment.Apply(p, cond, points, rng, 0f, mine ? TrainingPlan.PoolFor(_training.FocusNow, p.Position) : null, cc.Training.PoolShare, mine ? _gained : null);
                     RecordGains(p);
                 }
             }

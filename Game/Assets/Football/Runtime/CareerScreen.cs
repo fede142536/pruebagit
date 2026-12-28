@@ -99,6 +99,7 @@ namespace Football.Game
         private readonly CareerShortlistScreen _shortlist;
         private readonly CareerTransferLogScreen _transferLog;
         private readonly CareerWorldLeaguesScreen _world;
+        private readonly CareerPreSeasonScreen _preSeason;
         private readonly CareerRecruitingScreen _recruiting;
         private readonly CareerAssistantScreen _assistant;
         private readonly CareerProjectsScreen _projects;
@@ -237,6 +238,7 @@ namespace Football.Game
             _shortlist = new CareerShortlistScreen(Root, this);
             _transferLog = new CareerTransferLogScreen(Root, this);
             _world = new CareerWorldLeaguesScreen(Root, this);
+            _preSeason = new CareerPreSeasonScreen(Root, this, (title, options, picked, chosen) => _picker.Show(title, options, picked, chosen));
             _recruiting = new CareerRecruitingScreen(Root, this);
             _assistant = new CareerAssistantScreen(Root, this);
             _projects = new CareerProjectsScreen(Root, this);
@@ -552,6 +554,11 @@ namespace Football.Game
                 case MatterKind.Unavailable: OpenMatchLineup(back); break; // el lesionado conserva su lugar en el once inicial: se lo reemplaza por hoy
                 case MatterKind.LeaveRequest:
                 case MatterKind.Prospects: OpenFrom(CareerSection.Recruiting, back); break;
+                case MatterKind.PreSeasonOffers:
+                case MatterKind.PreSeasonPlan:
+                    _preSeason.ShowView(matter.Kind == MatterKind.PreSeasonOffers ? 1 : 0);
+                    OpenFrom(CareerSection.PreSeason, back);
+                    break;
                 default: OpenFrom(CareerSection.Contracts, back); break;
             }
         }
@@ -659,7 +666,7 @@ namespace Football.Game
                 case CareerSection.Squad: case CareerSection.Lineup: case CareerSection.Contracts: case CareerSection.Reserve: case CareerSection.Recruiting: case CareerSection.Training: case CareerSection.Medical: case CareerSection.Dressing: case CareerSection.Assistant: case CareerSection.DataCenter: return 1;
                 case CareerSection.Market: case CareerSection.Transfers: case CareerSection.Agents: case CareerSection.Shortlist: case CareerSection.TransferLog: return 2;
                 case CareerSection.Office: case CareerSection.Finance: case CareerSection.Stadium: case CareerSection.Projects: case CareerSection.Works: case CareerSection.Notifications: case CareerSection.MatchOptions: case CareerSection.JobOffers: return 3;
-                case CareerSection.Calendar: case CareerSection.History: case CareerSection.Recap: case CareerSection.WorldLeagues: return 4;
+                case CareerSection.Calendar: case CareerSection.History: case CareerSection.Recap: case CareerSection.WorldLeagues: case CareerSection.PreSeason: return 4;
                 case CareerSection.Menu: return _menu.Tab;
                 default: return 0; // central y sponsor
             }
@@ -730,6 +737,7 @@ namespace Football.Game
             _shortlist.SetVisible(section == CareerSection.Shortlist);
             _transferLog.SetVisible(section == CareerSection.TransferLog);
             _world.SetVisible(section == CareerSection.WorldLeagues);
+            _preSeason.SetVisible(section == CareerSection.PreSeason);
             _recruiting.SetVisible(section == CareerSection.Recruiting);
             _assistant.SetVisible(section == CareerSection.Assistant);
             _projects.SetVisible(section == CareerSection.Projects);
@@ -1016,6 +1024,7 @@ namespace Football.Game
                     case CareerSection.Shortlist: _shortlist.Tap(p); break;
                     case CareerSection.TransferLog: _transferLog.Tap(p); break;
                     case CareerSection.WorldLeagues: _world.Tap(p); break;
+                    case CareerSection.PreSeason: _preSeason.Tap(p); break;
                     case CareerSection.Recruiting: _recruiting.Tap(p); break;
                     case CareerSection.Assistant: _assistant.Tap(p); break;
                     case CareerSection.Projects: _projects.Tap(p); break;
@@ -1066,6 +1075,7 @@ namespace Football.Game
                 case CareerSection.Shortlist: _shortlist.Refresh(); break;
                 case CareerSection.TransferLog: _transferLog.Refresh(); break;
                 case CareerSection.WorldLeagues: _world.Refresh(); break;
+                case CareerSection.PreSeason: _preSeason.Refresh(); break;
                 case CareerSection.Recruiting: _recruiting.Refresh(); break;
                 case CareerSection.Assistant: _assistant.Refresh(); break;
                 case CareerSection.Projects: _projects.Refresh(); break;
@@ -1892,7 +1902,7 @@ namespace Football.Game
             for (int i = 0; i < args.Length; i++)
             {
                 // Los avisos del motor traen el identificador del jugador: se muestra su nombre; las claves de la interfaz, su texto.
-                if (args[i].StartsWith("stadium.", StringComparison.Ordinal) || args[i].StartsWith("attr.", StringComparison.Ordinal) || args[i].StartsWith("personality.", StringComparison.Ordinal) || args[i].StartsWith("agent.", StringComparison.Ordinal) || args[i].StartsWith("objective.", StringComparison.Ordinal) || args[i].StartsWith("province.", StringComparison.Ordinal) || args[i].StartsWith("project.", StringComparison.Ordinal))
+                if (args[i].StartsWith("stadium.", StringComparison.Ordinal) || args[i].StartsWith("attr.", StringComparison.Ordinal) || args[i].StartsWith("personality.", StringComparison.Ordinal) || args[i].StartsWith("agent.", StringComparison.Ordinal) || args[i].StartsWith("objective.", StringComparison.Ordinal) || args[i].StartsWith("province.", StringComparison.Ordinal) || args[i].StartsWith("project.", StringComparison.Ordinal) || args[i].StartsWith("pre.cup.", StringComparison.Ordinal))
                 {
                     shown[i] = Locale.Get(args[i]);
                     continue;

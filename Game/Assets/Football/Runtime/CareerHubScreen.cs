@@ -271,7 +271,7 @@ namespace Football.Game
             _bannerClub.text = user.Name.ToUpperInvariant();
             _bannerCompetition.text = Session.CurrentTournament().Name;
 
-            Fixture upcoming = Session.PendingUserFixture ?? Session.NextUserFixture();
+            Fixture upcoming = Session.NextUserMatch();
             int kind = upcoming == null ? 0 : CareerSession.IsCup(upcoming) ? 2 : 1;
             if (kind != _autoKind)
             {
@@ -429,7 +429,7 @@ namespace Football.Game
 
         private void RefreshMatch(CareerData d)
         {
-            Fixture next = Session.PendingUserFixture ?? Session.NextUserFixture();
+            Fixture next = Session.NextUserMatch();
             bool today = Session.PendingUserFixture != null;
             _matchGroup.SetActive(next != null);
             _noMatch.gameObject.SetActive(next == null);
@@ -445,13 +445,13 @@ namespace Football.Game
             {
                 Club home = d.Club(next.HomeClubId), away = d.Club(next.AwayClubId);
                 _date.text = (today ? Locale.Get("career.today") + "  ·  " : string.Empty) + next.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-                _round.text = Session.IsContinental(next) ? ContinentalRound(next)
+                _round.text = CareerSession.IsPreSeason(next) ? CareerText.PreSeasonRound(Session, next) : Session.IsContinental(next) ? ContinentalRound(next)
                     : CareerSession.IsCup(next)
                     ? Session.CompetitionName(next) + "  ·  " + CareerText.CupStage(Session.TiesInRound(next), next.Round)
                     : CareerText.Format("career.matchday", next.Round) + "  ·  " + Session.CurrentTournament().Name;
                 MatchForecast forecast = Session.ForecastOf(next);
                 _weather.text = Locale.Get("weather." + (int)forecast.Weather) + "  ·  " + CareerText.Num(forecast.Temperature) + " °C"
-                                + "  ·  " + (d.Stadiums.TryGetValue(next.HomeClubId, out StadiumState stadium) ? stadium.Name : home.Name);
+                                + "  ·  " + CareerController.VenueOf(Session, next);
                 SetSide(home, _homeCrest, _homeName, _homeStars);
                 SetSide(away, _awayCrest, _awayName, _awayStars);
             }
@@ -483,12 +483,12 @@ namespace Football.Game
                 DateTime day = d.Today.Date.AddDays(i);
                 _dayName[i].text = Locale.Get("day." + (int)day.DayOfWeek);
                 _dayNumber[i].text = CareerText.Num(day.Day);
-                Fixture f = d.Fixtures.Find(x => x.Date.Date == day && (x.HomeClubId == d.UserClubId || x.AwayClubId == d.UserClubId));
-                bool cup = f != null && CareerSession.IsCup(f);
-                _dayMatch[i].text = f == null ? string.Empty
+                Fixture f = d.Fixtures.Find(x => x.Date.Date == day && (x.HomeClubId == d.UserClubId || x.AwayClubId == d.UserClubId)) ?? Session.PreSeasonFixtureOn(day);
+                bool cup = f != null && (CareerSession.IsCup(f) || CareerSession.IsPreSeason(f)), holiday = f == null && Session.PreSeasonActive && day < Session.PreSeason.Return;
+                _dayMatch[i].text = f == null ? (holiday ? Locale.Get("pre.day_holiday") : string.Empty)
                     : (f.HomeClubId == d.UserClubId ? Locale.Get("career.home_short") : Locale.Get("career.away_short")) + " "
                       + d.Club(f.HomeClubId == d.UserClubId ? f.AwayClubId : f.HomeClubId).Name;
-                _dayMatch[i].color = cup ? UiTheme.Gold : UiTheme.Accent;
+                _dayMatch[i].color = holiday ? UiTheme.TextDim : cup ? UiTheme.Gold : UiTheme.Accent;
                 _dayCell[i].color = i == 0 ? UiTheme.Selected : UiTheme.Panel;
                 UiTheme.FrameEdge(_dayCell[i]).color = i == 0 ? UiTheme.AccentStrong : f != null ? UiTheme.AccentText : UiTheme.Line; // hoy resaltado; con partido, borde verde
             }
@@ -512,7 +512,7 @@ namespace Football.Game
             }
         }
 
-        private static string KeyOf(Matter m) => (int)m.Kind + "|" + m.PlayerId + "|" + m.ClubId + "|" + (m.Kind == MatterKind.Expiring ? 0 : m.Count);
+        private static string KeyOf(Matter m) => (int)m.Kind + "|" + m.PlayerId + "|" + m.ClubId + "|" + (m.Kind == MatterKind.Expiring ? 0 : m.Latest != 0 ? m.Latest : m.Count);
 
         private void RememberMatters()
         {

@@ -248,7 +248,7 @@ namespace Football.Core.Career
             return new AttendanceInput
             {
                 Capacity = StadiumRemodelingSystem.UsableCapacity(s, _cfg.Career.Stadium), ParkingSpaces = s.ParkingSpaces, Price = price,
-                Importance = importance, Reputation = Data.Finances[f.HomeClubId].Reputation, OpponentReputation = Data.Finances[f.AwayClubId].Reputation,
+                Importance = importance, Reputation = Data.Finances[f.HomeClubId].Reputation, OpponentReputation = ReputationOf(f.AwayClubId),
                 Form = FormOf(f.HomeClubId), PositionVsExpectation = PositionVsExpectation(f.HomeClubId),
                 FanMood = user ? Data.Supporters.Relation / 100f : NeutralMood, SupporterUnrest = user ? Data.Supporters.Unrest : 0f
             };

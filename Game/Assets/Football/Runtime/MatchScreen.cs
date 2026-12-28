@@ -619,7 +619,8 @@ namespace Football.Game
             {
                 var engine = new MatchEngine(config, new SeededRandom(engineSeed).Fork("engine"), home, away, difficulty, difficulty)
                 {
-                    ExtraTimeAllowed = _knockout && !benchmark, AggregateLead = AggregateLead,
+                    ExtraTimeAllowed = _knockout && !benchmark && (bookmark == null || !Football.Core.Career.CareerSession.IsPreSeason(bookmark.FixtureId)), // los torneos de verano van directo a los penales
+                    AggregateLead = AggregateLead,
                     ManualHalfTime = !benchmark // en el descanso el partido espera a que salgas del menú (el benchmark sigue solo)
                 };
                 engine.SetHuman(0, !benchmark && !_spectator);

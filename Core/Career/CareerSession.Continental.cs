@@ -328,14 +328,14 @@ namespace Football.Core.Career
 
         /// <summary>El partido es de una copa continental (partido «virtual» del usuario, que no está en el calendario de las ligas).</summary>
         /// <param name="f">Partido.</param>
-        public bool IsContinental(Fixture f) => f != null && f.Id < 0;
+        public bool IsContinental(Fixture f) => f != null && f.Id < 0 && !IsPreSeason(f);
 
         /// <summary>El partido de hoy es de una copa continental.</summary>
         public bool PendingIsContinental => _pendingMatch != null;
 
-        /// <summary>El partido de hoy define una eliminatoria (copa nacional, fase final, vuelta o final continental): si queda igualado va a la prórroga y a los penales.</summary>
+        /// <summary>El partido de hoy define una eliminatoria (copa nacional, fase final, vuelta o final continental, torneo de verano): si queda igualado va a la prórroga y a los penales.</summary>
         public bool PendingKnockout =>
-            PendingUserFixture != null && (_pendingMatch != null ? ContinentalCup.IsDecider(_pendingMatch) : IsCup(PendingUserFixture));
+            PendingUserFixture != null && (_pendingPre != null ? NeedsWinner(_pendingPre) : _pendingMatch != null ? ContinentalCup.IsDecider(_pendingMatch) : IsCup(PendingUserFixture));
 
         /// <summary>Goles de ventaja del usuario de los partidos anteriores de la serie (la ida), para el global de la vuelta.</summary>
         public int PendingAggregateLead
@@ -400,9 +400,15 @@ namespace Football.Core.Career
                 return RealForeignSetup(TeamToday(real), rng, baseId);
             }
 
-            Formation formation = TeamBuilder.ParseFormation(ForeignIdentity(t.Name).Formation);
-            MatchTeamSetup setup = RosterFactory.CreateTeam(rng, t.Name, t.Strength, formation, StyleOf(ForeignIdentity(t.Name)));
-            ApplySetPieces(setup, ForeignIdentity(t.Name).SetPieces);
+            return GenericSetup(t.Name, t.Strength, rng, baseId);
+        }
+
+        /// <summary>Equipo de relleno para un club sin plantel en los datos: jugadores genéricos de su nivel, con identificadores negativos.</summary>
+        private MatchTeamSetup GenericSetup(string name, float strength, Common.IRandom rng, int baseId)
+        {
+            ClubIdentity identity = ForeignIdentity(name);
+            MatchTeamSetup setup = RosterFactory.CreateTeam(rng, name, strength, TeamBuilder.ParseFormation(identity.Formation), StyleOf(identity));
+            ApplySetPieces(setup, identity.SetPieces);
             for (int i = 0; i < setup.Players.Length; i++)
             {
                 setup.Players[i].Id = baseId - i;
@@ -412,8 +418,8 @@ namespace Football.Core.Career
             setup.Bench = new PlayerMatchView[benchRoles.Length];
             for (int i = 0; i < benchRoles.Length; i++)
             {
-                var view = new PlayerMatchView { Id = baseId - setup.Players.Length - i, Name = t.Name + " S" + (i + 1), Number = setup.Players.Length + 1 + i, Role = benchRoles[i] };
-                RosterFactory.FillAttributes(rng, t.Strength - 3f, benchRoles[i], view.Attributes);
+                var view = new PlayerMatchView { Id = baseId - setup.Players.Length - i, Name = name + " S" + (i + 1), Number = setup.Players.Length + 1 + i, Role = benchRoles[i] };
+                RosterFactory.FillAttributes(rng, strength - 3f, benchRoles[i], view.Attributes);
                 setup.Bench[i] = view;
             }
 

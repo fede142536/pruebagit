@@ -35,6 +35,7 @@ namespace Football.Core.Tests.Career
         private static float Year(CareerSession s, Player p)
         {
             float before = PlayerRatings.Overall(p.Attributes, p.Position);
+            s.Training.WeekFocus = null; // acá solo pasan las semanas de juveniles: sin esto, todo el año sería la primera semana de la pretemporada
             for (int w = 0; w < 52; w++)
             {
                 s.YouthWeek();

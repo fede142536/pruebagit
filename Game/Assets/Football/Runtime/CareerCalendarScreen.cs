@@ -211,7 +211,7 @@ namespace Football.Game
         /// <summary>Página donde está el próximo partido por jugar, para que se vea lo que viene.</summary>
         private int FirstUnplayedOffset()
         {
-            List<Fixture> mine = Session.UserFixtures(Season);
+            List<Fixture> mine = Session.CalendarFixtures(Season);
             int next = mine.FindIndex(f => !f.IsPlayed);
             return next < 0 ? 0 : next / Rows * Rows;
         }
@@ -225,7 +225,7 @@ namespace Football.Game
             }
 
             CareerData d = Data;
-            List<Fixture> mine = Session.UserFixtures(Season);
+            List<Fixture> mine = Session.CalendarFixtures(Season);
             _season.text = CareerText.Format("calendar.season", Season);
             _seasonPrev.SetVisible(_seasonIndex < _seasons.Count - 1);
             _seasonNext.SetVisible(_seasonIndex > 0);
@@ -237,7 +237,7 @@ namespace Football.Game
             {
                 Fixture f = mine[_offset + k];
                 int row = k + 1;
-                string competition = Session.CompetitionName(f) + "  ·  " + (CareerSession.IsCup(f)
+                string competition = CareerSession.IsPreSeason(f) ? CareerText.PreSeasonRound(Session, f) : Session.CompetitionName(f) + "  ·  " + (CareerSession.IsCup(f)
                     ? CareerText.CupStage(Session.TiesInRound(f), f.Round)
                     : CareerText.Format("career.matchday", f.Round));
                 _grid.SetRow(row, f.Date.ToString("dd/MM/yy", CultureInfo.InvariantCulture), competition, CareerText.Fit(d.Club(f.HomeClubId).Name, 24), CareerText.Score(f),
@@ -245,7 +245,7 @@ namespace Football.Game
                 bool userHome = f.HomeClubId == d.UserClubId;
                 _grid.SetColor(row, userHome ? 2 : 4, UiTheme.Accent);
                 _grid.SetColor(row, 5, ResultColor(f));
-                if (CareerSession.IsCup(f))
+                if (CareerSession.IsCup(f) || CareerSession.IsPreSeason(f))
                 {
                     _grid.SetColor(row, 1, UiTheme.Gold);
                 }
@@ -271,6 +271,11 @@ namespace Football.Game
             if (mine == theirs && CareerSession.IsCup(f))
             {
                 return Locale.Get(Session.CupWinner(f) == Data.UserClubId ? "calendar.win" : "calendar.loss"); // la copa se define por penales
+            }
+
+            if (mine == theirs && f.HomePenalties.HasValue && CareerSession.IsPreSeason(f))
+            {
+                return Locale.Get(f.HomePenalties > f.AwayPenalties == (f.HomeClubId == Data.UserClubId) ? "calendar.win" : "calendar.loss"); // los torneos de verano, también
             }
 
             return Locale.Get(mine > theirs ? "calendar.win" : mine == theirs ? "calendar.draw" : "calendar.loss");
@@ -317,7 +322,7 @@ namespace Football.Game
             {
                 _offset = Mathf.Max(0, _offset - Rows);
             }
-            else if (_pageNext.Root.activeSelf && _pageNext.Contains(p) && _offset + Rows < Session.UserFixtures(Season).Count)
+            else if (_pageNext.Root.activeSelf && _pageNext.Contains(p) && _offset + Rows < Session.CalendarFixtures(Season).Count)
             {
                 _offset += Rows;
             }

@@ -24,7 +24,11 @@ namespace Football.Core.Career
         /// <summary>Candidatos de los reclutadores que esperan respuesta.</summary>
         Prospects,
         /// <summary>Contratos que vencen al cerrar la temporada.</summary>
-        Expiring
+        Expiring,
+        /// <summary>Invitaciones a torneos de verano que esperan respuesta.</summary>
+        PreSeasonOffers,
+        /// <summary>El plan de la pretemporada todavía no se revisó.</summary>
+        PreSeasonPlan
     }
 
     /// <summary>Un asunto sin resolver. Sale del estado de la partida: sigue en la lista hasta que se resuelve, se haya leído o no la noticia.</summary>
@@ -40,6 +44,8 @@ namespace Football.Core.Career
         public int ClubId;
         /// <summary>Monto (0 si no hay).</summary>
         public long Amount;
+        /// <summary>El último que se sumó, cuando la lista crece y se achica sola: solo uno nuevo vuelve a avisar (0 si no hace falta).</summary>
+        public int Latest;
         /// <summary>Días que quedan para decidir (−1 sin plazo).</summary>
         public int DaysLeft = -1;
     }
@@ -107,6 +113,17 @@ namespace Football.Core.Career
             if (_prospects.Count > 0)
             {
                 list.Add(new Matter { Kind = MatterKind.Prospects, Count = _prospects.Count, DaysLeft = DaysUntil(_prospects.Min(p => p.ValidUntil)) });
+            }
+
+            List<PreSeasonCup> cups = PreSeasonOffers();
+            if (cups.Count > 0)
+            {
+                list.Add(new Matter { Kind = MatterKind.PreSeasonOffers, Count = cups.Count, Latest = cups.Max(c => c.Id), DaysLeft = DaysUntil(cups[0].Deadline) });
+            }
+
+            if (PreSeasonActive && !_pre.Confirmed)
+            {
+                list.Add(new Matter { Kind = MatterKind.PreSeasonPlan, DaysLeft = DaysUntil(OnHoliday ? _pre.Return : _pre.Opener) });
             }
 
             List<Player> expiring = ExpiringContracts();

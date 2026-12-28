@@ -204,7 +204,7 @@ namespace Football.Core.Career
             }
 
             PrepareCoaches();
-            PendingUserFixture = TodaysUserFixture() ?? ContinentalFixtureToday();
+            PendingUserFixture = UserFixtureToday();
         }
 
         // ------------------------------------------------------------------ partida nueva
@@ -235,7 +235,8 @@ namespace Football.Core.Career
             db = new TeamDatabase { Source = db.Source, Updated = db.Updated, Notes = db.Notes, Rivalries = db.Rivalries, FreeAgents = db.FreeAgents, Teams = db.Teams.Where(t => country == null ? !t.IsForeign : PlaysIn(t, country)).ToArray() };
             var rng = new SeededRandom((ulong)(uint)seed);
             var market = new TransferMarket(configs.Management);
-            DateTime start = new DateTime(season, cc.SeasonStartMonth, cc.SeasonStartDay).AddDays(-cc.DaysBetweenRounds);
+            // La carrera empieza con el plantel de vuelta de las vacaciones, unas semanas antes del debut; el Torneo, en la semana del primer partido.
+            DateTime start = new DateTime(season, cc.SeasonStartMonth, cc.SeasonStartDay).AddDays(tournamentOnly ? -cc.DaysBetweenRounds : -DaysPerWeek * cc.PreSeason.FirstCareerWeeks);
             var data = new CareerData { Seed = seed, Season = season, Today = start, TournamentOnly = tournamentOnly, Manager = manager ?? new ManagerProfile() };
             data.Supporters.Relation = cc.Supporters.StartingRelation;
             data.Tactics.Formation = cc.Formation;
@@ -533,6 +534,7 @@ namespace Football.Core.Career
             }
 
             StartContinentalCups();
+            BeginPreSeason();
         }
 
         /// <summary>Nacional B: los clubes de segunda juegan todos contra todos, ida y vuelta, desde la primera fecha del año.</summary>
@@ -596,6 +598,7 @@ namespace Football.Core.Career
             DropFallenOffers();
             _inbox.MarkReadBefore(Data.Today.AddDays(-_cfg.Career.NewsFreshDays));
             RestAllSquads();
+            ShapeDay();
             InternationalDay();
             DeadlineDay();
             DerbyWeekNotice();
@@ -650,6 +653,7 @@ namespace Football.Core.Career
             CheckCompetitionEnds();
             TickContinental();
             TickWorld(true);
+            PreSeasonDay();
             ReviewSupporters();
             CoachMarketDay();
             if (Data.Manager.Sacked)
@@ -657,7 +661,7 @@ namespace Football.Core.Career
                 return DayOutcome.ManagerSacked;
             }
 
-            PendingUserFixture = TodaysUserFixture() ?? ContinentalFixtureToday();
+            PendingUserFixture = UserFixtureToday();
             if (PendingUserFixture != null)
             {
                 return DayOutcome.UserMatchToday;
@@ -713,6 +717,12 @@ namespace Football.Core.Career
                 return;
             }
 
+            if (_pendingPre != null)
+            {
+                PreparePreSeasonMatch(out home, out away);
+                return;
+            }
+
             home = Setup(f.HomeClubId, true);
             away = Setup(f.AwayClubId, false);
             home.HomeSupport = HomeSupport(f);
@@ -726,6 +736,12 @@ namespace Football.Core.Career
             if (_pendingMatch != null)
             {
                 FinishContinental(report ?? throw new ArgumentNullException(nameof(report)));
+                return;
+            }
+
+            if (_pendingPre != null)
+            {
+                FinishPreSeason(report ?? throw new ArgumentNullException(nameof(report)));
                 return;
             }
 
@@ -744,6 +760,11 @@ namespace Football.Core.Career
             if (_pendingMatch != null)
             {
                 return FinishContinental(null);
+            }
+
+            if (_pendingPre != null)
+            {
+                return FinishPreSeason(null);
             }
 
             EnsurePlayableSquad();
@@ -996,7 +1017,11 @@ namespace Football.Core.Career
         /// <param name="f">Partido entre clubes de la carrera.</param>
         public float HomeSupport(Fixture f)
         {
-            AttendanceResult crowd = MatchAttendanceCalculator.Compute(AttendanceInputFor(f, ImportanceOf(f), TicketPriceFor(f)), _cfg.Career.Attendance);
+            return SupportOf(MatchAttendanceCalculator.Compute(AttendanceInputFor(f, ImportanceOf(f), TicketPriceFor(f)), _cfg.Career.Attendance));
+        }
+
+        private float SupportOf(AttendanceResult crowd)
+        {
             float size = MathUtil.Clamp01(crowd.Spectators / (float)Math.Max(1, _cfg.Career.FullSupportSpectators));
             return MathUtil.Clamp01(crowd.Ratio * (_cfg.Career.SmallGroundSupport + (1f - _cfg.Career.SmallGroundSupport) * size));
         }

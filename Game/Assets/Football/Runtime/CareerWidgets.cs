@@ -111,6 +111,23 @@ namespace Football.Game
             return f.HomePenalties.HasValue && f.AwayPenalties.HasValue ? score + " (" + f.HomePenalties + "-" + f.AwayPenalties + ")" : score;
         }
 
+        /// <summary>Qué partido de pretemporada es: «Amistoso» o «Copa Mar del Plata · semifinal».</summary>
+        /// <param name="session">Partida.</param>
+        /// <param name="f">Partido de pretemporada.</param>
+        public static string PreSeasonRound(Football.Core.Career.CareerSession session, Football.Core.Domain.Fixture f)
+        {
+            Football.Core.Career.PreSeasonMatch match = session.PreSeasonMatchOf(f);
+            Football.Core.Career.PreSeasonCup cup = session.PreSeasonCupOf(match);
+            if (cup == null)
+            {
+                return Locale.Get("pre.friendly");
+            }
+
+            string round = cup.Format == Football.Core.Career.PreSeasonFormat.Triangular ? Format("pre.round.day", match.Round)
+                : Locale.Get(match.Final ? "pre.round.final" : match.Round == 1 ? "pre.round.semi" : "pre.round.third");
+            return Locale.Get(cup.NameKey) + "  ·  " + round;
+        }
+
         /// <summary>Miles como texto corto («57,2k»).</summary>
         public static string Thousands(int value) => (value / (float)Thousand).ToString("0.#", NumberText.Format) + "k";
     }

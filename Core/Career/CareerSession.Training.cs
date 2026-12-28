@@ -133,7 +133,7 @@ namespace Football.Core.Career
         public (float Growth, float Recovery, float Injury) TrainingEffects()
         {
             TrainingConfig cfg = _cfg.Career.Training;
-            return (_training.GrowthScale(cfg) * FacilityGrowth(), _training.RecoveryScale(cfg), _training.InjuryChance(cfg) * ProjectInjuryFactor());
+            return (_training.GrowthScale(cfg) * FacilityGrowth(), _training.RecoveryScale(cfg), _training.InjuryChance(cfg) * ProjectInjuryFactor() * PreSeasonRisk);
         }
 
         /// <summary>Lo que dejó el entrenamiento en un jugador del plantel.</summary>
@@ -222,15 +222,22 @@ namespace Football.Core.Career
         internal void TrainingWeek()
         {
             UpdateLoads();
+            if (OnHoliday)
+            {
+                _training.LastInjuries = 0;
+                SyncTraining();
+                return; // de vacaciones no se entrena
+            }
+
             MentoringWeek();
             TrainingConfig cfg = _cfg.Career.Training;
             Common.IRandom rng = _dayRng.Fork("entrenamiento" + Data.Today.Ticks);
             int medical = Data.Facilities[Data.UserClubId][FacilityKind.Medical].Level;
             float saving = 1f - _cfg.Management.MedicalLevelSaving * (Math.Max(1, medical) - 1);
-            float chance = _training.InjuryChance(cfg) * ProjectInjuryFactor();
+            float chance = _training.InjuryChance(cfg) * ProjectInjuryFactor() * PreSeasonRisk;
             _training.LastInjuries = 0;
             _training.DrillWeek(cfg);
-            float morale = cfg.WeeklyMorale[(int)_training.Intensity];
+            float morale = cfg.WeeklyMorale[(int)_training.IntensityNow];
             foreach (Player p in FullRoster(Data.UserClubId))
             {
                 PlayerCondition cond = Data.Conditions[p.Id];
@@ -269,7 +276,7 @@ namespace Football.Core.Career
                     continue;
                 }
 
-                t.Progress += cfg.IndividualPointsPerWeek * byAge * cfg.GrowthScale[(int)_training.Intensity] * FacilityGrowth();
+                t.Progress += cfg.IndividualPointsPerWeek * byAge * cfg.GrowthScale[(int)_training.IntensityNow] * FacilityGrowth();
                 while (t.Progress >= 1f)
                 {
                     t.Progress -= 1f;
@@ -306,7 +313,7 @@ namespace Football.Core.Career
             }
 
             _gained.Clear();
-            YouthDevelopment.Apply(p, cond, 1f, rng, cfg.WorkCeiling, TrainingPlan.PoolFor(_training.Focus, p.Position), 1f, _gained);
+            YouthDevelopment.Apply(p, cond, 1f, rng, cfg.WorkCeiling, TrainingPlan.PoolFor(_training.FocusNow, p.Position), 1f, _gained);
             RecordGains(p);
         }
 

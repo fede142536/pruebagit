@@ -37,6 +37,8 @@ namespace Football.Core.Management
             { "news.transfer_in", PlayerAndMoney }, { "news.transfer_out", PlayerAndMoney },
             { "news.renewal_counter", MoneySecond }, { "news.player_released", MoneySecond }, { "news.offer_received", MoneyThird }, { "news.loan_bought", MoneyThird },
             { "news.loan_offer_obligation", new[] { NewsArgKind.Plain, NewsArgKind.Plain, NewsArgKind.Plain, NewsArgKind.Money } },
+            { "news.pre_offer", MoneyThird }, { "news.pre_second", MoneyThird }, { "news.pre_champion", MoneySecond },
+            { "news.pre_friendly", new[] { NewsArgKind.Plain, NewsArgKind.Plain, NewsArgKind.Plain, NewsArgKind.Plain, NewsArgKind.Money } },
             { "news.facility_upgraded", new[] { NewsArgKind.Facility } }
         };
 

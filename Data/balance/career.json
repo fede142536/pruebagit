@@ -626,6 +626,229 @@
     "StepDownPerYear": 1,
     "StepDownHome": 3
   },
+  "PreSeason": {
+    "FirstCareerWeeks": 3,
+    "FirstCareerHolidayDays": 19,
+    "Weeks": [
+      2,
+      6
+    ],
+    "MinHolidayDays": 7,
+    "DefaultHolidayDays": 21,
+    "DefaultMaxWeeks": 5,
+    "ShortHolidayDays": 14,
+    "LongHolidayDays": 21,
+    "ShortHolidayMorale": -6,
+    "LongHolidayMorale": 4,
+    "LossPerDay": 0.018,
+    "MaxLoss": 0.5,
+    "AgeLossFrom": 29,
+    "AgeLossPerYear": 0.025,
+    "StaminaLossSpread": 0.3,
+    "Remaining": [
+      0.68,
+      0.55,
+      0.82,
+      0.82,
+      0.82,
+      0.95
+    ],
+    "Load": [
+      0.025,
+      0.05,
+      0.01,
+      0.01,
+      0.01,
+      0
+    ],
+    "LoadKept": [
+      0.7,
+      0.9,
+      0.5,
+      0.5,
+      0.5,
+      0.15
+    ],
+    "Intensity": [
+      1,
+      2,
+      1,
+      1,
+      1,
+      0
+    ],
+    "InjuryScale": 1.5,
+    "SeasonRemaining": 0.72,
+    "SeasonLoadKept": 0.5,
+    "MatchRemaining": 0.9,
+    "TravelLoad": 0.03,
+    "RivalEnergy": 0.86,
+    "RivalEnergyBefore": 0.62,
+    "EvenEnergy": 0.02,
+    "MinEnergy": 0.35,
+    "FullShape": 0.995,
+    "DefaultPlan": [
+      1,
+      0,
+      2
+    ],
+    "MinRestDays": 3,
+    "FirstMatchDay": 4,
+    "WindowDays": 23,
+    "QuietDays": 3,
+    "NoticeDays": 2,
+    "MaxFriendlies": 4,
+    "TicketShare": 0.6,
+    "Demand": 0.55,
+    "MarqueeFrom": 70,
+    "MarqueeBonus": 0.6,
+    "VisitorShare": 0.25,
+    "VisitorSharePerPoint": 0.004,
+    "VisitorShareMin": 0.08,
+    "VisitorShareMax": 0.6,
+    "CapacityBase": 6000,
+    "CapacityPerReputation": 5.5,
+    "CupCapacity": 40000,
+    "CupCrowd": 0.35,
+    "CupCrowdPerReputation": 0.007,
+    "CupOffers": 4,
+    "OfferDays": [
+      0,
+      0,
+      6,
+      13
+    ],
+    "FirstOfferDays": [
+      0,
+      0,
+      0,
+      2
+    ],
+    "ReplyDays": 3,
+    "CupWindowDays": 17,
+    "CupGapDays": 3,
+    "TriangularGapDays": 2,
+    "PurseUsd": 1200000,
+    "FeeShare": 0.3,
+    "SecondShare": 0.4,
+    "PurseNoise": 0.1,
+    "PurseStepUsd": 5000,
+    "RivalsBelow": 14,
+    "RivalsAbove": 12,
+    "WinMorale": 4,
+    "WinPopularity": 2,
+    "Cups": [
+      {
+        "Key": "mar_del_plata",
+        "Format": 2,
+        "Countries": [
+          "Argentina"
+        ],
+        "Abroad": false,
+        "MinReputation": 0,
+        "Prize": 1
+      },
+      {
+        "Key": "cordoba",
+        "Format": 1,
+        "Countries": [
+          "Argentina"
+        ],
+        "Abroad": false,
+        "MinReputation": 0,
+        "Prize": 1
+      },
+      {
+        "Key": "salta",
+        "Format": 0,
+        "Countries": [
+          "Argentina"
+        ],
+        "Abroad": false,
+        "MinReputation": 0,
+        "Prize": 0.8
+      },
+      {
+        "Key": "rio_de_la_plata",
+        "Format": 2,
+        "Countries": [
+          "Uruguay",
+          "Argentina",
+          "Uruguay"
+        ],
+        "Abroad": false,
+        "MinReputation": 0,
+        "Prize": 1
+      },
+      {
+        "Key": "atlantico",
+        "Format": 2,
+        "Countries": [
+          "Brasil",
+          "Uruguay",
+          "Brasil"
+        ],
+        "Abroad": true,
+        "MinReputation": 45,
+        "Prize": 1.1
+      },
+      {
+        "Key": "pacifico",
+        "Format": 2,
+        "Countries": [
+          "Chile",
+          "Colombia",
+          "Ecuador"
+        ],
+        "Abroad": true,
+        "MinReputation": 35,
+        "Prize": 1.1
+      },
+      {
+        "Key": "miami",
+        "Format": 1,
+        "Countries": [
+          "Inglaterra",
+          "Brasil"
+        ],
+        "Abroad": true,
+        "MinReputation": 60,
+        "Prize": 1.15
+      },
+      {
+        "Key": "mediterraneo",
+        "Format": 2,
+        "Countries": [
+          "Espa\u00F1a",
+          "Italia",
+          "Espa\u00F1a"
+        ],
+        "Abroad": true,
+        "MinReputation": 60,
+        "Prize": 1.2
+      },
+      {
+        "Key": "madrid",
+        "Format": 0,
+        "Countries": [
+          "Espa\u00F1a"
+        ],
+        "Abroad": true,
+        "MinReputation": 55,
+        "Prize": 1
+      },
+      {
+        "Key": "londres",
+        "Format": 0,
+        "Countries": [
+          "Inglaterra"
+        ],
+        "Abroad": true,
+        "MinReputation": 55,
+        "Prize": 1
+      }
+    ]
+  },
   "World": {
     "Leagues": [
       {

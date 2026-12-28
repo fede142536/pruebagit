@@ -23,7 +23,7 @@ namespace Football.Game
 
         private readonly UiButton[] _focus = new UiButton[6], _intensity = new UiButton[3];
         private readonly UiButton[] _player = new UiButton[Rows], _attribute = new UiButton[Rows];
-        private readonly UiButton _back, _prev, _next, _suggest, _clearAll, _resultsTab, _individualTab;
+        private readonly UiButton _back, _preSeason, _prev, _next, _suggest, _clearAll, _resultsTab, _individualTab;
         private readonly Text _effects, _works, _hint, _page;
         private readonly Text[] _drillValue = new Text[TrainingPlan.Groups.Length], _result = new Text[Rows];
         private readonly UiBar[] _drill = new UiBar[TrainingPlan.Groups.Length];
@@ -81,6 +81,7 @@ namespace Football.Game
             _clearAll = UiKit.Button(p, "QuitarTodos", new Vector2(1720f, 326f), new Vector2(260f, 56f), Locale.Get("training.clear_all"), 25, UiTheme.Button);
             _hint = UiKit.Label(p, "Ayuda", new Vector2(1370f, 230f), new Vector2(960f, 120f), string.Empty, 23, UiTheme.TextDim, TextAnchor.UpperLeft);
             _back = UiKit.Button(p, "Volver", new Vector2(250f, 120f), new Vector2(240f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
+            _preSeason = UiKit.Button(p, "Pretemporada", new Vector2(640f, 120f), new Vector2(480f, 64f), Locale.Get("training.preseason"), 25, UiTheme.Accent);
         }
 
         /// <inheritdoc />
@@ -122,6 +123,7 @@ namespace Football.Game
                 recovery.ToString("0.00", NumberText.Format), (injury * 100f).ToString("0.0", NumberText.Format));
             AttributeId[] pool = TrainingPlan.PoolOf(plan.Focus);
             _works.text = pool == null ? Locale.Get("training.works." + (int)plan.Focus) : CareerText.Format("training.works", Names(pool));
+            _preSeason.SetVisible(Session.PreSeasonActive); // hasta el debut manda el trabajo de cada semana de la pretemporada
             RefreshDrill(plan);
             _report = Session.TrainingReport();
             Select(_resultsTab, !_individual);
@@ -237,6 +239,12 @@ namespace Football.Game
             if (_back.Contains(p))
             {
                 Host.Open(Host.TakeBack(CareerSection.Menu));
+                return;
+            }
+
+            if (_preSeason.Root.activeSelf && _preSeason.Contains(p))
+            {
+                Host.OpenFrom(CareerSection.PreSeason, CareerSection.Training);
                 return;
             }
 

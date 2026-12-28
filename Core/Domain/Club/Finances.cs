@@ -31,7 +31,9 @@ namespace Football.Core.Domain
         /// <summary>Ventas de la tienda oficial.</summary>
         Merchandise,
         /// <summary>Gastos de funcionamiento: viajes, seguridad, empleados, inferiores. Crecen con el tamaño del club.</summary>
-        Operations
+        Operations,
+        /// <summary>Pretemporada: amistosos y torneos de verano.</summary>
+        Friendlies
     }
 
     /// <summary>Un movimiento de dinero (positivo = ingreso).</summary>

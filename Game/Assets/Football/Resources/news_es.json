@@ -140,5 +140,18 @@
   "news.invest_board": "La directiva pregunta por qué hay tanto dinero parado. Espera que inviertas unos {0} más en fichajes u obras.",
   "news.invest_fans": "Los hinchas protestan: «El club junta plata y el equipo no mejora». La relación con los socios empieza a bajar.",
   "news.invest_ultimatum": "La directiva exige un plan de inversión. Mientras la caja siga parada, tu popularidad bajará cada mes.",
-  "news.invest_thanks": "La directiva ve que el dinero del club se está usando y da por cerrado el reclamo."
+  "news.invest_thanks": "La directiva ve que el dinero del club se está usando y da por cerrado el reclamo.",
+  "news.pre_start": "Pretemporada: {0} días de vacaciones y {1} semanas de preparación. El plan, las invitaciones y los amistosos están en PRETEMPORADA.",
+  "news.pre_work": "El plantel ya está trabajando: faltan {0} días para el debut. El plan, las invitaciones y los amistosos están en PRETEMPORADA.",
+  "news.pre_offer": "Invitación a un torneo de verano: {0}, con {1}. En juego: {2}. Plazo para contestar: {3} días.",
+  "news.pre_back": "El plantel volvió después de {0} días de vacaciones. Estado físico: {1} %.",
+  "news.pre_back_short": "El plantel volvió con pocas ganas: {0} días de vacaciones le parecieron poco. Estado físico: {1} %.",
+  "news.pre_end": "Terminó la pretemporada: el plantel llega al debut con {0} % de energía; los rivales, con {1} %.",
+  "news.pre_friendly": "Amistoso: {0} {1} - {2} {3}. Ingreso: {4}.",
+  "news.pre_cup_result": "{0}: {1} {2} - {3} {4}.",
+  "news.pre_final": "{0}: tu equipo juega la final contra {1}.",
+  "news.pre_third": "{0}: tu equipo juega por el tercer puesto contra {1}.",
+  "news.pre_champion": "¡Campeón de verano! Tu equipo se quedó con el torneo: {0}. Premio: {1}.",
+  "news.pre_second": "{0}: campeón, {1}. Tu equipo terminó segundo y cobra {2}.",
+  "news.pre_cup_end": "{0}: el campeón fue {1}."
 }

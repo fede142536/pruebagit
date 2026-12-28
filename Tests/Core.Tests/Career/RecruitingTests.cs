@@ -30,7 +30,11 @@ namespace Football.Core.Tests.Career
         /// <summary>Avanza hasta que el viaje termine y el primer lunes posterior entregue el informe.</summary>
         private static void RunUntilReport(CareerSession s, int months)
         {
-            Weeks(s, (int)((s.Data.Today.AddMonths(months).AddDays(8) - s.Data.Today).TotalDays / 7) + 1);
+            int most = (int)((s.Data.Today.AddMonths(months).AddDays(8) - s.Data.Today).TotalDays / 7) + 1;
+            for (int w = 0; w < most && s.ActiveTrips.Count > 0; w++)
+            {
+                Weeks(s, 1); // hasta el informe y no más: con las semanas, otros clubes se llevan candidatos
+            }
         }
 
         /// <summary>Avanza semanas corriendo solo el paso semanal del reclutamiento (simular la liga entera haría las pruebas lentísimas).</summary>

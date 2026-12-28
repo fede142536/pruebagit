@@ -114,6 +114,14 @@ namespace Football.Core.Management
         public TrainingFocus Focus = TrainingFocus.Balanced;
         /// <summary>Intensidad.</summary>
         public TrainingIntensity Intensity = TrainingIntensity.Normal;
+        /// <summary>Enfoque que manda esta semana sobre el del plan (la pretemporada); null = el del plan. No se guarda.</summary>
+        public TrainingFocus? WeekFocus;
+        /// <summary>Intensidad que acompaña a <see cref="WeekFocus"/>.</summary>
+        public TrainingIntensity WeekIntensity = TrainingIntensity.Normal;
+        /// <summary>Enfoque con el que se entrena esta semana.</summary>
+        public TrainingFocus FocusNow => WeekFocus ?? Focus;
+        /// <summary>Intensidad con la que se entrena esta semana.</summary>
+        public TrainingIntensity IntensityNow => WeekFocus.HasValue ? WeekIntensity : Intensity;
         /// <summary>Entrenamientos individuales por jugador.</summary>
         public readonly Dictionary<int, IndividualTraining> Individual = new Dictionary<int, IndividualTraining>();
         /// <summary>Grupos que se ponen a punto, en el orden de <see cref="Drill"/>.</summary>
@@ -163,8 +171,8 @@ namespace Football.Core.Management
         {
             for (int g = 0; g < Groups.Length; g++)
             {
-                float target = Focus == Groups[g] ? 1f - cfg.DrillBalanced : Focus == TrainingFocus.Balanced ? 0f : -cfg.DrillBalanced;
-                Drill[g] += Math.Max(-cfg.DrillFade, Math.Min(cfg.DrillGain[(int)Intensity], target - Drill[g]));
+                float target = FocusNow == Groups[g] ? 1f - cfg.DrillBalanced : FocusNow == TrainingFocus.Balanced ? 0f : -cfg.DrillBalanced;
+                Drill[g] += Math.Max(-cfg.DrillFade, Math.Min(cfg.DrillGain[(int)IntensityNow], target - Drill[g]));
             }
         }
 
@@ -211,17 +219,17 @@ namespace Football.Core.Management
         /// <summary>Multiplicador del progreso de los jugadores con este plan.</summary>
         /// <param name="cfg">Parámetros.</param>
         public float GrowthScale(TrainingConfig cfg) =>
-            cfg.GrowthScale[(int)Intensity] * (Focus == TrainingFocus.Recovery ? cfg.RecoveryFocusGrowth : 1f);
+            cfg.GrowthScale[(int)IntensityNow] * (FocusNow == TrainingFocus.Recovery ? cfg.RecoveryFocusGrowth : 1f);
 
         /// <summary>Multiplicador de la recuperación física diaria con este plan.</summary>
         /// <param name="cfg">Parámetros.</param>
         public float RecoveryScale(TrainingConfig cfg) =>
-            cfg.RecoveryScale[(int)Intensity] * (Focus == TrainingFocus.Recovery ? cfg.RecoveryFocusRest : 1f);
+            cfg.RecoveryScale[(int)IntensityNow] * (FocusNow == TrainingFocus.Recovery ? cfg.RecoveryFocusRest : 1f);
 
         /// <summary>Probabilidad semanal de lesionarse entrenando con este plan.</summary>
         /// <param name="cfg">Parámetros.</param>
         public float InjuryChance(TrainingConfig cfg) =>
-            cfg.InjuryChance[(int)Intensity] * (Focus == TrainingFocus.Recovery ? cfg.RecoveryFocusInjury : 1f);
+            cfg.InjuryChance[(int)IntensityNow] * (FocusNow == TrainingFocus.Recovery ? cfg.RecoveryFocusInjury : 1f);
 
         /// <summary>
         /// Texto para guardar el plan (<c>enfoque|intensidad|jugador:atributo:progreso,…|puesta a punto,…|jugador:atributo,…|jugador:puntos,…|lesionados</c>;

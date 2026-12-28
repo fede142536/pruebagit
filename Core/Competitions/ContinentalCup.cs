@@ -284,11 +284,22 @@ namespace Football.Core.Competitions
         /// <param name="rng">Azar.</param>
         public void Simulate(ContinentalMatch match, IRandom rng)
         {
-            float diff = Teams[match.Home].Strength - Teams[match.Away].Strength;
-            int hg = Poisson(rng, _rules.HomeGoals * (float)Math.Exp(_rules.StrengthSensitivity * diff * 0.5f));
-            int ag = Poisson(rng, _rules.AwayGoals * (float)Math.Exp(-_rules.StrengthSensitivity * diff * 0.5f));
+            (int hg, int ag) = Score(Teams[match.Home].Strength, Teams[match.Away].Strength, _rules, rng);
             Record(match, hg, ag);
             ResolvePenalties(match, rng);
+        }
+
+        /// <summary>Resultado al azar de un partido entre dos equipos según su fuerza (goles de Poisson).</summary>
+        /// <param name="home">Fuerza del local.</param>
+        /// <param name="away">Fuerza del visitante.</param>
+        /// <param name="rules">Reglas (goles medios y cuánto pesa la diferencia).</param>
+        /// <param name="rng">Azar.</param>
+        public static (int Home, int Away) Score(float home, float away, ContinentalRules rules, IRandom rng)
+        {
+            float diff = home - away;
+            int hg = Poisson(rng, rules.HomeGoals * (float)Math.Exp(rules.StrengthSensitivity * diff * 0.5f));
+            int ag = Poisson(rng, rules.AwayGoals * (float)Math.Exp(-rules.StrengthSensitivity * diff * 0.5f));
+            return (hg, ag);
         }
 
         /// <summary>Si el partido (ya anotado) deja una eliminatoria igualada, la define una tanda simple: cinco por equipo y, si siguen igualados, de a uno.</summary>
@@ -302,21 +313,28 @@ namespace Football.Core.Competitions
                 return;
             }
 
-            float diff = Teams[match.Home].Strength - Teams[match.Away].Strength;
-            float edge = MathUtil.Clamp(_rules.PenaltyStrengthBonus * diff, -0.15f, 0.15f);
+            (match.HomePenalties, match.AwayPenalties) = PenaltyScore(Teams[match.Home].Strength - Teams[match.Away].Strength, _rules, rng);
+        }
+
+        /// <summary>Tanda de penales simple: cinco por equipo y, si siguen igualados, otra vuelta.</summary>
+        /// <param name="advantage">Diferencia de fuerza a favor del local.</param>
+        /// <param name="rules">Reglas (acierto y cuánto pesa la diferencia).</param>
+        /// <param name="rng">Azar.</param>
+        public static (int Home, int Away) PenaltyScore(float advantage, ContinentalRules rules, IRandom rng)
+        {
+            float edge = MathUtil.Clamp(rules.PenaltyStrengthBonus * advantage, -0.15f, 0.15f);
             int hp, ap;
             do
             {
                 hp = ap = 0;
                 for (int i = 0; i < 5; i++)
                 {
-                    hp += rng.Chance(_rules.PenaltyChance + edge) ? 1 : 0;
-                    ap += rng.Chance(_rules.PenaltyChance - edge) ? 1 : 0;
+                    hp += rng.Chance(rules.PenaltyChance + edge) ? 1 : 0;
+                    ap += rng.Chance(rules.PenaltyChance - edge) ? 1 : 0;
                 }
             }
             while (hp == ap);
-            match.HomePenalties = hp;
-            match.AwayPenalties = ap;
+            return (hp, ap);
         }
 
         /// <summary>El partido es el que define la eliminatoria: la vuelta de octavos, cuartos o semifinales, o la final.</summary>

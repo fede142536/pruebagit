@@ -21,7 +21,7 @@ namespace Football.Game
 
         private const int TabCount = 4;
         private const int LedgerRows = 14;
-        private const int LegendRows = 8;
+        private const int LegendRows = 9;
         private const float PriceStepShare = 0.05f;
         private const float BudgetMoveShare = 0.1f;
         private const int StaffImprovement = 2;
@@ -29,12 +29,13 @@ namespace Football.Game
         private static readonly FinanceCategory[] IncomeCategories =
         {
             FinanceCategory.Gate, FinanceCategory.Members, FinanceCategory.Television, FinanceCategory.Sponsors,
-            FinanceCategory.Matchday, FinanceCategory.Merchandise, FinanceCategory.Prizes, FinanceCategory.Transfers
+            FinanceCategory.Matchday, FinanceCategory.Merchandise, FinanceCategory.Prizes, FinanceCategory.Transfers, FinanceCategory.Friendlies
         };
         private static readonly Color[] SliceColors =
         {
             new Color(0.22f, 0.88f, 0.78f), new Color(0.3f, 0.6f, 0.95f), new Color(0.65f, 0.45f, 0.95f), new Color(1f, 0.82f, 0.25f),
-            new Color(1f, 0.55f, 0.3f), new Color(0.95f, 0.4f, 0.6f), new Color(0.5f, 0.85f, 0.35f), new Color(0.75f, 0.78f, 0.85f)
+            new Color(1f, 0.55f, 0.3f), new Color(0.95f, 0.4f, 0.6f), new Color(0.5f, 0.85f, 0.35f), new Color(0.75f, 0.78f, 0.85f),
+            new Color(0.2f, 0.72f, 0.5f)
         };
         private static readonly StaffRole[] ShownStaff = { StaffRole.Manager, StaffRole.Scout, StaffRole.Physio, StaffRole.YouthCoach };
 

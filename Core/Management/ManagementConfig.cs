@@ -20,6 +20,8 @@ namespace Football.Core.Management
         public float[] ResultMorale = { 4f, 0f, -4f };
         /// <summary>Moral extra por cada punto de nota por encima (o debajo) de 6.</summary>
         public float RatingMorale = 2f;
+        /// <summary>Cuánto pesa un partido de pretemporada en la forma y la moral, comparado con uno oficial.</summary>
+        public float FriendlyWeight = 0.5f;
         /// <summary>Recuperación física por día de descanso.</summary>
         public float FitnessRecoveryPerDay = 0.10f;
         /// <summary>Desgaste extra por partido jugado completo (fracción de estado físico; se escala por los minutos jugados). Se suma al cansancio del propio partido.</summary>

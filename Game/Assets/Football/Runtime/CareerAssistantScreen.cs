@@ -86,6 +86,9 @@ namespace Football.Game
             }
         }
 
+        // Antes del debut manda el plan de la pretemporada: el paso del entrenamiento lleva ahí.
+        private bool InPreSeason(int step) => step == (int)GuideStep.Training && Session.PreSeasonActive;
+
         /// <summary>Primer día de la carrera: cinco pasos con un botón para ir a cada pantalla; los hechos quedan tildados.</summary>
         private void ShowGuide()
         {
@@ -94,7 +97,7 @@ namespace Football.Game
                 bool step = i < CareerSession.GuideSteps, done = step && Session.GuideDone((GuideStep)i);
                 _marks[i].gameObject.SetActive(step);
                 _tips[i].gameObject.SetActive(true);
-                _tips[i].text = Locale.Get(step ? "guide.step." + i : "guide.end");
+                _tips[i].text = Locale.Get(!step ? "guide.end" : InPreSeason(i) ? "guide.step.pre" : "guide.step." + i);
                 _tips[i].color = done || !step ? UiTheme.TextDim : UiTheme.Text;
                 if (step)
                 {
@@ -113,7 +116,7 @@ namespace Football.Game
                 if (_go[i].Contains(p))
                 {
                     Session.CompleteGuideStep((GuideStep)i);
-                    Host.OpenFrom(StepSections[i], CareerSection.Assistant); // atrás vuelve a la guía
+                    Host.OpenFrom(InPreSeason(i) ? CareerSection.PreSeason : StepSections[i], CareerSection.Assistant); // atrás vuelve a la guía
                     return;
                 }
             }

@@ -111,12 +111,32 @@ namespace Football.Game
         public StadiumLook MatchStadium()
         {
             Fixture f = Session?.PendingUserFixture;
+            if (CareerSession.IsPreSeason(f))
+            {
+                float crowd = Session.PreSeasonCrowd(f, out int capacity);
+                bool known = Session.PreSeasonCupOf(Session.PreSeasonMatchOf(f)) == null && Session.Data.Stadiums.ContainsKey(f.HomeClubId);
+                StadiumLook look = known ? StadiumLook.From(Session.Data.Stadiums[f.HomeClubId], crowd) : new StadiumLook { Attendance = crowd, Tiers = StadiumLook.TiersFor(capacity) };
+                look.Name = VenueOf(Session, f);
+                look.Weather = Session.ForecastOf(f).Weather;
+                return look;
+            }
+
             if (f == null || !Session.Data.Stadiums.TryGetValue(f.HomeClubId, out StadiumState stadium))
             {
                 return StadiumLook.Full;
             }
 
             return StadiumLook.From(stadium, Session.ExpectedAttendance(f), Session.ForecastOf(f).Weather); // el mismo cielo que anuncia el pronóstico
+        }
+
+        /// <summary>Dónde se juega un partido: el estadio del local, la sede del torneo de verano o, si no se conoce el estadio, el club.</summary>
+        /// <param name="session">Partida.</param>
+        /// <param name="f">Partido.</param>
+        public static string VenueOf(CareerSession session, Fixture f)
+        {
+            PreSeasonCup cup = session.PreSeasonCupOf(session.PreSeasonMatchOf(f));
+            return cup != null ? Locale.Get("pre.place." + cup.Key)
+                : session.Data.Stadiums.TryGetValue(f.HomeClubId, out StadiumState stadium) ? stadium.Name : session.Data.Club(f.HomeClubId).Name;
         }
 
         /// <summary>Oculta la pantalla.</summary>
@@ -190,7 +210,11 @@ namespace Football.Game
         /// <param name="against">Goles del rival.</param>
         /// <param name="penalties">Penales convertidos por el usuario en la tanda.</param>
         /// <param name="penaltiesAgainst">Penales convertidos por el rival.</param>
-        public string TitleWith(int goals, int against, int penalties, int penaltiesAgainst) => Session?.TitleWith(goals, against, penalties, penaltiesAgainst);
+        public string TitleWith(int goals, int against, int penalties, int penaltiesAgainst)
+        {
+            string title = Session?.TitleWith(goals, against, penalties, penaltiesAgainst);
+            return title != null && title.StartsWith("pre.cup.", StringComparison.Ordinal) ? Locale.Get(title) : title; // los torneos de verano traen la clave de su nombre
+        }
 
         /// <summary>
         /// Texto de la prórroga y de la tanda del último partido jugado (vacío si se definió en los 90 minutos): tanda con cada disparo,

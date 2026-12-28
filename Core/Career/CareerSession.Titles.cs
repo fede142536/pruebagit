@@ -19,7 +19,7 @@ namespace Football.Core.Career
         /// <param name="rivalGoals">Goles del rival.</param>
         /// <param name="userPenalties">Penales convertidos por el usuario en la tanda (0 si no hubo).</param>
         /// <param name="rivalPenalties">Penales convertidos por el rival en la tanda (0 si no hubo).</param>
-        /// <returns>Nombre del título («Apertura 2027»), o null si el resultado no da ninguno.</returns>
+        /// <returns>Nombre del título («Apertura 2027»; en un torneo de verano, la clave de su nombre en los textos), o null si el resultado no da ninguno.</returns>
         public string TitleWith(int userGoals, int rivalGoals, int userPenalties = 0, int rivalPenalties = 0)
         {
             Fixture f = PendingUserFixture;
@@ -32,6 +32,11 @@ namespace Football.Core.Career
             if (_pendingMatch != null)
             {
                 return won && _pendingMatch.Stage == ContinentalStage.Final ? ContinentalName(_pendingCup.Kind) : null;
+            }
+
+            if (_pendingPre != null)
+            {
+                return PreSeasonTitleWith(userGoals, rivalGoals, won);
             }
 
             CompetitionInfo c = Data.Competitions.Find(x => x.Id == f.CompetitionId);

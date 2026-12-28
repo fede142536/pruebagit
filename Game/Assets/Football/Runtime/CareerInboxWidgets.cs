@@ -27,6 +27,8 @@ namespace Football.Game
                 case MatterKind.Unavailable: return TileIconKind.Pitch;
                 case MatterKind.RenewalReply:
                 case MatterKind.Expiring: return TileIconKind.Document;
+                case MatterKind.PreSeasonOffers: return TileIconKind.Trophy;
+                case MatterKind.PreSeasonPlan: return TileIconKind.Gauge;
                 default: return TileIconKind.Person;
             }
         }
@@ -47,6 +49,7 @@ namespace Football.Game
                 case MatterKind.LeaveRequest: return CareerText.Format(key, player);
                 case MatterKind.RenewalReply: return CareerText.Format(key, player, CareerText.Money(m.Amount));
                 case MatterKind.JobOffers: return m.Count == 1 ? CareerText.Format(key + ".one", club) : CareerText.Format(key + ".many", m.Count);
+                case MatterKind.PreSeasonPlan: return Locale.Get(key);
                 default: return m.Count == 1 ? CareerText.Format(key + ".one", player) : CareerText.Format(key + ".many", m.Count);
             }
         }
@@ -86,6 +89,7 @@ namespace Football.Game
             if (Has("project")) { return CareerSection.Projects; }
             if (Has("record")) { return CareerSection.History; }
             if (Has("world_")) { return CareerSection.WorldLeagues; }
+            if (Has("news.pre_")) { return CareerSection.PreSeason; }
             if (Has("news.result")) { return CareerSection.Reports; }
             switch (NewsCategories.Of(k))
             {

@@ -201,7 +201,7 @@ namespace Football.Core.Tests.Career
         public void TheCups_SurviveASaveAndALoad()
         {
             CareerSession s = NewCareer();
-            for (int i = 0; i < 90; i++)
+            for (int i = 0; i < 105; i++)
             {
                 if (s.AdvanceDay() == DayOutcome.UserMatchToday)
                 {
