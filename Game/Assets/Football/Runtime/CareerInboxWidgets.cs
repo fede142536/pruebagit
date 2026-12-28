@@ -33,6 +33,8 @@ namespace Football.Game
             }
         }
 
+        private const int MatterClubLength = 18; // con más, el aviso entero pide tres renglones y la letra se achica
+
         /// <summary>Frase del asunto, con nombres y montos.</summary>
         /// <param name="session">Partida.</param>
         /// <param name="m">Asunto.</param>
@@ -40,7 +42,8 @@ namespace Football.Game
         {
             CareerData d = session.Data;
             string player = d.Players.TryGetValue(m.PlayerId, out Player p) ? p.LastName : string.Empty;
-            string club = m.ClubId != 0 ? d.Club(m.ClubId)?.Name ?? string.Empty : string.Empty;
+            Club from = m.ClubId != 0 ? d.Club(m.ClubId) : null;
+            string club = from == null ? string.Empty : CareerPage.ClubLabel(from, MatterClubLength);
             string key = "matter." + m.Kind.ToString().ToLowerInvariant();
             switch (m.Kind)
             {

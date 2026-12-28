@@ -20,6 +20,8 @@ ON_PURPOSE = re.compile(r'^(FÚTBOL DE PRIMERA|TOTAL REMODELACIÓN\b.*|DISTANCIA
 INITIALS = re.compile(r'^[A-ZÑ]{2,4}$')
 # Nombres y números de los jugadores en la cancha: siguen a cada uno y se cruzan cuando ellos se cruzan.
 PLAYER = re.compile(r'^\d+( [^\d]+)?$')
+# El cartel «31 Márquez» pasa por detrás de los botones cuando el jugador va por ese costado.
+FOLLOWING = re.compile(r'^\d+ [^\d]+$')
 
 
 def floating():
@@ -93,7 +95,8 @@ def check(boxes, texts):
         for b in shown[i + 1:]:
             w = min(a['box'][2], b['box'][2]) - max(a['box'][0], b['box'][0])
             h = min(a['box'][3], b['box'][3]) - max(a['box'][1], b['box'][1])
-            if w > OVERLAP and h > OVERLAP and not (PLAYER.match(a['text']) and PLAYER.match(b['text'])):
+            if w > OVERLAP and h > OVERLAP and not (PLAYER.match(a['text']) and PLAYER.match(b['text'])) \
+                    and not any(p.match(t['text']) for p in (FLOATING, FOLLOWING) for t in (a, b)):  # la carga del tiro va a propósito por encima de los botones (PlayerHud)
                 yield 'ENCIMADO', min(w, h), dict(a, text=a['text'][:40] + ' / ' + b['text'][:40])
 
 
