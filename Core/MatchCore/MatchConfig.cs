@@ -1,4 +1,5 @@
 using System;
+using Football.Core.Common;
 using Football.Core.Domain;
 
 namespace Football.Core.MatchCore
@@ -1958,6 +1959,14 @@ namespace Football.Core.MatchCore
         public CoachConfig Coach = new CoachConfig();
         /// <summary>Efecto del clima en el juego.</summary>
         public WeatherConfig Weather = new WeatherConfig();
+        /// <summary>Árbitros.</summary>
+        public RefereeConfig Referees = new RefereeConfig();
+        /// <summary>VAR.</summary>
+        public VarConfig Var = new VarConfig();
+        /// <summary>Césped gastado.</summary>
+        public SurfaceConfig Surface = new SurfaceConfig();
+        /// <summary>Altura.</summary>
+        public AltitudeConfig Altitude = new AltitudeConfig();
         /// <summary>Constantes de ajuste del motor.</summary>
         public TuningConfig Tuning = new TuningConfig();
         /// <summary>Regates, variantes de pase y tiro, contención, contacto y órdenes sin balón.</summary>
@@ -2037,6 +2046,24 @@ namespace Football.Core.MatchCore
             Player.StaminaDrainSprint *= Weather.RainStaminaScale;
             Rules.SlideDeceleration *= Weather.RainSlideScale;
             Finishing.LongShotChance *= Weather.RainLongShotScale;
+        }
+
+        /// <summary>Ajusta esta configuración al césped y a la altura del partido. Se llama una vez, junto con <see cref="ApplyWeather"/>.</summary>
+        /// <param name="conditions">Condiciones del partido.</param>
+        public void ApplyConditions(MatchConditions conditions)
+        {
+            float wear = MathUtil.Clamp01(conditions.PitchWear);
+            float roll = MathUtil.Lerp(1f, Surface.Roll, wear), control = MathUtil.Lerp(1f, Surface.Miscontrol, wear);
+            float aim = MathUtil.Lerp(1f, Surface.KickError, wear), legs = MathUtil.Lerp(1f, Surface.Stamina, wear);
+            Ball.RollDeceleration *= roll;
+            Ball.RollDrag *= roll;
+            Player.MiscontrolChance *= control;
+            Player.HeavyTouchRate *= control;
+            Ai.PassAngleErrorDeg *= aim;
+            Ai.ShotAngleErrorDeg *= aim;
+            Player.StaminaDrainJog *= legs;
+            Player.StaminaDrainSprint *= legs;
+            Ball.AirDrag *= MathUtil.Lerp(1f, Altitude.BallDrag, Altitude.Strain(conditions.Altitude));
         }
 
         /// <summary>Nivel con el que juegan los compañeros de la persona, elija el que elija para el rival (posición en <see cref="Difficulties"/>).</summary>

@@ -214,8 +214,10 @@ namespace Football.Core.Career
         private void RestAllSquads()
         {
             var mine = new HashSet<int>(FullRoster(Data.UserClubId).Select(p => p.Id));
-            _applier.RestDay(Data.Conditions.Values.Where(c => !mine.Contains(c.PlayerId)));
-            _applier.RestDay(Data.Conditions.Values.Where(c => mine.Contains(c.PlayerId)), _training.RecoveryScale(_cfg.Career.Training) * StaffRecovery);
+            HashSet<int> tired = JustBack(out float scale);
+            _applier.RestDay(Data.Conditions.Values.Where(c => !mine.Contains(c.PlayerId) && !tired.Contains(c.PlayerId)));
+            _applier.RestDay(Data.Conditions.Values.Where(c => !mine.Contains(c.PlayerId) && tired.Contains(c.PlayerId)), scale);
+            _applier.RestDay(Data.Conditions.Values.Where(c => mine.Contains(c.PlayerId)), _training.RecoveryScale(_cfg.Career.Training) * StaffRecovery * (_slowDays.ContainsKey(Data.UserClubId) ? scale : 1f));
         }
 
         /// <summary>Semana de entrenamiento del plantel del usuario: moral, lesiones de entrenamiento y progreso de los entrenamientos individuales.</summary>

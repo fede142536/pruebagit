@@ -159,28 +159,32 @@ namespace Football.Core.MatchCore
         }
 
         /// <summary>Acredita el gol al autor (o en propia puerta) y la asistencia al último pase completado de un compañero.</summary>
-        private void CreditGoal(int scoring, int scorerIndex)
+        /// <returns>Índice del que asistió, o −1.</returns>
+        private int CreditGoal(int scoring, int scorerIndex)
         {
             TeamState team = Teams[scoring];
             if (scorerIndex < 0)
             {
-                return;
+                return -1;
             }
 
             MatchPlayer scorer = Players[scorerIndex];
             if (scorer.Team != scoring)
             {
                 scorer.Stats.OwnGoals++;
-                return;
+                return -1;
             }
 
             scorer.Stats.Goals++;
+            int assist = -1;
             if (team.LastReceiver == scorer && team.LastPasser != null && team.LastPasser != scorer)
             {
                 team.LastPasser.Stats.Assists++;
+                assist = team.LastPasser.Index;
             }
 
             team.LastPasser = team.LastReceiver = null;
+            return assist;
         }
 
         /// <summary>

@@ -161,5 +161,13 @@
   "news.pre_third": "{0}: tu equipo juega por el tercer puesto contra {1}.",
   "news.pre_champion": "¡Tu equipo salió campeón! {0}. Premio: {1}.",
   "news.pre_second": "{0}: campeón, {1}. Tu equipo fue segundo y cobra {2}.",
-  "news.pre_cup_end": "{0}: el campeón fue {1}."
+  "news.pre_cup_end": "{0}: el campeón fue {1}.",
+  "news.pitch_worn": "La cancha está gastada ({0}%): la pelota pica mal y hay más lesiones. Resembrarla cuesta {1}.",
+  "news.pitch_fresh": "Terminó la resiembra: la cancha volvió a estar en condiciones.",
+  "news.trip_long": "Viaje largo: en {3} días visitás a {0} en {1}, a {2} km. El plantel vuelve cansado; podés contratar un chárter en la previa.",
+  "news.trip_altitude": "Partido en la altura: en {3} días visitás a {0} en {1}, a {2} metros. Elegí en la previa cómo viajar.",
+  "news.reserve_asks": "{0} pide pista en primera: lleva {1} goles en {2} partidos con la reserva.",
+  "news.reserve_title": "¡La reserva de {0} salió campeona! Premio: {1}.",
+  "news.reserve_champion": "{0} ganó el torneo de reserva.",
+  "news.reserve_place": "Tu reserva terminó {0}ª en el torneo."
 }

@@ -63,6 +63,14 @@ namespace Football.Core.MatchSim
         public float RainPassLoss = 0.04f;
         /// <summary>Con lluvia: resistencia final que se pierde.</summary>
         public float RainStaminaLoss = 0.02f;
+        /// <summary>Parte de los goles que se pierde con el césped destruido (desgaste 1).</summary>
+        public float WornGoals = 0.12f;
+        /// <summary>Acierto de pase que se pierde con el césped destruido.</summary>
+        public float WornPassLoss = 0.05f;
+        /// <summary>Resistencia que se lleva el césped destruido.</summary>
+        public float WornStaminaLoss = 0.02f;
+        /// <summary>Cuánto pesa en los goles cansarse más que el rival (la altura): exponente sobre la diferencia de <see cref="MatchTeamSetup.StaminaDrain"/>.</summary>
+        public float TirednessGoals = 0.55f;
         /// <summary>Córners por equipo (MatchCore: 0,4).</summary>
         public float Corners = 0.4f;
         /// <summary>Lesiones leves por equipo (MatchCore: 0,13).</summary>

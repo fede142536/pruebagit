@@ -725,7 +725,7 @@ namespace Football.Core.Career
             {
                 EnsurePlayableSquad();
                 PreparePreSeasonMatch(out MatchTeamSetup home, out MatchTeamSetup away);
-                report = QuickMatchSimulator.Play(home, away, rng, _cfg.Sim, _cfg.Report, ForecastOf(f).Weather);
+                report = QuickMatchSimulator.Play(home, away, rng, _cfg.Sim, _cfg.Report, ForecastOf(f).Weather, ConditionsOf(f));
             }
 
             f.HomeGoals = m.HomeGoals = report.HomeGoals;
@@ -751,6 +751,7 @@ namespace Football.Core.Career
             _applier.Apply(report, side, SquadConditions(Data.UserClubId), Data.Facilities[Data.UserClubId][FacilityKind.Medical].Level, _dayRng.Fork("a" + f.Id), true);
             _dressing.RecordMatch(report.Teams[side]);
             GainRhythm(report.Teams[side]);
+            AfterMatchday(f, report);
             AnnouncePreSeasonResult(m);
             if (m.CupId == 0)
             {

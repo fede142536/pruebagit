@@ -282,9 +282,10 @@ namespace Football.Core.Competitions
         /// </summary>
         /// <param name="match">Partido a jugar.</param>
         /// <param name="rng">Azar.</param>
-        public void Simulate(ContinentalMatch match, IRandom rng)
+        /// <param name="homeEdge">Puntos de fuerza de más para el local (la altura).</param>
+        public void Simulate(ContinentalMatch match, IRandom rng, float homeEdge = 0f)
         {
-            (int hg, int ag) = Score(Teams[match.Home].Strength, Teams[match.Away].Strength, _rules, rng);
+            (int hg, int ag) = Score(Teams[match.Home].Strength + homeEdge, Teams[match.Away].Strength, _rules, rng);
             Record(match, hg, ag);
             ResolvePenalties(match, rng);
         }

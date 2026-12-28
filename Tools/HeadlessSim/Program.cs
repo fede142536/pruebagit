@@ -44,7 +44,7 @@ namespace Football.Tools.HeadlessSim
             string careerDumpPath = null;
             for (int i = 0; i < args.Length; i++)
             {
-                bool needsValue = args[i] != "--verbose" && args[i] != "--indoor" && args[i] != "--report" && args[i] != "--sim" && args[i] != "--rain";
+                bool needsValue = args[i] != "--verbose" && args[i] != "--indoor" && args[i] != "--report" && args[i] != "--sim" && args[i] != "--rain" && args[i] != "--var";
                 if (needsValue && i + 1 >= args.Length)
                 {
                     Console.Error.WriteLine($"Falta el valor de {args[i]}.");
@@ -66,6 +66,11 @@ namespace Football.Tools.HeadlessSim
                     case "--sim": quick = true; break;
                     case "--home-support": s_homeSupport = float.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture); break;
                     case "--rain": s_rain = true; break;
+                    case "--var": s_conditions.Var = true; break;
+                    case "--referee": s_referee = int.Parse(args[++i]); break; // estilo: 0 parejo, 1 deja jugar, 2 tarjetero, 3 localista
+                    case "--wear": s_conditions.PitchWear = float.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture); break;
+                    case "--altitude": s_conditions.Altitude = float.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture); break;
+                    case "--away-drain": s_awayDrain = float.Parse(args[++i], System.Globalization.CultureInfo.InvariantCulture); break;
                     case "--dump-sim-config": simDumpPath = args[++i]; break;
                     case "--dump-finance-config": financeDumpPath = args[++i]; break;
                     case "--dump-management-config": managementDumpPath = args[++i]; break;
@@ -84,6 +89,12 @@ namespace Football.Tools.HeadlessSim
             if (s_rain)
             {
                 config.ApplyWeather(MatchWeather.Rain);
+            }
+
+            config.Referees.Appoint(s_conditions, new RefereeProfile(string.Empty, string.Empty, (RefereeStyle)s_referee));
+            if (dumpPath == null)
+            {
+                config.ApplyConditions(s_conditions);
             }
 
             s_formations = indoor ? Formations.Indoor : Formations.All;
@@ -146,6 +157,10 @@ namespace Football.Tools.HeadlessSim
 
         private static float s_homeSupport; // empuje de la hinchada local (0–1)
         private static bool s_rain;
+        private static readonly MatchConditions s_conditions = new MatchConditions();
+        private static int s_referee, s_reviews;
+        private static readonly int[] s_overturned = new int[4], s_reviewed = new int[4];
+        private static float s_awayDrain = 1f; // cuánto más se cansa la visita (altura)
         private static int s_volleys, s_volleyGoals, s_keepersUp, s_keeperUpGoals, s_emptyNetGoals, s_lateGoals;
 
         private static int Run(MatchConfig config, int matches, ulong seed, int difficulty, int awayDifficulty, float rating, bool verbose,
@@ -173,6 +188,7 @@ namespace Football.Tools.HeadlessSim
                 MatchTeamSetup home = RosterFactory.CreateTeam(teams, "H", rating + teams.NextGaussian(0, 5), homeFormation, homeStyle);
                 MatchTeamSetup away = RosterFactory.CreateTeam(teams, "A", rating + teams.NextGaussian(0, 5), awayFormation, awayStyle);
                 home.HomeSupport = s_homeSupport;
+                away.StaminaDrain = s_awayDrain;
 
                 try
                 {
@@ -181,7 +197,7 @@ namespace Football.Tools.HeadlessSim
                         // Simulador rápido (MatchSim): mismas métricas, para compararlo con el motor en tiempo real.
                         timer.Restart();
                         MatchReport simReport = Football.Core.MatchSim.QuickMatchSimulator.Play(home, away, rng.Fork("sim"),
-                            new Football.Core.MatchSim.MatchSimConfig(), config.Report, s_rain ? MatchWeather.Rain : MatchWeather.Sunny);
+                            new Football.Core.MatchSim.MatchSimConfig(), config.Report, s_rain ? MatchWeather.Rain : MatchWeather.Sunny, s_conditions);
                         timer.Stop();
                         totalMs += timer.Elapsed.TotalMilliseconds;
                         Accumulate(total, simReport);
@@ -192,12 +208,23 @@ namespace Football.Tools.HeadlessSim
                         continue;
                     }
 
-                    var engine = new MatchEngine(config, rng.Fork("engine"), home, away, difficulty, awayDifficulty);
+                    var engine = new MatchEngine(config, rng.Fork("engine"), home, away, difficulty, awayDifficulty) { Conditions = s_conditions };
                     timer.Restart();
+                    bool reviewing = false;
                     int guard = 0;
                     while (!engine.IsFinished && guard++ < MaxTicksPerMatch)
                     {
                         engine.Tick();
+                        if (engine.VerdictShown != reviewing)
+                        {
+                            reviewing = engine.VerdictShown;
+                            if (reviewing)
+                            {
+                                s_reviewed[(int)engine.Review.Subject]++;
+                                s_overturned[(int)engine.Review.Subject] += engine.Review.Overturned ? 1 : 0;
+                            }
+                        }
+
                         if ((guard & 63) == 0)
                         {
                             outOfBounds += CountInvalid(engine);
@@ -216,6 +243,7 @@ namespace Football.Tools.HeadlessSim
                     Accumulate(total, report);
                     last = report;
                     CountEndgame(engine);
+                    s_reviews += engine.Reviews;
                     for (int t = 0; t < 2; t++)
                     {
                         staminaMin += engine.Teams[t].Players.Min(p => p.Stamina);
@@ -315,6 +343,8 @@ namespace Football.Tools.HeadlessSim
             Console.WriteLine($"  Voleas por equipo              {s_volleys / (2.0 * ok),6:F2} ({100.0 * s_volleyGoals / Math.Max(1, s_volleys):F0}% gol)");
             Console.WriteLine($"  Goles desde el minuto 80       {s_lateGoals / (double)ok,6:F2} por partido");
             Console.WriteLine($"  Arqueros que suben             {s_keepersUp / (double)ok,6:F2} por partido; empates así: {s_keeperUpGoals}; goles a arco vacío: {s_emptyNetGoals}");
+            Console.WriteLine($"  Faltas local/visitante         {total[0, 8] / ok,6:F2} / {total[1, 8] / ok:F2}; amarillas {total[0, 9] / ok:F2} / {total[1, 9] / ok:F2}; rojas {total[0, 10] / ok:F3} / {total[1, 10] / ok:F3}");
+            Console.WriteLine($"  VAR                            {s_reviews / (double)ok,6:F2} revisiones por partido; cambiadas: offside {s_overturned[0]}/{s_reviewed[0]}, penal {s_overturned[1]}/{s_reviewed[1]}, borde {s_overturned[2]}/{s_reviewed[2]}, roja {s_overturned[3]}/{s_reviewed[3]}");
             if (printReport && last != null)
             {
                 PrintReport(last);

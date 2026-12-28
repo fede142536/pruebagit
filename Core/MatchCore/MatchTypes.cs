@@ -14,7 +14,9 @@ namespace Football.Core.MatchCore
         /// <summary>Pausa tras un gol.</summary>
         GoalPause,
         /// <summary>Partido terminado.</summary>
-        Finished
+        Finished,
+        /// <summary>El VAR está revisando una jugada (<see cref="MatchEngine.Review"/>).</summary>
+        Review
     }
 
     /// <summary>Tipo de saque tras una interrupción.</summary>
@@ -115,7 +117,15 @@ namespace Football.Core.MatchCore
         /// <summary>La IA carga la marca hacia la banda por la que más la atacan (Team = el que defiende; el lado está en <see cref="TeamState.WingGuard"/>).</summary>
         WingReinforced,
         /// <summary>El arquero sube a buscar el empate en la última pelota parada.</summary>
-        KeeperUp
+        KeeperUp,
+        /// <summary>El VAR revisa una jugada (<see cref="MatchEngine.Review"/>).</summary>
+        VarCheck,
+        /// <summary>El VAR confirma lo que se cobró.</summary>
+        VarConfirmed,
+        /// <summary>El VAR cambia la decisión.</summary>
+        VarOverturned,
+        /// <summary>Un gol que el VAR anuló: el evento del gol cambia de tipo y deja de contar.</summary>
+        GoalAnnulled
     }
 
     /// <summary>Por qué terminó una parte (para el informe y las pruebas).</summary>
@@ -167,6 +177,11 @@ namespace Football.Core.MatchCore
         /// <summary>Evento por posición.</summary>
         /// <param name="index">Índice, de 0 a <see cref="Count"/> - 1.</param>
         public MatchEvent this[int index] => _items[index];
+
+        /// <summary>Cambia el tipo de un evento ya anotado (un gol anulado).</summary>
+        /// <param name="index">Índice.</param>
+        /// <param name="type">Tipo nuevo.</param>
+        public void Retype(int index, MatchEventType type) => _items[index].Type = type;
 
         /// <summary>Añade un evento.</summary>
         public void Add(MatchEvent e)

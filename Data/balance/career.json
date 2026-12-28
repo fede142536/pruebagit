@@ -433,6 +433,663 @@
     "CallupMorale": 3,
     "NationalGoalRate": 1.4
   },
+  "Travel": {
+    "FromKm": 250,
+    "LossPer1000Km": 0.022,
+    "MaxLoss": 0.08,
+    "KmPerSlowDay": 1300,
+    "SlowRecovery": 0.5,
+    "CharterShare": 0.4,
+    "CharterPerKm": 18000,
+    "EarlyCost": 60000000,
+    "EarlyAltitudeShare": 0.5,
+    "AltitudeDrain": 0.4,
+    "AltitudeStrength": 6,
+    "AltitudeWarning": 1800,
+    "LongTripKm": 900,
+    "NoticeDays": 4,
+    "Home": {
+      "Name": "",
+      "City": "Buenos Aires",
+      "Latitude": -34.61,
+      "Longitude": -58.4,
+      "Altitude": 25
+    },
+    "Places": [
+      {
+        "Name": "Estudiantes de La Plata",
+        "City": "La Plata",
+        "Latitude": -34.92,
+        "Longitude": -57.95,
+        "Altitude": 26
+      },
+      {
+        "Name": "Gimnasia y Esgrima La Plata",
+        "City": "La Plata",
+        "Latitude": -34.92,
+        "Longitude": -57.95,
+        "Altitude": 26
+      },
+      {
+        "Name": "Talleres",
+        "City": "C\u00F3rdoba",
+        "Latitude": -31.42,
+        "Longitude": -64.18,
+        "Altitude": 390
+      },
+      {
+        "Name": "Belgrano",
+        "City": "C\u00F3rdoba",
+        "Latitude": -31.42,
+        "Longitude": -64.18,
+        "Altitude": 390
+      },
+      {
+        "Name": "Instituto (C\u00F3rdoba)",
+        "City": "C\u00F3rdoba",
+        "Latitude": -31.42,
+        "Longitude": -64.18,
+        "Altitude": 390
+      },
+      {
+        "Name": "Rosario Central",
+        "City": "Rosario",
+        "Latitude": -32.95,
+        "Longitude": -60.65,
+        "Altitude": 31
+      },
+      {
+        "Name": "Newell\u0027s Old Boys",
+        "City": "Rosario",
+        "Latitude": -32.95,
+        "Longitude": -60.65,
+        "Altitude": 31
+      },
+      {
+        "Name": "Godoy Cruz Antonio Tomba",
+        "City": "Mendoza",
+        "Latitude": -32.89,
+        "Longitude": -68.85,
+        "Altitude": 800
+      },
+      {
+        "Name": "Independiente Rivadavia",
+        "City": "Mendoza",
+        "Latitude": -32.89,
+        "Longitude": -68.85,
+        "Altitude": 800
+      },
+      {
+        "Name": "Gimnasia y Esgrima (Mendoza)",
+        "City": "Mendoza",
+        "Latitude": -32.89,
+        "Longitude": -68.85,
+        "Altitude": 800
+      },
+      {
+        "Name": "Uni\u00F3n (Santa Fe)",
+        "City": "Santa Fe",
+        "Latitude": -31.63,
+        "Longitude": -60.7,
+        "Altitude": 25
+      },
+      {
+        "Name": "Col\u00F3n",
+        "City": "Santa Fe",
+        "Latitude": -31.63,
+        "Longitude": -60.7,
+        "Altitude": 25
+      },
+      {
+        "Name": "Atl\u00E9tico Tucum\u00E1n",
+        "City": "Tucum\u00E1n",
+        "Latitude": -26.82,
+        "Longitude": -65.22,
+        "Altitude": 430
+      },
+      {
+        "Name": "Central C\u00F3rdoba (Santiago del Estero)",
+        "City": "Santiago del Estero",
+        "Latitude": -27.78,
+        "Longitude": -64.26,
+        "Altitude": 200
+      },
+      {
+        "Name": "Mitre (Santiago del Estero)",
+        "City": "Santiago del Estero",
+        "Latitude": -27.78,
+        "Longitude": -64.26,
+        "Altitude": 200
+      },
+      {
+        "Name": "Sarmiento (Jun\u00EDn)",
+        "City": "Jun\u00EDn",
+        "Latitude": -34.59,
+        "Longitude": -60.95,
+        "Altitude": 80
+      },
+      {
+        "Name": "Aldosivi",
+        "City": "Mar del Plata",
+        "Latitude": -38,
+        "Longitude": -57.56,
+        "Altitude": 21
+      },
+      {
+        "Name": "San Mart\u00EDn (San Juan)",
+        "City": "San Juan",
+        "Latitude": -31.54,
+        "Longitude": -68.53,
+        "Altitude": 640
+      },
+      {
+        "Name": "Estudiantes (R\u00EDo Cuarto)",
+        "City": "R\u00EDo Cuarto",
+        "Latitude": -33.13,
+        "Longitude": -64.35,
+        "Altitude": 440
+      },
+      {
+        "Name": "Atl\u00E9tico Rafaela",
+        "City": "Rafaela",
+        "Latitude": -31.25,
+        "Longitude": -61.49,
+        "Altitude": 99
+      },
+      {
+        "Name": "Patronato",
+        "City": "Paran\u00E1",
+        "Latitude": -31.73,
+        "Longitude": -60.53,
+        "Altitude": 70
+      },
+      {
+        "Name": "Deportivo Madryn",
+        "City": "Puerto Madryn",
+        "Latitude": -42.77,
+        "Longitude": -65.04,
+        "Altitude": 15
+      },
+      {
+        "Name": "Gimnasia y Esgrima (Jujuy)",
+        "City": "San Salvador de Jujuy",
+        "Latitude": -24.19,
+        "Longitude": -65.3,
+        "Altitude": 1260
+      },
+      {
+        "Name": "Flamengo",
+        "City": "R\u00EDo de Janeiro",
+        "Latitude": -22.91,
+        "Longitude": -43.17,
+        "Altitude": 10
+      },
+      {
+        "Name": "Botafogo",
+        "City": "R\u00EDo de Janeiro",
+        "Latitude": -22.91,
+        "Longitude": -43.17,
+        "Altitude": 10
+      },
+      {
+        "Name": "Fluminense",
+        "City": "R\u00EDo de Janeiro",
+        "Latitude": -22.91,
+        "Longitude": -43.17,
+        "Altitude": 10
+      },
+      {
+        "Name": "Vasco da Gama",
+        "City": "R\u00EDo de Janeiro",
+        "Latitude": -22.91,
+        "Longitude": -43.17,
+        "Altitude": 10
+      },
+      {
+        "Name": "Palmeiras",
+        "City": "San Pablo",
+        "Latitude": -23.55,
+        "Longitude": -46.63,
+        "Altitude": 760
+      },
+      {
+        "Name": "S\u00E3o Paulo",
+        "City": "San Pablo",
+        "Latitude": -23.55,
+        "Longitude": -46.63,
+        "Altitude": 760
+      },
+      {
+        "Name": "Corinthians",
+        "City": "San Pablo",
+        "Latitude": -23.55,
+        "Longitude": -46.63,
+        "Altitude": 760
+      },
+      {
+        "Name": "Santos",
+        "City": "Santos",
+        "Latitude": -23.96,
+        "Longitude": -46.33,
+        "Altitude": 5
+      },
+      {
+        "Name": "Bragantino",
+        "City": "Bragan\u00E7a Paulista",
+        "Latitude": -22.95,
+        "Longitude": -46.54,
+        "Altitude": 850
+      },
+      {
+        "Name": "Mirassol",
+        "City": "Mirassol",
+        "Latitude": -20.82,
+        "Longitude": -49.52,
+        "Altitude": 580
+      },
+      {
+        "Name": "Atl\u00E9tico Mineiro",
+        "City": "Belo Horizonte",
+        "Latitude": -19.92,
+        "Longitude": -43.94,
+        "Altitude": 850
+      },
+      {
+        "Name": "Cruzeiro",
+        "City": "Belo Horizonte",
+        "Latitude": -19.92,
+        "Longitude": -43.94,
+        "Altitude": 850
+      },
+      {
+        "Name": "Internacional",
+        "City": "Porto Alegre",
+        "Latitude": -30.03,
+        "Longitude": -51.23,
+        "Altitude": 10
+      },
+      {
+        "Name": "Gr\u00EAmio",
+        "City": "Porto Alegre",
+        "Latitude": -30.03,
+        "Longitude": -51.23,
+        "Altitude": 10
+      },
+      {
+        "Name": "Bahia",
+        "City": "Salvador",
+        "Latitude": -12.97,
+        "Longitude": -38.5,
+        "Altitude": 10
+      },
+      {
+        "Name": "Vit\u00F3ria",
+        "City": "Salvador",
+        "Latitude": -12.97,
+        "Longitude": -38.5,
+        "Altitude": 10
+      },
+      {
+        "Name": "Fortaleza",
+        "City": "Fortaleza",
+        "Latitude": -3.73,
+        "Longitude": -38.52,
+        "Altitude": 20
+      },
+      {
+        "Name": "Athletico Paranaense",
+        "City": "Curitiba",
+        "Latitude": -25.43,
+        "Longitude": -49.27,
+        "Altitude": 935
+      },
+      {
+        "Name": "Coritiba",
+        "City": "Curitiba",
+        "Latitude": -25.43,
+        "Longitude": -49.27,
+        "Altitude": 935
+      },
+      {
+        "Name": "Chapecoense",
+        "City": "Chapec\u00F3",
+        "Latitude": -27.1,
+        "Longitude": -52.62,
+        "Altitude": 670
+      },
+      {
+        "Name": "Remo",
+        "City": "Bel\u00E9m",
+        "Latitude": -1.46,
+        "Longitude": -48.5,
+        "Altitude": 10
+      },
+      {
+        "Name": "Atl\u00E9tico Nacional",
+        "City": "Medell\u00EDn",
+        "Latitude": 6.24,
+        "Longitude": -75.58,
+        "Altitude": 1500
+      },
+      {
+        "Name": "Millonarios",
+        "City": "Bogot\u00E1",
+        "Latitude": 4.61,
+        "Longitude": -74.08,
+        "Altitude": 2640
+      },
+      {
+        "Name": "Santa Fe",
+        "City": "Bogot\u00E1",
+        "Latitude": 4.61,
+        "Longitude": -74.08,
+        "Altitude": 2640
+      },
+      {
+        "Name": "Junior",
+        "City": "Barranquilla",
+        "Latitude": 10.97,
+        "Longitude": -74.78,
+        "Altitude": 20
+      },
+      {
+        "Name": "Tolima",
+        "City": "Ibagu\u00E9",
+        "Latitude": 4.44,
+        "Longitude": -75.23,
+        "Altitude": 1285
+      },
+      {
+        "Name": "Deportivo Cali",
+        "City": "Cali",
+        "Latitude": 3.45,
+        "Longitude": -76.53,
+        "Altitude": 1000
+      },
+      {
+        "Name": "Colo-Colo",
+        "City": "Santiago de Chile",
+        "Latitude": -33.45,
+        "Longitude": -70.67,
+        "Altitude": 570
+      },
+      {
+        "Name": "Universidad de Chile",
+        "City": "Santiago de Chile",
+        "Latitude": -33.45,
+        "Longitude": -70.67,
+        "Altitude": 570
+      },
+      {
+        "Name": "Palestino",
+        "City": "Santiago de Chile",
+        "Latitude": -33.45,
+        "Longitude": -70.67,
+        "Altitude": 570
+      },
+      {
+        "Name": "Universidad Cat\u00F3lica",
+        "City": "Santiago de Chile",
+        "Latitude": -33.45,
+        "Longitude": -70.67,
+        "Altitude": 570
+      },
+      {
+        "Name": "Cobresal",
+        "City": "El Salvador",
+        "Latitude": -26.25,
+        "Longitude": -69.63,
+        "Altitude": 2400
+      },
+      {
+        "Name": "O\u0027Higgins",
+        "City": "Rancagua",
+        "Latitude": -34.17,
+        "Longitude": -70.74,
+        "Altitude": 500
+      },
+      {
+        "Name": "LDU Quito",
+        "City": "Quito",
+        "Latitude": -0.18,
+        "Longitude": -78.47,
+        "Altitude": 2850
+      },
+      {
+        "Name": "Aucas",
+        "City": "Quito",
+        "Latitude": -0.18,
+        "Longitude": -78.47,
+        "Altitude": 2850
+      },
+      {
+        "Name": "Universidad Cat\u00F3lica del Ecuador",
+        "City": "Quito",
+        "Latitude": -0.18,
+        "Longitude": -78.47,
+        "Altitude": 2850
+      },
+      {
+        "Name": "Independiente del Valle",
+        "City": "Sangolqu\u00ED",
+        "Latitude": -0.33,
+        "Longitude": -78.45,
+        "Altitude": 2500
+      },
+      {
+        "Name": "Barcelona SC",
+        "City": "Guayaquil",
+        "Latitude": -2.19,
+        "Longitude": -79.89,
+        "Altitude": 5
+      },
+      {
+        "Name": "Emelec",
+        "City": "Guayaquil",
+        "Latitude": -2.19,
+        "Longitude": -79.89,
+        "Altitude": 5
+      },
+      {
+        "Name": "Cerro Largo",
+        "City": "Melo",
+        "Latitude": -32.37,
+        "Longitude": -54.17,
+        "Altitude": 100
+      },
+      {
+        "Name": "Deportivo Maldonado",
+        "City": "Maldonado",
+        "Latitude": -34.91,
+        "Longitude": -54.96,
+        "Altitude": 20
+      },
+      {
+        "Name": "Universitario",
+        "City": "Lima",
+        "Latitude": -12.05,
+        "Longitude": -77.04,
+        "Altitude": 150
+      },
+      {
+        "Name": "Alianza Lima",
+        "City": "Lima",
+        "Latitude": -12.05,
+        "Longitude": -77.04,
+        "Altitude": 150
+      },
+      {
+        "Name": "Melgar",
+        "City": "Arequipa",
+        "Latitude": -16.41,
+        "Longitude": -71.54,
+        "Altitude": 2335
+      },
+      {
+        "Name": "Cienciano",
+        "City": "Cusco",
+        "Latitude": -13.53,
+        "Longitude": -71.97,
+        "Altitude": 3400
+      },
+      {
+        "Name": "The Strongest",
+        "City": "La Paz",
+        "Latitude": -16.5,
+        "Longitude": -68.15,
+        "Altitude": 3640
+      },
+      {
+        "Name": "Bol\u00EDvar",
+        "City": "La Paz",
+        "Latitude": -16.5,
+        "Longitude": -68.15,
+        "Altitude": 3640
+      },
+      {
+        "Name": "Wilstermann",
+        "City": "Cochabamba",
+        "Latitude": -17.39,
+        "Longitude": -66.16,
+        "Altitude": 2560
+      },
+      {
+        "Name": "Blooming",
+        "City": "Santa Cruz de la Sierra",
+        "Latitude": -17.78,
+        "Longitude": -63.18,
+        "Altitude": 415
+      },
+      {
+        "Name": "Carabobo",
+        "City": "Valencia (Venezuela)",
+        "Latitude": 10.16,
+        "Longitude": -68,
+        "Altitude": 480
+      },
+      {
+        "Name": "Deportivo T\u00E1chira",
+        "City": "San Crist\u00F3bal",
+        "Latitude": 7.77,
+        "Longitude": -72.22,
+        "Altitude": 820
+      },
+      {
+        "Name": "Uruguay",
+        "City": "Montevideo",
+        "Latitude": -34.9,
+        "Longitude": -56.19,
+        "Altitude": 20
+      },
+      {
+        "Name": "Paraguay",
+        "City": "Asunci\u00F3n",
+        "Latitude": -25.28,
+        "Longitude": -57.63,
+        "Altitude": 60
+      },
+      {
+        "Name": "Brasil",
+        "City": "San Pablo",
+        "Latitude": -23.55,
+        "Longitude": -46.63,
+        "Altitude": 760
+      },
+      {
+        "Name": "Chile",
+        "City": "Santiago de Chile",
+        "Latitude": -33.45,
+        "Longitude": -70.67,
+        "Altitude": 570
+      },
+      {
+        "Name": "Colombia",
+        "City": "Bogot\u00E1",
+        "Latitude": 4.61,
+        "Longitude": -74.08,
+        "Altitude": 2640
+      },
+      {
+        "Name": "Ecuador",
+        "City": "Guayaquil",
+        "Latitude": -2.19,
+        "Longitude": -79.89,
+        "Altitude": 5
+      },
+      {
+        "Name": "Per\u00FA",
+        "City": "Lima",
+        "Latitude": -12.05,
+        "Longitude": -77.04,
+        "Altitude": 150
+      },
+      {
+        "Name": "Bolivia",
+        "City": "Santa Cruz de la Sierra",
+        "Latitude": -17.78,
+        "Longitude": -63.18,
+        "Altitude": 415
+      },
+      {
+        "Name": "Venezuela",
+        "City": "Caracas",
+        "Latitude": 10.49,
+        "Longitude": -66.88,
+        "Altitude": 900
+      }
+    ]
+  },
+  "PitchCare": {
+    "WearPerMatch": 0.13,
+    "RainScale": 1.6,
+    "WearByPitch": [
+      1.35,
+      1.15,
+      1,
+      0.75,
+      0.55
+    ],
+    "RecoveryByPitch": [
+      0.008,
+      0.0095,
+      0.011,
+      0.014,
+      0.018
+    ],
+    "GrowthByMonth": [
+      1.2,
+      1.2,
+      1.1,
+      1,
+      0.75,
+      0.5,
+      0.45,
+      0.55,
+      0.85,
+      1.1,
+      1.2,
+      1.2
+    ],
+    "ReseedCost": 120000000,
+    "ReseedDays": 12,
+    "ReseedPerDay": 0.06,
+    "NoticeFrom": 0.45,
+    "AiReseedFrom": 0.7,
+    "InjuryScale": 1.25
+  },
+  "ReserveLeague": {
+    "Goals": 1.35,
+    "HomeEdge": 0.1,
+    "Sensitivity": 0.055,
+    "AssistShare": 0.7,
+    "Prize": 60000000,
+    "ChampionMorale": 6,
+    "MinPlayedShare": 0.5,
+    "AskRating": 6.9,
+    "AskMatches": 4,
+    "AskMargin": 6,
+    "AskGoals": 6
+  },
   "Press": {
     "MaxPerWeek": 2,
     "CooldownWeeks": 6,

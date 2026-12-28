@@ -200,7 +200,7 @@ namespace Football.Core.Career
                         continue; // lo juega la persona
                     }
 
-                    cup.Simulate(m, rng);
+                    cup.Simulate(m, rng, m.Stage == ContinentalStage.Final ? 0f : AltitudeEdge(ClubIdOf(cup, m.Home), ClubIdOf(cup, m.Away)));
                     if (userMatch)
                     {
                         AnnounceContinentalResult(cup, m);
@@ -377,16 +377,17 @@ namespace Football.Core.Career
                 {
                     _pendingCup = cup;
                     _pendingMatch = m;
-                    return new Fixture
-                    {
-                        Id = -(m.Id + (int)cup.Kind * 1000), CompetitionId = 0, Round = m.Leg, Date = m.Date,
-                        HomeClubId = ClubIdOf(cup, m.Home), AwayClubId = ClubIdOf(cup, m.Away)
-                    };
+                    return FixtureOf(cup, m);
                 }
             }
 
             return null;
         }
+
+        private Fixture FixtureOf(ContinentalCup cup, ContinentalMatch m) => new Fixture
+        {
+            Id = -(m.Id + (int)cup.Kind * 1000), CompetitionId = 0, Round = m.Leg, Date = m.Date, HomeClubId = ClubIdOf(cup, m.Home), AwayClubId = ClubIdOf(cup, m.Away)
+        };
 
         /// <summary>Equipo extranjero con plantel de relleno: jugadores genéricos de la fuerza del club (identificadores negativos, para no chocar con los reales).</summary>
         private MatchTeamSetup ForeignSetup(ContinentalCup cup, int team)
@@ -455,6 +456,7 @@ namespace Football.Core.Career
             home = userHome ? user : foreign;
             away = userHome ? foreign : user;
             home.HomeSupport = _pendingMatch.Stage == ContinentalStage.Final ? 0f : _cfg.Career.ContinentalHomeSupport;
+            ApplyTrip(PendingUserFixture, home, away);
         }
 
         /// <summary>
@@ -473,7 +475,7 @@ namespace Football.Core.Career
             {
                 EnsurePlayableSquad();
                 PrepareContinentalMatch(out MatchTeamSetup home, out MatchTeamSetup away);
-                report = QuickMatchSimulator.Play(home, away, rng, _cfg.Sim, _cfg.Report, ForecastOf(f).Weather);
+                report = QuickMatchSimulator.Play(home, away, rng, _cfg.Sim, _cfg.Report, ForecastOf(f).Weather, ConditionsOf(f));
                 if (cup.TieStillOpen(m, report.HomeGoals, report.AwayGoals))
                 {
                     SimulateExtraTime(f, report); // global igualado: prórroga de dos tiempos de 15 minutos
@@ -509,6 +511,7 @@ namespace Football.Core.Career
                 Data.Ops.ExtraTimeFixtures.Add(f.Id);
             }
 
+            AfterMatchday(f, report);
             AnnounceContinentalResult(cup, m);
             PayMatchPrize(cup, m, mine);
             PendingUserFixture = null;

@@ -225,7 +225,11 @@ namespace Football.Core.Tests.MatchCore
             b.Teams[0].Rivalry = RivalryLevel.Classic;
             b.Teams[0].HomeSupport = 0.7f;
             b.Teams[1].Players[0].Attributes.Elite = 9;
+            b.Conditions = new MatchConditions { Referee = "Marcos Billordo", Style = RefereeStyle.Strict, FoulScale = 1.2f, CardScale = 1.6f, HomeBias = 0.1f, Var = true, PitchWear = 0.4f, Altitude = 3640f };
+            b.Teams[1].StaminaDrain = 1.3f;
             MatchBookmark r = MatchBookmark.FromBytes(b.ToBytes());
+            Assert.That(Fields(r.Conditions), Is.EqualTo(Fields(b.Conditions)));
+            Assert.That(r.Teams[1].StaminaDrain, Is.EqualTo(1.3f));
             Assert.That(r.Teams[1].Players[0].Attributes.Elite, Is.EqualTo(9), "la figura sigue con su media al retomar");
             Assert.That(r.ToBytes(), Is.EqualTo(b.ToBytes()));
             Assert.That(r.IsFor(false, 2, -1007, new DateTime(2026, 5, 3)), Is.True);
@@ -238,7 +242,8 @@ namespace Football.Core.Tests.MatchCore
 
         /// <summary>Si a TeamStyle, MatchTeamSetup o PlayerMatchView se les suma un dato, hay que guardarlo también en MatchBookmark (y subir su versión).</summary>
         [TestCase(typeof(TeamStyle), 15)]
-        [TestCase(typeof(MatchTeamSetup), 14)]
+        [TestCase(typeof(MatchTeamSetup), 15)]
+        [TestCase(typeof(MatchConditions), 8)]
         [TestCase(typeof(PlayerMatchView), 8)]
         public void EveryFieldOfTheTeams_IsKnownToTheBookmark(Type type, int known) =>
             Assert.That(type.GetFields(BindingFlags.Public | BindingFlags.Instance).Length, Is.EqualTo(known));
@@ -328,6 +333,7 @@ namespace Football.Core.Tests.MatchCore
         [TestCase("partido-v3.curso")]
         [TestCase("partido-v4.curso")]
         [TestCase("partido-v5.curso")]
+        [TestCase("partido-v6.curso")]
         public void ASavedMatchFromAnOlderVersion_CanAlwaysBeResumed(string file)
         {
             MatchBookmark b = MatchBookmark.FromBytes(File.ReadAllBytes(TeamBuilderTests.RepoFile("Tests", "Core.Tests", "Samples", file)));

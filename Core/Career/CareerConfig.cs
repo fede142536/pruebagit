@@ -257,6 +257,12 @@ namespace Football.Core.Career
         public StadiumConfig Stadium = new StadiumConfig();
         /// <summary>Selección nacional: fechas FIFA y convocatorias.</summary>
         public InternationalConfig International = new InternationalConfig();
+        /// <summary>Viajes y altura.</summary>
+        public TravelConfig Travel = new TravelConfig();
+        /// <summary>Desgaste y cuidado del césped.</summary>
+        public PitchCareConfig PitchCare = new PitchCareConfig();
+        /// <summary>Torneo de reserva.</summary>
+        public ReserveLeagueConfig ReserveLeague = new ReserveLeagueConfig();
         /// <summary>Prensa y rumores: titulares semanales.</summary>
         public PressConfig Press = new PressConfig();
         /// <summary>Proyectos plurianuales del club.</summary>

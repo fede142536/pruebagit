@@ -106,6 +106,7 @@ namespace Football.Core.MatchCore
                 case MatchEventType.RedCard: Lose(LostTimeCause.Cards, r.StoppagePerRedCard); break;
                 case MatchEventType.YellowCard: Lose(LostTimeCause.Cards, r.StoppagePerYellowCard); break;
                 case MatchEventType.Penalty: Lose(LostTimeCause.Cards, r.StoppagePerPenalty); break;
+                case MatchEventType.VarCheck: Lose(LostTimeCause.Cards, Config.Var.StoppageMinutes); break;
                 case MatchEventType.Substitution:
                     if (!AwaitingSecondHalf)
                     {

@@ -271,7 +271,7 @@ namespace Football.Core.MatchCore
         }
 
         /// <summary>Multiplicador de faltas por la rivalidad del partido.</summary>
-        private float RivalryFouls(MatchPlayer p) => 1f + Config.Coach.RivalryFoulStep * (int)Teams[p.Team].Rivalry;
+        private float RivalryFouls(MatchPlayer p) => (1f + Config.Coach.RivalryFoulStep * (int)Teams[p.Team].Rivalry) * RefereeFouls(p.Team);
 
         /// <summary>Multiplicador de faltas del jugador que maneja la persona, de la IA que la enfrenta y del que espera de frente al que encara.</summary>
         private float HumanFouls(MatchPlayer p) => OnHumanOrders(p) ? Config.Rules.HumanFoulScale

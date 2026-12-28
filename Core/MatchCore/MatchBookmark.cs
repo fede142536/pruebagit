@@ -25,7 +25,7 @@ namespace Football.Core.MatchCore
     public sealed class MatchBookmark
     {
         private const int Magic = 0x4D504650;      // «PFPM»
-        private const int Version = 4, FirstVersion = 1, PictureSince = 2, TakersSince = 3, EliteSince = 4; // la 1 no tenía foto ni hora; la 2, pateadores elegidos; la 3, puntos de élite: se siguen leyendo
+        private const int Version = 5, FirstVersion = 1, PictureSince = 2, TakersSince = 3, EliteSince = 4, ConditionsSince = 5; // la 1 no tenía foto ni hora; la 2, pateadores elegidos; la 3, puntos de élite; la 4, árbitro, césped ni altura: se siguen leyendo
         private const ulong NextSeed = 6364136223846793005UL;
         private const int MaxPlayers = 64, MaxTape = 1 << 24;   // más que esto es un archivo dañado
 
@@ -55,6 +55,8 @@ namespace Football.Core.MatchCore
         public ulong Seed;
         /// <summary>Clima.</summary>
         public MatchWeather Weather;
+        /// <summary>Árbitro, VAR, césped y altura.</summary>
+        public MatchConditions Conditions = new MatchConditions();
         /// <summary>Ocupación del estadio (0–1).</summary>
         public float Attendance;
         /// <summary>Nombre del estadio.</summary>
@@ -221,6 +223,17 @@ namespace Football.Core.MatchCore
                     WriteElite(w, Teams[t].Bench);
                 }
 
+                w.Write(Conditions.Referee ?? string.Empty);
+                w.Write((byte)Conditions.Style);
+                w.Write(Conditions.FoulScale);
+                w.Write(Conditions.CardScale);
+                w.Write(Conditions.HomeBias);
+                w.Write(Conditions.Var);
+                w.Write(Conditions.PitchWear);
+                w.Write(Conditions.Altitude);
+                w.Write(Teams[0].StaminaDrain);
+                w.Write(Teams[1].StaminaDrain);
+
                 w.Flush();
                 return stream.ToArray();
             }
@@ -295,6 +308,17 @@ namespace Football.Core.MatchCore
                     {
                         ReadElite(r, b.Teams[t].Players);
                         ReadElite(r, b.Teams[t].Bench);
+                    }
+
+                    if (version >= ConditionsSince)
+                    {
+                        b.Conditions = new MatchConditions
+                        {
+                            Referee = r.ReadString(), Style = (RefereeStyle)r.ReadByte(), FoulScale = r.ReadSingle(), CardScale = r.ReadSingle(),
+                            HomeBias = r.ReadSingle(), Var = r.ReadBoolean(), PitchWear = r.ReadSingle(), Altitude = r.ReadSingle()
+                        };
+                        b.Teams[0].StaminaDrain = r.ReadSingle();
+                        b.Teams[1].StaminaDrain = r.ReadSingle();
                     }
 
                     return b.Tape.Length == length ? b : null;

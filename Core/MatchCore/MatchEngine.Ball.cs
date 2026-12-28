@@ -30,7 +30,13 @@ namespace Football.Core.MatchCore
                 return;
             }
 
+            float falling = Ball.Vel.Z;
             BallHit hit = BallPhysics.Step(Ball, dt, Config.Ball, Pitch);
+            if (falling < 0f && Ball.Vel.Z > 0f && Conditions.PitchWear > Config.Surface.BadBounceFrom)
+            {
+                BounceBadly();
+            }
+
             if (hit != BallHit.None)
             {
                 AddEvent(MatchEventType.Woodwork, LastToucher != null ? LastToucher.Team : -1,
@@ -42,6 +48,15 @@ namespace Football.Core.MatchCore
             {
                 TryPickup();
             }
+        }
+
+        /// <summary>Cancha gastada: el pique sale torcido y más alto o más bajo.</summary>
+        private void BounceBadly()
+        {
+            SurfaceConfig s = Config.Surface;
+            float wear = MathUtil.Clamp01(Conditions.PitchWear);
+            Vec2 flat = Ball.Vel.Horizontal.Rotated(_rng.NextGaussian(0f, s.BadBounceDeg * wear * MathF.PI / 180f));
+            Ball.Vel = new Vec3(flat.X, flat.Y, Ball.Vel.Z * MathF.Max(0f, 1f + (_rng.NextFloat() * 2f - 1f) * s.BadBounceLift * wear));
         }
 
         /// <summary>El arquero dentro de su área lleva el balón en las manos: no se le puede quitar ni se le escapa.</summary>
@@ -455,6 +470,11 @@ namespace Football.Core.MatchCore
                     return true;
                 }
 
+                if (p.Team == _offsideTeam && p != _lastKicker)
+                {
+                    NoteFineOffside(p);
+                }
+
                 if (p.Team == _offsideTeam || deliberate)
                 {
                     _offsideActive = false;
@@ -772,6 +792,24 @@ namespace Football.Core.MatchCore
             Ball.Vel = new Vec3(direction.X * Config.Tuning.TackleKnockSpeed, direction.Y * Config.Tuning.TackleKnockSpeed, 0f);
         }
 
+        /// <summary>Saca la tarjeta que corresponda (o ninguna).</summary>
+        private void ShowCard(MatchPlayer fouler, CardResult card, Vec2 at, bool hold)
+        {
+            if (card == CardResult.Yellow || card == CardResult.SecondYellow)
+            {
+                React(fouler, PlayerAction.Protest, Config.Moves.CardProtestSeconds, hold); // el amonestado protesta más
+                fouler.Yellows++;
+                fouler.Stats.Yellows++;
+                Teams[fouler.Team].Stats.Yellows++;
+                AddEvent(MatchEventType.YellowCard, fouler.Team, fouler.Index, at);
+            }
+
+            if (card == CardResult.Red || card == CardResult.SecondYellow)
+            {
+                SendOff(fouler, at);
+            }
+        }
+
         private void CommitFoul(MatchPlayer fouler, MatchPlayer victim, FoulKind kind = FoulKind.Standing)
         {
             if (_practiceOn)
@@ -790,26 +828,20 @@ namespace Football.Core.MatchCore
             FoulFacts facts = FactsOf(fouler, victim, kind, !hold);
             bool advantage = hold && !facts.LastMan && ShouldPlayAdvantage(victim, fouler, at); // al que se iba solo lo voltean: no puede seguir
             facts.StopsAttack &= !advantage;
-            CardResult card = Rules.DecideCard(_rng.NextFloat(), facts, Config.Cards);
+            CardResult card = Rules.DecideCard(_rng.NextFloat() / MathF.Max(0.05f, RefereeCards(fouler.Team)), facts, Config.Cards);
             if (fouler.IsKeeper && (card == CardResult.Red || card == CardResult.SecondYellow))
             {
                 card = fouler.Yellows > 0 ? CardResult.None : CardResult.Yellow; // al arquero no se lo expulsa: nadie más sabe atajar
             }
 
             React(fouler, PlayerAction.Protest, Config.Moves.FoulReactionSeconds, hold); // el que la comete reclama
-            if (card == CardResult.Yellow || card == CardResult.SecondYellow)
+            if (!advantage && ReviewFoul(fouler, victim, kind, restart, card))
             {
-                React(fouler, PlayerAction.Protest, Config.Moves.CardProtestSeconds, hold); // y el amonestado protesta más
-                fouler.Yellows++;
-                fouler.Stats.Yellows++;
-                team.Stats.Yellows++;
-                AddEvent(MatchEventType.YellowCard, fouler.Team, fouler.Index, at);
+                React(victim, PlayerAction.Hurt, Config.Moves.FoulReactionSeconds, false);
+                return; // la tarjeta y el saque, cuando decida el VAR
             }
 
-            if (card == CardResult.Red || card == CardResult.SecondYellow)
-            {
-                SendOff(fouler, at);
-            }
+            ShowCard(fouler, card, at, hold);
 
             if (!advantage)
             {
@@ -1052,10 +1084,11 @@ namespace Football.Core.MatchCore
 
             _offsideActive = false;
             int scorer = ScorerIndex(scoring);
-            CreditGoal(scoring, scorer);
+            int assist = CreditGoal(scoring, scorer);
             _celebrator = scorer >= 0 && Players[scorer].Team == scoring ? Players[scorer] : null;
             _dejected = scorer >= 0 && Players[scorer].Team != scoring ? Players[scorer] : null;
             AddEvent(MatchEventType.Goal, scoring, scorer, at);
+            ReviewGoal(scoring, scorer, assist);
             Owner = null;
             _passActive = false;
             _shotLive = false;
@@ -1126,6 +1159,12 @@ namespace Football.Core.MatchCore
                 if (_practiceOn)
                 {
                     StartPracticeAttempt();
+                    return;
+                }
+
+                if (_reviewPending)
+                {
+                    StartReview();
                     return;
                 }
 

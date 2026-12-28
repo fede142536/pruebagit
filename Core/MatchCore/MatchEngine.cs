@@ -111,6 +111,8 @@ namespace Football.Core.MatchCore
             float perMinute = r.HalfDuration / r.MinutesPerHalf;
             switch (Phase)
             {
+                case MatchPhase.Review:
+                    return false; // primero se decide
                 case MatchPhase.GoalPause:
                     return false; // el gol ya está hecho: se deja terminar su pausa y la parte cierra en el saque del medio
                 case MatchPhase.SetPiece:
@@ -293,7 +295,7 @@ namespace Football.Core.MatchCore
                 return;
             }
 
-            BallInNet &= Phase == MatchPhase.GoalPause;
+            BallInNet &= Phase == MatchPhase.GoalPause || Phase == MatchPhase.Review;
             switch (Phase)
             {
                 case MatchPhase.Playing:
@@ -305,6 +307,9 @@ namespace Football.Core.MatchCore
                 case MatchPhase.GoalPause:
                     TickGoalPause(_dt);
                     break;
+                case MatchPhase.Review:
+                    TickReview(_dt);
+                    break;
             }
 
             TickShootoutKick(_dt);
@@ -313,7 +318,7 @@ namespace Football.Core.MatchCore
             {
                 // El reloj no corre mientras se espera el saque del medio (inicio de cada parte y después de cada gol) ni un córner: arranca con el puntapié.
                 bool longCelebration = Phase == MatchPhase.GoalPause && _celebrationClock > Config.Rules.GoalPauseDuration; // festejar de más no le quita tiempo al partido
-                if (!ClockWaits && !longCelebration)
+                if (!ClockWaits && !longCelebration && Phase != MatchPhase.Review)
                 {
                     HalfElapsed += _dt;
                     CountDeadBall(_dt);
@@ -588,12 +593,12 @@ namespace Football.Core.MatchCore
                     Vec2 planned = p.Target;
                     p.Target = p.Celebrating ? planned : planned + Avoidance(p);
                     p.Agility = p == Teams[p.Team].Controlled || p == _passTarget || p.Celebrating ? Config.Player.AlertAgility : 1f;
-                    PlayerMotion.Step(p, dt, Config.Player, FatigueScale, StartRadius(p), CarryPace(p), Watch(p));
+                    PlayerMotion.Step(p, dt, Config.Player, FatigueScale * Teams[p.Team].StaminaDrain, StartRadius(p), CarryPace(p), Watch(p));
                     p.Target = planned;
                     if (p == Teams[p.Team].SecondPresser)
                     {
                         // Salir a presionar por la segunda marca cansa más que correr sin más.
-                        p.Stamina = MathUtil.Clamp01(p.Stamina - Config.Player.SecondPressStaminaDrain * dt * FatigueScale);
+                        p.Stamina = MathUtil.Clamp01(p.Stamina - Config.Player.SecondPressStaminaDrain * dt * FatigueScale * Teams[p.Team].StaminaDrain);
                     }
                 }
 

@@ -204,7 +204,8 @@ namespace Football.Core.Career
         private bool SimulateReserveMatch(int clubId, List<Player> reserve, Dictionary<int, float> minutes, Common.IRandom rng)
         {
             CareerConfig cc = _cfg.Career;
-            if (reserve.Count == 0 || !rng.Chance(cc.ReserveMatchChance))
+            bool official = _reserveRoundClubs.Contains(clubId); // esta semana hubo fecha del torneo: los goles ya los repartió el partido
+            if (reserve.Count == 0 || !official && !rng.Chance(cc.ReserveMatchChance))
             {
                 return false;
             }
@@ -221,12 +222,17 @@ namespace Football.Core.Career
                 int line = (int)PlayerRatings.LineOf(p.Position);
                 float scale = overall / ReserveReferenceRating;
                 st.Matches++;
-                if (rng.Chance(Math.Min(1f, cc.ReserveGoalChance[line] * scale)))
+                if (official)
+                {
+                    st.Goals += _roundGoals.TryGetValue(p.Id, out int scored) ? scored : 0;
+                    st.Assists += _roundAssists.TryGetValue(p.Id, out int gave) ? gave : 0;
+                }
+                else if (rng.Chance(Math.Min(1f, cc.ReserveGoalChance[line] * scale)))
                 {
                     st.Goals++;
                 }
 
-                if (rng.Chance(Math.Min(1f, cc.ReserveGoalChance[line] * cc.ReserveAssistShare * scale)))
+                if (!official && rng.Chance(Math.Min(1f, cc.ReserveGoalChance[line] * cc.ReserveAssistShare * scale)))
                 {
                     st.Assists++;
                 }
@@ -257,6 +263,30 @@ namespace Football.Core.Career
                 .OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id).Take(cc.ReserveFirstTeamMax).ToList();
         }
 
+        /// <summary>Los que juegan la semana de la reserva de un club, con sus minutos.</summary>
+        /// <param name="clubId">Club.</param>
+        /// <param name="minutes">Se llena con los minutos de cada uno.</param>
+        /// <param name="idle">Los de primera sin convocar que se suman.</param>
+        private List<Player> ReserveTeam(int clubId, Dictionary<int, float> minutes, out List<Player> idle)
+        {
+            CareerConfig cc = _cfg.Career;
+            List<Player> reserve = ReserveSquad(clubId).Where(p => Data.Conditions[p.Id].Available)
+                .OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id).ToList();
+            for (int i = 0; i < reserve.Count; i++)
+            {
+                minutes[reserve[i].Id] = i < cc.ReserveStarters ? cc.ReserveStarterMinutes : i < cc.ReserveStarters + cc.ReserveBench ? cc.ReserveBenchMinutes : 0f;
+            }
+
+            // Los de primera sin convocar juegan con la reserva para mantener el ritmo: se suman a los juveniles (no les quitan minutos), hasta ReserveFirstTeamMax.
+            idle = IdleFirstTeam(clubId);
+            foreach (Player p in idle)
+            {
+                minutes[p.Id] = cc.ReserveFirstTeamMinutes;
+            }
+
+            return idle.Concat(reserve).ToList();
+        }
+
         private const float MaxMorale = 100f;
         private const float ReserveReferenceRating = 60f, ReserveNeutralMorale = 50f, ReserveMoraleScale = 100f, ReserveBaseRating = 6.3f;
         private const float ReserveRatingScale = 20f, ReserveMinRating = 4f, ReserveMaxRating = 9.5f;
@@ -277,26 +307,13 @@ namespace Football.Core.Career
             CareerConfig cc = _cfg.Career;
             DevelopmentSettings dev = DevSettings();
             DeclineSettings decline = DeclineConfig();
+            ReserveRound();
             foreach (Club club in Data.Clubs)
             {
                 Common.IRandom rng = _dayRng.Fork("desarrollo" + club.Id + "-" + Data.Today.Ticks);
                 int ability = YouthCoachAbility(club.Id);
                 var reserveMinutes = new Dictionary<int, float>();
-                List<Player> reserve = ReserveSquad(club.Id).Where(p => Data.Conditions[p.Id].Available)
-                    .OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id).ToList();
-                for (int i = 0; i < reserve.Count; i++)
-                {
-                    reserveMinutes[reserve[i].Id] = i < cc.ReserveStarters ? cc.ReserveStarterMinutes : i < cc.ReserveStarters + cc.ReserveBench ? cc.ReserveBenchMinutes : 0f;
-                }
-
-                // Los de primera sin convocar juegan con la reserva para mantener el ritmo: se suman a los juveniles (no les quitan minutos), hasta ReserveFirstTeamMax.
-                List<Player> idle = IdleFirstTeam(club.Id);
-                foreach (Player p in idle)
-                {
-                    reserveMinutes[p.Id] = cc.ReserveFirstTeamMinutes;
-                }
-
-                List<Player> participants = idle.Concat(reserve).ToList();
+                List<Player> participants = ReserveTeam(club.Id, reserveMinutes, out List<Player> idle);
                 bool played = SimulateReserveMatch(club.Id, participants, reserveMinutes, rng);
                 var idleIds = new HashSet<int>(idle.Select(p => p.Id));
                 foreach (Player p in FullRoster(club.Id))

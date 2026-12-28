@@ -179,5 +179,7 @@ namespace Football.Core.Domain
         public RivalryLevel Rivalry;
         /// <summary>Empuje de la hinchada (0 = visitante, cancha neutral o sin público; 1 = estadio grande y lleno).</summary>
         public float HomeSupport;
+        /// <summary>Cuánto más se cansa el equipo en este partido (1 = lo normal): la altura para quien no está acostumbrado.</summary>
+        public float StaminaDrain = 1f;
     }
 }

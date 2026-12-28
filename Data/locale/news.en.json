@@ -161,5 +161,13 @@
   "news.pre_third": "{0}: your team plays for third place against {1}.",
   "news.pre_champion": "Your team are champions! {0}. Prize: {1}.",
   "news.pre_second": "{0}: champion, {1}. Your team came second and gets {2}.",
-  "news.pre_cup_end": "{0}: the champion was {1}."
+  "news.pre_cup_end": "{0}: the champion was {1}.",
+  "news.pitch_worn": "The pitch is worn ({0}%): the ball bounces badly and there are more injuries. Reseeding costs {1}.",
+  "news.pitch_fresh": "Reseeding is done: the pitch is back in shape.",
+  "news.trip_long": "Long trip: in {3} days you visit {0} in {1}, {2} km away. The squad will come back tired; you can hire a charter in the preview.",
+  "news.trip_altitude": "Match at altitude: in {3} days you visit {0} in {1}, {2} metres up. Choose how to travel in the preview.",
+  "news.reserve_asks": "{0} is asking for a first-team place: {1} goals in {2} reserve matches.",
+  "news.reserve_title": "{0}'s reserves are champions! Prize: {1}.",
+  "news.reserve_champion": "{0} won the reserve league.",
+  "news.reserve_place": "Your reserves finished {0} in the league."
 }

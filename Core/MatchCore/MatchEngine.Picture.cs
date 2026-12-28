@@ -14,7 +14,7 @@ namespace Football.Core.MatchCore
     /// </summary>
     public sealed partial class MatchEngine
     {
-        private const int PictureVersion = 6;      // si se agrega un dato: subir la versión y leerlo solo cuando esté
+        private const int PictureVersion = 7;      // si se agrega un dato: subir la versión y leerlo solo cuando esté
         private const int MaxPictureItems = 4096;  // más que esto es un archivo dañado
         private const float LegacyTiredness = 0.35f; // cansancio de quien jugó 90 minutos, para los partidos guardados sin foto
 
@@ -73,6 +73,7 @@ namespace Football.Core.MatchCore
                     WriteShot(w, _shots[i]);
                 }
 
+                WriteReview(w);
                 w.Flush();
                 return stream.ToArray();
             }
@@ -184,6 +185,11 @@ namespace Football.Core.MatchCore
                     }
 
                     lost.CopyTo(_lost, 0);
+                    if (version > 6) // antes de la 7 no había VAR
+                    {
+                        ReadReview(r);
+                    }
+
                     return true;
                 }
             }

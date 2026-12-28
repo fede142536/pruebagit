@@ -601,6 +601,176 @@
     "RainStaminaScale": 1.12,
     "RainLongShotScale": 1.8
   },
+  "Referees": {
+    "FoulScale": [
+      1,
+      0.72,
+      1.18,
+      1
+    ],
+    "CardScale": [
+      1,
+      0.6,
+      1.6,
+      1.05
+    ],
+    "HomeBias": [
+      0,
+      0,
+      0,
+      0.15
+    ],
+    "Roster": [
+      {
+        "Name": "Hern\u00E1n Quiroga Paz",
+        "Country": "Argentina",
+        "Style": 0
+      },
+      {
+        "Name": "Marcos Billordo",
+        "Country": "Argentina",
+        "Style": 2
+      },
+      {
+        "Name": "Dardo Ferreccio",
+        "Country": "Argentina",
+        "Style": 1
+      },
+      {
+        "Name": "Leandro Santucho Ruiz",
+        "Country": "Argentina",
+        "Style": 3
+      },
+      {
+        "Name": "Ezequiel Bramanti",
+        "Country": "Argentina",
+        "Style": 0
+      },
+      {
+        "Name": "Rodolfo Zabaljauregui",
+        "Country": "Argentina",
+        "Style": 2
+      },
+      {
+        "Name": "Mat\u00EDas Orellano Vega",
+        "Country": "Argentina",
+        "Style": 1
+      },
+      {
+        "Name": "Gast\u00F3n Prestipino",
+        "Country": "Argentina",
+        "Style": 0
+      },
+      {
+        "Name": "N\u00E9stor Aguilera Coria",
+        "Country": "Argentina",
+        "Style": 3
+      },
+      {
+        "Name": "Ignacio Lavandeira",
+        "Country": "Argentina",
+        "Style": 1
+      },
+      {
+        "Name": "Sergio Monteagudo",
+        "Country": "Argentina",
+        "Style": 2
+      },
+      {
+        "Name": "Pablo Cernadas Lugo",
+        "Country": "Argentina",
+        "Style": 0
+      },
+      {
+        "Name": "Thiago Bernardes Leal",
+        "Country": "Brasil",
+        "Style": 2
+      },
+      {
+        "Name": "Everton Salvatti",
+        "Country": "Brasil",
+        "Style": 0
+      },
+      {
+        "Name": "Gonzalo Arrillaga",
+        "Country": "Uruguay",
+        "Style": 1
+      },
+      {
+        "Name": "Mart\u00EDn Etchebarne Silva",
+        "Country": "Uruguay",
+        "Style": 0
+      },
+      {
+        "Name": "Crist\u00F3bal Y\u00E1\u00F1ez Soto",
+        "Country": "Chile",
+        "Style": 2
+      },
+      {
+        "Name": "Edwin Caicedo Mora",
+        "Country": "Colombia",
+        "Style": 0
+      },
+      {
+        "Name": "Dar\u00EDo Ayala Ben\u00EDtez",
+        "Country": "Paraguay",
+        "Style": 1
+      },
+      {
+        "Name": "Renzo Huam\u00E1n R\u00EDos",
+        "Country": "Per\u00FA",
+        "Style": 3
+      },
+      {
+        "Name": "Byron Chiluisa",
+        "Country": "Ecuador",
+        "Style": 3
+      },
+      {
+        "Name": "\u00C1lvaro Mendiluce Rey",
+        "Country": "Espa\u00F1a",
+        "Style": 2
+      },
+      {
+        "Name": "Oliver Hartwell",
+        "Country": "Inglaterra",
+        "Style": 1
+      },
+      {
+        "Name": "Fabrizio Colantuoni Verri",
+        "Country": "Italia",
+        "Style": 2
+      }
+    ]
+  },
+  "Var": {
+    "FineOffside": 0.7,
+    "OffsideMargin": 0.02,
+    "OffsideMemory": 12,
+    "SoftPenaltyReview": 0.35,
+    "SoftPenaltyOverturn": 0.4,
+    "EdgeMetres": 0.8,
+    "EdgeError": 0.4,
+    "RedReview": 0.6,
+    "YellowReview": 0.2,
+    "WaitSeconds": 4,
+    "VerdictSeconds": 2,
+    "StoppageMinutes": 1
+  },
+  "Surface": {
+    "Roll": 1.22,
+    "Miscontrol": 1.5,
+    "KickError": 1.14,
+    "Stamina": 1.08,
+    "BadBounceDeg": 9,
+    "BadBounceLift": 0.45,
+    "BadBounceFrom": 0.3
+  },
+  "Altitude": {
+    "From": 1500,
+    "Full": 3700,
+    "BallDrag": 0.82
+  },
   "Tuning": {
     "ShootoutKeeperInset": 0.8,
     "ShootoutWaitX": 3,

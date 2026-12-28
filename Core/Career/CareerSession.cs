@@ -618,7 +618,9 @@ namespace Football.Core.Career
             DropFallenOffers();
             _inbox.MarkReadBefore(Data.Today.AddDays(-_cfg.Career.NewsFreshDays));
             RestAllSquads();
+            PitchDay();
             ShapeDay();
+            TravelDay(); // después del tope de la puesta a punto: si no, en enero el viaje no se notaría
             InternationalDay();
             DeadlineDay();
             DerbyWeekNotice();
@@ -748,6 +750,7 @@ namespace Football.Core.Career
             home = Setup(f.HomeClubId, true);
             away = Setup(f.AwayClubId, false);
             home.HomeSupport = HomeSupport(f);
+            ApplyTrip(f, home, away);
         }
 
         /// <summary>Carga el resultado del partido que el usuario jugó en 3D (el informe del motor en tiempo real).</summary>
@@ -805,7 +808,8 @@ namespace Football.Core.Career
             {
                 MatchTeamSetup home = Setup(f.HomeClubId, true), away = Setup(f.AwayClubId, false);
                 home.HomeSupport = HomeSupport(f);
-                report = QuickMatchSimulator.Play(home, away, _dayRng.Fork("f" + f.Id), _cfg.Sim, _cfg.Report, ForecastOf(f).Weather);
+                ApplyTrip(f, home, away);
+                report = QuickMatchSimulator.Play(home, away, _dayRng.Fork("f" + f.Id), _cfg.Sim, _cfg.Report, ForecastOf(f).Weather, ConditionsOf(f));
             }
 
             if (IsCup(f) && report.HomeGoals == report.AwayGoals && !report.ExtraTime)
@@ -823,7 +827,7 @@ namespace Football.Core.Career
             AttendanceResult crowd = MatchAttendanceCalculator.Compute(AttendanceInputFor(f, importance, price), _cfg.Career.Attendance);
             f.HomeGoals = report.HomeGoals;
             f.AwayGoals = report.AwayGoals;
-            float injuryFactor = _cfg.Career.Stadium.InjuryFactor[(int)Data.Stadiums[f.HomeClubId].Pitch];
+            float injuryFactor = _cfg.Career.Stadium.InjuryFactor[(int)Data.Stadiums[f.HomeClubId].Pitch] * MathUtil.Lerp(1f, _cfg.Career.PitchCare.InjuryScale, PitchWearOf(f.HomeClubId));
             for (int side = 0; side < 2; side++)
             {
                 int clubId = side == 0 ? f.HomeClubId : f.AwayClubId;
@@ -856,6 +860,7 @@ namespace Football.Core.Career
             }
 
             AfterMatch(f, report, importance, price, crowd);
+            AfterMatchday(f, report);
             if (Involves(f, Data.UserClubId))
             {
                 Sponsors.OnUserMatchPlayed(); // rojas y clásicos perdidos rescinden el contrato en el acto
@@ -1281,6 +1286,7 @@ namespace Football.Core.Career
 
             Data.SeasonStats.Clear();
             _seasonActions.Clear();
+            CloseReserveLeague();
             Data.ReserveStats.Clear();
 
             _inbox.Post("news.season_end", Data.Season.ToString(CultureInfo.InvariantCulture));

@@ -1132,6 +1132,8 @@ namespace Football.Core.MatchCore
                 MatchPlayer t = team.Players[i];
                 _offsideFlag[t.Index] = t != kicker && !t.SentOff && InOffsidePosition(team, t.Pos.X, Ball.Pos.X, line);
             }
+
+            MeasureOffside(team, line);
         }
 
         /// <summary>Está adelantado por más que la tolerancia: en línea, o por el largo de un pie, se deja seguir.</summary>

@@ -96,6 +96,8 @@ namespace Football.Core.MatchCore
 
         /// <summary>Empuje de la hinchada propia (0 = visitante o sin público, 1 = estadio lleno).</summary>
         public readonly float HomeSupport;
+        /// <summary>Cuánto más se cansa el equipo (<see cref="MatchTeamSetup.StaminaDrain"/>).</summary>
+        public readonly float StaminaDrain;
         /// <summary>Rivalidad con el rival de este partido.</summary>
         public RivalryLevel Rivalry;
         /// <summary>Marcaje en las pelotas paradas en contra.</summary>
@@ -182,6 +184,7 @@ namespace Football.Core.MatchCore
 
             Rivalry = setup.Rivalry;
             HomeSupport = MathUtil.Clamp01(setup.HomeSupport);
+            StaminaDrain = setup.StaminaDrain;
             Marking = setup.Marking;
             SetPieceSpecialist = setup.SetPieceSpecialist;
             if (setup.Duties != null)
