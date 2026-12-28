@@ -40,6 +40,10 @@ Elegir club de la base de datos o crear uno (nombre, escudo, colores, equipacion
 | Entrenamiento | Planes individuales y colectivos, evolución y declive por edad | 2 |
 | Finanzas | Ingresos (entradas, socios, TV, patrocinios, merchandising, premios, traspasos, estadio), gastos (salarios, primas, staff, mantenimiento, intereses, obras, cantera), presupuestos separados de fichajes y salarios, deuda, préstamos, fair play financiero configurable | 2 Se renueva cada temporada y se le puede pedir más a la directiva (D-331). |
 | Cuerpo técnico | Siete puestos y los reclutadores en una pantalla: contratar, despedir y capacitar; cada uno influye en progreso, energía, lesiones, ánimo, cantera u ojeo (D-332) |
+| La previa | Árbitro y su estilo, VAR, clima, estado de la cancha y cómo viajar, en una pantalla (D-333 a D-336) |
+| Césped | Se gasta con los partidos y la lluvia, se recupera con los días y se puede resembrar (D-335) |
+| Viajes y altura | El visitante llega cansado si viaja lejos y se cansa más en la altura; chárter o viajar antes (D-336) |
+| Torneo de reserva | Tabla, goleadores y campeón; los chicos que rinden piden lugar en primera (D-337) |
 | Negociación de pases | Primero el club (contado, cuotas, venta futura, cláusula o cesión) y después el jugador (sueldo, años y rol) (D-330) |
 | Calendario y ligas | Calendarios, tablas, desempates, congestión de partidos | 2, 5 |
 | Fichajes | Ventanas, ojeo, negociación con IA (oferta, contraoferta, agentes, cláusulas), rumores | 4 |

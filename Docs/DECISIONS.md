@@ -3223,3 +3223,37 @@ Al ver los números juntos aparecieron diferencias entre los partidos que se jue
 - **Contratar:** candidatos por puesto que se renuevan cada tanto. **Despedir:** indemnización y, si era de los buenos, baja el ánimo del plantel. **Mejorar:** un curso cuesta plata y semanas, suma un punto y sube el sueldo; cada uno tiene un techo.
 - **Peso en el plantel.** Ayudante y entrenador de arqueros: progreso. Preparador físico: energía y lesiones al entrenar. Médico: duración de lesiones y recaídas. Psicólogo: ánimo. DT de juveniles: cantera. Ojeador: semanas para conocer a un jugador. Con nivel medio el efecto es neutro, así las partidas empezadas siguen igual.
 - Todo cuenta en el tope de sueldos. Los números están en `career.json` (`Deals`, `Budget`, `Staff`).
+
+## D-333 · Árbitros con nombre y estilo — Aceptada (pedido del usuario, 28/12/2026)
+«Haz todas menos la 5», sobre seis propuestas para que el juego sea más realista. La 5 (charla con el plantel) no se hace.
+- **Cuatro estilos:** parejo, el que deja jugar (menos faltas y tarjetas), el que saca tarjetas enseguida y el localista (cobra menos al de casa y más al visitante). Los nombres son inventados.
+- **Quién dirige.** Se sortea con la semilla de la partida. En las copas continentales, uno de un tercer país. En los amistosos, uno cualquiera. En el 3 contra 3 no hay.
+- **Se ve antes de jugar:** en LA PREVIA, con el historial del club con ese árbitro; en el renglón de la pantalla previa al partido y en la presentación.
+- Vale igual para la persona y para la máquina, y también en los partidos simulados.
+- La insignia del árbitro pasa a blanca y negra: la dorada parecía el escudo de Boca.
+
+## D-334 · VAR corto y salteable — Aceptada (pedido del usuario, 28/12/2026)
+- **Qué se revisa.** Goles con un último pase muy finito, penales por un roce, faltas en el borde del área y entradas de roja. Nada más.
+- **Poco y corto.** Aparece en uno de cada cuatro partidos, dura unos seis segundos y se saltea con un toque. El reloj no corre; se suma un minuto de descuento.
+- **Lo que se ve.** El árbitro se lleva la mano al auricular, marca la pantalla y da la decisión. Abajo, un panel dibuja la línea y los centímetros, el borde del área o la tarjeta. La tribuna espera en silencio y después festeja o protesta.
+- **Cambia el partido de verdad.** Un gol anulado sale del marcador, de los goleadores y del mapa de tiros.
+- Está en Primera, copas y amistosos; no en el Nacional B, la pretemporada, la tanda de penales ni el 3 contra 3. Se apaga en Ajustes.
+- Un partido guardado en plena revisión se retoma ahí mismo (formato v6).
+
+## D-335 · Césped que se gasta — Aceptada (pedido del usuario, 28/12/2026)
+- Cada partido gasta la cancha, más con lluvia y menos cuanto mejor es el campo. Se recupera con los días: rápido en verano, lento en invierno.
+- **Qué cambia.** Gastada, la pelota corre menos y pica mal, cuesta más el pase corto, se cansa más y hay más lesiones. Afecta a los dos equipos. Se ven los manchones.
+- **Resembrar:** cuesta 120 millones de pesos y tarda doce días. Se hace en el estadio, y un aviso llega cuando conviene. Los rivales también resiembran.
+
+## D-336 · Viajes y altura — Aceptada (pedido del usuario, 28/12/2026)
+- **Viajes.** A más de 250 km el visitante llega con menos energía, y si es muy lejos tarda más en reponerse. Vale para todos los clubes.
+- **Altura.** Desde los 1.500 m la visita se cansa más rápido y la pelota corre distinto. Pesa lo que hay de diferencia con la cancha propia.
+- **Tres formas de viajar,** elegidas en LA PREVIA: normal, sin costo; chárter, que cansa menos; y viajar antes, que baja a la mitad el efecto de la altura. El buzón avisa cuatro días antes si el viaje es largo o hay altura; si no se elige nada, se viaja normal.
+- **LA PREVIA** (`CareerMatchdayScreen`) junta árbitro, VAR, clima, cancha y viaje en una sola pantalla. Se abre desde la tarjeta del partido y desde TEMPORADA.
+- La tarjeta del próximo partido ahora también muestra los de copas continentales, que se salteaba.
+
+## D-337 · Torneo de reserva — Aceptada (pedido del usuario, 28/12/2026)
+- Las reservas de los clubes de la división juegan una rueda, una fecha por semana de liga, con tabla, goleadores, campeón y un premio chico.
+- **Juegan los chicos.** Los de primera sin convocar solo completan el equipo y casi no hacen los goles; el nivel del equipo es el de la cantera. La primera versión los ponía de titulares y los goleadores eran suplentes de primera.
+- **Quién pide lugar en primera:** por goles, por nota o por tener ya nivel de titular. Se avisa una vez por temporada, y su nombre queda en dorado en la lista.
+- Está en RESERVA Y CANTERA, pestaña TORNEO.

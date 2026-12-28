@@ -1208,3 +1208,21 @@ Cuatro temporadas con las ligas del mundo, con un club grande, uno mediano y uno
 - Sueldo pedido sobre el actual: mediana de 1,10 en Boca y Central, y de 1,18 a 1,25 en Barracas.
 - Ofertas recibidas por temporada: 9 a 17, de 1 a 5 del exterior y de 0 a 8 en cuotas.
 - Entre 2 y 5 rivales en rojo; presupuesto mediano de los rivales entre 1.200 y 1.750 después de la primera temporada.
+
+### Árbitros, VAR, césped y altura (D-333 a D-336, 28/12/2026)
+250 partidos por caso, IA contra IA, semilla 1, con `Tools/HeadlessSim`. Con 250 partidos, la diferencia entre porcentajes de victorias tiene un margen de unos 6 puntos.
+
+| Caso | Goles | Faltas | Amarillas | Rojas | Pases | Energía final | Local / empate / visitante |
+|---|---|---|---|---|---|---|---|
+| Base | 2,84 | 3,63 | 0,80 | 0,05 | 81,0 % | 38,1 % | 41 / 22 / 37 |
+| `--var` | 2,76 | 3,54 | 0,78 | 0,04 | 81,1 % | 38,1 % | 40 / 25 / 36 |
+| `--referee 1` (deja jugar) | 2,77 | 2,67 | 0,38 | 0,02 | 81,1 % | 37,4 % | 42 / 26 / 31 |
+| `--referee 2` (tarjetero) | 2,90 | 4,07 | 1,47 | 0,08 | 81,0 % | 37,7 % | 41 / 22 / 38 |
+| `--referee 3` (localista) | 2,65 | 3,57 | 0,84 | 0,04 | 81,1 % | 38,2 % | 46 / 23 / 31 |
+| `--wear 1` (cancha destruida) | 2,54 | 3,35 | 0,70 | 0,03 | 75,8 % | 33,5 % | 40 / 30 / 30 |
+| `--altitude 3640 --away-drain 1.35` | 2,64 | 3,51 | 0,84 | 0,04 | 80,7 % | 33,5 % | 48 / 19 / 32 |
+
+- VAR: 0,24 revisiones por partido (60 en 250). Cambiaron 2 de 21 offsides, 3 de 8 penales, 16 de 29 faltas en el borde y 2 de 2 rojas.
+- El localista le cobra 2,90 faltas al local y 4,24 al visitante.
+- Césped a lo largo de un año, mediana de los clubes: 0 en enero, 0,21 en marzo, 0,23 en mayo, 0 en julio, 0,35 en noviembre. Entre 0 y 10 clubes sobre 0,45 según el mes. Un club que no resiembra llega a 0,87.
+- Torneo de reserva: 29 fechas de 29 al 1 de noviembre, goleador con 21.
