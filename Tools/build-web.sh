@@ -47,7 +47,7 @@ play() { # página, segundos por sesión, y si se graba el perfil
 
 case "${1:-}" in
   --rapido) publish rapido "$out/potrero-rapido.html" -p:RunAOTCompilation=false; exit ;;
-  --probar) LIMITE=256 play "$out/potrero.html" 60 "" "cantos musica recursos guardado nube copia memoria teclado retomar pendiente salir version ajustes previa cambios pases mercado offside tabla penales faltas tiros tanda pateadores obras entradas finales amargos tecnicos titular entreno pared formaciones arquero clubtorneo"; exit ;; # 256 MB: lo que puede dar un teléfono de 32 bits (D-229)
+  --probar) LIMITE=256 play "$out/potrero.html" 60 "" "cantos musica recursos guardado nube copia memoria teclado retomar pendiente salir version ajustes previa cambios pases mercado offside tabla penales faltas tiros tanda pateadores obras entradas finales amargos tecnicos titular entreno pared formaciones arquero clubtorneo tribunas"; exit ;; # 256 MB: lo que puede dar un teléfono de 32 bits (D-229)
   --arm) arm "$out/potrero.html"; exit ;;
   --perfil) rm -rf "$web/perfil" "$web/obj/completo" "$web/bin/completo" ;; # la compilación no se entera de que cambió el perfil: se rehace entera
 esac

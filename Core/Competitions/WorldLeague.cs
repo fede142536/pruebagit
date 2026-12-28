@@ -18,6 +18,8 @@ namespace Football.Core.Competitions
         public string Id = string.Empty;
         /// <summary>País: el valor de <c>League</c> de sus clubes en el archivo de equipos.</summary>
         public string Country = string.Empty;
+        /// <summary>Continente (<see cref="WorldLeaguesConfig.SouthAmerica"/> o <see cref="WorldLeaguesConfig.Europe"/>): decide cómo suena la tribuna.</summary>
+        public string Continent = WorldLeaguesConfig.SouthAmerica;
         /// <summary>Nombre del torneo.</summary>
         public string Name = string.Empty;
         /// <summary>Mes en que empieza.</summary>
@@ -38,14 +40,17 @@ namespace Football.Core.Competitions
     [Serializable]
     public sealed class WorldLeaguesConfig
     {
+        /// <summary>Valores de <see cref="WorldLeagueRules.Continent"/>.</summary>
+        public const string SouthAmerica = "Sudamérica", Europe = "Europa";
+
         /// <summary>Ligas, en el orden en que se muestran.</summary>
         public WorldLeagueRules[] Leagues =
         {
             new WorldLeagueRules { Id = "bra", Country = "Brasil", Name = "Brasileirão", StartMonth = 1, StartDay = 28, BreakAfterRound = 18, BreakDays = 35, LibertadoresSpots = 7, SudamericanaSpots = 6 },
             new WorldLeagueRules { Id = "uru", Country = "Uruguay", Name = "Primera División de Uruguay", StartMonth = 2, StartDay = 6, BreakAfterRound = 15, BreakDays = 63, LibertadoresSpots = 3, SudamericanaSpots = 3 },
-            new WorldLeagueRules { Id = "esp", Country = "España", Name = "LaLiga", StartMonth = 8, StartDay = 14, BreakAfterRound = 18, BreakDays = 14 },
-            new WorldLeagueRules { Id = "eng", Country = "Inglaterra", Name = "Premier League", StartMonth = 8, StartDay = 14, BreakAfterRound = 26, BreakDays = 14 },
-            new WorldLeagueRules { Id = "ita", Country = "Italia", Name = "Serie A", StartMonth = 8, StartDay = 20, BreakAfterRound = 17, BreakDays = 14 }
+            new WorldLeagueRules { Id = "esp", Country = "España", Continent = Europe, Name = "LaLiga", StartMonth = 8, StartDay = 14, BreakAfterRound = 18, BreakDays = 14 },
+            new WorldLeagueRules { Id = "eng", Country = "Inglaterra", Continent = Europe, Name = "Premier League", StartMonth = 8, StartDay = 14, BreakAfterRound = 26, BreakDays = 14 },
+            new WorldLeagueRules { Id = "ita", Country = "Italia", Continent = Europe, Name = "Serie A", StartMonth = 8, StartDay = 20, BreakAfterRound = 17, BreakDays = 14 }
         };
         /// <summary>Días entre fechas.</summary>
         public int DaysBetweenRounds = 7;
@@ -65,6 +70,11 @@ namespace Football.Core.Competitions
         public float ScorerRatingFactor = 0.13f;
         /// <summary>Ediciones terminadas que se recuerdan de cada liga.</summary>
         public int TitlesKept = 30;
+
+        /// <summary>El país tiene una liga europea. Los clubes argentinos (sin país) y los de los demás países sudamericanos, no.</summary>
+        /// <param name="country">El <c>League</c> de un club del archivo de equipos.</param>
+        public bool IsEuropean(string country) => !string.IsNullOrWhiteSpace(country)
+            && Array.Exists(Leagues, l => l.Continent == Europe && string.Equals(l.Country, country.Trim(), StringComparison.OrdinalIgnoreCase));
     }
 
     /// <summary>Un club para simular sus partidos de liga: su fuerza y quiénes hacen los goles.</summary>

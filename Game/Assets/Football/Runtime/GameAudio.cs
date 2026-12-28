@@ -3,6 +3,17 @@ using UnityEngine;
 
 namespace Football.Game
 {
+    /// <summary>De quién es la tribuna: decide qué se canta, cómo se grita un gol y con qué silbato se dirige (D-318).</summary>
+    public enum CrowdStyle
+    {
+        /// <summary>Clubes argentinos y del resto de Sudamérica: temas de cancha y grito de gol propio.</summary>
+        SouthAmerica,
+        /// <summary>Boca Juniors de local: además, los temas de La 12.</summary>
+        Boca,
+        /// <summary>Clubes de España, Inglaterra e Italia: su ambiente, su festejo y sus silbatos, sin los temas de las hinchadas argentinas.</summary>
+        Europe
+    }
+
     /// <summary>
     /// Sonido del juego. Efectos (golpeo, silbato, palo, red) sintetizados al arrancar. Hinchada, grito de gol, temas de los partidos (La 12 con Boca de local) y música
     /// de los menús son archivos de <c>Resources/Audio</c> (registrados en <c>ASSETS_LICENSES.md</c>); si faltan, la hinchada vuelve a un
@@ -13,12 +24,17 @@ namespace Football.Game
         private const int Rate = 22050;
         private const float CrowdBase = 0.22f;
         private const float CrowdNearGoal = 0.38f;
+        private const float EuropeBase = 0.45f, EuropeNearGoal = 0.4f;  // en Europa no se cantan temas encima: la tribuna sola tiene que llenar la cancha
         private const float CrowdFade = 2f;
         private const float KickMinSpeed = 5f;      // m/s de cambio de velocidad para que suene un golpeo
         private const float KickFullSpeed = 28f;
         private const ulong NoiseSeed = 7;
         private const string AmbientPath = "Audio/crowd_ambient";
         private const string CheerPath = "Audio/crowd_cheer";
+        // Audios de cada continente (D-318): se cargan al empezar el partido y se descargan al salir. Mientras no están (o si faltan), suenan los de siempre.
+        private const string SouthShoutPath = "Audio/goal_shout_south";
+        private const string EuropeAmbientPath = "Audio/europe_ambient", EuropeCheerPath = "Audio/europe_cheer";
+        private const string EuropeWhistlePath = "Audio/europe_whistle", EuropeFinalWhistlePath = "Audio/europe_final_whistle";
         private static readonly string[] BocaPaths = { "Audio/boca_song_1", "Audio/boca_song_2", "Audio/boca_song_3", "Audio/boca_song_4" };
         private static readonly string[] SongPaths =
         {
@@ -65,6 +81,9 @@ namespace Football.Game
         private readonly AudioClip[] _ambient;          // un archivo de hinchada (o el sintético si falta)
         private readonly AudioClip _cheerClip;
         private readonly SeededRandom _presentationRng = new SeededRandom((ulong)System.Environment.TickCount); // solo presentación: no es azar de juego
+        private AudioClip _ownAmbient, _ownCheer, _goalShout, _ownWhistle, _finalWhistle; // los del continente del dueño de casa (null: no tiene uno propio)
+        private float _crowdBase = CrowdBase, _crowdNear = CrowdNearGoal;
+        private CrowdStyle _style;
         private bool _matchRunning, _bocaFans, _bocaCrossing, _ownChants;
         private float _songTime;                                              // segundos que lleva sonando el tema actual
         private readonly AudioSource _react;
@@ -143,18 +162,95 @@ namespace Football.Game
         }
 
         /// <summary>Empieza el ambiente de la hinchada (al empezar un partido).</summary>
-        /// <param name="bocaFans">Boca Juniors de local: los temas de La 12 tienen prioridad (3 de cada 4). En todos los partidos suenan temas al azar, uno tras otro y sin silencios.</param>
-        public void StartCrowd(bool bocaFans = false)
+        /// <param name="style">De quién es la cancha. En Sudamérica suenan temas al azar, uno tras otro y sin silencios (con Boca, tres de cada cuatro son de La 12);
+        /// en Europa, solo su propio ambiente.</param>
+        public void StartCrowd(CrowdStyle style)
         {
-            _crowdTarget = CrowdBase;
+            _style = style;
+            LoadOwnSounds();
+            _crowdTarget = _crowdBase;
             _matchRunning = true;
-            _bocaFans = bocaFans;
+            _bocaFans = style == CrowdStyle.Boca;
             _bocaCrossing = false;
             _bocaActive = 0;
             _bocaLevel[0] = _bocaLevel[1] = 0f;
             _lastPath = null;
             _nextRequest = null;
             _ownChants = false;
+            if (_style != CrowdStyle.Europe)
+            {
+                StartSongs();
+            }
+
+            if (!_crowd.isPlaying)
+            {
+                PlayCrowd();
+            }
+        }
+
+        /// <summary>Carga los sonidos propios del continente y elige con cuál arranca la tribuna.</summary>
+        private void LoadOwnSounds()
+        {
+            UnloadOwnSounds();
+            bool europe = _style == CrowdStyle.Europe;
+            _crowdBase = europe ? EuropeBase : CrowdBase;
+            _crowdNear = europe ? EuropeNearGoal : CrowdNearGoal;
+            if (!europe)
+            {
+                _goalShout = Resources.Load<AudioClip>(SouthShoutPath);
+                return;
+            }
+
+            _ownAmbient = Resources.Load<AudioClip>(EuropeAmbientPath);
+            _ownCheer = Resources.Load<AudioClip>(EuropeCheerPath);
+            _ownWhistle = Resources.Load<AudioClip>(EuropeWhistlePath);
+            _finalWhistle = Resources.Load<AudioClip>(EuropeFinalWhistlePath);
+            if (_ownAmbient != null)
+            {
+                _crowd.Stop();
+                _crowd.clip = _ownAmbient;
+            }
+        }
+
+        /// <summary>Descarga los sonidos del continente: entre partidos no ocupan memoria.</summary>
+        private void UnloadOwnSounds()
+        {
+            if (_crowd.clip != _ambient[0])
+            {
+                _crowd.Stop();
+                _crowd.clip = _ambient[0];
+            }
+
+            _cheerSource.clip = _echoSource.clip = null;
+            Unload(ref _ownAmbient);
+            Unload(ref _ownCheer);
+            Unload(ref _goalShout);
+            Unload(ref _ownWhistle);
+            Unload(ref _finalWhistle);
+        }
+
+        private static void Unload(ref AudioClip clip)
+        {
+            if (clip != null)
+            {
+                Resources.UnloadAsset(clip);
+            }
+
+            clip = null;
+        }
+
+        /// <summary>El sonido propio si ya está cargado; si no (la página lo está bajando, o falta), el de siempre.</summary>
+        private static AudioClip Ready(AudioClip own, AudioClip common) => own != null && own.loadState == AudioDataLoadState.Loaded ? own : common;
+
+        /// <summary>La hinchada de fondo, desde un punto al azar para que no arranque siempre igual.</summary>
+        private void PlayCrowd()
+        {
+            _crowd.time = _presentationRng.NextFloat() * Mathf.Max(0f, _crowd.clip.length - 1f);
+            _crowd.Play();
+        }
+
+        private void StartSongs()
+        {
             string first = PickSong(_bocaFans);
             _voiceClip[0] = Resources.Load<AudioClip>(first); // el primero se carga ya (en la pantalla de carga); los demás, en segundo plano
             if (_voiceClip[0] == null)
@@ -166,11 +262,6 @@ namespace Football.Game
 
             StartSong(0, first, _bocaFans);
             PrefetchNext();
-            if (!_crowd.isPlaying)
-            {
-                _crowd.time = _presentationRng.NextFloat() * Mathf.Max(0f, _crowd.clip.length - 1f);
-                _crowd.Play();
-            }
         }
 
         /// <summary>Detiene la hinchada, el grito y los cánticos (al salir del partido).</summary>
@@ -199,6 +290,7 @@ namespace Football.Game
             _nextRequest = null;
             UnloadVoice(0);
             UnloadVoice(1);
+            UnloadOwnSounds();
         }
 
         /// <summary>Música de los menús (suena en todo menos en el partido, pausa incluida). Entra y sale con fundido.</summary>
@@ -406,7 +498,7 @@ namespace Football.Game
         /// </summary>
         private void UpdateBoca(float deltaTime, float stadium)
         {
-            if (!_matchRunning)
+            if (!_matchRunning || _style == CrowdStyle.Europe)
             {
                 return;
             }
@@ -488,15 +580,20 @@ namespace Football.Game
         /// <summary>Volumen de la hinchada según lo cerca que está el balón de un arco (0 en el medio, 1 en la línea).</summary>
         public void UpdateCrowd(float closenessToGoal, float deltaTime)
         {
-            float target = CrowdBase + CrowdNearGoal * Mathf.Clamp01((closenessToGoal - 0.55f) / 0.45f);
+            float target = _crowdBase + _crowdNear * Mathf.Clamp01((closenessToGoal - 0.55f) / 0.45f);
             _crowdTarget = Mathf.Max(target, _crowdTarget - deltaTime * 0.3f); // tras un gol, el estruendo baja despacio
             _crowdLevel = Mathf.Lerp(_crowdLevel, _crowdTarget, 1f - Mathf.Exp(-CrowdFade * deltaTime));
             _muffled = Mathf.MoveTowards(_muffled, Muffle, MuffleRate * deltaTime);
             _crowd.volume = _crowdLevel * _hush * _muffled * GameSettings.Volume(_settings.StadiumVolume);
+            if (Failed(_crowd.clip) && _crowd.clip != _ambient[0])
+            {
+                _crowd.Stop();
+                _crowd.clip = _ambient[0]; // el ambiente propio no llegó (la página, sin internet): queda el de siempre
+            }
+
             if (_matchRunning && !_crowd.isPlaying && !AudioListener.pause)
             {
-                _crowd.time = _presentationRng.NextFloat() * Mathf.Max(0f, _crowd.clip.length - 1f); // el archivo se acabó: otro punto al azar
-                _crowd.Play();
+                PlayCrowd();
             }
 
             UpdateCheerAndChants(deltaTime);
@@ -533,16 +630,19 @@ namespace Football.Game
         }
 
         /// <summary>Silbato corto (saque, falta, fuera de juego).</summary>
-        public void Whistle() => _effects.PlayOneShot(_whistle, 0.6f * Fx);
+        public void Whistle() => _effects.PlayOneShot(Ready(_ownWhistle, _whistle), 0.6f * Fx);
 
-        /// <summary>Silbato largo (fin de un tiempo).</summary>
-        public void LongWhistle() => _effects.PlayOneShot(_longWhistle, 0.7f * Fx);
+        /// <summary>Silbato largo (fin de un tiempo, comienzo de la prórroga o de la tanda).</summary>
+        public void LongWhistle() => _effects.PlayOneShot(Ready(_ownWhistle, _longWhistle), 0.7f * Fx);
+
+        /// <summary>Final del partido: en Europa, los tres silbatos seguidos; en las demás canchas, el largo.</summary>
+        public void FinalWhistle() => _effects.PlayOneShot(Ready(_finalWhistle, _longWhistle), 0.7f * Fx);
 
         /// <summary>Balón al palo: golpe metálico y lamento de la hinchada.</summary>
         public void Post()
         {
             _effects.PlayOneShot(_post, 0.8f * Fx);
-            _crowdTarget = Mathf.Max(_crowdTarget, CrowdBase + CrowdNearGoal);
+            _crowdTarget = Mathf.Max(_crowdTarget, _crowdBase + _crowdNear);
         }
 
         /// <summary>Gol: la red y, según de quién sea, el estallido de la hinchada (que es toda del local) o su lamento y el silencio.</summary>
@@ -557,7 +657,7 @@ namespace Football.Game
                 _cheerSource.Stop();
                 _echoSource.Stop();
                 _hushTimer = Mathf.Lerp(HushMinSeconds, HushMaxSeconds, intensity);
-                _crowdTarget = CrowdBase;
+                _crowdTarget = _crowdBase;
                 if (_cheerClip != null)
                 {
                     _reactLength = _reactTimer = GroanSeconds;
@@ -573,7 +673,7 @@ namespace Football.Game
                 return;
             }
 
-            Roar(intensity);
+            Roar(intensity, _goalShout);
         }
 
         /// <summary>Terminó el partido y el usuario es campeón: si es de local la tribuna estalla y sigue cantando; de visitante, se queda muda.</summary>
@@ -587,7 +687,7 @@ namespace Football.Game
             }
 
             _hushTimer = TitleHushSeconds;
-            _crowdTarget = CrowdBase;
+            _crowdTarget = _crowdBase;
         }
 
         /// <summary>Se levanta la copa: el estallido más grande de la noche, o apenas el de los propios si la gente es toda del rival.</summary>
@@ -622,7 +722,7 @@ namespace Football.Game
             else if (hush)
             {
                 _hushTimer = TitleHushSeconds;
-                _crowdTarget = CrowdBase;
+                _crowdTarget = _crowdBase;
             }
         }
 
@@ -653,18 +753,22 @@ namespace Football.Game
         private const float TitleHushSeconds = 60f, AwayCupCheer = 0.8f;
 
         /// <summary>El estallido de la hinchada, con su eco.</summary>
-        private void Roar(float intensity)
+        /// <param name="intensity">Fuerza, de 0 a 1: alarga el grito.</param>
+        /// <param name="shout">Lo que grita primero (el «¡gol!» sudamericano): el estadio lo sigue y se queda festejando. Null: grita y festeja con el mismo sonido.</param>
+        private void Roar(float intensity, AudioClip shout = null)
         {
             _hushTimer = 0f;
             _hush = 1f;
-            if (_cheerClip != null)
+            AudioClip cheer = Ready(_ownCheer, _cheerClip);
+            if (cheer != null)
             {
-                _cheerSource.clip = _echoSource.clip = _cheerClip;
+                _cheerSource.clip = Ready(shout, cheer);
+                _echoSource.clip = cheer;
                 _cheerSource.time = 0f;
                 _cheerSource.volume = GameSettings.Volume(_settings.StadiumVolume);
                 _cheerSource.Play();
                 _echoSource.Stop();
-                _echoSource.time = Mathf.Min(EchoOffset, _cheerClip.length * 0.5f);
+                _echoSource.time = Mathf.Min(EchoOffset, cheer.length * 0.5f);
                 _echoSource.pitch = EchoPitch;
                 _echoSource.volume = 0f;
                 _echoTimer = EchoDelay;

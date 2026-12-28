@@ -387,6 +387,12 @@ namespace Football.Game
         /// <param name="league">Liga.</param>
         public static string CountryOf(string league) => league == null || league == LeaguePrimera || league == LeagueNacional ? null : league;
 
+        private static Football.Core.Competitions.WorldLeaguesConfig _world;
+
+        /// <summary>El club es de una liga europea: su tribuna suena distinto (D-318).</summary>
+        /// <param name="team">Club (null: no).</param>
+        public static bool IsEuropean(TeamDefinition team) => team != null && (_world ?? (_world = CareerController.Configs().Career.World)).IsEuropean(team.League);
+
         /// <summary>Índice en <see cref="FriendlyTeams"/> del club con ese nombre, o −1.</summary>
         /// <param name="name">Nombre.</param>
         public static int FriendlyIndex(string name) => string.IsNullOrEmpty(name) ? -1 : Array.FindIndex(FriendlyTeams, t => t.Name == name);

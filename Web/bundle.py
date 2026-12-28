@@ -24,7 +24,7 @@ def module(src: str, name: str) -> str:
 
 
 # Lo que va en la página. Quedan afuera a propósito los escudos y las fotos de camisetas.
-# Los temas de las hinchadas (carpeta «cantos», D-226) y las canciones de los menús («musica», D-231) van al lado: la página es privada, para uso personal de quien los aportó.
+# Los temas de las hinchadas y los sonidos de cada continente (carpeta «cantos», D-226 y D-318) y las canciones de los menús («musica», D-231) van al lado: la página es privada, para uso personal de quien los aportó.
 TEXTS = "career continental crowd_words events finance leagues management match match_indoor matchsim news_en news_es sponsors teams ui_en ui_es view_tuning".split()
 BINARIES = ["Anim/clips.bytes", "Athlete/athlete.bytes", "Athlete/detail.jpg",
             "Fonts/Barlow-Medium.ttf", "Fonts/BarlowCondensed-Bold.ttf", "Fonts/BarlowCondensed-ExtraBoldItalic.ttf",
@@ -78,7 +78,7 @@ dispatchEvent(new Event('core-ready'));
     profile = ".withConfig({aotProfilerOptions:{writeAt:'Football.Web.WebHost::StopProfile',sendTo:'Football.Web.WebHost::DumpProfile'}})" if "--perfil" in sys.argv else ""
     parts[-1] = parts[-1].replace("PROFILE.create()", profile + ".create()")
     html = (web / "page.html").read_text(encoding="utf-8")
-    songs = sorted(assets.glob("Audio/boca_song_*.mp3")) + sorted(assets.glob("Audio/songs/*.mp3"))
+    songs = sorted(assets.glob("Audio/boca_song_*.mp3")) + sorted(assets.glob("Audio/songs/*.mp3")) + sorted(assets.glob("Audio/europe_*.mp3")) + [assets / "Audio/goal_shout_south.mp3"]
     music = [m for m in sorted(assets.glob("Audio/music_*.mp3")) if "Audio/" + m.name not in BESIDE]
     for folder, tracks in (("cantos", songs), ("musica", music), ("recursos", [assets / n for n in BESIDE])):
         (out.parent / folder).mkdir(exist_ok=True)

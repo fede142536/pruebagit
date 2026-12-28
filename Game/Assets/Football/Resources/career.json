@@ -612,6 +612,7 @@
       {
         "Id": "bra",
         "Country": "Brasil",
+        "Continent": "Sudam\u00E9rica",
         "Name": "Brasileir\u00E3o",
         "StartMonth": 1,
         "StartDay": 28,
@@ -623,6 +624,7 @@
       {
         "Id": "uru",
         "Country": "Uruguay",
+        "Continent": "Sudam\u00E9rica",
         "Name": "Primera Divisi\u00F3n de Uruguay",
         "StartMonth": 2,
         "StartDay": 6,
@@ -634,6 +636,7 @@
       {
         "Id": "esp",
         "Country": "Espa\u00F1a",
+        "Continent": "Europa",
         "Name": "LaLiga",
         "StartMonth": 8,
         "StartDay": 14,
@@ -645,6 +648,7 @@
       {
         "Id": "eng",
         "Country": "Inglaterra",
+        "Continent": "Europa",
         "Name": "Premier League",
         "StartMonth": 8,
         "StartDay": 14,
@@ -656,6 +660,7 @@
       {
         "Id": "ita",
         "Country": "Italia",
+        "Continent": "Europa",
         "Name": "Serie A",
         "StartMonth": 8,
         "StartDay": 20,

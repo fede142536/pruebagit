@@ -18,6 +18,23 @@ namespace Football.Core.Tests.Competitions
         private static WorldLeague New(string id, int clubs, ulong seed = 1, int season = 2026) =>
             new WorldLeague(Rules(id), season, Enumerable.Range(0, clubs).Select(i => "Club " + i), Cfg, seed);
 
+        [Test(Description = "D-318: el sonido de la tribuna depende del continente del dueño de casa")]
+        public void EachLeagueKnowsItsContinent()
+        {
+            string[] europe = Cfg.Leagues.Where(l => l.Continent == WorldLeaguesConfig.Europe).Select(l => l.Country).ToArray();
+            Assert.That(europe, Is.EquivalentTo(new[] { "España", "Inglaterra", "Italia" }));
+            Assert.That(Cfg.Leagues.All(l => l.Continent == WorldLeaguesConfig.Europe || l.Continent == WorldLeaguesConfig.SouthAmerica));
+            foreach (string country in europe)
+            {
+                Assert.That(Cfg.IsEuropean(country) && Cfg.IsEuropean(" " + country.ToUpperInvariant() + " "), country);
+            }
+
+            foreach (string country in new[] { null, "", "Brasil", "Uruguay", "Colombia", "Paraguay" })
+            {
+                Assert.That(Cfg.IsEuropean(country), Is.False, "los argentinos (sin país) y los demás sudamericanos no: " + country);
+            }
+        }
+
         // El «Club 0» es el mejor y el último, el peor: repartidos parejo entre dos fuerzas, con un plantel de once.
         private static Func<string, WorldSquad> Squads(int clubs, float best, float worst)
         {

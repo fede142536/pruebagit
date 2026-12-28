@@ -730,7 +730,7 @@ namespace Football.Game
             _lineupCard.SetActive(!benchmark && !presentation && !IsPractice && !resuming);
             _lastBallSpeed = 0f;
             AudioListener.pause = false;
-            _audio.StartCrowd(IsBoca(hostIsSecondTeam ? awayTeam : homeTeam)); // los cánticos de La 12 son de local: solo suenan si Boca es el dueño de casa
+            _audio.StartCrowd(CrowdOf(hostIsSecondTeam ? awayTeam : homeTeam)); // la tribuna es del dueño de casa: La 12 solo si es Boca, y cada continente con lo suyo
             _bannerTimer = 0f;
             _goalBrush.gameObject.SetActive(false);
             _shootoutShownKicks = -1; // la tanda del partido anterior no se queda en pantalla
@@ -1898,7 +1898,7 @@ namespace Football.Game
                         }
 
                         break;
-                    case MatchEventType.FullTime: text = Locale.Get("mx.full_time"); _audio.LongWhistle(); break;
+                    case MatchEventType.FullTime: text = Locale.Get("mx.full_time"); _audio.FinalWhistle(); break;
                     case MatchEventType.ExtraTimeStart:
                         text = Locale.Get("mx.extra_time");
                         _audio.LongWhistle();
@@ -2588,6 +2588,8 @@ namespace Football.Game
         }
 
         /// <summary>Boca Juniors (por nombre): activa los cánticos de su hinchada.</summary>
+        private static CrowdStyle CrowdOf(TeamDefinition host) => IsBoca(host) ? CrowdStyle.Boca : TeamCatalog.IsEuropean(host) ? CrowdStyle.Europe : CrowdStyle.SouthAmerica;
+
         private static bool IsBoca(TeamDefinition team) => team != null && team.Name == BocaName;
 
         private static string ShortName(TeamDefinition team) => !string.IsNullOrEmpty(team.ShortName)

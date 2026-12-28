@@ -726,6 +726,7 @@ namespace Football.Web
 
         private static string Finish(Football.Core.MatchCore.MatchEngine engine)
         {
+            engine.Events.Add(new Football.Core.MatchCore.MatchEvent { Type = Football.Core.MatchCore.MatchEventType.FullTime, Team = -1, PlayerIndex = -1, Half = engine.Half, Minute = (int)engine.Minute }); // el pitazo
             typeof(Football.Core.MatchCore.MatchEngine).GetProperty("Phase")?.SetValue(engine, Football.Core.MatchCore.MatchPhase.Finished);
             return string.Empty;
         }

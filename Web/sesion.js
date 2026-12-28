@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -21,9 +21,11 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   let lost = false; await page.route('http://potrero.test/recursos/*', r => lost ? r.abort() : r.fulfill({ path: path.join(path.dirname(html), 'recursos', path.basename(new URL(r.request().url()).pathname)) }));
   const played = []; // canciones de los menús
   await page.route('http://potrero.test/musica/*', r => { const f = path.join(path.dirname(html), 'musica', path.basename(new URL(r.request().url()).pathname)); if (!online) return r.abort(); played.push(path.basename(f, '.mp3')); return r.fulfill({ path: f, contentType: 'audio/mpeg' }); });
-  if (plan === 'musica') await page.addInitScript(() => { // escucha lo que sale por el parlante
+  if (plan === 'musica' || plan === 'tribunas') await page.addInitScript(() => { // escucha lo que sale por el parlante
     const join = AudioNode.prototype.connect; let ear = null; const wave = new Float32Array(2048);
     AudioNode.prototype.connect = function (to, ...a) { if (to instanceof AudioDestinationNode) { ear = this.context.createAnalyser(); ear.fftSize = 2048; join.call(this, ear); } return join.call(this, to, ...a); };
+    // Qué sonidos arrancan: cada uno se reconoce por lo que dura, y los que van en bucle no son de una sola vez.
+    window.__started = []; const start = AudioBufferSourceNode.prototype.start; AudioBufferSourceNode.prototype.start = function (...a) { __started.push(+this.buffer.duration.toFixed(1)); return start.apply(this, a); };
     window.__loud = () => { if (!ear) return 0; ear.getFloatTimeDomainData(wave); return Math.sqrt(wave.reduce((s, v) => s + v * v, 0) / wave.length); };
   });
   // Cuenta de mentira con el mismo contrato que claude.use('db'): sirve para probar la copia sin publicar nada.
@@ -158,9 +160,33 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     async cantos() {
       const begin = async () => { await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await step(30); };
       const listen = async () => { for (let i = 0; i < 30; i++) { await step(3); await page.waitForTimeout(50); } };
-      await begin(); await listen(); console.log('temas pedidos:', served.join(', ')); if (served.length !== 2) throw new Error('no pidió el tema que suena y el que sigue');
+      await begin(); await listen(); console.log('temas pedidos:', served.join(', ')); if (served.filter(s => s !== 'goal_shout_south.mp3').length !== 2) throw new Error('no pidió el tema que suena y el que sigue');
       online = false; await open(); await begin(); await listen(); const lost = problems.filter(p => /Sonido Audio|ERR_FAILED/.test(p)); problems.splice(0, problems.length, ...problems.filter(p => !lost.includes(p)));
       if (!lost.length) throw new Error('no se enteró de que faltan los temas'); await tap(/^SALTAR/, false); await step(200);
+    },
+    // Cada continente con lo suyo (D-318): en España, su ambiente, su festejo y sus silbatos, sin temas argentinos; en la Argentina, los temas y el grito de gol. Sin internet, lo de siempre.
+    async tribunas() {
+      const LENGTHS = { ambiente: 74.8, festejo: 14.4, silbato: 2.1, final: 5.3, grito: 5, comun: 30.1 }, near = (all, name) => all.some(d => Math.abs(d - LENGTHS[name]) <= .15);
+      const begin = async country => {
+        served.length = 0; await open(); await page.evaluate(() => { document.getElementById('start').style.display = ''; }); await page.click('#go'); await step(5); await tap(/^AHORA NO/, false); await step(5); await tap(/^PARTIDO AMISTOSO/); await step(5);
+        if (await tap(/^DESCARTAR/, false)) await step(5); if (country && !(await has(new RegExp('^' + country + '$')))) { await tap(/^ARGENTINA · PRIMERA$/); await step(4); await tap(new RegExp('^' + country + '$')); await step(4); await tap(/^REAL MADRID$/i); await step(4); } // el juego recuerda el club para la próxima
+        await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); for (let i = 0; i < 20; i++) { await step(3); await page.waitForTimeout(60); }
+      };
+      const goal = async team => { // el volumen se mide en tiempo real, que es como corre el sonido
+        await page.evaluate(() => { __started.length = 0; }); let what = ''; for (let i = 0; i < 40; i++) { what = await page.evaluate(t => { const r = __E.ForceGoal(t, 1); if (/^no hay/.test(r)) { touch(400, 200); step(30); } return r; }, team); if (!/^no hay/.test(what)) break; }
+        await page.evaluate(() => { for (let i = 0; i < 90; i++) { step(1); if (labels().some(l => /GO+L!/.test(l.t))) return; } }); const loud = []; for (let i = 0; i < 12; i++) { await step(3, .06); await page.waitForTimeout(170); loud.push(await page.evaluate(() => __loud())); }
+        return { started: await page.evaluate(() => __started), loud: Math.max(...loud).toFixed(3) };
+      };
+      const europe = ['europe_ambient.mp3', 'europe_cheer.mp3', 'europe_final_whistle.mp3', 'europe_whistle.mp3'];
+      let g; await begin(''); console.log('Argentina pide:', served.join(', ')); if (!served.includes('goal_shout_south.mp3') || served.some(s => europe.includes(s))) throw new Error('no pidió lo de Sudamérica');
+      await kick(); g = await goal(0); console.log('gol en la Argentina:', JSON.stringify(g)); if (!near(g.started, 'grito') || !near(g.started, 'comun') || near(g.started, 'festejo') || +g.loud < .02) throw new Error('no suena el grito de gol');
+      await step(400, 1 / 30); g = await goal(1); console.log('gol visitante:', JSON.stringify(g)); if (near(g.started, 'grito')) throw new Error('la tribuna local gritó un gol visitante');
+      await begin('ESPAÑA'); console.log('España pide:', served.join(', ')); if ([...served].sort().join() !== europe.join()) throw new Error('no pidió lo de Europa, o pidió temas argentinos'); if (!near(await page.evaluate(() => __started), 'ambiente')) throw new Error('no suena el ambiente europeo');
+      await kick(); g = await goal(0); console.log('gol en España:', JSON.stringify(g)); if (!near(g.started, 'festejo') || near(g.started, 'grito') || +g.loud < .02) throw new Error('el gol europeo no suena como tiene que sonar');
+      await page.evaluate(() => { __started.length = 0; }); for (let i = 0; i < 40 && !near(await page.evaluate(() => __started), 'silbato'); i++) await play(120); if (!near(await page.evaluate(() => __started), 'silbato')) throw new Error('no suena el silbato europeo');
+      const no = await page.evaluate(() => { __started.length = 0; return __E.ForceEnding('1:1:20', false); }); if (no) throw new Error(no); await step(80); if (!near(await page.evaluate(() => __started), 'final')) throw new Error('no suenan los tres silbatos del final: ' + JSON.stringify(await page.evaluate(() => __started)) + ' ' + (await labels()).map(l => l.t).join(' | ').slice(0, 300));
+      online = false; await begin('ESPAÑA'); await kick(); g = await goal(0); console.log('sin internet:', JSON.stringify(g)); if (!near(g.started, 'comun') || +g.loud < .01) throw new Error('sin internet no suena el festejo de siempre');
+      problems.splice(0, problems.length, ...problems.filter(p => !/Sonido Audio|ERR_FAILED/.test(p)));
     },
     // Las canciones de los menús: suenan las seis que van al lado y la de adentro, una tras otra; sin internet, la de adentro (D-231).
     async musica() {

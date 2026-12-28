@@ -3050,3 +3050,14 @@ El pedido: que no sea fácil, pero que los botones hagan lo que dicen. Lo que se
 - Se guardan con la carrera (`elite_points`) y con el partido a medias (versión 4; las anteriores se siguen leyendo).
 - En los amistosos la media es la misma que en el selector, también en los jugadores sin perfil propio.
 - **Apellidos:** había tres funciones distintas para cortarlos. Ahora hay una (`PersonName`): «De Bruyne», «van Dijk», «de la Fuente», «Vinícius Jr.». En la espalda van sin tildes ni letras especiales; antes «Militão» salía «MILITO».
+
+## D-318 · Cada continente suena distinto: Europa con su tribuna, Sudamérica con su grito de gol — Aceptada (pedido del usuario, 27/12/2026)
+«Lo que tienen nombre en inglés, usalos para las hinchadas de los países europeos. Hay un grito de gol que podés usarlo para cuando hay un gol en las ligas de Sudamérica».
+
+- **Quién decide**: el dueño de casa, como siempre (D-54). Cada liga dice de qué continente es (`Continent` en `Data/balance/career.json`); los clubes sin liga propia en el juego son sudamericanos.
+- **Europa** (España, Inglaterra e Italia): ambiente, festejo de gol, silbato y los tres silbatos del final. **No suenan los temas de las hinchadas argentinas**: en su lugar el ambiente va más fuerte, para que el estadio quede igual de lleno.
+- **Sudamérica**: el gol del local arranca con el grito nuevo y el estadio lo sigue con el festejo de siempre, que dura más. Los temas (La 12 con Boca, el repertorio con los demás) no cambian. El gol visitante sigue siendo lamento y silencio: la tribuna es toda del local.
+- **Archivos**: los originales del usuario están en `Tools/audios_originales`, fuera de Unity para que la app no los cargue dos veces; `convertir.sh` arma las versiones del juego (mono, 32 kHz, volumen parejo). Se cargan al empezar el partido y se descargan al salir. En la página van en `cantos/`. Si alguno no llega, suena lo de siempre.
+- **Marca de agua**: los cuatro de TunePocket son muestras («Preview»). Tres tienen una voz grabada encima: ambiente (segundos 9, 34 y 61), festejo (6) y silbatos del final (2,6). Medido comparando las formas de onda; un reconocedor de voz la entiende como «tunepocket dot com». **No se la sacó**: está puesta para que la muestra no reemplace al archivo con licencia. Con las versiones sin voz, basta reemplazar los originales con el mismo nombre y correr `convertir.sh`.
+
+Probado en Chromium con `Web/sesion.js tribunas`: qué archivos pide cada país, qué arranca en un gol local, en uno visitante y al final, y el reemplazo sin internet. En Unity compila; no se ejecutó.
