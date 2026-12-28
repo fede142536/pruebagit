@@ -1063,3 +1063,30 @@ Cuatro carreras por caso, con el usuario ganando lo que gana el simulador. «Niv
 - **Partida empezada con la versión anterior** (cinco temporadas jugadas, rivales en 63,1): se queda entre 63,7 y 64,7 en las ocho siguientes. Deja de caer; no recupera lo perdido.
 - **Costo**: una temporada simulada tarda 1,3 s en la PC, como antes.
 - **A vigilar**: con Nacional B, el ascenso sube unos tres puntos en diez años. Se acerca a Primera, que casi no se mueve.
+
+## Quitarle la pelota a la IA (D-321, 28/12/2026)
+
+Persona simulada: ve con 0,25 s de demora, presiona dos tercios del tiempo y cambia de jugador cuando el botón se ilumina. Profesional, 40 partidos por caso y las mismas semillas antes y después (error: unos 2 puntos en los porcentajes).
+
+| Once contra once | Antes | Ahora |
+|---|---|---|
+| Ataques del rival que corta **ella** | 25 % | **37 %** |
+| Con PRESIÓN apretada todo el tiempo | 33 % | **46 %** |
+| Entradas de pie que ganan la pelota | 31 % | **38 %** |
+| Faltas por entrada | 9 % | 7 % |
+| Barridas que la sacan | 23 % | **41 %** |
+| Faltas por barrida | 12 % | 9 % |
+| De las que saca, quedan en el equipo | 33 % | **95 %** |
+| Remates del rival por partido | 4,1 | 3,3 |
+| Goles del rival por partido | 1,7 | 1,5 |
+
+| 3 contra 3 | Antes | Ahora |
+|---|---|---|
+| Ataques del rival que corta ella, con PRESIÓN | 51 % | 52 % |
+| Barridas que la sacan | 19 % | **32 %** |
+| Faltas por barrida | 27 % | 24 % |
+
+**Los niveles siguen siendo distintos** (diferencia de gol de la persona que gambetea sola): Principiante +12,2 · Amateur +6,9 · Profesional +3,0 · Clase mundial +0,5 · Leyenda −1,2. Antes: +10,8 · +5,1 · +2,3 · +0,8 · −1,5. El margen de error es de medio gol.
+
+- **Presionar siempre con los dos botones** deja al rival en 1,6 remates por partido: rinde, pero cansa a los dos jugadores.
+- **Partidos con botones al azar**: 549 de once y 728 de 3 contra 3, sin fallas.

@@ -3075,3 +3075,39 @@ Probado en Chromium con `Web/sesion.js tribunas`: qué archivos pide cada país,
 - **Partidas ya empezadas**: al cargarlas se corrige el techo de los juveniles una sola vez, en todos los clubes por igual. Los jugadores reales no cambian. Una liga que ya se había debilitado deja de caer, pero no recupera de golpe lo perdido.
 
 Medición en `BALANCE.md`. `CareerLongRunTests` exige ahora que el nivel de los rivales no se mueva más de 1,5 puntos en cinco temporadas.
+
+## D-320 · Cuatro errores de la carrera corregidos — Aceptada (pedido del usuario, 28/12/2026)
+«Sí, corregí los cuatro errores y actualizá la página». Los cuatro salieron de la revisión anterior, con un programa que los repite; cada uno tiene ahora su prueba (`AuditFixes2Tests`), escrita y vista fallar antes de corregir.
+
+- **El club que se deja casi vacío.** La IA solo completaba planteles al cerrar la temporada. Con menos de once, el partido de ese club fallaba, el día no avanzaba y la temporada no terminaba nunca. Ahora:
+  - Al irse la persona (renuncia, despido u otro club), el plantel se completa **en el momento**, por la línea en la que más le falta, con tres arqueros como mínimo.
+  - **Cada lunes** se revisan los clubes de la IA que quedaron cortos o sin arquero (`RefillShortSquads`).
+  - Antes de **cualquier** partido, si no llegan a once, suben juveniles o firman libres de urgencia. Antes solo valía para el club de la persona.
+  - Los partidos que hubieran quedado sin jugar por este error se juegan al avanzar: las carreras trabadas siguen.
+- **Torneo suelto.** No hay directiva que eche a nadie. Con un club flojo pasaba en la mitad de los casos (6 de 12 en la Argentina, 8 de 12 en Uruguay) y se borraba el torneo. Un torneo guardado con el despido hecho se puede seguir.
+- **Récord de goles en una temporada.** La cuenta vivía solo en memoria: al abrir la partida empezaba de cero (37 goles reales, 6 guardados). Ahora sale de las estadísticas guardadas, y si la marca había quedado corta en la temporada en curso se corrige sola, sin anunciarla. Los goles de copa internacional también cuentan, como en la ficha del jugador. Las marcas cortas de temporadas ya cerradas no se pueden recuperar.
+- **Noticia con paréntesis vacío.** El rumor sobre un jugador libre tiene su propio texto (`news.press_link_free`).
+
+## D-321 · Quitarle la pelota a la IA: presión y barrida que funcionan — Aceptada (pedido del usuario, 28/12/2026)
+«Corregí la defensa del jugador persona. Xq la presión ni las barridas funcionan, es muy difícil quitarle la pelota a la IA». Medido antes de tocar nada, con una persona simulada que ve con un cuarto de segundo de demora.
+
+**Por qué no funcionaban**
+- **PRESIÓN**: el jugador llegaba al rival el 70 % de las veces, pero le entraba menos de la mitad. Encima del rival, el 79 % del tiempo era la espera de un segundo entre entrada y entrada, y la mitad del tiempo estaba de costado o atrás, donde no metía el pie. Además, más de la mitad de los rivales tocaban la pelota antes de 0,15 segundos: reflejos que nadie tiene.
+- **BARRER**: iba a donde apuntaba el dedo, que siempre es donde el rival **estaba**. Y cuando la sacaba, la pelota salía para adelante: solo una de cada tres quedaba en el equipo.
+
+**Qué cambia** (`humanDefence` y `rules` en `match.json`)
+- PRESIÓN mete el pie también de costado y desde atrás, salvo pegado a la espalda, con menos probabilidad que de frente.
+- **Insistir sirve**: cada entrada fallada al mismo rival hace más fácil la siguiente. La espera baja de 1 a 0,8 segundos.
+- El rival que recibe con la persona yéndole encima **necesita dominar la pelota** antes de jugarla. Dos de cada cinco veces la toca igual de primera, y cerca del arco no espera nunca. Apurado, erra más pases.
+- Apretando PRESIÓN, el jugador estira la pierna y corta el pase que le pasa al lado.
+- BARRER **apunta solo** a donde se van a cruzar. Si el joystick pide claramente otro lado, manda el joystick. La pelota sale para el compañero más cercano, y barrer bien puesto es menos falta.
+- Las ayudas son solo para el jugador que se maneja. El de la 2ª MARCA juega solo y sigue como antes: dárselas a los dos volvía los partidos un paseo.
+- ¡QUITAR! se ilumina con la misma regla con la que se entra. La ayuda en pantalla lo explica.
+
+**Para que siga habiendo partido**: el rival conserva la pelota mejor cuando lo están superando (`KeepBall`, D-262, sin cambios) y en Leyenda la pierde menos (`LoseBall` 0,6 → 0,45). La IA contra la IA no cambia: todo esto vale solo con una persona enfrente.
+
+**3 contra 3**: conserva su presión, que ya sacaba la mitad de las pelotas. Solo cambia la barrida.
+
+Probado y descartado: que el rival pierda el paso cuando se le entra (no sumaba), que la barrida deje la pelota al pie (se perdía más que pasándola) y subir la firmeza del rival al ser gambeteado (no compensaba nada).
+
+La prueba de la persona que gambetea sola pasa a aceptar hasta 3,8 goles de ventaja en Profesional (antes 2). Con una muestra tres veces mayor, la versión anterior ya daba 2,3; ahora da 3,0. Ese jugador simulado presiona los noventa minutos sin demora, algo que ninguna persona hace.
