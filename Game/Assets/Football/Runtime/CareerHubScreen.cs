@@ -21,7 +21,7 @@ namespace Football.Game
     /// </summary>
     public sealed class CareerHubScreen : CareerPage
     {
-        private const int CalendarDays = 5;
+        private const int CalendarDays = 4;
         private const int PageRows = 13;
         private const int TableRows = PageRows + 1; // más el encabezado
         private const float TableRowHeight = 52f;
@@ -38,7 +38,7 @@ namespace Football.Game
         private const int CupRows = 11;
         private const float CupRowHeight = 52f;
         private const float CrestSize = 120f;
-        private const float DayWidth = 104f, DayStep = 110f;
+        private const float DayWidth = 132f, DayStep = 138f;
 
         private readonly ClubCrest _bannerCrest, _homeCrest, _awayCrest;
         private readonly Text _bannerClub, _bannerCompetition, _date, _round, _weather, _homeName, _awayName, _versus, _noMatch;
@@ -110,7 +110,7 @@ namespace Football.Game
                 _matterRow[i] = new MatterRow(p, "Asunto" + i, new Vector2(LeftX, 796f - i * MatterStep), new Vector2(480f, 64f), 23);
             }
 
-            // Progreso de la temporada (abajo, bajo el calendario de cinco días).
+            // Progreso de la temporada (abajo, bajo el calendario de los próximos días).
             Transform pg = CreateGroup(p, "Progreso");
             UiKit.Panel(pg, "ProgresoPartidosFondo", new Vector2(700f, 122f), new Vector2(290f, 14f), UiTheme.Line);
             _progressMatchesFill = UiKit.Panel(pg, "ProgresoPartidos", new Vector2(700f, 122f), new Vector2(0f, 14f), UiTheme.Accent);
@@ -139,7 +139,8 @@ namespace Football.Game
             UiTheme.Frame(p, "Partido", new Vector2(825f, 660f), new Vector2(560f, 640f));
             _date = UiKit.Label(p, "Fecha", new Vector2(825f, 945f), new Vector2(520f, 44f), string.Empty, 28, UiTheme.Text);
             _round = UiKit.Label(p, "Jornada", new Vector2(825f, 900f), new Vector2(530f, 42f), string.Empty, 25, UiTheme.Accent);
-            _weather = UiKit.Label(p, "Clima", new Vector2(825f, 860f), new Vector2(530f, 38f), string.Empty, 23, UiTheme.TextDim);
+            _weather = UiKit.Label(p, "Clima", new Vector2(825f, 860f), new Vector2(530f, 38f), string.Empty, 26, UiTheme.TextDim);
+            _weather.font = UiArt.Button; // la angosta: hay estadios de nombre muy largo
             _matchGroup = CreateGroup(p, "Rivales").gameObject;
             Transform m = _matchGroup.transform;
             _homeCrest = new ClubCrest(m, new Vector2(690f, 740f), CrestSize);
@@ -153,10 +154,10 @@ namespace Football.Game
             _play = UiKit.Button(p, "Jugar", new Vector2(825f, 395f), new Vector2(420f, 84f), Locale.Get("career.play"), 34, UiTheme.AccentDark);
             _advance = UiKit.Button(p, "Avanzar", new Vector2(825f, 395f), new Vector2(420f, 84f), Locale.Get("career.advance"), 34, UiTheme.AccentDark);
 
-            // Calendario de cinco días.
+            // Calendario de los próximos días.
             for (int i = 0; i < CalendarDays; i++)
             {
-                float x = 825f + (i - CalendarDays / 2) * DayStep;
+                float x = 825f + (i - (CalendarDays - 1) * 0.5f) * DayStep;
                 _dayCell[i] = UiTheme.Frame(p, "Dia" + i, new Vector2(x, 235f), new Vector2(DayWidth, 170f));
                 _dayName[i] = UiKit.Label(p, "DiaNombre" + i, new Vector2(x, 295f), new Vector2(DayWidth, 34f), string.Empty, 22, UiTheme.TextDim);
                 _dayNumber[i] = UiKit.Label(p, "DiaNumero" + i, new Vector2(x, 250f), new Vector2(DayWidth, 50f), string.Empty, 34, UiTheme.Text);
@@ -478,6 +479,9 @@ namespace Football.Game
             stars.Set(RatingOf(club));
         }
 
+        // «Central Córdoba (Santiago del Estero)» no entra en un día del calendario: la ciudad se ve en la tarjeta del partido.
+        private static string WithoutPlace(string club) => club.IndexOf(" (", StringComparison.Ordinal) is int at && at > 0 ? club.Substring(0, at) : club;
+
         private void RefreshCalendar(CareerData d)
         {
             for (int i = 0; i < CalendarDays; i++)
@@ -487,7 +491,7 @@ namespace Football.Game
                 Fixture f = d.Fixtures.Find(x => x.Date.Date == day && (x.HomeClubId == d.UserClubId || x.AwayClubId == d.UserClubId)) ?? Session.PreSeasonFixtureOn(day);
                 bool cup = f != null && (CareerSession.IsCup(f) || CareerSession.IsPreSeason(f)), holiday = f == null && Session.PreSeasonActive && day < Session.PreSeason.Return;
                 _dayMatch[i].text = f == null ? (holiday ? Locale.Get("pre.day_holiday") : string.Empty)
-                    : d.Club(f.HomeClubId == d.UserClubId ? f.AwayClubId : f.HomeClubId).Name;
+                    : WithoutPlace(d.Club(f.HomeClubId == d.UserClubId ? f.AwayClubId : f.HomeClubId).Name);
                 _dayName[i].text = Locale.Get("day." + (int)day.DayOfWeek) // de local o visitante, junto al día: con el rival no entraba
                     + (f == null ? string.Empty : "  ·  " + Locale.Get(f.HomeClubId == d.UserClubId ? "career.home_short" : "career.away_short"));
                 _dayMatch[i].color = holiday ? UiTheme.TextDim : cup ? UiTheme.Gold : UiTheme.Accent;

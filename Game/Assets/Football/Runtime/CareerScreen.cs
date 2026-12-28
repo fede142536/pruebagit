@@ -1176,8 +1176,8 @@ namespace Football.Game
         private void BuildSquad(Transform p)
         {
             UiTheme.Frame(p, "Plantel", new Vector2(640f, 520f), new Vector2(1200f, 900f));
-            _squad = new TextGrid(p, "Jugadores", new Vector2(60f, 940f), 54f, new[] { 215f, 410f, 483f, 556f, 629f, 702f, 775f, 858f, 965f, 1113f },
-                new[] { 300f, 70f, 70f, 70f, 70f, 70f, 70f, 90f, 110f, 150f }, SquadRows + 1, 22);
+            _squad = new TextGrid(p, "Jugadores", new Vector2(60f, 940f), 54f, new[] { 215f, 410f, 483f, 556f, 629f, 702f, 775f, 865f, 972f, 1113f },
+                new[] { 300f, 70f, 70f, 70f, 70f, 70f, 70f, 104f, 110f, 150f }, SquadRows + 1, 22);
             _squadPrev = UiKit.Button(p, "Anterior", new Vector2(420f, 110f), new Vector2(120f, 64f), "<", 34, UiTheme.Button);
             _squadNext = UiKit.Button(p, "Siguiente", new Vector2(850f, 110f), new Vector2(120f, 64f), ">", 34, UiTheme.Button);
             _squadPage = UiKit.Label(p, "Pagina", new Vector2(640f, 110f), new Vector2(300f, 60f), string.Empty, 24, UiTheme.TextDim);
