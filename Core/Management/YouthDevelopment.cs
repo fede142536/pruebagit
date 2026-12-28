@@ -78,10 +78,16 @@ namespace Football.Core.Management
             float byAge = s.AgeFactor[Math.Max(0, Math.Min(s.AgeFactor.Length - 1, age - FirstAge))];
             float played = s.IdleShare + (1f - s.IdleShare) * MathUtil.Clamp(weekMinutes / s.FullMinutes, 0f, 1f);
             float byMorale = s.MoraleRange[0] + (s.MoraleRange[1] - s.MoraleRange[0]) * MathUtil.Clamp(morale / Percent, 0f, 1f);
-            float byCoach = s.CoachRange[0] + (s.CoachRange[1] - s.CoachRange[0]) * MathUtil.Clamp((coachAbility - 1) / CoachScale, 0f, 1f);
+            float byCoach = CoachFactor(s, coachAbility);
             float bySlow = MathUtil.Clamp((potential - overall) / s.SlowGap, 0f, 1f);
             return s.PointsPerWeek * byAge * played * byMorale * byCoach * bySlow;
         }
+
+        /// <summary>Cuánto acelera o frena el crecimiento el entrenador de juveniles.</summary>
+        /// <param name="s">Parámetros.</param>
+        /// <param name="coachAbility">Capacidad (1–20).</param>
+        public static float CoachFactor(DevelopmentSettings s, int coachAbility) =>
+            s.CoachRange[0] + (s.CoachRange[1] - s.CoachRange[0]) * MathUtil.Clamp((coachAbility - 1) / CoachScale, 0f, 1f);
 
         /// <summary>
         /// Qué tan bien rinde un jugador respecto de lo que se espera de su nivel, de −1 (muy por debajo) a 1 (muy por encima). Se espera una nota de

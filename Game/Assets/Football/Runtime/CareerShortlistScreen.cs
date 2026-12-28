@@ -158,7 +158,7 @@ namespace Football.Game
             }
             else if (has && _negotiate.Contains(p))
             {
-                Host.OpenMarketPlayer(_entries[_selected].PlayerId, CareerSection.Shortlist);
+                Host.OpenDeal(_entries[_selected].PlayerId, CareerSection.Shortlist);
                 return;
             }
             else if (has && _scout.Contains(p))

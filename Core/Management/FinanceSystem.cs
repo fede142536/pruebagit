@@ -62,6 +62,14 @@ namespace Football.Core.Management
         /// <summary>Capacidad actual del estadio.</summary>
         public int Capacity(int clubId) => _config.StadiumCapacity[Math.Min(_facilities[clubId][FacilityKind.Stadium].Level, _config.StadiumCapacity.Length) - 1];
 
+        /// <summary>Sueldo semanal que se gana al pasar un monto de fichajes a sueldos, ya con la comisión.</summary>
+        /// <param name="amount">Dinero que sale de fichajes.</param>
+        public long WagesFor(long amount) => (amount - (long)(amount * _config.BudgetTransferCommission)) / _config.WeeksPerSeason;
+
+        /// <summary>Dinero para fichajes que se gana al resignar sueldo semanal, ya con la comisión.</summary>
+        /// <param name="weeklyAmount">Sueldo semanal que se resigna.</param>
+        public long TransfersFor(long weeklyAmount) => weeklyAmount * _config.WeeksPerSeason - (long)(weeklyAmount * _config.WeeksPerSeason * _config.BudgetTransferCommission);
+
         /// <summary>
         /// Pasa dinero del presupuesto de fichajes al de sueldos: el monto, menos la comisión, se reparte entre las semanas de
         /// la temporada.
@@ -80,7 +88,7 @@ namespace Football.Core.Management
 
             long commission = (long)(amount * _config.BudgetTransferCommission);
             f.TransferBudget -= amount;
-            f.WeeklyWageBudget += (amount - commission) / _config.WeeksPerSeason;
+            f.WeeklyWageBudget += WagesFor(amount);
             f.Record(date, FinanceCategory.Commission, -commission);
             return true;
         }

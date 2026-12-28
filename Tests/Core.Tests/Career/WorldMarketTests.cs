@@ -45,7 +45,7 @@ namespace Football.Core.Tests.Career
             Assert.That(Rating(star), Is.GreaterThanOrEqualTo(85));
             Assert.That(s.WouldRefuseToCome(star), Is.True);
             Assert.That(s.CheckOffer(star.Id, 1_000_000_000_000), Is.EqualTo(OfferBlock.NotInterested));
-            Assert.That(s.PayReleaseClause(star.Id), Is.False);
+            Assert.That(s.BuyByClause(star.Id), Is.False);
             Assert.That(s.RequestLoan(star.Id, 1f, false), Is.EqualTo(DealOutcome.NotInterested));
         }
 
@@ -68,7 +68,7 @@ namespace Football.Core.Tests.Career
             {
                 Player p = From(s, country).First(x => !s.WouldRefuseToCome(x) && x.Contract.ReleaseClause > 0);
                 Assert.That(s.CheckOffer(p.Id, 1), Is.EqualTo(OfferBlock.None), country);
-                Assert.That(s.PayReleaseClause(p.Id), Is.True, country);
+                Assert.That(s.BuyByClause(p.Id), Is.True, country);
             }
         }
 
@@ -84,12 +84,12 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
-        public void PlayersOfTheOwnCountry_AlwaysListen()
+        public void PlayersOfTheOwnCountry_NeverRefuseBecauseOfTheLeague()
         {
             CareerSession s = Rich();
             IEnumerable<Player> home = s.Search(new MarketQuery { League = new MarketLeague(MarketLeagueKind.FirstDivision) })
                 .Concat(s.Search(new MarketQuery { League = new MarketLeague(MarketLeagueKind.SecondDivision) }));
-            Assert.That(home.All(p => !s.WouldRefuseToCome(p)), Is.True);
+            Assert.That(home.Any(p => s.WhyWontCome(p) == WontComeReason.HigherLevel), Is.False);
         }
 
         [Test]

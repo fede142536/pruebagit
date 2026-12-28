@@ -76,7 +76,11 @@ namespace Football.Game
         /// <summary>Ligas de otros países.</summary>
         WorldLeagues,
         /// <summary>Pretemporada: vacaciones, preparación, torneos de verano y amistosos (se abre desde el menú de temporada).</summary>
-        PreSeason
+        PreSeason,
+        /// <summary>Negociación de un pase: con el club y con el jugador (se abre desde el mercado y la lista de ojeo).</summary>
+        Deal,
+        /// <summary>Cuerpo técnico: puestos, candidatos, cursos y despidos (se abre desde el menú del plantel).</summary>
+        Staff
     }
 
     /// <summary>Lo que una pantalla de carrera necesita del contenedor: la partida, la línea de estado y la navegación.</summary>
@@ -138,6 +142,14 @@ namespace Football.Game
         /// <param name="playerId">Jugador.</param>
         /// <param name="back">A dónde volver.</param>
         void OpenMarketPlayer(int playerId, CareerSection back);
+
+        /// <summary>Abre la negociación con un jugador de otro club o libre.</summary>
+        /// <param name="playerId">Jugador.</param>
+        /// <param name="back">A dónde volver.</param>
+        void OpenDeal(int playerId, CareerSection back);
+
+        /// <summary>Avisa, encima de la pantalla abierta, que el cupo de extranjeros está completo.</summary>
+        void AlertForeignQuota();
 
         /// <summary>Abre el mercado con los jugadores de un club.</summary>
         /// <param name="clubId">Club.</param>

@@ -172,7 +172,7 @@ namespace Football.Core.Tests.Career
             long cash = s.Data.Finances[s.Data.UserClubId].Cash;
             Assert.That(s.CheckOffer(target.Id, Price(target)), Is.EqualTo(OfferBlock.None));
             Assert.That(s.Data.Players.ContainsKey(target.Id), Is.False, "consultar no lo trae");
-            Assert.That(s.PayReleaseClause(target.Id), Is.True);
+            Assert.That(s.BuyByClause(target.Id), Is.True);
             Assert.That(s.TransferWindowOpen, Is.True);
             Player mine = s.Data.Players[target.Id];
             Assert.That(mine.ClubId, Is.EqualTo(s.Data.UserClubId));
@@ -194,6 +194,7 @@ namespace Football.Core.Tests.Career
             Player target = s.Search(new MarketQuery { ClubId = club.Id }).First(p => p.Nationality == "ARG");
             int before = s.ForeignCount(s.Data.UserClubId);
             Assert.That(s.MakeOffer(target.Id, s.MarketValueOf(target) * 3, out _), Is.EqualTo(OfferResponse.Accepted));
+            Assert.That(s.SignAgreed(target.Id), Is.True);
             Assert.That(s.Data.Players[target.Id].ClubId, Is.EqualTo(s.Data.UserClubId));
             Assert.That(s.ForeignCount(s.Data.UserClubId), Is.EqualTo(before));
             Assert.That(s.Data.Club(club.Id).Name, Is.EqualTo(club.Name), "el club que vendió se puede nombrar");
@@ -205,7 +206,7 @@ namespace Football.Core.Tests.Career
             CareerSession s = New();
             s.Config.Career.TransferWindowMonths = new[] { 7 };
             Player target = PlayersOf(s, "Olimpia").First();
-            Assert.That(s.PayReleaseClause(target.Id), Is.True);
+            Assert.That(s.BuyByClause(target.Id), Is.True);
             Assert.That(s.AgreedDealOf(target.Id), Is.Not.Null);
             Assert.That(s.Data.Players[target.Id].ClubId, Is.LessThan(0));
             CareerSession again = Reload(s);
@@ -250,7 +251,7 @@ namespace Football.Core.Tests.Career
         public void YouthIds_KeepTheirOwnNumbers()
         {
             CareerSession s = New();
-            s.PayReleaseClause(PlayersOf(s, "Olimpia").First().Id);
+            s.BuyByClause(PlayersOf(s, "Olimpia").First().Id);
             CareerSession again = Reload(s);
             int highest = again.Data.Players.Keys.Where(id => !OutsideMarket.Owns(id)).Max();
             Assert.That(again.TestNextPlayerId, Is.GreaterThan(highest).And.LessThan(OutsideMarket.FirstPlayerId));
@@ -327,7 +328,7 @@ namespace Football.Core.Tests.Career
             Player star = PlayersOf(s, "Flamengo").First();
             string name = (star.FirstName + " " + star.LastName).Trim();
             Assert.That(s.TestTeamToday(team).Players.Any(p => p.Name == name), Is.True);
-            Assert.That(s.PayReleaseClause(star.Id), Is.True);
+            Assert.That(s.BuyByClause(star.Id), Is.True);
             Assert.That(s.TestTeamToday(team).Players.Any(p => p.Name == name), Is.False);
         }
 

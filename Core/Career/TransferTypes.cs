@@ -167,6 +167,12 @@ namespace Football.Core.Career
         public float BuybackFactor;
         /// <summary>El que compra ejerció su cláusula de recompra.</summary>
         public bool UsesBuyback;
+        /// <summary>Contrato que firmó el jugador que llega al club del usuario: sueldo semanal (0 = sigue con el que tenía).</summary>
+        public long Wage;
+        /// <summary>Años de ese contrato.</summary>
+        public int Years;
+        /// <summary>Rol prometido.</summary>
+        public PlayingTimePromise Role;
         /// <summary>Día en que se acordó.</summary>
         public DateTime Agreed;
     }

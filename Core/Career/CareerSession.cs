@@ -204,6 +204,7 @@ namespace Football.Core.Career
             }
 
             PrepareCoaches();
+            EnsureStaff();
             PendingUserFixture = UserFixtureToday();
         }
 
@@ -612,6 +613,7 @@ namespace Football.Core.Career
             _clock.Advance(1); // semanas y meses: finanzas, obras, vestuario
             Data.Today = _simClock.Today;
             _dayRng = DayRandom();
+            DealsDay();
             CompleteAgreedDeals();
             DropFallenOffers();
             _inbox.MarkReadBefore(Data.Today.AddDays(-_cfg.Career.NewsFreshDays));
@@ -632,6 +634,7 @@ namespace Football.Core.Career
                 if (HasClub)
                 {
                     RecruitingWeek();
+                    StaffWeek();
                     PressWeek();
                 }
 
@@ -826,7 +829,7 @@ namespace Football.Core.Career
                 int clubId = side == 0 ? f.HomeClubId : f.AwayClubId;
                 Dictionary<int, PlayerCondition> squadConditions = SquadConditions(clubId);
                 _applier.Apply(report, side, squadConditions, Data.Facilities[clubId][FacilityKind.Medical].Level, _dayRng.Fork("a" + f.Id + side));
-                ScaleNewInjuries(report.Teams[side], squadConditions, injuryFactor); // el estado del campo también cuenta
+                ScaleNewInjuries(report.Teams[side], squadConditions, injuryFactor * (clubId == Data.UserClubId ? StaffInjuryLength : 1f)); // también cuentan el campo y, en el club propio, el médico
                 if (clubId == Data.UserClubId)
                 {
                     _dressing.RecordMatch(report.Teams[side]);
@@ -1265,6 +1268,8 @@ namespace Football.Core.Career
             ReleaseSurplusPlayers();
             RefillAiSquads();
             BalanceAiBudgets();
+            ForgetSoldAbroad();
+            RenewBudget();
 
             foreach (PlayerCondition c in Data.Conditions.Values)
             {
@@ -1350,7 +1355,7 @@ namespace Football.Core.Career
         private void WeeklyScouting()
         {
             const int week = 7;
-            int ability = Data.Staff.Find(s => s.ClubId == Data.UserClubId && s.Role == StaffRole.Scout)?.Ability ?? 1;
+            int ability = StaffAbility(StaffRole.Scout);
             foreach (int playerId in _scoutAssignments.Keys.ToList())
             {
                 if (!Data.Players.TryGetValue(playerId, out Player p))
@@ -1371,37 +1376,35 @@ namespace Football.Core.Career
         }
 
         /// <summary>
-        /// Oferta del usuario por un jugador de otro club. El club vendedor responde según su perfil (comprador, vendedor de
-        /// juveniles, defensivo); con «aceptada», el pase se cierra si alcanza el presupuesto de fichajes: en el momento con el libro abierto, o
-        /// queda acordado hasta que abra (<see cref="AgreedDealOf"/>).
+        /// Oferta del usuario por un jugador de otro club. El precio depende del perfil del que vende, de la importancia del jugador en ese plantel, de su contrato y de si es
+        /// el clásico rival. Con «aceptada» queda arreglado con el club (<see cref="AgreementOf"/>) y falta el jugador (<see cref="NegotiateTerms"/>).
         /// </summary>
         /// <param name="playerId">Jugador.</param>
-        /// <param name="fee">Monto ofrecido.</param>
+        /// <param name="fee">Monto total ofrecido.</param>
         /// <param name="counter">Contraoferta del vendedor (si la hay).</param>
-        public OfferResponse MakeOffer(int playerId, long fee, out long counter)
+        /// <param name="instalments">Verdadero para pagar una parte al firmar y el resto en cuotas (sale más caro).</param>
+        /// <param name="sellOnShare">Parte de una venta futura que se queda el que vende (0 a 1): baja el precio.</param>
+        public OfferResponse MakeOffer(int playerId, long fee, out long counter, bool instalments = false, float sellOnShare = 0f)
         {
             counter = 0;
-            if (CheckOffer(playerId, fee) != OfferBlock.None)
+            int parts = instalments ? DealCfg.Instalments : 0;
+            if (CheckOffer(playerId, fee, parts) != OfferBlock.None)
             {
                 return OfferResponse.Rejected;
             }
 
-            Player p = BringIn(playerId);
-
-            var offer = new TransferOffer { PlayerId = playerId, BuyerClubId = Data.UserClubId, SellerClubId = p.ClubId.Value, Fee = fee };
-            OfferResponse response = _market.Evaluate(offer, p, ProfileOf(p.ClubId.Value), Data.Today, out counter);
-            if (response == OfferResponse.Accepted)
-            {
-                Close(new AgreedDeal { Offer = offer });
-            }
-
-            return response;
+            Player p = PlayerOf(playerId);
+            var offer = new TransferOffer { PlayerId = playerId, BuyerClubId = Data.UserClubId, SellerClubId = p.ClubId.Value, Fee = fee, Instalments = parts, SellOnShare = sellOnShare };
+            long ask = AskingPriceOf(p);
+            OfferResponse response = _market.Evaluate(offer, p, instalments ? WithInstalments(ask) : ask, out counter);
+            return response == OfferResponse.Accepted ? Agree(offer) : response;
         }
 
         /// <summary>Por qué una oferta ni siquiera se presenta: ya tiene un pase acordado, jugador propio o más de lo que hay en el presupuesto de fichajes.</summary>
         /// <param name="playerId">Jugador.</param>
         /// <param name="fee">Monto ofrecido.</param>
-        public OfferBlock CheckOffer(int playerId, long fee)
+        /// <param name="instalments">Cuotas posteriores al primer pago (0 = al contado).</param>
+        public OfferBlock CheckOffer(int playerId, long fee, int instalments = 0)
         {
             Player p = PlayerOf(playerId);
             if (p == null || !p.ClubId.HasValue || p.ClubId == Data.UserClubId || LoanOf(playerId) != null || RetiresBeforeTheWindow(p))
@@ -1424,7 +1427,13 @@ namespace Football.Core.Career
                 return OfferBlock.NotInterested;
             }
 
-            return fee + AgentCommissionOnFee(p, fee) > SpendableOnTransfers(Data.UserClubId) ? OfferBlock.OverBudget : OfferBlock.None; // con la comisión del representante
+            long now = DueNow(fee, instalments);
+            if (now + AgentCommissionOnFee(p, fee) > SpendableOnTransfers(Data.UserClubId)) // con la comisión del representante
+            {
+                return OfferBlock.OverBudget;
+            }
+
+            return instalments > 0 && OwedOnTransfers + fee - now > Data.Finances[Data.UserClubId].Cash * (double)DealCfg.MaxDebtShare ? OfferBlock.TooMuchDebt : OfferBlock.None;
         }
 
         /// <summary>Lo que un club puede gastar hoy en fichajes: su presupuesto, pero nunca más que la plata que tiene en la caja, menos lo comprometido en pases acordados.</summary>
@@ -1459,9 +1468,9 @@ namespace Football.Core.Career
         /// <param name="ids">Ids de jugadores.</param>
         public int ForeignAmong(IEnumerable<int> ids) => ids.Count(id => Data.Players.TryGetValue(id, out Player p) && IsForeign(p));
 
-        /// <summary>Paga la cláusula de rescisión: el pase se cierra sin negociar (con el libro cerrado, queda acordado hasta que abra).</summary>
+        /// <summary>Usa la cláusula de rescisión: el club no puede negarse y queda arreglado con él; falta el jugador (<see cref="NegotiateTerms"/>).</summary>
         /// <param name="playerId">Jugador.</param>
-        /// <returns>Falso si no hay cláusula, ya tiene un pase acordado o no alcanza el presupuesto.</returns>
+        /// <returns>Falso si no hay cláusula, ya tiene un pase acordado, no quiere venir o no alcanza el presupuesto.</returns>
         public bool PayReleaseClause(int playerId)
         {
             Player p = PlayerOf(playerId);
@@ -1471,26 +1480,17 @@ namespace Football.Core.Career
                 return false;
             }
 
-            BringIn(playerId);
-            Close(new AgreedDeal { Offer = new TransferOffer { PlayerId = playerId, BuyerClubId = Data.UserClubId, SellerClubId = p.ClubId.Value, Fee = clause } });
+            Agree(new TransferOffer { PlayerId = playerId, BuyerClubId = Data.UserClubId, SellerClubId = p.ClubId.Value, Fee = clause });
             return true;
         }
 
         private void Transfer(TransferOffer offer, TransferLogKind kind = TransferLogKind.Sale)
         {
             Player p = Data.Players[offer.PlayerId];
-            ClubFinances buyer = Data.Finances[offer.BuyerClubId];
-            buyer.TransferBudget = Math.Max(0, buyer.TransferBudget - offer.Fee);
-            buyer.Record(Data.Today, FinanceCategory.Transfers, -offer.Fee);
+            Settle(offer, p);
             if (offer.BuyerClubId == Data.UserClubId)
             {
                 PayAgent(p, AgentCommissionOnFee(p, offer.Fee)); // el representante cobra aparte, de la caja
-            }
-
-            if (Data.Finances.TryGetValue(offer.SellerClubId, out ClubFinances seller)) // de los clubes de afuera de la liga no se llevan las cuentas
-            {
-                seller.TransferBudget += offer.Fee;
-                seller.Record(Data.Today, FinanceCategory.Transfers, offer.Fee);
             }
 
             LogTransfer(kind, p, offer.SellerClubId, offer.BuyerClubId, offer.Fee);
@@ -1513,33 +1513,6 @@ namespace Football.Core.Career
         }
 
         // ------------------------------------------------------------------ club
-
-        /// <summary>Contrata a un integrante del cuerpo técnico (reemplaza al del mismo rol).</summary>
-        /// <param name="role">Rol.</param>
-        /// <param name="ability">Capacidad (1–20).</param>
-        /// <param name="name">Nombre.</param>
-        /// <returns>Falso si el sueldo no entra en el presupuesto semanal.</returns>
-        public bool HireStaff(StaffRole role, int ability, string name)
-        {
-            ability = Math.Max(1, Math.Min(20, ability));
-            long wage = ability * _cfg.Career.StaffWagePerAbility;
-            StaffMember current = Data.Staff.Find(s => s.ClubId == Data.UserClubId && s.Role == role);
-            long bill = WeeklyWages(Data.UserClubId) - (current?.WeeklyWage ?? 0) + wage;
-            if (bill > Data.Finances[Data.UserClubId].WeeklyWageBudget)
-            {
-                return false;
-            }
-
-            if (current != null)
-            {
-                current.ClubId = null;
-            }
-
-            int id = Math.Max(Data.Staff.Count == 0 ? 1 : Data.Staff.Max(s => s.Id) + 1, _history.NextStaffId);
-            _history.NextStaffId = id + 1; // un solo generador: los técnicos que salen de los retiros no repiten este identificador
-            Data.Staff.Add(new StaffMember { Id = id, ClubId = Data.UserClubId, Role = role, Ability = ability, WeeklyWage = wage, Name = name });
-            return true;
-        }
 
         /// <summary>Plantel de primera de un club (sin los juveniles de la reserva).</summary>
         public List<Player> Squad(int clubId) => Data.Players.Values.Where(p => p.ClubId == clubId && !IsInReserve(p.Id)).OrderBy(p => p.Id).ToList();

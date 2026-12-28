@@ -114,11 +114,11 @@ namespace Football.Core.Career
         }
 
         /// <summary>
-        /// Un jugador de un club de otro país no acepta venir si está muy por encima del nivel del club del usuario: con plata no alcanza para traer a una figura
+        /// Un jugador no quiere venir (<see cref="WhyWontCome"/>). Uno de un club de otro país no acepta si está muy por encima del nivel del club del usuario: con plata no alcanza para traer a una figura
         /// de Europa. Los años y volver a su país lo acercan (<see cref="OutsideMarketConfig.StepDownGap"/> y siguientes).
         /// </summary>
         /// <param name="p">Jugador.</param>
-        public bool WouldRefuseToCome(Player p) => RefusalMargin(p) > 0f;
+        public bool WouldRefuseToCome(Player p) => WhyWontCome(p) != WontComeReason.None;
 
         /// <summary>La media más alta con la que vendría hoy un jugador de otro país, según su edad y su nacionalidad.</summary>
         /// <param name="p">Jugador.</param>
@@ -201,7 +201,9 @@ namespace Football.Core.Career
                 Data.Ops.Blobs[OutsideLeftKey] = _outside.Encode();
             }
 
-            var used = new HashSet<int>(Data.Players.Values.Where(p => p.ClubId < 0).Select(p => p.ClubId.Value).Concat(Data.Loans.Select(l => l.OwnerClubId)).Concat(PreSeasonClubs()));
+            var used = new HashSet<int>(Data.Players.Values.Where(p => p.ClubId < 0).Select(p => p.ClubId.Value).Concat(Data.Loans.Select(l => l.OwnerClubId)).Concat(PreSeasonClubs())
+                .Concat(_offers.Select(o => o.Offer.BuyerClubId)).Concat(_agreed.SelectMany(d => new[] { d.Offer.BuyerClubId, d.Offer.SellerClubId }))
+                .Concat(_payments.SelectMany(x => new[] { x.PayerId, x.PayeeId })).Concat(_sellOns.Select(r => r.ClubId)));
             Data.Ops.Blobs[OutsideClubsKey] = string.Join(";", Data.ForeignClubs.Values.Where(c => OutsideMarket.IsOutsideClub(c.Id) && used.Contains(c.Id)).OrderBy(c => c.Id)
                 .Select(c => c.Id.ToString(Inv) + "|" + Clean(c.Name) + "|" + Clean(c.ShortName) + "|" + Clean(c.Country) + "|" + c.Division.ToString(Inv)));
         }

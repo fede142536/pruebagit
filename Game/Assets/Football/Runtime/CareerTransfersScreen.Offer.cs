@@ -15,8 +15,9 @@ namespace Football.Game
         private static readonly Color MoodGood = new Color(0.45f, 0.85f, 0.5f), MoodRisky = new Color(1f, 0.45f, 0.38f);
 
         private readonly Text[] _factName = new Text[Facts], _factValue = new Text[Facts];
-        private UiButton _accept, _counter, _reject, _talk, _keep, _buybackYears, _buybackFactor, _askMinus, _askPlus, _send, _leave;
+        private UiButton _accept, _counter, _reject, _talk, _keep, _buybackYears, _buybackFactor, _sellOn, _askMinus, _askPlus, _send, _leave;
         private Text _terms, _ask, _mood;
+        private int _shareIndex;
         private PendingOffer _wanted;
         private long _asking;
         private bool _countering;
@@ -34,6 +35,7 @@ namespace Football.Game
 
             _buybackYears = UiKit.Button(p, "RecompraAnios", new Vector2(1392f, 540f), new Vector2(300f, 56f), string.Empty, 23, UiTheme.Button);
             _buybackFactor = UiKit.Button(p, "RecompraMonto", new Vector2(1698f, 540f), new Vector2(300f, 56f), string.Empty, 23, UiTheme.Button);
+            _sellOn = UiKit.Button(p, "VentaFutura", new Vector2(1698f, 540f), new Vector2(300f, 56f), string.Empty, 23, UiTheme.Button);
             _accept = UiKit.Button(p, "Aceptar", new Vector2(1339f, 473f), new Vector2(194f, 64f), Locale.Get("career.accept"), 24, UiTheme.AccentDark);
             _counter = UiKit.Button(p, "Contraofertar", new Vector2(1545f, 473f), new Vector2(202f, 64f), Locale.Get("transfers.counter"), 24, UiTheme.Selected);
             _reject = UiKit.Button(p, "Rechazar", new Vector2(1751f, 473f), new Vector2(194f, 64f), Locale.Get("career.reject"), 24, UiTheme.Button);
@@ -51,7 +53,7 @@ namespace Football.Game
 
         private void HideOffer()
         {
-            foreach (UiButton b in new[] { _accept, _counter, _reject, _talk, _keep, _buybackYears, _buybackFactor, _askMinus, _askPlus, _send, _leave })
+            foreach (UiButton b in new[] { _accept, _counter, _reject, _talk, _keep, _buybackYears, _buybackFactor, _sellOn, _askMinus, _askPlus, _send, _leave })
             {
                 b.SetVisible(false);
             }
@@ -71,7 +73,7 @@ namespace Football.Game
             Player pl = Data.Players[o.Offer.PlayerId];
             _name.text = Name(pl);
             _info.text = string.Empty;
-            string terms = o.Kind == DealKind.Sale ? CareerText.Format("transfers.terms.sale", CareerText.Money(o.Offer.Fee))
+            string terms = o.Kind == DealKind.Sale ? SaleTerms(o)
                 : o.Kind == DealKind.Loan ? CareerText.Format("transfers.terms.loan", CareerText.Percent(o.WageShare))
                 : CareerText.Format("transfers.terms.loan_buy", CareerText.Percent(o.WageShare), CareerText.Money(o.PurchaseFee), CareerText.Num((int)o.MinMinutes));
             _terms.text = Data.Club(o.Offer.BuyerClubId).Name + ": " + terms;
@@ -92,10 +94,13 @@ namespace Football.Game
             bool open = Session.CanCounter(o);
             _counter.Label.text = Locale.Get(open ? "transfers.counter" : "transfers.counter_over");
             _counter.Label.color = open ? UiTheme.Text : UiTheme.TextDim;
-            if (o.Kind == DealKind.Sale)
+            if (CareerSession.CanKeepShare(o)) // de uno que se va afuera no se conserva nada
             {
+                bool buyback = BuybackYears[_yearsIndex] > 0;
                 _buybackYears.SetVisible(true);
-                _buybackFactor.SetVisible(BuybackYears[_yearsIndex] > 0);
+                _buybackFactor.SetVisible(buyback);
+                _sellOn.SetVisible(!buyback); // o la recompra, o una parte de la próxima venta
+                _sellOn.Label.text = Share > 0f ? CareerText.Format("transfers.sell_on", CareerText.Percent(Share)) : Locale.Get("transfers.sell_on.none");
                 _buybackYears.Label.text = BuybackYears[_yearsIndex] == 0 ? Locale.Get("transfers.buyback_none") : CareerText.Format("transfers.buyback_years", BuybackYears[_yearsIndex]);
                 _buybackFactor.Label.text = CareerText.Format("transfers.buyback_fee", CareerText.Money((long)(o.Offer.Fee * BuybackFactors[_factorIndex])));
             }
@@ -111,6 +116,17 @@ namespace Football.Game
                     _result.text = Locale.Get("transfers.stance." + talk.Stance.ToString().ToLowerInvariant());
                 }
             }
+        }
+
+        private float Share => BuybackYears[_yearsIndex] > 0 ? 0f : Session.DealCfg.SellOnOptions[_shareIndex % Session.DealCfg.SellOnOptions.Length];
+
+        // Cuánto entra y cómo: al contado, en cuotas o, si el club se queda con una parte de la próxima venta, algo menos.
+        private string SaleTerms(PendingOffer o)
+        {
+            long fee = CareerSession.CanKeepShare(o) ? Session.FeeWithSellOn(o, Share) : o.Offer.Fee, now = Session.DueNow(fee, o.Offer.Instalments);
+            string text = o.Offer.Instalments == 0 ? CareerText.Format("transfers.terms.sale", CareerText.Money(fee))
+                : CareerText.Format("transfers.terms.parts", CareerText.Money(fee), CareerText.Money(now), o.Offer.Instalments, CareerText.Money((fee - now) / o.Offer.Instalments));
+            return OutsideMarket.IsOutsideClub(o.Offer.BuyerClubId) ? text + " " + CareerText.Format("transfers.terms.abroad", Data.Club(o.Offer.BuyerClubId).Country) : text;
         }
 
         private void ShowFacts(PendingOffer o, Player pl)
@@ -166,6 +182,7 @@ namespace Football.Game
 
             if (Hit(_buybackYears, p)) { _yearsIndex = (_yearsIndex + 1) % BuybackYears.Length; return true; }
             if (Hit(_buybackFactor, p)) { _factorIndex = (_factorIndex + 1) % BuybackFactors.Length; return true; }
+            if (Hit(_sellOn, p)) { _shareIndex = (_shareIndex + 1) % Session.DealCfg.SellOnOptions.Length; return true; }
             if (Hit(_talk, p)) { _talking = !_talking; _result.text = string.Empty; return true; }
             if (Hit(_reject, p))
             {
@@ -176,7 +193,7 @@ namespace Football.Game
 
             if (Hit(_accept, p))
             {
-                Report(Session.Accept(o, o.Kind == DealKind.Sale ? BuybackYears[_yearsIndex] : 0, BuybackFactors[_factorIndex]));
+                Report(Session.Accept(o, o.Kind == DealKind.Sale ? BuybackYears[_yearsIndex] : 0, BuybackFactors[_factorIndex], Share));
                 return true;
             }
 

@@ -17,7 +17,11 @@ namespace Football.Core.Domain
         /// <summary>Entrenador de juveniles.</summary>
         YouthCoach,
         /// <summary>Entrenador de arqueros.</summary>
-        GoalkeeperCoach
+        GoalkeeperCoach,
+        /// <summary>Preparador físico.</summary>
+        FitnessCoach,
+        /// <summary>Psicólogo del plantel.</summary>
+        Psychologist
     }
 
     /// <summary>Miembro del cuerpo técnico, con capacidad de 1 a 20 (escala de Football Manager).</summary>
@@ -97,6 +101,8 @@ namespace Football.Core.Domain
         public long AppearanceBonus;
         /// <summary>Cláusula de rescisión que tendrá el contrato nuevo (0 = sin cláusula).</summary>
         public long ReleaseClause;
+        /// <summary>Cuotas después del primer pago (0 = al contado).</summary>
+        public int Instalments;
     }
 
     /// <summary>Respuesta a una oferta.</summary>
@@ -119,11 +125,13 @@ namespace Football.Core.Domain
         AlreadyAgreed,
         /// <summary>Más de lo que hay en el presupuesto de fichajes.</summary>
         OverBudget,
+        /// <summary>En cuotas, el club quedaría debiendo demasiado para la caja que tiene.</summary>
+        TooMuchDebt,
         /// <summary>El jugador es propio o no tiene club.</summary>
         NotForSale,
         /// <summary>El club ya tiene el cupo de extranjeros: hay que vender uno antes.</summary>
         ForeignQuota,
-        /// <summary>El jugador no quiere venir: juega en otro país, a un nivel más alto que el del club.</summary>
+        /// <summary>El jugador no quiere venir (el motivo, en <c>CareerSession.WhyWontCome</c>).</summary>
         NotInterested
     }
 

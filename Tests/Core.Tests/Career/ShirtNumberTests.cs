@@ -125,7 +125,7 @@ namespace Football.Core.Tests.Career
             CareerSession s = New();
             Player other = s.Data.Players.Values.First(p => p.ClubId != s.Data.UserClubId && p.Position != Position.Goalkeeper);
             s.Data.Finances[s.Data.UserClubId].TransferBudget = long.MaxValue / 4;
-            s.PayReleaseClause(other.Id); // puede no ser posible fuera de ventana; si falla el pase no hay nada que verificar
+            s.BuyByClause(other.Id); // puede no ser posible fuera de ventana; si falla el pase no hay nada que verificar
             if (other.ClubId == s.Data.UserClubId)
             {
                 var squad = s.Squad(s.Data.UserClubId);

@@ -11,7 +11,7 @@ namespace Football.Core.Career
     public sealed partial class CareerSession
     {
         private const string AgreedKey = "agreed";
-        private const int AgreedFields = 15;
+        private const int AgreedFields = 19, FirstAgreedFields = 15;
         private const string DateFormat = "dd/MM/yyyy";
         private readonly List<AgreedDeal> _agreed = new List<AgreedDeal>();
 
@@ -62,7 +62,7 @@ namespace Football.Core.Career
         public long CommittedOnTransfers(int clubId) => _agreed.Where(d => d.Offer.BuyerClubId == clubId).Sum(CostOf);
 
         private long CostOf(AgreedDeal d) => d.Kind == DealKind.Loan || d.Kind == DealKind.LoanObligation ? 0L
-            : d.Offer.Fee + (d.Offer.BuyerClubId == Data.UserClubId && Data.Players.TryGetValue(d.Offer.PlayerId, out Player p) ? AgentCommissionOnFee(p, d.Offer.Fee) : 0L);
+            : DueNow(d.Offer.Fee, d.Offer.Instalments) + (d.Offer.BuyerClubId == Data.UserClubId && Data.Players.TryGetValue(d.Offer.PlayerId, out Player p) ? AgentCommissionOnFee(p, d.Offer.Fee) : 0L);
 
         // Anunció su retiro y el próximo libro abre después: no llega a jugar para nadie más.
         private bool RetiresBeforeTheWindow(Player p) => IsRetiringThisSeason(p.Id) && NextTransferDate.Year > Data.Today.Year;
@@ -116,6 +116,13 @@ namespace Football.Core.Career
             }
 
             Transfer(o, deal.UsesBuyback ? TransferLogKind.Buyback : TransferLogKind.Sale);
+            if (deal.Wage > 0 && Data.Players[o.PlayerId].Contract is Contract signed)
+            {
+                signed.WeeklyWage = deal.Wage;
+                signed.ExpiresOn = ContractEnd(deal.Years);
+                signed.Promise = deal.Role;
+            }
+
             if (deal.UsesBuyback)
             {
                 Data.Buybacks.RemoveAll(b => b.PlayerId == o.PlayerId && b.ClubId == o.BuyerClubId);
@@ -166,13 +173,14 @@ namespace Football.Core.Career
                 d.Offer.PlayerId.ToString(Inv), d.Offer.BuyerClubId.ToString(Inv), d.Offer.SellerClubId.ToString(Inv), d.Offer.Fee.ToString(Inv),
                 d.Offer.SellOnShare.ToString("R", Inv), d.Offer.AppearanceBonus.ToString(Inv), d.Offer.ReleaseClause.ToString(Inv), ((int)d.Kind).ToString(Inv),
                 d.WageShare.ToString("R", Inv), d.PurchaseFee.ToString(Inv), d.MinMinutes.ToString("R", Inv), d.BuybackYears.ToString(Inv),
-                d.BuybackFactor.ToString("R", Inv), d.UsesBuyback ? "1" : "0", d.Agreed.Ticks.ToString(Inv))));
+                d.BuybackFactor.ToString("R", Inv), d.UsesBuyback ? "1" : "0", d.Agreed.Ticks.ToString(Inv),
+                d.Offer.Instalments.ToString(Inv), d.Wage.ToString(Inv), d.Years.ToString(Inv), ((int)d.Role).ToString(Inv))));
         }
 
         private void RestoreAgreed()
         {
             _agreed.Clear();
-            foreach (string[] f in Records(AgreedKey, AgreedFields))
+            foreach (string[] f in Records(AgreedKey, AgreedFields, FirstAgreedFields))
             {
                 if (!Data.Players.ContainsKey(int.Parse(f[0], Inv)))
                 {
@@ -184,8 +192,11 @@ namespace Football.Core.Career
                     Offer = new TransferOffer
                     {
                         PlayerId = int.Parse(f[0], Inv), BuyerClubId = int.Parse(f[1], Inv), SellerClubId = int.Parse(f[2], Inv), Fee = long.Parse(f[3], Inv),
-                        SellOnShare = float.Parse(f[4], Inv), AppearanceBonus = long.Parse(f[5], Inv), ReleaseClause = long.Parse(f[6], Inv)
+                        SellOnShare = float.Parse(f[4], Inv), AppearanceBonus = long.Parse(f[5], Inv), ReleaseClause = long.Parse(f[6], Inv),
+                        Instalments = f.Length > FirstAgreedFields ? int.Parse(f[15], Inv) : 0
                     },
+                    Wage = f.Length > FirstAgreedFields ? long.Parse(f[16], Inv) : 0L, Years = f.Length > FirstAgreedFields ? int.Parse(f[17], Inv) : 0,
+                    Role = f.Length > FirstAgreedFields ? (PlayingTimePromise)int.Parse(f[18], Inv) : PlayingTimePromise.None,
                     Kind = (DealKind)int.Parse(f[7], Inv), WageShare = float.Parse(f[8], Inv), PurchaseFee = long.Parse(f[9], Inv), MinMinutes = float.Parse(f[10], Inv),
                     BuybackYears = int.Parse(f[11], Inv), BuybackFactor = float.Parse(f[12], Inv), UsesBuyback = f[13] == "1", Agreed = new DateTime(long.Parse(f[14], Inv))
                 });

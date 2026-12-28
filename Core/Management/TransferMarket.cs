@@ -52,7 +52,19 @@ namespace Football.Core.Management
         /// <param name="seller">Perfil del vendedor.</param>
         /// <param name="today">Fecha.</param>
         /// <param name="counter">En una contraoferta, el monto que pide.</param>
-        public OfferResponse Evaluate(TransferOffer offer, Player player, ClubProfile seller, DateTime today, out long counter)
+        public OfferResponse Evaluate(TransferOffer offer, Player player, ClubProfile seller, DateTime today, out long counter) =>
+            Evaluate(offer, player, AskingPrice(player, seller, today), out counter);
+
+        /// <summary>Lo que baja un precio a cambio de un porcentaje de la venta futura (multiplicador).</summary>
+        /// <param name="share">Porcentaje (0 a 1).</param>
+        public float SellOnFactor(float share) => Math.Max(0.5f, 1f - _config.SellOnDiscount * (share * 10f));
+
+        /// <summary>Responde una oferta contra un precio ya calculado.</summary>
+        /// <param name="offer">Oferta.</param>
+        /// <param name="player">Jugador.</param>
+        /// <param name="price">Lo que pide el vendedor sin cláusulas de por medio.</param>
+        /// <param name="counter">En una contraoferta, el monto que pide.</param>
+        public OfferResponse Evaluate(TransferOffer offer, Player player, long price, out long counter)
         {
             long clause = player.Contract?.ReleaseClause ?? 0;
             counter = 0;
@@ -62,8 +74,7 @@ namespace Football.Core.Management
             }
 
             // El porcentaje de venta futura y el bonus por presencias abaratan el pedido.
-            float discount = 1f - _config.SellOnDiscount * (offer.SellOnShare * 10f);
-            long ask = (long)(AskingPrice(player, seller, today) * Math.Max(0.5f, discount)) - offer.AppearanceBonus * 10;
+            long ask = (long)(price * (double)SellOnFactor(offer.SellOnShare)) - offer.AppearanceBonus * 10;
             if (offer.Fee >= ask)
             {
                 return OfferResponse.Accepted;

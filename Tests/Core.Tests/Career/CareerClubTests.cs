@@ -147,7 +147,7 @@ namespace Football.Core.Tests.Career
             CareerSession s = New();
             Player target = s.Data.Players.Values.Where(p => p.ClubId.HasValue && p.ClubId != s.Data.UserClubId && !s.IsInReserve(p.Id)).OrderBy(p => p.Contract.ReleaseClause).First();
             s.Data.Finances[s.Data.UserClubId].TransferBudget = target.Contract.ReleaseClause * 2;
-            Assert.That(s.PayReleaseClause(target.Id), Is.True);
+            Assert.That(s.BuyByClause(target.Id), Is.True);
             Assert.That(s.Data.Signings.Single().PlayerId, Is.EqualTo(target.Id));
             PlayUntil(s, () => s.Data.ManagementHistory.Count >= 6, 120);
             Assert.That(s.Data.ManagementHistory, Has.Count.GreaterThanOrEqualTo(6));

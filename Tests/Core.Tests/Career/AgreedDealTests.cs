@@ -146,12 +146,12 @@ namespace Football.Core.Tests.Career
             Player p = Theirs(s);
             int club = s.Data.UserClubId;
             long clause = p.Contract.ReleaseClause, free = s.SpendableOnTransfers(club), cash = s.Data.Finances[club].Cash;
-            Assert.That(s.PayReleaseClause(p.Id), Is.True);
+            Assert.That(s.BuyByClause(p.Id), Is.True);
             Assert.That(p.ClubId, Is.Not.EqualTo(club), "no llega fuera de fecha");
             Assert.That(s.Data.Finances[club].Cash, Is.EqualTo(cash));
             Assert.That(free - s.SpendableOnTransfers(club), Is.EqualTo(s.CommittedOnTransfers(club)).And.GreaterThanOrEqualTo(clause), "esa plata ya no se puede gastar en otro");
             Assert.That(s.CheckOffer(p.Id, clause), Is.EqualTo(OfferBlock.AlreadyAgreed));
-            Assert.That(s.PayReleaseClause(p.Id), Is.False, "no se compra dos veces");
+            Assert.That(s.BuyByClause(p.Id), Is.False, "no se compra dos veces");
             Assert.That(s.RequestLoan(p.Id, 1f, false), Is.EqualTo(DealOutcome.Expired));
             JumpTo(s, FirstOfJuly);
             Assert.That(p.ClubId, Is.EqualTo(club));
@@ -167,6 +167,7 @@ namespace Football.Core.Tests.Career
             long fee = Math.Max(p.Contract.ReleaseClause, s.Market.Value(p, s.Data.Today) * 4);
             Assert.That(s.CheckOffer(p.Id, fee), Is.EqualTo(OfferBlock.None), "se puede negociar todo el año");
             Assert.That(s.MakeOffer(p.Id, fee, out _), Is.EqualTo(OfferResponse.Accepted));
+            Assert.That(s.SignAgreed(p.Id), Is.True);
             Assert.That(s.AgreedDealOf(p.Id).Offer.Fee, Is.EqualTo(fee));
             Assert.That(p.ClubId, Is.Not.EqualTo(s.Data.UserClubId));
         }
@@ -294,7 +295,7 @@ namespace Football.Core.Tests.Career
             CareerSession s = InJune();
             Player p = Theirs(s);
             int seller = p.ClubId.Value;
-            Assert.That(s.PayReleaseClause(p.Id), Is.True);
+            Assert.That(s.BuyByClause(p.Id), Is.True);
             s.Data.Finances[s.Data.UserClubId].Cash = 0;
             JumpTo(s, FirstOfJuly);
             Assert.That(p.ClubId, Is.EqualTo(seller));
@@ -308,7 +309,7 @@ namespace Football.Core.Tests.Career
             CareerSession s = InJune();
             Player sold = Mine(s), bought = Theirs(s);
             s.Accept(Offer(s, sold, 3_000_000), 2, 1.5f);
-            Assert.That(s.PayReleaseClause(bought.Id), Is.True);
+            Assert.That(s.BuyByClause(bought.Id), Is.True);
             CareerSession loaded = Open(Save(s));
             Assert.That(loaded.AgreedDeals, Has.Count.EqualTo(s.AgreedDeals.Count));
             AgreedDeal d = loaded.AgreedDealOf(sold.Id);

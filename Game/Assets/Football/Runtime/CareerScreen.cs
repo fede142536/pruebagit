@@ -55,14 +55,11 @@ namespace Football.Game
     /// </summary>
     public sealed class CareerScreen : MenuScreenBase, ICareerHost
     {
-        private const long Million = 1_000_000;
         private const int SquadRows = 13;
         private const int MarketRows = 11;
         private const int OfferRows = 3;
-        private const float FeeStep = 0.1f;
         private const int Sections = 5;
         private const int BarColorOffset = 1; // las pestañas empiezan en el azul del mosaico
-        private const int MaxContractYears = 5; // igual que CareerConfig.MaxContractYears
         // Menú de secciones arriba (junto a Guardar y Salir); abajo quedan solo la cabecera del club y la línea de estado.
         private const float BadgeSize = 34f;
         private const float BarY = 1030f, BarHeight = 84f, BarStep = 262f, BarLeft = 40f;
@@ -97,6 +94,8 @@ namespace Football.Game
         private readonly CareerDressingScreen _dressing;
         private readonly CareerAgentsScreen _agents;
         private readonly CareerShortlistScreen _shortlist;
+        private readonly CareerDealScreen _deal;
+        private readonly CareerStaffScreen _staff;
         private readonly CareerTransferLogScreen _transferLog;
         private readonly CareerWorldLeaguesScreen _world;
         private readonly CareerPreSeasonScreen _preSeason;
@@ -177,7 +176,7 @@ namespace Football.Game
         private List<Player> _squadView = new List<Player>();
         private static readonly string[] PositionGroups = { "all", "gk", "def", "mid", "att" };
         private readonly Text[] _tactic = new Text[6];
-        private UiButton _openLineup, _openContracts, _openTransfers, _openReserve, _loanRequest, _loanBuyRequest;
+        private UiButton _openLineup, _openContracts, _openTransfers, _openReserve, _negotiate;
 
         // mercado
         private CareerMarketFilters _filters;
@@ -191,15 +190,8 @@ namespace Football.Game
         private TextGrid _results;
         private readonly List<Player> _found = new List<Player>();
         private int _selected = -1;
-        private long _fee;
-        private UiButton _scout, _watch, _feeMinus, _feePlus, _offer, _clause;
-        private UiButton _signFree, _signYears, _signRole;
-        private Text _negWage;
-        private int _negPlayer;           // jugador libre al que se le está ofreciendo (al cambiar, se parte de lo que pide)
-        private long _negWageValue;
-        private PlayingTimePromise _negRole;
-        private int _signYearsValue = 3;
-        private Text _feeText;
+        private UiButton _scout, _watch;
+        private Text _dealInfo;
         private readonly Text[] _offerLines = new Text[OfferRows];
         private readonly UiButton[] _review = new UiButton[OfferRows], _accept = new UiButton[OfferRows], _reject = new UiButton[OfferRows];
 
@@ -236,6 +228,8 @@ namespace Football.Game
             _dressing = new CareerDressingScreen(Root, this);
             _agents = new CareerAgentsScreen(Root, this);
             _shortlist = new CareerShortlistScreen(Root, this);
+            _deal = new CareerDealScreen(Root, this);
+            _staff = new CareerStaffScreen(Root, this);
             _transferLog = new CareerTransferLogScreen(Root, this);
             _world = new CareerWorldLeaguesScreen(Root, this);
             _preSeason = new CareerPreSeasonScreen(Root, this, (title, options, picked, chosen) => _picker.Show(title, options, picked, chosen));
@@ -666,8 +660,8 @@ namespace Football.Game
         {
             switch (section)
             {
-                case CareerSection.Squad: case CareerSection.Lineup: case CareerSection.Contracts: case CareerSection.Reserve: case CareerSection.Recruiting: case CareerSection.Training: case CareerSection.Medical: case CareerSection.Dressing: case CareerSection.Assistant: case CareerSection.PlayerStats: return 1;
-                case CareerSection.Market: case CareerSection.Transfers: case CareerSection.Agents: case CareerSection.Shortlist: case CareerSection.TransferLog: return 2;
+                case CareerSection.Squad: case CareerSection.Lineup: case CareerSection.Contracts: case CareerSection.Reserve: case CareerSection.Recruiting: case CareerSection.Training: case CareerSection.Medical: case CareerSection.Dressing: case CareerSection.Assistant: case CareerSection.PlayerStats: case CareerSection.Staff: return 1;
+                case CareerSection.Market: case CareerSection.Transfers: case CareerSection.Agents: case CareerSection.Shortlist: case CareerSection.TransferLog: case CareerSection.Deal: return 2;
                 case CareerSection.Office: case CareerSection.Finance: case CareerSection.Stadium: case CareerSection.Projects: case CareerSection.Works: case CareerSection.Notifications: case CareerSection.MatchOptions: case CareerSection.JobOffers: return 3;
                 case CareerSection.Calendar: case CareerSection.History: case CareerSection.Recap: case CareerSection.WorldLeagues: case CareerSection.PreSeason: return 4;
                 case CareerSection.Menu: return _menu.Tab;
@@ -738,6 +732,8 @@ namespace Football.Game
             _dressing.SetVisible(section == CareerSection.Dressing);
             _agents.SetVisible(section == CareerSection.Agents);
             _shortlist.SetVisible(section == CareerSection.Shortlist);
+            _deal.SetVisible(section == CareerSection.Deal);
+            _staff.SetVisible(section == CareerSection.Staff);
             _transferLog.SetVisible(section == CareerSection.TransferLog);
             _world.SetVisible(section == CareerSection.WorldLeagues);
             _preSeason.SetVisible(section == CareerSection.PreSeason);
@@ -1029,6 +1025,8 @@ namespace Football.Game
                     case CareerSection.Dressing: _dressing.Tap(p); break;
                     case CareerSection.Agents: _agents.Tap(p); break;
                     case CareerSection.Shortlist: _shortlist.Tap(p); break;
+                    case CareerSection.Deal: _deal.Tap(p); break;
+                    case CareerSection.Staff: _staff.Tap(p); break;
                     case CareerSection.TransferLog: _transferLog.Tap(p); break;
                     case CareerSection.WorldLeagues: _world.Tap(p); break;
                     case CareerSection.PreSeason: _preSeason.Tap(p); break;
@@ -1080,6 +1078,8 @@ namespace Football.Game
                 case CareerSection.Dressing: _dressing.Refresh(); break;
                 case CareerSection.Agents: _agents.Refresh(); break;
                 case CareerSection.Shortlist: _shortlist.Refresh(); break;
+                case CareerSection.Deal: _deal.Refresh(); break;
+                case CareerSection.Staff: _staff.Refresh(); break;
                 case CareerSection.TransferLog: _transferLog.Refresh(); break;
                 case CareerSection.WorldLeagues: _world.Refresh(); break;
                 case CareerSection.PreSeason: _preSeason.Refresh(); break;
@@ -1136,6 +1136,8 @@ namespace Football.Game
             _dressing.SetVisible(false);
             _agents.SetVisible(false);
             _shortlist.SetVisible(false);
+            _deal.SetVisible(false);
+            _staff.SetVisible(false);
             _recruiting.SetVisible(false);
             _assistant.SetVisible(false);
             _projects.SetVisible(false);
@@ -1460,18 +1462,8 @@ namespace Football.Game
             _targetScouting = UiKit.Label(p, "ElegidoOjeo", new Vector2(1660f, 801f), new Vector2(456f, 36f), string.Empty, 26, UiTheme.TextDim);
             _scout = UiKit.Button(p, "Ojear", new Vector2(1555f, 742f), new Vector2(205f, 66f), Locale.Get("career.scout"), 26, UiTheme.Button);
             _watch = UiKit.Button(p, "Seguir", new Vector2(1765f, 742f), new Vector2(205f, 66f), Locale.Get("shortlist.add"), 25, UiTheme.Button);
-            _feeText = UiKit.Label(p, "Oferta", new Vector2(1660f, 673f), new Vector2(440f, 56f), string.Empty, 28, UiTheme.Text);
-            _feeMinus = UiKit.Button(p, "Oferta-", new Vector2(1520f, 605f), new Vector2(120f, 64f), "-10%", 24, UiTheme.Button);
-            _feePlus = UiKit.Button(p, "Oferta+", new Vector2(1800f, 605f), new Vector2(120f, 64f), "+10%", 24, UiTheme.Button);
-            _offer = UiKit.Button(p, "Ofertar", new Vector2(1660f, 605f), new Vector2(140f, 64f), Locale.Get("career.offer"), 25, UiTheme.AccentDark);
-            _clause = UiKit.Button(p, "Clausula", new Vector2(1660f, 495f), new Vector2(420f, 70f), Locale.Get("career.pay_clause"), 26, UiTheme.Button);
-            // Jugador libre: se firma sin transferencia, eligiendo los años del contrato (en el lugar de la oferta y la cláusula).
-            _signFree = UiKit.Button(p, "FicharLibre", new Vector2(1660f, 470f), new Vector2(420f, 64f), Locale.Get("career.sign_free"), 26, UiTheme.AccentDark);
-            _negWage = UiKit.Label(p, "SueldoOfrecido", new Vector2(1660f, 605f), new Vector2(160f, 64f), string.Empty, 23, UiTheme.Text);
-            _signRole = UiKit.Button(p, "RolLibre", new Vector2(1765f, 540f), new Vector2(200f, 56f), string.Empty, 23, UiTheme.Button);
-            _loanRequest = UiKit.Button(p, "PedirCesion", new Vector2(1555f, 437f), new Vector2(200f, 40f), Locale.Get("transfers.request_loan"), 22, UiTheme.Button);
-            _loanBuyRequest = UiKit.Button(p, "PedirCesionCompra", new Vector2(1765f, 437f), new Vector2(200f, 40f), Locale.Get("transfers.request_loan_buy"), 22, UiTheme.Button);
-            _signYears = UiKit.Button(p, "AniosLibre", new Vector2(1555f, 540f), new Vector2(200f, 56f), string.Empty, 23, UiTheme.Button);
+            _dealInfo = UiKit.Label(p, "ElegidoPase", new Vector2(1660f, 600f), new Vector2(440f, 180f), string.Empty, 27, UiTheme.Body);
+            _negotiate = UiKit.Button(p, "Negociar", new Vector2(1660f, 455f), new Vector2(440f, 84f), string.Empty, 29, UiTheme.AccentDark);
 
             UiTheme.Frame(p, "Recibidas", new Vector2(1660f, 212f), new Vector2(480f, 348f));
             UiKit.Label(p, "RecibidasTitulo", new Vector2(1660f, 358f), new Vector2(440f, 40f), Locale.Get("career.offers_in"), 24, UiTheme.Accent);
@@ -1533,40 +1525,10 @@ namespace Football.Game
             }
 
             AgreedDeal agreed = selected ? _session.AgreedDealOf(_found[_selected].Id) : null; // ya tiene un pase cerrado: no hay nada más que negociar
-            bool open = selected && !mine && agreed == null;
-            _feeMinus.SetVisible(open);
-            _feePlus.SetVisible(open);
-            _feeMinus.Label.text = free ? "-5%" : "-10%";
-            _feePlus.Label.text = free ? "+5%" : "+10%";
-            _offer.SetVisible(open && !free);
-            _negWage.gameObject.SetActive(free);
-            _signRole.SetVisible(free);
-            _clause.SetVisible(open && !free);
-            _signFree.SetVisible(free);
-            _signYears.SetVisible(free);
-            _loanRequest.SetVisible(open && !free);
-            _loanBuyRequest.SetVisible(open && !free);
-            if (free)
-            {
-                Player target = _found[_selected];
-                RenewalDemand want = _session.FreeAgentDemand(target);
-                if (_negPlayer != target.Id)
-                {
-                    _negPlayer = target.Id; // otro jugador: se parte de lo que pide
-                    _negWageValue = want.Wage;
-                    _signYearsValue = want.Years;
-                    _negRole = want.Role;
-                }
-
-                _feeText.text = Format("career.free_asks", Money(want.Wage), want.Years, Locale.Get("promise." + want.Role));
-                _negWage.text = Money(_negWageValue);
-                _signYears.Label.text = Format("career.free_years", _signYearsValue);
-                _signRole.Label.text = Locale.Get("promise." + _negRole);
-            }
-            else
-            {
-                _feeText.text = agreed != null ? Format("career.agreed", CareerText.Date(_session.NextTransferDate)) : mine ? Locale.Get("market.mine") : selected ? Format("career.fee", Money(_fee)) : Locale.Get("career.select_player");
-            }
+            _negotiate.SetVisible(selected && !mine && agreed == null);
+            _negotiate.Label.text = Locale.Get(free ? "deal.open_free" : selected && _session.AgreementOf(_found[_selected].Id) != null ? "deal.open_player" : "deal.open");
+            _dealInfo.text = !selected ? Locale.Get("career.select_player") : agreed != null ? Format("career.agreed", CareerText.Date(_session.NextTransferDate)) : mine ? Locale.Get("market.mine")
+                : free ? Locale.Get("deal.summary_free") : Format("deal.summary", Money(_session.Market.Value(_found[_selected], d.Today)), Money(_found[_selected].Contract?.ReleaseClause ?? 0), _session.ContractYearsLeft(_found[_selected]));
             IReadOnlyList<PendingOffer> offers = _session.Offers;
             for (int i = 0; i < OfferRows; i++)
             {
@@ -1673,7 +1635,6 @@ namespace Football.Game
         private void SelectTarget(int index)
         {
             _selected = index;
-            _fee = _session.Market.Value(_found[index], _session.Data.Today);
         }
 
         // Al ojear, seguir u ofertar por un jugador de afuera, la carrera lo suma a sus fichas: desde ahí se muestra esa.
@@ -1703,17 +1664,6 @@ namespace Football.Game
             bool sent = _session.SendScout(pl.Id);
             SetStatus(!sent ? Locale.Get(_session.ScoutingOf(pl.Id).DaysLeft >= 0 ? "career.scout_busy" : "career.scout_refused")
                 : Format(_session.IsOnShortlist(pl.Id) ? "career.scout_sent" : "career.scout_sent_full", _session.ScoutingOf(pl.Id).DaysLeft));
-        }
-
-        private static PlayingTimePromise NextRole(PlayingTimePromise r)
-        {
-            switch (r)
-            {
-                case PlayingTimePromise.Star: return PlayingTimePromise.Regular;
-                case PlayingTimePromise.Regular: return PlayingTimePromise.Rotation;
-                case PlayingTimePromise.Rotation: return PlayingTimePromise.Backup;
-                default: return PlayingTimePromise.Star;
-            }
         }
 
         private void TapMarketActions(Vector2 p)
@@ -1763,114 +1713,26 @@ namespace Football.Game
                 return;
             }
 
-            if (!pl.ClubId.HasValue)
-            {
-                if (_feeMinus.Contains(p)) { _negWageValue = Math.Max(1L, (long)(_negWageValue * 0.95)); }
-                else if (_feePlus.Contains(p)) { _negWageValue = (long)(_negWageValue * 1.05) + 1L; }
-                else if (_signYears.Contains(p)) { _signYearsValue = _signYearsValue % MaxContractYears + 1; }
-                else if (_signRole.Contains(p)) { _negRole = NextRole(_negRole); }
-                else if (_signFree.Contains(p))
-                {
-                    CareerSession.FreeAgentReply reply = _session.NegotiateFreeAgent(pl.Id, _negWageValue, _signYearsValue, _negRole);
-                    ContractOutcome r = reply.Outcome;
-                    if (r == ContractOutcome.Unhappy)
-                    {
-                        // Contraoferta: dice qué le molestó y qué pide; las condiciones quedan cargadas para aceptarlas con OFERTAR.
-                        SetStatus(Format("career.free_counter", Locale.Get("career.free_reason." + reply.Reason), Money(reply.CounterWage), reply.CounterYears,
-                            Locale.Get("promise." + reply.CounterRole)));
-                        _negWageValue = reply.CounterWage;
-                        _signYearsValue = reply.CounterYears;
-                        _negRole = reply.CounterRole;
-                        return;
-                    }
-
-                    if (r == ContractOutcome.ForeignQuota)
-                    {
-                        ShowQuotaAlert();
-                        return;
-                    }
-
-                    SetStatus(Locale.Get(r == ContractOutcome.Accepted ? "career.sign_ok" : r == ContractOutcome.NoBudget ? "career.sign_no_budget"
-                        : r == ContractOutcome.Resentful ? "contracts.result.Resentful" : "career.sign_failed"));
-                    if (r == ContractOutcome.Accepted)
-                    {
-                        RunSearch();
-                    }
-                }
-                else if (_scout.Contains(p))
-                {
-                    SendScout(pl);
-                }
-
-                return;
-            }
-
-            if (_loanRequest.Contains(p) || _loanBuyRequest.Contains(p))
-            {
-                DealOutcome loan = _session.RequestLoan(pl.Id, _session.LoanRequestWageShare, _loanBuyRequest.Contains(p));
-                SetStatus(CareerText.Outcome(_session, loan));
-                if (loan == DealOutcome.ForeignQuota)
-                {
-                    ShowQuotaAlert();
-                }
-            }
-            else if (_scout.Contains(p))
+            if (_scout.Contains(p))
             {
                 SendScout(pl);
             }
-            else if (_feeMinus.Contains(p)) { _fee = Math.Max(Million, (long)(_fee * (1.0 - FeeStep))); }
-            else if (_feePlus.Contains(p)) { _fee = (long)(_fee * (1.0 + FeeStep)); }
-            else if (_offer.Contains(p))
+            else if (_negotiate.Contains(p))
             {
-                OfferBlock block = _session.CheckOffer(pl.Id, _fee);
-                if (block != OfferBlock.None)
-                {
-                    long budget = _session.SpendableOnTransfers(_session.Data.UserClubId);
-                    if (block == OfferBlock.ForeignQuota)
-                    {
-                        ShowQuotaAlert();
-                        return;
-                    }
-
-                    SetStatus(block == OfferBlock.OverBudget ? Format("career.offer.over_budget", Money(_fee), Money(budget))
-                        : block == OfferBlock.NotInterested ? WontComeText(pl)
-                        : Locale.Get(block == OfferBlock.AlreadyAgreed ? "career.offer.already_agreed" : "career.offer.not_for_sale"));
-                    return;
-                }
-
-                OfferResponse r = _session.MakeOffer(pl.Id, _fee, out long counter);
-                SetStatus(r == OfferResponse.Accepted ? DealText(pl.Id, "career.offer.accepted")
-                    : r == OfferResponse.CounterOffer ? Format("career.offer.counter", Money(counter)) : Locale.Get("career.offer.rejected"));
-                if (r == OfferResponse.CounterOffer)
-                {
-                    _fee = counter;
-                }
-            }
-            else if (_clause.Contains(p))
-            {
-                OfferBlock block = _session.CheckOffer(pl.Id, pl.Contract?.ReleaseClause ?? 0);
-                if (block == OfferBlock.ForeignQuota)
-                {
-                    ShowQuotaAlert();
-                    return;
-                }
-
-                if (block == OfferBlock.NotInterested)
-                {
-                    SetStatus(WontComeText(pl));
-                    return;
-                }
-
-                SetStatus(_session.PayReleaseClause(pl.Id) ? DealText(pl.Id, "career.clause_paid") : Locale.Get("career.clause_failed"));
+                _returnToResults = true;
+                OpenDeal(pl.Id, CareerSection.Market);
             }
         }
 
+        /// <inheritdoc />
+        public void OpenDeal(int playerId, CareerSection back)
+        {
+            _deal.Choose(playerId);
+            OpenFrom(CareerSection.Deal, back);
+        }
 
-        private string WontComeText(Player p) => Format("career.offer.not_interested", FullName(p), _session.HighestRatingThatComes(p));
-
-        // Un fichaje recién cerrado: llegó hoy, o está acordado y llega cuando abra el libro.
-        private string DealText(int playerId, string doneKey) =>
-            _session.AgreedDealOf(playerId) == null ? Locale.Get(doneKey) : Format("career.offer.agreed", CareerText.Date(_session.NextTransferDate));
+        /// <inheritdoc />
+        public void AlertForeignQuota() => ShowQuotaAlert();
 
         // ------------------------------------------------------------------ auxiliares
 

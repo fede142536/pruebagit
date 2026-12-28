@@ -31,6 +31,8 @@ namespace Football.Core.Career
             SyncMatchPlan();
             SyncCallups();
             SyncRecruiting();
+            SyncStaff();
+            SyncDeals();
             SyncAgreed();
             SyncOutside();
             SyncPreSeason();
@@ -41,7 +43,7 @@ namespace Football.Core.Career
                 o.Offer.PlayerId.ToString(Inv), o.Offer.BuyerClubId.ToString(Inv), o.Offer.SellerClubId.ToString(Inv), o.Offer.Fee.ToString(Inv),
                 o.Offer.SellOnShare.ToString("R", Inv), o.Offer.AppearanceBonus.ToString(Inv), o.Offer.ReleaseClause.ToString(Inv), o.Received.Ticks.ToString(Inv),
                 ((int)o.Kind).ToString(Inv), o.WageShare.ToString("R", Inv), o.PurchaseFee.ToString(Inv), o.MinMinutes.ToString("R", Inv),
-                o.Listed ? "1" : "0", ((int)o.Stance).ToString(Inv), o.FirstAmount.ToString(Inv), o.Rounds.ToString(Inv), o.Final ? "1" : "0")));
+                o.Listed ? "1" : "0", ((int)o.Stance).ToString(Inv), o.FirstAmount.ToString(Inv), o.Rounds.ToString(Inv), o.Final ? "1" : "0", o.Offer.Instalments.ToString(Inv))));
             Data.Ops.Blobs[ScoutsKey] = string.Join(";", _scoutAssignments.OrderBy(k => k.Key).Select(k => k.Key.ToString(Inv) + "|" + k.Value.ToString(Inv)));
             Data.Ops.Blobs[CeremoniesKey] = string.Join(";", _ceremonies.Select(c => string.Join("|",
                 c.CompetitionId.ToString(Inv), c.Season.ToString(Inv), ((int)c.Kind).ToString(Inv), Clean(c.Name), c.Finished ? "1" : "0",
@@ -67,6 +69,8 @@ namespace Football.Core.Career
             Safely(RestoreMatchPlan);
             Safely(RestoreCallups);
             Safely(RestoreRecruiting);
+            Safely(RestoreStaff);
+            Safely(RestoreDeals);
             Safely(RestoreAgreed);
             Safely(RestoreTransferLog);
             Safely(RestorePreSeason);
@@ -76,7 +80,7 @@ namespace Football.Core.Career
             _ceremonies.Clear();
             Safely(() =>
             {
-                foreach (string[] f in Records(OffersKey, OfferFields, FirstOfferFields))
+                foreach (string[] f in Records(OffersKey, OfferFields, CounterOfferFields).Concat(Records(OffersKey, FirstOfferFields)))
                 {
                     if (!Data.Players.ContainsKey(int.Parse(f[0], Inv)))
                     {
@@ -88,7 +92,8 @@ namespace Football.Core.Career
                         Offer = new TransferOffer
                         {
                             PlayerId = int.Parse(f[0], Inv), BuyerClubId = int.Parse(f[1], Inv), SellerClubId = int.Parse(f[2], Inv), Fee = long.Parse(f[3], Inv),
-                            SellOnShare = float.Parse(f[4], Inv), AppearanceBonus = long.Parse(f[5], Inv), ReleaseClause = long.Parse(f[6], Inv)
+                            SellOnShare = float.Parse(f[4], Inv), AppearanceBonus = long.Parse(f[5], Inv), ReleaseClause = long.Parse(f[6], Inv),
+                            Instalments = f.Length > CounterOfferFields ? int.Parse(f[17], Inv) : 0
                         },
                         Received = new DateTime(long.Parse(f[7], Inv)), Kind = (DealKind)int.Parse(f[8], Inv), WageShare = float.Parse(f[9], Inv),
                         PurchaseFee = long.Parse(f[10], Inv), MinMinutes = float.Parse(f[11], Inv), Listed = f[12] == "1", Stance = (PlayerStance)int.Parse(f[13], Inv),
@@ -133,8 +138,8 @@ namespace Football.Core.Career
             }
         }
 
-        // Campos de una oferta guardada: los de ahora y los de antes de las contraofertas.
-        private const int OfferFields = 17, FirstOfferFields = 14;
+        // Campos de una oferta guardada: los de ahora, los de antes de las cuotas y los de antes de las contraofertas.
+        private const int OfferFields = 18, CounterOfferFields = 17, FirstOfferFields = 14;
 
         private IEnumerable<string[]> Records(string key, int fields, int before = 0)
         {

@@ -11,7 +11,7 @@ namespace Football.Game
     /// <summary>
     /// Finanzas y estadio, en cuatro pestañas. RESUMEN: ganancia neta, ingresos y gastos de la temporada, anillo de ingresos
     /// por rubro, valor del club y proyección de la caja al cierre. TRANSACCIONES: los últimos movimientos. PRESUPUESTO:
-    /// fichajes y sueldos (con pases entre ambos), cuerpo técnico e instalaciones. ENTRADAS/ESTADIO: nivel de precio y
+    /// cuánto se puede fichar y cuánto lugar queda para sueldos, y por qué; pases entre ambos, pedido a la directiva e instalaciones. ENTRADAS/ESTADIO: nivel de precio y
     /// ajuste fino con vista previa en vivo (rango ideal en verde, amarillo o rojo, ocupación y recaudación esperadas) y
     /// el acceso a la remodelación del estadio. Todo el cálculo lo hace <see cref="CareerSession"/>.
     /// </summary>
@@ -24,8 +24,6 @@ namespace Football.Game
         private const int LegendRows = 9;
         private const float PriceStepShare = 0.05f;
         private const float BudgetMoveShare = 0.1f;
-        private const int StaffImprovement = 2;
-        private const int MaxStaffAbility = 20;
         private static readonly FinanceCategory[] IncomeCategories =
         {
             FinanceCategory.Gate, FinanceCategory.Members, FinanceCategory.Television, FinanceCategory.Sponsors,
@@ -37,7 +35,6 @@ namespace Football.Game
             new Color(1f, 0.55f, 0.3f), new Color(0.95f, 0.4f, 0.6f), new Color(0.5f, 0.85f, 0.35f), new Color(0.75f, 0.78f, 0.85f),
             new Color(0.2f, 0.72f, 0.5f)
         };
-        private static readonly StaffRole[] ShownStaff = { StaffRole.Manager, StaffRole.Scout, StaffRole.Physio, StaffRole.YouthCoach };
 
         private readonly UiButton[] _tabs = new UiButton[TabCount];
         private readonly Transform[] _groups = new Transform[TabCount];
@@ -55,12 +52,11 @@ namespace Football.Game
         private TextGrid _ledger;
 
         // presupuesto
-        private TextGrid _money;
-        private UiButton _toWages, _toTransfers;
+        private Text _spendable, _transferText, _freeWages, _wageInfo, _monthText;
+        private UiBar _transferBar, _wageBar;
+        private UiButton _toWages, _toTransfers, _ask, _toStaff;
         private readonly Text[] _facilityText = new Text[4];
         private readonly UiButton[] _upgrade = new UiButton[4];
-        private readonly Text[] _staffText = new Text[4];
-        private readonly UiButton[] _hire = new UiButton[4];
 
         // entradas
         private readonly UiButton[] _levels = new UiButton[4];
@@ -229,43 +225,73 @@ namespace Football.Game
 
         private void BuildBudget(Transform p)
         {
-            UiTheme.Frame(p, "Dinero", new Vector2(480f, 520f), new Vector2(880f, 820f));
-            UiKit.Label(p, "DineroTitulo", new Vector2(480f, 880f), new Vector2(840f, 50f), Locale.Get("career.finances"), 30, UiTheme.Accent);
-            _money = new TextGrid(p, "Dinero", new Vector2(80f, 810f), 70f, new[] { 330f, 760f }, new[] { 500f, 300f }, 6, 26);
-            _toWages = UiKit.Button(p, "ASueldos", new Vector2(270f, 250f), new Vector2(360f, 80f), Locale.Get("career.to_wages"), 26, UiTheme.Button);
-            _toTransfers = UiKit.Button(p, "AFichajes", new Vector2(690f, 250f), new Vector2(360f, 80f), Locale.Get("career.to_transfers"), 26, UiTheme.Button);
+            UiTheme.Frame(p, "Fichajes", new Vector2(480f, 720f), new Vector2(880f, 380f));
+            UiKit.Label(p, "FichajesTitulo", new Vector2(480f, 874f), new Vector2(840f, 44f), Locale.Get("budget.transfers"), 28, UiTheme.Accent);
+            _spendable = UiKit.Label(p, "ParaFichar", new Vector2(480f, 814f), new Vector2(840f, 66f), string.Empty, 42, UiTheme.Text);
+            _transferBar = new UiBar(p, "FichajesBarra", new Vector2(480f, 762f), new Vector2(820f, 24f));
+            _transferText = UiKit.Label(p, "FichajesTexto", new Vector2(480f, 672f), new Vector2(820f, 144f), string.Empty, 26, UiTheme.Body, TextAnchor.UpperLeft);
+            _ask = UiKit.Button(p, "Ampliacion", new Vector2(480f, 566f), new Vector2(820f, 60f), string.Empty, 26, UiTheme.AccentDark);
 
-            UiTheme.Frame(p, "Obras", new Vector2(1420f, 720f), new Vector2(920f, 420f));
-            UiKit.Label(p, "ObrasTitulo", new Vector2(1420f, 895f), new Vector2(880f, 50f), Locale.Get("career.facilities"), 30, UiTheme.Accent);
+            UiTheme.Frame(p, "Sueldos", new Vector2(1420f, 720f), new Vector2(920f, 380f));
+            UiKit.Label(p, "SueldosTitulo", new Vector2(1420f, 874f), new Vector2(880f, 44f), Locale.Get("budget.wages"), 28, UiTheme.Accent);
+            _freeWages = UiKit.Label(p, "SueldosLibres", new Vector2(1420f, 814f), new Vector2(880f, 66f), string.Empty, 42, UiTheme.Text);
+            _wageBar = new UiBar(p, "SueldosBarra", new Vector2(1420f, 762f), new Vector2(860f, 24f));
+            _wageInfo = UiKit.Label(p, "SueldosTexto", new Vector2(1420f, 672f), new Vector2(860f, 144f), string.Empty, 26, UiTheme.Body, TextAnchor.UpperLeft);
+            _toStaff = UiKit.Button(p, "VerCuerpoTecnico", new Vector2(1420f, 566f), new Vector2(860f, 60f), Locale.Get("budget.staff"), 26, UiTheme.Button);
+
+            UiTheme.Frame(p, "Mover", new Vector2(480f, 300f), new Vector2(880f, 420f));
+            UiKit.Label(p, "MoverTitulo", new Vector2(480f, 478f), new Vector2(840f, 44f), Locale.Get("budget.move"), 28, UiTheme.Accent);
+            _monthText = UiKit.Label(p, "Mes", new Vector2(480f, 372f), new Vector2(820f, 144f), string.Empty, 26, UiTheme.Body, TextAnchor.UpperLeft);
+            _toWages = UiKit.Button(p, "ASueldos", new Vector2(480f, 246f), new Vector2(820f, 72f), string.Empty, 26, UiTheme.Button);
+            _toTransfers = UiKit.Button(p, "AFichajes", new Vector2(480f, 158f), new Vector2(820f, 72f), string.Empty, 26, UiTheme.Button);
+
+            UiTheme.Frame(p, "Obras", new Vector2(1420f, 300f), new Vector2(920f, 420f));
+            UiKit.Label(p, "ObrasTitulo", new Vector2(1420f, 478f), new Vector2(880f, 44f), Locale.Get("career.facilities"), 28, UiTheme.Accent);
             for (int i = 0; i < 4; i++)
             {
-                float y = 820f - i * 85f;
+                float y = 406f - i * 84f;
                 _facilityText[i] = UiKit.Label(p, "Obra" + i, new Vector2(1240f, y), new Vector2(520f, 60f), string.Empty, 25, UiTheme.Text, TextAnchor.MiddleLeft);
                 _upgrade[i] = UiKit.Button(p, "Ampliar" + i, new Vector2(1700f, y), new Vector2(320f, 64f), string.Empty, 23, UiTheme.Button);
             }
-
-            UiTheme.Frame(p, "CuerpoTecnico", new Vector2(1420f, 290f), new Vector2(920f, 420f));
-            UiKit.Label(p, "CuerpoTitulo", new Vector2(1420f, 465f), new Vector2(880f, 50f), Locale.Get("career.staff"), 30, UiTheme.Accent);
-            for (int i = 0; i < 4; i++)
-            {
-                float y = 390f - i * 85f;
-                _staffText[i] = UiKit.Label(p, "Staff" + i, new Vector2(1240f, y), new Vector2(520f, 60f), string.Empty, 23, UiTheme.Text, TextAnchor.MiddleLeft);
-                _hire[i] = UiKit.Button(p, "Contratar" + i, new Vector2(1700f, y), new Vector2(320f, 64f), Locale.Get("career.hire"), 23, UiTheme.Button);
-            }
         }
+
+        private long MoveAmount => (long)(Data.Finances[Data.UserClubId].TransferBudget * (double)BudgetMoveShare);
+
+        private long MoveWage => Math.Max(0L, (long)(Session.FreeWages * (double)BudgetMoveShare));
 
         private void RefreshBudget()
         {
-            CareerData d = Data;
-            ClubFinances f = d.Finances[d.UserClubId];
-            _money.Clear();
-            _money.SetRow(0, Locale.Get("career.cash"), CareerText.Money(f.Cash));
-            _money.SetRow(1, Locale.Get("career.transfer_budget"), CareerText.Money(Session.SpendableOnTransfers(d.UserClubId)));
-            _money.SetRow(2, Locale.Get("career.wage_budget"), CareerText.Money(f.WeeklyWageBudget));
-            _money.SetRow(3, Locale.Get("career.wage_bill"), CareerText.Money(Session.WeeklyWages(d.UserClubId)));
-            _money.SetRow(4, Locale.Get("career.reputation"), CareerText.Num(f.Reputation));
-            _money.SetRow(5, Locale.Get("career.members"), CareerText.Count(f.Members));
-            ClubFacilities facilities = d.Facilities[d.UserClubId];
+            BudgetView v = Session.Budget();
+            // Fichajes: de dónde sale lo que se puede gastar hoy.
+            _spendable.text = CareerText.Format("budget.spendable", CareerText.Money(v.Spendable));
+            _transferBar.Set(v.Assigned > 0 ? v.Spendable / (float)v.Assigned : 0f, UiTheme.Accent);
+            string transfers = CareerText.Format("budget.assigned", CareerText.Money(v.Assigned))
+                               + "\n" + (v.Limit == BudgetLimit.Cash ? CareerText.Format("budget.limit_cash", CareerText.Money(v.Cash)) : Locale.Get("budget.limit_board"));
+            if (v.Committed > 0 || v.Owed > 0)
+            {
+                transfers += "\n" + CareerText.Format("budget.reserved", CareerText.Money(v.Committed), CareerText.Money(v.Owed));
+            }
+
+            _transferText.text = transfers + "\n" + CareerText.Format("budget.next_season", CareerText.Money(v.NextSeason));
+            bool asked = Session.AskedForBudget;
+            _ask.Label.text = Locale.Get(asked ? "budget.asked" : "budget.ask");
+            _ask.Label.color = asked ? UiTheme.TextDim : UiTheme.Text;
+
+            // Sueldos: el tope, en qué se va y qué lugar queda.
+            long used = v.SquadWages + v.StaffWages + v.ComingWages;
+            _freeWages.text = CareerText.Format("budget.free_wages", CareerText.Money(v.FreeWages));
+            _wageBar.Set(v.WageCap > 0 ? used / (float)v.WageCap : 1f, used > v.WageCap ? StatusColors.Bad : UiTheme.Accent);
+            _wageInfo.text = CareerText.Format("budget.cap", CareerText.Money(v.WageCap)) + "\n"
+                             + CareerText.Format("budget.wages_split", CareerText.Money(v.SquadWages), CareerText.Money(v.StaffWages))
+                             + (v.ComingWages > 0 ? "\n" + CareerText.Format("budget.coming", CareerText.Money(v.ComingWages)) : string.Empty) + "\n" + Locale.Get("budget.cap_note");
+
+            _monthText.text = CareerText.Format("budget.cash", CareerText.Money(v.Cash)) + "\n"
+                              + CareerText.Format("budget.month", CareerText.Money(v.MonthIn), CareerText.Money(v.MonthOut), CareerText.SignedMoney(v.MonthIn - v.MonthOut))
+                              + (v.DueToUs > 0 ? "\n" + CareerText.Format("budget.due_to_us", CareerText.Money(v.DueToUs)) : string.Empty);
+            _toWages.Label.text = CareerText.Format("budget.to_wages", CareerText.Money(MoveAmount), CareerText.Money(Session.Finance.WagesFor(MoveAmount)));
+            _toTransfers.Label.text = CareerText.Format("budget.to_transfers", CareerText.Money(MoveWage), CareerText.Money(Session.Finance.TransfersFor(MoveWage)));
+
+            ClubFacilities facilities = Data.Facilities[Data.UserClubId];
             for (int i = 0; i < 4; i++)
             {
                 Facility fac = facilities.All[i];
@@ -279,58 +305,45 @@ namespace Football.Game
                     _upgrade[i].Label.text = Locale.Get("career.remodel"); // el estadio se amplía en su pantalla
                 }
             }
-
-            for (int i = 0; i < ShownStaff.Length; i++)
-            {
-                if (ShownStaff[i] == StaffRole.Manager)
-                {
-                    _staffText[i].text = CareerText.Format("jobs.staff_you", d.Manager.FullName, CareerText.Price(Session.MyContract.WeeklyWage));
-                    _hire[i].SetVisible(false); // el técnico es el usuario
-                    continue;
-                }
-
-                StaffMember s = d.Staff.Find(x => x.ClubId == d.UserClubId && x.Role == ShownStaff[i]);
-                _staffText[i].text = Locale.Get("career.staff." + (int)ShownStaff[i]) + ": "
-                                     + (s == null ? "-" : s.Name + " (" + s.Ability + ") " + CareerText.Money(s.WeeklyWage));
-            }
         }
 
         private void TapBudget(Vector2 p)
         {
-            CareerData d = Data;
-            ClubFinances f = d.Finances[d.UserClubId];
-            if (_toWages.Contains(p))
+            int club = Data.UserClubId;
+            if (_toStaff.Contains(p))
             {
-                bool ok = Session.Finance.MoveToWages(d.UserClubId, (long)(f.TransferBudget * (double)BudgetMoveShare), d.Today);
-                Host.SetStatus(Locale.Get(ok ? "career.moved" : "career.move_failed"));
+                Host.OpenFrom(CareerSection.Staff, CareerSection.Finance);
+                return;
+            }
+
+            if (_ask.Contains(p))
+            {
+                BudgetAnswer answer = Session.AskForBudget(out long amount);
+                Host.SetStatus(CareerText.Format("budget.answer." + answer, CareerText.Money(amount)));
+            }
+            else if (_toWages.Contains(p))
+            {
+                Host.SetStatus(Locale.Get(Session.Finance.MoveToWages(club, MoveAmount, Data.Today) ? "career.moved" : "career.move_failed"));
             }
             else if (_toTransfers.Contains(p))
             {
-                long spare = f.WeeklyWageBudget - Session.WeeklyWages(d.UserClubId);
-                bool ok = spare > 0 && Session.Finance.MoveToTransfers(d.UserClubId, (long)(spare * (double)BudgetMoveShare) + 1, d.Today);
-                Host.SetStatus(Locale.Get(ok ? "career.moved" : "career.move_failed"));
+                Host.SetStatus(Locale.Get(MoveWage > 0 && Session.Finance.MoveToTransfers(club, MoveWage, Data.Today) ? "career.moved" : "career.move_failed"));
             }
 
             for (int i = 0; i < 4; i++)
             {
-                if (_upgrade[i].Contains(p) && i == (int)FacilityKind.Stadium)
+                if (!_upgrade[i].Contains(p))
+                {
+                    continue;
+                }
+
+                if (i == (int)FacilityKind.Stadium)
                 {
                     Host.Open(CareerSection.Stadium);
                     return;
                 }
 
-                if (_upgrade[i].Contains(p))
-                {
-                    Host.SetStatus(Locale.Get(Session.Finance.StartUpgrade(d.UserClubId, (FacilityKind)i, d.Today) ? "career.upgrade_started" : "career.upgrade_failed"));
-                }
-
-                if (_hire[i].Root.activeSelf && _hire[i].Contains(p))
-                {
-                    StaffMember s = d.Staff.Find(x => x.ClubId == d.UserClubId && x.Role == ShownStaff[i]);
-                    int ability = Math.Min(MaxStaffAbility, (s?.Ability ?? 0) + StaffImprovement);
-                    string name = s?.Name ?? Locale.Get("career.staff." + (int)ShownStaff[i]);
-                    Host.SetStatus(Locale.Get(Session.HireStaff(ShownStaff[i], ability, name) ? "career.hired" : "career.hire_failed"));
-                }
+                Host.SetStatus(Locale.Get(Session.Finance.StartUpgrade(club, (FacilityKind)i, Data.Today) ? "career.upgrade_started" : "career.upgrade_failed"));
             }
 
             RefreshBudget();

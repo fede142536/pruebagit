@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas|pretemporada> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|gestion|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas|pretemporada> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -807,14 +807,42 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await pick(/^TODAS LAS LIGAS$/); await pick(/^COPA LIBERTADORES$/); await pick(/^TODOS LOS EQUIPOS$/); await pick(/^Flamengo$/); await pick(/^VER JUGADORES$/); await step(3); await shot('lista');
       const abroad = (await labels()).map(l => l.t).find(t => /^\S+ \S+ {2}[A-Z]{3}$/.test(t)); if (!abroad) throw new Error('no hay a quién ojear: ' + (await all()).slice(0, 600));
       const last = abroad.replace(/ {2}[A-Z]{3}$/, '').split(' ').pop(); await tap(new RegExp('^' + abroad)); await step(4); await tap(/^OJEAR$/); await step(4); await shot('ojeado');
-      await tap(/^OFERTAR$/); await step(4); if (!/No se permite fichar más extranjeros/.test(await all())) throw new Error('no avisó el cupo de extranjeros'); await tap(/^Tocá para cerrar/); await step(3);
+      await tap(/^NEGOCIAR EL PASE$/); await step(4); await shot('negociar'); await tap(/^OFERTAR AL CLUB$/); await step(4); if (!/No se permite fichar más extranjeros/.test(await all())) throw new Error('no avisó el cupo de extranjeros'); await tap(/^Tocá para cerrar/); await step(3); await tap(/^VOLVER$/); await step(4);
       await tap(/^LISTA DE OJEO$/); await step(4); await shot('ojeo'); if (!(await has(new RegExp(last + '$'))) || !/en \d+ días/.test(await all())) throw new Error('el ojeado no quedó en la lista: ' + (await all()).slice(0, 500));
-      await tap(new RegExp(last + '$')); await step(4); await shot('ojeo-elegido'); await tap(/^NEGOCIAR$/); await step(4); if (!(await has(/^OFERTAR$/))) throw new Error('negociar no abre al jugador');
-      await tap(/^FILTROS$/); await step(4); await tap(/^LIMPIAR FILTROS$/); await step(2); await tap(/^TODAS LAS LIGAS$/); await step(3); await tap(/^COPA LIBERTADORES$/); await step(3); await tap(/^TODOS LOS EQUIPOS$/); await step(3); await tap(/^Flamengo$/); await step(3); await tap(/^VER JUGADORES$/); await step(4);
+      await tap(new RegExp(last + '$')); await step(4); await shot('ojeo-elegido'); await tap(/^NEGOCIAR$/); await step(4); if (!(await has(/^OFERTAR AL CLUB$/))) throw new Error('negociar no abre al jugador');
+      await tap(/^VOLVER$/); await step(4); await market(); await step(4); await tap(/^LIMPIAR FILTROS$/); await step(2); await tap(/^TODAS LAS LIGAS$/); await step(3); await tap(/^COPA LIBERTADORES$/); await step(3); await tap(/^TODOS LOS EQUIPOS$/); await step(3); await tap(/^Flamengo$/); await step(3); await tap(/^VER JUGADORES$/); await step(4);
       let home; for (let i = 0; i < 4 && !home; i++) { const names = (await labels()).map(l => l.t); home = names.find((t, k) => names[k + 1] === 'Flamengo' && !/ {2}[A-Z]{3}$/.test(t)); if (!home) { await tap(/^>$/); await step(3); } }
-      if (!home) throw new Error('no hay un argentino en el club'); await tap(new RegExp('^' + home + '$')); await step(4); await tap(/^PAGAR CLÁUSULA$/); await step(6); await shot('fichado'); if (!/Ya es jugador de tu club/.test(await all()) || (await has(/^OFERTAR$/))) throw new Error('el fichaje no se hizo: ' + (await all()).slice(-600));
+      if (!home) throw new Error('no hay un argentino en el club'); await tap(new RegExp('^' + home + '$')); await step(4); await tap(/^NEGOCIAR EL PASE$/); await step(4); await tap(/^USAR LA CLÁUSULA/); await step(4); await shot('jugador'); await tap(/^OFRECER CONTRATO$/); await step(6); await shot('fichado'); if (!/Ya es jugador de tu club/.test(await all()) || (await has(/^OFRECER CONTRATO$/))) throw new Error('el fichaje no se hizo: ' + (await all()).slice(-600)); await tap(/^VOLVER$/); await step(4);
       await go(30); await market(); await tap(/^LISTA DE OJEO/); await step(4); await shot('informe'); if (!(await has(new RegExp(last + '$'))) || /en \d+ días/.test(await all())) throw new Error('el informe no llegó a la lista: ' + (await all()).slice(0, 500));
       await tap(/^PLANTILLA$/); await step(3); await tap(/^PLANTEL/); await step(4); console.log('todos', total, '· Libertadores', cup, '· Flamengo', club, '· ojeado:', abroad, '· fichado:', home, '· cada toque (ms):', timed.join(' ')); for (let i = 0; i < 4 && !(await all()).includes(home); i++) { await tap(/^(PUESTO|POS)[^|]*: /i); await step(3); } if (!(await all()).includes(home)) throw new Error('el fichado no está en el plantel');
+    },
+    // Traspasos en dos pasos, presupuesto y cuerpo técnico (D-330 a D-332).
+    async gestion() {
+      const all = async () => (await labels()).map(l => l.t).join(' | '), need = async (re, what) => { if (!re.test(await all())) throw new Error(what + ': ' + (await all()).slice(0, 900)); };
+      await tap(/^MODO CARRERA/); await tap(/^NUEVA CARRERA/); await tap(/^ELEGIR CLUB/); await tap(/^DIRIGIR ESTE CLUB/); await step(30); await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20); await tap(/^ESCONDER LA GUÍA/, false);
+      const clear = async () => { for (let i = 0; i < 4 && await tap(/^(CONTINUAR|SEGUIR|SIGUIENTE|CERRAR)$/, false); i++) await step(6); };
+      await clear(); await tap(/^OFICINA$/); await step(4); await tap(/^PLANTILLA$/); await step(4); await shot('menu'); await tap(/^CUERPO TÉCNICO$/i); await step(5); await shot('staff'); await need(/VACANTE/, 'no hay ningún puesto vacío');
+      await tap(/^Psicólogo$/); await step(3); await tap(/^BUSCAR CANDIDATOS$/); await step(4); await shot('candidatos'); await need(/CANDIDATOS: Psicólogo/, 'no se ven los candidatos'); await tap(/^CONTRATAR$/); await step(4); await shot('contratado');
+      if (/Psicólogo \| VACANTE/.test(await all())) throw new Error('no se contrató: ' + (await all()).slice(0, 900));
+      await tap(/^Médico$/); await step(3); await shot('medico'); if (await tap(/^CAPACITAR/, false)) { await step(4); await need(/Está estudiando/, 'no empezó el curso'); }
+      await tap(/^DESPEDIR$/); await step(3); await shot('despedir'); await tap(/^¿SEGURO/); await step(4); await need(/Médico \| VACANTE/, 'no se lo despidió'); await tap(/^BUSCAR CANDIDATOS$/); await step(4); await tap(/^CONTRATAR$/); await step(4); await tap(/^VOLVER$/); await step(4);
+      await tap(/^OFICINA$/); await step(4); await tap(/^FINANZAS Y/i); await step(4); await tap(/^PRESUPUESTO$/); await step(4); await shot('presupuesto'); await need(/Podés gastar.*Te quedan/, 'no se entiende el presupuesto');
+      await tap(/^PEDIR MÁS A LA DIRECTIVA$/); await step(4); await shot('directiva'); await tap(/^PASAR .* DE FICHAJES/); await step(4); await shot('movido');
+      await tap(/^TRASPASOS$/); await step(4); await tap(/^MERCADO Y/); await step(4); await tap(/^TODAS LAS LIGAS$/); await step(3); await tap(/^PRIMERA DIVISIÓN$/); await step(3); await tap(/^70 A 72$|^73 A 79$/); await step(3); await tap(/^VER JUGADORES$/); await step(5);
+      const names = (await labels()).map(l => l.t), rows = names.filter((t, k) => /^\S+ \S+( \S+)*$/.test(t) && /^(ARQ|LD|LI|DFC|DEF|MC|MCD|MCO|MD|MI|ED|EI|DC|SD|CAD|CAI)$/.test(names[k + 2] || '')); if (!rows.length) throw new Error('no hay jugadores: ' + names.slice(0, 60).join(' | '));
+      let signed = '';
+      for (const who of rows.slice(0, 8)) {
+        await tap(new RegExp('^' + who.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '$')); await step(4); if (!signed) await shot('elegido'); if (!(await tap(/^NEGOCIAR EL PASE$/, false))) continue; await step(4); await shot('club');
+        if (await has(/^OFERTAR AL CLUB$/)) {
+          await tap(/^PAGO: AL CONTADO$/); await step(3); await tap(/^VENTA FUTURA: NADA$/); await step(3); await shot('cuotas');
+          for (let i = 0; i < 4 && await has(/^OFERTAR AL CLUB$/); i++) { await tap(/^OFERTAR AL CLUB$/); await step(4); if (i === 0) await shot('respuesta'); for (let k = 0; k < 3 && /rechazó la oferta/.test(await all()); k++) { await tap(/^\+10%$/); await step(2); if (k === 2) await tap(/^OFERTAR AL CLUB$/); await step(3); } }
+          if (await has(/^OFRECER CONTRATO$/)) { await shot('paso2'); await tap(/^-5%$/); await tap(/^-5%$/); await tap(/^-5%$/); await tap(/^-5%$/); await step(3); await tap(/^OFRECER CONTRATO$/); await step(4); await shot('pide'); await tap(/^OFRECER CONTRATO$/, false); await step(4); await shot('firma'); if (/Ya es jugador de tu club|PASE ACORDADO/.test(await all())) signed = who; }
+        }
+        await tap(/^VOLVER$/); await step(4); if (signed) break;
+      }
+      console.log('fichado en cuotas:', signed || 'nadie', '·', (await all()).slice(0, 200)); if (!signed) throw new Error('no se pudo fichar a ninguno: ' + (await all()).slice(0, 900));
+      await tap(/^OFICINA$/); await step(4); await tap(/^FINANZAS Y/i); await step(4); await tap(/^PRESUPUESTO$/); await step(4); await shot('presupuesto-despues'); await need(/Debés en cuotas/, 'no se ve lo que se debe');
+      await go(30); await clear(); await shot('despues');
     },
     // Mercado de técnicos (D-283): se mira el contrato, se renuncia, se espera sin club, llega una oferta, se pide más y se firma con el club nuevo.
     async tecnicos() {

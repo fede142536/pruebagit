@@ -178,8 +178,7 @@ namespace Football.Core.Career
 
         private float PotentialNoiseOf(Player p)
         {
-            StaffMember coach = Data.Staff.Find(s => s.ClubId == Data.UserClubId && s.Role == StaffRole.YouthCoach);
-            int ability = coach?.Ability ?? _cfg.Career.StaffAbilityPivot;
+            int ability = HasClub ? StaffAbility(StaffRole.YouthCoach) : _cfg.Career.StaffAbilityPivot;
             float noise = _cfg.Career.PotentialNoise * (1.05f - Math.Min(1f, (ability - 1) / 19f));
             if (p.ClubId != Data.UserClubId)
             {
@@ -281,8 +280,7 @@ namespace Football.Core.Career
             foreach (Club club in Data.Clubs)
             {
                 Common.IRandom rng = _dayRng.Fork("desarrollo" + club.Id + "-" + Data.Today.Ticks);
-                StaffMember coach = Data.Staff.Find(s => s.ClubId == club.Id && s.Role == StaffRole.YouthCoach);
-                int ability = coach?.Ability ?? cc.StaffAbilityPivot;
+                int ability = YouthCoachAbility(club.Id);
                 var reserveMinutes = new Dictionary<int, float>();
                 List<Player> reserve = ReserveSquad(club.Id).Where(p => Data.Conditions[p.Id].Available)
                     .OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id).ToList();
@@ -602,8 +600,7 @@ namespace Football.Core.Career
         private void AddYouthIntake(Club club, string rngKey, int extraYears, DateTime contractEnd, IRandom fixedRng = null)
         {
             CareerConfig cc = _cfg.Career;
-            StaffMember coach = Data.Staff.Find(s => s.ClubId == club.Id && s.Role == StaffRole.YouthCoach);
-            int ability = fixedRng != null ? cc.StaffAbilityPivot : coach?.Ability ?? cc.StaffAbilityPivot;
+            int ability = fixedRng != null ? cc.StaffAbilityPivot : YouthCoachAbility(club.Id);
             foreach (Player p in _youth.Generate(club.Id, Data.Facilities[club.Id][FacilityKind.YouthAcademy].Level,
                          ability, Data.Today, fixedRng ?? _dayRng.Fork(rngKey), YouthProjectBonus(club.Id) + PrestigeBonus(club.Id)))
             {

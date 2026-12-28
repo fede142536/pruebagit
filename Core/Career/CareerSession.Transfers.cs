@@ -72,7 +72,7 @@ namespace Football.Core.Career
         // Por qué una oferta ya no se puede firmar (clave de la noticia), o null si sigue en pie: el comprador se quedó sin cupo de extranjeros o sin presupuesto.
         private string FallenKey(PendingOffer o, Player p) =>
             WouldBreakForeignQuota(p, o.Offer.BuyerClubId) ? "news.offer_fell_quota"
-            : o.Kind == DealKind.Sale && FreeBudget(o.Offer.BuyerClubId) < o.Offer.Fee ? "news.offer_fell_budget" : null;
+            : o.Kind == DealKind.Sale && BuyingPower(o.Offer.BuyerClubId) < DueNow(o.Offer.Fee, o.Offer.Instalments) ? "news.offer_fell_budget" : null;
 
         /// <summary>Retira de la mesa las ofertas que el comprador ya no puede cumplir y lo avisa: lo que queda en la lista siempre se puede firmar.</summary>
         private void DropFallenOffers()
@@ -119,44 +119,53 @@ namespace Football.Core.Career
                 }
             }
 
-            // Después, los que no están en la lista: un club cualquiera se fija en el que más le conviene.
+            // Después, los que no están en la lista: preguntan solo los clubes a los que les serviría alguno (o, a veces, uno de otro país).
             if (!_dayRng.Chance(cc.RivalOfferChancePerWeek * interest))
             {
                 return;
             }
 
-            long budgetNeeded = Squad(Data.UserClubId).Where(p => !Data.Listings.ContainsKey(p.Id) && CanBeWanted(p))
-                .Select(p => (long)(_market.Value(p, Data.Today) * 0.6)).DefaultIfEmpty(long.MaxValue).Min();
-            List<Club> others = Data.Clubs.Where(c => c.Id != Data.UserClubId && FreeBudget(c.Id) >= budgetNeeded).ToList();
-            if (others.Count == 0)
+            List<Player> wanted = Squad(Data.UserClubId).Where(p => !Data.Listings.ContainsKey(p.Id) && CanBeWanted(p) && _offers.All(o => o.Offer.PlayerId != p.Id)).ToList();
+            float level = StandingOf(Squad(Data.UserClubId)).Level;
+            if (_dayRng.Chance(DealCfg.AbroadOfferShare))
             {
+                List<Player> exportable = wanted.Where(p => p.AgeOn(Data.Today) <= World.MaxAge && AbroadBuyers(p).Count > 0).ToList();
+                if (exportable.Count > 0)
+                {
+                    Player best = TransferMarket.AiTarget((ClubProfile)_dayRng.NextInt(0, 2), exportable, Data.Today); // afuera buscan figuras hechas o juveniles con futuro
+                    List<Club> abroad = AbroadBuyers(best);
+                    OfferForUnlisted(best, abroad[_dayRng.NextInt(0, abroad.Count)]);
+                }
+
                 return;
             }
 
-            Club buyer = others[_dayRng.NextInt(0, others.Count)];
-            long budget = FreeBudget(buyer.Id);
-            IEnumerable<Player> candidates = Squad(Data.UserClubId)
-                .Where(p => !Data.Listings.ContainsKey(p.Id) && CanBeWanted(p) && _offers.All(o => o.Offer.PlayerId != p.Id) && !WouldBreakForeignQuota(p, buyer.Id) && _market.Value(p, Data.Today) * 0.6 <= budget);
-            Player target = TransferMarket.AiTarget(ProfileOf(buyer.Id), candidates, Data.Today);
-            if (target == null)
+            List<Club> others = Data.Clubs.Where(c => c.Id != Data.UserClubId && FreeBudget(c.Id) > 0).OrderBy(c => c.Id).ToList();
+            for (int i = 0; i < DealCfg.BuyersPerWeek && others.Count > 0; i++)
             {
-                return;
+                Club buyer = others[_dayRng.NextInt(0, others.Count)];
+                others.Remove(buyer);
+                SquadStanding squad = StandingOf(Squad(buyer.Id));
+                Player target = TransferMarket.AiTarget(ProfileOf(buyer.Id), wanted.Where(p => Needs(squad, p, false) && WouldLeaveFor(squad.Level, level, RankInSquad(p)) && !WouldBreakForeignQuota(p, buyer.Id)), Data.Today);
+                if (target != null && OfferForUnlisted(target, buyer))
+                {
+                    return;
+                }
+            }
+        }
+
+        private bool OfferForUnlisted(Player target, Club buyer)
+        {
+            CareerConfig cc = _cfg.Career;
+            TransferOffer o = SaleOffer(target, buyer.Id, OfferedFee(target, _market.Value(target, Data.Today), Factor(cc.UnlistedOfferMean, cc.UnlistedOfferSpread, buyer.Id), buyer.Id));
+            if (o == null)
+            {
+                return false;
             }
 
-            float factor = Factor(cc.UnlistedOfferMean, cc.UnlistedOfferSpread, buyer.Id);
-            long fee = (long)(_market.Value(target, Data.Today) * factor);
-            if (fee > budget)
-            {
-                return;
-            }
-
-            var offer = new PendingOffer
-            {
-                Received = Data.Today, Kind = DealKind.Sale, Stance = StanceFor(target, buyer.Id),
-                Offer = new TransferOffer { PlayerId = target.Id, BuyerClubId = buyer.Id, SellerClubId = Data.UserClubId, Fee = fee }
-            };
-            _offers.Add(offer);
-            _inbox.Post("news.offer_received", buyer.Name, FullName(target), Num(fee));
+            _offers.Add(new PendingOffer { Received = Data.Today, Kind = DealKind.Sale, Stance = StanceFor(target, buyer.Id), Offer = o });
+            PostOffer(o, target);
+            return true;
         }
 
         /// <summary>Oferta de un club (que puede pagarla) por un jugador de la lista: compra o préstamo según lo que se aceptó.</summary>
@@ -165,7 +174,18 @@ namespace Football.Core.Career
             CareerConfig cc = _cfg.Career;
             bool loan = l.ForLoan && (!l.ForSale || _dayRng.Chance(cc.ListedLoanShare));
             long value = _market.Value(p, Data.Today);
-            List<Club> candidates = Data.Clubs.Where(c => c.Id != Data.UserClubId && !WouldBreakForeignQuota(p, c.Id) && (loan || FreeBudget(c.Id) >= value * 0.6)).ToList();
+            List<Club> able = Data.Clubs.Where(c => c.Id != Data.UserClubId && !WouldBreakForeignQuota(p, c.Id) && (loan || FreeBudget(c.Id) >= DueNow((long)(value * 0.6), DealCfg.Instalments))).ToList();
+            List<Club> candidates = able.Where(c => Needs(StandingOf(Squad(c.Id)), p, true)).ToList(); // a los que les serviría
+            if (!loan && p.AgeOn(Data.Today) <= World.MaxAge && _dayRng.Chance(DealCfg.AbroadOfferShare) && AbroadBuyers(p) is List<Club> abroad && abroad.Count > 0)
+            {
+                candidates = abroad;
+            }
+
+            if (candidates.Count == 0 && _dayRng.Chance(DealCfg.NoNeedChance))
+            {
+                candidates = able; // de vez en cuando pregunta alguien que no lo necesita
+            }
+
             if (candidates.Count == 0)
             {
                 return;
@@ -192,19 +212,19 @@ namespace Football.Core.Career
             }
             else
             {
-                if (FreeBudget(buyer.Id) < fee)
-                {
-                    return;
-                }
-
                 offer.Kind = DealKind.Sale;
             }
 
-            offer.Offer = new TransferOffer { PlayerId = p.Id, BuyerClubId = buyer.Id, SellerClubId = Data.UserClubId, Fee = fee };
+            offer.Offer = loan ? new TransferOffer { PlayerId = p.Id, BuyerClubId = buyer.Id, SellerClubId = Data.UserClubId } : SaleOffer(p, buyer.Id, Rounded(fee));
+            if (offer.Offer == null)
+            {
+                return;
+            }
+
             _offers.Add(offer);
             if (offer.Kind == DealKind.Sale)
             {
-                _inbox.Post("news.offer_received", buyer.Name, FullName(p), Num(fee));
+                PostOffer(offer.Offer, p);
             }
             else
             {
@@ -237,8 +257,8 @@ namespace Football.Core.Career
         public PlayerStance StanceFor(Player p, int buyerClubId)
         {
             CareerConfig cc = _cfg.Career;
-            float gap = (Data.Finances[buyerClubId].Reputation - Data.Finances[Data.UserClubId].Reputation) / 20f;
-            float desire = 0.35f * Math.Max(-1f, Math.Min(1f, gap));
+            float gap = (ReputationOf(buyerClubId) - ReputationOf(Data.UserClubId)) / 20f;
+            float desire = 0.35f * Math.Max(-1f, Math.Min(1f, gap)) + (OutsideMarket.IsOutsideClub(buyerClubId) ? DealCfg.AbroadDesire : 0f);
             desire += RankInSquad(p) >= cc.StarterRank ? 0.45f : 0f;
             desire += p.Personality == PersonalityTrait.Ambitious ? 0.25f : p.Personality == PersonalityTrait.Loyal ? -0.3f : p.Personality == PersonalityTrait.Leader ? -0.2f : 0f;
             desire += p.AgeOn(Data.Today) >= 31 ? 0.1f : 0f;
@@ -312,7 +332,8 @@ namespace Football.Core.Career
         /// <param name="offer">Oferta pendiente.</param>
         /// <param name="buybackYears">Años de la cláusula de recompra (0 = sin cláusula).</param>
         /// <param name="buybackFactor">Múltiplo del precio de venta que cuesta recomprarlo.</param>
-        public DealOutcome Accept(PendingOffer offer, int buybackYears = 0, float buybackFactor = 0f)
+        /// <param name="sellOnShare">Parte de la próxima venta del jugador que se queda el club (0 a 1): el comprador baja lo que paga ahora (<see cref="FeeWithSellOn"/>).</param>
+        public DealOutcome Accept(PendingOffer offer, int buybackYears = 0, float buybackFactor = 0f, float sellOnShare = 0f)
         {
             if (!_offers.Contains(offer) || !Data.Players.TryGetValue(offer.Offer.PlayerId, out Player p) || p.ClubId != Data.UserClubId)
             {
@@ -338,11 +359,26 @@ namespace Football.Core.Career
                     Moral(p.Id, -_cfg.Career.SoldAgainstWillMorale); // se va contra su voluntad: no se lo olvida el vestuario
                 }
 
-                return Close(new AgreedDeal { Offer = offer.Offer, BuybackYears = buybackYears, BuybackFactor = buybackFactor });
+                if (sellOnShare > 0f && CanKeepShare(offer))
+                {
+                    offer.Offer.Fee = FeeWithSellOn(offer, sellOnShare);
+                    offer.Offer.SellOnShare = sellOnShare;
+                }
+
+                return Close(new AgreedDeal { Offer = offer.Offer, BuybackYears = CanKeepShare(offer) ? buybackYears : 0, BuybackFactor = buybackFactor });
             }
 
             return Close(new AgreedDeal { Offer = offer.Offer, Kind = offer.Kind, WageShare = offer.WageShare, PurchaseFee = offer.PurchaseFee, MinMinutes = offer.MinMinutes });
         }
+
+        /// <summary>El comprador es de la partida: se puede pactar una recompra o una parte de la próxima venta (de uno que se va afuera no se sabe más).</summary>
+        /// <param name="offer">Oferta pendiente.</param>
+        public static bool CanKeepShare(PendingOffer offer) => offer.Kind == DealKind.Sale && !OutsideMarket.IsOutsideClub(offer.Offer.BuyerClubId);
+
+        /// <summary>Lo que paga el comprador si el club se queda con una parte de la próxima venta.</summary>
+        /// <param name="offer">Oferta de compra.</param>
+        /// <param name="share">Parte (0 a 1).</param>
+        public long FeeWithSellOn(PendingOffer offer, float share) => share > 0f ? Rounded(offer.Offer.Fee * (double)_market.SellOnFactor(share)) : offer.Offer.Fee;
 
         /// <summary>Rechaza una oferta. Si el jugador no estaba en la lista, su moral cambia según lo que quería.</summary>
         /// <param name="offer">Oferta pendiente.</param>

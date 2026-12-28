@@ -25,7 +25,10 @@ namespace Football.Core.Tests.Career
                 {
                     case 0: s.SendScout(p.Id); break;
                     case 1: s.CheckOffer(p.Id, 1 + rng.NextInt(0, 5_000_000)); break;
-                    case 2: s.MakeOffer(p.Id, 1 + rng.NextInt(0, 5_000_000), out _); break;
+                    case 2:
+                        s.MakeOffer(p.Id, 1 + rng.NextInt(0, 5_000_000), out _, rng.Chance(0.5f), 0.1f * rng.NextInt(0, 4));
+                        s.NegotiateTerms(p.Id, 1 + rng.NextInt(0, 90_000_000), 1 + rng.NextInt(0, 4), PlayingTimePromise.Regular);
+                        break;
                     case 3: s.Card(p.Id); break;
                     case 4:
                         if (s.IsFreeAgent(p))

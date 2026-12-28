@@ -193,8 +193,7 @@ namespace Football.Core.Career
 
             MedicalConfig mc = _cfg.Career.Medical;
             int side = f.HomeClubId == Data.UserClubId ? 0 : 1;
-            StaffMember physio = Data.Staff.Find(s => s.ClubId == Data.UserClubId && s.Role == StaffRole.Physio);
-            float chance = Common.MathUtil.Clamp01(mc.RelapseChance * (1f - (physio?.Ability ?? _cfg.Career.StaffAbilityPivot) * mc.PhysioRelapseSaving));
+            float chance = Common.MathUtil.Clamp01(mc.RelapseChance * (1f - StaffAbility(StaffRole.Physio) * mc.PhysioRelapseSaving));
             Common.IRandom rng = _dayRng.Fork("recaida" + f.Id);
             foreach (PlayerReport pr in report.Teams[side].Players.Where(x => x.Minutes > 0f && _rushed.ContainsKey(x.PlayerId)).ToList())
             {

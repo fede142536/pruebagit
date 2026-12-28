@@ -289,6 +289,12 @@ namespace Football.Core.Career
         public Football.Core.Competitions.WorldLeaguesConfig World = new Football.Core.Competitions.WorldLeaguesConfig();
         /// <summary>Reclutamiento de juveniles en las provincias.</summary>
         public RecruitingConfig Recruiting = new RecruitingConfig();
+        /// <summary>Cómo se negocian los pases.</summary>
+        public DealConfig Deals = new DealConfig();
+        /// <summary>Presupuesto del club del usuario.</summary>
+        public BudgetConfig Budget = new BudgetConfig();
+        /// <summary>Cuerpo técnico del club del usuario: contrataciones, cursos y lo que aporta cada puesto.</summary>
+        public StaffConfig Staff = new StaffConfig();
         /// <summary>Representantes, precontratos y cierre de la ventana de pases.</summary>
         public AgentConfig Agents = new AgentConfig();
         /// <summary>Relaciones entre jugadores, grupitos y mentoría.</summary>

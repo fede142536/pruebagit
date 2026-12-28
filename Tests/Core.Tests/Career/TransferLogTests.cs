@@ -75,7 +75,7 @@ namespace Football.Core.Tests.Career
             f.TransferBudget = f.Cash = 2_000_000_000;
             f.WeeklyWageBudget = long.MaxValue / 4;
             long clause = bought.Contract.ReleaseClause;
-            Assert.That(s.PayReleaseClause(bought.Id), Is.True);
+            Assert.That(s.BuyByClause(bought.Id), Is.True);
 
             TransferPeriod summer = s.PeriodOf(s.Data.Today);
             TransferBalance b = s.BalanceOf(summer);

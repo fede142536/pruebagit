@@ -45,7 +45,7 @@ namespace Football.Core.Tests.Career
             Assert.That(d.Club(d.UserClubId).Name, Is.EqualTo(UserTeam));
             Assert.That(d.Clubs.All(c => s.Squad(c.Id).Count >= 20), Is.True);
             Assert.That(d.Players.Values.Where(p => p.ClubId.HasValue).All(p => p.Contract != null && p.Contract.WeeklyWage > 0), Is.True);
-            Assert.That(d.Staff.Count(st => st.ClubId == d.UserClubId), Is.EqualTo(3), "ojeador, médico y DT de juveniles: el DT es el usuario");
+            Assert.That(d.Staff.Count(st => st.ClubId == d.UserClubId), Is.EqualTo(6), "ayudante, arqueros, físico, médico, juveniles y ojeador: el DT es el usuario");
             Assert.That(d.Staff.Count(st => st.ClubId == d.Clubs.First(c => c.Id != d.UserClubId && s.VacancyOf(c.Id) == null).Id), Is.EqualTo(4));
             Assert.That(d.Competitions.Select(c => c.Kind), Is.EquivalentTo(new[] { TournamentKind.Apertura, TournamentKind.Clausura, TournamentKind.Cup }));
             // Dos zonas de 15: 14 partidos de zona y 1 interzonal por club en cada torneo = 30 × 15 / 2 partidos.
@@ -198,7 +198,7 @@ namespace Football.Core.Tests.Career
             Assert.That(s.TransferWindowOpen, Is.True, "enero: libro abierto");
             s.Data.Finances[s.Data.UserClubId].TransferBudget = cheapest.Contract.ReleaseClause * 2;
             long budget = s.Data.Finances[s.Data.UserClubId].TransferBudget;
-            Assert.That(s.PayReleaseClause(cheapest.Id), Is.True);
+            Assert.That(s.BuyByClause(cheapest.Id), Is.True);
             Assert.That(cheapest.ClubId, Is.EqualTo(s.Data.UserClubId));
             Assert.That(s.Data.Finances[s.Data.UserClubId].TransferBudget, Is.LessThan(budget));
             foreach (Club rival in s.Data.Clubs.Where(c => c.Id != s.Data.UserClubId))
@@ -273,16 +273,12 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
-        public void Search_FiltersByPositionAgeAndRating_AndHiringStaffRespectsTheWageBudget()
+        public void Search_FiltersByPositionAgeAndRating()
         {
             CareerSession s = NewCareer();
             var found = s.Search(Position.Goalkeeper, 18, 40, 0, 99, long.MaxValue);
             Assert.That(found, Is.Not.Empty);
             Assert.That(found.All(p => p.Position == Position.Goalkeeper && p.ClubId != s.Data.UserClubId), Is.True);
-            Assert.That(s.HireStaff(StaffRole.Scout, 20, "Ojeador Top"), Is.False.Or.True);
-            s.Data.Finances[s.Data.UserClubId].WeeklyWageBudget = long.MaxValue / 4;
-            Assert.That(s.HireStaff(StaffRole.Scout, 20, "Ojeador Top"), Is.True);
-            Assert.That(s.Data.Staff.Single(st => st.ClubId == s.Data.UserClubId && st.Role == StaffRole.Scout).Ability, Is.EqualTo(20));
         }
     }
 }

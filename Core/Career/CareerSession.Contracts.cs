@@ -24,7 +24,11 @@ namespace Football.Core.Career
         /// <summary>El club ya tiene el cupo de extranjeros.</summary>
         ForeignQuota,
         /// <summary>El club lo liberó esta temporada: no quiere volver.</summary>
-        Resentful
+        Resentful,
+        /// <summary>El pase no entra en el presupuesto de fichajes.</summary>
+        OverTransferBudget,
+        /// <summary>El jugador se cansó de negociar y se cayó el pase.</summary>
+        WalkedAway
     }
 
     // Contratos: vencimientos, renovaciones, jugadores libres.
@@ -34,6 +38,9 @@ namespace Football.Core.Career
 
         /// <summary>Fecha en que vence un contrato de <paramref name="years"/> años firmado en la temporada en curso (31/12 del último año).</summary>
         public DateTime ContractEnd(int years) => new DateTime(Data.Season + years - 1, MonthsInYear, LastDayOfYear);
+
+        /// <summary>Años que puede durar un contrato, como mucho.</summary>
+        public int MaxContractYears => _cfg.Career.MaxContractYears;
 
         /// <summary>Temporadas que le quedan a un contrato, contando la que está en juego (1 = vence al cerrar esta temporada).</summary>
         /// <param name="p">Jugador.</param>
@@ -244,7 +251,7 @@ namespace Football.Core.Career
                 return reply;
             }
 
-            if (WeeklyWages(Data.UserClubId) + wage > Data.Finances[Data.UserClubId].WeeklyWageBudget)
+            if (wage > FreeWages)
             {
                 reply.Outcome = ContractOutcome.NoBudget;
                 return reply;

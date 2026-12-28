@@ -36,11 +36,11 @@ namespace Football.Core.Tests.Career
             return _teams;
         }
 
-        internal static CareerSession New(Action<CareerConfigs> tune)
+        internal static CareerSession New(Action<CareerConfigs> tune, int seed = 7, string club = "Boca Juniors")
         {
             var configs = new CareerConfigs();
             tune(configs);
-            CareerSession s = CareerSession.NewGame(CareerSessionTests.Argentina(), "Boca Juniors", 2027, 7, configs);
+            CareerSession s = CareerSession.NewGame(CareerSessionTests.Argentina(), club, 2027, seed, configs);
             s.SetMarketTeams(AllTeams());
             return s;
         }

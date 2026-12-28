@@ -1094,6 +1094,77 @@
       0.95
     ]
   },
+  "Deals": {
+    "AskByYearsLeft": [
+      0.7,
+      0.95,
+      1.05,
+      1.1
+    ],
+    "RivalSurcharge": 1.35,
+    "OfferPremiumShare": 0.5,
+    "StepDown": 2.5,
+    "VeteranStepDown": 3,
+    "VeteranAge": 31,
+    "RaiseWanted": 0.1,
+    "RaisePerReputation": 0.01,
+    "RaiseMax": 0.4,
+    "AbroadWage": 1.15,
+    "TermsRounds": 4,
+    "RefusalDays": 30,
+    "AgreementDays": 14,
+    "DownShare": 0.4,
+    "InstalmentSurcharge": 0.08,
+    "Instalments": 2,
+    "MonthsBetween": 6,
+    "MaxDebtShare": 0.6,
+    "SellOnOptions": [
+      0,
+      0.1,
+      0.2,
+      0.3
+    ],
+    "AbroadOfferShare": 0.3,
+    "AbroadFeeFactor": 1.25,
+    "AbroadDesire": 0.2,
+    "AbroadBelow": 3,
+    "AbroadAbove": 6,
+    "NoNeedChance": 0.25,
+    "BuyersPerWeek": 6
+  },
+  "Budget": {
+    "YearShare": [
+      0.2,
+      0.45
+    ],
+    "AskPopularity": 55,
+    "AskShare": 0.25,
+    "ReserveMonths": 3
+  },
+  "Staff": {
+    "VacantAbility": 4,
+    "CandidatesPerRole": 3,
+    "PoolRefreshDays": 60,
+    "ReputationPerAbility": 10,
+    "CandidateSpread": 2.5,
+    "EliteWagePerPoint": 0.1,
+    "WageSpread": 0.15,
+    "SeveranceWeeks": 12,
+    "RespectedAbility": 13,
+    "FireMorale": 3,
+    "CourseWeeks": 8,
+    "CourseCostWeeks": 10,
+    "RoomToLearn": [
+      1,
+      5
+    ],
+    "GrowthPerPoint": 0.025,
+    "RecoveryPerPoint": 0.02,
+    "InjuryChancePerPoint": 0.03,
+    "InjuryLengthPerPoint": 0.025,
+    "MoraleTarget": 60,
+    "MoralePerPoint": 0.01
+  },
   "Agents": {
     "GreedyPercent": 30,
     "LoyalPercent": 25,

@@ -133,7 +133,7 @@ namespace Football.Core.Career
         public (float Growth, float Recovery, float Injury) TrainingEffects()
         {
             TrainingConfig cfg = _cfg.Career.Training;
-            return (_training.GrowthScale(cfg) * FacilityGrowth(), _training.RecoveryScale(cfg), _training.InjuryChance(cfg) * ProjectInjuryFactor() * PreSeasonRisk);
+            return (_training.GrowthScale(cfg) * FacilityGrowth() * CoachingGrowth(false), _training.RecoveryScale(cfg) * StaffRecovery, _training.InjuryChance(cfg) * ProjectInjuryFactor() * PreSeasonRisk * StaffInjuryChance);
         }
 
         /// <summary>Lo que dejó el entrenamiento en un jugador del plantel.</summary>
@@ -215,7 +215,7 @@ namespace Football.Core.Career
         {
             var mine = new HashSet<int>(FullRoster(Data.UserClubId).Select(p => p.Id));
             _applier.RestDay(Data.Conditions.Values.Where(c => !mine.Contains(c.PlayerId)));
-            _applier.RestDay(Data.Conditions.Values.Where(c => mine.Contains(c.PlayerId)), _training.RecoveryScale(_cfg.Career.Training));
+            _applier.RestDay(Data.Conditions.Values.Where(c => mine.Contains(c.PlayerId)), _training.RecoveryScale(_cfg.Career.Training) * StaffRecovery);
         }
 
         /// <summary>Semana de entrenamiento del plantel del usuario: moral, lesiones de entrenamiento y progreso de los entrenamientos individuales.</summary>
@@ -233,15 +233,15 @@ namespace Football.Core.Career
             TrainingConfig cfg = _cfg.Career.Training;
             Common.IRandom rng = _dayRng.Fork("entrenamiento" + Data.Today.Ticks);
             int medical = Data.Facilities[Data.UserClubId][FacilityKind.Medical].Level;
-            float saving = 1f - _cfg.Management.MedicalLevelSaving * (Math.Max(1, medical) - 1);
-            float chance = _training.InjuryChance(cfg) * ProjectInjuryFactor() * PreSeasonRisk;
+            float saving = (1f - _cfg.Management.MedicalLevelSaving * (Math.Max(1, medical) - 1)) * StaffInjuryLength;
+            float chance = _training.InjuryChance(cfg) * ProjectInjuryFactor() * PreSeasonRisk * StaffInjuryChance;
             _training.LastInjuries = 0;
             _training.DrillWeek(cfg);
             float morale = cfg.WeeklyMorale[(int)_training.IntensityNow];
             foreach (Player p in FullRoster(Data.UserClubId))
             {
                 PlayerCondition cond = Data.Conditions[p.Id];
-                cond.Morale = Common.MathUtil.Clamp(cond.Morale + morale, 0f, 100f);
+                cond.Morale = Common.MathUtil.Clamp(cond.Morale + morale + StaffMoraleLift(cond.Morale), 0f, 100f);
                 if (cond.InjuryDays <= 0 && cond.AwayDays <= 0 && rng.NextFloat() < chance)
                 {
                     cond.InjuryDays = Math.Max(1, (int)Math.Ceiling(rng.NextInt(cfg.InjuryDays[0], cfg.InjuryDays[1] + 1) * saving));
@@ -276,7 +276,7 @@ namespace Football.Core.Career
                     continue;
                 }
 
-                t.Progress += cfg.IndividualPointsPerWeek * byAge * cfg.GrowthScale[(int)_training.IntensityNow] * FacilityGrowth();
+                t.Progress += cfg.IndividualPointsPerWeek * byAge * cfg.GrowthScale[(int)_training.IntensityNow] * FacilityGrowth() * CoachingGrowth(p.Position == Position.Goalkeeper);
                 while (t.Progress >= 1f)
                 {
                     t.Progress -= 1f;
@@ -307,7 +307,7 @@ namespace Football.Core.Career
             }
 
             // Se sortea la mejora en vez de acumularla: si no, todos subirían juntos cada ocho semanas y entre medio no se vería nada.
-            if (rng.NextFloat() >= cfg.WorkPointsPerWeek * cfg.WorkShare[tier] * _training.GrowthScale(cfg) * FacilityGrowth())
+            if (rng.NextFloat() >= cfg.WorkPointsPerWeek * cfg.WorkShare[tier] * _training.GrowthScale(cfg) * FacilityGrowth() * CoachingGrowth(p.Position == Position.Goalkeeper))
             {
                 return;
             }

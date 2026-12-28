@@ -143,7 +143,8 @@ namespace Football.Core.Career
 
             double room = cc.CounterRoomMin[profile] + rng.NextFloat() * (cc.CounterRoomMax[profile] - cc.CounterRoomMin[profile]);
             double most = Math.Min(offer.FirstAmount * (1.0 + room), Math.Max(offer.FirstAmount, _market.Value(p, Data.Today) * (double)cc.CounterMostOverValue));
-            return Math.Max(AmountOf(offer), (long)Math.Min(most, FreeBudget(offer.Offer.BuyerClubId)));
+            long power = BuyingPower(offer.Offer.BuyerClubId);
+            return Math.Max(AmountOf(offer), (long)Math.Min(most, offer.Kind == DealKind.Sale && offer.Offer.Instalments > 0 ? power / (double)DealCfg.DownShare : power));
         }
 
         private static long OfferSalt(PendingOffer offer) => offer.Offer.PlayerId * 1_000_003L + offer.Offer.BuyerClubId * 8_191L + offer.FirstAmount;

@@ -50,11 +50,17 @@ namespace Football.Core.Management
         /// <returns>Conocimiento nuevo.</returns>
         public float Scout(int clubId, int playerId, int days, int scoutAbility)
         {
-            float gain = days * _config.ScoutingPerDay * (0.5f + scoutAbility / 20f);
+            float gain = days * PerDay(scoutAbility);
             float k = Math.Min(1f, Knowledge(clubId, playerId) + gain);
             _knowledge[(clubId, playerId)] = k;
             return k;
         }
+
+        private float PerDay(int scoutAbility) => _config.ScoutingPerDay * (0.5f + scoutAbility / 20f);
+
+        /// <summary>Días que tarda un ojeador en conocer del todo a un jugador que nunca vio.</summary>
+        /// <param name="scoutAbility">Capacidad del ojeador (1–20).</param>
+        public double DaysToKnow(int scoutAbility) => 1.0 / PerDay(scoutAbility);
 
         /// <summary>Rango visible de un atributo de un jugador ajeno.</summary>
         /// <param name="clubId">Club que mira.</param>
