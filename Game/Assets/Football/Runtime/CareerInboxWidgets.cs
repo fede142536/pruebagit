@@ -110,7 +110,7 @@ namespace Football.Game
         private readonly GameObject _root;
         private readonly Vector2 _center, _size;
         private readonly IconView _icon;
-        private readonly Text _text, _deadline;
+        private readonly Text _text;
 
         /// <summary>Crea el renglón (oculto).</summary>
         /// <param name="parent">Dónde se dibuja.</param>
@@ -128,11 +128,8 @@ namespace Football.Game
             UiTheme.FrameEdge(UiTheme.Frame(g, "Fondo", center, size)).color = UiTheme.Amber;
             _icon = new IconView(g, "Icono", new Vector2(left + Pad + icon * 0.5f, center.y), icon);
             float textLeft = left + icon + 2f * Pad, textWidth = size.x - icon - 3f * Pad - ArrowWidth;
-            float deadlineHeight = size.y * 0.32f;
             _text = UiKit.Label(g, "Texto", new Vector2(textLeft + textWidth * 0.5f, center.y), new Vector2(textWidth, size.y - 8f), string.Empty, fontSize, UiTheme.Text, TextAnchor.MiddleLeft);
             _text.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _deadline = UiKit.Label(g, "Plazo", new Vector2(textLeft + textWidth * 0.5f, center.y - size.y * 0.5f + deadlineHeight * 0.5f + 3f), new Vector2(textWidth, deadlineHeight), string.Empty,
-                Mathf.RoundToInt(fontSize * 0.85f), UiTheme.Amber, TextAnchor.MiddleLeft);
             UiKit.Label(g, "Flecha", new Vector2(center.x + size.x * 0.5f - ArrowWidth * 0.6f, center.y), new Vector2(ArrowWidth, size.y), ">", 28, UiTheme.Amber);
             _root.SetActive(false);
         }
@@ -149,13 +146,9 @@ namespace Football.Game
             }
 
             _icon.Set(InboxText.IconOf(matter.Kind), UiTheme.Amber, UiTheme.Panel);
-            _text.text = InboxText.Describe(session, matter);
-            string deadline = InboxText.Deadline(matter);
-            _deadline.text = deadline;
-            float below = deadline.Length > 0 ? _size.y * 0.30f : 0f; // con plazo, la frase sube y le deja lugar abajo
-            RectTransform rect = _text.rectTransform;
-            rect.sizeDelta = new Vector2(rect.sizeDelta.x, _size.y - 8f - below);
-            rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, _center.y + below * 0.5f);
+            string deadline = InboxText.Deadline(matter); // sigue a la frase: en un renglón propio, los dos quedaban con letra ilegible
+            _text.text = InboxText.Describe(session, matter)
+                + (deadline.Length > 0 ? "  ·  <color=#" + ColorUtility.ToHtmlStringRGB(UiTheme.Amber) + ">" + deadline + "</color>" : string.Empty);
         }
 
         /// <summary>El toque cae en el renglón (y está a la vista).</summary>
@@ -166,7 +159,7 @@ namespace Football.Game
     /// <summary>Renglón de una noticia: barra del color del tema, día y tema en una línea chica, y la noticia en letra grande. Las nuevas llevan un punto y van más claras.</summary>
     public sealed class NewsRow
     {
-        private const float Bar = 8f, Pad = 14f, Dot = 14f, TagShare = 0.3f;
+        private const float Bar = 8f, Pad = 14f, Dot = 14f, TagHeight = 28f;
         private readonly GameObject _root;
         private readonly Vector2 _center, _size;
         private readonly Image _bar, _dot;
@@ -187,7 +180,7 @@ namespace Football.Game
             _size = size;
             Transform g = CareerPage.CreateGroup(parent, name);
             _root = g.gameObject;
-            float left = center.x - size.x * 0.5f, top = center.y + size.y * 0.5f, tag = size.y * TagShare, width = size.x - Bar - 2f * Pad;
+            float left = center.x - size.x * 0.5f, top = center.y + size.y * 0.5f, tag = TagHeight, width = size.x - Bar - 2f * Pad;
             _bar = UiKit.Panel(g, "Tema", new Vector2(left + Bar * 0.5f, center.y), new Vector2(Bar, size.y - 6f), UiTheme.Accent);
             _dot = UiKit.Panel(g, "Nueva", new Vector2(center.x + size.x * 0.5f - Pad, top - tag * 0.5f - 2f), new Vector2(Dot, Dot), UiTheme.Warning, true);
             float x = left + Bar + Pad + width * 0.5f;

@@ -132,7 +132,7 @@ namespace Football.Game
             {
                 float y = OptionTop - i * OptionStep;
                 _optionName[i] = UiKit.Label(_optionPanel, "Nombre" + i, new Vector2(PanelLeft + 210f, y + 20f), new Vector2(420f, 44f), string.Empty, 28, UiTheme.Text, TextAnchor.MiddleLeft);
-                _optionHint[i] = UiKit.Label(_optionPanel, "Ayuda" + i, new Vector2(PanelLeft + 210f, y - 24f), new Vector2(420f, 48f), string.Empty, 22, UiTheme.TextDim, TextAnchor.UpperLeft);
+                _optionHint[i] = UiKit.Label(_optionPanel, "Ayuda" + i, new Vector2(PanelLeft + 210f, y - 29f), new Vector2(420f, 58f), string.Empty, 24, UiTheme.TextDim, TextAnchor.UpperLeft);
                 _option[i] = UiKit.Button(_optionPanel, "Opcion" + i, new Vector2(PanelLeft + PanelWidth - 145f, y), new Vector2(290f, 68f), string.Empty, 26, UiTheme.Button);
             }
 

@@ -56,6 +56,26 @@ namespace Football.Core.Tests
             Assert.That(File.ReadAllText(to), Is.EqualTo(File.ReadAllText(from)));
         }
 
+        // Formas que solo existen con «tú»: el juego trata a la persona de «vos» en todos lados (D-329).
+        private static readonly string[] s_tuteo =
+        {
+            "tú", "ti", "contigo", "eres", "puedes", "tienes", "quieres", "buscas", "conoces", "ofreces", "juegas", "pides", "miras", "controlas", "sacas", "manejas", "llegas",
+            "pierdes", "esperas", "gastas", "sigues", "arrancas", "mantén", "mantenlo", "elige", "pulsa", "desliza", "deslízalo", "arrastra", "pellizca", "apunta", "revisa",
+            "haz", "pon", "ten", "mueve", "muévelo", "acércate", "pégate", "déjalo", "déjalos", "ofrécele", "ofréceles", "cámbialo", "aprende", "aquí"
+        };
+
+        [TestCase("ui.es.json", "practice.saves.desc", "controls.help")] // «tu arquero elige el palo» y «BARRER (apunta solo)» son tercera persona
+        [TestCase("news.es.json")]
+        public void SpanishTexts_AlwaysSpeakWithVos(string file, params string[] thirdPerson)
+        {
+            foreach (var pair in StringTable.Parse(File.ReadAllText(Find("Data", "locale", file)!)))
+            {
+                string[] words = System.Text.RegularExpressions.Regex.Split(pair.Value.ToLowerInvariant(), @"[^\p{L}]+");
+                string[] found = words.Intersect(s_tuteo).ToArray();
+                Assert.That(thirdPerson.Contains(pair.Key) ? found.Except(new[] { "elige", "apunta" }) : found, Is.Empty, pair.Key + ": " + pair.Value);
+            }
+        }
+
         [Test]
         public void NewsInSpanishAndEnglish_HaveTheSameKeys_IncludingTheCareerOnes()
         {

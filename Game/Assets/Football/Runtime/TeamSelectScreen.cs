@@ -167,7 +167,8 @@ namespace Football.Game
             card.Button = UiKit.Button(Root, "Club" + index, center, new Vector2(CardSize, CardSize), string.Empty, 10, CardColor);
             card.Crest = new ClubCrest(Root, center + new Vector2(0f, 18f), CardSize * 0.5f);
             card.Name = UiKit.Label(Root, "NombreClub" + index, center + new Vector2(0f, -52f), new Vector2(CardSize - 8f, 30f),
-                string.Empty, 18, UiTheme.Text);
+                string.Empty, 25, UiTheme.Text);
+            card.Name.font = UiArt.Button; // la angosta: los nombres largos entran en la tarjeta sin achicarse
             card.Rating = UiKit.Label(Root, "Media" + index, center + new Vector2(CardSize * 0.32f, CardSize * 0.36f), new Vector2(50f, 30f),
                 string.Empty, 22, UiTheme.Gold);
             return card;

@@ -28,9 +28,9 @@ namespace Football.Game
         private const int TableFont = 27; // en el teléfono, menos de esto no se lee
         private const float PagerY = 160f;
         private const float LeftX = 280f, LeftWidth = 500f;
-        private const int NewsRows = 4;
+        private const int NewsRows = 3;
         private const int MatterRows = 3;
-        private const float MatterStep = 70f, NewsStep = 97f;
+        private const float MatterStep = 70f, NewsStep = 129f;
         private const int TabCount = 5;
         private const int CupMode = 3;
         private const int ContinentalMode = 4;
@@ -126,7 +126,7 @@ namespace Football.Game
             _newsNone = UiKit.Label(p, "SinNoticias", new Vector2(LeftX, 420f), new Vector2(440f, 60f), Locale.Get("news.none"), 24, UiTheme.TextDim);
             for (int i = 0; i < NewsRows; i++)
             {
-                _news[i] = new NewsRow(p, "Noticia" + i, new Vector2(LeftX, 505f - i * NewsStep), new Vector2(480f, 92f), 25);
+                _news[i] = new NewsRow(p, "Noticia" + i, new Vector2(LeftX, 486f - i * NewsStep), new Vector2(480f, 124f), 25); // tres con lugar para leerlas enteras; las demás, en el buzón
             }
 
             _openCalendar = UiKit.Button(p, "AbrirCalendario", new Vector2(112f, 122f), new Vector2(164f, 62f), Locale.Get("career.cal.open"), 22, UiTheme.Button);
@@ -145,8 +145,8 @@ namespace Football.Game
             _homeCrest = new ClubCrest(m, new Vector2(690f, 740f), CrestSize);
             _awayCrest = new ClubCrest(m, new Vector2(960f, 740f), CrestSize);
             _versus = UiKit.Label(m, "Vs", new Vector2(825f, 740f), new Vector2(120f, 60f), "VS", 40, UiTheme.TextDim);
-            _homeName = UiKit.Label(m, "Local", new Vector2(690f, 650f), new Vector2(264f, 44f), string.Empty, 25, UiTheme.Text);
-            _awayName = UiKit.Label(m, "Visitante", new Vector2(960f, 650f), new Vector2(264f, 44f), string.Empty, 25, UiTheme.Text);
+            _homeName = UiKit.Label(m, "Local", new Vector2(690f, 649f), new Vector2(264f, 62f), string.Empty, 25, UiTheme.Text);
+            _awayName = UiKit.Label(m, "Visitante", new Vector2(960f, 649f), new Vector2(264f, 62f), string.Empty, 25, UiTheme.Text);
             _homeStars = new StarRating(m, new Vector2(690f, 600f));
             _awayStars = new StarRating(m, new Vector2(960f, 600f));
             _noMatch = UiKit.Label(p, "SinPartido", new Vector2(825f, 680f), new Vector2(500f, 60f), string.Empty, 28, UiTheme.TextDim);
@@ -160,7 +160,8 @@ namespace Football.Game
                 _dayCell[i] = UiTheme.Frame(p, "Dia" + i, new Vector2(x, 235f), new Vector2(DayWidth, 170f));
                 _dayName[i] = UiKit.Label(p, "DiaNombre" + i, new Vector2(x, 295f), new Vector2(DayWidth, 34f), string.Empty, 22, UiTheme.TextDim);
                 _dayNumber[i] = UiKit.Label(p, "DiaNumero" + i, new Vector2(x, 250f), new Vector2(DayWidth, 50f), string.Empty, 34, UiTheme.Text);
-                _dayMatch[i] = UiKit.Label(p, "DiaPartido" + i, new Vector2(x, 190f), new Vector2(DayWidth - 6f, 56f), string.Empty, 21, UiTheme.Accent);
+                _dayMatch[i] = UiKit.Label(p, "DiaPartido" + i, new Vector2(x, 190f), new Vector2(DayWidth - 4f, 60f), string.Empty, 24, UiTheme.Accent);
+                _dayMatch[i].font = UiArt.Button; // la angosta: «Independiente» entra sin achicarse
             }
 
             // Tabla compacta.
@@ -482,13 +483,13 @@ namespace Football.Game
             for (int i = 0; i < CalendarDays; i++)
             {
                 DateTime day = d.Today.Date.AddDays(i);
-                _dayName[i].text = Locale.Get("day." + (int)day.DayOfWeek);
                 _dayNumber[i].text = CareerText.Num(day.Day);
                 Fixture f = d.Fixtures.Find(x => x.Date.Date == day && (x.HomeClubId == d.UserClubId || x.AwayClubId == d.UserClubId)) ?? Session.PreSeasonFixtureOn(day);
                 bool cup = f != null && (CareerSession.IsCup(f) || CareerSession.IsPreSeason(f)), holiday = f == null && Session.PreSeasonActive && day < Session.PreSeason.Return;
                 _dayMatch[i].text = f == null ? (holiday ? Locale.Get("pre.day_holiday") : string.Empty)
-                    : (f.HomeClubId == d.UserClubId ? Locale.Get("career.home_short") : Locale.Get("career.away_short")) + " "
-                      + d.Club(f.HomeClubId == d.UserClubId ? f.AwayClubId : f.HomeClubId).Name;
+                    : d.Club(f.HomeClubId == d.UserClubId ? f.AwayClubId : f.HomeClubId).Name;
+                _dayName[i].text = Locale.Get("day." + (int)day.DayOfWeek) // de local o visitante, junto al día: con el rival no entraba
+                    + (f == null ? string.Empty : "  ·  " + Locale.Get(f.HomeClubId == d.UserClubId ? "career.home_short" : "career.away_short"));
                 _dayMatch[i].color = holiday ? UiTheme.TextDim : cup ? UiTheme.Gold : UiTheme.Accent;
                 _dayCell[i].color = i == 0 ? UiTheme.Selected : UiTheme.Panel;
                 UiTheme.FrameEdge(_dayCell[i]).color = i == 0 ? UiTheme.AccentStrong : f != null ? UiTheme.AccentText : UiTheme.Line; // hoy resaltado; con partido, borde verde

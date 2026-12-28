@@ -52,6 +52,7 @@ namespace Football.Game
         private const float EnergyWidth = 118f, EnergyHeight = 9f, EnergyPlateWidth = 72f, EnergyPlateHeight = 32f; // energía de la ficha: barra bajo el nombre y porcentaje al costado
         private const int EnergyFont = 25;
         private const float TokenRoomX = 172f, TokenRoomY = 136f; // lo que ocupa una ficha con el nombre abajo y la energía al costado
+        private const int LongName = 15; // letras que entran en la fila con la letra ancha
         private const float SpreadShare = 0.3f;
         private const int SpreadPasses = 40;
         private static readonly Vector2[] s_push = new Vector2[11];
@@ -223,6 +224,7 @@ namespace Football.Game
             row.Energy.text = energy.HasValue ? EnergyText.Percent(energy.Value) : string.Empty;
             row.Energy.color = EnergyText.ColorOf(energy ?? 1f);
             row.Role.text = role;
+            row.Name.font = name.Length > LongName ? UiArt.Button : UiArt.Body; // el largo, con la angosta: así no se achica
             row.Name.text = name;
             row.Rating.text = rating;
         }

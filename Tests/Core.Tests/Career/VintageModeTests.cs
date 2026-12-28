@@ -56,6 +56,28 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
+        public void ABigNacional_PlaysTwoWheels_HomeAndAway_FromSummerToSpring([Values(16, 20, 22, 24, 25)] int primera)
+        {
+            CareerSession s = CareerSession.NewGame(CareerSessionTests.Vintage(), "Boca Juniors", 2027, 5, new CareerConfigs(), primeraSize: primera);
+            var fixtures = s.Data.Fixtures.Where(f => f.CompetitionId == CompetitionInfo.IdOf(2027, TournamentKind.NacionalB)).ToList();
+            int rounds = fixtures.Max(f => f.Round) / 2;
+            var first = fixtures.Where(f => f.Round <= rounds).ToList();
+            var second = fixtures.Where(f => f.Round > rounds).ToList();
+            Assert.That(first.Count, Is.EqualTo(second.Count));
+            Assert.That(second.Select(f => (f.HomeClubId, f.AwayClubId)), Is.EquivalentTo(first.Select(f => (f.AwayClubId, f.HomeClubId))), "la localía se invierte");
+            Assert.That(first.Max(f => f.Date), Is.InRange(new System.DateTime(2027, 5, 15), new System.DateTime(2027, 6, 25)), "el receso no dura tres meses");
+            Assert.That(second.Min(f => f.Date), Is.InRange(new System.DateTime(2027, 7, 12), new System.DateTime(2027, 7, 27)));
+            Assert.That(second.Max(f => f.Date), Is.InRange(new System.DateTime(2027, 11, 1), new System.DateTime(2027, 12, 5)));
+            Assert.That(fixtures.Select(f => f.Date.DayOfWeek).Distinct().Count(), Is.EqualTo(1), "siempre el mismo día de la semana");
+            foreach (int club in s.Data.Clubs.Where(c => c.Division == 2).Select(c => c.Id))
+            {
+                int games = fixtures.Count(f => f.HomeClubId == club || f.AwayClubId == club);
+                Assert.That(games, Is.InRange(22, 34));
+                Assert.That(fixtures.Count(f => f.HomeClubId == club) * 2, Is.EqualTo(games));
+            }
+        }
+
+        [Test]
         public void ThreeSeasonsAsASmallClub_KeepTheLeagueHealthy()
         {
             CareerSession s = NewVintage("Almirante Brown", 9);

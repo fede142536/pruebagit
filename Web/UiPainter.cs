@@ -299,7 +299,7 @@ namespace Football.Web
             {
                 text.Layout.Ink(text, out Vector2 low, out Vector2 high, out float letter, out int lines);
                 float scale = at.Apply(1f, 0f).x - at.Apply(0f, 0f).x;
-                Measure('T', $" {(int)text.alignment} {(int)(letter * scale)} {lines}", at, x + low.x, y + low.y, x + high.x, y + high.y, text.text);
+                Measure('T', $" {(int)text.alignment} {(letter * scale).ToString("0.0", System.Globalization.CultureInfo.InvariantCulture)} {lines}", at, x + low.x, y + low.y, x + high.x, y + high.y, text.text);
             }
 
             if (!(text.Effect is null) && text.Effect.enabled)

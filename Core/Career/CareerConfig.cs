@@ -216,6 +216,9 @@ namespace Football.Core.Career
         public int FormMatches = 5;
         /// <summary>Cantidad de clubes desde la que cada torneo se juega en dos zonas con cruces interzonales (por debajo, todos contra todos).</summary>
         public int ZoneSplitFrom = 24;
+
+        /// <summary>Semanas entre la primera y la última fecha de cada rueda del Nacional B en zonas: las que sobran son fines de semana libres repartidos, para que el receso no dure tres meses.</summary>
+        public int SecondDivisionWheelWeeks = 18;
         /// <summary>Cantidades de clubes de Primera entre las que se elige al crear la carrera (la mayor es «todos», sin Nacional B).</summary>
         public int[] PrimeraSizes = { 30, 24, 22, 20, 18, 16 };
         /// <summary>Clubes mínimos del Nacional B (si no, la cantidad de Primera no se ofrece).</summary>

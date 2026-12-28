@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Lee las medidas que guarda `Web/sesion.js <plan> --revisar archivo` y dice qué textos quedaron descentrados en su botón, salidos o encimados.
+"""Lee las medidas que guarda `Web/sesion.js <plan> --revisar archivo` y dice qué textos quedaron descentrados en su botón, salidos, encimados o con letra ilegible.
 
 Uso: python3 Web/revisar_textos.py [--pantallas] archivo.jsonl [más archivos]. Todo en unidades del lienzo (1080 de alto). Sale con 1 si encuentra algo.
 Con --pantallas dice además qué pantallas tienen su contenido cargado a un lado (muchas lo están a propósito: es una ayuda, no una falla).
@@ -10,11 +10,14 @@ import re
 import sys
 
 CENTER, EDGE, OVERLAP = 5.0, 2.0, 4.0   # cuánto se perdona: corrido, salido y encimado
+SMALLEST = 22.0                         # letra más chica que se lee en un celular (UiKit.MinLetter pide 25; la carrera se dibuja al 88 % para dejar lugar a su barra)
 BUTTON_HEIGHT = 150.0                   # hasta esta altura, un recuadro es un botón o una placa
 
 # A propósito: el título del menú va sobre un trazo de pincel corrido (D-227); el total de obras deja lugar a CONTRATAR; el rótulo de la distancia de cámara va
 # entre sus dos botones; las vacaciones de la línea de tiempo tienen encima, en parte, el velo de lo que ya pasó.
 ON_PURPOSE = re.compile(r'^(FÚTBOL DE PRIMERA|TOTAL REMODELACIÓN\b.*|DISTANCIA|VACACIONES \d+ días)$', re.S)
+# Iniciales dentro del escudo de los clubes sin imagen: son dibujo, el nombre va al lado.
+INITIALS = re.compile(r'^[A-ZÑ]{2,4}$')
 # Nombres y números de los jugadores en la cancha: siguen a cada uno y se cruzan cuando ellos se cruzan.
 PLAYER = re.compile(r'^\d+( [^\d]+)?$')
 
@@ -62,6 +65,8 @@ def check(boxes, texts):
     for t in shown:
         if ON_PURPOSE.match(t['text']) or FLOATING.match(t['text']):
             continue
+        if t['size'] < SMALLEST - 0.6 and not INITIALS.match(t['text']):
+            yield 'CHICO', t['size'], t
         x0, y0, x1, y1 = t['box']
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
         around = [b for b in boxes if b[4] < t['order'] and inside(b, cx, cy) and b[2] - b[0] > 30 and b[3] - b[1] > t['size'] * 0.8]

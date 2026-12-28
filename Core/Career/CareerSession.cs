@@ -547,7 +547,7 @@ namespace Football.Core.Career
             return start > soonest ? start : soonest;
         }
 
-        /// <summary>Nacional B: los clubes de segunda juegan todos contra todos, ida y vuelta, desde la primera fecha del año.</summary>
+        /// <summary>Nacional B: los clubes de segunda juegan a dos ruedas desde la primera fecha del año; todos contra todos o, si son muchos, en dos zonas con cruces.</summary>
         private void StartSecondDivision(DateTime first, ref int nextId)
         {
             List<int> second = Data.Clubs.Where(c => c.Division == 2).Select(c => c.Id).ToList();
@@ -556,28 +556,36 @@ namespace Football.Core.Career
                 return;
             }
 
-            if (second.Count >= _cfg.Career.ZoneSplitFrom)
-            {
-                // Nacional grande (29 clubes): dos zonas más cruces, como Primera, para que entre en el año.
-                int zonesId = CompetitionInfo.IdOf(Data.Season, TournamentKind.NacionalB);
-                Data.Competitions.Add(new CompetitionInfo { Id = zonesId, Name = "Nacional B " + Data.Season, Season = Data.Season, Kind = TournamentKind.NacionalB });
-                foreach (Fixture f in FixtureGenerator.TwoZones(zonesId, second.OrderByDescending(c => Data.Finances[c].Reputation).ThenBy(c => c).ToList(), first,
-                    _cfg.Career.DaysBetweenRounds, new SeededRandom(Mix(Data.Season * 7L + 1))))
-                {
-                    f.Id = nextId++;
-                    Data.Fixtures.Add(f);
-                }
-
-                return;
-            }
-
             int id = CompetitionInfo.IdOf(Data.Season, TournamentKind.NacionalB);
             Data.Competitions.Add(new CompetitionInfo { Id = id, Name = "Nacional B " + Data.Season, Season = Data.Season, Kind = TournamentKind.NacionalB });
-            foreach (Fixture f in FixtureGenerator.RoundRobin(id, second, first, _cfg.Career.DaysBetweenRounds, true, new SeededRandom(Mix(Data.Season * 7L + 1))))
+            var rng = new SeededRandom(Mix(Data.Season * 7L + 1));
+            foreach (Fixture f in second.Count >= _cfg.Career.ZoneSplitFrom ? TwoWheelsOfZones(id, second, first, rng)
+                : FixtureGenerator.RoundRobin(id, second, first, _cfg.Career.DaysBetweenRounds, true, rng))
             {
                 f.Id = nextId++;
                 Data.Fixtures.Add(f);
             }
+        }
+
+        // Nacional grande (25 a 29 clubes): dos zonas más cruces, como Primera, para que entre en el año. La segunda rueda repite la primera con la localía
+        // invertida y arranca a fines de julio, igual que el Clausura.
+        private List<Fixture> TwoWheelsOfZones(int id, List<int> clubs, DateTime first, IRandom rng)
+        {
+            int days = _cfg.Career.DaysBetweenRounds;
+            List<Fixture> wheel = FixtureGenerator.TwoZones(id, clubs.OrderByDescending(c => Data.Finances[c].Reputation).ThenBy(c => c).ToList(), first, days, rng);
+            int rounds = wheel.Max(f => f.Round), weeks = Math.Max(rounds - 1, _cfg.Career.SecondDivisionWheelWeeks);
+            foreach (Fixture f in wheel)
+            {
+                f.Date = first.AddDays(OffsetOf(f.Round)); // siempre el día de la fecha; las semanas de más quedan libres, repartidas
+            }
+
+            DateTime again = ClausuraStart(first, wheel);
+            return wheel.Concat(wheel.Select(f => new Fixture
+            {
+                CompetitionId = id, Round = f.Round + rounds, Group = f.Group, HomeClubId = f.AwayClubId, AwayClubId = f.HomeClubId, Date = again.AddDays(OffsetOf(f.Round))
+            })).ToList();
+
+            int OffsetOf(int round) => (round - 1) * weeks / Math.Max(1, rounds - 1) * days;
         }
 
         /// <summary>

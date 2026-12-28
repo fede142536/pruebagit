@@ -290,6 +290,10 @@ namespace Football.Game
                     _cells[r, c] = UiKit.Label(parent, name + r + "_" + c, new Vector2(columnCentres[c], y), new Vector2(widths[c] - ColumnGap, rowHeight),
                         string.Empty, fontSize, r == 0 ? UiTheme.AccentText : UiTheme.Text,
                         c == 1 || c == 0 && widths[c] > 200f ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
+                    if (r == 0)
+                    {
+                        _cells[r, c].font = UiArt.Button; // los títulos, con la angosta: en columnas de 70 «Energía» quedaba ilegible
+                    }
                 }
             }
         }

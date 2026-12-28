@@ -1182,4 +1182,16 @@ La sexta semana suma un punto y cuesta 6 de moral por las vacaciones cortas: es 
 | 22 clubes | 14 de junio | 12 de julio |
 | 20 clubes | 31 de mayo | 26 de julio |
 
-En 24 de los 64 casos el club estaba en el Nacional B, que no para.
+En 24 de los 64 casos el club estaba en el Nacional B, que entonces no paraba (cambió en D-329).
+
+### Nacional B: una rueda y dos (D-329, 28/12/2026)
+Temporada 2027 con Almirante Brown, tres semillas por formato. La caja es la variación mediana del año entre los clubes del Nacional B, en millones de pesos.
+
+| Formato | Partidos del club | Último partido | Caja mediana | Clubes en rojo |
+|---|---|---|---|---|
+| Primera de 20, una rueda | 14 | 19 de abril | −880 / −735 / +280 | 1 / 3 / 1 |
+| Primera de 20, dos ruedas | 27 | 8 de noviembre | −237 / +256 / +877 | 1 / 3 / 0 |
+| Primera de 24, una rueda | 12 a 13 | 5 de abril | −855 / −582 / −40 | 2 / 2 / 2 |
+| Primera de 24, dos ruedas | 23 a 24 | 8 de noviembre | +584 / +778 / +755 | 1 / 1 / 0 |
+
+Con más partidos de local, la mayoría de los clubes deja de perder plata.

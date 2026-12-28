@@ -373,6 +373,7 @@ namespace Football.Game
             rect.anchoredPosition = center;
             rect.sizeDelta = size;
             var label = go.AddComponent<Text>();
+            fontSize = Mathf.Max(fontSize, MinLetter); // nada más chico: en un celular no se lee
             bool title = fontSize >= UiArt.TitleFrom; // los textos grandes son títulos: letra deportiva
             label.font = title ? UiArt.Title : UiArt.Body;
             label.fontSize = title ? Mathf.RoundToInt(fontSize * UiArt.NarrowScale) : fontSize;
@@ -418,6 +419,12 @@ namespace Football.Game
         public const float FitMinScale = 0.55f;
 
         /// <summary>
+        /// Letra más chica que puede pedir una pantalla, en unidades del lienzo (1080 de alto): con menos, en un celular no se lee. Un texto largo todavía puede
+        /// achicarse un poco para entrar en su recuadro; <c>Web/revisar_textos.py</c> avisa cuando queda por debajo de lo legible (D-329).
+        /// </summary>
+        public const int MinLetter = 25;
+
+        /// <summary>
         /// Hace que el texto nunca se salga de su recuadro: si no entra al tamaño pedido, se achica hasta <see cref="FitMinScale"/> (y si aún no entra,
         /// pasa a dos líneas). Usar en textos que cambian (nombres, números) o cuyo largo depende del idioma.
         /// </summary>
@@ -439,7 +446,7 @@ namespace Football.Game
             Image background = Panel(parent, name, center, size, color, circle);
             Text label = Label(background.transform, "Label", size * 0.5f, size, text, fontSize, Color.white);
             label.font = UiArt.Button;
-            label.fontSize = Mathf.RoundToInt(fontSize * UiArt.NarrowScale);
+            label.fontSize = Mathf.RoundToInt(Mathf.Max(fontSize, MinLetter) * UiArt.NarrowScale);
             FitToBox(label); // la etiqueta de un botón nunca se sale del botón
             if (!circle)
             {

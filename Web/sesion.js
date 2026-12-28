@@ -270,7 +270,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
         else if (go) { await tap(go); same = 0; } else if (++same > 40) throw new Error('la carrera se quedó en: ' + all.map(l => l.t).join(' | ').slice(-900)); // los avisos se van solos
         await step(20);
         const broken = (await labels()).find(l => /^Algo no se pudo/.test(l.t)); if (broken) throw new Error(broken.t + ' (' + await used() + ' MB)');
-        if (await has(/^SALTAR|^Toca la pantalla/)) { await step(60); console.log('partido ' + ++matches + ':', await used(), 'MB'); await tap(/^SALTAR/, false); await step(90); await shot('partido'); await step(60); await key('Escape'); }
+        if (await has(/^SALTAR|^Tocá la pantalla/)) { await step(60); console.log('partido ' + ++matches + ':', await used(), 'MB'); await tap(/^SALTAR/, false); await step(90); await shot('partido'); await step(60); await key('Escape'); }
       }
       if (matches < 2) throw new Error('no llegó a jugar dos partidos'); if (await used() > MOST) throw new Error('usa más de ' + MOST + ' MB: en el teléfono no entra');
     },
@@ -337,7 +337,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       for (let i = 0; ; i++) {
         const all = await labels(), go = GO.find(re => all.some(l => re.test(l.t))), choice = all.some(l => l.t === 'RESOLVER') && all.filter(l => /^[1-3]$/.test(l.t)).pop();
         if (option('--ver')) console.log(all.map(l => l.t).join(' | ').slice(0, 400), '->', go);
-        if (all.some(l => /^SALTAR|^Toca la pantalla/.test(l.t))) break; if (i > 300) throw new Error('no llegó al partido: ' + all.map(l => l.t).join(' | ').slice(-900));
+        if (all.some(l => /^SALTAR|^Tocá la pantalla/.test(l.t))) break; if (i > 300) throw new Error('no llegó al partido: ' + all.map(l => l.t).join(' | ').slice(-900));
         if (choice) { await page.evaluate(([x, y]) => touch(x, y), [choice.x, choice.y]); await step(5); await tap(/^RESOLVER/); } else if (go) await tap(go); await step(20);
       }
       await kick(); await play(600); const at = await close(); if (!await has(/^AHORA NO/)) throw new Error('no avisa del partido de la carrera'); await shot('aviso-carrera'); await tap(/^AHORA NO/); await step(5);
@@ -362,7 +362,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20); await tap(/^ESCONDER LA GUÍA/, false); await tap(/^CENTRAL$/); await step(20);
       for (let i = 0; ; i++) {
         const all = await labels(), go = GO.find(re => all.some(l => re.test(l.t))), choice = all.some(l => l.t === 'RESOLVER') && all.filter(l => /^[1-3]$/.test(l.t)).pop();
-        if (all.some(l => /^SALTAR|^Toca la pantalla/.test(l.t))) break; if (i > 300) throw new Error('no llegó al partido: ' + all.map(l => l.t).join(' | ').slice(-900));
+        if (all.some(l => /^SALTAR|^Tocá la pantalla/.test(l.t))) break; if (i > 300) throw new Error('no llegó al partido: ' + all.map(l => l.t).join(' | ').slice(-900));
         if (choice) { await page.evaluate(([x, y]) => touch(x, y), [choice.x, choice.y]); await step(5); await tap(/^RESOLVER/); } else if (go) await tap(go); await step(20);
       }
       await kick(); await play(500); const career = await leave(/^GUARDAR Y SALIR/); await shot('carrera'); if (!await has(/^Partido guardado en el minuto/)) throw new Error('no dice que quedó guardado');
@@ -487,7 +487,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     async penales() {
       const info = async () => { const v = (await page.evaluate(() => __E.MatchInfo())).split(' '); return { goals: [+v[0], +v[1]], phase: v[2], scene: v[3] === '1', turn: v[4], run: v[5] === '1', clear: v[6] === '1', saves: [+v[7], +v[8]], bar: v[9] === '1', needle: +v[10], spot: +v[11], half: +v[12], miss: +v[13] }; };
       const strike = async (off = 0) => { /* un toque en cualquier lado cuando la aguja llega al verde (D-309) */ for (let i = 0; i < 160; i++) { const s = await info(); if (s.bar && s.needle >= s.spot + off - .02) { await page.evaluate(() => { const c = document.getElementById('c'); __E.Touch(5, 0, c.width * .3, c.height * .4); step(1); __E.Touch(5, 2, c.width * .3, c.height * .4); }); return; } await step(1, 1 / 60); } throw new Error('la barra no llegó: ' + JSON.stringify(await info())); };
-      const until = async (what, ok, frames = 900) => { for (let i = 0; i < frames; i += 3) { const s = await info(); if (ok(s)) return s; if (i % 90 === 0) await tap(/^SALTAR|^Toca la pantalla/, false); await step(3); } throw new Error('no llegó: ' + what + ' ' + JSON.stringify(await info())); };
+      const until = async (what, ok, frames = 900) => { for (let i = 0; i < frames; i += 3) { const s = await info(); if (ok(s)) return s; if (i % 90 === 0) await tap(/^SALTAR|^Tocá la pantalla/, false); await step(3); } throw new Error('no llegó: ' + what + ' ' + JSON.stringify(await info())); };
       const force = async (kind, team) => { let no = 'x'; for (let i = 0; i < 80 && no; i++) { no = await page.evaluate(([k, t]) => __E.ForceSetPiece(k, t), [kind, team]); if (no) { if (i % 6 === 5) await page.evaluate(() => touch(400, 200)); await step(15); } } if (no) throw new Error(kind + ': ' + no); };
       const buttons = async (what, yes, not) => { const seen = (await labels()).map(l => l.t); for (const t of yes) if (!seen.includes(t)) throw new Error(what + ': falta ' + t + ' entre ' + seen.join(' | ').slice(0, 400)); for (const t of not) if (seen.includes(t)) throw new Error(what + ': sobra ' + t); };
       const goal = [.5, .62]; // el arco queda en el centro de la pantalla
@@ -515,7 +515,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     // Las tarjetas (D-313): la toma del árbitro, el expulsado que se va y las marcas del marcador, los nombres y la formación.
     async tarjetas() {
       const info = async () => (await page.evaluate(() => __E.CardInfo())).split(' ');
-      const until = async (what, ok, frames = 1500) => { for (let i = 0; i < frames; i += 3) { const s = await info(); if (ok(s)) return s; if (i % 90 === 0) await tap(/^SALTAR|^Toca la pantalla/, false); await step(3); } throw new Error('no llegó: ' + what + ' ' + (await info()).join(' ')); };
+      const until = async (what, ok, frames = 1500) => { for (let i = 0; i < frames; i += 3) { const s = await info(); if (ok(s)) return s; if (i % 90 === 0) await tap(/^SALTAR|^Tocá la pantalla/, false); await step(3); } throw new Error('no llegó: ' + what + ' ' + (await info()).join(' ')); };
       await step(5); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick();
       const no = await page.evaluate(() => __E.ForceMatch('Boca Juniors', 'River Plate', true)); if (no) throw new Error(no); await kick();
       for (const [kind, team, name] of [['amarilla', 1, 'amarilla'], ['doble', 1, 'doble'], ['amarilla', 0, 'propia'], ['roja', 1, 'roja']]) {
@@ -534,7 +534,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     async faltas() {
       const info = async () => { const v = (await page.evaluate(() => __E.MatchInfo())).split(' '); return { goals: [+v[0], +v[1]], phase: v[2], scene: v[3] === '1', turn: v[4], run: v[5] === '1', clear: v[6] === '1', saves: [+v[7], +v[8]], bar: v[9] === '1', needle: +v[10], spot: +v[11], half: +v[12], miss: +v[13] }; };
       const strike = async (off = 0) => { /* un toque en cualquier lado cuando la aguja llega al verde (D-309) */ for (let i = 0; i < 160; i++) { const s = await info(); if (s.bar && s.needle >= s.spot + off - .02) { await page.evaluate(() => { const c = document.getElementById('c'); __E.Touch(5, 0, c.width * .3, c.height * .4); step(1); __E.Touch(5, 2, c.width * .3, c.height * .4); }); return; } await step(1, 1 / 60); } throw new Error('la barra no llegó: ' + JSON.stringify(await info())); };
-      const until = async (what, ok, frames = 900) => { for (let i = 0; i < frames; i += 3) { const s = await info(); if (ok(s)) return s; if (i % 90 === 0) await tap(/^SALTAR|^Toca la pantalla/, false); await step(3); } throw new Error('no llegó: ' + what + ' ' + JSON.stringify(await info())); };
+      const until = async (what, ok, frames = 900) => { for (let i = 0; i < frames; i += 3) { const s = await info(); if (ok(s)) return s; if (i % 90 === 0) await tap(/^SALTAR|^Tocá la pantalla/, false); await step(3); } throw new Error('no llegó: ' + what + ' ' + JSON.stringify(await info())); };
       const force = async (kind, team) => { let no = 'x'; for (let i = 0; i < 80 && no; i++) { no = await page.evaluate(([k, t]) => __E.ForceSetPiece(k, t), [kind, team]); if (no) { if (i % 6 === 5) await page.evaluate(() => touch(400, 200)); await step(15); } } if (no) throw new Error(kind + ': ' + no); };
       const buttons = async (what, yes, not) => { const seen = (await labels()).map(l => l.t); for (const t of yes) if (!seen.includes(t)) throw new Error(what + ': falta ' + t + ' entre ' + seen.join(' | ').slice(0, 400)); for (const t of not) if (seen.includes(t)) throw new Error(what + ': sobra ' + t); };
       const goal = [.5, .62]; // el arco queda en el centro de la pantalla
@@ -619,7 +619,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       for (let i = 0; i < 400 && left() > 0 && played < 3; i++) {
         const now = await labels(), go = GO.find(re => now.some(l => re.test(l.t))), choice = now.some(l => l.t === 'RESOLVER') && now.filter(l => /^[1-3]$/.test(l.t)).pop();
         if (option('--ver')) console.log(now.map(l => l.t).join(' | ').slice(0, 300), '->', go);
-        if (now.some(l => /^SALTAR|^Toca la pantalla/.test(l.t))) { await shot('partido-' + played); await kick(); await shot('partido-' + played + '-juego');
+        if (now.some(l => /^SALTAR|^Tocá la pantalla/.test(l.t))) { await shot('partido-' + played); await kick(); await shot('partido-' + played + '-juego');
           // El primero se deja a medias: al volver sigue en el mismo segundo (D-232).
           if (!played) { await play(300); const at = await close(); await tap(/^AHORA NO/); await step(5); await tap(/^MODO CARRERA/); await step(20); await tap(/^CONTINUAR/); await step(30); await resume(at, 'de verano', /^SEGUIR PARTIDO/); }
           await page.evaluate(() => __E.ForceTitle('')); played++; await step(400); await shot('partido-' + played + '-final'); continue; }
@@ -692,7 +692,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       for (let i = 0; left() > 0 && !title; i++) {
         const all = await labels(), go = GO.find(re => all.some(l => re.test(l.t)));
         if (option('--ver')) console.log(all.map(l => l.t).join(' | ').slice(0, 300), '->', go);
-        if (!all.some(l => /^SALTAR|^Toca la pantalla/.test(l.t))) { if (go) await tap(go); await step(10); continue; }
+        if (!all.some(l => /^SALTAR|^Tocá la pantalla/.test(l.t))) { if (go) await tap(go); await step(10); continue; }
         await kick(); await page.evaluate(() => __E.ForceTitle('')); games++;
         for (let k = 0; k < 40 && !title; k++) { await step(15); const now = (await labels()).map(l => l.t); if (now.some(t => /para saltar la fiesta/.test(t))) title = 'campeón'; if (now.some(t => GO.some(re => re.test(t)))) break; }
       }
@@ -796,7 +796,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     async mercado() {
       const all = async () => (await labels()).map(l => l.t).join(' | '), timed = [];
       const pick = async re => { const t = Date.now(); await tap(re); timed.push(Date.now() - t); await step(3); };
-      const count = async () => { const l = (await labels()).map(x => x.t), i = l.findIndex(t => /jugador(es)? cumplen? con lo que buscas/.test(t)); if (i < 1) throw new Error('no se ve cuántos jugadores hay: ' + l.join(' | ').slice(0, 400)); return +l[i - 1].replace(/\D/g, ''); };
+      const count = async () => { const l = (await labels()).map(x => x.t), i = l.findIndex(t => /jugador(es)? cumplen? con lo que buscás/.test(t)); if (i < 1) throw new Error('no se ve cuántos jugadores hay: ' + l.join(' | ').slice(0, 400)); return +l[i - 1].replace(/\D/g, ''); };
       await tap(/^MODO CARRERA/); await tap(/^NUEVA CARRERA/); await tap(/^ELEGIR CLUB/); await tap(/^DIRIGIR ESTE CLUB/); await step(30); await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20);
       const market = async () => { for (let i = 0; i < 4 && await tap(/^(CONTINUAR|SEGUIR|SIGUIENTE|CERRAR)$/, false); i++) await step(6); await tap(/^OFICINA$/); await step(4); await tap(/^TRASPASOS$/); await step(4); await tap(/^MERCADO Y/); await step(4); };
       await market(); const total = await count(); await shot('filtros'); await pick(/^TODAS LAS LIGAS$/); await shot('ligas');
@@ -807,7 +807,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await pick(/^TODAS LAS LIGAS$/); await pick(/^COPA LIBERTADORES$/); await pick(/^TODOS LOS EQUIPOS$/); await pick(/^Flamengo$/); await pick(/^VER JUGADORES$/); await step(3); await shot('lista');
       const abroad = (await labels()).map(l => l.t).find(t => /^\S+ \S+ {2}[A-Z]{3}$/.test(t)); if (!abroad) throw new Error('no hay a quién ojear: ' + (await all()).slice(0, 600));
       const last = abroad.replace(/ {2}[A-Z]{3}$/, '').split(' ').pop(); await tap(new RegExp('^' + abroad)); await step(4); await tap(/^OJEAR$/); await step(4); await shot('ojeado');
-      await tap(/^OFERTAR$/); await step(4); if (!/No se permite fichar más extranjeros/.test(await all())) throw new Error('no avisó el cupo de extranjeros'); await tap(/^Toca para cerrar/); await step(3);
+      await tap(/^OFERTAR$/); await step(4); if (!/No se permite fichar más extranjeros/.test(await all())) throw new Error('no avisó el cupo de extranjeros'); await tap(/^Tocá para cerrar/); await step(3);
       await tap(/^LISTA DE OJEO$/); await step(4); await shot('ojeo'); if (!(await has(new RegExp(last + '$'))) || !/en \d+ días/.test(await all())) throw new Error('el ojeado no quedó en la lista: ' + (await all()).slice(0, 500));
       await tap(new RegExp(last + '$')); await step(4); await shot('ojeo-elegido'); await tap(/^NEGOCIAR$/); await step(4); if (!(await has(/^OFERTAR$/))) throw new Error('negociar no abre al jugador');
       await tap(/^FILTROS$/); await step(4); await tap(/^LIMPIAR FILTROS$/); await step(2); await tap(/^TODAS LAS LIGAS$/); await step(3); await tap(/^COPA LIBERTADORES$/); await step(3); await tap(/^TODOS LOS EQUIPOS$/); await step(3); await tap(/^Flamengo$/); await step(3); await tap(/^VER JUGADORES$/); await step(4);

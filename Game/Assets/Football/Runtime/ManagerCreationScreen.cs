@@ -44,7 +44,7 @@ namespace Football.Game
             UiKit.Label(p, "ApellidoTitulo", new Vector2(570f, 810f), new Vector2(820f, 34f), Locale.Get("manager.last_name"), 24, UiTheme.TextDim, TextAnchor.MiddleLeft);
             _lastField = UiKit.Button(p, "Apellido", new Vector2(570f, 758f), new Vector2(820f, 64f), string.Empty, 32, UiTheme.Button);
 
-            UiKit.Label(p, "AyudaTexto", new Vector2(570f, 708f), new Vector2(820f, 26f), Locale.Get("manager.type_hint"), 18, UiTheme.TextMuted, TextAnchor.MiddleLeft);
+            UiKit.Label(p, "AyudaTexto", new Vector2(570f, 706f), new Vector2(820f, 34f), Locale.Get("manager.type_hint"), 24, UiTheme.TextMuted, TextAnchor.MiddleLeft);
             UiKit.Label(p, "NacionTitulo", new Vector2(570f, 671f), new Vector2(820f, 34f), Locale.Get("manager.nationality"), 24, UiTheme.TextDim, TextAnchor.MiddleLeft);
             for (int i = 0; i < _flags.Length; i++)
             {

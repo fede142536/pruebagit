@@ -117,7 +117,7 @@ Tres capas por jugador: **posicionamiento** (zona dinámica según formación, r
   de rivales con el libro abierto, vestuario, buzón y fin de temporada (descensos por promedios, clasificados por la tabla
   anual, retiros al cuerpo técnico, juveniles). Todo el estado vive en `CareerData`; el azar sale de la semilla y la fecha,
   así una partida cargada sigue igual que si nunca se hubiera guardado (hay prueba). Modo Torneo: el mismo orquestador con
-  una sola rueda. Parámetros en `Data/balance/career.json`.
+  dos ruedas con receso en el medio (D-329). Parámetros en `Data/balance/career.json`.
 - **Club y DT** (D-22): `BoardExpectations`, `MatchAttendanceCalculator` y `TicketPricingAdvisor`, `SupporterRequestSystem`,
   `StadiumRemodelingSystem` y `ManagementRatingSystem` son funciones puras en `Management/` con su configuración
   serializable; `CareerSession` (archivos parciales `.Club` y `.Overview`) las conecta con el reloj (`WeekPassed` avanza las

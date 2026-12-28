@@ -193,6 +193,7 @@
   "DecisiveRounds": 3,
   "FormMatches": 5,
   "ZoneSplitFrom": 24,
+  "SecondDivisionWheelWeeks": 18,
   "PrimeraSizes": [
     30,
     24,

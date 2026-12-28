@@ -2559,7 +2559,7 @@
   "pre.view.plan": "PLAN",
   "pre.view.cups": "TOURNAMENTS",
   "pre.view.friendlies": "FRIENDLIES",
-  "pre.closed": "There are two pre-seasons: in summer, before the Apertura, and in June and July, before the Clausura.\nThe Nacional B only has the summer one. Until then, the TRAINING plan rules.",
+  "pre.closed": "There are two pre-seasons: in summer, before the Apertura, and in June and July, before the Clausura.\nIn the Nacional B, the mid-year one is held when there is a break between its two rounds. Until then, the TRAINING plan rules.",
   "pre.summary_holiday": "On holiday until {0}  ·  {1} days to the opener",
   "pre.summary_work": "The squad is working  ·  {0} days to the opener",
   "pre.strip_holiday": "HOLIDAYS\n{0} days",

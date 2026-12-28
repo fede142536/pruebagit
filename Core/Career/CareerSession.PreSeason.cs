@@ -41,12 +41,20 @@ namespace Football.Core.Career
 
         // ------------------------------------------------------------------ receso de mitad de año
 
-        /// <summary>El receso de Primera entre el Apertura y el Clausura: desde cuándo se descansa y primera fecha del Clausura (null si no hay o es muy corto).</summary>
-        private (DateTime From, DateTime Opener)? MidYearBreak()
+        /// <summary>
+        /// El receso de una división a mitad de año: desde cuándo se descansa y primera fecha después (null si no hay o es muy corto). En Primera es entre el Apertura y
+        /// el Clausura; en el Nacional B, entre las dos ruedas si se juega en zonas (con menos clubes se juega de corrido).
+        /// </summary>
+        private (DateTime From, DateTime Opener)? MidYearBreak(bool second)
         {
             if (Data.TournamentOnly)
             {
                 return null;
+            }
+
+            if (second)
+            {
+                return SecondDivisionBreak();
             }
 
             int apertura = CompetitionInfo.IdOf(Data.Season, TournamentKind.Apertura), playoff = CompetitionInfo.IdOf(Data.Season, TournamentKind.AperturaPlayoff);
@@ -69,9 +77,32 @@ namespace Football.Core.Career
                 return null;
             }
 
+            return BreakBetween(last, opener);
+        }
+
+        private (DateTime From, DateTime Opener)? BreakBetween(DateTime last, DateTime opener)
+        {
             DateTime from = opener.AddDays(-PreCfg.MidYearDays);
             from = from > last ? from : last;
             return (opener - from).TotalDays < PreCfg.MidYearMinDays ? ((DateTime, DateTime)?)null : (from, opener);
+        }
+
+        // Sale del calendario y no del formato: las partidas empezadas con una sola rueda, o de corrido, no tienen receso.
+        private (DateTime From, DateTime Opener)? SecondDivisionBreak()
+        {
+            int id = CompetitionInfo.IdOf(Data.Season, TournamentKind.NacionalB);
+            DateTime previous = DateTime.MaxValue;
+            foreach (DateTime day in Data.Fixtures.Where(f => f.CompetitionId == id).Select(f => f.Date).Distinct().OrderBy(d => d))
+            {
+                if (previous < day && (day - previous).TotalDays >= PreCfg.MidYearMinDays)
+                {
+                    return BreakBetween(previous, day);
+                }
+
+                previous = day;
+            }
+
+            return null;
         }
 
         // Le queda al club algún partido oficial antes de un día: la liga, las fases finales, la copa nacional o las continentales.
@@ -92,6 +123,11 @@ namespace Football.Core.Career
                 return summer;
             }
 
+            if (InSecondDivision(Data.UserClubId))
+            {
+                return SecondDivisionBreak()?.Opener is DateTime second && CanPrepareFor(second) ? second : (DateTime?)null;
+            }
+
             int clausura = CompetitionInfo.IdOf(Data.Season, TournamentKind.Clausura);
             List<Fixture> mine = Data.Fixtures.Where(f => f.CompetitionId == clausura && Involves(f, Data.UserClubId)).ToList();
             if (mine.Count == 0)
@@ -101,9 +137,11 @@ namespace Football.Core.Career
 
             // Manda lo que le queda al club: sin partidos ni cruces por jugar, se prepara desde el día siguiente; si sigue en carrera en algo, no.
             DateTime opener = Data.Fixtures.Where(f => f.CompetitionId == clausura).Min(f => f.Date);
-            return Data.Today < opener && (opener - Data.Today).TotalDays <= PreCfg.MidYearMaxDays && !PlaysBefore(opener) && !MayStillPlayPlayoffs(TournamentKind.Apertura)
-                ? opener : (DateTime?)null;
+            return CanPrepareFor(opener) && !MayStillPlayPlayoffs(TournamentKind.Apertura) ? opener : (DateTime?)null;
         }
+
+        private bool CanPrepareFor(DateTime opener) =>
+            Data.Today < opener && (opener - Data.Today).TotalDays <= PreCfg.MidYearMaxDays && !PlaysBefore(opener);
 
         // Los cruces se arman ronda por ronda: el club puede tener partidos por delante que todavía no están en el calendario.
         private bool MayStillPlayPlayoffs(TournamentKind regular)
@@ -297,12 +335,11 @@ namespace Football.Core.Career
         /// semanas del campeonato.
         /// </summary>
         /// <param name="day">Día.</param>
-        public float RivalEnergyOn(DateTime day) => LeagueEnergyOn(day, !HasClub || !InSecondDivision(Data.UserClubId));
+        public float RivalEnergyOn(DateTime day) => LeagueEnergyOn(day, HasClub && InSecondDivision(Data.UserClubId));
 
-        // El Nacional B se juega de corrido: sus clubes solo hacen la pretemporada de verano.
         private bool InSecondDivision(int clubId) => Data.PrimeraSize > 0 && clubId > 0 && Data.Club(clubId)?.Division == 2;
 
-        private float LeagueEnergyOn(DateTime day, bool midYear)
+        private float LeagueEnergyOn(DateTime day, bool second)
         {
             if (Data.TournamentOnly)
             {
@@ -310,7 +347,7 @@ namespace Football.Core.Career
             }
 
             DateTime opener = OpenerOf(Data.Season);
-            if (midYear && day > opener && MidYearBreak() is (DateTime from, DateTime clausura) && day > from)
+            if (day > opener && MidYearBreak(second) is (DateTime from, DateTime clausura) && day > from)
             {
                 opener = clausura;
             }
@@ -335,7 +372,7 @@ namespace Football.Core.Career
             WorldLeagueRules rules = clubId < 0 && _outside?.ClubOf(clubId) is OutsideClub club ? WorldRulesOf(club.Team) : null;
             if (rules == null || rules.Continent != WorldLeaguesConfig.Europe || Data.TournamentOnly)
             {
-                return LeagueEnergyOn(day, !InSecondDivision(clubId));
+                return LeagueEnergyOn(day, InSecondDivision(clubId));
             }
 
             DateTime opener = WorldLeague.StartOf(rules, day.Year);
@@ -414,7 +451,7 @@ namespace Football.Core.Career
         private void LimitEnergy(bool dayPassed)
         {
             PreSeasonConfig c = PreCfg;
-            float primera = LeagueEnergyOn(Data.Today, true), second = LeagueEnergyOn(Data.Today, false);
+            float primera = LeagueEnergyOn(Data.Today, false), second = LeagueEnergyOn(Data.Today, true);
             float rivals = InSecondDivision(Data.UserClubId) ? second : primera;
             float load = _pre?.Load ?? 0f;
             if (Math.Min(primera, second) >= c.FullShape && _shape.Count == 0)

@@ -6,7 +6,7 @@ Documentos de referencia: `Docs/GDD.md`, `Docs/ARCHITECTURE.md`, `Docs/ROADMAP.m
 
 ## Estado actual
 
-**Fase 0 completada. Fase 1 (corte vertical jugable): núcleo hecho y probado; la capa Unity está escrita pero sin ejecutar en Unity** (D-03 aprobada; el usuario tiene PC con Windows y un Galaxy A13). Falta que el usuario la pruebe y reporte mediciones y sensaciones. **Por pedido explícito del usuario (D-16, D-20), el núcleo de las Fases 2–4 (gestión, `MatchSim`, competiciones, migraciones, orquestador `Career`) ya existe en `Core/` con pruebas, y las pantallas de Modo Carrera y Torneo están escritas en Unity sin probar.** **Modo Carrera ampliado estilo Football Manager (D-131 a D-148, D-196 a D-198, D-202 a D-204, D-244, D-247 a D-249, D-253, D-256 a D-259, D-265 a D-272, D-277, D-281, D-283, D-285, D-291, D-292, D-295, D-301 a D-304, D-313 a D-328): entrenamiento, directiva, informes, médico, vestuario, agentes, selección, ojeo, mercado de técnicos, asistente, estadísticas de los jugadores, instrucciones, IA con vida propia, prensa, clásicos y pretemporada; núcleo probado (1595 pruebas), pantallas Unity sin ejecutar.** El juego se llama **Fútbol de Primera** (D-227; antes POTRERO, que sigue en nombres internos, archivos y carpetas para no perder partidas). **No se avanza de fase sin confirmación explícita del usuario.** Al terminar cada fase: ejecutar pruebas, resumir qué funciona y qué no, y detenerse.
+**Fase 0 completada. Fase 1 (corte vertical jugable): núcleo hecho y probado; la capa Unity está escrita pero sin ejecutar en Unity** (D-03 aprobada; el usuario tiene PC con Windows y un Galaxy A13). Falta que el usuario la pruebe y reporte mediciones y sensaciones. **Por pedido explícito del usuario (D-16, D-20), el núcleo de las Fases 2–4 (gestión, `MatchSim`, competiciones, migraciones, orquestador `Career`) ya existe en `Core/` con pruebas, y las pantallas de Modo Carrera y Torneo están escritas en Unity sin probar.** **Modo Carrera ampliado estilo Football Manager (D-131 a D-148, D-196 a D-198, D-202 a D-204, D-244, D-247 a D-249, D-253, D-256 a D-259, D-265 a D-272, D-277, D-281, D-283, D-285, D-291, D-292, D-295, D-301 a D-304, D-313 a D-329): entrenamiento, directiva, informes, médico, vestuario, agentes, selección, ojeo, mercado de técnicos, asistente, estadísticas de los jugadores, instrucciones, IA con vida propia, prensa, clásicos y pretemporada; núcleo probado (1603 pruebas), pantallas Unity sin ejecutar.** El juego se llama **Fútbol de Primera** (D-227; antes POTRERO, que sigue en nombres internos, archivos y carpetas para no perder partidas). **No se avanza de fase sin confirmación explícita del usuario.** Al terminar cada fase: ejecutar pruebas, resumir qué funciona y qué no, y detenerse.
 
 ## Comandos
 
@@ -19,7 +19,7 @@ Documentos de referencia: `Docs/GDD.md`, `Docs/ARCHITECTURE.md`, `Docs/ROADMAP.m
 | Simulador rápido (`MatchSim`) con las mismas métricas | `dotnet run -c Release --project Tools/HeadlessSim -- --sim --matches 1000 --seed 1` | Fase 2 ✅ |
 | Regenerar archivos de balance | `--dump-config`, `--indoor --dump-config`, `--dump-sim-config`, `--dump-finance-config`, `--dump-management-config`, `--dump-career-config` (cada uno con la ruta en `Data/balance/`) | ✅ |
 | Alineaciones y torneo entre equipos de un archivo | `dotnet run -c Release --project Tools/HeadlessSim -- --teams Data/teams/argentina.json --matches 10` | Fase 1 ✅ |
-| Juego completo en una sola página web (`Builds/potrero.html`; `--rapido` para probar cambios, `--probar` la juega sola, `--arm` la corre en 32 bits como el A13: ambas antes de cada entrega, D-216; `--probar` también revisa que no haya textos descentrados, D-328; si avisa que el perfil quedó viejo, `--perfil`, D-282) | `Tools/build-web.sh` (necesita `dotnet workload install wasm-tools`) | ✅ |
+| Juego completo en una sola página web (`Builds/potrero.html`; `--rapido` para probar cambios, `--probar` la juega sola, `--arm` la corre en 32 bits como el A13: ambas antes de cada entrega, D-216; `--probar` también revisa que no haya textos descentrados ni con letra ilegible, D-328, D-329; si avisa que el perfil quedó viejo, `--perfil`, D-282) | `Tools/build-web.sh` (necesita `dotnet workload install wasm-tools`) | ✅ |
 | Malla del jugador sin Unity (triángulos, pesos, costuras) | `dotnet run --project Tools/SkinCheck` (procedural) y con `-- --athlete Game/Assets/Football/Resources/Athlete/athlete.bytes` (cuerpo real) | ✅ |
 | Regenerar el cuerpo real de los jugadores (D-222) | `MAKEHUMAN=<copia del repositorio> Tools/AthleteBuilder/construir.sh` (ver su `LEEME.md`) | ✅ |
 | Pruebas Unity (EditMode/PlayMode) | desde el editor, o `Unity -runTests -batchmode -projectPath Game` | Fase 1 |
@@ -49,7 +49,7 @@ Reglas:
 
 - Legibilidad primero: nombres claros, funciones cortas, una responsabilidad por clase.
 - Comentarios XML (`/// <summary>`) en toda clase y método público: propósito, parámetros, retorno.
-- Textos de interfaz siempre desde archivos de recursos (es/en); nunca incrustados en código.
+- Textos de interfaz siempre desde archivos de recursos (es/en); nunca incrustados en código.  En español, siempre de «vos» (D-329).
 - Toda lógica del núcleo lleva pruebas unitarias. Las pruebas de balance se expresan como datos medibles, no opiniones.
 
 ## Contenido y licencias
