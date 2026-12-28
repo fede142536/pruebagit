@@ -94,7 +94,7 @@ namespace Football.Core.Competitions
     public sealed class ContinentalRules
     {
         /// <summary>Días desde el inicio de la temporada hasta cada fecha de grupos (miércoles).</summary>
-        public int[] GroupDays = { 72, 86, 100, 114, 128, 142 };
+        public int[] GroupDays = { 72, 86, 93, 100, 107, 121 };
         /// <summary>Días de la ida y la vuelta de octavos, cuartos y semifinales (en ese orden).</summary>
         public int[] KnockoutDays = { 198, 205, 219, 226, 247, 254 };
         /// <summary>Día de la final.</summary>

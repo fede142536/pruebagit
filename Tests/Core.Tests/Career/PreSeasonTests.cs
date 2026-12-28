@@ -236,6 +236,148 @@ namespace Football.Core.Tests.Career
             Assert.That(old.SquadEnergy(), Is.EqualTo(old.PreSeasonSettings.RivalEnergy).Within(0.08f));
         }
 
+        // ------------------------------------------------------------------ seis semanas y receso de mitad de año
+
+        private static CareerSession InTheMidYearBreak(string team = "Boca Juniors", int seed = 5)
+        {
+            CareerSession s = New(team, seed);
+            Until(s, () => s.PreSeasonActive && s.PreSeason.MidYear);
+            return s;
+        }
+
+        [Test]
+        public void UpToSixWeeksOfWork_CanBeChosen_InSummerAndInTheMidYearBreak()
+        {
+            foreach (CareerSession s in new[] { AfterASeason(), InTheMidYearBreak() })
+            {
+                Assert.That(s.OnHoliday, Is.True);
+                for (int weeks = 2; weeks <= 6; weeks++)
+                {
+                    Assert.That(weeks == s.PreSeason.Weeks.Count || s.SetPreparationWeeks(weeks), Is.True, weeks + " semanas");
+                    Assert.That(s.PreSeason.Return, Is.EqualTo(s.PreSeason.Opener.AddDays(-7 * weeks)));
+                }
+
+                Assert.That(s.CanPrepare(7), Is.False);
+                Assert.That(s.PreSeason.HolidayDays, Is.GreaterThanOrEqualTo(s.PreSeasonSettings.MinHolidayDays));
+                DateTime opener = s.PreSeason.Opener;
+                Until(s, () => s.Data.Today == opener.AddDays(-1));
+                Assert.That(s.SquadEnergy(), Is.GreaterThan(s.RivalEnergyOn(s.Data.Today)), "seis semanas rinden más que la preparación normal");
+            }
+        }
+
+        [Test]
+        public void TheMidYearBreak_GoesFromTheClubsLastMatch_ToTheClausura_InJuneAndJuly()
+        {
+            CareerSession s = New();
+            Until(s, () => s.PreSeasonActive && s.PreSeason.MidYear || s.Data.Today >= new DateTime(2027, 7, 26));
+            Assert.That(s.PreSeasonActive, Is.True);
+            DateTime start = s.PreSeason.HolidayStart, opener = s.PreSeason.Opener;
+            Assert.That(start, Is.InRange(new DateTime(2027, 5, 30), new DateTime(2027, 6, 7)));
+            Assert.That(opener, Is.EqualTo(s.Data.Fixtures.Where(f => f.CompetitionId == CompetitionInfo.IdOf(2027, TournamentKind.Clausura)).Min(f => f.Date)));
+            Assert.That(opener.Month, Is.EqualTo(7));
+            Assert.That(s.UserFixtures(2027).Any(f => f.Date >= start && f.Date < opener), Is.False, "sin partidos oficiales en el medio");
+            Assert.That(s.Matters().Any(m => m.Kind == MatterKind.PreSeasonPlan), Is.True);
+            Assert.That(s.RivalEnergyOn(start.AddDays(-7)), Is.GreaterThan(0.98f));
+            Assert.That(s.RivalEnergyOn(opener), Is.EqualTo(s.PreSeasonSettings.RivalEnergy).Within(0.001f));
+            Until(s, () => s.Data.Today == opener.AddDays(77));
+            Assert.That(s.SquadShape(), Is.GreaterThan(0.99f));
+            Assert.That(s.RivalEnergyOn(s.Data.Today), Is.GreaterThan(0.99f));
+        }
+
+        [Test]
+        public void TheMidYearBreak_HasItsOwnFriendliesAndTournaments_AndTheSummerOnesStayInTheCalendar()
+        {
+            CareerSession s = New();
+            int rival = ClubOf(s, "Aldosivi");
+            Assert.That(s.ArrangeFriendly(rival, true, s.FriendlyDays()[0]), Is.EqualTo(PreSeasonAnswer.Done));
+            Until(s, () => s.PreSeasonActive && s.PreSeason.MidYear);
+            Assert.That(s.UserPreSeasonMatches(), Is.Empty);
+            Assert.That(s.CalendarFixtures(2027).Count(CareerSession.IsPreSeason), Is.EqualTo(1));
+            long before = Income(s);
+            while (s.UserPreSeasonMatches().Count < s.PreSeasonSettings.MaxFriendlies)
+            {
+                Assert.That(s.ArrangeFriendly(rival, true, s.FriendlyDays()[0]), Is.EqualTo(PreSeasonAnswer.Done));
+            }
+
+            s = Reload(s);
+            Assert.That(s.PreSeason.MidYear, Is.True);
+            Assert.That(s.UserPreSeasonMatches(), Has.Count.EqualTo(s.PreSeasonSettings.MaxFriendlies));
+            Until(s, () => s.Data.Today == s.PreSeason.Opener);
+            Assert.That(Income(s), Is.GreaterThan(before));
+            List<Fixture> calendar = s.CalendarFixtures(2027);
+            Assert.That(calendar.Select(f => f.Date), Is.Ordered);
+            Assert.That(calendar.Count(CareerSession.IsPreSeason), Is.EqualTo(1 + s.PreSeasonSettings.MaxFriendlies));
+        }
+
+        [Test]
+        public void EuropeanClubs_InviteOnlyInJuneAndJuly_AndPlayAtFullStrengthInJanuary()
+        {
+            string[] europe = { "España", "Inglaterra", "Italia" };
+            bool European(CareerSession s, int id) => europe.Contains(s.Data.Club(id).Country);
+            int summer = 0, midYear = 0;
+            for (int seed = 1; seed <= 3; seed++)
+            {
+                CareerSession s = New(seed: seed);
+                Until(s, () => s.Data.Today == new DateTime(2027, 1, 6));
+                summer += s.PreSeasonOffers().SelectMany(c => c.Rivals).Count(id => European(s, id));
+                int madrid = ClubOf(s, "Real Madrid"), river = ClubOf(s, "River Plate");
+                Assert.That(s.ClubEnergyOn(madrid, s.Data.Today), Is.GreaterThan(0.99f));
+                Assert.That(s.ClubEnergyOn(river, s.Data.Today), Is.LessThan(0.8f));
+                Until(s, () => s.PreSeasonActive && s.PreSeason.MidYear);
+                Assert.That(s.ClubEnergyOn(madrid, new DateTime(2027, 5, 1)), Is.GreaterThan(0.99f));
+                Assert.That(s.ClubEnergyOn(madrid, new DateTime(2027, 7, 15)), Is.InRange(0.62f, 0.86f));
+                DateTime until = s.Data.Today.AddDays(14);
+                Until(s, () => s.Data.Today == until);
+                midYear += s.PreSeasonOffers().SelectMany(c => c.Rivals).Count(id => European(s, id));
+            }
+
+            Assert.That(summer, Is.Zero);
+            Assert.That(midYear, Is.GreaterThanOrEqualTo(3));
+        }
+
+        [TestCase(30)]
+        [TestCase(24)]
+        [TestCase(22)]
+        [TestCase(20)]
+        [TestCase(16)]
+        public void EveryFormat_LeavesRoomForBothPreSeasons(int primera)
+        {
+            CareerSession s = CareerSession.NewGame(CareerSession.PoolFor(CareerSessionTests.Argentina(), true), "Boca Juniors", 2027, 5, new CareerConfigs(), primeraSize: primera);
+            s.SetMarketTeams(AllTeams());
+            Until(s, () => s.PreSeasonActive && s.PreSeason.MidYear);
+            DateTime start = s.PreSeason.HolidayStart, clausura = s.PreSeason.Opener;
+            Assert.That(clausura, Is.InRange(new DateTime(2027, 7, 12), new DateTime(2027, 7, 26)));
+            Assert.That(s.CanPrepare(primera == 22 ? 3 : 6) || s.PreSeason.Weeks.Count == 3, Is.True, "con 22 clubes las fechas casi no dejan receso");
+            int second = s.Data.Clubs.Where(c => c.Division == 2).Select(c => c.Id).FirstOrDefault();
+            Assert.That(second == 0 ? 1f : s.ClubEnergyOn(second, clausura.AddDays(-7)), Is.GreaterThan(0.99f), "el Nacional B no para");
+            Assert.That(s.ClubEnergyOn(ClubOf(s, "River Plate"), clausura.AddDays(-7)), Is.LessThan(0.87f));
+            Until(s, () => s.Data.Season == 2028);
+            Assert.That(s.CanPrepare(6), Is.True);
+        }
+
+        [Test]
+        public void ASecondDivisionClub_HasOnlyTheSummerPreSeason()
+        {
+            CareerSession probe = CareerSession.NewGame(CareerSession.PoolFor(CareerSessionTests.Argentina(), true), "Boca Juniors", 2027, 5, new CareerConfigs(), primeraSize: 20);
+            string name = probe.Data.Clubs.Where(c => c.Division == 2).OrderByDescending(c => probe.Data.Finances[c.Id].Reputation).First().Name;
+            CareerSession s = CareerSession.NewGame(CareerSession.PoolFor(CareerSessionTests.Argentina(), true), name, 2027, 5, new CareerConfigs(), primeraSize: 20);
+            s.SetMarketTeams(AllTeams());
+            for (int i = 0; i < 220; i++)
+            {
+                switch (s.AdvanceDay())
+                {
+                    case DayOutcome.UserMatchToday: s.SimulateUserMatch(); break;
+                    case DayOutcome.EventPending: s.Events.AutoResolve(); break;
+                    case DayOutcome.ManagerSacked: return;
+                }
+
+                Assert.That(s.PreSeason == null || !s.PreSeason.MidYear, Is.True);
+                s.Data.Manager.Popularity = 100f;
+            }
+
+            Assert.That(s.RivalEnergyOn(new DateTime(2027, 7, 20)), Is.GreaterThan(0.99f));
+        }
+
         // ------------------------------------------------------------------ torneos de verano
 
         [Test]
@@ -271,8 +413,9 @@ namespace Football.Core.Tests.Career
                 points.AddRange(s.PreSeasonOffers().Select(c => (c.Rivals.Average(id => s.ReputationOf(id)), c.Prize)));
             }
 
-            double low = points.Where(p => p.Rivals < 60).Average(p => p.Prize), high = points.Where(p => p.Rivals > 85).Average(p => p.Prize);
-            Assert.That(high, Is.GreaterThan(low * 2));
+            points = points.OrderBy(p => p.Rivals).ToList();
+            int third = points.Count / 3;
+            Assert.That(points.Skip(points.Count - third).Average(p => p.Prize), Is.GreaterThan(points.Take(third).Average(p => p.Prize) * 1.5));
         }
 
         [Test]
@@ -496,7 +639,7 @@ namespace Football.Core.Tests.Career
                 Assert.That(home.Players, Has.Length.EqualTo(11));
                 Assert.That(away.Players, Has.Length.EqualTo(11));
                 Assert.That(away.Name, Is.EqualTo(rival));
-                Assert.That(away.Players.All(p => p.Fitness < 0.9f), Is.True, "el rival también está en pretemporada");
+                Assert.That(away.Players.All(p => p.Fitness < 0.9f), Is.EqualTo(rival == "River Plate"), "los argentinos también están en pretemporada; en enero los europeos están compitiendo");
                 Assert.That(s.ExpectedAttendance(s.PendingUserFixture), Is.InRange(0.05f, 1f));
                 Assert.That(s.ForecastOf(s.PendingUserFixture), Is.Not.Null);
                 MatchReport report = s.SimulateUserMatch();

@@ -2,7 +2,9 @@
   "SeasonStartMonth": 1,
   "SeasonStartDay": 25,
   "DaysBetweenRounds": 7,
-  "BreakBetweenTournaments": 56,
+  "ClausuraFirstDay": 182,
+  "ClausuraLastDay": 308,
+  "BreakBetweenTournaments": 28,
   "TransferWindowMonths": [
     1,
     2,
@@ -179,7 +181,14 @@
     1,
     1
   ],
-  "CupFirstOffsetDays": 10,
+  "CupRoundDays": [
+    10,
+    45,
+    80,
+    115,
+    185,
+    234
+  ],
   "CupRoundSpacingDays": 35,
   "DecisiveRounds": 3,
   "FormMatches": 5,
@@ -195,8 +204,8 @@
   "MinSecondDivisionClubs": 6,
   "PromotedClubs": 2,
   "PlayoffFromBottom": 3,
-  "PlayoffDelayDays": 10,
-  "PlayoffLegSpacingDays": 7,
+  "PlayoffDelayDays": 3,
+  "PlayoffLegSpacingDays": 3,
   "SupporterReviewDaysBefore": 3,
   "FullSupportSpectators": 40000,
   "SmallGroundSupport": 0.55,
@@ -633,13 +642,20 @@
       2,
       6
     ],
-    "MinHolidayDays": 7,
+    "MinHolidayDays": 5,
     "DefaultHolidayDays": 21,
-    "DefaultMaxWeeks": 5,
+    "DefaultMaxWeeks": 4,
     "ShortHolidayDays": 14,
     "LongHolidayDays": 21,
     "ShortHolidayMorale": -6,
     "LongHolidayMorale": 4,
+    "MidYearDays": 56,
+    "MidYearMinDays": 22,
+    "MidYearDrillKept": 0.5,
+    "MidYearWindowDays": 35,
+    "MidYearCupWindowDays": 28,
+    "EuropeOffDays": 75,
+    "EuropeWeeks": 6,
     "LossPerDay": 0.018,
     "MaxLoss": 0.5,
     "AgeLossFrom": 29,
@@ -746,7 +762,8 @@
         ],
         "Abroad": false,
         "MinReputation": 0,
-        "Prize": 1
+        "Prize": 1,
+        "Period": 1
       },
       {
         "Key": "cordoba",
@@ -756,7 +773,8 @@
         ],
         "Abroad": false,
         "MinReputation": 0,
-        "Prize": 1
+        "Prize": 1,
+        "Period": 0
       },
       {
         "Key": "salta",
@@ -766,7 +784,8 @@
         ],
         "Abroad": false,
         "MinReputation": 0,
-        "Prize": 0.8
+        "Prize": 0.8,
+        "Period": 0
       },
       {
         "Key": "rio_de_la_plata",
@@ -778,7 +797,8 @@
         ],
         "Abroad": false,
         "MinReputation": 0,
-        "Prize": 1
+        "Prize": 1,
+        "Period": 0
       },
       {
         "Key": "atlantico",
@@ -790,7 +810,8 @@
         ],
         "Abroad": true,
         "MinReputation": 45,
-        "Prize": 1.1
+        "Prize": 1.1,
+        "Period": 1
       },
       {
         "Key": "pacifico",
@@ -802,7 +823,8 @@
         ],
         "Abroad": true,
         "MinReputation": 35,
-        "Prize": 1.1
+        "Prize": 1.1,
+        "Period": 0
       },
       {
         "Key": "miami",
@@ -813,7 +835,8 @@
         ],
         "Abroad": true,
         "MinReputation": 60,
-        "Prize": 1.15
+        "Prize": 1.15,
+        "Period": 2
       },
       {
         "Key": "mediterraneo",
@@ -825,7 +848,8 @@
         ],
         "Abroad": true,
         "MinReputation": 60,
-        "Prize": 1.2
+        "Prize": 1.2,
+        "Period": 2
       },
       {
         "Key": "madrid",
@@ -835,7 +859,8 @@
         ],
         "Abroad": true,
         "MinReputation": 55,
-        "Prize": 1
+        "Prize": 1,
+        "Period": 2
       },
       {
         "Key": "londres",
@@ -845,7 +870,21 @@
         ],
         "Abroad": true,
         "MinReputation": 55,
-        "Prize": 1
+        "Prize": 1,
+        "Period": 2
+      },
+      {
+        "Key": "mendoza",
+        "Format": 2,
+        "Countries": [
+          "Chile",
+          "Argentina",
+          "Argentina"
+        ],
+        "Abroad": false,
+        "MinReputation": 0,
+        "Prize": 1,
+        "Period": 2
       }
     ]
   },
@@ -1366,10 +1405,10 @@
       "GroupDays": [
         72,
         86,
+        93,
         100,
-        114,
-        128,
-        142
+        107,
+        121
       ],
       "KnockoutDays": [
         198,
@@ -1785,7 +1824,7 @@
   "PlayoffTeamsPerZone": 8,
   "PlayoffFirstDelayDays": 7,
   "PlayoffRoundSpacingDays": 7,
-  "TrofeoDelayDays": 14,
+  "TrofeoDelayDays": 7,
   "ExpectedRatingBase": 6,
   "ExpectedRatingPerOverall": 0.03,
   "ExpectedRatingPivot": 65,

@@ -47,6 +47,17 @@ namespace Football.Core.Career
         Full
     }
 
+    /// <summary>En qué pretemporada se juega un torneo.</summary>
+    public enum PreSeasonPeriod
+    {
+        /// <summary>En las dos.</summary>
+        Any,
+        /// <summary>Solo en la de verano, antes del Apertura.</summary>
+        Summer,
+        /// <summary>Solo en la de mitad de año, antes del Clausura.</summary>
+        MidYear
+    }
+
     /// <summary>Molde de un torneo de pretemporada: de dónde salen los rivales y cuánto pesa el premio.</summary>
     [Serializable]
     public sealed class PreSeasonCupTemplate
@@ -63,6 +74,8 @@ namespace Football.Core.Career
         public int MinReputation;
         /// <summary>Multiplicador del premio.</summary>
         public float Prize = 1f;
+        /// <summary>Cuándo se juega: los clubes europeos solo salen de gira entre junio y julio, que es cuando preparan su temporada.</summary>
+        public PreSeasonPeriod Period;
     }
 
     /// <summary>
@@ -79,17 +92,28 @@ namespace Football.Core.Career
         /// <summary>Semanas de preparación que se pueden elegir: mínimo y máximo.</summary>
         public int[] Weeks = { 2, 6 };
         /// <summary>Vacaciones más cortas que se pueden dar.</summary>
-        public int MinHolidayDays = 7;
+        public int MinHolidayDays = 5;
         /// <summary>Vacaciones que propone el plan por defecto, sin pasar de <see cref="DefaultMaxWeeks"/> semanas de preparación.</summary>
         public int DefaultHolidayDays = 21;
         /// <summary>Semanas de preparación máximas del plan por defecto.</summary>
-        public int DefaultMaxWeeks = 5;
+        public int DefaultMaxWeeks = 4;
         /// <summary>Vacaciones más cortas que esto dejan al plantel con menos ganas.</summary>
         public int ShortHolidayDays = 14;
         /// <summary>Desde estos días, el plantel vuelve contento.</summary>
         public int LongHolidayDays = 21;
         /// <summary>Cambio de moral por vacaciones cortas y por vacaciones largas.</summary>
         public float ShortHolidayMorale = -6f, LongHolidayMorale = 4f;
+
+        /// <summary>La pretemporada de mitad de año empieza, como mucho, estos días antes del Clausura...</summary>
+        public int MidYearDays = 56;
+        /// <summary>... y no se hace si faltan menos que estos.</summary>
+        public int MidYearMinDays = 22;
+        /// <summary>Parte de lo que se había puesto a punto entrenando que queda después del receso de mitad de año (en el verano se pierde todo).</summary>
+        public float MidYearDrillKept = 0.5f;
+        /// <summary>Días antes del Clausura desde los que se juegan amistosos y torneos (es más que en el verano: no están las fiestas en el medio).</summary>
+        public int MidYearWindowDays = 35, MidYearCupWindowDays = 28;
+        /// <summary>Días antes de su primera fecha desde los que un club europeo está de receso, y semanas que dura su preparación.</summary>
+        public int EuropeOffDays = 75, EuropeWeeks = 6;
 
         /// <summary>Forma física que se pierde por día de vacaciones (1 = a pleno) y lo máximo que se puede perder.</summary>
         public float LossPerDay = 0.018f, MaxLoss = 0.5f;
@@ -192,16 +216,17 @@ namespace Football.Core.Career
         /// <summary>Torneos posibles.</summary>
         public PreSeasonCupTemplate[] Cups =
         {
-            new PreSeasonCupTemplate { Key = "mar_del_plata", Format = PreSeasonFormat.Quadrangular, Countries = new[] { "Argentina" } },
+            new PreSeasonCupTemplate { Key = "mar_del_plata", Format = PreSeasonFormat.Quadrangular, Countries = new[] { "Argentina" }, Period = PreSeasonPeriod.Summer },
             new PreSeasonCupTemplate { Key = "cordoba", Format = PreSeasonFormat.Triangular, Countries = new[] { "Argentina" } },
             new PreSeasonCupTemplate { Key = "salta", Format = PreSeasonFormat.Duel, Countries = new[] { "Argentina" }, Prize = 0.8f },
             new PreSeasonCupTemplate { Key = "rio_de_la_plata", Format = PreSeasonFormat.Quadrangular, Countries = new[] { "Uruguay", "Argentina", "Uruguay" } },
-            new PreSeasonCupTemplate { Key = "atlantico", Format = PreSeasonFormat.Quadrangular, Countries = new[] { "Brasil", "Uruguay", "Brasil" }, Abroad = true, MinReputation = 45, Prize = 1.1f },
+            new PreSeasonCupTemplate { Key = "atlantico", Format = PreSeasonFormat.Quadrangular, Countries = new[] { "Brasil", "Uruguay", "Brasil" }, Abroad = true, MinReputation = 45, Prize = 1.1f, Period = PreSeasonPeriod.Summer },
             new PreSeasonCupTemplate { Key = "pacifico", Format = PreSeasonFormat.Quadrangular, Countries = new[] { "Chile", "Colombia", "Ecuador" }, Abroad = true, MinReputation = 35, Prize = 1.1f },
-            new PreSeasonCupTemplate { Key = "miami", Format = PreSeasonFormat.Triangular, Countries = new[] { "Inglaterra", "Brasil" }, Abroad = true, MinReputation = 60, Prize = 1.15f },
-            new PreSeasonCupTemplate { Key = "mediterraneo", Format = PreSeasonFormat.Quadrangular, Countries = new[] { "España", "Italia", "España" }, Abroad = true, MinReputation = 60, Prize = 1.2f },
-            new PreSeasonCupTemplate { Key = "madrid", Format = PreSeasonFormat.Duel, Countries = new[] { "España" }, Abroad = true, MinReputation = 55 },
-            new PreSeasonCupTemplate { Key = "londres", Format = PreSeasonFormat.Duel, Countries = new[] { "Inglaterra" }, Abroad = true, MinReputation = 55 }
+            new PreSeasonCupTemplate { Key = "miami", Format = PreSeasonFormat.Triangular, Countries = new[] { "Inglaterra", "Brasil" }, Abroad = true, MinReputation = 60, Prize = 1.15f, Period = PreSeasonPeriod.MidYear },
+            new PreSeasonCupTemplate { Key = "mediterraneo", Format = PreSeasonFormat.Quadrangular, Countries = new[] { "España", "Italia", "España" }, Abroad = true, MinReputation = 60, Prize = 1.2f, Period = PreSeasonPeriod.MidYear },
+            new PreSeasonCupTemplate { Key = "madrid", Format = PreSeasonFormat.Duel, Countries = new[] { "España" }, Abroad = true, MinReputation = 55, Period = PreSeasonPeriod.MidYear },
+            new PreSeasonCupTemplate { Key = "londres", Format = PreSeasonFormat.Duel, Countries = new[] { "Inglaterra" }, Abroad = true, MinReputation = 55, Period = PreSeasonPeriod.MidYear },
+            new PreSeasonCupTemplate { Key = "mendoza", Format = PreSeasonFormat.Quadrangular, Countries = new[] { "Chile", "Argentina", "Argentina" }, Period = PreSeasonPeriod.MidYear }
         };
     }
 
@@ -321,12 +346,14 @@ namespace Football.Core.Career
         public DateTime HolidayStart;
         /// <summary>Día en que el plantel vuelve a trabajar.</summary>
         public DateTime Return;
-        /// <summary>Primer partido oficial.</summary>
+        /// <summary>Primera fecha del torneo que se prepara.</summary>
         public DateTime Opener;
         /// <summary>Trabajo de cada semana, desde la vuelta.</summary>
         public readonly List<TrainingFocus> Weeks = new List<TrainingFocus>();
         /// <summary>Cansancio acumulado (se descuenta de la energía).</summary>
         public float Load;
+        /// <summary>Es la de mitad de año, entre el Apertura y el Clausura.</summary>
+        public bool MidYear;
         /// <summary>La persona ya revisó el plan (deja de figurar entre los asuntos por resolver).</summary>
         public bool Confirmed;
 

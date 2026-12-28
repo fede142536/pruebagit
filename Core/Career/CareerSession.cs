@@ -492,7 +492,7 @@ namespace Football.Core.Career
                     cc.DaysBetweenRounds, new SeededRandom(Mix(season)))
                 : FixtureGenerator.RoundRobin(aperturaId, ids, first, cc.DaysBetweenRounds, false, new SeededRandom(Mix(season)));
             int nextId = Data.Fixtures.Count == 0 ? 1 : Data.Fixtures.Max(f => f.Id) + 1;
-            DateTime clausuraStart = apertura.Max(f => f.Date).AddDays(cc.BreakBetweenTournaments);
+            DateTime clausuraStart = ClausuraStart(first, apertura);
             foreach (Fixture f in apertura)
             {
                 f.Id = nextId++;
@@ -535,6 +535,16 @@ namespace Football.Core.Career
 
             StartContinentalCups();
             BeginPreSeason();
+        }
+
+        // El Clausura arranca a fines de julio, después del receso. Con tantas fechas que no entrarían en el año, antes, pero siempre con un receso mínimo.
+        private DateTime ClausuraStart(DateTime first, List<Fixture> apertura)
+        {
+            CareerConfig cc = _cfg.Career;
+            DateTime last = apertura.Max(f => f.Date), latest = first.AddDays(cc.ClausuraLastDay) - (last - first);
+            DateTime start = first.AddDays(cc.ClausuraFirstDay), soonest = last.AddDays(cc.BreakBetweenTournaments);
+            start = start < latest ? start : latest;
+            return start > soonest ? start : soonest;
         }
 
         /// <summary>Nacional B: los clubes de segunda juegan todos contra todos, ida y vuelta, desde la primera fecha del año.</summary>
@@ -679,6 +689,7 @@ namespace Football.Core.Career
                 return Data.Manager.Sacked ? DayOutcome.ManagerSacked : DayOutcome.SeasonFinished;
             }
 
+            MidYearDay();
             Sponsors.CheckMidSeason();
             return HasClub && Events.TryTrigger() ? DayOutcome.EventPending : DayOutcome.Continue;
         }

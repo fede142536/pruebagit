@@ -16,8 +16,12 @@ namespace Football.Core.Career
         public int SeasonStartDay = 25;
         /// <summary>Días entre jornadas.</summary>
         public int DaysBetweenRounds = 7;
-        /// <summary>Días de descanso entre el Apertura y el Clausura.</summary>
-        public int BreakBetweenTournaments = 56;
+        /// <summary>Días desde la primera fecha del año hasta la del Clausura (fines de julio): entre medio está el receso.</summary>
+        public int ClausuraFirstDay = 182;
+        /// <summary>Con muchas fechas el Clausura arranca antes, para que la última caiga como mucho estos días después de la primera del año (fines de noviembre).</summary>
+        public int ClausuraLastDay = 308;
+        /// <summary>Días que quedan siempre entre la última fecha del Apertura y la primera del Clausura.</summary>
+        public int BreakBetweenTournaments = 28;
         /// <summary>Meses con el libro de pases abierto (1 = enero).</summary>
         public int[] TransferWindowMonths = { 1, 2, 7, 8 };
         /// <summary>Con el libro cerrado también llegan ofertas, menos seguido: factor sobre las probabilidades semanales.</summary>
@@ -202,9 +206,9 @@ namespace Football.Core.Career
         public int[] InitialParking = { 3000, 1500, 600 };
         /// <summary>Estado inicial del campo por jerarquía (2 bueno, 1 regular).</summary>
         public int[] InitialPitch = { 2, 1, 1 };
-        /// <summary>Días desde la primera fecha hasta la primera ronda de la Copa Argentina.</summary>
-        public int CupFirstOffsetDays = 10;
-        /// <summary>Días entre rondas de la copa.</summary>
+        /// <summary>Días desde la primera fecha del año hasta cada ronda de la Copa Argentina: a mitad de semana, sin chocar con las copas continentales ni caer en el receso de junio y julio.</summary>
+        public int[] CupRoundDays = { 10, 45, 80, 115, 185, 234 };
+        /// <summary>Días entre rondas de la copa, si hay más que las previstas.</summary>
         public int CupRoundSpacingDays = 35;
         /// <summary>Fechas finales en las que un partido puede ser «decisivo» o «sin nada en juego».</summary>
         public int DecisiveRounds = 3;
@@ -221,7 +225,7 @@ namespace Football.Core.Career
         /// <summary>El tercero del Nacional B juega la promoción contra el club de Primera que quedó a esta cantidad de puestos del final de los promedios (17.º de 20).</summary>
         public int PlayoffFromBottom = 3;
         /// <summary>Días entre el último partido de liga y la ida de la promoción, y entre la ida y la vuelta.</summary>
-        public int PlayoffDelayDays = 10, PlayoffLegSpacingDays = 7;
+        public int PlayoffDelayDays = 3, PlayoffLegSpacingDays = 3;
         /// <summary>Días antes de un partido de local en que los socios revisan el precio.</summary>
         public int SupporterReviewDaysBefore = 3;
         /// <summary>Localía: espectadores con los que la hinchada aprieta al máximo.</summary>
@@ -408,7 +412,7 @@ namespace Football.Core.Career
         /// <summary>Días entre las rondas de la fase final.</summary>
         public int PlayoffRoundSpacingDays = 7;
         /// <summary>Días entre la final del Clausura y el Trofeo de Campeones.</summary>
-        public int TrofeoDelayDays = 14;
+        public int TrofeoDelayDays = 7;
 
         // ------------------------------------------------------------------ rendimiento
 

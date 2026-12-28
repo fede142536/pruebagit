@@ -52,7 +52,15 @@ namespace Football.Core.Career
             Data.Competitions.Add(new CompetitionInfo { Id = id, Name = CupName + Data.Season, Season = Data.Season, Kind = TournamentKind.Cup });
             // Cabezas de serie por reputación: con un número impar de clubes, el mejor pasa directo a la segunda ronda.
             List<int> seeded = Data.Clubs.Select(c => c.Id).OrderByDescending(c => Data.Finances[c].Reputation).ThenBy(c => c).ToList();
-            AddCupRound(seeded, 1, firstLeagueDate.AddDays(_cfg.Career.CupFirstOffsetDays), ref nextId);
+            AddCupRound(seeded, 1, CupDay(1, firstLeagueDate), ref nextId);
+        }
+
+        // Fecha de una ronda: la del calendario, que esquiva el receso de mitad de año; si ya pasó o no está prevista, unas semanas después de la ronda anterior.
+        private DateTime CupDay(int round, DateTime previous)
+        {
+            int[] days = _cfg.Career.CupRoundDays;
+            DateTime day = round <= days.Length ? OpenerOf(Data.Season).AddDays(days[round - 1]) : DateTime.MinValue;
+            return round == 1 || day > previous ? day : previous.AddDays(_cfg.Career.CupRoundSpacingDays);
         }
 
         private void AddCupRound(List<int> clubs, int round, DateTime date, ref int nextId)
@@ -127,7 +135,7 @@ namespace Football.Core.Career
 
             List<int> ordered = winners.OrderByDescending(c => Data.Finances[c].Reputation).ThenBy(c => c).ToList();
             int nextId = Data.Fixtures.Max(f => f.Id) + 1;
-            DateTime date = last.Max(f => f.Date).AddDays(_cfg.Career.CupRoundSpacingDays);
+            DateTime date = CupDay(round + 1, last.Max(f => f.Date));
             AddCupRound(ordered, round + 1, date, ref nextId);
         }
 

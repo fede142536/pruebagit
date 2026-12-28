@@ -71,7 +71,8 @@ namespace Football.Game
         private List<PreSeasonMatch> _matches = new List<PreSeasonMatch>();
         private List<DateTime> _days = new List<DateTime>();
         private MarketLeague _pickedLeague = new MarketLeague(MarketLeagueKind.FirstDivision);
-        private int _rival, _owner, _season;
+        private int _rival, _owner;
+        private DateTime _opener;
         private DateTime _date;
         private bool _home = true;
         private View _view;
@@ -203,7 +204,7 @@ namespace Football.Game
         public void ShowView(int view)
         {
             _view = (View)Mathf.Clamp(view, 0, Views - 1);
-            _season = Session.Data.Season;
+            _opener = Session.PreSeason?.Opener ?? default;
         }
 
         /// <inheritdoc />
@@ -214,7 +215,7 @@ namespace Football.Game
                 return;
             }
 
-            if (_season != Data.Season)
+            if (_opener != (Session.PreSeason?.Opener ?? default))
             {
                 ShowView((int)View.Plan); // cada pretemporada empieza por el plan
             }

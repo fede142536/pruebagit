@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using Football.Core.Common;
+using Football.Core.Competitions;
 using Football.Core.Domain;
 using Football.Core.Management;
 
@@ -11,7 +12,8 @@ namespace Football.Core.Career
     // Pretemporada: vacaciones, trabajo de cada semana y forma física con la que se llega al debut (los torneos y los amistosos, en CareerSession.PreSeasonMatches).
     // En las vacaciones cada jugador pierde forma; el trabajo la devuelve y cansa. La energía de un jugador nunca pasa de su forma menos el cansancio del plantel.
     // Los demás clubes hacen siempre una preparación normal: su energía sale de la fecha y no se guarda. Con el campeonato en marcha todos llegan a pleno en
-    // unas semanas. Se guarda en OperationsState.Blobs: "pre" (el plan) y "pre.shape" (la forma de cada jugador del usuario mientras no esté a pleno).
+    // unas semanas. Hay dos por año: la de verano, antes del Apertura, y la de mitad de año, entre el último partido del club y el Clausura (junio y julio); el
+    // Nacional B no para. Los clubes europeos tienen una sola, en junio y julio. Se guarda en OperationsState.Blobs: "pre" (el plan) y "pre.shape" (la forma de cada jugador del usuario mientras no esté a pleno).
     public sealed partial class CareerSession
     {
         private const string PreKey = "pre", PreShapeKey = "pre.shape";
@@ -24,7 +26,7 @@ namespace Football.Core.Career
         /// <summary>Parámetros de la pretemporada (para mostrarlos).</summary>
         public PreSeasonConfig PreSeasonSettings => _cfg.Career.PreSeason;
 
-        /// <summary>Plan de la pretemporada de esta temporada (null si la persona no tenía club o se sumó con el campeonato empezado).</summary>
+        /// <summary>Plan de la última pretemporada, la de verano o la de mitad de año (null si la persona no tenía club o se sumó con el campeonato empezado).</summary>
         public PreSeasonPlan PreSeason => _pre;
 
         /// <summary>La pretemporada está en curso: todavía no llegó el primer partido oficial.</summary>
@@ -37,25 +39,109 @@ namespace Football.Core.Career
         /// <param name="season">Temporada.</param>
         public DateTime OpenerOf(int season) => new DateTime(season, _cfg.Career.SeasonStartMonth, _cfg.Career.SeasonStartDay);
 
+        // ------------------------------------------------------------------ receso de mitad de año
+
+        /// <summary>El receso de Primera entre el Apertura y el Clausura: desde cuándo se descansa y primera fecha del Clausura (null si no hay o es muy corto).</summary>
+        private (DateTime From, DateTime Opener)? MidYearBreak()
+        {
+            if (Data.TournamentOnly)
+            {
+                return null;
+            }
+
+            int apertura = CompetitionInfo.IdOf(Data.Season, TournamentKind.Apertura), playoff = CompetitionInfo.IdOf(Data.Season, TournamentKind.AperturaPlayoff);
+            int clausura = CompetitionInfo.IdOf(Data.Season, TournamentKind.Clausura);
+            DateTime last = DateTime.MinValue, opener = DateTime.MaxValue;
+            foreach (Fixture f in Data.Fixtures)
+            {
+                if (f.CompetitionId == clausura)
+                {
+                    opener = f.Date < opener ? f.Date : opener;
+                }
+                else if (f.CompetitionId == apertura || f.CompetitionId == playoff)
+                {
+                    last = f.Date > last ? f.Date : last;
+                }
+            }
+
+            if (opener == DateTime.MaxValue || last == DateTime.MinValue)
+            {
+                return null;
+            }
+
+            DateTime from = opener.AddDays(-PreCfg.MidYearDays);
+            from = from > last ? from : last;
+            return (opener - from).TotalDays < PreCfg.MidYearMinDays ? ((DateTime, DateTime)?)null : (from, opener);
+        }
+
+        private bool PlaysClausura(int clubId)
+        {
+            int clausura = CompetitionInfo.IdOf(Data.Season, TournamentKind.Clausura);
+            return Data.Fixtures.Any(f => f.CompetitionId == clausura && Involves(f, clubId));
+        }
+
+        // Le queda al club algún partido oficial antes de un día: la liga, las fases finales, la copa nacional o las continentales.
+        private bool PlaysBefore(DateTime day) => Data.Fixtures.Any(f => !f.IsPlayed && f.Date < day && Involves(f, Data.UserClubId))
+            || _cups.Any(c => !c.Finished && c.TeamOfClub(Data.UserClubId) is int mine && mine >= 0 && c.MatchesOf(mine).Any(m => !m.Played && m.Date < day));
+
+        /// <summary>Primera fecha para la que hoy se puede preparar el club: el Apertura o, en el receso y sin partidos en el medio, el Clausura (null si está compitiendo).</summary>
+        private DateTime? NextOpener()
+        {
+            if (Data.TournamentOnly || !HasClub)
+            {
+                return null;
+            }
+
+            DateTime summer = OpenerOf(Data.Season);
+            if (Data.Today < summer)
+            {
+                return summer;
+            }
+
+            return MidYearBreak() is (DateTime from, DateTime opener) && Data.Today >= from && Data.Today < opener && PlaysClausura(Data.UserClubId) && !PlaysBefore(opener)
+                ? opener : (DateTime?)null;
+        }
+
+        // Todos los días: cuando el club terminó el primer semestre, empieza su pretemporada de mitad de año.
+        private void MidYearDay()
+        {
+            if (!PreSeasonActive && Data.Today >= OpenerOf(Data.Season) && NextOpener() is DateTime opener && (opener - Data.Today).TotalDays >= PreCfg.MidYearMinDays)
+            {
+                BeginPreSeason();
+            }
+        }
+
         // ------------------------------------------------------------------ plan
 
         /// <summary>Empieza la pretemporada del club del usuario: vacaciones y trabajo por defecto, e invitaciones a torneos.</summary>
         private void BeginPreSeason()
         {
-            ClosePreSeason();
-            DateTime opener = OpenerOf(Data.Season);
-            int days = (int)(opener - Data.Today.Date).TotalDays;
-            if (Data.TournamentOnly || !HasClub || days <= 0)
+            DateTime? next = NextOpener();
+            bool midYear = next > OpenerOf(Data.Season);
+            if (midYear)
+            {
+                _pre = null; // los partidos del verano ya jugados siguen en el calendario del año
+                _shape.Clear();
+            }
+            else
+            {
+                ClosePreSeason();
+            }
+
+            if (next == null)
             {
                 return;
             }
+
+            DateTime opener = next.Value;
+            int days = (int)(opener - Data.Today.Date).TotalDays;
 
             PreSeasonConfig c = PreCfg;
             bool working = days <= DaysPerWeek * c.FirstCareerWeeks; // carrera nueva, o un DT que llega con el plantel ya trabajando
             int weeks = working ? c.FirstCareerWeeks
                 : Math.Max(c.Weeks[0], Math.Min(Math.Min(c.DefaultMaxWeeks, c.Weeks[1]), (days - c.DefaultHolidayDays + DaysPerWeek / 2) / DaysPerWeek));
             DateTime back = opener.AddDays(-DaysPerWeek * weeks);
-            _pre = new PreSeasonPlan { Opener = opener, Return = back, HolidayStart = working ? back.AddDays(-c.FirstCareerHolidayDays) : Data.Today.Date };
+            _pre = new PreSeasonPlan { MidYear = midYear, Opener = opener, Return = back, HolidayStart = working ? back.AddDays(-c.FirstCareerHolidayDays) : Data.Today.Date };
             _pre.Weeks.AddRange(DefaultWeeks(weeks));
             if (Data.Today.Date == back)
             {
@@ -64,7 +150,7 @@ namespace Football.Core.Career
 
             LimitEnergy(false);
             SyncWeekFocus();
-            _inbox.Post(working ? "news.pre_work" : "news.pre_start", Num(working ? days : _pre.HolidayDays), Num(weeks));
+            _inbox.Post(working ? "news.pre_work" : midYear ? "news.pre_mid" : "news.pre_start", Num(working ? days : _pre.HolidayDays), Num(weeks));
             InviteToCups(working);
         }
 
@@ -181,19 +267,59 @@ namespace Football.Core.Career
 
         // ------------------------------------------------------------------ forma física
 
-        /// <summary>Energía máxima de los jugadores de los demás clubes un día: los rivales hacen una pretemporada normal y llegan a pleno en las primeras semanas del campeonato.</summary>
+        /// <summary>
+        /// Energía máxima un día de los jugadores de los demás clubes de la división del usuario: hacen una pretemporada normal y llegan a pleno en las primeras
+        /// semanas del campeonato.
+        /// </summary>
         /// <param name="day">Día.</param>
-        public float RivalEnergyOn(DateTime day)
+        public float RivalEnergyOn(DateTime day) => LeagueEnergyOn(day, !HasClub || !InSecondDivision(Data.UserClubId));
+
+        // El Nacional B se juega de corrido: sus clubes solo hacen la pretemporada de verano.
+        private bool InSecondDivision(int clubId) => Data.PrimeraSize > 0 && clubId > 0 && Data.Club(clubId)?.Division == 2;
+
+        private float LeagueEnergyOn(DateTime day, bool midYear)
         {
             if (Data.TournamentOnly)
             {
                 return 1f;
             }
 
+            DateTime opener = OpenerOf(Data.Season);
+            if (midYear && day > opener && MidYearBreak() is (DateTime from, DateTime clausura) && day > from)
+            {
+                opener = clausura;
+            }
+
+            return EnergyAround(day, opener, PreCfg.FirstCareerWeeks);
+        }
+
+        // Antes de la primera fecha sube con las semanas de trabajo; después, de a poco hasta estar a pleno.
+        private float EnergyAround(DateTime day, DateTime opener, int weeks)
+        {
             PreSeasonConfig c = PreCfg;
-            float days = (float)(day.Date - OpenerOf(Data.Season)).TotalDays;
+            float days = (float)(day.Date - opener).TotalDays;
             return days >= 0f ? AfterDays(c.RivalEnergy, c.SeasonRemaining, days)
-                : MathUtil.Lerp(c.RivalEnergyBefore, c.RivalEnergy, MathUtil.Clamp01(1f + days / (DaysPerWeek * c.FirstCareerWeeks)));
+                : MathUtil.Lerp(c.RivalEnergyBefore, c.RivalEnergy, MathUtil.Clamp01(1f + days / (DaysPerWeek * weeks)));
+        }
+
+        /// <summary>Energía máxima un día de los jugadores de cualquier club: los europeos están a pleno en enero y se preparan entre junio y agosto; los demás van con Primera.</summary>
+        /// <param name="clubId">Club de la partida o de afuera.</param>
+        /// <param name="day">Día.</param>
+        public float ClubEnergyOn(int clubId, DateTime day)
+        {
+            WorldLeagueRules rules = clubId < 0 && _outside?.ClubOf(clubId) is OutsideClub club ? WorldRulesOf(club.Team) : null;
+            if (rules == null || rules.Continent != WorldLeaguesConfig.Europe || Data.TournamentOnly)
+            {
+                return LeagueEnergyOn(day, !InSecondDivision(clubId));
+            }
+
+            DateTime opener = WorldLeague.StartOf(rules, day.Year);
+            if ((opener - day).TotalDays > PreCfg.EuropeOffDays)
+            {
+                opener = WorldLeague.StartOf(rules, day.Year - 1); // está compitiendo
+            }
+
+            return EnergyAround(day, opener, PreCfg.EuropeWeeks);
         }
 
         // De lo que falta para estar a pleno queda una parte por semana.
@@ -222,7 +348,11 @@ namespace Football.Core.Career
         {
             PreSeasonConfig c = PreCfg;
             MeasureReturn();
-            Array.Clear(_training.Drill, 0, _training.Drill.Length); // lo que se había puesto a punto se perdió: todos vuelven de cero
+            for (int g = 0; g < _training.Drill.Length; g++)
+            {
+                _training.Drill[g] *= _pre.MidYear ? c.MidYearDrillKept : 0f; // lo que se había puesto a punto se pierde: todo en el verano, una parte a mitad de año
+            }
+
             float morale = _pre.HolidayDays < c.ShortHolidayDays ? c.ShortHolidayMorale : _pre.HolidayDays >= c.LongHolidayDays ? c.LongHolidayMorale : 0f;
             foreach (Player p in FullRoster(Data.UserClubId))
             {
@@ -259,9 +389,10 @@ namespace Football.Core.Career
         private void LimitEnergy(bool dayPassed)
         {
             PreSeasonConfig c = PreCfg;
-            float rivals = RivalEnergyOn(Data.Today);
+            float primera = LeagueEnergyOn(Data.Today, true), second = LeagueEnergyOn(Data.Today, false);
+            float rivals = InSecondDivision(Data.UserClubId) ? second : primera;
             float load = _pre?.Load ?? 0f;
-            if (rivals >= c.FullShape && _shape.Count == 0)
+            if (Math.Min(primera, second) >= c.FullShape && _shape.Count == 0)
             {
                 return; // ya están todos a pleno
             }
@@ -293,17 +424,20 @@ namespace Football.Core.Career
                 cond.Fitness = Math.Min(cond.Fitness, Math.Max(c.MinEnergy, shape - load));
             }
 
-            if (rivals < c.FullShape)
+            if (Math.Min(primera, second) < c.FullShape)
             {
+                var lower = new HashSet<int>(Data.Clubs.Where(x => InSecondDivision(x.Id)).Select(x => x.Id));
                 foreach (PlayerCondition cond in Data.Conditions.Values)
                 {
                     if (!mine.Contains(cond.PlayerId))
                     {
-                        cond.Fitness = Math.Min(cond.Fitness, rivals);
+                        bool below = Data.Players.TryGetValue(cond.PlayerId, out Player p) && p.ClubId.HasValue && lower.Contains(p.ClubId.Value);
+                        cond.Fitness = Math.Min(cond.Fitness, below ? second : primera);
                     }
                 }
             }
-            else if (full && !active)
+
+            if (rivals >= c.FullShape && full && !active)
             {
                 _shape.Clear();
             }
@@ -404,6 +538,7 @@ namespace Football.Core.Career
                     HolidayStart = new DateTime(long.Parse(f[1], Inv)), Return = new DateTime(long.Parse(f[2], Inv)), Opener = new DateTime(long.Parse(f[3], Inv)),
                     Load = float.Parse(f[4], NumberStyles.Float, Inv), Confirmed = f[5] == "1"
                 };
+                plan.MidYear = plan.Opener > OpenerOf(Data.Season);
                 plan.Weeks.AddRange(f[6].Split(',').Select(w => (TrainingFocus)int.Parse(w, Inv)).Where(w => Enum.IsDefined(typeof(TrainingFocus), w)));
                 _pre = plan.Weeks.Count > 0 ? plan : null;
             }

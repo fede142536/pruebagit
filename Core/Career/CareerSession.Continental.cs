@@ -451,7 +451,7 @@ namespace Football.Core.Career
             bool userHome = _pendingMatch.Home == mine;
             MatchTeamSetup user = Setup(Data.UserClubId, userHome);
             user.Rivalry = RivalryLevel.None;
-            MatchTeamSetup foreign = ForeignSetup(_pendingCup, userHome ? _pendingMatch.Away : _pendingMatch.Home);
+            MatchTeamSetup foreign = AtMost(ForeignSetup(_pendingCup, userHome ? _pendingMatch.Away : _pendingMatch.Home), LeagueEnergyOn(Data.Today, true)); // los demás países también vuelven del receso
             home = userHome ? user : foreign;
             away = userHome ? foreign : user;
             home.HomeSupport = _pendingMatch.Stage == ContinentalStage.Final ? 0f : _cfg.Career.ContinentalHomeSupport;

@@ -39,8 +39,11 @@ namespace Football.Core.Career
         /// <param name="m">Partido.</param>
         public PreSeasonCup PreSeasonCupOf(PreSeasonMatch m) => m == null || m.CupId == 0 ? null : _preCups.Find(c => c.Id == m.CupId);
 
-        /// <summary>Partidos de pretemporada del club del usuario, por fecha.</summary>
-        public List<PreSeasonMatch> UserPreSeasonMatches() => _preMatches.Where(m => m.Involves(Data.UserClubId)).OrderBy(m => m.Date).ToList();
+        /// <summary>Partidos del club del usuario en la última pretemporada, por fecha.</summary>
+        public List<PreSeasonMatch> UserPreSeasonMatches() => _preMatches.Where(m => m.Involves(Data.UserClubId) && Current(m.Date)).OrderBy(m => m.Date).ToList();
+
+        // Es de la última pretemporada: a mitad de año, los partidos y torneos del verano quedan solo en el calendario.
+        private bool Current(DateTime day) => _pre == null || day >= _pre.HolidayStart;
 
         /// <summary>Todos los partidos de un torneo, por fecha.</summary>
         /// <param name="cup">Torneo.</param>
@@ -48,7 +51,7 @@ namespace Football.Core.Career
 
         /// <summary>Torneos aceptados de esta pretemporada, por fecha.</summary>
         public List<PreSeasonCup> JoinedPreSeasonCups() =>
-            _preCups.Where(c => c.State == PreSeasonCupState.Accepted || c.State == PreSeasonCupState.Finished).OrderBy(c => c.FirstDay).ToList();
+            _preCups.Where(c => (c.State == PreSeasonCupState.Accepted || c.State == PreSeasonCupState.Finished) && Current(c.FirstDay)).OrderBy(c => c.FirstDay).ToList();
 
         /// <summary>Invitaciones que esperan respuesta, de la que vence antes a la que vence después.</summary>
         public List<PreSeasonCup> PreSeasonOffers() => PreSeasonActive
@@ -88,14 +91,14 @@ namespace Football.Core.Career
             HomePenalties = m.HomePenalties + m.AwayPenalties > 0 ? m.HomePenalties : (int?)null, AwayPenalties = m.HomePenalties + m.AwayPenalties > 0 ? m.AwayPenalties : (int?)null
         };
 
-        /// <summary>Partidos del club para el calendario de una temporada: los de la pretemporada (si es la de ahora) y los oficiales, por fecha.</summary>
+        /// <summary>Partidos del club para el calendario de una temporada: los de las pretemporadas (si es la de ahora) y los oficiales, por fecha.</summary>
         /// <param name="season">Temporada (año).</param>
         public List<Fixture> CalendarFixtures(int season)
         {
             List<Fixture> all = UserFixtures(season);
             if (season == Data.Season)
             {
-                all.InsertRange(0, UserPreSeasonMatches().Select(FixtureOf));
+                all = _preMatches.Where(m => m.Involves(Data.UserClubId)).Select(FixtureOf).Concat(all).OrderBy(f => f.Date).ToList();
             }
 
             return all;
@@ -182,7 +185,7 @@ namespace Football.Core.Career
 
         private DateTime FirstMatchDay()
         {
-            DateTime ready = _pre.Return.AddDays(PreCfg.FirstMatchDay), window = _pre.Opener.AddDays(-PreCfg.WindowDays);
+            DateTime ready = _pre.Return.AddDays(PreCfg.FirstMatchDay), window = _pre.Opener.AddDays(-(_pre.MidYear ? PreCfg.MidYearWindowDays : PreCfg.WindowDays));
             return ready > window ? ready : window;
         }
 
@@ -231,7 +234,7 @@ namespace Football.Core.Career
                 return answer;
             }
 
-            return _preMatches.Count(m => m.CupId == 0) >= PreCfg.MaxFriendlies ? PreSeasonAnswer.Full
+            return _preMatches.Count(m => m.CupId == 0 && Current(m.Date)) >= PreCfg.MaxFriendlies ? PreSeasonAnswer.Full
                 : day < Data.Today.AddDays(PreCfg.NoticeDays) ? PreSeasonAnswer.TooLate : PreSeasonAnswer.Done;
         }
 
@@ -338,18 +341,20 @@ namespace Football.Core.Career
 
             _invitedOn = Data.Today;
             PreSeasonConfig c = PreCfg;
-            IRandom rng = new SeededRandom(Mix(Data.Season * 53L + 11)).Fork("pretemporada" + Data.UserClubId);
+            IRandom rng = new SeededRandom(Mix(Data.Season * 53L + 11)).Fork((_pre.MidYear ? "receso" : "pretemporada") + Data.UserClubId);
             int reputation = ReputationOf(Data.UserClubId);
             var used = new HashSet<int> { Data.UserClubId };
             int[] arrivals = working ? c.FirstOfferDays : c.OfferDays;
-            List<PreSeasonCupTemplate> pool = c.Cups.Where(t => reputation >= t.MinReputation).OrderBy(_ => rng.NextInt(0, int.MaxValue)).ToList();
+            PreSeasonPeriod other = _pre.MidYear ? PreSeasonPeriod.Summer : PreSeasonPeriod.MidYear;
+            List<PreSeasonCupTemplate> pool = c.Cups.Where(t => reputation >= t.MinReputation && t.Period != other).OrderBy(_ => rng.NextInt(0, int.MaxValue)).ToList();
             pool = pool.Where(t => !t.Abroad).Take(1).Concat(pool.Where(t => t.Abroad).Take(1)).Concat(pool).Distinct().ToList(); // siempre uno cerca y, si el club tiene nombre, uno lejos
-            for (int i = 0; i < pool.Count && _preCups.Count < c.CupOffers; i++)
+            for (int i = 0, sent = 0; i < pool.Count && sent < c.CupOffers; i++)
             {
-                PreSeasonCup cup = Invite(pool[i], Data.Today.AddDays(arrivals[Math.Min(_preCups.Count, arrivals.Length - 1)]), used, reputation, rng);
+                PreSeasonCup cup = Invite(pool[i], Data.Today.AddDays(arrivals[Math.Min(sent, arrivals.Length - 1)]), used, reputation, rng);
                 if (cup != null)
                 {
                     _preCups.Add(cup);
+                    sent++;
                 }
             }
         }
@@ -385,7 +390,7 @@ namespace Football.Core.Career
             }
 
             int length = (int)(cup.LastDay(c) - cup.FirstDay).TotalDays;
-            DateTime from = _pre.Opener.AddDays(-c.CupWindowDays), answer = offered.AddDays(c.ReplyDays + 1), to = _pre.Opener.AddDays(-c.QuietDays - length);
+            DateTime from = _pre.Opener.AddDays(-(_pre.MidYear ? c.MidYearCupWindowDays : c.CupWindowDays)), answer = offered.AddDays(c.ReplyDays + 1), to = _pre.Opener.AddDays(-c.QuietDays - length);
             from = from < answer ? answer : from;
             if (from > to)
             {
@@ -685,7 +690,11 @@ namespace Football.Core.Career
             IRandom rng = new SeededRandom(Mix(Data.Season * 1009L - clubId));
             OutsideClub club = _outside?.ClubOf(clubId);
             MatchTeamSetup setup = club != null ? RealForeignSetup(TeamToday(club.Team), rng, PreRivalPlayerId) : GenericSetup(Data.Club(clubId).Name, LevelOf(clubId), rng, PreRivalPlayerId);
-            float energy = RivalEnergyOn(Data.Today);
+            return AtMost(setup, ClubEnergyOn(clubId, Data.Today));
+        }
+
+        private static MatchTeamSetup AtMost(MatchTeamSetup setup, float energy)
+        {
             foreach (PlayerMatchView p in setup.Players.Concat(setup.Bench ?? Array.Empty<PlayerMatchView>()))
             {
                 p.Fitness = Math.Min(p.Fitness, energy);

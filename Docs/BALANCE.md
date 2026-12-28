@@ -1154,3 +1154,19 @@ Una temporada entera con Banfield, cuatro semillas con los remates de antes (6,6
 | Máximo goleador | 26 – 30 | 25 – 33 |
 | Máximo asistidor | 10 – 14 | 10 – 12 |
 | Nota media | 6,12 – 6,13 | 6,11 – 6,13 |
+
+## Pretemporadas de seis semanas y de mitad de año (D-327, 28/12/2026)
+
+Energía prevista de Boca al debut según las semanas de trabajo (los rivales llegan con 86 %):
+
+| Semanas | Mitad de año: vacaciones y energía | Verano: vacaciones y energía |
+|---|---|---|
+| 2 | 41 días, 71 % | 37 días, 72 % |
+| 3 | 34 días, 82 % | 30 días, 82 % |
+| 4 (de base) | 27 días, 87 % | 23 días, 89 % |
+| 5 | 20 días, 91 % | 16 días, 92 % |
+| 6 | 13 días, 92 % | 9 días, 93 % |
+
+La sexta semana suma un punto y cuesta 6 de moral por las vacaciones cortas: es una elección, no la mejor siempre.
+
+**Economía** (`EconomyReport`, 4 semillas, 8 temporadas, 30 clubes): 2,1 clubes en deuda por temporada contra 1,8 antes. No cambia de forma apreciable.
