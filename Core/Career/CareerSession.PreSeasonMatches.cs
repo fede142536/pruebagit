@@ -67,7 +67,7 @@ namespace Football.Core.Career
             }
 
             PreSeasonMatch pre = _preMatches.Where(m => !m.Played && m.Involves(Data.UserClubId)).OrderBy(m => m.Date).FirstOrDefault();
-            return pre != null ? FixtureOf(pre) : NextUserFixture();
+            return pre != null ? FixtureOf(pre) : NextOfficialMatch(); // también las copas continentales: si no, la tarjeta de la central se salteaba el partido de entre semana
         }
 
         /// <summary>Partido de pretemporada del club en un día (null si no hay).</summary>

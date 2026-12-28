@@ -97,12 +97,12 @@ namespace Football.Game
         {
             Color shirt = RefereeShirts[kitIndex];
             bool dark = shirt.grayscale < 0.3f;
-            Color black = new Color(0.07f, 0.07f, 0.08f), gold = new Color(0.93f, 0.74f, 0.2f);
+            Color black = new Color(0.07f, 0.07f, 0.08f);
             return new PlayerLook
             {
                 Shirt = shirt, Secondary = dark ? new Color(0.96f, 0.84f, 0.14f) : black, Pattern = KitPattern.Solid, Shorts = black, Socks = dark ? black : shirt,
                 Skin = MatchView.SkinTones[(variant * 2 + 1) % MatchView.SkinTones.Length], Hair = black, Boots = black, HairStyle = variant % 3, FaceVariant = variant,
-                Crest = ChestCrests.Slot(new KitColors { Shirt = black, Secondary = gold, Pattern = KitPattern.Solid }) // la insignia: negra y dorada
+                Crest = ChestCrests.Slot(new KitColors { Shirt = Color.white, Secondary = black, Pattern = KitPattern.Solid }) // la insignia: blanca y negra (la dorada, al lado de Boca, parecía el escudo de Boca)
             };
         }
 
@@ -179,6 +179,35 @@ namespace Football.Game
             _referee.Position = spot;
             _referee.Heading = Mathf.Atan2(playerAt.y - spot.y, playerAt.x - spot.x) * Mathf.Rad2Deg;
             _referee.Speed = 0f;
+        }
+
+        private bool _gesturing;
+        private Vector2 _gestureAt;
+        private float _gestureHeading;
+        private FigurePose _gesture;
+
+        /// <summary>El árbitro parado en un lugar haciendo un gesto (el VAR), hasta <see cref="EndGesture"/>.</summary>
+        /// <param name="at">Lugar (plano del motor).</param>
+        /// <param name="heading">Hacia dónde mira (grados del motor).</param>
+        /// <param name="pose">El gesto de este cuadro.</param>
+        public void Gesture(Vector2 at, float heading, in FigurePose pose)
+        {
+            if (!_gesturing)
+            {
+                _referee.Model.Cut();
+            }
+
+            _gesturing = true;
+            _gestureAt = at;
+            _gestureHeading = heading;
+            _gesture = pose;
+        }
+
+        /// <summary>Terminó el gesto: vuelve a seguir la jugada.</summary>
+        public void EndGesture()
+        {
+            _gesturing = false;
+            _referee.Model.ActWeight = 0f;
         }
 
         /// <summary>Guarda la tarjeta y sigue el partido.</summary>
@@ -614,6 +643,12 @@ namespace Football.Game
 
             _yellowCard?.SetActive(false);
             _redCard?.SetActive(false);
+            if (_gesturing)
+            {
+                Entrance(0, _gestureAt, _gestureHeading, 0f, _gesture, 1f, false, false, false, deltaTime);
+                return;
+            }
+
             Vector2 target = ball + away * Mathf.Min(gap, Mathf.Max(0f, distance));
             target.x = Mathf.Clamp(target.x, -_halfL, _halfL);
             target.y = Mathf.Clamp(target.y, -_halfW + RefereeTouchlineMargin, _halfW - RefereeTouchlineMargin);

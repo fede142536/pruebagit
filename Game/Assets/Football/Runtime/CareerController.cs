@@ -118,15 +118,20 @@ namespace Football.Game
                 StadiumLook look = known ? StadiumLook.From(Session.Data.Stadiums[f.HomeClubId], crowd) : new StadiumLook { Attendance = crowd, Tiers = StadiumLook.TiersFor(capacity) };
                 look.Name = VenueOf(Session, f);
                 look.Weather = Session.ForecastOf(f).Weather;
+                look.Conditions = Session.ConditionsOf(f);
                 return look;
             }
 
             if (f == null || !Session.Data.Stadiums.TryGetValue(f.HomeClubId, out StadiumState stadium))
             {
-                return StadiumLook.Full;
+                StadiumLook other = StadiumLook.Full;
+                other.Conditions = f != null ? Session.ConditionsOf(f) : null;
+                return other;
             }
 
-            return StadiumLook.From(stadium, Session.ExpectedAttendance(f), Session.ForecastOf(f).Weather); // el mismo cielo que anuncia el pronóstico
+            StadiumLook mine = StadiumLook.From(stadium, Session.ExpectedAttendance(f), Session.ForecastOf(f).Weather); // el mismo cielo que anuncia el pronóstico
+            mine.Conditions = Session.ConditionsOf(f);
+            return mine;
         }
 
         /// <summary>Dónde se juega un partido: el estadio del local, la sede del torneo de verano o, si no se conoce el estadio, el club.</summary>

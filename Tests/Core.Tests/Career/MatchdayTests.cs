@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.IO;
 using System.Linq;
@@ -255,6 +256,10 @@ namespace Football.Core.Tests.Career
             int goals = s.ReserveFixtures.Sum(f => f.HomeGoals.Value + f.AwayGoals.Value);
             Assert.That(goals / (float)s.ReserveFixtures.Count, Is.InRange(2f, 3.6f));
             Assert.That(s.ReserveScorers(1)[0].Goals, Is.InRange(8, 40));
+            List<ReserveScorer> all = s.ReserveScorers(int.MaxValue);
+            float kids = all.Where(x => s.Data.Conditions[x.Player.Id].InReserve || x.Player.AgeOn(s.Data.Today) <= s.MaxReserveAge + 1).Sum(x => x.Goals) / (float)all.Sum(x => x.Goals);
+            TestContext.WriteLine($"goles de los chicos: {kids:P0}");
+            Assert.That(kids, Is.GreaterThan(0.5f), "los hacen sobre todo los chicos, no los suplentes de primera");
             Assert.That(s.Inbox.Chronological.Any(n => n.Key == "news.reserve_champion" || n.Key == "news.reserve_title"), Is.True);
         }
 

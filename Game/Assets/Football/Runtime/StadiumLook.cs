@@ -28,6 +28,11 @@ namespace Football.Game
         public bool StandsWork;
         /// <summary>Clima del partido (oscurece la imagen, moja el césped y hace llover).</summary>
         public MatchWeather Weather;
+        /// <summary>Árbitro, VAR, césped y altura (null = sin definir: los amistosos lo sortean).</summary>
+        public MatchConditions Conditions;
+
+        /// <summary>Desgaste del césped (0 a 1).</summary>
+        public float Wear => Conditions?.PitchWear ?? 0f;
 
         /// <summary>Estadio lleno con todas las tribunas (amistosos y partidos fuera de la carrera).</summary>
         public static StadiumLook Full => new StadiumLook { Attendance = 1f, Tiers = MaxTiers };

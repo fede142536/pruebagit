@@ -13,11 +13,12 @@ namespace Football.Game
         private static readonly Color Dim = new Color(0.04f, 0.06f, 0.09f, 0.9f), VenueDim = new Color(0.02f, 0.03f, 0.05f, 0.9f), Soft = new Color(0.8f, 0.88f, 0.92f), Middle = new Color(0.95f, 0.96f, 0.98f);
         private static readonly Color CutColor = new Color(0.06f, 0.09f, 0.12f, 1f), Ink = new Color(0.05f, 0.07f, 0.1f);
         private const float CenterX = 960f, CenterY = 176f, Width = 1240f, Height = 104f, VersusWidth = 92f, StripeWidth = 14f;
-        private const float CrestSize = 128f, CrestInset = 96f, NameInset = 175f, NameGap = 24f, VenueY = 100f, VenueHeight = 44f, VenueWidth = 560f, IconSize = 30f, IconInset = 34f;
+        private const float CrestSize = 128f, CrestInset = 96f, NameInset = 175f, NameGap = 24f, VenueY = 100f, RefereeY = 52f, VenueHeight = 44f, VenueWidth = 560f, IconSize = 30f, IconInset = 34f;
 
         private readonly GameObject _root, _venueGroup;
         private readonly ClubCrest _left, _right;
-        private readonly Text _leftName, _rightName, _venue;
+        private readonly Text _leftName, _rightName, _venue, _referee;
+        private readonly Image _refereeBack;
         private readonly Image _leftStripe, _rightStripe;
 
         /// <summary>Hay un cartel visible.</summary>
@@ -44,6 +45,8 @@ namespace Football.Game
             UiKit.Panel(v, "FondoEstadio", new Vector2(CenterX, VenueY), new Vector2(VenueWidth, VenueHeight), VenueDim);
             new IconView(v, "IconoEstadio", new Vector2(CenterX - VenueWidth * 0.5f + IconInset, VenueY), IconSize).Set(TileIconKind.Stadium, Soft, CutColor);
             _venue = UiKit.Label(v, "Estadio", new Vector2(CenterX + IconInset * 0.5f, VenueY), new Vector2(VenueWidth - IconInset * 2f, VenueHeight), string.Empty, 28, Soft, TextAnchor.MiddleCenter);
+            _refereeBack = UiKit.Panel(r, "FondoArbitro", new Vector2(CenterX, RefereeY), new Vector2(VenueWidth, VenueHeight), VenueDim);
+            _referee = UiKit.Label(r, "Arbitro", new Vector2(CenterX, RefereeY), new Vector2(VenueWidth - 24f, VenueHeight), string.Empty, 27, Soft, TextAnchor.MiddleCenter);
             _root.SetActive(false);
         }
 
@@ -64,7 +67,8 @@ namespace Football.Game
         /// <param name="homeColor">Color del local.</param>
         /// <param name="awayColor">Color del visitante.</param>
         /// <param name="venue">Nombre del estadio (nulo o vacío si no se conoce).</param>
-        public void Show(TeamDefinition home, TeamDefinition away, Color homeColor, Color awayColor, string venue = null)
+        /// <param name="referee">Quién dirige y cómo (nulo o vacío si no se sabe).</param>
+        public void Show(TeamDefinition home, TeamDefinition away, Color homeColor, Color awayColor, string venue = null, string referee = null)
         {
             if (!_root.activeSelf)
             {
@@ -77,6 +81,11 @@ namespace Football.Game
                 bool named = !string.IsNullOrEmpty(venue);
                 _venue.text = named ? venue.ToUpperInvariant() : string.Empty;
                 _venueGroup.SetActive(named);
+                bool officiated = !string.IsNullOrEmpty(referee);
+                _referee.text = officiated ? referee : string.Empty;
+                UiKit.FitToBox(_referee);
+                _referee.gameObject.SetActive(officiated);
+                _refereeBack.gameObject.SetActive(officiated);
                 _root.SetActive(true);
             }
         }

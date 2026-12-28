@@ -98,6 +98,7 @@ namespace Football.Game
         private readonly CareerStaffScreen _staff;
         private readonly CareerTransferLogScreen _transferLog;
         private readonly CareerWorldLeaguesScreen _world;
+        private readonly CareerMatchdayScreen _matchday;
         private readonly CareerPreSeasonScreen _preSeason;
         private readonly CareerRecruitingScreen _recruiting;
         private readonly CareerAssistantScreen _assistant;
@@ -232,6 +233,7 @@ namespace Football.Game
             _staff = new CareerStaffScreen(Root, this);
             _transferLog = new CareerTransferLogScreen(Root, this);
             _world = new CareerWorldLeaguesScreen(Root, this);
+            _matchday = new CareerMatchdayScreen(Root, this);
             _preSeason = new CareerPreSeasonScreen(Root, this, (title, options, picked, chosen) => _picker.Show(title, options, picked, chosen));
             _recruiting = new CareerRecruitingScreen(Root, this);
             _assistant = new CareerAssistantScreen(Root, this);
@@ -663,7 +665,7 @@ namespace Football.Game
                 case CareerSection.Squad: case CareerSection.Lineup: case CareerSection.Contracts: case CareerSection.Reserve: case CareerSection.Recruiting: case CareerSection.Training: case CareerSection.Medical: case CareerSection.Dressing: case CareerSection.Assistant: case CareerSection.PlayerStats: case CareerSection.Staff: return 1;
                 case CareerSection.Market: case CareerSection.Transfers: case CareerSection.Agents: case CareerSection.Shortlist: case CareerSection.TransferLog: case CareerSection.Deal: return 2;
                 case CareerSection.Office: case CareerSection.Finance: case CareerSection.Stadium: case CareerSection.Projects: case CareerSection.Works: case CareerSection.Notifications: case CareerSection.MatchOptions: case CareerSection.JobOffers: return 3;
-                case CareerSection.Calendar: case CareerSection.History: case CareerSection.Recap: case CareerSection.WorldLeagues: case CareerSection.PreSeason: return 4;
+                case CareerSection.Calendar: case CareerSection.History: case CareerSection.Recap: case CareerSection.WorldLeagues: case CareerSection.PreSeason: case CareerSection.Matchday: return 4;
                 case CareerSection.Menu: return _menu.Tab;
                 default: return 0; // central y sponsor
             }
@@ -737,6 +739,7 @@ namespace Football.Game
             _transferLog.SetVisible(section == CareerSection.TransferLog);
             _world.SetVisible(section == CareerSection.WorldLeagues);
             _preSeason.SetVisible(section == CareerSection.PreSeason);
+            _matchday.SetVisible(section == CareerSection.Matchday);
             _recruiting.SetVisible(section == CareerSection.Recruiting);
             _assistant.SetVisible(section == CareerSection.Assistant);
             _projects.SetVisible(section == CareerSection.Projects);
@@ -1030,6 +1033,7 @@ namespace Football.Game
                     case CareerSection.TransferLog: _transferLog.Tap(p); break;
                     case CareerSection.WorldLeagues: _world.Tap(p); break;
                     case CareerSection.PreSeason: _preSeason.Tap(p); break;
+                    case CareerSection.Matchday: _matchday.Tap(p); break;
                     case CareerSection.Recruiting: _recruiting.Tap(p); break;
                     case CareerSection.Assistant: _assistant.Tap(p); break;
                     case CareerSection.Projects: _projects.Tap(p); break;
@@ -1083,6 +1087,7 @@ namespace Football.Game
                 case CareerSection.TransferLog: _transferLog.Refresh(); break;
                 case CareerSection.WorldLeagues: _world.Refresh(); break;
                 case CareerSection.PreSeason: _preSeason.Refresh(); break;
+                case CareerSection.Matchday: _matchday.Refresh(); break;
                 case CareerSection.Recruiting: _recruiting.Refresh(); break;
                 case CareerSection.Assistant: _assistant.Refresh(); break;
                 case CareerSection.Projects: _projects.Refresh(); break;

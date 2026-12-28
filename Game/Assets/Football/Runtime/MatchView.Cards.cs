@@ -86,6 +86,11 @@ namespace Football.Game
                 return;
             }
 
+            if (s.Phase == MatchPhase.Review)
+            {
+                return; // la tarjeta que sale del VAR se muestra al terminar la revisión
+            }
+
             CardTuning t = ViewTuning.Current.Cards;
             if (_officials == null || Staged || _changing || _review || _replayAngle != NoReplay || (_cardOn && s.Phase != MatchPhase.SetPiece))
             {

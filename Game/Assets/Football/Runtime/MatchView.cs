@@ -328,6 +328,9 @@ namespace Football.Game
         /// <summary>Césped según el clima: mojado y más oscuro con lluvia (las franjas casi no se distinguen), algo apagado con el cielo nublado.</summary>
         private Color WetTint(Color color)
         {
+            Color tired = ViewTuning.Current.Pitch.Tired;
+            float wear = Mathf.Clamp01(_look.Wear);
+            color = new Color(Mathf.Min(1f, color.r * Mathf.Lerp(1f, tired.r, wear)), color.g * Mathf.Lerp(1f, tired.g, wear), color.b * Mathf.Lerp(1f, tired.b, wear), color.a); // gastado, tira a amarillo
             switch (_look.Weather)
             {
                 case MatchWeather.Rain:
@@ -422,6 +425,7 @@ namespace Football.Game
             AddMesh("Pista", apron, _look.Weather == MatchWeather.Night ? NightColor(TrackColor, NightGrass) : TrackColor);
 
             BuildGrass(halfL, halfW);
+            BuildWornPatches(halfL, halfW);
 
             var lines = new MeshBuilder();
             Rectangle(lines, -halfL, -halfW, halfL, halfW);
@@ -2461,6 +2465,7 @@ namespace Football.Game
             AdvanceEnding(deltaTime);
             AdvanceChange(deltaTime);
             AdvanceCards(current, deltaTime);
+            AdvanceVar(deltaTime);
             _confetti?.Update(deltaTime, _camPosition);
             _grass?.Update(deltaTime);
             _rain?.Update(deltaTime, new Vector2(Mathf.Lerp(previous.BallX, current.BallX, alpha), Mathf.Lerp(previous.BallY, current.BallY, alpha)),
@@ -2664,7 +2669,7 @@ namespace Football.Game
                 model.Injured = !Closing && current.Injured[i]; // en el festejo no duele nada
                 model.Pose(ToUnity(x, y, ground), heading, speed, ReferenceTopSpeed, action, -relative, diveRight, deltaTime,
                     current.DiveHeight[i], holdingThrow, holdingBall, lookPitch);
-                if (BlocksTheShot(i, ToUnity(x, y, 0f)) || HidesTheCard(i, x, y))
+                if (BlocksTheShot(i, ToUnity(x, y, 0f)) || HidesTheCard(i, x, y) || HidesTheReferee(x, y))
                 {
                     model.SetVisible(false);
                 }
@@ -2747,7 +2752,7 @@ namespace Football.Game
 
             if (_controlArrow != null)
             {
-                if (CelebrationCloseUp || Closing || _penaltyView || _cardOn)
+                if (CelebrationCloseUp || Closing || _penaltyView || RefereeScene)
                 {
                     controlled = passTarget = switchTarget = _runner = _second = -1; // en los planos del festejo y en los penales no hay flechas ni aros
                 }
@@ -3060,6 +3065,10 @@ namespace Football.Game
             {
                 ChangeCamera(out position, out lookAt);
             }
+            else if (_varOn && live)
+            {
+                VarCamera(out position, out lookAt);
+            }
             else if (_cardOn && live)
             {
                 CardCamera(out position, out lookAt);
@@ -3137,7 +3146,7 @@ namespace Football.Game
 
             if (_nearStand != null)
             {
-                bool wantNear = (_replayAngle != NoReplay || _review || _cameraMode == CameraPro) && SeesNearSide(position, lookAt) || _penaltyView && _aimedFreeKick && SeesNearSide(position, lookAt) || _teamIntro && !EntranceScript.Inside(_shot) || _introTime < _introDuration || CelebrationCloseUp || ChampionsNeedNearStand || EndingNeedsNearStand || _changing || _cardOn && SeesNearSide(position, lookAt); // la tribuna del lateral de la cámara solo se ve mientras la cámara mira hacia ahí
+                bool wantNear = (_replayAngle != NoReplay || _review || _cameraMode == CameraPro) && SeesNearSide(position, lookAt) || _penaltyView && _aimedFreeKick && SeesNearSide(position, lookAt) || _teamIntro && !EntranceScript.Inside(_shot) || _introTime < _introDuration || CelebrationCloseUp || ChampionsNeedNearStand || EndingNeedsNearStand || _changing || RefereeScene && SeesNearSide(position, lookAt); // la tribuna del lateral de la cámara solo se ve mientras la cámara mira hacia ahí
                 if (_nearStand.gameObject.activeSelf != wantNear)
                 {
                     _nearStand.gameObject.SetActive(wantNear);

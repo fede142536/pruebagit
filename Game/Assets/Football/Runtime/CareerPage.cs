@@ -79,6 +79,8 @@ namespace Football.Game
         PreSeason,
         /// <summary>Negociación de un pase: con el club y con el jugador (se abre desde el mercado y la lista de ojeo).</summary>
         Deal,
+        /// <summary>La previa del próximo partido: árbitro, VAR, cancha y viaje (se abre desde la central y desde el menú de temporada).</summary>
+        Matchday,
         /// <summary>Cuerpo técnico: puestos, candidatos, cursos y despidos (se abre desde el menú del plantel).</summary>
         Staff
     }

@@ -565,6 +565,20 @@ namespace Football.Game
         public float BadgeWidth = 19f, BadgeHeight = 27f, BadgeGap = 5f;
     }
 
+    /// <summary>La toma del VAR (se lee de <c>Resources/view_tuning.json</c>).</summary>
+    [Serializable]
+    public sealed class VarTuning
+    {
+        /// <summary>Cámara: distancia al árbitro, altura y adónde mira (m); cuánto se acerca por segundo (0 a 1).</summary>
+        public float Distance = 4.4f, Height = 1.7f, Look = 1.42f, PushRate = 0.03f;
+        /// <summary>A cuánto de la línea de visión alguien tapa y cuánto se queda adentro de la cancha (m); preferencia por el lado del medio.</summary>
+        public float Clear = 0.8f, Inside = 6f, Behind = 0.01f;
+        /// <summary>Lo que dura el gesto de la pantalla antes de escuchar el auricular (s).</summary>
+        public float ScreenSeconds = 1.2f;
+        /// <summary>Segundos antes de que un toque la saltee.</summary>
+        public float TapGrace = 0.3f;
+    }
+
     /// <summary>Los cambios durante el partido (se lee de <c>Resources/view_tuning.json</c>): el guion lo arma <see cref="ChangeScript"/>.</summary>
     [Serializable]
     public sealed class ChangeTuning
@@ -692,6 +706,13 @@ namespace Football.Game
         public int LowQualityWidth = 1024;
         /// <summary>Filtrado anisotrópico de la textura (mejora el césped visto de costado).</summary>
         public int Aniso = 4;
+        /// <summary>Tierra de los manchones de una cancha gastada y su opacidad máxima.</summary>
+        public Color Bare = new Color(0.43f, 0.35f, 0.2f);
+        public float PatchAlpha = 0.85f;
+        /// <summary>Desde qué desgaste (0 a 1) aparecen manchones, cuántos con poco y con todo, y su tamaño (m).</summary>
+        public float PatchesFrom = 0.25f, PatchesMin = 14f, PatchesMax = 90f, PatchSize = 1.9f;
+        /// <summary>Tono amarillento de todo el césped con el desgaste al máximo (multiplica el color).</summary>
+        public Color Tired = new Color(1.16f, 0.95f, 0.8f);
         /// <summary>Semilla del ruido (el mismo campo se ve igual cada partido).</summary>
         public int Seed = 7;
         /// <summary>Cuánto oscurece la sombra de las tribunas el borde del césped (0 nada, 0,4 mucho).</summary>
@@ -992,6 +1013,8 @@ namespace Football.Game
         public ChangeTuning Change = new ChangeTuning();
         /// <summary>Las tarjetas.</summary>
         public CardTuning Cards = new CardTuning();
+        /// <summary>El VAR.</summary>
+        public VarTuning Var = new VarTuning();
         /// <summary>El oscurecido bajo los pies.</summary>
         public ShadeTuning Shade = new ShadeTuning();
         /// <summary>Los abrazos.</summary>

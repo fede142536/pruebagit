@@ -24,7 +24,7 @@ namespace Football.Game
         private const string HomeKitKey = "football.homekit";
         private const string AwayKitKey = "football.awaykit";
         private const string DifficultyKey = "football.difficulty";
-        private const string WeatherKey = "football.weather";
+        private const string WeatherKey = "football.weather", VarKey = "football.var";
         /// <summary>Mayor valor de <see cref="Weather"/>: 0 al azar y después cada clima (soleado, nublado, lluvia, noche).</summary>
         public const int WeatherOptions = 4;
         private const string IntroKey = "football.teamintro";
@@ -114,6 +114,8 @@ namespace Football.Game
         public int Difficulty = 2;
         /// <summary>Muestra la introducción de TV (salida del túnel y foto de los equipos) antes del partido.</summary>
         public bool TeamIntro = true;
+        /// <summary>Revisiones del VAR en los partidos que lo tienen.</summary>
+        public bool Var = true;
         /// <summary>Clima de los amistosos: 0 al azar, 1 despejado, 2 nublado, 3 lluvia.</summary>
         public int Weather;
         /// <summary>Duración elegida (índice en <see cref="TeamCatalog.HalfMinutes"/>).</summary>
@@ -255,6 +257,7 @@ namespace Football.Game
                 CameraMode = Mathf.Clamp(PlayerPrefs.GetInt(CameraKey, 0), 0, CameraLabelKeys.Length - 1),
                 CameraDistance = Mathf.Clamp(PlayerPrefs.GetInt(CameraDistanceKey, DefaultCameraDistance), 0, CameraDistances.Length - 1),
                 DeadZone = Mathf.Clamp(PlayerPrefs.GetInt(DeadZoneKey, 1), 0, DeadZoneLabels.Length - 1),
+                Var = PlayerPrefs.GetInt(VarKey, 1) == 1,
                 Vibration = PlayerPrefs.GetInt(VibrationKey, 1) == 1
             };
 
@@ -314,6 +317,7 @@ namespace Football.Game
             PlayerPrefs.SetInt(AwayKitKey, AwayKit);
             PlayerPrefs.SetInt(DifficultyKey, Difficulty);
             PlayerPrefs.SetInt(WeatherKey, Weather);
+            PlayerPrefs.SetInt(VarKey, Var ? 1 : 0);
             PlayerPrefs.SetInt(IntroKey, TeamIntro ? 1 : 0);
             PlayerPrefs.SetInt(LengthKey, Length);
             PlayerPrefs.SetInt(NamesKey, (int)Names);

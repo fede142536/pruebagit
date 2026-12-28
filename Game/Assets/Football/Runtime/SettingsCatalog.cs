@@ -83,7 +83,8 @@ namespace Football.Game
             Item(SettingCategory.Rules, false, s => Locale.Get("set.minutes") + ": " + TeamCatalog.HalfMinutes[s.Length], s => s.Length = (s.Length + 1) % TeamCatalog.HalfMinutes.Length),
             Item(SettingCategory.Rules, false, s => Locale.Get("set.difficulty") + ": " + TeamCatalog.DifficultyLabels[s.Difficulty].ToUpperInvariant(),
                 s => s.Difficulty = (s.Difficulty + 1) % TeamCatalog.DifficultyLabels.Length),
-            Item(SettingCategory.Rules, false, s => Locale.Get("set.speed") + ": " + GameSettings.SpeedLabels[s.Speed], s => s.Speed = (s.Speed + 1) % GameSettings.Speeds.Length)
+            Item(SettingCategory.Rules, false, s => Locale.Get("set.speed") + ": " + GameSettings.SpeedLabels[s.Speed], s => s.Speed = (s.Speed + 1) % GameSettings.Speeds.Length),
+            Item(SettingCategory.Rules, false, s => Locale.Get("set.var") + ": " + YesNo(s.Var), s => s.Var = !s.Var)
         };
 
         private static SettingItem Item(SettingCategory c, bool live, Func<GameSettings, string> text, Action<GameSettings> next, bool desktopOnly = false) =>

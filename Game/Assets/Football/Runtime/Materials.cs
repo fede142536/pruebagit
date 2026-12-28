@@ -126,6 +126,20 @@ namespace Football.Game
             return _shade;
         }
 
+        /// <summary>Mancha suave sobre el césped (la tierra de una cancha gastada). Devuelve null si el dispositivo no la admite.</summary>
+        /// <param name="color">Color.</param>
+        /// <param name="alpha">Opacidad.</param>
+        public static Material CreateStain(Color color, float alpha)
+        {
+            if (GetGlow() == null)
+            {
+                return null;
+            }
+
+            return new Material(_glow) { mainTexture = GlowTexture.GetShade(), color = new Color(color.r, color.g, color.b, alpha), renderQueue = StainQueue };
+        }
+
+        private const int StainQueue = 2050; // después del césped y antes de las sombras de los jugadores
         private const string PlayerShaderName = "FootballPlayer";
         private const string CrowdShaderName = "FootballCrowd";
         private const string ShadowPassName = "SRPDefaultUnlit";

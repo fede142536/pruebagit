@@ -76,7 +76,7 @@ namespace Football.Game
         private readonly UiButton _tablePrev, _tableNext;
         private readonly Text _tableRange, _cupTitle, _cupBye;
         private readonly TextGrid _cup;
-        private readonly UiButton _openCalendar, _openHistory, _openStandings, _openStats, _openReports;
+        private readonly UiButton _openCalendar, _openHistory, _openStandings, _openStats, _openReports, _openMatchday;
         private int _cupRound = -1; // -1: la ronda del usuario
         private int _cupPage;       // página de cruces dentro de la ronda
         private int _autoKind = -1;  // 0 sin partido, 1 liga, 2 copa: al cambiar se elige la tabla que corresponde
@@ -151,6 +151,7 @@ namespace Football.Game
             _homeStars = new StarRating(m, new Vector2(690f, 600f));
             _awayStars = new StarRating(m, new Vector2(960f, 600f));
             _noMatch = UiKit.Label(p, "SinPartido", new Vector2(825f, 680f), new Vector2(500f, 60f), string.Empty, 28, UiTheme.TextDim);
+            _openMatchday = UiKit.Button(p, "AbrirPrevia", new Vector2(825f, 505f), new Vector2(420f, 64f), Locale.Get("matchday.title"), 28, UiTheme.Button);
             _play = UiKit.Button(p, "Jugar", new Vector2(825f, 395f), new Vector2(420f, 84f), Locale.Get("career.play"), 34, UiTheme.AccentDark);
             _advance = UiKit.Button(p, "Avanzar", new Vector2(825f, 395f), new Vector2(420f, 84f), Locale.Get("career.advance"), 34, UiTheme.AccentDark);
 
@@ -436,6 +437,7 @@ namespace Football.Game
             bool today = Session.PendingUserFixture != null;
             _matchGroup.SetActive(next != null);
             _noMatch.gameObject.SetActive(next == null);
+            _openMatchday.SetVisible(next != null);
             if (next == null)
             {
                 _noMatch.text = Session.TournamentOver
@@ -840,6 +842,12 @@ namespace Football.Game
                 return;
             }
 
+            if (_openMatchday.Root.activeSelf && _openMatchday.Contains(p))
+            {
+                Host.OpenFrom(CareerSection.Matchday, CareerSection.Hub);
+                return;
+            }
+
             if (_openReports.Root.activeSelf && _openReports.Contains(p))
             {
                 Host.OpenReports(Session.NextOpponentId() != 0 ? 0 : 1);
@@ -1076,7 +1084,8 @@ namespace Football.Game
             Club me = d.Club(d.UserClubId);
             bool home = f.HomeClubId == d.UserClubId;
             Club rival = d.Club(home ? f.AwayClubId : f.HomeClubId);
-            _matchLine.text = d.Club(f.HomeClubId).Name + "  vs  " + d.Club(f.AwayClubId).Name + "  ·  " + Locale.Get(home ? "career.prematch.home" : "career.prematch.away");
+            _matchLine.text = d.Club(f.HomeClubId).Name + "  vs  " + d.Club(f.AwayClubId).Name + "  ·  " + Locale.Get(home ? "career.prematch.home" : "career.prematch.away") + "  ·  " + CareerMatchdayScreen.RefereeLine(Session, f);
+            UiKit.FitToBox(_matchLine);
             TeamDefinition mine = TeamOf(me), theirs = TeamOf(rival);
             TeamDefinition left = home ? mine : theirs, right = home ? theirs : mine; // el local a la izquierda
             int leftChoice = home ? Host.KitChoice : Host.RivalKitChoice, rightChoice = home ? Host.RivalKitChoice : Host.KitChoice;

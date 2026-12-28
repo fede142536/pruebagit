@@ -41,7 +41,9 @@ namespace Football.Game
         private readonly int[] _selected = new int[Categories];
         private readonly List<(RemodelCategory, int)> _order = new List<(RemodelCategory, int)>();
         private readonly UiButton _contract, _back, _allWorks;
-        private readonly Text _total, _selection, _clubName, _stadiumName, _capacity, _parking, _pitch;
+        private readonly Text _total, _selection, _clubName, _stadiumName, _capacity, _parking, _pitch, _wear;
+        private readonly UiBar _wearBar;
+        private readonly UiButton _reseed;
         private readonly ClubCrest _crest;
         private readonly Image[] _stands = new Image[4];
         private readonly Image[] _ring = new Image[4];
@@ -95,6 +97,10 @@ namespace Football.Game
             _capacity = Indicator(p, 0, "stadium.ind.capacity");
             _parking = Indicator(p, 1, "stadium.ind.parking");
             _pitch = Indicator(p, 2, "stadium.ind.pitch");
+
+            _wear = UiKit.Label(p, "Desgaste", new Vector2(1240f, 712f), new Vector2(420f, 40f), string.Empty, 26, UiTheme.Text, TextAnchor.MiddleLeft);
+            _wearBar = new UiBar(p, "DesgasteBarra", new Vector2(1240f, 680f), new Vector2(420f, 16f));
+            _reseed = UiKit.Button(p, "Resembrar", new Vector2(1665f, 697f), new Vector2(390f, 62f), string.Empty, 26, UiTheme.AccentDark);
 
             // Vista isométrica: un grupo aplastado en Y y, adentro, otro girado 45°.
             Transform squash = Pivot(p, "Iso", new Vector2(1450f, 400f));
@@ -276,6 +282,14 @@ namespace Football.Game
             _parking.text = CareerText.Count(s.ParkingSpaces);
             _pitch.text = Locale.Get("pitch." + (int)s.Pitch);
             _pitch.color = StatusColors.For((int)s.Pitch / 4f);
+            float wear = Session.PitchWearOf(Data.UserClubId);
+            int state = CareerMatchdayScreen.StateOf(wear), left = Session.ReseedDaysLeft;
+            Color tint = state == 0 ? UiTheme.PriorityLow : state == 1 ? UiTheme.Amber : UiTheme.Danger;
+            _wear.text = CareerText.Format("matchday.wear", Locale.Get("matchday.wear." + state), CareerText.Percent(wear));
+            _wear.color = tint;
+            _wearBar.Set(1f - wear, tint);
+            _reseed.Label.text = left > 0 ? CareerText.Format("stadium.reseeding", left) : CareerText.Format("stadium.reseed", CareerText.Money(Session.ReseedCost));
+            _reseed.Background.color = left > 0 || wear <= 0f ? UiTheme.Button : UiTheme.AccentDark;
 
             // Tribunas: tantos anillos como el estadio 3D; la de enfrente lleva andamios si se amplía.
             int tiers = StadiumLook.TiersFor(s.Capacity);
@@ -350,6 +364,14 @@ namespace Football.Game
             if (_allWorks.Contains(p))
             {
                 Host.OpenFrom(CareerSection.Works, CareerSection.Stadium);
+                return;
+            }
+
+            if (_reseed.Contains(p))
+            {
+                bool busy = Session.ReseedDaysLeft > 0, fine = Session.PitchWearOf(Data.UserClubId) <= 0f;
+                Host.SetStatus(Session.Reseed() ? Locale.Get("stadium.reseed.done") : Locale.Get(busy ? "stadium.reseed.busy" : fine ? "stadium.reseed.fine" : "stadium.result.3"));
+                Refresh();
                 return;
             }
 

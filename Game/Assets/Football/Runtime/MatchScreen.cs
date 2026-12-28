@@ -165,7 +165,7 @@ namespace Football.Game
                 _careerUserIsHome = match.UserIsHome;
                 ShootoutOrder = match.ShootoutOrder;
                 AggregateLead = match.AggregateLead;
-                var look = new StadiumLook { Attendance = match.Attendance, Name = match.Stadium, Tiers = match.Tiers, StandsWork = match.StandsWork, Weather = match.Weather };
+                var look = new StadiumLook { Attendance = match.Attendance, Name = match.Stadium, Tiers = match.Tiers, StandsWork = match.StandsWork, Weather = match.Weather, Conditions = match.Conditions };
                 BeginUnsafe(team, rival, null, null, MatchResume.ReadKit(match.Kits[0]), MatchResume.ReadKit(match.Kits[1]), match.Difficulty, match.HalfMinutes, false,
                     match.Mode == BookmarkMode.Indoor, match.Teams[0], match.Teams[1], look, !match.UserIsHome, null, match, speedFactor);
                 LastError = null;
@@ -262,6 +262,7 @@ namespace Football.Game
             _championCard = new ChampionCard(c);
             _endingCard = new EndingCard(c);
             _changeCard = new ChangeCard(c);
+            _varPanel = new VarPanel(c);
             _controls = new TouchControls(_canvas);
             _debug = new DebugPanel(c);
             _debug.Extra = AppendLoadStatus;
@@ -608,6 +609,19 @@ namespace Football.Game
                 look.Weather = PickWeather(rng.Fork("weather")); // los amistosos usan el clima elegido (o al azar); la carrera, el del pronóstico
             }
 
+            bool official = !benchmark && !drill.HasValue && !indoor;
+            if (official && look.Conditions == null)
+            {
+                look.Conditions = new MatchConditions { Var = true }; // amistoso: un árbitro al azar y con VAR
+                IRandom whistle = rng.Fork("referee");
+                config.Referees.Appoint(look.Conditions, config.Referees.Pick(whistle, null));
+            }
+
+            MatchConditions conditions = official ? look.Conditions : new MatchConditions();
+            conditions.Var &= resuming || _settings.Var;
+            _refereeLine = string.IsNullOrEmpty(conditions.Referee) ? string.Empty
+                : CareerText.Format("mx.referee", conditions.Referee.ToUpperInvariant(), Locale.Get("referee.style." + (int)conditions.Style));
+            config.ApplyConditions(conditions); // césped gastado y altura
             config.ApplyWeather(look.Weather); // cancha mojada: patina la pelota, se escapa al arquero, se resbala y cansa más
             _rainy = look.Weather == MatchWeather.Rain;
             if (!benchmark && !IsPractice && prebuiltHome == null && prebuiltAway == null)
@@ -621,6 +635,7 @@ namespace Football.Game
                 {
                     ExtraTimeAllowed = _knockout && !benchmark && (bookmark == null || !Football.Core.Career.CareerSession.IsPreSeason(bookmark.FixtureId)), // los torneos de verano van directo a los penales
                     AggregateLead = AggregateLead,
+                    Conditions = conditions,
                     ManualHalfTime = !benchmark // en el descanso el partido espera a que salgas del menú (el benchmark sigue solo)
                 };
                 engine.SetHuman(0, !benchmark && !_spectator);
@@ -703,6 +718,8 @@ namespace Football.Game
             _cutShade.gameObject.SetActive(false);
             _replaying = false;
             _celebrationTimer = 0f;
+            _varShown = _varSaid = false;
+            _varPanel.Hide();
             _homeKit = homeKit;
             _awayKit = awayKit;
             _plate.Hide();
@@ -813,6 +830,7 @@ namespace Football.Game
             bookmark.Difficulty = difficulty;
             bookmark.HalfMinutes = halfMinutes;
             bookmark.Weather = look.Weather;
+            bookmark.Conditions = look.Conditions ?? new MatchConditions();
             bookmark.Attendance = look.Attendance;
             bookmark.Stadium = look.Name;
             bookmark.Tiers = look.Tiers;
@@ -912,6 +930,7 @@ namespace Football.Game
             _championCard.Hide();
             _endingCard.Hide();
             _changeCard.Hide();
+            _varPanel.Hide();
             _lineupCard.SetActive(false);
             _playerHud.SetVisible(false);
             _view?.Destroy();
@@ -1154,7 +1173,7 @@ namespace Football.Game
                         _introLineup.Hide();
                         _plate.Hide();
                         _matchupCard.Show(_hostIsSecondTeam ? _awayTeam : _homeTeam, _hostIsSecondTeam ? _homeTeam : _awayTeam,
-                            (_hostIsSecondTeam ? _awayKit : _homeKit).Shirt, (_hostIsSecondTeam ? _homeKit : _awayKit).Shirt, _stadiumName);
+                            (_hostIsSecondTeam ? _awayKit : _homeKit).Shirt, (_hostIsSecondTeam ? _homeKit : _awayKit).Shirt, _stadiumName, _refereeLine);
                     }
                     else
                     {
@@ -1239,6 +1258,7 @@ namespace Football.Game
             KeepProgress(deltaTime);
             AllocProbe.Mark(AllocProbe.Part.Engine);
             HandleEvents();
+            UpdateVar(deltaTime);
             UpdateCutFade(deltaTime);
             UpdateHud();
             _audio.CrowdWhistling = AsksForTime ? ViewTuning.Current.Ending.HurryLevel : 0f;
@@ -1289,7 +1309,7 @@ namespace Football.Game
             AllocProbe.Mark(AllocProbe.Part.ViewRender);
             MatchPlayer holder = _engine.Owner ?? _engine.LastToucher;
             bool cleanScreen = _celebrationTimer > 0f || _replaying; // festejo o repetición; el fotograma en que empieza la repetición también cuenta
-            bool penaltyView = _view.PenaltyView || _view.CardScene; // detrás del que patea: ni mapa ni nombres, solo el arco
+            bool penaltyView = _view.PenaltyView || _view.RefereeScene; // detrás del que patea: ni mapa ni nombres, solo el arco
             if (penaltyView)
             {
                 _radar.Hide();
@@ -1300,9 +1320,9 @@ namespace Football.Game
             }
 
             AllocProbe.Mark(AllocProbe.Part.Radar);
-            if (_view.CardScene != _cardShown)
+            if (_view.RefereeScene != _cardShown)
             {
-                _cardShown = _view.CardScene;
+                _cardShown = _view.RefereeScene;
                 _banner.text = string.Empty;
                 ApplyControlsVisibility();
             }
@@ -1732,6 +1752,11 @@ namespace Football.Game
                 }
 
                 input.SkipWait = _engine.Phase == MatchPhase.SetPiece && !_engine.AwaitingHumanRestart && _controls.FreeTap; // un toque en una parte libre de la pantalla salta la espera
+                if (_engine.Phase == MatchPhase.Review)
+                {
+                    input.SkipWait |= _varTime > ViewTuning.Current.Var.TapGrace && TappedThisFrame(); // un toque adelanta la decisión y otro la saca del medio
+                }
+
                 if (_view.CardScene)
                 {
                     input.SkipWait |= TappedThisFrame(); // en la toma de la tarjeta no hay botones: cualquier toque la saltea
@@ -2133,6 +2158,7 @@ namespace Football.Game
         private const int LineupRows = 11;
         private LowerThird _plate;
         private GameObject _lineupCard;
+        private string _refereeLine;              // quién dirige y cómo, para el mismo cartel
         private string _stadiumName;              // nombre del estadio para el cartel de la salida (vacío en los amistosos)
         private MatchupCard _matchupCard;      // cartel con los dos escudos mientras salen del túnel
         private IntroLineup _introLineup;       // alineaciones de a tres sobre la cámara de la presentación de TV

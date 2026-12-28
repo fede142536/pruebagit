@@ -162,13 +162,19 @@ namespace Football.Core.Career
 
         private float ReserveLevel(List<Player> team)
         {
-            List<float> best = team.Select(p => PlayerRatings.Overall(p.Attributes, p.Position)).OrderByDescending(r => r).Take(StartingEleven).ToList();
+            List<Player> eleven = ReserveEleven(team), own = eleven.Where(IsReserve).ToList(); // manda el nivel de los chicos: un club sin cantera no gana por prestar suplentes
+            List<float> best = (own.Count > 0 ? own : eleven).Select(p => PlayerRatings.Overall(p.Attributes, p.Position)).ToList();
             return best.Count == 0 ? 0f : best.Average();
         }
 
+        private bool IsReserve(Player p) => Data.Conditions.TryGetValue(p.Id, out PlayerCondition c) && c.InReserve;
+
+        // Juegan los chicos; los de primera sin convocar completan el equipo.
+        private List<Player> ReserveEleven(List<Player> team) => team.OrderByDescending(IsReserve).ThenByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id).Take(StartingEleven).ToList();
+
         private void ShareGoals(List<Player> team, int goals, IRandom rng)
         {
-            List<Player> eleven = team.OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id).Take(StartingEleven).ToList();
+            List<Player> eleven = ReserveEleven(team);
             for (int g = 0; g < goals; g++)
             {
                 Player scorer = PickByLine(eleven, rng, null);
@@ -189,7 +195,8 @@ namespace Football.Core.Career
 
         private Player PickByLine(List<Player> team, IRandom rng, Player except)
         {
-            float Weight(Player p) => p == except ? 0f : _cfg.Career.ReserveGoalChance[(int)PlayerRatings.LineOf(p.Position)] * PlayerRatings.Overall(p.Attributes, p.Position);
+            float Weight(Player p) => p == except ? 0f : _cfg.Career.ReserveGoalChance[(int)PlayerRatings.LineOf(p.Position)] * PlayerRatings.Overall(p.Attributes, p.Position)
+                * (IsReserve(p) ? 1f : _cfg.Career.ReserveLeague.FirstTeamGoalShare);
             float left = rng.NextFloat() * team.Sum(Weight);
             foreach (Player p in team)
             {

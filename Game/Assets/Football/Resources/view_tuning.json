@@ -134,6 +134,13 @@
     "TextureWidth": 1536,
     "LowQualityWidth": 1024,
     "Aniso": 4,
+    "Bare": { "r": 0.43, "g": 0.35, "b": 0.2, "a": 1.0 },
+    "PatchAlpha": 0.85,
+    "PatchesFrom": 0.25,
+    "PatchesMin": 14.0,
+    "PatchesMax": 90.0,
+    "PatchSize": 1.9,
+    "Tired": { "r": 1.16, "g": 0.95, "b": 0.8, "a": 1.0 },
     "Seed": 7,
     "EdgeShade": 0.2,
     "EdgeShadeMeters": 11.0,
@@ -812,6 +819,17 @@
     "TapGrace": 0.35,
     "HintSeconds": 2.0,
     "ApplauseLevel": 0.6
+  },
+  "Var": {
+    "Distance": 4.4,
+    "Height": 1.7,
+    "Look": 1.42,
+    "PushRate": 0.03,
+    "Clear": 0.8,
+    "Inside": 6.0,
+    "Behind": 0.01,
+    "ScreenSeconds": 1.2,
+    "TapGrace": 0.3
   },
   "Cards": {
     "Wait": 0.6,

@@ -51,6 +51,7 @@ namespace Football.Game
             },
             new[]
             {
+                new Tile { Section = CareerSection.Matchday, Key = "matchday", Icon = TileIconKind.Pitch },
                 new Tile { Section = CareerSection.PreSeason, Key = "preseason", Icon = TileIconKind.Trophy },
                 new Tile { Section = CareerSection.Calendar, Key = "calendar", Icon = TileIconKind.Calendar }, new Tile { Section = CareerSection.History, Key = "history", Icon = TileIconKind.Clock }, new Tile { Section = CareerSection.Recap, Key = "recap", Icon = TileIconKind.Gauge },
                 new Tile { Section = CareerSection.WorldLeagues, Key = "world", Icon = TileIconKind.Table },

@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|gestion|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas|pretemporada> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|gestion|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas|pretemporada|estadisticas|var|previo> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -634,6 +634,47 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
         if (!there) throw new Error('no llegaron las vacaciones: ' + name); await tap(/^PLAN$/, false); await step(4); await shot(name); for (let k = 0; k < 4 && !(await has(/^6 semanas de trabajo$/)); k++) { await tap(/^\+$/); await step(4); }
         await need(/6 semanas de trabajo/, name + ': no llega a seis semanas'); await shot(name + '-seis'); await tap(/^-$/); await step(4); await need(/5 semanas de trabajo/, name + ': no resta semanas'); await tap(/^TORNEOS/); await step(4); await shot(name + '-torneos'); if (!(await has(/^ACEPTAR$/))) throw new Error(name + ': sin invitaciones'); await tap(/^VOLVER$/); await step(4); };
       await rest(/^DEBUT\s+\d+\/0?7/, 'receso'); await rest(/^DEBUT\s+\d+\/0?1/, 'verano'); console.log('pretemporada:', offers, 'invitaciones,', played, 'partidos en la cancha, seis semanas a mitad de año y en el verano');
+    },
+    // El VAR (D-334): gol anulado, gol que vale, penal que no era, penal corregido y roja del monitor; con el césped gastado (D-335) y salteable con un toque.
+    async var() {
+      const info = async () => { const v = (await page.evaluate(() => __E.VarInfo())).split(' '); return { phase: v[0], said: v[1] === '1', count: +v[2], goals: [+v[3], +v[4]], scene: v[5] === '1' }; };
+      const until = async (what, ok, frames = 1500) => { for (let i = 0; i < frames; i += 3) { const s = await info(); if (ok(s)) return s; if (i % 90 === 0 && s.phase !== 'Review') await tap(/^SALTAR|^Tocá la pantalla/, false); await step(3); } throw new Error('no llegó: ' + what + ' ' + JSON.stringify(await info())); };
+      await step(5); await tap(/^PARTIDO AMISTOSO/); await shot('presentacion-a'); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await step(60); await shot('presentacion'); await kick();
+      await page.evaluate(() => __E.ForceWear(.75)); const no = await page.evaluate(() => __E.ForceMatch('Boca Juniors', 'River Plate', true)); if (no) throw new Error(no); await kick();
+      await until('juego', s => s.phase === 'Playing', 3000); await step(60); await shot('cancha-gastada'); let seen = 0;
+      for (const [kind, team] of [['anulado', 1], ['justo', 0], ['nohay', 1], ['adentro', 0], ['afuera', 0], ['roja', 0]]) {
+        await until('juego', s => s.phase === 'Playing', 3000); await step(20); const before = await info();
+        let bad = 'x'; for (let i = 0; i < 80 && bad; i++) { bad = await page.evaluate(([k, t]) => __E.ForceReview(k, t), [kind, team]); if (bad) await step(15); } if (bad) throw new Error(kind + ': ' + bad);
+        await until(kind + ' revisión', s => s.phase === 'Review', 2400); await step(25); await shot('var-' + kind + '-1');
+        if (!(await info()).scene) throw new Error(kind + ': no se ve la toma'); await step(50); await shot('var-' + kind + '-2');
+        if (kind === 'afuera') { await page.evaluate(() => touch(420, 150)); await step(4); if (!(await info()).said) throw new Error('un toque no saltea la espera'); }
+        const at = await until(kind + ' veredicto', s => s.said, 900); await step(25); await shot('var-' + kind + '-3'); seen++;
+        if (kind === 'anulado' && at.goals[1] !== before.goals[1]) throw new Error('el gol anulado quedó en el marcador'); if (/var\.[a-z_]+/.test((await labels()).map(l => l.t).join(' '))) throw new Error('claves sin traducir');
+        const after = await until(kind + ' sigue', s => s.phase !== 'Review', 900); await step(30); await shot('var-' + kind + '-4'); if (kind !== 'anulado' && kind !== 'justo' && kind !== 'roja' && after.count !== before.count + 1) throw new Error(kind + ': revisiones ' + after.count);
+      }
+      console.log('var:', seen, 'revisiones, goles', (await info()).goals.join('-'));
+    },
+    // La previa (D-333 a D-336) y el torneo de reserva (D-337): árbitro, cancha y viaje en una pantalla, elegir cómo viajar, resembrar y la tabla de la reserva.
+    async previo() {
+      const text = async () => (await labels()).map(l => l.t).join(' | '), need = async (re, what) => { if (!re.test(await text())) throw new Error(what + ': ' + (await text()).slice(0, 900)); };
+      const keys = async () => { const t = await text(), bad = t.match(/\b(matchday|reserve|stadium|referee|news)\.[a-z_]+/); if (bad) throw new Error('sin traducir: ' + bad[0]); };
+      const clear = async () => { for (let k = 0; k < 4; k++) for (const re of [/^ENTENDIDO$/, /^FIRMA US/, /^FIRMAR CONTRATO/, /^CONTINUAR$/, /^CERRAR$/]) { await tap(re, false); await step(2); } await tap(/^CENTRAL$/, false); await step(4); for (let k = 0; k < 3; k++) { await tap(/^CONTINUAR$/, false); await step(4); } };
+      const week = async (less = 6) => { await tap(/^TEMPORADA$/); await step(6); await tap(/^CALENDARIO/); await step(6); await tap(/^SIMULAR$/); for (let i = 0; i < less; i++) await tap(/^-$/, false); await tap(/^EMPEZAR/); await step(60); await tap(/^CERRAR/, false); await step(20); await clear(); };
+      const league = async name => { await tap(/^PLANTILLA$/); await step(4); await tap(/^RESERVA Y CANTERA$/i); await step(4); await tap(/^TORNEO$/); await step(4); await keys(); await shot(name); await tap(/^RESERVA$/); await step(4); await shot(name + '-plantel'); await tap(/^CENTRAL$/); await step(4); };
+      await tap(/^MODO CARRERA/); await tap(/^NUEVA CARRERA/); await tap(/^ELEGIR CLUB/); await tap(/^DIRIGIR ESTE CLUB/); await step(30); await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20); await tap(/^ESCONDER LA GUÍA/, false); await step(4); await tap(/^CENTRAL$/); await step(4); await shot('central');
+      await tap(/^LA PREVIA$/); await step(4); await need(/EL ÁRBITRO.*LA CANCHA.*EL VIAJE/, 'no está la previa'); await keys(); await shot('primera'); await tap(/^VOLVER$/); await step(4); if (!(await has(/^LA PREVIA$/))) throw new Error('VOLVER no lleva a la central'); await league('torneo-vacio'); await week(3); // las semanas dejan de caer justo el día del partido
+      let trips = 0, high = false, worn = false, homes = 0;
+      for (let i = 0; i < 24 && left() > 0 && !(trips && worn && homes && i > 8 && (high || i > 20)); i++) {
+        await week(); if (!(await tap(/^LA PREVIA$/, false))) continue; await step(4); const now = await text(); await keys();
+        if (/VIAJAR ANTES|CHÁRTER/.test(now)) {
+          const up = /de altura/.test(now); if (!trips || up && !high) { await shot(up ? 'altura' : 'viaje'); await tap(up ? /VIAJAR ANTES/ : /CHÁRTER/); await step(4); await need(/ya viajó|✓ (VIAJAR ANTES|CHÁRTER)/, 'no quedó elegido'); await shot((up ? 'altura' : 'viaje') + '-elegido'); } trips++; high = high || up;
+        } else if (/IR AL ESTADIO/.test(now)) {
+          if (!homes++) { await shot('local'); await page.evaluate(() => __E.ForcePitch(.62)); await tap(/^VOLVER$/); await step(4); await tap(/^LA PREVIA$/); await step(4); }
+          if (/resembrarla/.test(await text()) && !worn) { worn = true; await shot('gastada'); await tap(/^IR AL ESTADIO$/); await step(6); await shot('estadio'); await tap(/^RESEMBRAR/); await step(4); await need(/Resiembra: faltan/, 'no empezó la resiembra'); await shot('resiembra'); }
+        }
+        await tap(/^CENTRAL$/); await step(4); if (i === 8) await league('torneo');
+      }
+      await league('torneo-final'); console.log('previa:', trips, 'viajes', high ? '(con altura)' : '(sin altura)', homes, 'de local', worn ? 'y una resiembra' : 'sin resembrar'); if (!trips || !homes) throw new Error('faltaron viajes o partidos de local');
     },
     // Las estadísticas de los jugadores (D-325): se llega desde la central y desde PLANTILLA; cada solapa trae sus números, se ordena tocando un título, y la temporada que terminó queda para ver.
     async estadisticas() {

@@ -68,9 +68,9 @@ namespace Football.Core.Career
         /// <summary>Kilómetros desde los que un viaje se siente.</summary>
         public float FromKm = 250f;
         /// <summary>Energía que se lleva cada mil kilómetros.</summary>
-        public float LossPer1000Km = 0.022f;
+        public float LossPer1000Km = 0.035f;
         /// <summary>Tope de esa energía.</summary>
-        public float MaxLoss = 0.08f;
+        public float MaxLoss = 0.1f;
         /// <summary>Kilómetros por cada día de recuperación más lenta a la vuelta.</summary>
         public float KmPerSlowDay = 1300f;
         /// <summary>Cuánto se recupera por día en esos días (1 = lo normal).</summary>
@@ -78,7 +78,7 @@ namespace Football.Core.Career
         /// <summary>Parte del desgaste del viaje que queda con un vuelo chárter.</summary>
         public float CharterShare = 0.4f;
         /// <summary>Pesos por kilómetro de un chárter, ida y vuelta.</summary>
-        public long CharterPerKm = 18_000;
+        public long CharterPerKm = 60_000;
         /// <summary>Pesos de viajar unos días antes, además de lo que cuesta el hotel de siempre.</summary>
         public long EarlyCost = 60_000_000;
         /// <summary>Parte del efecto de la altura que queda si se viaja antes.</summary>
@@ -244,6 +244,8 @@ namespace Football.Core.Career
         public float Sensitivity = 0.055f;
         /// <summary>Goles con asistencia.</summary>
         public float AssistShare = 0.7f;
+        /// <summary>Peso para hacer un gol o dar una asistencia de los de primera que completan el equipo (los chicos valen 1).</summary>
+        public float FirstTeamGoalShare = 0.3f;
         /// <summary>Premio para el campeón (pesos).</summary>
         public long Prize = 60_000_000;
         /// <summary>Ánimo que gana el plantel campeón.</summary>

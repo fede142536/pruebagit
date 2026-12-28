@@ -402,7 +402,82 @@ namespace Football.Web
             if (other == null) return "no existe " + rival;
             Football.Core.Data.KitPairing kits = home ? KitColors.Pair(own, other) : KitColors.Pair(other, own);
             KitColors ownKit = KitColors.From(Football.Core.Data.KitContrast.KitOf(own, home ? kits.First : kits.Second)), otherKit = KitColors.From(Football.Core.Data.KitContrast.KitOf(other, home ? kits.Second : kits.First));
-            return screen.BeginCareer(own, other, null, null, ownKit, otherKit, 1, 3, StadiumLook.Full, home) ? string.Empty : screen.LastError;
+            StadiumLook look = StadiumLook.Full;
+            if (s_wear >= 0f) look.Conditions = new Football.Core.Domain.MatchConditions { Var = true, Referee = "Prueba", PitchWear = s_wear };
+            return screen.BeginCareer(own, other, null, null, ownKit, otherKit, 1, 3, look, home) ? string.Empty : screen.LastError;
+        }
+
+        private static float s_wear = -1f;
+
+        /// <summary>Para las pruebas automáticas: desgaste del césped del próximo <see cref="ForceMatch"/> (D-335); negativo, el de siempre.</summary>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static void ForceWear(float wear) => s_wear = wear;
+
+        /// <summary>Para las pruebas automáticas: deja la cancha del club de la carrera con ese desgaste (D-335).</summary>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string ForcePitch(float wear)
+        {
+            const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+            Football.Core.Career.CareerSession session = (typeof(GameRoot).GetField("_career", hidden)?.GetValue(s_root?.GetComponent<GameRoot>()) as CareerController)?.Session;
+            if (session == null) return "no hay carrera";
+            ((System.Collections.Generic.Dictionary<int, float>)typeof(Football.Core.Career.CareerSession).GetField("_pitchWear", hidden).GetValue(session))[session.Data.UserClubId] = wear;
+            return string.Empty;
+        }
+
+        /// <summary>Para las pruebas automáticas: arma una jugada que termina en el VAR (D-334).</summary>
+        /// <param name="kind">«anulado», «justo» (gol que vale por centímetros), «adentro», «afuera», «nohay» (penal que no era) o «roja».</param>
+        /// <param name="team">Equipo del gol o de la falta recibida.</param>
+        /// <returns>Vacío si se pudo.</returns>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string ForceReview(string kind, int team)
+        {
+            if (!(Match(out _) is Football.Core.MatchCore.MatchEngine engine) || engine.Phase != Football.Core.MatchCore.MatchPhase.Playing) return "no está en juego";
+            const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+            System.Type type = typeof(Football.Core.MatchCore.MatchEngine);
+            if (kind == "anulado" || kind == "justo")
+            {
+                string goal = ForceGoal(team, 1);
+                type.GetField("_lineTeam", hidden).SetValue(engine, team);
+                type.GetField("_linePlayer", hidden).SetValue(engine, engine.Teams[team].Players[9].Index);
+                type.GetField("_lineMargin", hidden).SetValue(engine, kind == "anulado" ? 0.24f : -0.11f);
+                type.GetField("_lineTick", hidden).SetValue(engine, engine.TickCount);
+                type.GetField("_lineSpot", hidden).SetValue(engine, new Football.Core.Common.Vec2(engine.Teams[team].AttackDirection * 38f, 6f));
+                return goal.StartsWith("n") ? goal : string.Empty;
+            }
+
+            Football.Core.MatchCore.VarConfig v = engine.Config.Var;
+            Football.Core.MatchCore.CardConfig cards = engine.Config.Cards;
+            (float edge, float soft, float softOver, float yellow, float red, float cardRed, float cardYellow, float stand) = (v.EdgeError, v.SoftPenaltyReview, v.SoftPenaltyOverturn, v.YellowReview, v.RedReview, cards.RedSlideBehind, cards.SlideBehind, cards.Standing);
+            bool box = kind != "roja";
+            float end = engine.Teams[team].AttackDirection, area = engine.Pitch.HalfLength - engine.Config.Pitch.PenaltyAreaDepth;
+            float x = kind == "adentro" ? area + 0.3f : kind == "afuera" ? area - 0.3f : kind == "nohay" ? area + 6f : 5f;
+            var victim = engine.Teams[team].Players[9]; var fouler = engine.Teams[1 - team].Players.Skip(2).First(p => p.Yellows == 0); // con una amarilla sería la segunda, y esa no se revisa
+            foreach (Football.Core.MatchCore.MatchPlayer p in engine.Players) engine.TestPlace(p, engine.TestAnchor(p, p.Team == team));
+            engine.TestPlace(victim, new Football.Core.Common.Vec2(end * x, 7f)); engine.TestPlace(fouler, new Football.Core.Common.Vec2(end * (x + (box ? 1f : -1f)), 7.5f)); engine.TestGiveBall(victim);
+            v.EdgeError = kind == "adentro" ? 1f : 0f; v.SoftPenaltyReview = v.SoftPenaltyOverturn = v.YellowReview = 1f; cards.RedSlideBehind = 0f; cards.SlideBehind = 9f; cards.Standing = 0f;
+            if (kind == "afuera") v.EdgeError = 1f;
+            float advantage = engine.Config.Moves.AdvantageMinProgress; engine.Config.Moves.AdvantageMinProgress = 2f; cards.LastMan = false;
+            engine.TestCommitFoul(fouler, victim, box ? Football.Core.MatchCore.FoulKind.Standing : Football.Core.MatchCore.FoulKind.SlideBehind);
+            (v.EdgeError, v.SoftPenaltyReview, v.SoftPenaltyOverturn, v.YellowReview, v.RedReview, cards.RedSlideBehind, cards.SlideBehind, cards.Standing) = (edge, soft, softOver, yellow, red, cardRed, cardYellow, stand);
+            engine.Config.Moves.AdvantageMinProgress = advantage; cards.LastMan = true;
+            return engine.Phase == Football.Core.MatchCore.MatchPhase.Review ? string.Empty : "no se revisó: " + engine.Phase;
+        }
+
+        /// <summary>Para las pruebas automáticas: estado del VAR: fase, si ya hay veredicto, revisiones, goles y si se ve la toma.</summary>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string VarInfo()
+        {
+            if (!(Match(out MatchScreen screen) is Football.Core.MatchCore.MatchEngine engine)) return "x";
+            var view = typeof(MatchScreen).GetField("_view", BindingFlags.Instance | BindingFlags.NonPublic)?.GetValue(screen) as MatchView;
+            return engine.Phase + (engine.VerdictShown ? " 1 " : " 0 ") + engine.Reviews + " " + engine.Teams[0].Stats.Goals + " " + engine.Teams[1].Stats.Goals + (view != null && view.VarScene ? " 1" : " 0");
         }
 
         /// <summary>Para las pruebas automáticas y los videos: quién tiene la pelota y a qué distancia (m) están los rivales de campo más cercanos (D-254).</summary>

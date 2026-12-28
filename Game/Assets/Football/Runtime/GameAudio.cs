@@ -629,6 +629,14 @@ namespace Football.Game
             _reactCooldown = ReactCooldown;
         }
 
+        /// <summary>La gente en suspenso mientras se revisa una jugada: los cantos bajan y al decidir vuelven.</summary>
+        /// <param name="on">Se está revisando.</param>
+        public void Suspense(bool on)
+        {
+            _hushTimer = on ? TitleHushSeconds : 0f;
+            _hush = on ? _hush : 1f;
+        }
+
         /// <summary>Silbato corto (saque, falta, fuera de juego).</summary>
         public void Whistle() => _effects.PlayOneShot(Ready(_ownWhistle, _whistle), 0.6f * Fx);
 

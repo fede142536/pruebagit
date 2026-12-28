@@ -80,6 +80,7 @@ namespace Football.Game
             bool Has(string part) => k.IndexOf(part, StringComparison.Ordinal) >= 0;
             if (Has("injury") || Has("training_out") || Has("relapse")) { return CareerSection.Medical; }
             if (Has("recruit") || Has("leave_")) { return CareerSection.Recruiting; }
+            if (Has("trip_")) { return CareerSection.Matchday; }
             if (Has("youth") || Has("reserve")) { return CareerSection.Reserve; }
             if (Has("feud") || Has("promise") || Has("upset") || Has("mentor")) { return CareerSection.Dressing; }
             if (Has("target_") || Has("scout")) { return CareerSection.Shortlist; }
