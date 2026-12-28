@@ -1059,7 +1059,7 @@ Cuatro carreras por caso, con el usuario ganando lo que gana el simulador. «Niv
 
 - **Cuánto aporta cada parte** (nivel en 2037): sin cambios 52,5; con la escala corregida 58,9; escala más techo medio de 60 y sin fichajes de libres 63,3; todo junto 68,6.
 - **Juveniles**: llegan con 41 de media y un techo medio de 59; uno de cada diez pasa de 70 y uno de cada cien, de 79.
-- **Dinero**: la caja media de los rivales baja de 12,4 a 8,3 miles de millones en diez temporadas, porque ahora pagan más jugadores. En deuda hay, en promedio, menos de tres clubes de 30, y desde la quinta temporada alrededor de uno.
+- **Dinero**: la caja media de los rivales baja de 12,4 a 8,3 miles de millones en diez temporadas, porque ahora pagan más jugadores. En deuda hay, en promedio, entre dos y cuatro clubes de 30 en las primeras temporadas y alrededor de uno desde la quinta.
 - **Partida empezada con la versión anterior** (cinco temporadas jugadas, rivales en 63,1): se queda entre 63,7 y 64,7 en las ocho siguientes. Deja de caer; no recupera lo perdido.
 - **Costo**: una temporada simulada tarda 1,3 s en la PC, como antes.
 - **A vigilar**: con Nacional B, el ascenso sube unos tres puntos en diez años. Se acerca a Primera, que casi no se mueve.
