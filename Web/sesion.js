@@ -722,7 +722,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       if (moved.length < 1 || moved.length > 2) throw new Error('cambiaron ' + moved.length + ' dorsales: ' + JSON.stringify(moved)); await shot('dorsal-listo');
       const list = async () => { await tap(/^TRASPASOS$/); await step(3); if (await has(/^TRANSFERIBLES Y/)) await tap(/^TRANSFERIBLES Y/); await step(3); };
       await list(); const mine = (await labels()).map(l => l.t).filter(t => /^\S+ \S+$/.test(t) && /[a-zé]$/.test(t) && !/^Elegí/.test(t)).slice(0, 6); for (const who of mine) { await tap(new RegExp('^' + who + '$')); await step(2); await tap(/^EN VENTA: NO/); await step(2); }
-      await go(44); await list(); if (!/Libro cerrado: abre el 01\/07/.test(await all())) throw new Error('en marzo el libro tenía que estar cerrado: ' + (await all()).slice(0, 300));
+      await go(58); await list(); if (!/Libro cerrado: abre el 01\/07/.test(await all())) throw new Error('en marzo el libro tenía que estar cerrado: ' + (await all()).slice(0, 300));
       await tap(/^OFERTAS/); await step(3); const names = (await labels()).map(l => l.t), sold = mine.find(who => names.includes(who)); if (!sold) throw new Error('no llegó ninguna oferta fuera de fecha: ' + names.join(' | ').slice(0, 400));
       await tap(new RegExp('^' + sold + '$')); await step(3); await shot('oferta'); if (!(await has(/te dan \d+ % (más|menos)/))) throw new Error('la oferta no dice cuánto pagan frente al valor');
       await tap(/^PEDIR MÁS$/); await step(3); await shot('pedir'); if (!(await has(/^Suena razonable$/))) throw new Error('no avisa cómo cae el pedido'); await tap(/^ENVIAR PEDIDO$/); await step(3); await shot('respuesta');
