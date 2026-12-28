@@ -1130,3 +1130,27 @@ Medido con el simulador: Boca Juniors, Rosario Central y Deportivo Riestra, prim
 Una pretemporada completa le deja a Boca entre US$ 0,4 y 2 millones, según lo que acepte y gane, contra unos US$ 14 millones de ingresos del año: ayuda, no reemplaza a la taquilla.
 
 **Carreras al azar**: 8 semillas, entre 12 y 20 temporadas cada una, con guardado y reapertura en el medio: ninguna se trabó ni perdió partidos.
+
+## Números por jugador: cancha y simulador (D-326, 28/12/2026)
+
+Por jugador y partido, según la línea. Motor: 450 partidos; simulador: 4.000. Equipos de media 65 ± 5, formaciones y estilos al azar.
+
+| Línea | | Quites | Ganados | Cortes | Tapados | Recup. | Pases | Faltas | Remates | Goles | Asist. | Nota |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| Arquero | motor | 0,10 | 0,03 | 0,02 | 0,00 | 0,68 | 3,66 | 0,02 | 0,00 | 0,00 | 0,00 | 6,04 |
+| | simulador | 0,11 | 0,03 | 0,02 | 0,00 | 0,79 | 3,81 | 0,01 | 0,00 | 0,00 | 0,00 | 6,10 |
+| Defensa | motor | 2,68 | 0,88 | 0,42 | 0,19 | 2,12 | 5,21 | 0,43 | 0,08 | 0,02 | 0,01 | 5,95 |
+| | simulador | 2,95 | 0,98 | 0,44 | 0,21 | 2,43 | 5,27 | 0,54 | 0,06 | 0,02 | 0,01 | 5,86 |
+| Medio | motor | 1,74 | 0,53 | 0,69 | 0,08 | 1,78 | 9,01 | 0,33 | 0,16 | 0,04 | 0,07 | 6,30 |
+| | simulador | 1,88 | 0,57 | 0,75 | 0,07 | 1,87 | 9,85 | 0,34 | 0,27 | 0,08 | 0,09 | 6,33 |
+| Ataque | motor | 0,53 | 0,13 | 0,64 | 0,04 | 0,95 | 6,16 | 0,13 | 1,42 | 0,47 | 0,15 | 6,83 |
+| | simulador | 0,59 | 0,14 | 0,71 | 0,04 | 0,82 | 6,41 | 0,17 | 1,40 | 0,42 | 0,13 | 6,70 |
+
+Una temporada entera con Banfield, cuatro semillas con los remates de antes (6,6 por equipo) y cuatro con los de ahora (4,5):
+
+| | Antes | Ahora |
+|---|---|---|
+| Goles de la liga y las copas | 1.551 – 1.666 | 1.544 – 1.625 |
+| Máximo goleador | 26 – 30 | 25 – 33 |
+| Máximo asistidor | 10 – 14 | 10 – 12 |
+| Nota media | 6,12 – 6,13 | 6,11 – 6,13 |

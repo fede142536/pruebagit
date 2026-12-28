@@ -31,10 +31,11 @@ namespace Football.Game
             new[]
             {
                 new Tile { Section = CareerSection.Squad, Key = "squad", Icon = TileIconKind.Shirt }, new Tile { Section = CareerSection.Lineup, Key = "lineup", Icon = TileIconKind.Pitch },
+                new Tile { Section = CareerSection.PlayerStats, Key = "stats", Icon = TileIconKind.Table },
                 new Tile { Section = CareerSection.Contracts, Key = "contracts", Icon = TileIconKind.Document }, new Tile { Section = CareerSection.Reserve, Key = "reserve", Icon = TileIconKind.Person }, new Tile { Section = CareerSection.Recruiting, Key = "recruiting", Icon = TileIconKind.Magnifier },
                 new Tile { Section = CareerSection.Training, Key = "training", Icon = TileIconKind.Gauge },
                 new Tile { Section = CareerSection.Medical, Key = "medical", Icon = TileIconKind.Person },
-                new Tile { Section = CareerSection.Dressing, Key = "dressing", Icon = TileIconKind.Person }, new Tile { Section = CareerSection.Assistant, Key = "assistant", Icon = TileIconKind.Briefcase }, new Tile { Section = CareerSection.DataCenter, Key = "data", Icon = TileIconKind.Gauge }
+                new Tile { Section = CareerSection.Dressing, Key = "dressing", Icon = TileIconKind.Person }, new Tile { Section = CareerSection.Assistant, Key = "assistant", Icon = TileIconKind.Briefcase }
             },
             new[]
             {
@@ -96,7 +97,7 @@ namespace Football.Game
                 bool careerOnly = t.Section == CareerSection.Contracts || t.Section == CareerSection.Reserve || t.Section == CareerSection.Recruiting || t.Section == CareerSection.Market
                                   || t.Section == CareerSection.Transfers || t.Section == CareerSection.Office || t.Section == CareerSection.Finance
                                   || t.Section == CareerSection.Stadium || t.Section == CareerSection.Notifications || t.IsCurrency
-                                  || t.Section == CareerSection.Training || t.Section == CareerSection.JobOffers || t.Section == CareerSection.Medical || t.Section == CareerSection.Dressing || t.Section == CareerSection.Agents || t.Section == CareerSection.Shortlist || t.Section == CareerSection.TransferLog || t.Section == CareerSection.Assistant || t.Section == CareerSection.DataCenter
+                                  || t.Section == CareerSection.Training || t.Section == CareerSection.JobOffers || t.Section == CareerSection.Medical || t.Section == CareerSection.Dressing || t.Section == CareerSection.Agents || t.Section == CareerSection.Shortlist || t.Section == CareerSection.TransferLog || t.Section == CareerSection.Assistant
                                   || t.Section == CareerSection.Projects || t.Section == CareerSection.Works || t.Section == CareerSection.Recap || t.Section == CareerSection.WorldLeagues || t.Section == CareerSection.PreSeason;
                 if (!tournament || !careerOnly)
                 {

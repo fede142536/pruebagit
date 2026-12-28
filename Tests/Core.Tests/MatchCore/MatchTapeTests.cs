@@ -245,7 +245,7 @@ namespace Football.Core.Tests.MatchCore
 
         /// <summary>Lo mismo con la foto del partido (MatchEngine.Picture): un dato nuevo se guarda ahí y se sube su versión.</summary>
         [TestCase(typeof(TeamStats), 21)]
-        [TestCase(typeof(PlayerMatchStats), 17)]
+        [TestCase(typeof(PlayerMatchStats), 19)]
         [TestCase(typeof(ShotRecord), 13)]
         [TestCase(typeof(MatchEvent), 8)]
         public void EveryFieldOfTheStatistics_IsKnownToThePicture(Type type, int known) =>
@@ -327,6 +327,7 @@ namespace Football.Core.Tests.MatchCore
         [TestCase("partido-v2.curso")]
         [TestCase("partido-v3.curso")]
         [TestCase("partido-v4.curso")]
+        [TestCase("partido-v5.curso")]
         public void ASavedMatchFromAnOlderVersion_CanAlwaysBeResumed(string file)
         {
             MatchBookmark b = MatchBookmark.FromBytes(File.ReadAllBytes(TeamBuilderTests.RepoFile("Tests", "Core.Tests", "Samples", file)));

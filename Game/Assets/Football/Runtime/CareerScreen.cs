@@ -105,7 +105,7 @@ namespace Football.Game
         private readonly CareerProjectsScreen _projects;
         private readonly CareerWorksScreen _works;
         private readonly CareerRecapScreen _recap;
-        private readonly CareerDataCenterScreen _dataCenter;
+        private readonly CareerStatsScreen _stats;
         private readonly CareerTileMenu _menu;
         private readonly CareerNotificationsScreen _notifications;
         private readonly CareerMatchOptionsScreen _matchOptions;
@@ -244,7 +244,7 @@ namespace Football.Game
             _projects = new CareerProjectsScreen(Root, this);
             _works = new CareerWorksScreen(Root, this);
             _recap = new CareerRecapScreen(Root, this);
-            _dataCenter = new CareerDataCenterScreen(Root, this);
+            _stats = new CareerStatsScreen(Root, this);
             _menu = new CareerTileMenu(Root, this);
             _notifications = new CareerNotificationsScreen(Root, this);
             _inboxPage = new CareerInboxScreen(Root, this);
@@ -402,6 +402,9 @@ namespace Football.Game
             _stadium.ShowCategory(category);
             OpenFrom(CareerSection.Stadium, back);
         }
+
+        /// <inheritdoc />
+        public void ShowPlayerCard(int playerId) => _card.Show(_session.Card(playerId));
 
         /// <inheritdoc />
         public void OpenFacilities(CareerSection back)
@@ -663,7 +666,7 @@ namespace Football.Game
         {
             switch (section)
             {
-                case CareerSection.Squad: case CareerSection.Lineup: case CareerSection.Contracts: case CareerSection.Reserve: case CareerSection.Recruiting: case CareerSection.Training: case CareerSection.Medical: case CareerSection.Dressing: case CareerSection.Assistant: case CareerSection.DataCenter: return 1;
+                case CareerSection.Squad: case CareerSection.Lineup: case CareerSection.Contracts: case CareerSection.Reserve: case CareerSection.Recruiting: case CareerSection.Training: case CareerSection.Medical: case CareerSection.Dressing: case CareerSection.Assistant: case CareerSection.PlayerStats: return 1;
                 case CareerSection.Market: case CareerSection.Transfers: case CareerSection.Agents: case CareerSection.Shortlist: case CareerSection.TransferLog: return 2;
                 case CareerSection.Office: case CareerSection.Finance: case CareerSection.Stadium: case CareerSection.Projects: case CareerSection.Works: case CareerSection.Notifications: case CareerSection.MatchOptions: case CareerSection.JobOffers: return 3;
                 case CareerSection.Calendar: case CareerSection.History: case CareerSection.Recap: case CareerSection.WorldLeagues: case CareerSection.PreSeason: return 4;
@@ -743,7 +746,7 @@ namespace Football.Game
             _projects.SetVisible(section == CareerSection.Projects);
             _works.SetVisible(section == CareerSection.Works);
             _recap.SetVisible(section == CareerSection.Recap);
-            _dataCenter.SetVisible(section == CareerSection.DataCenter);
+            _stats.SetVisible(section == CareerSection.PlayerStats);
             _menu.SetVisible(section == CareerSection.Menu);
             _notifications.SetVisible(section == CareerSection.Notifications);
             _inboxPage.SetVisible(section == CareerSection.Inbox);
@@ -864,6 +867,10 @@ namespace Football.Game
                 else if (_session != null && _section == CareerSection.Hub && _hub.CloseModal())
                 {
                     // atrás cierra primero la tarjeta abierta de la central
+                }
+                else if (_session != null && _section == CareerSection.PlayerStats && _stats.CloseModal())
+                {
+                    // atrás cierra primero la hoja del jugador
                 }
                 else if (_session != null && _section == CareerSection.Calendar && _calendar.CloseModal())
                 {
@@ -1030,7 +1037,7 @@ namespace Football.Game
                     case CareerSection.Projects: _projects.Tap(p); break;
                     case CareerSection.Works: _works.Tap(p); break;
                     case CareerSection.Recap: _recap.Tap(p); break;
-                    case CareerSection.DataCenter: _dataCenter.Tap(p); break;
+                    case CareerSection.PlayerStats: _stats.Tap(p); break;
                     case CareerSection.Contracts: _contracts.Tap(p); break;
                     case CareerSection.Transfers: _transfers.Tap(p); break;
                     case CareerSection.Reserve: _reserve.Tap(p); break;
@@ -1081,7 +1088,7 @@ namespace Football.Game
                 case CareerSection.Projects: _projects.Refresh(); break;
                 case CareerSection.Works: _works.Refresh(); break;
                 case CareerSection.Recap: _recap.Refresh(); break;
-                case CareerSection.DataCenter: _dataCenter.Refresh(); break;
+                case CareerSection.PlayerStats: _stats.Refresh(); break;
                 case CareerSection.Contracts: _contracts.Refresh(); break;
                 case CareerSection.Transfers: _transfers.Refresh(); break;
                 case CareerSection.Reserve: _reserve.Refresh(); break;
@@ -1134,7 +1141,7 @@ namespace Football.Game
             _projects.SetVisible(false);
             _works.SetVisible(false);
             _recap.SetVisible(false);
-            _dataCenter.SetVisible(false);
+            _stats.SetVisible(false);
             _menu.SetVisible(false);
             _notifications.SetVisible(false);
             _inboxPage.SetVisible(false);

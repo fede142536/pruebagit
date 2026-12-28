@@ -23,24 +23,24 @@ namespace Football.Core.MatchSim
         /// en tiempo real, con diferencia 20 marca 3,0 y no 4,2). Se usa diferencia / (1 + diferencia / este valor).
         /// </summary>
         public float StrengthSaturation = 53f;
-        /// <summary>Tiros por equipo entre equipos iguales (MatchCore: 6,6).</summary>
-        public float BaseShots = 6.6f;
+        /// <summary>Tiros por equipo entre equipos iguales (MatchCore: 4,5; D-326).</summary>
+        public float BaseShots = 4.5f;
         /// <summary>Parte de la diferencia de fuerza que se traduce en más tiros (el resto, en mejores ocasiones).</summary>
         public float ShotShare = 0.35f;
         /// <summary>Cuánto cambia la cantidad de tiros el juego directo (fracción por unidad de Directness por encima de 0,5).</summary>
         public float DirectnessShots = 0.3f;
         /// <summary>xG máximo de un remate.</summary>
         public float MaxShotXg = 0.9f;
-        /// <summary>Fracción de los remates que van al arco (MatchCore: 0,40).</summary>
-        public float OnTargetShare = 0.40f;
-        /// <summary>Fracción de los goles con asistencia (MatchCore: 0,42).</summary>
-        public float AssistShare = 0.42f;
+        /// <summary>Fracción de los remates que van al arco (MatchCore: 0,565).</summary>
+        public float OnTargetShare = 0.565f;
+        /// <summary>Fracción de los goles con asistencia (MatchCore: 0,50).</summary>
+        public float AssistShare = 0.5f;
         /// <summary>Posesión extra por cada punto de diferencia de mediocampo.</summary>
         public float PossessionSensitivity = 0.012f;
-        /// <summary>Pases por equipo con la posesión repartida a medias (MatchCore: 60).</summary>
-        public float BasePasses = 60f;
-        /// <summary>Acierto de pase medio (MatchCore: 0,857).</summary>
-        public float PassAccuracy = 0.857f;
+        /// <summary>Pases por equipo con la posesión repartida a medias (MatchCore: 76).</summary>
+        public float BasePasses = 76f;
+        /// <summary>Acierto de pase medio (MatchCore: 0,81).</summary>
+        public float PassAccuracy = 0.81f;
         /// <summary>Acierto de pase extra por cada punto de pase medio por encima de 65.</summary>
         public float PassAccuracyPerPoint = 0.003f;
         /// <summary>Faltas por equipo (MatchCore: 3,6).</summary>
@@ -67,8 +67,18 @@ namespace Football.Core.MatchSim
         public float Corners = 0.4f;
         /// <summary>Lesiones leves por equipo (MatchCore: 0,13).</summary>
         public float Injuries = 0.13f;
-        /// <summary>Recuperaciones por equipo (MatchCore: 16,8).</summary>
-        public float Recoveries = 16.8f;
+        /// <summary>Recuperaciones por equipo (MatchCore: 18,9).</summary>
+        public float Recoveries = 18.9f;
+        /// <summary>Quites intentados por equipo con la posesión repartida a medias (MatchCore: 19,6).</summary>
+        public float Tackles = 19.6f;
+        /// <summary>Fracción de los quites que se ganan con un Tackling de 65 (MatchCore: 0,32 de media).</summary>
+        public float TackleSuccess = 0.29f;
+        /// <summary>Quites ganados de más por cada punto de Tackling.</summary>
+        public float TackleSuccessPerPoint = 0.003f;
+        /// <summary>Pases del rival cortados por equipo con la posesión repartida a medias (MatchCore: 6,2).</summary>
+        public float Interceptions = 6.2f;
+        /// <summary>De los remates que no van al arco, fracción que tapa un jugador de campo (MatchCore: 1,15 tapados por equipo).</summary>
+        public float BlockedShare = 0.58f;
         /// <summary>Resistencia media al final para un jugador de campo de Stamina 65 (MatchCore: 0,72).</summary>
         public float StaminaLeft = 0.72f;
         /// <summary>Variación de la resistencia final por punto de Stamina.</summary>
@@ -128,7 +138,19 @@ namespace Football.Core.MatchSim
 
         /// <summary>Peso relativo de cada línea al repartir los remates (arquero, defensa, medio, ataque).</summary>
         public float[] ShotWeights = { 0f, 0.4f, 1.2f, 3.5f };
-        /// <summary>Peso relativo de cada línea al repartir las asistencias y los pases.</summary>
-        public float[] PassWeights = { 0.4f, 1f, 1.8f, 1.2f };
+        /// <summary>Peso relativo de cada línea al repartir los pases (medido con MatchCore).</summary>
+        public float[] PassWeights = { 1.2f, 1.4f, 1.8f, 1.7f };
+        /// <summary>Peso relativo de cada línea al repartir las asistencias (medido con MatchCore: las dan los de arriba).</summary>
+        public float[] AssistWeights = { 0f, 0.1f, 0.5f, 1.6f };
+        /// <summary>Peso relativo de cada línea al repartir las recuperaciones (medido con MatchCore).</summary>
+        public float[] RecoveryWeights = { 0.9f, 1.6f, 1.6f, 1.5f };
+        /// <summary>Peso relativo de cada línea al repartir las faltas y las tarjetas (medido con MatchCore).</summary>
+        public float[] FoulWeights = { 0.05f, 1.6f, 1.2f, 0.6f };
+        /// <summary>Peso relativo de cada línea al repartir los quites (medido con MatchCore).</summary>
+        public float[] TackleWeights = { 0.15f, 2.4f, 2f, 1.35f };
+        /// <summary>Peso relativo de cada línea al repartir los pases cortados (medido con MatchCore).</summary>
+        public float[] InterceptionWeights = { 0.03f, 0.33f, 0.8f, 0.66f };
+        /// <summary>Peso relativo de cada línea al repartir los remates tapados (medido con MatchCore).</summary>
+        public float[] BlockWeights = { 0f, 0.18f, 0.08f, 0.04f };
     }
 }

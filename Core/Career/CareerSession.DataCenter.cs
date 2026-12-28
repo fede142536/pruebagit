@@ -63,12 +63,16 @@ namespace Football.Core.Career
     // Centro de datos: la temporada del club y de cada jugador en números, calculada de los partidos jugados y las estadísticas guardadas (no agrega estado).
     public sealed partial class CareerSession
     {
-        /// <summary>Resumen de la temporada del club del usuario.</summary>
-        public TeamSeasonSummary SeasonSummary()
+        /// <summary>Resumen de la temporada en curso del club del usuario.</summary>
+        public TeamSeasonSummary SeasonSummary() => SeasonSummary(Data.Season);
+
+        /// <summary>Resumen de una temporada del club que dirigía el usuario al terminarla.</summary>
+        /// <param name="season">Temporada.</param>
+        public TeamSeasonSummary SeasonSummary(int season)
         {
             var s = new TeamSeasonSummary();
-            int clubId = Data.UserClubId;
-            List<Fixture> played = Data.Fixtures.Where(f => f.IsPlayed && Involves(f, clubId) && f.Date.Year == Data.Season).OrderBy(f => f.Date).ThenBy(f => f.Id).ToList();
+            int clubId = season == Data.Season ? Data.UserClubId : _pastStats.Find(r => r.Season == season)?.ClubId ?? Data.UserClubId;
+            List<Fixture> played = Data.Fixtures.Where(f => f.IsPlayed && Involves(f, clubId) && f.Date.Year == season).OrderBy(f => f.Date).ThenBy(f => f.Id).ToList();
             int bestWin = 0, worstLoss = 0;
             var results = new List<char>();
             foreach (Fixture f in played)

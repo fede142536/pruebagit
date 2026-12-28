@@ -849,6 +849,11 @@
       }
     ]
   },
+  "PlayerStats": {
+    "CleanSheetMinutes": 60,
+    "RankingShare": 0.25,
+    "SeasonsKept": 15
+  },
   "World": {
     "Leagues": [
       {

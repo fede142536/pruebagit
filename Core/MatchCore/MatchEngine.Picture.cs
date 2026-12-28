@@ -14,7 +14,7 @@ namespace Football.Core.MatchCore
     /// </summary>
     public sealed partial class MatchEngine
     {
-        private const int PictureVersion = 5;      // si se agrega un dato: subir la versión y leerlo solo cuando esté
+        private const int PictureVersion = 6;      // si se agrega un dato: subir la versión y leerlo solo cuando esté
         private const int MaxPictureItems = 4096;  // más que esto es un archivo dañado
         private const float LegacyTiredness = 0.35f; // cansancio de quien jugó 90 minutos, para los partidos guardados sin foto
 
@@ -143,7 +143,7 @@ namespace Football.Core.MatchCore
                     var corners = new int[2];
                     for (int t = 0; t < 2; t++)
                     {
-                        ReadTeam(r, Teams[t]);
+                        ReadTeam(r, version, Teams[t]);
                         corners[t] = Teams[t].Stats.Corners;
                     }
 
@@ -295,7 +295,7 @@ namespace Football.Core.MatchCore
 
         private void WriteTeam(BinaryWriter w, TeamState t) => WriteTeam(w, t, _pendingOut, _pendingIn, t.Index * MaxPending, _pendingCount[t.Index]);
 
-        private void ReadTeam(BinaryReader r, TeamState t)
+        private void ReadTeam(BinaryReader r, int version, TeamState t)
         {
             t.Formation = Formations.Find(r.ReadString()) ?? throw new InvalidDataException("Formación desconocida.");
             t.DefensiveFormation = Formations.Find(r.ReadString());
@@ -339,7 +339,7 @@ namespace Football.Core.MatchCore
 
             for (int i = 0; i < t.Players.Length; i++)
             {
-                MatchPlayer p = ReadPlayer(r, t, starters);
+                MatchPlayer p = ReadPlayer(r, version, t, starters);
                 if (p != t.Players[p.Slot])
                 {
                     Replace(t.Players[p.Slot], p);
@@ -349,7 +349,7 @@ namespace Football.Core.MatchCore
             int departed = Amount(r.ReadInt32());
             for (int i = 0; i < departed; i++)
             {
-                t.Departed.Add(ReadPlayer(r, t, starters));
+                t.Departed.Add(ReadPlayer(r, version, t, starters));
             }
 
             _pendingCount[t.Index] = Math.Min(MaxPending, Amount(r.ReadInt32()));
@@ -458,9 +458,11 @@ namespace Football.Core.MatchCore
             w.Write(s.Reds);
             w.Write(s.Injured);
             w.Write(s.Distance);
+            w.Write(s.Interceptions);
+            w.Write(s.Blocks);
         }
 
-        private MatchPlayer ReadPlayer(BinaryReader r, TeamState t, MatchPlayer[] starters)
+        private MatchPlayer ReadPlayer(BinaryReader r, int version, TeamState t, MatchPlayer[] starters)
         {
             int id = r.ReadInt32(), slot = r.ReadInt32();
             if (slot < 0 || slot >= t.Players.Length)
@@ -512,6 +514,12 @@ namespace Football.Core.MatchCore
             s.Reds = r.ReadInt32();
             s.Injured = r.ReadBoolean();
             s.Distance = r.ReadSingle();
+            if (version > 5)
+            {
+                s.Interceptions = r.ReadInt32();
+                s.Blocks = r.ReadInt32();
+            }
+
             return p;
         }
 

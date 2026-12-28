@@ -175,6 +175,7 @@ Implementada en `Game/Assets/Football/Runtime` (Fase 1; **sin ejecutar aún en U
 | `MatchView.Penalty` | Cámara, mira y toque sobre el arco en los penales a mano (D-271; las reglas están en `MatchEngine.Penalty`) |
 | `CareerWorksScreen` | Todas las obras del club juntas (D-272; las junta `CareerSession.Works`) |
 | `CareerPreSeasonScreen` | Pretemporada (D-322 a D-324): línea de tiempo, plan, torneos de verano y amistosos. La lógica está en `CareerSession.PreSeason` y `.PreSeasonMatches`; sus partidos usan identificadores propios (`CareerSession.IsPreSeason`) y no entran en `Data.Fixtures` |
+| `CareerStatsScreen` | Estadísticas de los jugadores (D-325): tablas, resumen del equipo y hoja de cada uno. Los números salen de `CareerSession.PlayerStats` (acumulado en `AddSeasonStats`, guardado como texto en `OperationsState.Blobs`); el orden y los puestos, de `PlayerStatTable` |
 | `CrestArt`, `ClubCrest`, `ChestCrests`, `KitSprite` | Escudos de fantasía (menús y pecho de los jugadores, a color) y camisetas de los menús: la forma y la luz se calculan una vez y cada club pone sus colores (D-238) |
 | `CrestLibrary`, `CrestFit` | Escudos que pone el usuario: dónde se buscan, y cómo se limpian para todos los lugares (D-242) y se encajan en el pecho (D-239) |
 | `StandBanners`, `BannerCanvas`, `BrushFont`, `ClothSheet`, `ClubWords` | Trapos, banderas y telón: se pintan una vez al armar el estadio, con los apodos de `Resources/crowd_words.json` (D-224) |

@@ -85,6 +85,10 @@ namespace Football.Core.Domain
         public bool Injured;
         /// <summary>Distancia recorrida (m).</summary>
         public float Distance;
+        /// <summary>Pases del rival que cortó.</summary>
+        public int Interceptions;
+        /// <summary>Remates del rival que tapó un jugador de campo.</summary>
+        public int Blocks;
     }
 
     /// <summary>Un remate del partido.</summary>

@@ -76,7 +76,7 @@ namespace Football.Game
         private readonly UiButton _tablePrev, _tableNext;
         private readonly Text _tableRange, _cupTitle, _cupBye;
         private readonly TextGrid _cup;
-        private readonly UiButton _openCalendar, _openHistory, _openStandings, _openReports;
+        private readonly UiButton _openCalendar, _openHistory, _openStandings, _openStats, _openReports;
         private int _cupRound = -1; // -1: la ronda del usuario
         private int _cupPage;       // página de cruces dentro de la ronda
         private int _autoKind = -1;  // 0 sin partido, 1 liga, 2 copa: al cambiar se elige la tabla que corresponde
@@ -132,7 +132,8 @@ namespace Football.Game
             _openCalendar = UiKit.Button(p, "AbrirCalendario", new Vector2(112f, 122f), new Vector2(164f, 62f), Locale.Get("career.cal.open"), 22, UiTheme.Button);
             _openHistory = UiKit.Button(p, "AbrirHistorial", new Vector2(280f, 122f), new Vector2(164f, 62f), Locale.Get("career.history.open"), 22, UiTheme.Button);
             _openReports = UiKit.Button(p, "AbrirInformes", new Vector2(448f, 122f), new Vector2(164f, 62f), Locale.Get("career.reports.open"), 22, UiTheme.Button);
-            _openStandings = UiKit.Button(p, "AbrirTabla", new Vector2(1510f, 94f), new Vector2(420f, 58f), Locale.Get("career.standings.open"), 24, UiTheme.AccentDark);
+            _openStandings = UiKit.Button(p, "AbrirTabla", new Vector2(1323f, 94f), new Vector2(364f, 58f), Locale.Get("career.standings.open"), 24, UiTheme.AccentDark);
+            _openStats = UiKit.Button(p, "AbrirEstadisticas", new Vector2(1697f, 94f), new Vector2(364f, 58f), Locale.Get("stats.open"), 24, UiTheme.AccentDark);
 
             // Tarjeta del próximo partido.
             UiTheme.Frame(p, "Partido", new Vector2(825f, 660f), new Vector2(560f, 640f));
@@ -843,6 +844,12 @@ namespace Football.Game
             if (_openStandings.Root.activeSelf && _openStandings.Contains(p))
             {
                 Host.Open(CareerSection.Standings);
+                return;
+            }
+
+            if (_openStats.Contains(p))
+            {
+                Host.OpenFrom(CareerSection.PlayerStats, CareerSection.Hub);
                 return;
             }
 

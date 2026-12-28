@@ -53,8 +53,8 @@ namespace Football.Game
         Shortlist,
         /// <summary>Consejos del asistente técnico (se abre desde el menú del plantel).</summary>
         Assistant,
-        /// <summary>Centro de datos: la temporada del club y de sus jugadores en números (se abre desde el menú del plantel).</summary>
-        DataCenter,
+        /// <summary>Estadísticas de los jugadores y del equipo (se abre desde la central y desde el menú del plantel).</summary>
+        PlayerStats,
         /// <summary>Proyectos plurianuales del club (se abre desde el menú de oficina).</summary>
         Projects,
         /// <summary>Todas las obras en marcha del club: estadio, instalaciones y proyecto (se abre desde el menú de oficina, el estadio y los proyectos).</summary>
@@ -126,6 +126,10 @@ namespace Football.Game
 
         /// <summary>Abre las instalaciones del club (en Finanzas) y recuerda a dónde volver.</summary>
         void OpenFacilities(CareerSection back);
+
+        /// <summary>Muestra la ficha de un jugador encima de la pantalla abierta.</summary>
+        /// <param name="playerId">Jugador (tiene que existir en la partida).</param>
+        void ShowPlayerCard(int playerId);
 
         /// <summary>Pregunta si se rescinde el contrato de un jugador del club, con lo que cuesta y a quién le cae mal.</summary>
         void AskRelease(int playerId);

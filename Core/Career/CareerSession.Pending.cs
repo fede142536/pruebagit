@@ -34,6 +34,7 @@ namespace Football.Core.Career
             SyncAgreed();
             SyncOutside();
             SyncPreSeason();
+            SyncPlayerStats();
             SyncWorld();
             SyncTransferLog();
             Data.Ops.Blobs[OffersKey] = string.Join(";", _offers.Select(o => string.Join("|",
@@ -69,6 +70,7 @@ namespace Football.Core.Career
             Safely(RestoreAgreed);
             Safely(RestoreTransferLog);
             Safely(RestorePreSeason);
+            Safely(RestorePlayerStats);
             _offers.Clear();
             _scoutAssignments.Clear();
             _ceremonies.Clear();

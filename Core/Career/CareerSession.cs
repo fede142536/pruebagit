@@ -845,15 +845,16 @@ namespace Football.Core.Career
 
         private void AddSeasonStats(MatchReport report)
         {
-            foreach (TeamReport team in report.Teams)
+            for (int t = 0; t < report.Teams.Length; t++)
             {
-                foreach (PlayerReport p in team.Players)
+                foreach (PlayerReport p in report.Teams[t].Players)
                 {
                     if (p.Minutes <= 0f || !Data.Players.ContainsKey(p.PlayerId))
                     {
                         continue;
                     }
 
+                    AddActions(report, t, p);
                     if (!Data.SeasonStats.TryGetValue(p.PlayerId, out CardStats s))
                     {
                         s = new CardStats();
@@ -1171,6 +1172,7 @@ namespace Football.Core.Career
             if (HasClub)
             {
                 RecordRecap();
+                ArchivePlayerStats();
             }
 
             if (HasDivisions)
@@ -1254,6 +1256,7 @@ namespace Football.Core.Career
             }
 
             Data.SeasonStats.Clear();
+            _seasonActions.Clear();
             Data.ReserveStats.Clear();
 
             _inbox.Post("news.season_end", Data.Season.ToString(CultureInfo.InvariantCulture));

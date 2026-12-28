@@ -3,15 +3,15 @@
   "StrengthSensitivity": 0.064,
   "Openness": 0.25,
   "StrengthSaturation": 53,
-  "BaseShots": 6.6,
+  "BaseShots": 4.5,
   "ShotShare": 0.35,
   "DirectnessShots": 0.3,
   "MaxShotXg": 0.9,
-  "OnTargetShare": 0.4,
-  "AssistShare": 0.42,
+  "OnTargetShare": 0.565,
+  "AssistShare": 0.5,
   "PossessionSensitivity": 0.012,
-  "BasePasses": 60,
-  "PassAccuracy": 0.857,
+  "BasePasses": 76,
+  "PassAccuracy": 0.81,
   "PassAccuracyPerPoint": 0.003,
   "Fouls": 3.6,
   "Yellows": 0.9,
@@ -25,7 +25,12 @@
   "RainStaminaLoss": 0.02,
   "Corners": 0.4,
   "Injuries": 0.13,
-  "Recoveries": 16.8,
+  "Recoveries": 18.9,
+  "Tackles": 19.6,
+  "TackleSuccess": 0.29,
+  "TackleSuccessPerPoint": 0.003,
+  "Interceptions": 6.2,
+  "BlockedShare": 0.58,
   "StaminaLeft": 0.72,
   "StaminaPerPoint": 0.006,
   "DistanceKm": 1,
@@ -89,9 +94,45 @@
     3.5
   ],
   "PassWeights": [
-    0.4,
-    1,
+    1.2,
+    1.4,
     1.8,
-    1.2
+    1.7
+  ],
+  "AssistWeights": [
+    0,
+    0.1,
+    0.5,
+    1.6
+  ],
+  "RecoveryWeights": [
+    0.9,
+    1.6,
+    1.6,
+    1.5
+  ],
+  "FoulWeights": [
+    0.05,
+    1.6,
+    1.2,
+    0.6
+  ],
+  "TackleWeights": [
+    0.15,
+    2.4,
+    2,
+    1.35
+  ],
+  "InterceptionWeights": [
+    0.03,
+    0.33,
+    0.8,
+    0.66
+  ],
+  "BlockWeights": [
+    0,
+    0.18,
+    0.08,
+    0.04
   ]
 }

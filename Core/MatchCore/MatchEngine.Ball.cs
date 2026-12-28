@@ -425,6 +425,11 @@ namespace Football.Core.MatchCore
 
             if (_shotLive && _shotCount > 0 && _lastKicker != null && p.Team != _lastKicker.Team && !p.IsKeeper)
             {
+                if (!_shots[_shotCount - 1].Blocked)
+                {
+                    p.Stats.Blocks++; // el mismo remate puede pegar en varias piernas: cuenta la primera
+                }
+
                 _shots[_shotCount - 1].Blocked = true;
             }
 
@@ -472,6 +477,7 @@ namespace Football.Core.MatchCore
                 else if (p.Team != _passTeam)
                 {
                     Teams[_passTeam].Stats.PassesIntercepted++;
+                    p.Stats.Interceptions++;
                 }
             }
 

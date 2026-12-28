@@ -92,7 +92,52 @@ namespace Football.Core.MatchSim
                 }
             }
 
+            // Con su propio azar y después de las notas: son números para las estadísticas, no cambian el resultado ni lo que valía cada nota.
+            IRandom defense = rng.Fork("defensa" + result.Shots.Count + "-" + result.Teams[0].Stats.Passes + "-" + result.Teams[1].Stats.Passes);
+            for (int t = 0; t < 2; t++)
+            {
+                Defending(sides[t], t, result, defense, config);
+            }
+
             return result;
+        }
+
+        /// <summary>Quites, pases cortados y remates tapados de un equipo: cuanto más tiene la pelota el rival, más hay.</summary>
+        private static void Defending(Side side, int teamIndex, MatchReport result, IRandom rng, MatchSimConfig c)
+        {
+            TeamReport team = result.Teams[teamIndex];
+            float work = 2f * result.Teams[1 - teamIndex].Possession;
+            int tackles = MathUtil.Poisson(rng, c.Tackles * work);
+            for (int i = 0; i < tackles; i++)
+            {
+                PlayerReport p = side.Pick(rng, c.TackleWeights, AttributeId.Tackling);
+                p.Stats.Tackles++;
+                team.Stats.Tackles++;
+                if (rng.NextFloat() < c.TackleSuccess + c.TackleSuccessPerPoint * (side.AttributeOf(p, AttributeId.Tackling) - ReferenceAttribute))
+                {
+                    p.Stats.TacklesWon++;
+                    team.Stats.TacklesWon++;
+                }
+            }
+
+            int interceptions = MathUtil.Poisson(rng, c.Interceptions * work);
+            for (int i = 0; i < interceptions; i++)
+            {
+                side.Pick(rng, c.InterceptionWeights, AttributeId.Positioning).Stats.Interceptions++;
+            }
+
+            result.Teams[1 - teamIndex].Stats.PassesIntercepted = interceptions;
+
+            for (int i = 0; i < result.Shots.Count; i++)
+            {
+                ShotRecord shot = result.Shots[i];
+                if (shot.Team != teamIndex && !shot.OnTarget && rng.NextFloat() < c.BlockedShare)
+                {
+                    shot.Blocked = true;
+                    result.Shots[i] = shot;
+                    side.Pick(rng, c.BlockWeights, AttributeId.Positioning).Stats.Blocks++;
+                }
+            }
         }
 
         /// <summary>Factor de goles por la hinchada: más para el que juega en su cancha, menos para el que la visita.</summary>
@@ -129,7 +174,7 @@ namespace Football.Core.MatchSim
                     team.Stats.Goals++;
                     if (rng.NextFloat() < c.AssistShare)
                     {
-                        PlayerReport assistant = side.Pick(rng, c.PassWeights, AttributeId.Passing, shooter);
+                        PlayerReport assistant = side.Pick(rng, c.AssistWeights, AttributeId.Passing, shooter);
                         if (assistant != null)
                         {
                             assistant.Stats.Assists++;
@@ -151,7 +196,7 @@ namespace Football.Core.MatchSim
             int fouls = MathUtil.Poisson(rng, c.Fouls * aggression);
             for (int i = 0; i < fouls; i++)
             {
-                side.Pick(rng, c.PassWeights, AttributeId.Aggression).Stats.Fouls++;
+                side.Pick(rng, c.FoulWeights, AttributeId.Aggression).Stats.Fouls++;
             }
 
             team.Stats.Fouls = fouls;
@@ -159,7 +204,7 @@ namespace Football.Core.MatchSim
             int reds = 0;
             for (int i = 0; i < yellows; i++)
             {
-                PlayerReport booked = side.Pick(rng, c.PassWeights, AttributeId.Aggression);
+                PlayerReport booked = side.Pick(rng, c.FoulWeights, AttributeId.Aggression);
                 booked.Stats.Yellows++;
                 if (booked.Stats.Yellows == 2)
                 {
@@ -173,7 +218,7 @@ namespace Football.Core.MatchSim
             team.Stats.Yellows = yellows;
             if (rng.NextFloat() < c.Reds * aggression)
             {
-                PlayerReport sent = side.Pick(rng, c.PassWeights, AttributeId.Aggression);
+                PlayerReport sent = side.Pick(rng, c.FoulWeights, AttributeId.Aggression);
                 if (sent.Stats.Reds == 0)
                 {
                     sent.Stats.Reds++;
@@ -210,11 +255,10 @@ namespace Football.Core.MatchSim
                 }
             }
 
-            team.Stats.PassesIntercepted = team.Stats.Passes - team.Stats.PassesCompleted;
             int recoveries = MathUtil.Poisson(rng, c.Recoveries);
             for (int i = 0; i < recoveries; i++)
             {
-                side.Pick(rng, c.PassWeights, AttributeId.Tackling).Stats.Recoveries++;
+                side.Pick(rng, c.RecoveryWeights, AttributeId.Tackling).Stats.Recoveries++;
             }
 
             team.Stats.Recoveries = recoveries;
@@ -378,6 +422,9 @@ namespace Football.Core.MatchSim
 
                 return _players[_players.Count - 1];
             }
+
+            /// <summary>Atributo de un jugador que participó.</summary>
+            public float AttributeOf(PlayerReport p, AttributeId attribute) => _views[_players.IndexOf(p)].Attributes[attribute];
 
             private float Weight(int i, float[] lineWeights, AttributeId attribute, PlayerReport exclude)
             {

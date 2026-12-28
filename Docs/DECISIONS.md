@@ -1167,7 +1167,7 @@ Pedido del usuario: incorporar lo que falta de Football Manager (todo menos las 
 - Solo aconseja, no decide ni cambia nada; no guarda estado ni toca el formato de partida. No depende de un asistente contratado (el club no tiene ese puesto): los umbrales están en `career.json`.
 - **UI**: pantalla «Asistente técnico» (`CareerAssistantScreen`, baldosa del plantel). Sin verificar en Unity.
 
-## D-142 — Centro de datos (FM 10)
+## D-142 — Centro de datos (FM 10) — la pantalla la reemplaza D-325
 - `SeasonSummary()` y `SquadSeasonStats(sort)` (`CareerSession.DataCenter.cs`) calculan, sin guardar estado nuevo, el resumen de la temporada del usuario (partidos, goles, puntos y puntos por partido, local y visitante, vallas invictas, partidos sin marcar, rachas, mayor victoria, peor derrota y últimos 10 resultados; todas las competiciones de la temporada) y la tabla de jugadores con partidos, goles, asistencias y nota media, ordenable por nota, goles, asistencias o partidos.
 - **UI**: pantalla «Centro de datos» (`CareerDataCenterScreen`, baldosa del plantel). Como el menú del plantel pasó a 11 baldosas (instrucciones, asistente y datos), `CareerTileMenu` admite 12 y las baldosas bajan de 290 a 236 de alto para que entren 3 filas. **No se vio en Unity**: si algún texto de baldosa no entra, hay que ajustar `TileHeight`.
 
@@ -3143,3 +3143,23 @@ La prueba de la persona que gambetea sola pasa a aceptar hasta 3,8 goles de vent
 - **Finanzas**: los premios y las recaudaciones de verano tienen su rubro, «Pretemporada».
 - **De paso, un error viejo corregido**: los partidos de **local** de Libertadores y Sudamericana contra clubes de otro país no se podían empezar en 3D, porque el público se calculaba con un rival que no estaba en la liga. Tiene su prueba.
 - **Pruebas ajustadas** por la fecha nueva de inicio: una copa continental espera 105 días en lugar de 90; la de rendimiento anual quita el trabajo de la semana de pretemporada, que antes no existía; y la de reclutamiento se detiene al llegar el informe.
+
+## D-325 · Sección ESTADÍSTICAS: general, ataque, defensa y arqueros — Aceptada (pedido del usuario, 28/12/2026)
+«Crea una sección para ver las estadísticas de los jugadores. No la encuentro en el juego, quiero ver estadísticas generales y de ataque y defensa».
+
+- **Por qué no se encontraba.** Existía «Centro de datos» (D-142), última de las once baldosas de PLANTILLA y solo con partidos, goles, asistencias y nota. Se reemplaza: no quedan dos pantallas para lo mismo.
+- **Dónde está.** Botón ESTADÍSTICAS en la CENTRAL, al lado de TABLA COMPLETA, y tercera baldosa de PLANTILLA. También en el Torneo suelto.
+- **Cinco solapas.** GENERAL (partidos, titular, minutos, goles, asistencias, tarjetas, nota), ATAQUE (remates, al arco, puntería, goles esperados, pases), DEFENSA (recuperaciones, pases cortados, quites, remates tapados, faltas, vallas invictas), ARQUEROS (atajadas, porcentaje, goles recibidos) y EQUIPO (la campaña y quién es el primero en cada cosa).
+- **Se ordena tocando el título** de la columna. El mejor de cada columna va en dorado, salvo en lo que cuesta caro (tarjetas, faltas, goles recibidos). En porcentajes, promedios y nota hace falta haber jugado o intentado al menos un cuarto que el que más (`playerStats.RankingShare`): uno de uno no es el mejor definidor del año.
+- **Mi plantel o toda la liga**, en la temporada que se juega. Del plantel se guardan además las últimas 15 temporadas (`SeasonsKept`), que se recorren con las flechas; en la pretemporada se abre la que terminó.
+- **Tocar un jugador abre su hoja**: todos los números, lo que hace cada 90 minutos, en qué puesto está entre los suyos y sus temporadas anteriores. Desde ahí se va a la ficha.
+- **Qué se cuenta de nuevo.** El motor en tiempo real y el simulador llevan por jugador los pases cortados y los remates tapados. Cuentan los partidos oficiales; los de verano no (D-324).
+- **Partidas guardadas.** Una carrera empezada conserva goles, asistencias y nota; lo demás se cuenta desde la actualización, y la pantalla lo avisa. Sin dato se muestra una raya, no un cero. Un partido a medias guardado con la versión anterior se sigue abriendo (muestra `partido-v5.curso`).
+- **Costo**: unos 50 KB en una partida de 740 KB; la tabla de toda la liga se arma en 4 ms.
+
+## D-326 · El simulador rápido reparte los números como el partido en la cancha — Aceptada (28/12/2026)
+Al ver los números juntos aparecieron diferencias entre los partidos que se juegan y los que se simulan: el simulador seguía calibrado con un motor viejo.
+
+- **Asistencias**: las daban los volantes defensivos y los defensores, porque usaban el reparto de los pases. Ahora las dan sobre todo los de arriba, como en la cancha. Faltas, tarjetas y recuperaciones también tienen su propio reparto por línea.
+- **Remates** 6,6 → 4,5 por equipo, 56 % al arco (antes 40 %); **pases** 60 → 76, con 81 % de acierto (antes 86 %); **recuperaciones** 16,8 → 18,9. Suma quites, pases cortados y remates tapados.
+- **Los resultados no cambian**: los goles esperados son los mismos. En ocho temporadas de comparación, goles, goleadores y nota media quedan iguales (`Docs/BALANCE.md`).
