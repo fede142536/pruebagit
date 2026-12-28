@@ -114,6 +114,21 @@ namespace Football.Core.MatchCore
             return inLine - LineBias[(int)role] + elite;
         }
 
+        /// <summary>
+        /// Puntos que separan la escala del crecimiento (<see cref="PlayerRatings.Overall"/>, en la que se guarda <see cref="Player.Potential"/>) de la
+        /// media que se muestra, para un puesto. Quien piense un potencial en «media que se ve» tiene que sumarlos antes de guardarlo.
+        /// </summary>
+        /// <param name="role">Puesto.</param>
+        public static float GrowthShift(Position role) => LineBias[(int)role];
+
+        /// <summary>Potencial de un jugador en la escala de la media que se muestra (nunca por debajo de su media).</summary>
+        /// <param name="p">Jugador.</param>
+        public static float ShownPotential(Player p)
+        {
+            float shown = DisplayRating(p.Attributes, p.Position);
+            return Math.Max(shown, p.Potential - (PlayerRatings.Overall(p.Attributes, p.Position) - shown));
+        }
+
         /// <summary>Sesgo de cada puesto, calculado una sola vez al empezar (los partidos simulados se arman en varios hilos a la vez).</summary>
         private static readonly float[] LineBias = BuildLineBias();
 

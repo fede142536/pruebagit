@@ -299,7 +299,7 @@ namespace Football.Core.Career
                 }
 
                 Common.IRandom rng = _dayRng.Fork("contratos" + club.Id);
-                List<Player> squad = FullRoster(club.Id).OrderByDescending(x => PlayerRatings.Overall(x.Attributes, x.Position)).ToList();
+                List<Player> squad = FullRoster(club.Id).OrderByDescending(Projection).ToList();
                 foreach (Player p in expiring)
                 {
                     if (IsSoldAhead(p.Id))
@@ -321,7 +321,7 @@ namespace Football.Core.Career
                         continue;
                     }
 
-                    // Cuanto más abajo del plantel, menos chances de renovar; los arqueros y los jóvenes se renuevan casi siempre.
+                    // Cuanto más abajo del plantel, menos chances de renovar (a los jóvenes se los mira también por su proyección); los arqueros que hacen falta renuevan siempre.
                     float rankShare = squad.IndexOf(p) / (float)Math.Max(1, squad.Count - 1);
                     bool keep = rng.Chance(Math.Max(0.1f, cc.AiRenewalChance * (1.15f - rankShare)))
                                 || p.Position == Position.Goalkeeper && squad.Count(x => x.Position == Position.Goalkeeper) <= cc.MinAiGoalkeepers;
@@ -359,54 +359,87 @@ namespace Football.Core.Career
             }
         }
 
-        /// <summary>Los clubes de la computadora que quedaron cortos de plantel firman a los mejores jugadores libres (arqueros primero si faltan).</summary>
+        /// <summary>
+        /// Los clubes de la computadora que quedaron cortos de plantel lo completan hasta <see cref="CareerConfig.MinAiSquadSize"/>, un puesto por club y por vuelta
+        /// (primero elige el de más prestigio): suben a su canterano si está cerca de lo mejor que hay libre y, si no, firman al jugador libre. Arqueros primero si faltan.
+        /// </summary>
         private void RefillAiSquads()
         {
             CareerConfig cc = _cfg.Career;
-            List<Player> free = Data.Players.Values.Where(IsFreeAgent).OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id).ToList();
-            foreach (Club club in Data.Clubs.Where(c => c.Id != Data.UserClubId).OrderBy(c => c.Id))
+            List<Player> free = FreeAgentsByRating().ToList();
+            List<int> open = Data.Clubs.Where(c => c.Id != Data.UserClubId).OrderByDescending(c => Data.Finances[c.Id].Reputation).ThenBy(c => c.Id).Select(c => c.Id).ToList();
+            Dictionary<int, List<Player>> squads = open.ToDictionary(id => id, Squad);
+            Dictionary<int, List<Player>> kids = open.ToDictionary(id => id, id => ReserveSquad(id).Where(k => k.AgeOn(Data.Today) >= cc.MinFirstTeamAge)
+                .OrderByDescending(k => PlayerRatings.Overall(k.Attributes, k.Position)).ThenBy(k => k.Id).ToList());
+            while (open.Count > 0)
             {
-                List<Player> squad = Squad(club.Id);
-                // Antes de salir a fichar, sube canteranos si le faltan jugadores (los de la reserva ya cobran).
-                foreach (Player kid in ReserveSquad(club.Id).Where(k => k.AgeOn(Data.Today) >= cc.MinFirstTeamAge).OrderByDescending(k => PlayerRatings.Overall(k.Attributes, k.Position)))
-                {
-                    if (squad.Count >= cc.MinAiSquadSize)
-                    {
-                        break;
-                    }
-
-                    GoProfessional(kid);
-                    Data.Conditions[kid.Id].InReserve = false;
-                    squad.Add(kid);
-                }
-
-                // Los arqueros no pueden faltar aunque el plantel esté completo (un retiro o una baja los deja cortos).
-                while (squad.Count(p => p.Position == Position.Goalkeeper) < cc.MinAiGoalkeepers && free.Any(p => p.Position == Position.Goalkeeper))
-                {
-                    Player keeper = free.First(p => p.Position == Position.Goalkeeper);
-                    free.Remove(keeper);
-                    SignPlayer(keeper, club.Id, (long)(_market.WageDemand(keeper, PlayingTimePromise.Regular) * (double)cc.FreeAgentWageFactor), 2 + keeper.Id % cc.FreeAgentContractYears);
-                    squad.Add(keeper);
-                }
-
-                while (squad.Count < cc.MinAiSquadSize && free.Count > 0)
-                {
-                    bool needKeeper = squad.Count(p => p.Position == Position.Goalkeeper) < cc.MinAiGoalkeepers;
-                    bool quotaFull = squad.Count(IsForeign) >= cc.MaxForeignersPerClub;
-                    List<Player> pool = quotaFull ? free.Where(p => !IsForeign(p)).ToList() : free;
-                    if (pool.Count == 0)
-                    {
-                        break;
-                    }
-
-                    Player pick = needKeeper ? pool.FirstOrDefault(p => p.Position == Position.Goalkeeper) ?? pool[0] : pool.FirstOrDefault(p => p.Position != Position.Goalkeeper) ?? pool[0];
-                    free.Remove(pick);
-                    SignPlayer(pick, club.Id, (long)(_market.WageDemand(pick, PlayingTimePromise.Regular) * (double)cc.FreeAgentWageFactor),
-                        2 + pick.Id % cc.FreeAgentContractYears); // 1 a 3 temporadas de la que viene (se firma antes de pasar de año)
-                    squad.Add(pick);
-                }
+                open.RemoveAll(id => !FillOnePlace(id, squads[id], kids[id], free));
             }
         }
+
+        // Ocupa un lugar del plantel de un club; falso si ya está completo o no queda nadie que lo ocupe.
+        private bool FillOnePlace(int clubId, List<Player> squad, List<Player> kids, List<Player> free)
+        {
+            CareerConfig cc = _cfg.Career;
+            PitchLine line = ShortestLine(squad);
+            // Los arqueros no pueden faltar aunque el plantel esté completo (un retiro o una baja los deja cortos).
+            bool full = squad.Count >= cc.MinAiSquadSize, needKeeper = line == PitchLine.Goalkeeper;
+            if (full && !needKeeper)
+            {
+                return false;
+            }
+
+            bool quotaFull = squad.Count(IsForeign) >= cc.MaxForeignersPerClub;
+            bool InLine(Player p) => PlayerRatings.LineOf(p.Position) == line;
+            Player signing = free.Find(p => InLine(p) && !(quotaFull && IsForeign(p))), kid = kids.Find(InLine);
+            if (signing == null && kid == null && !full)
+            {
+                signing = free.Find(p => p.Position != Position.Goalkeeper && !(quotaFull && IsForeign(p))); // nadie de esa línea: que al menos no falten jugadores
+                kid = kids.Find(p => p.Position != Position.Goalkeeper);
+            }
+
+            if (kid != null && (signing == null || PlayerRatings.Overall(kid.Attributes, kid.Position) >= PlayerRatings.Overall(signing.Attributes, signing.Position) - cc.AiYouthPreference))
+            {
+                kids.Remove(kid);
+                GoProfessional(kid);
+                Data.Conditions[kid.Id].InReserve = false;
+                squad.Add(kid);
+                return true;
+            }
+
+            if (signing == null)
+            {
+                return false;
+            }
+
+            free.Remove(signing);
+            SignForAiClub(signing, clubId);
+            squad.Add(signing);
+            return true;
+        }
+
+        // La línea a la que más jugadores le faltan para el plantel tipo; arqueros primero, porque sin ellos no se puede jugar.
+        private PitchLine ShortestLine(List<Player> squad)
+        {
+            int[] wanted = World.SquadPerLine;
+            var missing = (int[])wanted.Clone();
+            missing[(int)PitchLine.Goalkeeper] = _cfg.Career.MinAiGoalkeepers;
+            foreach (Player p in squad)
+            {
+                missing[(int)PlayerRatings.LineOf(p.Position)]--;
+            }
+
+            return missing[(int)PitchLine.Goalkeeper] > 0 ? PitchLine.Goalkeeper
+                : (PitchLine)Enumerable.Range(0, wanted.Length).Where(i => i != (int)PitchLine.Goalkeeper).OrderByDescending(i => missing[i]).First();
+        }
+
+        private IEnumerable<Player> FreeAgentsByRating() =>
+            Data.Players.Values.Where(IsFreeAgent).OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id);
+
+        // Contrato de un jugador libre con un club de la computadora: de 1 a 3 temporadas, con el sueldo rebajado de quien no tiene club.
+        private void SignForAiClub(Player p, int clubId) => SignPlayer(p, clubId, AiFreeWage(p), 2 + p.Id % _cfg.Career.FreeAgentContractYears);
+
+        private long AiFreeWage(Player p) => (long)(_market.WageDemand(p, PlayingTimePromise.Regular) * (double)_cfg.Career.FreeAgentWageFactor);
 
         private void PostExpiringContractsNews()
         {

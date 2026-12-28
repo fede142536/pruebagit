@@ -295,7 +295,7 @@ namespace Football.Core.Tests.Career
             foreach (Player p in s.ReserveSquad(s.Data.UserClubId))
             {
                 (int low, int high) = s.VisiblePotentialRange(p);
-                Assert.That(p.Potential, Is.InRange(low, high));
+                Assert.That((int)System.Math.Round(Football.Core.MatchCore.RosterFactory.ShownPotential(p)), Is.InRange(low, high));
                 Assert.That(high, Is.GreaterThan(low));
             }
         }

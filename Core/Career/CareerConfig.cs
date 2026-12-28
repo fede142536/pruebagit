@@ -126,6 +126,8 @@ namespace Football.Core.Career
         public float AiMaxWageRise = 1.3f;
         /// <summary>Cuánto pueden bajarlos los clubes en deuda (renegocian contratos).</summary>
         public float AiMaxWageCut = 0.6f;
+        /// <summary>Rebaja máxima por año de los sueldos de un club sin deuda que paga más de lo que puede sostener: los contratos nuevos se firman más bajos.</summary>
+        public float AiWageTrim = 0.9f;
         /// <summary>Dinero en caja inicial por punto de reputación.</summary>
         public long CashPerReputation = 40_000_000;
         /// <summary>Fracción de la caja que se reserva para fichajes al empezar.</summary>
@@ -188,6 +190,8 @@ namespace Football.Core.Career
         public float AiRenewalChance = 0.75f;
         /// <summary>Plantel mínimo que un club de la computadora completa con jugadores libres al cerrar la temporada.</summary>
         public int MinAiSquadSize = 22;
+        /// <summary>Puntos de media por debajo del mejor jugador libre con los que un club de la computadora igual prefiere subir a su canterano.</summary>
+        public float AiYouthPreference = 4f;
         /// <summary>Cláusula de rescisión inicial, en veces el valor de mercado.</summary>
         public float ReleaseClauseFactor = 2.5f;
         /// <summary>Capacidad (1–20) del cuerpo técnico inicial de un club de reputación 50.</summary>
@@ -369,6 +373,8 @@ namespace Football.Core.Career
         /// <summary>Edad hasta la que un jugador del archivo real tiene margen de crecimiento sobre su nivel actual.</summary>
         public int PotentialGrowthAge = 24;
 
+        /// <summary>Potencial medio que suma (o resta) a la camada anual cada punto de prestigio del club por encima (o por debajo) del promedio de los clubes de la partida.</summary>
+        public float YouthPotentialPerPrestige = 0.1f;
         /// <summary>Puntos de potencial por cada año que le falta para <see cref="PotentialGrowthAge"/>.</summary>
         public int PotentialPerYoungYear = 2;
 
@@ -627,7 +633,7 @@ namespace Football.Core.Career
         /// <summary>Costo de cada etapa (se paga al empezarla).</summary>
         public long[] StageCost = { 4_000_000_000, 4_500_000_000, 9_000_000_000, 4_000_000_000 };
         /// <summary>Potencial medio que suma a cada camada de juveniles una etapa del complejo.</summary>
-        public float YouthPotentialPerStage = 1.5f;
+        public float YouthPotentialPerStage = 1f;
         /// <summary>Crecimiento extra del plantel por etapa del centro de alto rendimiento.</summary>
         public float GrowthPerStage = 0.06f;
         /// <summary>Baja del riesgo de lesión al entrenar por etapa del centro de alto rendimiento.</summary>
@@ -831,6 +837,20 @@ namespace Football.Core.Career
         public float StarterStepDown = 1f;
         /// <summary>Titulares por línea (arquero, defensa, medio y ataque): un club solo compra a quien entraría entre los suyos.</summary>
         public int[] StartersPerLine = { 1, 4, 4, 3 };
+        /// <summary>Plantel tipo por línea (arquero, defensa, medio y ataque): al completarlo, un club cubre primero la línea en la que más le falta.</summary>
+        public int[] SquadPerLine = { 3, 7, 7, 5 };
+        /// <summary>Jugadores libres que fichan por semana los clubes de la computadora, entre todos.</summary>
+        public int FreeSigningsPerWeek = 4;
+        /// <summary>De cuántos libres (los de mayor media) se ocupan cada semana.</summary>
+        public int FreeShortlist = 40;
+        /// <summary>Cuánto por debajo del nivel del club puede estar un libre para que le sirva.</summary>
+        public float FreeBelowLevel = 4f;
+        /// <summary>Suplentes por línea (arquero, defensa, medio y ataque) entre los que un libre también sirve, además de los titulares.</summary>
+        public int[] FreeBackups = { 1, 2, 2, 2 };
+        /// <summary>Jugadores de primera con los que un club ya no suma libres: solo los cambia por alguien del plantel.</summary>
+        public int FreeSquadMax = 26;
+        /// <summary>Puntos de media que tiene que mejorar un libre al que se va para que el club haga el cambio.</summary>
+        public float SwapGain = 4f;
         /// <summary>Años del contrato que firma el jugador en su club nuevo.</summary>
         public int ContractYears = 3;
         /// <summary>Media mínima de un traspaso para que el buzón avise.</summary>
@@ -874,7 +894,7 @@ namespace Football.Core.Career
         /// <summary>Potencial medio de un candidato sin estrellas de opinión, en una provincia normal y viaje corto.</summary>
         public float BasePotential = 50f;
         /// <summary>Potencial que suma cada estrella de opinión.</summary>
-        public float PotentialPerOpinionStar = 3.5f;
+        public float PotentialPerOpinionStar = 2.5f;
         /// <summary>Potencial que suma cada escalón de duración del viaje (3 meses = 0, 6 = 1, 9 = 2, 12 = 3 escalones).</summary>
         public float PotentialPerMonthStep = 1.5f;
         /// <summary>Potencial por cada punto de talento de la provincia sobre 1,0.</summary>

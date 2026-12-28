@@ -164,7 +164,7 @@ namespace Football.Core.Career
         public int VisiblePotential(Player p)
         {
             float unit = ((p.Id * 37 + p.Id / 7) % 21 - 10) / 10f; // fijo por jugador
-            return (int)Math.Max(1f, Math.Min(AttributeScale.Max, Math.Round(p.Potential + unit * PotentialNoiseOf(p))));
+            return (int)Math.Max(1f, Math.Min(AttributeScale.Max, Math.Round(RosterFactory.ShownPotential(p) + unit * PotentialNoiseOf(p))));
         }
 
         /// <summary>Rango en el que el cuerpo técnico cree que está el potencial: la estimación de <see cref="VisiblePotential"/> más o menos su error (el real siempre cae dentro).</summary>
@@ -594,7 +594,7 @@ namespace Football.Core.Career
             StaffMember coach = Data.Staff.Find(s => s.ClubId == club.Id && s.Role == StaffRole.YouthCoach);
             int ability = fixedRng != null ? cc.StaffAbilityPivot : coach?.Ability ?? cc.StaffAbilityPivot;
             foreach (Player p in _youth.Generate(club.Id, Data.Facilities[club.Id][FacilityKind.YouthAcademy].Level,
-                         ability, Data.Today, fixedRng ?? _dayRng.Fork(rngKey), YouthProjectBonus(club.Id)))
+                         ability, Data.Today, fixedRng ?? _dayRng.Fork(rngKey), YouthProjectBonus(club.Id) + PrestigeBonus(club.Id)))
             {
                 p.BirthDate = p.BirthDate.AddYears(-extraYears);
                 p.Contract = new Contract { WeeklyWage = _market.WageDemand(p, PlayingTimePromise.Youngster), ExpiresOn = contractEnd };
@@ -603,6 +603,35 @@ namespace Football.Core.Career
                 Data.Conditions[p.Id] = new PlayerCondition { PlayerId = p.Id, InReserve = true, Debuted = false };
             }
         }
+
+        // A los clubes de más prestigio llegan mejores chicos; se compara con el promedio de la partida, para que el nivel de todos no suba con el prestigio general.
+        private float PrestigeBonus(int clubId) =>
+            (float)(Data.Finances[clubId].Reputation - Data.Clubs.Average(c => Data.Finances[c.Id].Reputation)) * _cfg.Career.YouthPotentialPerPrestige;
+
+        private const string YouthScaleKey = "youth_scale";
+
+        /// <summary>
+        /// Las partidas guardadas antes de D-319 tienen a los juveniles con el potencial pensado como la media que se ve, pero guardado como si fuera
+        /// el de la escala del crecimiento: se frenaban unos diez puntos antes de lo prometido. Se corrige una sola vez, en todos los clubes por igual.
+        /// </summary>
+        private void UpgradeYouthScale()
+        {
+            if (Data.Ops.Blobs.ContainsKey(YouthScaleKey))
+            {
+                return;
+            }
+
+            Data.Ops.Blobs[YouthScaleKey] = "1";
+            // Los juveniles se numeran después que todos los jugadores del archivo: desde el primero que se reconoce, los siguientes también lo son.
+            int first = Data.Conditions.Values.Where(c => c.InReserve && !c.Debuted && !OutsideMarket.Owns(c.PlayerId)).Select(c => c.PlayerId).DefaultIfEmpty(int.MaxValue).Min();
+            foreach (Player p in Data.Players.Values.Where(p => p.Id >= first && !OutsideMarket.Owns(p.Id)).Concat(_prospects.Select(x => x.Player)))
+            {
+                p.Potential = (int)Math.Min(AttributeScale.Max, Math.Round(p.Potential + RosterFactory.GrowthShift(p.Position)));
+            }
+        }
+
+        /// <summary>Solo para las pruebas: deja la partida como las de antes de corregir la escala de los juveniles.</summary>
+        internal static void TestForgetYouthScale(CareerData data) => data.Ops.Blobs.Remove(YouthScaleKey);
 
         /// <summary>Al empezar una partida nueva: cada club tiene ya juveniles de 16 a 19 años en su reserva (hasta el máximo de la reserva), para poder subirlos desde el primer día.</summary>
         private void SeedInitialReserve()

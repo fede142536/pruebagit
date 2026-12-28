@@ -203,9 +203,7 @@ namespace Football.Core.MatchCore
             }
 
             card.Stats = stats ?? new CardStats();
-            // El potencial de la carrera va en la escala del crecimiento (PlayerRatings.Overall); se lleva a la de la media que se muestra.
-            float shift = PlayerRatings.Overall(p.Attributes, p.Position) - RosterFactory.DisplayRating(p.Attributes, p.Position);
-            card.Potential = p.Potential > 0 ? Math.Max(card.Overall, (int)Math.Round(p.Potential - shift)) : 0;
+            card.Potential = p.Potential > 0 ? Math.Max(card.Overall, (int)Math.Round(RosterFactory.ShownPotential(p))) : 0;
             return card;
         }
 

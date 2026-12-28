@@ -11,6 +11,7 @@ namespace Football.Core.Tests.Career
         private const int Seasons = 5;
         private const long FloorCash = -5_000_000_000;   // ~1,5 veces la caja inicial del club más rico: más abajo sería una quiebra descontrolada
         private const int MaxClubsInDebt = 8;            // de 30
+        private const float MaxLevelDrift = 1.5f;        // media de los 14 mejores de cada rival: la liga no se debilita ni se infla con los años
         private const float MaxCashGrowth = 2f;          // caja media de la computadora frente a la primera temporada: el dinero no se acumula sin sentido
 
         /// <summary>Un DT que renueva a los que vencen (lo que hace una persona); si no, el plantel se vacía en pocas temporadas.</summary>
@@ -21,6 +22,10 @@ namespace Football.Core.Tests.Career
                 s.Renew(p.Id, s.MaxRenewalYears(p));
             }
         }
+
+        /// <summary>Media de los mejores jugadores de cada club de la computadora, en promedio.</summary>
+        private static double RivalsLevel(CareerSession s) => s.Data.Clubs.Where(c => c.Id != s.Data.UserClubId)
+            .Average(c => s.Squad(c.Id).Select(p => PlayerRatings.Overall(p.Attributes, p.Position)).OrderByDescending(x => x).Take(s.Config.Career.AiWorld.LevelSample).Average());
 
         private static void PlaySeason(CareerSession s)
         {
@@ -44,7 +49,7 @@ namespace Football.Core.Tests.Career
         {
             CareerSession s = CareerSessionTests.NewCareer(21);
             int cap = new CareerConfig().MaxAiSquadSize;
-            double firstAverage = 0;
+            double firstAverage = 0, firstLevel = RivalsLevel(s);
             for (int season = 1; season <= Seasons; season++)
             {
                 RenewTheExpiring(s);
@@ -55,6 +60,9 @@ namespace Football.Core.Tests.Career
                 double average = s.Data.Clubs.Where(c => c.Id != s.Data.UserClubId).Average(c => (double)s.Data.Finances[c.Id].Cash);
                 firstAverage = season == 1 ? average : firstAverage;
                 Assert.That(average / firstAverage, Is.InRange(1f / MaxCashGrowth, MaxCashGrowth), "temporada " + season + ": la caja media ni se funde ni se infla");
+                double level = RivalsLevel(s);
+                TestContext.Out.WriteLine($"  nivel de los rivales {level:0.0} (al empezar {firstLevel:0.0})");
+                Assert.That(level, Is.EqualTo(firstLevel).Within(MaxLevelDrift), "temporada " + season + ": nivel de los rivales");
                 // El usuario es quien repone a sus arqueros (antes la cantera se los reponía sola).
                 while (s.FullRoster(s.Data.UserClubId).Count(p => p.Position == Position.Goalkeeper) < 2)
                 {

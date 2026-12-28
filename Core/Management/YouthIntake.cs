@@ -2,12 +2,14 @@ using System;
 using System.Collections.Generic;
 using Football.Core.Common;
 using Football.Core.Domain;
+using Football.Core.MatchCore;
 
 namespace Football.Core.Management
 {
     /// <summary>
     /// Juveniles de la cantera (regens): cada año llegan unos pocos chicos de 16 o 17 años, con potencial según el nivel
     /// de la cantera y la capacidad del entrenador de juveniles. Nombres ficticios (sin jugadores reales).
+    /// Los potenciales se piensan como la media que se ve; el jugador los guarda en la escala del crecimiento (<see cref="RosterFactory.GrowthShift"/>).
     /// </summary>
     public sealed class YouthIntake
     {
@@ -54,7 +56,7 @@ namespace Football.Core.Management
         /// Crea un candidato de reclutamiento (sin club): nombre y puesto al azar, atributos actuales proporcionales al potencial
         /// (algo menos cuanto más chico, para que a los 15 años se note) y un año de nacimiento entre las edades dadas.
         /// </summary>
-        /// <param name="potential">Potencial real (35–95).</param>
+        /// <param name="potential">Potencial real, en la escala de la media que se ve (35–95).</param>
         /// <param name="age">Edad en años cumplidos (15–17).</param>
         /// <param name="today">Fecha.</param>
         /// <param name="rng">Azar.</param>
@@ -65,17 +67,24 @@ namespace Football.Core.Management
             {
                 Id = _nextId++, ClubId = null, FirstName = FirstNames[rng.NextInt(0, FirstNames.Length)],
                 LastName = LastNames[rng.NextInt(0, LastNames.Length)], BirthDate = today.AddYears(-age).AddDays(-rng.NextInt(0, 365)),
-                Position = position ?? Positions[rng.NextInt(0, Positions.Length)], Potential = potential, JoinedOn = today,
+                Position = position ?? Positions[rng.NextInt(0, Positions.Length)], JoinedOn = today,
                 Personality = (PersonalityTrait)rng.NextInt(0, Enum.GetValues(typeof(PersonalityTrait)).Length)
             };
             float ageFactor = 1f - 0.04f * (17 - Math.Max(15, Math.Min(17, age)));
-            float current = potential * _config.YouthCurrentShare * ageFactor;
+            FillLevel(player, potential, potential * _config.YouthCurrentShare * ageFactor, rng);
+            return player;
+        }
+
+        // Atributos parejos alrededor del nivel de hoy y el techo, los dos dados como la media que se ve y guardados en la escala del crecimiento.
+        private static void FillLevel(Player player, int potential, float current, IRandom rng)
+        {
+            float shift = RosterFactory.GrowthShift(player.Position);
             foreach (AttributeId id in AttributeSet.All)
             {
-                player.Attributes[id] = (int)Math.Round(Math.Max(AttributeScale.Min, Math.Min(AttributeScale.Max, rng.NextGaussian(current, 5f))));
+                player.Attributes[id] = (int)Math.Round(Math.Max(AttributeScale.Min, Math.Min(AttributeScale.Max, rng.NextGaussian(current + shift, 5f))));
             }
 
-            return player;
+            player.Potential = (int)Math.Min(AttributeScale.Max, Math.Round(potential + shift));
         }
 
         /// <summary>Genera la camada anual de un club.</summary>
@@ -100,15 +109,10 @@ namespace Football.Core.Management
                 {
                     Id = _nextId++, ClubId = clubId, FirstName = FirstNames[rng.NextInt(0, FirstNames.Length)],
                     LastName = LastNames[rng.NextInt(0, LastNames.Length)], BirthDate = today.AddYears(-rng.NextInt(16, 18)).AddDays(-rng.NextInt(0, 365)),
-                    Position = position, Potential = potential, JoinedOn = today,
+                    Position = position, JoinedOn = today,
                     Personality = (PersonalityTrait)rng.NextInt(0, Enum.GetValues(typeof(PersonalityTrait)).Length)
                 };
-                float current = potential * c.YouthCurrentShare;
-                foreach (AttributeId id in AttributeSet.All)
-                {
-                    player.Attributes[id] = (int)Math.Round(Math.Max(AttributeScale.Min, Math.Min(AttributeScale.Max, rng.NextGaussian(current, 5f))));
-                }
-
+                FillLevel(player, potential, potential * c.YouthCurrentShare, rng);
                 best = Math.Max(best, potential);
                 intake.Add(player);
             }

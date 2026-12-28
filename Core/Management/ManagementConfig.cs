@@ -78,12 +78,12 @@ namespace Football.Core.Management
         // ---- Cantera ----
         /// <summary>Juveniles por año.</summary>
         public int[] YouthIntakeSize = { 3, 5 };
-        /// <summary>Potencial medio de los juveniles con cantera de nivel 1.</summary>
-        public float YouthPotentialBase = 52f;
+        /// <summary>Potencial medio de los juveniles con cantera de nivel 1, en la escala de la media que se ve.</summary>
+        public float YouthPotentialBase = 59f;
         /// <summary>Potencial extra por nivel de cantera.</summary>
-        public float YouthPotentialPerLevel = 4f;
+        public float YouthPotentialPerLevel = 2f;
         /// <summary>Potencial extra por punto de capacidad del entrenador de juveniles sobre 10.</summary>
-        public float YouthPotentialPerCoach = 0.8f;
+        public float YouthPotentialPerCoach = 0.3f;
         /// <summary>Media actual de un juvenil respecto de su potencial (fracción).</summary>
         public float YouthCurrentShare = 0.7f;
 

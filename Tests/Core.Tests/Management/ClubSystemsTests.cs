@@ -6,6 +6,7 @@ using System.Text.Json;
 using Football.Core.Common;
 using Football.Core.Domain;
 using Football.Core.Management;
+using Football.Core.MatchCore;
 using NUnit.Framework;
 
 namespace Football.Core.Tests.Management
@@ -115,12 +116,28 @@ namespace Football.Core.Tests.Management
                 return Enumerable.Range(0, 40).SelectMany(_ => intake.Generate(1, level, coach, Today, rng)).Average(p => p.Potential);
             }
 
-            Assert.That(Mean(5, 18), Is.GreaterThan(Mean(1, 5) + 15));
+            Assert.That(Mean(5, 18), Is.GreaterThan(Mean(1, 5) + 10));
             var gen = new YouthIntake(c, new EventBus(), 500);
             List<Player> players = gen.Generate(3, 3, 10, Today, new SeededRandom(1));
             Assert.That(players.Count, Is.InRange(c.YouthIntakeSize[0], c.YouthIntakeSize[1]));
             Assert.That(players.All(p => p.AgeOn(Today) >= 15 && p.AgeOn(Today) <= 17 && p.ClubId == 3), Is.True);
             Assert.That(players.Select(p => p.Id), Is.Unique);
+        }
+
+        [Test]
+        public void YouthIntake_ThePotentialIsTheOnePromised_InTheScaleOfTheRatingShown()
+        {
+            var c = new ManagementConfig();
+            const int pivotCoach = 10;
+            var intake = new YouthIntake(c, new EventBus(), 10000);
+            var rng = new SeededRandom(11);
+            List<Player> kids = Enumerable.Range(0, 300).SelectMany(_ => intake.Generate(1, 1, pivotCoach, Today, rng)).ToList();
+            Assert.That(kids.Average(p => RosterFactory.ShownPotential(p)), Is.EqualTo(c.YouthPotentialBase).Within(1.0), "el techo medio es el configurado, medido como la media que se ve");
+            foreach (Player p in kids.Take(40))
+            {
+                Player prospect = intake.CreateProspect(66, 17, Today, rng, p.Position);
+                Assert.That(RosterFactory.ShownPotential(prospect), Is.EqualTo(66f).Within(1f), p.Position + ": también en los informes de los reclutadores");
+            }
         }
 
         [Test]

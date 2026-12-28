@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Football.Core.Career;
@@ -30,6 +31,15 @@ namespace Football.Core.Tests.Career
             c.Debuted = debuted;
             c.Morale = 60f;
             return p;
+        }
+
+        private static CareerSession RoundTrip(CareerSession s)
+        {
+            s.SyncData();
+            var ms = new MemoryStream();
+            CareerFile.Write(ms, s.Data);
+            ms.Position = 0;
+            return new CareerSession(CareerFile.Read(ms), new CareerConfigs());
         }
 
         private static Player NewKid(CareerSession s)
@@ -194,11 +204,52 @@ namespace Football.Core.Tests.Career
                 s.Data.Staff.Add(coach);
             }
 
+            float real = RosterFactory.ShownPotential(p);
             coach.Ability = 1;
-            int errBad = Math.Abs(s.VisiblePotential(p) - p.Potential);
+            float errBad = Math.Abs(s.VisiblePotential(p) - real);
             coach.Ability = 20;
-            int errGood = Math.Abs(s.VisiblePotential(p) - p.Potential);
+            float errGood = Math.Abs(s.VisiblePotential(p) - real);
             Assert.That(errGood, Is.LessThanOrEqualTo(errBad));
+        }
+
+        [Test]
+        public void ThePotentialShown_IsTheRatingHeReaches()
+        {
+            CareerSession s = New();
+            Player p = Youngster(s, 0, 17, true, false, 62, 75);
+            s.Data.Staff.First(x => x.ClubId == s.Data.UserClubId && x.Role == StaffRole.YouthCoach).Ability = 20; // la estimación más precisa
+            int promised = s.VisiblePotential(p);
+            for (int w = 0; w < 400; w++)
+            {
+                s.YouthWeek();
+                s.Data.Today = s.Data.Today.AddDays(7);
+                p.BirthDate = p.BirthDate.AddDays(7); // siempre con 17 años: llega a su techo
+            }
+
+            Assert.That(s.VisibleRating(p), Is.EqualTo(promised).Within(2), "la reserva promete en la misma escala que la media que se ve");
+        }
+
+        [Test]
+        public void ACareerFromBefore_LiftsItsYoungstersOnce_AndLeavesTheRealPlayersAlone()
+        {
+            CareerSession s = New();
+            Dictionary<int, int> right = s.Data.Players.Values.ToDictionary(p => p.Id, p => p.Potential);
+            List<Player> kids = s.Data.Players.Values.Where(p => !s.HasDebuted(p.Id)).ToList();
+            Assert.That(kids, Is.Not.Empty);
+            foreach (Player kid in kids)
+            {
+                kid.Potential = (int)Math.Round(RosterFactory.ShownPotential(kid)); // como se guardaba antes: en la escala equivocada
+            }
+
+            CareerSession.TestForgetYouthScale(s.Data);
+            CareerSession loaded = RoundTrip(s);
+            foreach (Player p in loaded.Data.Players.Values)
+            {
+                Assert.That(p.Potential, Is.EqualTo(right[p.Id]).Within(1), p.LastName);
+            }
+
+            CareerSession again = RoundTrip(loaded);
+            Assert.That(again.Data.Players.Values.All(p => p.Potential == loaded.Data.Players[p.Id].Potential), Is.True, "se corrige una sola vez");
         }
 
         [Test]

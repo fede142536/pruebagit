@@ -187,6 +187,7 @@ namespace Football.Core.Career
             _bus.Subscribe<MonthClosed>(OnMonthClosed);
             _bus.Subscribe<WeekPassed>(OnWeekPassed);
             _dayRng = DayRandom();
+            UpgradeYouthScale();
             if (!data.TournamentOnly && !data.Conditions.Values.Any(c => c.InReserve))
             {
                 SeedInitialReserve(); // una partida nueva (o guardada antes de existir la reserva) empieza con juveniles de 16 a 19 años en la reserva de cada club
@@ -595,6 +596,7 @@ namespace Football.Core.Career
                 WeeklyScouting();
                 ShortlistWeek();
                 AiTransfersWeek();
+                AiFreeSigningsWeek();
                 if (HasClub)
                 {
                     RecruitingWeek();
@@ -1231,7 +1233,7 @@ namespace Football.Core.Career
             {
                 List<Player> squad = FullRoster(club.Id); // la reserva también paga sueldos
                 int goalkeepers = squad.Count(p => p.Position == Position.Goalkeeper);
-                foreach (Player p in squad.OrderBy(x => PlayerRatings.Overall(x.Attributes, x.Position)).ThenBy(x => x.Id))
+                foreach (Player p in squad.OrderBy(Projection).ThenBy(x => x.Id).ToList())
                 {
                     if (squad.Count <= cc.MaxAiSquadSize)
                     {

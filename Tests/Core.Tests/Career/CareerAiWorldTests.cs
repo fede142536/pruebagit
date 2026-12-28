@@ -137,6 +137,151 @@ namespace Football.Core.Tests.Career
             Assert.That(s.Shortlist.Count, Is.EqualTo(listed - sold), "cada jugador vendido salió de la lista de ojeo");
         }
 
+        private static float Rating(Player p) => PlayerRatings.Overall(p.Attributes, p.Position);
+
+        // Deja libres a los mejores jugadores de campo de la computadora, uno por club, como los que hoy se quedan sin contrato.
+        private static List<Player> FreeOnePerClub(CareerSession s, int count)
+        {
+            List<Player> free = s.Data.Clubs.Where(c => c.Id != s.Data.UserClubId).OrderBy(c => c.Id).Take(count)
+                .Select(c => s.Squad(c.Id).Where(p => p.Position != Position.Goalkeeper && p.AgeOn(s.Data.Today) < 30).OrderByDescending(Rating).First()).ToList();
+            foreach (Player p in free)
+            {
+                p.ClubId = null;
+                p.Contract = null;
+            }
+
+            return free;
+        }
+
+        [Test]
+        public void GoodFreeAgents_FindAClub_AFewEachWeek_WithinTheRules()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(141);
+            s.Data.Today = new DateTime(s.Data.Today.Year, 4, 15);
+            Assert.That(s.TransferWindowOpen, Is.False, "un jugador libre firma en cualquier momento del año, como con el usuario");
+            AiWorldConfig w = s.Config.Career.AiWorld;
+            List<Player> free = FreeOnePerClub(s, 12);
+            Dictionary<int, int> size = s.Data.Clubs.ToDictionary(c => c.Id, c => s.Squad(c.Id).Count), foreigners = s.Data.Clubs.ToDictionary(c => c.Id, c => s.Squad(c.Id).Count(s.IsForeign));
+            s.TestAiFreeSigningsWeek();
+            Assert.That(free.Count(p => p.ClubId.HasValue), Is.InRange(1, w.FreeSigningsPerWeek), "de a pocos, para que el usuario llegue a ficharlos");
+            for (int week = 0; week < 12; week++)
+            {
+                s.Data.Today = s.Data.Today.AddDays(7);
+                s.TestAiFreeSigningsWeek();
+            }
+
+            Assert.That(free.Count(p => p.ClubId.HasValue), Is.GreaterThanOrEqualTo(10), "los buenos no se quedan sin club");
+            Assert.That(free.All(p => p.ClubId != s.Data.UserClubId), Is.True);
+            foreach (Club c in s.Data.Clubs.Where(c => c.Id != s.Data.UserClubId))
+            {
+                Assert.That(s.Squad(c.Id).Count, Is.LessThanOrEqualTo(Math.Max(size[c.Id], w.FreeSquadMax)), c.Name);
+                Assert.That(s.Squad(c.Id).Count(s.IsForeign), Is.LessThanOrEqualTo(Math.Max(foreigners[c.Id], s.Config.Career.MaxForeignersPerClub)), c.Name);
+            }
+        }
+
+        [Test]
+        public void AnAverageFreeAgent_IsNotForAClubWhereHeWouldNotPlay()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(142);
+            Player p = FreeOnePerClub(s, 1)[0];
+            float worst = s.Data.Players.Values.Where(x => x.ClubId > 0).Min(Rating);
+            foreach (AttributeId id in AttributeSet.All)
+            {
+                p.Attributes[id] = Math.Max(AttributeScale.Min, (int)worst - 5);
+            }
+
+            s.TestAiFreeSigningsWeek();
+            Assert.That(p.ClubId, Is.Null);
+        }
+
+        [Test]
+        public void AShortlistedFreeAgentWhoSignsElsewhere_WarnsTheUser()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(143);
+            Player p = FreeOnePerClub(s, 1)[0];
+            s.AddToShortlist(p.Id);
+            s.TestAiFreeSigningsWeek();
+            Assert.That(p.ClubId, Is.Not.Null);
+            Assert.That(s.IsOnShortlist(p.Id), Is.False);
+            Assert.That(s.Inbox.Items.Any(n => n.Key == "news.target_sold"), Is.True);
+        }
+
+        [Test]
+        public void AClubShortOfPlayers_SignsTheGoodFreeAgent_BeforeAWeakYoungster_ButTrustsAGoodOne()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(144);
+            int club = s.Data.Clubs.Where(c => c.Id != s.Data.UserClubId).OrderByDescending(c => s.Data.Finances[c.Id].Reputation).First().Id;
+            List<Player> squad = s.Squad(club).OrderByDescending(Rating).ToList();
+            List<Player> forwards = squad.Where(p => PlayerRatings.LineOf(p.Position) == PitchLine.Attack).ToList();
+            // Se va un delantero y el club queda en 21, con la delantera como la línea más corta.
+            Player leaver = forwards[0];
+            foreach (Player p in squad.Where(p => p != leaver && PlayerRatings.LineOf(p.Position) != PitchLine.Goalkeeper).Reverse())
+            {
+                if (s.Squad(club).Count <= s.Config.Career.MinAiSquadSize)
+                {
+                    break;
+                }
+
+                p.ClubId = s.Data.Clubs.First(c => c.Id != club && c.Id != s.Data.UserClubId).Id;
+            }
+
+            foreach (Player p in s.Squad(club).Where(p => PlayerRatings.LineOf(p.Position) == PitchLine.Attack && p != leaver))
+            {
+                p.Position = Position.CentralMidfielder; // la delantera queda vacía
+            }
+
+            leaver.ClubId = null;
+            leaver.Contract = null;
+            Player kid = s.ReserveSquad(club)[0];
+            kid.Position = Position.Striker;
+            kid.BirthDate = s.Data.Today.AddYears(-18);
+            foreach (AttributeId id in AttributeSet.All)
+            {
+                kid.Attributes[id] = 40;
+            }
+
+            s.TestRefillAiSquads();
+            Assert.That(leaver.ClubId, Is.EqualTo(club), "con un buen delantero libre no se completa el plantel con un chico que no está listo");
+            Assert.That(s.IsInReserve(kid.Id), Is.True);
+
+            leaver.ClubId = null;
+            leaver.Contract = null;
+            foreach (AttributeId id in AttributeSet.All)
+            {
+                kid.Attributes[id] = Math.Min(AttributeScale.Max, leaver.Attributes[id]);
+            }
+
+            kid.Position = leaver.Position;
+            s.TestRefillAiSquads();
+            Assert.That(s.IsInReserve(kid.Id), Is.False, "si el de la casa está a la altura, sube él");
+            Assert.That(leaver.ClubId, Is.Not.EqualTo(club));
+        }
+
+        [Test]
+        public void AClubWithTooManyPlayers_LetsTheOnesWithoutFutureGoFirst()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(145);
+            int club = s.Data.Clubs.First(c => c.Id != s.Data.UserClubId).Id;
+            List<Player> kids = s.ReserveSquad(club).ToList();
+            Player promise = kids[0], filler = kids[1];
+            foreach (Player p in new[] { promise, filler })
+            {
+                p.Position = Position.CentralMidfielder;
+                p.BirthDate = s.Data.Today.AddYears(-18);
+                foreach (AttributeId id in AttributeSet.All)
+                {
+                    p.Attributes[id] = p == promise ? 45 : 50;
+                }
+
+                p.Potential = p == promise ? 88 : 52;
+            }
+
+            s.Config.Career.MaxAiSquadSize = s.FullRoster(club).Count - 5;
+            s.TestReleaseSurplusPlayers();
+            Assert.That(filler.ClubId, Is.Null);
+            Assert.That(promise.ClubId, Is.EqualTo(club), "la promesa se queda aunque hoy sea el de menor media");
+        }
+
         [Test]
         public void AManagerOnATerribleRun_IsSacked_AndTheClubLooksForAnotherForSomeDays()
         {

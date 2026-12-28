@@ -1040,3 +1040,26 @@ Antes el rival hacía 0,4 faltas y veía entre 0,04 y 0,07 amarillas.
 En todas gana el local el 45 % de las veces y empatan entre el 22 y el 24 %.
 
 - **Costo:** simular un año de carrera tarda lo mismo con las ligas nuevas que sin ellas (502 y 520 ms en la PC; la diferencia es ruido). Buscar entre los 4893 jugadores del mercado, 5 ms.
+
+## Nivel de la liga con los años (D-319, 28/12/2026)
+
+Cuatro carreras por caso, con el usuario ganando lo que gana el simulador. «Nivel» es la media que se ve de los 14 mejores de cada rival, promediada entre los clubes.
+
+| Medida | 2027 | 2032 antes | 2037 antes | 2031 ahora | 2037 ahora |
+|---|---|---|---|---|---|
+| Nivel de los rivales (30 clubes) | 68,6 | 63,1 | 52,5 | 69,2 | 68,6 |
+| Los cuatro mejores | 72,8 | 70,0 | 64,0 | 72,8 | 72,7 |
+| Los cinco peores | 65,5 | 56,8 | 43,7 | 66,2 | 65,1 |
+| Libres de 65 o más | 0 | 162 | 182 | 28 | 10 |
+
+| Con Nacional B (49 clubes) | 2027 | 2037 antes | 2037 ahora |
+|---|---|---|---|
+| Nivel de Primera | 69,2 | 55,6 | 69,9 |
+| Nivel del Nacional | 64,4 | 49,4 | 67,2 |
+
+- **Cuánto aporta cada parte** (nivel en 2037): sin cambios 52,5; con la escala corregida 58,9; escala más techo medio de 60 y sin fichajes de libres 63,3; todo junto 68,6.
+- **Juveniles**: llegan con 41 de media y un techo medio de 59; uno de cada diez pasa de 70 y uno de cada cien, de 79.
+- **Dinero**: la caja media de los rivales baja de 12,4 a 8,3 miles de millones en diez temporadas, porque ahora pagan más jugadores. En deuda hay, en promedio, menos de tres clubes de 30, y desde la quinta temporada alrededor de uno.
+- **Partida empezada con la versión anterior** (cinco temporadas jugadas, rivales en 63,1): se queda entre 63,7 y 64,7 en las ocho siguientes. Deja de caer; no recupera lo perdido.
+- **Costo**: una temporada simulada tarda 1,3 s en la PC, como antes.
+- **A vigilar**: con Nacional B, el ascenso sube unos tres puntos en diez años. Se acerca a Primera, que casi no se mueve.

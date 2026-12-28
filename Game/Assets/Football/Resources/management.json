@@ -67,9 +67,9 @@
     3,
     5
   ],
-  "YouthPotentialBase": 52,
-  "YouthPotentialPerLevel": 4,
-  "YouthPotentialPerCoach": 0.8,
+  "YouthPotentialBase": 59,
+  "YouthPotentialPerLevel": 2,
+  "YouthPotentialPerCoach": 0.3,
   "YouthCurrentShare": 0.7,
   "ChemistryFullMinutes": 1800,
   "ChemistryBonus": 0.02,
