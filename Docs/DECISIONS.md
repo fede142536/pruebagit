@@ -3195,3 +3195,31 @@ Al ver los números juntos aparecieron diferencias entre los partidos que se jue
 - **Nacional B.** Con 24 clubes o más se jugaba una sola rueda de zonas, que terminaba en abril: ocho meses sin partidos. Ahora son dos, la segunda con la localía invertida desde fines de julio, y termina en noviembre. Cada club juega entre 23 y 28 partidos en vez de 12 a 14. Cada rueda se reparte en 18 semanas (`SecondDivisionWheelWeeks`) con fines de semana libres intercalados, para que el receso no dure tres meses. Con menos de 24 clubes sigue como estaba: todos contra todos, ida y vuelta, de corrido.
 - **Pretemporada de mitad de año en el Nacional B.** Con receso entre las ruedas, sus clubes también la tienen, con la misma regla de D-328. El receso se deduce del calendario: las partidas guardadas terminan la temporada con las fechas que ya tenían y toman el formato nuevo en la siguiente.
 - **Inglés.** No se revisa, por decisión del usuario. Los archivos en inglés solo mantienen las mismas claves.
+
+## D-330 · Traspasos en dos pasos — Aceptada (pedido del usuario, 28/12/2026)
+«Transferencias: hazlas más realistas.»
+- **Qué estaba mal.** Alcanzaba con que el club aceptara (o con pagar la cláusula) para que el jugador llegara ese mismo día, con el sueldo que ya tenía y sin opinar. El precio salía solo de la edad y la media, y los clubes ofertaban por jugadores que no necesitaban.
+- **Una sola pantalla, dos pasos.** `CareerDealScreen` reemplaza los controles del panel del mercado. Paso 1, el club: monto, al contado o en cuotas, parte de una venta futura, cláusula o cesión. Paso 2, el jugador: sueldo, años y rol. Con un libre solo queda el segundo. Las respuestas siguen siendo en el momento, para no sumar esperas.
+- **Precio según el caso.** Pesan la importancia del jugador en su club (figura, titular o suplente), los años de contrato que le quedan y un recargo del 35 % si vende el clásico rival. La pantalla dice en palabras por qué piden lo que piden.
+- **El jugador decide.** Pide más si baja de nivel y menos si sube; con cuatro rondas sin acuerdo se cansa y no escucha ofertas por 30 días. No vienen los titulares de un club claramente mejor ni los que se identifican con el clásico. El acuerdo con el club vale 14 días.
+- **Cuotas.** 40 % al firmar y dos cuotas, una cada seis meses, con 8 % de recargo. La deuda no puede pasar del 60 % de la caja.
+- **Venta futura.** 10, 20 o 30 % para el que vende, a cambio de menos plata hoy. Vale al comprar y al vender. Excluye la recompra.
+- **Ofertas con sentido.** Ofertan los clubes que necesitan ese puesto. Los de afuera pagan un 25 % más, pero de ellos no se conserva recompra ni porcentaje.
+- **Sueldo que no entra.** La misma pantalla ofrece pasar de fichajes a sueldos lo justo para que entre.
+
+## D-331 · Presupuesto que se entiende — Aceptada (pedido del usuario, 28/12/2026)
+«Presupuesto: no lo termino de entender.»
+- **Qué estaba mal.** Se veían cifras sueltas sin decir qué frenaba un gasto. Además, el presupuesto del usuario no se renovaba nunca: solo crecía vendiendo.
+- **Dos respuestas arriba de todo.** «Podés gastar X» en fichajes y «Te quedan X por semana» en sueldos. Debajo, de dónde salen: lo que dio la directiva, el freno de la caja, lo apartado, las cuotas que se deben, el tope y en qué se va.
+- **La caja, aparte.** De ahí salen sueldos, pases y obras; se ve lo que entró y salió en 30 días. Cada pase entre fichajes y sueldos dice en el botón cuánto se saca y cuánto se gana.
+- **Se renueva cada temporada**, con entre el 20 y el 45 % de la caja según la confianza de la directiva; si quedaba más, se conserva.
+- **Pedir más, una vez por temporada:** hace falta popularidad de 55 y plata de sobra en la caja.
+- Los sueldos de menos de US$10 K se muestran con un decimal.
+
+## D-332 · Cuerpo técnico en un solo lugar — Aceptada (pedido del usuario, 28/12/2026)
+«El plantel "tecnico": ordenalo y que este en un solo lugar todos los empleados del club que forman parte del staff. Permite contratar, despedir o mejorarlos. Que tengan peso en el plantel de futbolistas.»
+- **Qué estaba mal.** Se veían cuatro empleados dentro de Finanzas y un botón que los subía dos puntos sin costo; los reclutadores estaban en otra pantalla y varios puestos no hacían nada.
+- **PLANTILLA → CUERPO TÉCNICO** (`CareerStaffScreen`): el técnico, siete puestos y los reclutadores, con nivel, sueldo y lo que aporta cada uno. Preparador físico y psicólogo son nuevos.
+- **Contratar:** candidatos por puesto que se renuevan cada tanto. **Despedir:** indemnización y, si era de los buenos, baja el ánimo del plantel. **Mejorar:** un curso cuesta plata y semanas, suma un punto y sube el sueldo; cada uno tiene un techo.
+- **Peso en el plantel.** Ayudante y entrenador de arqueros: progreso. Preparador físico: energía y lesiones al entrenar. Médico: duración de lesiones y recaídas. Psicólogo: ánimo. DT de juveniles: cantera. Ojeador: semanas para conocer a un jugador. Con nivel medio el efecto es neutro, así las partidas empezadas siguen igual.
+- Todo cuenta en el tope de sueldos. Los números están en `career.json` (`Deals`, `Budget`, `Staff`).

@@ -38,7 +38,9 @@ Elegir club de la base de datos o crear uno (nombre, escudo, colores, equipacion
 |---|---|---|
 | Plantilla y jugadores | Atributos técnicos/físicos/mentales/portero, potencial oculto, posiciones y roles, rasgos, forma, moral, fatiga, lesiones, contratos, cesiones, capitanía | 2–3 |
 | Entrenamiento | Planes individuales y colectivos, evolución y declive por edad | 2 |
-| Finanzas | Ingresos (entradas, socios, TV, patrocinios, merchandising, premios, traspasos, estadio), gastos (salarios, primas, staff, mantenimiento, intereses, obras, cantera), presupuestos separados de fichajes y salarios, deuda, préstamos, fair play financiero configurable | 2 |
+| Finanzas | Ingresos (entradas, socios, TV, patrocinios, merchandising, premios, traspasos, estadio), gastos (salarios, primas, staff, mantenimiento, intereses, obras, cantera), presupuestos separados de fichajes y salarios, deuda, préstamos, fair play financiero configurable | 2 Se renueva cada temporada y se le puede pedir más a la directiva (D-331). |
+| Cuerpo técnico | Siete puestos y los reclutadores en una pantalla: contratar, despedir y capacitar; cada uno influye en progreso, energía, lesiones, ánimo, cantera u ojeo (D-332) |
+| Negociación de pases | Primero el club (contado, cuotas, venta futura, cláusula o cesión) y después el jugador (sueldo, años y rol) (D-330) |
 | Calendario y ligas | Calendarios, tablas, desempates, congestión de partidos | 2, 5 |
 | Fichajes | Ventanas, ojeo, negociación con IA (oferta, contraoferta, agentes, cláusulas), rumores | 4 |
 | Cantera | Generación de promesas, ojeadores, ascensos | 4 |

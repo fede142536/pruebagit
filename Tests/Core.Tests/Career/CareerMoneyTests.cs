@@ -9,6 +9,7 @@ namespace Football.Core.Tests.Career
         [TestCase(2_500_000_000L, "US$2.5 M")]
         [TestCase(250_000_000L, "US$250 K")]
         [TestCase(-250_000_000L, "-US$250 K")]
+        [TestCase(1_240_000L, "US$1.2 K")]
         [TestCase(8_000L, "US$8")]
         public void Dollars_AreShownCompactly(long pesos, string expected)
         {

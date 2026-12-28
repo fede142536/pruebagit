@@ -38,6 +38,17 @@ namespace Football.Core.Tests.Management
                 "regenerar con: dotnet run --project Tools/HeadlessSim -- --dump-finance-config Data/balance/finance.json");
 
         [Test]
+        public void MakingRoomForAWage_TakesTheExactAmountFromTransfers()
+        {
+            var w = NewWorld();
+            foreach (long weekly in new[] { 1L, 5_000_000L, 12_345_678L })
+            {
+                long cost = w.system.TransfersNeededFor(weekly);
+                Assert.That(w.system.WagesFor(cost), Is.InRange(weekly, weekly + 2), "alcanza justo para ese sueldo, con la comisión incluida");
+            }
+        }
+
+        [Test]
         public void MovingMoneyBetweenBudgets_CostsTheCommission()
         {
             var w = NewWorld();

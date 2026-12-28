@@ -267,9 +267,11 @@ namespace Football.Game
             _transferBar.Set(v.Assigned > 0 ? v.Spendable / (float)v.Assigned : 0f, UiTheme.Accent);
             string transfers = CareerText.Format("budget.assigned", CareerText.Money(v.Assigned))
                                + "\n" + (v.Limit == BudgetLimit.Cash ? CareerText.Format("budget.limit_cash", CareerText.Money(v.Cash)) : Locale.Get("budget.limit_board"));
-            if (v.Committed > 0 || v.Owed > 0)
+            string held = (v.Committed > 0 ? CareerText.Format("budget.reserved", CareerText.Money(v.Committed)) + " " : string.Empty)
+                          + (v.Owed > 0 ? CareerText.Format("budget.owed", CareerText.Money(v.Owed)) : string.Empty);
+            if (held.Length > 0)
             {
-                transfers += "\n" + CareerText.Format("budget.reserved", CareerText.Money(v.Committed), CareerText.Money(v.Owed));
+                transfers += "\n" + held;
             }
 
             _transferText.text = transfers + "\n" + CareerText.Format("budget.next_season", CareerText.Money(v.NextSeason));
@@ -285,7 +287,7 @@ namespace Football.Game
                              + CareerText.Format("budget.wages_split", CareerText.Money(v.SquadWages), CareerText.Money(v.StaffWages))
                              + (v.ComingWages > 0 ? "\n" + CareerText.Format("budget.coming", CareerText.Money(v.ComingWages)) : string.Empty) + "\n" + Locale.Get("budget.cap_note");
 
-            _monthText.text = CareerText.Format("budget.cash", CareerText.Money(v.Cash)) + "\n"
+            _monthText.text = CareerText.Format("budget.cash", CareerText.Money(v.Cash)) + "\n" + Locale.Get("budget.cash_note") + "\n"
                               + CareerText.Format("budget.month", CareerText.Money(v.MonthIn), CareerText.Money(v.MonthOut), CareerText.SignedMoney(v.MonthIn - v.MonthOut))
                               + (v.DueToUs > 0 ? "\n" + CareerText.Format("budget.due_to_us", CareerText.Money(v.DueToUs)) : string.Empty);
             _toWages.Label.text = CareerText.Format("budget.to_wages", CareerText.Money(MoveAmount), CareerText.Money(Session.Finance.WagesFor(MoveAmount)));

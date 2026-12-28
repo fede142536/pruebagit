@@ -77,7 +77,7 @@ def check(boxes, texts):
             continue
         b = min(around, key=lambda b: (b[2] - b[0]) * (b[3] - b[1]))
         out = max(b[0] - x0, x1 - b[2], b[1] - y0, y1 - b[3])
-        if out > EDGE:
+        if out > EDGE and not PLAYER.match(t['text']):  # el número sigue al jugador y puede pasar por el borde de un panel
             yield 'SALIDO', out, t
         if b[3] - b[1] > BUTTON_HEIGHT:
             continue

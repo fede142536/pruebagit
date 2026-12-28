@@ -18,7 +18,7 @@ namespace Football.Game
         private const float LeftX = 490f, RightX = 1430f, Wide = 820f, Half = 400f;
 
         private readonly Text _name, _info, _clubTitle, _clubText, _feeText, _payText, _playerTitle, _playerText, _wageText, _roomText, _answer;
-        private readonly UiButton _back, _feeMinus, _feePlus, _pay, _sellOn, _offer, _clause, _loan, _loanBuy, _wageMinus, _wagePlus, _years, _role, _sign;
+        private readonly UiButton _back, _feeMinus, _feePlus, _pay, _sellOn, _offer, _clause, _loan, _loanBuy, _wageMinus, _wagePlus, _years, _role, _sign, _makeRoom;
         private int _playerId = -1, _sellOnIndex, _yearsValue;
         private long _fee, _wage;
         private bool _instalments;
@@ -59,8 +59,10 @@ namespace Football.Game
             _roomText = Paragraph(p, "Lugar", new Vector2(RightX, 424f), new Vector2(Wide, 96f));
             _sign = UiKit.Button(p, "Contrato", new Vector2(RightX, 334f), new Vector2(Wide, 72f), Locale.Get("deal.sign"), 30, UiTheme.AccentDark);
 
-            _back = UiKit.Button(p, "Volver", new Vector2(190f, 78f), new Vector2(300f, 74f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
-            _answer = Paragraph(p, "Respuesta", new Vector2(1120f, 78f), new Vector2(1500f, 84f));
+            _makeRoom = UiKit.Button(p, "HacerLugar", new Vector2(RightX, 252f), new Vector2(Wide, 66f), string.Empty, 27, UiTheme.Button);
+
+            _back = UiKit.Button(p, "Volver", new Vector2(190f, 86f), new Vector2(300f, 66f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
+            _answer = Paragraph(p, "Respuesta", new Vector2(1120f, 86f), new Vector2(1500f, 72f));
             _answer.color = UiTheme.Gold;
         }
 
@@ -187,10 +189,12 @@ namespace Football.Game
                 b.SetVisible(open);
             }
 
+            _makeRoom.SetVisible(false);
             _wageText.text = _roomText.text = string.Empty;
             if (!open)
             {
-                _playerText.text = mine || waiting != null ? Locale.Get("deal.player.signed") : WhyNot(Session, p) ?? Locale.Get("deal.player.wait");
+                _playerText.text = mine ? CareerText.Format("deal.player.signed", CareerText.Money(p.Contract.WeeklyWage), Session.ContractYearsLeft(p))
+                    : waiting != null ? CareerText.Format("deal.player.signed", CareerText.Money(waiting.Wage), waiting.Years) : WhyNot(Session, p) ?? Locale.Get("deal.player.wait");
                 return;
             }
 
@@ -202,8 +206,13 @@ namespace Football.Game
             _role.Label.text = CareerText.Format("deal.role", Locale.Get("promise." + _roleValue));
             long room = Session.FreeWages;
             _roomText.text = CareerText.Format(_wage > room ? "deal.room.over" : "deal.room", CareerText.Money(room));
+            _makeRoom.SetVisible(_wage > room && RoomCost <= Data.Finances[Data.UserClubId].TransferBudget);
+            _makeRoom.Label.text = CareerText.Format("deal.make_room", CareerText.Money(RoomCost));
             _roomText.color = _wage > room ? UiTheme.Danger : UiTheme.Body;
         }
+
+        // Lo que hay que pasar de fichajes a sueldos para que entre el contrato que se está ofreciendo.
+        private long RoomCost => Session.Finance.TransfersNeededFor(_wage - Session.FreeWages);
 
         /// <summary>Por qué un jugador no vendría, en palabras (null si vendría).</summary>
         /// <param name="session">Partida.</param>
@@ -261,6 +270,7 @@ namespace Football.Game
             else if (_years.Contains(p)) { _yearsValue = _yearsValue % Session.MaxContractYears + 1; }
             else if (_role.Contains(p)) { _roleValue = NextRole(_roleValue); }
             else if (_sign.Contains(p)) { Sign(pl); }
+            else if (_makeRoom.Contains(p)) { Say(Locale.Get(Session.Finance.MoveToWages(Data.UserClubId, RoomCost, Data.Today) ? "deal.room_made" : "career.move_failed")); }
 
             Refresh();
         }

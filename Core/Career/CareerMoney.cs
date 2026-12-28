@@ -15,6 +15,7 @@ namespace Football.Core.Career
         public const string Pesos = "ARS";
 
         private const long Million = 1_000_000L, Thousand = 1_000L;
+        private const double SmallThousands = 10_000.0;
 
         /// <summary>Es una moneda conocida (si no, se usa la de fábrica).</summary>
         /// <param name="code">Código.</param>
@@ -46,6 +47,11 @@ namespace Football.Core.Career
 
             if (dollars >= Thousand)
             {
+                if (dollars < SmallThousands)
+                {
+                    return sign + "US$" + (dollars / Thousand).ToString("0.#", NumberText.Format) + " K"; // un sueldo chico: sin el decimal, 1.200 y 1.400 se verían iguales
+                }
+
                 return sign + "US$" + Math.Round(dollars / Thousand).ToString("N0", NumberText.Format) + " K";
             }
 

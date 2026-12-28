@@ -83,6 +83,8 @@ namespace Football.Game
             if (Has("youth") || Has("reserve")) { return CareerSection.Reserve; }
             if (Has("feud") || Has("promise") || Has("upset") || Has("mentor")) { return CareerSection.Dressing; }
             if (Has("target_") || Has("scout")) { return CareerSection.Shortlist; }
+            if (Has("staff_")) { return CareerSection.Staff; }
+            if (Has("budget_") || Has("instalment_")) { return CareerSection.Finance; }
             if (Has("sponsor") || Has("board") || Has("manager")) { return CareerSection.Office; }
             if (Has("job_") || Has("dt_")) { return CareerSection.JobOffers; }
             if (Has("facility_upgraded") || Has("stadium_work_done")) { return CareerSection.Works; }

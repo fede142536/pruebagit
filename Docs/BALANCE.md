@@ -1195,3 +1195,16 @@ Temporada 2027 con Almirante Brown, tres semillas por formato. La caja es la var
 | Primera de 24, dos ruedas | 23 a 24 | 8 de noviembre | +584 / +778 / +755 | 1 / 1 / 0 |
 
 Con más partidos de local, la mayoría de los clubes deja de perder plata.
+
+### Traspasos y presupuesto (D-330, D-331, 28/12/2026)
+Cuatro temporadas con las ligas del mundo, con un club grande, uno mediano y uno chico, sobre unos 680 jugadores. Montos en millones de pesos.
+
+| Medida | Boca | Rosario Central | Barracas Central |
+|---|---|---|---|
+| No vienen: club mejor / clásico | 0 a 4 / 5 a 7 | 13 a 35 / 6 a 9 | 62 a 116 / — |
+| Presupuesto para gastar, primera → última | 57.750 → 82.694 | 16.170 → 27.414 | 3.300 → 2.442 |
+
+- Precio pedido sobre el valor: mediana entre 1,19 y 1,42; el 10 % más barato entre 0,87 y 1,05, y el 10 % más caro entre 1,70 y 2,06.
+- Sueldo pedido sobre el actual: mediana de 1,10 en Boca y Central, y de 1,18 a 1,25 en Barracas.
+- Ofertas recibidas por temporada: 9 a 17, de 1 a 5 del exterior y de 0 a 8 en cuotas.
+- Entre 2 y 5 rivales en rojo; presupuesto mediano de los rivales entre 1.200 y 1.750 después de la primera temporada.

@@ -66,6 +66,10 @@ namespace Football.Core.Management
         /// <param name="amount">Dinero que sale de fichajes.</param>
         public long WagesFor(long amount) => (amount - (long)(amount * _config.BudgetTransferCommission)) / _config.WeeksPerSeason;
 
+        /// <summary>Lo que hay que sacar de fichajes para ganar un sueldo semanal: la cuenta inversa de <see cref="WagesFor"/>.</summary>
+        /// <param name="weekly">Sueldo semanal que hace falta.</param>
+        public long TransfersNeededFor(long weekly) => (long)Math.Ceiling((weekly + 1L) * _config.WeeksPerSeason / (1.0 - _config.BudgetTransferCommission));
+
         /// <summary>Dinero para fichajes que se gana al resignar sueldo semanal, ya con la comisión.</summary>
         /// <param name="weeklyAmount">Sueldo semanal que se resigna.</param>
         public long TransfersFor(long weeklyAmount) => weeklyAmount * _config.WeeksPerSeason - (long)(weeklyAmount * _config.WeeksPerSeason * _config.BudgetTransferCommission);

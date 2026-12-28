@@ -43,7 +43,7 @@ namespace Football.Game
             Transform p = Panel;
             UiTheme.Frame(p, "Lista", new Vector2(690f, 510f), new Vector2(1300f, 920f));
             _title = UiKit.Label(p, "Titulo", new Vector2(420f, 930f), new Vector2(720f, 54f), string.Empty, 34, UiTheme.Accent, TextAnchor.MiddleLeft);
-            _wages = UiKit.Label(p, "Sueldos", new Vector2(1060f, 930f), new Vector2(520f, 54f), string.Empty, 27, UiTheme.TextDim, TextAnchor.MiddleRight);
+            _wages = UiKit.Label(p, "Sueldos", new Vector2(1030f, 930f), new Vector2(520f, 54f), string.Empty, 27, UiTheme.TextDim, TextAnchor.MiddleRight);
             _grid = new TextGrid(p, "Filas", new Vector2(60f, 868f), 58f, Centres, Widths, Rows + 1, 26);
 
             UiTheme.Frame(p, "Elegido", new Vector2(SideX, 510f), new Vector2(560f, 920f));
