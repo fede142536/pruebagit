@@ -611,7 +611,10 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       for (let i = 0; i < 400 && left() > 0 && played < 3; i++) {
         const now = await labels(), go = GO.find(re => now.some(l => re.test(l.t))), choice = now.some(l => l.t === 'RESOLVER') && now.filter(l => /^[1-3]$/.test(l.t)).pop();
         if (option('--ver')) console.log(now.map(l => l.t).join(' | ').slice(0, 300), '->', go);
-        if (now.some(l => /^SALTAR|^Toca la pantalla/.test(l.t))) { await shot('partido-' + played); await kick(); await shot('partido-' + played + '-juego'); await page.evaluate(() => __E.ForceTitle('')); played++; await step(400); await shot('partido-' + played + '-final'); continue; }
+        if (now.some(l => /^SALTAR|^Toca la pantalla/.test(l.t))) { await shot('partido-' + played); await kick(); await shot('partido-' + played + '-juego');
+          // El primero se deja a medias: al volver sigue en el mismo segundo (D-232).
+          if (!played) { await play(300); const at = await close(); await tap(/^AHORA NO/); await step(5); await tap(/^MODO CARRERA/); await step(20); await tap(/^CONTINUAR/); await step(30); await resume(at, 'de verano', /^SEGUIR PARTIDO/); }
+          await page.evaluate(() => __E.ForceTitle('')); played++; await step(400); await shot('partido-' + played + '-final'); continue; }
         if (choice) { await page.evaluate(([x, y]) => touch(x, y), [choice.x, choice.y]); await step(5); await tap(/^RESOLVER/); } else if (go) { if (/JUGAR/.test(String(go))) await shot('antes-' + played); await tap(go); } await step(20);
       }
       if (played < 3) throw new Error('solo se jugaron ' + played + ' partidos: ' + (await text()).slice(-600));

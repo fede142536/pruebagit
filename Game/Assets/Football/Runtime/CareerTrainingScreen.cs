@@ -24,7 +24,7 @@ namespace Football.Game
         private readonly UiButton[] _focus = new UiButton[6], _intensity = new UiButton[3];
         private readonly UiButton[] _player = new UiButton[Rows], _attribute = new UiButton[Rows];
         private readonly UiButton _back, _preSeason, _prev, _next, _suggest, _clearAll, _resultsTab, _individualTab;
-        private readonly Text _effects, _works, _hint, _page;
+        private readonly Text _effects, _works, _hint, _page, _fromOpener;
         private readonly Text[] _drillValue = new Text[TrainingPlan.Groups.Length], _result = new Text[Rows];
         private readonly UiBar[] _drill = new UiBar[TrainingPlan.Groups.Length];
         private readonly List<Player> _candidates = new List<Player>();
@@ -82,6 +82,7 @@ namespace Football.Game
             _hint = UiKit.Label(p, "Ayuda", new Vector2(1370f, 230f), new Vector2(960f, 120f), string.Empty, 23, UiTheme.TextDim, TextAnchor.UpperLeft);
             _back = UiKit.Button(p, "Volver", new Vector2(250f, 120f), new Vector2(240f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
             _preSeason = UiKit.Button(p, "Pretemporada", new Vector2(640f, 120f), new Vector2(480f, 64f), Locale.Get("training.preseason"), 25, UiTheme.Accent);
+            _fromOpener = UiKit.Label(p, "DesdeElDebut", new Vector2(1370f, 120f), new Vector2(930f, 64f), Locale.Get("training.from_opener"), 25, UiTheme.Gold, TextAnchor.MiddleLeft);
         }
 
         /// <inheritdoc />
@@ -123,6 +124,7 @@ namespace Football.Game
                 recovery.ToString("0.00", NumberText.Format), (injury * 100f).ToString("0.0", NumberText.Format));
             AttributeId[] pool = TrainingPlan.PoolOf(plan.Focus);
             _works.text = pool == null ? Locale.Get("training.works." + (int)plan.Focus) : CareerText.Format("training.works", Names(pool));
+            _fromOpener.gameObject.SetActive(Session.PreSeasonActive);
             _preSeason.SetVisible(Session.PreSeasonActive); // hasta el debut manda el trabajo de cada semana de la pretemporada
             RefreshDrill(plan);
             _report = Session.TrainingReport();
