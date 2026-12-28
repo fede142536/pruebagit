@@ -162,6 +162,14 @@ namespace Football.Core.MatchCore
                 float distance = MathUtil.DistancePointSegment(p.Pos, from, to, out float along);
                 float firstTouch = p.Skill(AttributeId.FirstTouch);
                 float radius = p.IsKeeper && !KeeperAway(p) ? c.ControlRadius + Config.Tuning.KeeperHandReach : c.ControlRadius;
+                if (distance > radius && distance < blockerDistance && BlocksPass(p, distance, from))
+                {
+                    blockerDistance = distance; // no la controla, pero la toca con la punta
+                    blocker = p;
+                    blockerContact = from + (to - from) * along;
+                    continue;
+                }
+
                 if (distance > radius && !StretchesForIt(p, distance))
                 {
                     continue;
@@ -342,6 +350,7 @@ namespace Football.Core.MatchCore
             }
 
             p.OwnerTimer = 0f;
+            StartSettling(p);
             if (!p.IsKeeper)
             {
                 // Solo presentación: el motor no decide nada con la acción (la animación del primer toque).
@@ -543,6 +552,12 @@ namespace Football.Core.MatchCore
                 return;
             }
 
+            if (owner != _pestered)
+            {
+                _pestered = owner;
+                _pesterTries = 0;
+            }
+
             RulesConfig rules = Config.Rules;
             for (int i = 0; i < Players.Length; i++)
             {
@@ -558,7 +573,8 @@ namespace Football.Core.MatchCore
                     continue;
                 }
 
-                p.TackleTimer = human ? rules.HumanTackleCooldown : rules.TackleCooldown;
+                bool handled = Handles(p);
+                p.TackleTimer = handled ? rules.HumanTackleCooldown : human ? Config.HumanDefence.MateCooldown : rules.TackleCooldown;
                 p.WantsTackle = false;
                 p.TackleWindow = 0f;
                 p.Action = PlayerAction.Tackle;
@@ -567,7 +583,9 @@ namespace Football.Core.MatchCore
                 Teams[p.Team].Stats.Tackles++;
                 p.Stats.Tackles++;
                 float tackling = TackleSkill(p);
-                float winChance = ContextTackleChance(p, owner, out bool behind, out bool front) * OwnerEvasionScale(owner, p) * RivalKeepsBall(owner) * DuelScale(p) + (human ? rules.HumanTackleBonus : 0f) + CrowdTackle(p);
+                float winChance = ContextTackleChance(p, owner, out bool behind, out bool front) * OwnerEvasionScale(owner, p) * RivalKeepsBall(owner) * DuelScale(p)
+                                  * (handled && behind ? Config.HumanDefence.PokeWin : 1f)
+                                  + (handled ? rules.HumanTackleBonus + Insistence(p) : human ? Config.HumanDefence.MateBonus : 0f) + CrowdTackle(p);
                 // De frente y mirando al balón es una entrada limpia casi siempre; por detrás, falta fácil.
                 float foulChance = Rules.FoulChance(rules, tackling, p.Skill(AttributeId.Aggression)) * RivalryFouls(p)
                                    * (behind ? rules.StandingBehindFoulMultiplier : front ? rules.FrontTackleFoulMultiplier : 1f) * HumanFouls(p);
@@ -595,6 +613,10 @@ namespace Football.Core.MatchCore
                 if (p.IsKeeper)
                 {
                     MissSmother(p);
+                }
+                else if (handled)
+                {
+                    Pester(p);
                 }
             }
         }
@@ -652,11 +674,13 @@ namespace Football.Core.MatchCore
                     }
 
                     p.SlideResolved = true;
+                    bool human = Handles(p);
                     Teams[p.Team].Stats.Tackles++;
                     p.Stats.Tackles++;
-                    float win = MathUtil.Clamp(ContextTackleChance(p, owner, out bool fromBehind) * OwnerEvasionScale(owner, p) * RivalKeepsBall(owner) * DuelScale(p) + rules.SlideWinBonus, 0f, 0.95f);
+                    float win = MathUtil.Clamp(ContextTackleChance(p, owner, out bool fromBehind) * OwnerEvasionScale(owner, p) * RivalKeepsBall(owner) * DuelScale(p) + rules.SlideWinBonus
+                                               + (human ? Config.HumanDefence.SlideWin + Insistence(p) : 0f), 0f, 0.95f);
                     float foul = Rules.FoulChance(rules, p.Skill(AttributeId.Tackling), p.Skill(AttributeId.Aggression)) * RivalryFouls(p)
-                                 * rules.SlideFoulMultiplier * (fromBehind ? rules.BehindFoulMultiplier : 1f) * HumanFouls(p);
+                                 * rules.SlideFoulMultiplier * (fromBehind ? rules.BehindFoulMultiplier : human ? Config.HumanDefence.SlideCleanFoul : 1f) * HumanFouls(p);
                     TackleOutcome outcome = Rules.ResolveTackle(_rng.NextFloat(), _rng.NextFloat(), foul, win);
                     if (outcome == TackleOutcome.Foul)
                     {
@@ -669,6 +693,12 @@ namespace Football.Core.MatchCore
                         Teams[p.Team].Stats.TacklesWon++;
                         p.Stats.TacklesWon++;
                         Owner = null;
+                        if (human)
+                        {
+                            SlideWins(p, owner);
+                            return;
+                        }
+
                         owner.KickTimer = Config.Tuning.DispossessedLockout;
                         KnockBall(p);
                         return;
@@ -680,7 +710,15 @@ namespace Football.Core.MatchCore
                 if (owner == null && Ball.Pos.Z < Config.Tuning.CatchHeight * 0.2f && Vec2.Distance(p.Pos, Ball.Pos.Horizontal) <= rules.SlideReach * 0.8f)
                 {
                     p.SlideResolved = true;
-                    KnockBall(p);
+                    if (Handles(p))
+                    {
+                        SlideWins(p);
+                    }
+                    else
+                    {
+                        KnockBall(p);
+                    }
+
                     if (Phase != MatchPhase.Playing)
                     {
                         return;
@@ -707,7 +745,7 @@ namespace Football.Core.MatchCore
         {
             Owner = null;
             victim.KickTimer = Config.Tuning.DispossessedLockout;
-            if (_rng.NextFloat() < Config.Tuning.TackleKeepChance)
+            if (_rng.NextFloat() < (Handles(tackler) ? Config.HumanDefence.KeepChance : Config.Tuning.TackleKeepChance))
             {
                 GainPossession(tackler);
                 return;

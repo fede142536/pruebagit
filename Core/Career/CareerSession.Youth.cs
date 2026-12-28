@@ -515,7 +515,7 @@ namespace Football.Core.Career
         public List<Player> MatchSquad(int clubId)
         {
             List<Player> squad = Squad(clubId);
-            int available = squad.Count(p => !Data.Conditions.TryGetValue(p.Id, out PlayerCondition c) || c.Available);
+            int available = AvailableIn(squad);
             if (available >= _cfg.Career.EmergencyCallUpTarget)
             {
                 return squad;
@@ -536,21 +536,27 @@ namespace Football.Core.Career
             return squad;
         }
 
+        private int AvailableIn(List<Player> squad) => squad.Count(p => !Data.Conditions.TryGetValue(p.Id, out PlayerCondition c) || c.Available);
+
+        /// <summary>Completa el plantel del club del usuario para que siempre haya un once.</summary>
+        private void EnsurePlayableSquad() => EnsurePlayableSquad(Data.UserClubId, UserFormation().Slots.Length);
+
         /// <summary>
-        /// Si el club del usuario no llega a los jugadores que pide la formación (contratos vencidos sin renovar, lesiones, bajas), completa con la
+        /// Si un club no llega a los jugadores que pide la formación (contratos vencidos sin renovar, lesiones, bajas), completa con la
         /// reserva sin límite de edad y, si hace falta, ficha libres de urgencia por un año al sueldo que piden: el partido siempre se puede jugar.
         /// </summary>
-        private void EnsurePlayableSquad()
+        /// <param name="clubId">Club.</param>
+        /// <param name="needed">Jugadores que hacen falta.</param>
+        private void EnsurePlayableSquad(int clubId, int needed)
         {
-            int needed = UserFormation().Slots.Length;
-            List<Player> squad = MatchSquad(Data.UserClubId);
-            int available = squad.Count(p => !Data.Conditions.TryGetValue(p.Id, out PlayerCondition c) || c.Available);
+            List<Player> squad = MatchSquad(clubId);
+            int available = AvailableIn(squad);
             if (available >= needed)
             {
                 return;
             }
 
-            foreach (Player kid in ReserveSquad(Data.UserClubId).Where(k => Data.Conditions[k.Id].Available && !squad.Contains(k))
+            foreach (Player kid in ReserveSquad(clubId).Where(k => Data.Conditions[k.Id].Available && !squad.Contains(k))
                          .OrderByDescending(k => PlayerRatings.Overall(k.Attributes, k.Position)).ThenBy(k => k.Id).ToList())
             {
                 if (available >= needed)
@@ -562,15 +568,20 @@ namespace Football.Core.Career
                 available++;
             }
 
-            foreach (Player free in Data.Players.Values.Where(x => IsFreeAgent(x) && !ReleasedByUs(x.Id) && Data.Conditions[x.Id].Available).OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id).ToList())
+            bool mine = clubId == Data.UserClubId;
+            foreach (Player free in Data.Players.Values.Where(x => IsFreeAgent(x) && !(mine && ReleasedByUs(x.Id)) && Data.Conditions[x.Id].Available).OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id).ToList())
             {
                 if (available >= needed)
                 {
                     break;
                 }
 
-                SignPlayer(free, Data.UserClubId, FreeAgentWage(free), 1);
-                _inbox.Post("news.emergency_signing", FullName(free));
+                SignPlayer(free, clubId, mine ? FreeAgentWage(free) : AiFreeWage(free), 1);
+                if (mine)
+                {
+                    _inbox.Post("news.emergency_signing", FullName(free));
+                }
+
                 available++;
             }
         }

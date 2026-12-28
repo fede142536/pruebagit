@@ -618,7 +618,7 @@ namespace Football.Core.MatchCore
                     }
 
                     p.OwnerTimer -= dt;
-                    if (p.ActionTimer <= 0f && p.OwnerTimer <= 0f)
+                    if (!StillSettling(p, dt) && p.ActionTimer <= 0f && p.OwnerTimer <= 0f)
                     {
                         p.OwnerTimer = Config.Ai.OwnerDecisionInterval * team.Difficulty.ReactionScale * FatigueReaction(p) * TempoScale(team);
                         OwnerDecide(p);

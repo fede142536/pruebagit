@@ -497,6 +497,7 @@ namespace Football.Core.Career
             _dressing.RecordMatch(report.Teams[side]);
             Data.Ops.SeasonRedCards += report.Teams[side].Players.Sum(pl => pl.Stats.Reds);
             AddSeasonStats(report);
+            _history.RecordGoals(report, Data.Season, Data.Players.ContainsKey);
             if (report.ExtraTime)
             {
                 Data.Ops.ExtraTimeFixtures.Add(f.Id);

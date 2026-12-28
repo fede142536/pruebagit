@@ -178,6 +178,16 @@ namespace Football.Core.Career
                 _history.RestoreCareerGoals(g.Key, g.Value);
             }
 
+            foreach (KeyValuePair<int, CardStats> st in data.SeasonStats.Where(x => x.Value.Goals > 0))
+            {
+                _history.RestoreSeasonGoals(data.Season, st.Key, st.Value.Goals);
+            }
+
+            if (data.TournamentOnly)
+            {
+                data.Manager.Sacked = false; // en un torneo suelto no hay directiva que eche a nadie (antes sí lo hacía)
+            }
+
             foreach (int id in data.HallOfFame)
             {
                 _history.RestoreHallOfFame(id);
@@ -597,6 +607,7 @@ namespace Football.Core.Career
                 ShortlistWeek();
                 AiTransfersWeek();
                 AiFreeSigningsWeek();
+                RefillShortSquads();
                 if (HasClub)
                 {
                     RecruitingWeek();
@@ -622,7 +633,8 @@ namespace Football.Core.Career
                 }
             }
 
-            foreach (Fixture f in Data.Fixtures.Where(f => f.Date == Data.Today && !f.IsPlayed).ToList())
+            // También los de días anteriores que hubieran quedado sin jugar: con uno pendiente, la temporada no termina nunca.
+            foreach (Fixture f in Data.Fixtures.Where(f => f.Date <= Data.Today && !f.IsPlayed).ToList())
             {
                 if (Involves(f, Data.UserClubId))
                 {
@@ -864,11 +876,17 @@ namespace Football.Core.Career
         private MatchTeamSetup Setup(int clubId, bool home)
         {
             Club club = Data.Club(clubId);
-            List<Player> squad = MatchSquad(clubId);
             bool user = clubId == Data.UserClubId;
             UserTactics tactics = user ? PlanInUse.Tactics : null;
             ClubIdentity identity = user ? null : IdentityOf(clubId);
             Formation formation = user ? UserFormation() : TeamBuilder.ParseFormation(identity.Formation);
+            List<Player> squad = MatchSquad(clubId);
+            if (AvailableIn(squad) < formation.Slots.Length)
+            {
+                EnsurePlayableSquad(clubId, formation.Slots.Length);
+                squad = MatchSquad(clubId);
+            }
+
             MatchTeamSetup setup = MatchPreparation.Prepare(club.Name, squad, Data.Conditions, formation, user ? UserStyle() : StyleOf(identity), home,
                 _cfg.Management, tactics?.Lineup, MaxForeignersPerMatch, _cfg.Career.HomeNationality);
             if (user && !string.IsNullOrEmpty(tactics.DefensiveFormation))

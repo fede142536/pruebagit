@@ -1055,7 +1055,27 @@
     "TrapGap": 1,
     "SlideShowRange": 2.6,
     "SwitchShowFrom": 7,
-    "SwitchShowGain": 4
+    "SwitchShowGain": 4,
+    "PokeFrom": -0.3,
+    "PokeWin": 0.85,
+    "MateCooldown": 1,
+    "MateBonus": 0.1,
+    "InsistStep": 0,
+    "InsistMost": 0.36,
+    "HurryError": 0,
+    "HurryRange": 3,
+    "SettleRange": 7,
+    "SettleSeconds": 0,
+    "FirstTouchShare": 0.4,
+    "BlockReach": 0,
+    "KeepChance": 0.55,
+    "SlideAimRange": 5,
+    "SlideAimDeg": 80,
+    "SlideWin": 0.25,
+    "SlideCleanFoul": 0.6,
+    "SlideMateRange": 18,
+    "SlideKeepSpeed": 1.5,
+    "SlideVictimSeconds": 1.2
   },
   "OffBall": {
     "Striker": {
@@ -1513,7 +1533,7 @@
       "PassAssist": 0.2,
       "Duel": 1.75,
       "KeeperSave": 0.36,
-      "LoseBall": 0.6,
+      "LoseBall": 0.45,
       "Reaction": 1.3
     }
   ],

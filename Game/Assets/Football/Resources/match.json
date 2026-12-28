@@ -280,8 +280,8 @@
     "SlideKnockSpeed": 6,
     "TackleRange": 1.3,
     "TackleCooldown": 1,
-    "HumanTackleCooldown": 1,
-    "HumanTackleBonus": 0.05,
+    "HumanTackleCooldown": 0.8,
+    "HumanTackleBonus": 0.17,
     "HumanTackleRange": 1.4,
     "TackleWinBase": 0.28,
     "TackleSkillWeight": 0.5,
@@ -1055,7 +1055,27 @@
     "TrapGap": 1,
     "SlideShowRange": 2.6,
     "SwitchShowFrom": 7,
-    "SwitchShowGain": 4
+    "SwitchShowGain": 4,
+    "PokeFrom": -0.9,
+    "PokeWin": 0.85,
+    "MateCooldown": 1,
+    "MateBonus": 0.05,
+    "InsistStep": 0.12,
+    "InsistMost": 0.36,
+    "HurryError": 0.5,
+    "HurryRange": 3,
+    "SettleRange": 7,
+    "SettleSeconds": 0.25,
+    "FirstTouchShare": 0.4,
+    "BlockReach": 0.8,
+    "KeepChance": 0.8,
+    "SlideAimRange": 5,
+    "SlideAimDeg": 80,
+    "SlideWin": 0.25,
+    "SlideCleanFoul": 0.6,
+    "SlideMateRange": 18,
+    "SlideKeepSpeed": 1.5,
+    "SlideVictimSeconds": 1.2
   },
   "OffBall": {
     "Striker": {
@@ -1513,7 +1533,7 @@
       "PassAssist": 0.2,
       "Duel": 1.75,
       "KeeperSave": 0.36,
-      "LoseBall": 0.6,
+      "LoseBall": 0.45,
       "Reaction": 1.3
     }
   ],

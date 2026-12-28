@@ -308,6 +308,7 @@ namespace Football.Core.Career
             _noOffersSince = Data.Today;
             _inbox.SetClub(0);
             PendingUserFixture = null;
+            RefillAiSquads(new[] { old }); // el club sigue sin la persona: si lo dejó casi vacío, se arma ya y no al final de la temporada
             SettleTodaysMatches();
             EnsureIdentities();
             AssignIdentities(new[] { old }, null);

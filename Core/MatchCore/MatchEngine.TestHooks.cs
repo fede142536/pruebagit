@@ -193,6 +193,17 @@ namespace Football.Core.MatchCore
 
         internal void TestStealBall(MatchPlayer p) => TestGiveBall(p);
 
+        /// <summary>El jugador recibe la pelota como en un partido (con el tiempo que tarda en dominarla).</summary>
+        internal void TestReceive(MatchPlayer p) => GainPossession(p);
+
+        /// <summary>La persona ya le entró y le erró estas veces al que lleva la pelota.</summary>
+        internal void TestPester(MatchPlayer owner, int misses)
+        {
+            _pestered = owner;
+            _pesteringTeam = 1 - owner.Team;
+            _pesterTries = misses;
+        }
+
         internal void TestForceFinished() => Phase = MatchPhase.Finished;
 
         internal float TestCrowdError(MatchPlayer p) => CrowdError(p);

@@ -436,11 +436,7 @@ namespace Football.Core.MatchCore
 
                     if (input.Slide)
                     {
-                        if (length > Config.Tuning.HumanMoveDeadZone)
-                        {
-                            p.Heading = input.Move.Angle; // se barre hacia donde apunta el joystick
-                        }
-
+                        p.Heading = SlideHeading(p, input.Move);
                         StartSlide(p);
                         ConsumeDefend(team);
                         continue;
@@ -453,18 +449,17 @@ namespace Football.Core.MatchCore
                         ConsumeDefend(team);
                     }
 
-                    // Con la presión mantenida, entra de pie en cuanto alcanza al poseedor rival.
-                    // Solo si está bien colocado (no por detrás): la presión premia la posición, no el botón.
+                    // Con la presión mantenida, entra de pie en cuanto alcanza al poseedor rival (salvo pegado a la espalda).
                     p.WantsTackle = p.TackleWindow > 0f || input.Press && InTackleReach(p);
                 }
             }
         }
 
-        private bool IsBehind(MatchPlayer defender, MatchPlayer owner)
-        {
-            Vec2 toOwner = (owner.Pos - defender.Pos).Normalized;
-            return Rules.IsFromBehind(Config.Rules, -Vec2.Dot(Vec2.FromAngle(owner.Heading), toOwner));
-        }
+        private bool IsBehind(MatchPlayer defender, MatchPlayer owner) => Rules.IsFromBehind(Config.Rules, FrontOf(defender, owner));
+
+        /// <summary>Desde dónde le llega: 1 de frente, 0 de costado, −1 por la espalda.</summary>
+        private static float FrontOf(MatchPlayer defender, MatchPlayer owner) =>
+            -Vec2.Dot(Vec2.FromAngle(owner.Heading), (owner.Pos - defender.Pos).Normalized);
 
         /// <summary>Descarta el regate, el choque o el pedido de desmarque ya usados.</summary>
         private static void ConsumeMove(TeamState team)

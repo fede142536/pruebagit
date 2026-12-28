@@ -45,6 +45,7 @@
   "news.press_leak": "Prensa: {0} habló con un medio y dejó entrever su malestar. El vestuario está atento.",
   "news.press_rumor_in": "Rumor: se dice que {1} sigue de cerca a {0}. El jugador está halagado.",
   "news.press_link": "Rumor: te vinculan con {0} ({1}). Nada es oficial.",
+  "news.press_link_free": "Rumor: te vinculan con {0}, que está sin club. Nada es oficial.",
   "news.injury": "Lesión: el jugador {0} estará {1} días de baja.",
   "news.suspension": "Sanción: el jugador {0} no podrá jugar {1} partido(s).",
   "news.one_yellow_away": "Apercibido: {0} lleva {1} amarillas. Con la próxima se pierde un partido.",

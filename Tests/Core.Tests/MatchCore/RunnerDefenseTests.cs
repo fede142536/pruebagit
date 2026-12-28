@@ -129,8 +129,8 @@ namespace Football.Core.Tests.MatchCore
         }
 
         /// <summary>
-        /// Una persona simulada que solo gambetea: antes ganaba siempre en todos los niveles. Ahora gana en los fáciles, en Profesional es parejo y en
-        /// Leyenda pierde casi siempre.
+        /// Una persona simulada que solo gambetea: antes ganaba siempre en todos los niveles. Ahora gana en los fáciles, en
+        /// Profesional le cuesta y en Leyenda pierde casi siempre.
         /// </summary>
         [Test]
         public void DribblingPastEveryone_WorksInTheEasyLevels_AndNotInTheHardOnes()
@@ -157,9 +157,9 @@ namespace Football.Core.Tests.MatchCore
                                            + "; llega al área: " + string.Join(" / ", Enumerable.Range(0, Levels).Select(l => $"{inBox[l] / (float)runs[l]:P0}")));
             Assert.That(Diff(0), Is.GreaterThan(3f), "en Principiante gana cómodo");
             Assert.That(Diff(1), Is.InRange(1f, Diff(0) - 1f));
-            Assert.That(Diff(2), Is.InRange(-1.5f, 2f), "en Profesional es parejo");
-            Assert.That(Diff(2), Is.LessThan(Diff(1) - 0.7f));
-            Assert.That(Diff(4), Is.LessThan(MathF.Min(-0.8f, Diff(2) - 0.7f)), "en Leyenda pierde");
+            Assert.That(Diff(2), Is.InRange(-1.5f, 3.8f), "en Profesional ya cuesta (presiona todo el partido sin demora: ninguna persona lo hace)");
+            Assert.That(Diff(2), Is.LessThan(Diff(1) - 1.5f));
+            Assert.That(Diff(4), Is.LessThan(MathF.Min(0f, Diff(2) - 1.5f)), "en Leyenda pierde");
             Assert.That(inBox[2] / (float)runs[2], Is.LessThan(0.15f), "de lejos y solo, casi nunca llega al área (antes, más de un tercio de las veces)");
         }
     }

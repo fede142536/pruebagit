@@ -1241,9 +1241,9 @@ namespace Football.Core.MatchCore
         /// <summary>Tiempo entre entradas de un mismo jugador (s).</summary>
         public float TackleCooldown = 1.0f;
         /// <summary>Tiempo entre entradas del jugador que controla la persona (s): más corto para que presionar responda.</summary>
-        public float HumanTackleCooldown = 1f;
+        public float HumanTackleCooldown = 0.8f;
         /// <summary>Probabilidad extra de ganar el balón en las entradas de la persona (ayuda de control táctil).</summary>
-        public float HumanTackleBonus = 0.05f;
+        public float HumanTackleBonus = 0.17f;
         /// <summary>Alcance de la entrada de la persona (m): algo mayor que el de la IA, porque con el joystick y la cámara cuesta más acertar la distancia.</summary>
         public float HumanTackleRange = 1.4f;
         /// <summary>Probabilidad base de ganar el balón en una entrada.</summary>
@@ -2048,7 +2048,7 @@ namespace Football.Core.MatchCore
             new DifficultyProfile { Name = "Amateur",      ReactionScale = 1.25f, PassErrorScale = 1.2f, ShotErrorScale = 1.2f, PressScale = 0.88f, DecisionNoiseScale = 1.35f, PlayerErrorScale = 0.7f, PassAssist = 0.75f, Reaction = 0.7f, Duel = 0.92f, KeeperSave = 0.14f, LoseBall = 1f },
             new DifficultyProfile { Name = "Professional", ReactionScale = 1.0f, PassErrorScale = 1.0f, ShotErrorScale = 1.0f, PressScale = 1.0f, DecisionNoiseScale = 1.0f, PlayerErrorScale = 0.85f, PassAssist = 0.6f },
             new DifficultyProfile { Name = "World Class",  ReactionScale = 0.8f, PassErrorScale = 0.8f, ShotErrorScale = 0.8f, PressScale = 1.15f, DecisionNoiseScale = 0.6f, PlayerErrorScale = 1.0f, PassAssist = 0.4f, Reaction = 1.2f, Duel = 1.42f, KeeperSave = 0.31f, LoseBall = 0.7f },
-            new DifficultyProfile { Name = "Legend",       ReactionScale = 0.65f, PassErrorScale = 0.65f, ShotErrorScale = 0.65f, PressScale = 1.3f, DecisionNoiseScale = 0.3f, PlayerErrorScale = 1.0f, PassAssist = 0.2f, Reaction = 1.3f, Duel = 1.75f, KeeperSave = 0.36f, LoseBall = 0.6f }
+            new DifficultyProfile { Name = "Legend",       ReactionScale = 0.65f, PassErrorScale = 0.65f, ShotErrorScale = 0.65f, PressScale = 1.3f, DecisionNoiseScale = 0.3f, PlayerErrorScale = 1.0f, PassAssist = 0.2f, Reaction = 1.3f, Duel = 1.75f, KeeperSave = 0.36f, LoseBall = 0.45f }
         };
 
         /// <summary>Particularidades de cada formación (los valores se emparejaron con partidos de todas contra todas: BALANCE.md).</summary>
@@ -2157,6 +2157,12 @@ namespace Football.Core.MatchCore
             c.Ai.FinalThirdDribbleScale = 1f; // el 3 contra 3 no tiene último tercio que atacar conduciendo (D-121)
             c.Rules.HumanTackleBonus = 0.10f;
             c.Rules.HumanTackleRange = 1.3f;
+            c.Rules.HumanTackleCooldown = 1f;
+            HumanDefenceConfig d = c.HumanDefence; // en el potrero la presión ya sacaba la mitad de las pelotas (D-321): solo cambia la barrida
+            d.PokeFrom = c.Rules.BehindThreshold;
+            d.InsistStep = d.HurryError = d.SettleSeconds = d.BlockReach = 0f;
+            d.KeepChance = c.Tuning.TackleKeepChance;
+            d.MateBonus = c.Rules.HumanTackleBonus;
             RulesConfig r = c.Rules;
             r.Offside = false;
             r.FoulBase = SmallPitchFoulBase; // el potrero y la práctica conservan sus faltas y tarjetas (D-211)
@@ -2248,6 +2254,39 @@ namespace Football.Core.MatchCore
         public float SlideShowRange = 2.6f;
         /// <summary>Botón CAMBIAR: se ilumina si el jugador de la persona está a más de esto (m) de la pelota y otro está más cerca por esta diferencia (m).</summary>
         public float SwitchShowFrom = 7f, SwitchShowGain = 4f;
+        /// <summary>
+        /// PRESIÓN mete el pie también de costado y desde atrás, hasta este valor de «frente» (−1 = pegado a la espalda), y ahí gana esto de lo que ganaría de frente. Corriendo al
+        /// que lleva la pelota casi siempre se llega por ahí: sin esto, la mitad del tiempo encima del rival no hacía nada.
+        /// </summary>
+        public float PokeFrom = -0.9f, PokeWin = 0.85f;
+        /// <summary>El compañero de la 2ª MARCA juega solo: espera esto (s) entre entrada y entrada y suma esto a ganarla. Las demás ayudas son para el jugador que se maneja.</summary>
+        public float MateCooldown = 1f, MateBonus = 0.05f;
+        /// <summary>Insistir: cada entrada fallada al mismo rival, mientras siga con la pelota, suma esto a la siguiente, hasta el tope.</summary>
+        public float InsistStep = 0.12f, InsistMost = 0.36f;
+        /// <summary>
+        /// El rival que pasa la pelota con la persona encima, apretando PRESIÓN, se equivoca hasta esto más (con ella pegada; nada desde esta distancia, en metros). Antes le salía
+        /// limpio el 72 % aunque la tuviera a un metro, así que llegar no servía de nada.
+        /// </summary>
+        public float HurryError = 0.5f, HurryRange = 3f;
+        /// <summary>
+        /// Con la persona yendo a presionarlo desde menos de esta distancia (m), el rival que recibe tarda estos segundos (en Profesional) en dominarla y levantar la cabeza, salvo la
+        /// parte de las veces que la toca de primera. Antes el 54 % de esos pases salía a menos de 0,15 s de recibir: no había forma de llegar. Cerca del arco no espera.
+        /// </summary>
+        public float SettleRange = 7f, SettleSeconds = 0.25f, FirstTouchShare = 0.4f;
+        /// <summary>Apretando PRESIÓN estira la pierna y desvía el pase que le pasa a menos de esto (m).</summary>
+        public float BlockReach = 0.8f;
+        /// <summary>Al quitarla de pie, chance de quedarse con ella en vez de que salga despedida.</summary>
+        public float KeepChance = 0.8f;
+        /// <summary>
+        /// BARRER apunta a donde va a estar el rival (o la pelota suelta) si está a menos de esto (m) y el joystick no pide otra cosa: esta es la diferencia máxima entre los dos (grados).
+        /// </summary>
+        public float SlideAimRange = 5f, SlideAimDeg = 80f;
+        /// <summary>Chance extra de la barrida de la persona, además de la de cualquiera, y parte de las faltas que hace si no llega por la espalda.</summary>
+        public float SlideWin = 0.25f, SlideCleanFoul = 0.6f;
+        /// <summary>La pelota que saca la barrida sale para el compañero más cercano, si hay uno a menos de esta distancia (m); si no, queda ahí nomás, a esta velocidad (m/s).</summary>
+        public float SlideMateRange = 18f, SlideKeepSpeed = 1.5f;
+        /// <summary>El que perdió la pelota en una barrida tarda esto (s) en poder volver a jugarla.</summary>
+        public float SlideVictimSeconds = 1.2f;
     }
 
     /// <summary>Constantes de ajuste del motor del partido (antes fijas en el código): parada del arquero, salidas, entradas, controles humanos, decisiones del poseedor y planes del equipo.</summary>

@@ -126,7 +126,15 @@ namespace Football.Core.Career
                 ShortlistEntry target = Shortlist.FirstOrDefault(e => e.Priority == 1 && PressFresh("link" + e.PlayerId));
                 if (target != null && Data.Players.TryGetValue(target.PlayerId, out Player linked))
                 {
-                    _inbox.Post("news.press_link", FullName(linked), linked.ClubId.HasValue ? Data.Club(linked.ClubId.Value).Name : string.Empty);
+                    if (linked.ClubId.HasValue)
+                    {
+                        _inbox.Post("news.press_link", FullName(linked), Data.Club(linked.ClubId.Value).Name);
+                    }
+                    else
+                    {
+                        _inbox.Post("news.press_link_free", FullName(linked));
+                    }
+
                     posted++;
                 }
             }

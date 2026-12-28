@@ -45,6 +45,7 @@
   "news.press_leak": "Press: {0} spoke to the media and hinted at his unhappiness. The dressing room is watching.",
   "news.press_rumor_in": "Rumour: {1} are reportedly watching {0} closely. The player is flattered.",
   "news.press_link": "Rumour: you are linked with {0} ({1}). Nothing is official.",
+  "news.press_link_free": "Rumour: you are linked with {0}, who is without a club. Nothing is official.",
   "news.injury": "Injury: player {0} will be out for {1} days.",
   "news.suspension": "Suspension: player {0} will miss {1} match(es).",
   "news.one_yellow_away": "One card away: {0} has {1} yellow cards. The next one means missing a match.",

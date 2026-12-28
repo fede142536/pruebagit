@@ -64,6 +64,23 @@ namespace Football.Core.Management
         /// <summary>Carga los goles de carrera guardados de un jugador.</summary>
         public void RestoreCareerGoals(int playerId, int goals) => _careerGoals[playerId] = goals;
 
+        /// <summary>
+        /// Carga los goles de un jugador en la temporada en curso, para que la cuenta siga donde estaba. Si ya superan el récord guardado (partidas de cuando la cuenta se
+        /// perdía al cerrar el juego), el récord se corrige sin anunciarlo.
+        /// </summary>
+        /// <param name="season">Temporada en curso.</param>
+        /// <param name="playerId">Jugador.</param>
+        /// <param name="goals">Goles en la temporada.</param>
+        public void RestoreSeasonGoals(int season, int playerId, int goals)
+        {
+            _seasonGoals[(season, playerId)] = goals;
+            RecordEntry current = Record(SeasonGoals);
+            if (current == null || goals > current.Value)
+            {
+                _records[SeasonGoals] = new RecordEntry { Key = SeasonGoals, Value = goals, HolderId = playerId, Season = season };
+            }
+        }
+
         /// <summary>Carga un miembro del salón de la fama.</summary>
         public void RestoreHallOfFame(int playerId)
         {
@@ -86,9 +103,18 @@ namespace Football.Core.Management
                 Beat(BiggestWin, margin, winner, season);
             }
 
+            RecordGoals(report, season);
+        }
+
+        /// <summary>Suma los goles de un partido a las marcas de la temporada y de la carrera (sin contar la goleada).</summary>
+        /// <param name="report">Informe del partido.</param>
+        /// <param name="season">Temporada.</param>
+        /// <param name="counts">Qué jugadores cuentan (null = todos).</param>
+        public void RecordGoals(MatchReport report, int season, Func<int, bool> counts = null)
+        {
             foreach (TeamReport team in report.Teams)
             {
-                foreach (PlayerReport p in team.Players.Where(x => x.Stats.Goals > 0))
+                foreach (PlayerReport p in team.Players.Where(x => x.Stats.Goals > 0 && (counts == null || counts(x.PlayerId))))
                 {
                     var key = (season, p.PlayerId);
                     _seasonGoals[key] = (_seasonGoals.TryGetValue(key, out int g) ? g : 0) + p.Stats.Goals;

@@ -363,11 +363,41 @@ namespace Football.Core.Career
         /// Los clubes de la computadora que quedaron cortos de plantel lo completan hasta <see cref="CareerConfig.MinAiSquadSize"/>, un puesto por club y por vuelta
         /// (primero elige el de más prestigio): suben a su canterano si está cerca de lo mejor que hay libre y, si no, firman al jugador libre. Arqueros primero si faltan.
         /// </summary>
-        private void RefillAiSquads()
+        private void RefillAiSquads() => RefillAiSquads(Data.Clubs.Where(c => c.Id != Data.UserClubId).Select(c => c.Id));
+
+        /// <summary>Cada lunes: los que quedaron cortos en medio de la temporada (sin arqueros, con pocos jugadores) no esperan a que termine.</summary>
+        private void RefillShortSquads()
+        {
+            if (Data.TournamentOnly)
+            {
+                return;
+            }
+
+            CareerConfig cc = _cfg.Career;
+            var players = new Dictionary<int, int>();
+            var keepers = new Dictionary<int, int>();
+            foreach (Player p in Data.Players.Values)
+            {
+                if (p.ClubId is int id && id > 0 && !IsInReserve(p.Id))
+                {
+                    players[id] = players.GetValueOrDefault(id) + 1;
+                    keepers[id] = keepers.GetValueOrDefault(id) + (p.Position == Position.Goalkeeper ? 1 : 0);
+                }
+            }
+
+            List<int> shortOnes = Data.Clubs.Select(c => c.Id).Where(id => id != Data.UserClubId
+                && (players.GetValueOrDefault(id) < cc.MinAiSquadSize || keepers.GetValueOrDefault(id) < cc.MinAiGoalkeepers)).ToList();
+            if (shortOnes.Count > 0)
+            {
+                RefillAiSquads(shortOnes);
+            }
+        }
+
+        private void RefillAiSquads(IEnumerable<int> clubs)
         {
             CareerConfig cc = _cfg.Career;
             List<Player> free = FreeAgentsByRating().ToList();
-            List<int> open = Data.Clubs.Where(c => c.Id != Data.UserClubId).OrderByDescending(c => Data.Finances[c.Id].Reputation).ThenBy(c => c.Id).Select(c => c.Id).ToList();
+            List<int> open = clubs.OrderByDescending(id => Data.Finances[id].Reputation).ThenBy(id => id).ToList();
             Dictionary<int, List<Player>> squads = open.ToDictionary(id => id, Squad);
             Dictionary<int, List<Player>> kids = open.ToDictionary(id => id, id => ReserveSquad(id).Where(k => k.AgeOn(Data.Today) >= cc.MinFirstTeamAge)
                 .OrderByDescending(k => PlayerRatings.Overall(k.Attributes, k.Position)).ThenBy(k => k.Id).ToList());

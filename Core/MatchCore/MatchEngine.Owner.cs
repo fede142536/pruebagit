@@ -731,7 +731,7 @@ namespace Football.Core.MatchCore
             DifficultyProfile diff = Teams[p.Team].Difficulty;
             float pressure = 1f + 0.6f * (1f - MathUtil.Clamp01(NearestOpponentDistance(origin, p.Team) / Config.Tuning.PressureRange));
             float errorScale = human ? diff.PlayerErrorScale : diff.PassErrorScale;
-            float sigma = ai.PassAngleErrorDeg * MathUtil.Deg2Rad * (1f - 0.8f * skill) * (1f + distance / 40f) * pressure * errorScale * RivalPassError(Teams[p.Team])
+            float sigma = ai.PassAngleErrorDeg * MathUtil.Deg2Rad * (1f - 0.8f * skill) * (1f + distance / 40f) * pressure * errorScale * RivalPassError(Teams[p.Team]) * Hurried(p)
                           * FatigueError(p) * TalkError(p) * RivalryPressure(p) * CrowdError(p);
             sigma *= TurnedAwayFactor(p, delta.Angle) * WeakFootFactor(p, delta.Angle);
             if (driven)

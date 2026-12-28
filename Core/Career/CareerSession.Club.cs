@@ -412,7 +412,7 @@ namespace Football.Core.Career
 
         private void CheckSack()
         {
-            if (Data.Manager.Sacked || !BoardExpectations.ShouldFire(Data.Manager.Popularity, _cfg.Career.Board))
+            if (Data.TournamentOnly || Data.Manager.Sacked || !BoardExpectations.ShouldFire(Data.Manager.Popularity, _cfg.Career.Board))
             {
                 return;
             }
