@@ -109,8 +109,8 @@ namespace Football.Game
             }
 
             _newsNone.gameObject.SetActive(count == 0);
-            _prev.SetVisible(_offset > 0);
-            _next.SetVisible(_offset + NewsRows < count);
+            _prev.SetUsable(_offset > 0);
+            _next.SetUsable(_offset + NewsRows < count);
             _page.text = count == 0 ? string.Empty : (_offset / NewsRows + 1) + " / " + ((count + NewsRows - 1) / NewsRows);
             _readAll.SetVisible(Session.Inbox.Unread > 0);
             for (int i = 0; i < Filters; i++)

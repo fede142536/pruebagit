@@ -91,7 +91,7 @@ namespace Football.Game
                 _views[i] = UiKit.Button(p, "Vista" + i, new Vector2(215f + i * 262f, TabY), new Vector2(250f, 62f), string.Empty, 27, UiTheme.Button);
             }
 
-            _summary = UiKit.Label(p, "Resumen", new Vector2(1245f, TabY), new Vector2(790f, 62f), string.Empty, 27, UiTheme.Text);
+            _summary = UiKit.Label(p, "Resumen", new Vector2(1259f, TabY), new Vector2(790f, 62f), string.Empty, 27, UiTheme.Text);
             _back = UiKit.Button(p, "Volver", new Vector2(1745f, TabY), new Vector2(180f, 62f), Locale.Get("career.back"), 27, UiTheme.AccentDark);
             _closed = UiKit.Label(p, "Cerrada", new Vector2(960f, 760f), new Vector2(1500f, 130f), Locale.Get("pre.closed"), 30, UiTheme.TextDim);
 
@@ -104,7 +104,7 @@ namespace Football.Game
                 _weekBoxText[w] = UiKit.Label(_strip, "SemanaTexto" + w, Vector2.zero, Vector2.one, string.Empty, 25, UiTheme.Text);
             }
 
-            _openerText = UiKit.Label(_strip, "Debut", new Vector2(Right - 90f, MarkY + 14f), new Vector2(190f, 66f), string.Empty, 25, UiTheme.AccentText, TextAnchor.MiddleRight);
+            _openerText = UiKit.Label(_strip, "Debut", new Vector2(Right - 97f, MarkY + 14f), new Vector2(190f, 66f), string.Empty, 25, UiTheme.AccentText, TextAnchor.MiddleRight);
             for (int m = 0; m < MaxMarks; m++)
             {
                 _markLine[m] = UiKit.Panel(_strip, "Marca" + m, Vector2.zero, new Vector2(4f, 26f), UiTheme.Gold);
@@ -113,14 +113,20 @@ namespace Football.Game
             }
 
             _past = UiKit.Panel(_strip, "Pasado", Vector2.zero, Vector2.one, new Color(0f, 0f, 0f, 0.38f)); // los días que ya pasaron, apagados
+            _holidayText.transform.SetAsLastSibling(); // los textos, encima de lo apagado: se leen enteros
+            foreach (Text week in _weekBoxText)
+            {
+                week.transform.SetAsLastSibling();
+            }
+
             _today = UiKit.Panel(_strip, "Hoy", Vector2.zero, new Vector2(6f, 26f), UiTheme.Text);
             _todayText = UiKit.Label(_strip, "HoyTexto", Vector2.zero, new Vector2(120f, 34f), Locale.Get("pre.today"), 22, UiTheme.Text);
 
             Transform plan = _groups[0] = CreateGroup(p, "Plan");
             Title(plan, "TituloVacaciones", 490f, "pre.holiday_title");
-            _lessWeeks = UiKit.Button(plan, "MenosSemanas", new Vector2(145f, 556f), new Vector2(100f, 76f), "-", 40, UiTheme.Button);
+            _lessWeeks = UiKit.Button(plan, "MenosSemanas", new Vector2(140f, 556f), new Vector2(100f, 76f), "-", 40, UiTheme.Button);
             _weeksValue = UiKit.Label(plan, "Semanas", new Vector2(390f, 556f), new Vector2(370f, 70f), string.Empty, 31, UiTheme.Text);
-            _moreWeeks = UiKit.Button(plan, "MasSemanas", new Vector2(635f, 556f), new Vector2(100f, 76f), "+", 40, UiTheme.Button);
+            _moreWeeks = UiKit.Button(plan, "MasSemanas", new Vector2(640f, 556f), new Vector2(100f, 76f), "+", 40, UiTheme.Button);
             _weeksText = UiKit.Label(plan, "SemanasTexto", new Vector2(490f, 462f), new Vector2(800f, 88f), string.Empty, 25, UiTheme.TextDim, TextAnchor.UpperLeft);
             Title(plan, "TituloFisico", 490f, "pre.fitness_title", 388f);
             _now = Bar(plan, "Hoy", 336f, "pre.fitness.now", out _nowValue);
@@ -140,13 +146,13 @@ namespace Football.Game
             Transform cups = _groups[1] = CreateGroup(p, "Torneos");
             for (int i = 0; i < CupRows; i++)
             {
-                float y = 574f - i * CupRow;
+                float y = CupY(i);
                 _cupCard[i] = UiKit.Panel(cups, "Torneo" + i, new Vector2(960f, y), new Vector2(Right - Left, CupRow - 10f), UiTheme.Button);
                 _cupName[i] = UiKit.Label(cups, "TorneoNombre" + i, new Vector2(335f, y + 37f), new Vector2(460f, 46f), string.Empty, 31, UiTheme.Gold, TextAnchor.MiddleLeft);
                 _cupDates[i] = UiKit.Label(cups, "TorneoFechas" + i, new Vector2(335f, y - 23f), new Vector2(460f, 72f), string.Empty, 24, UiTheme.TextDim, TextAnchor.MiddleLeft);
                 for (int r = 0; r < MaxRivals; r++)
                 {
-                    float x = 660f + r * 178f;
+                    float x = RivalX + r * RivalStep;
                     _cupCrest[i, r] = new ClubCrest(cups, new Vector2(x, y + 28f), 62f);
                     _cupRival[i, r] = UiKit.Label(cups, "TorneoRival" + i + "_" + r, new Vector2(x, y - 21f), new Vector2(172f, 34f), string.Empty, 23, UiTheme.Text);
                     _cupLevelGroup[i, r] = CreateGroup(cups, "TorneoNivel" + i + "_" + r);
@@ -188,6 +194,10 @@ namespace Football.Game
                 _cancel[i] = UiKit.Button(friendlies, "Cancelar" + i, new Vector2(1745f, y), new Vector2(170f, 58f), Locale.Get("pre.cancel"), 23, UiTheme.Button);
             }
         }
+
+        private const float RivalX = 660f, RivalStep = 178f;
+
+        private static float CupY(int row) => 574f - row * CupRow;
 
         private static void Title(Transform p, string name, float x, string key, float y = BodyTop - 12f) =>
             UiKit.Label(p, name, new Vector2(x, y), new Vector2(800f, 40f), Locale.Get(key), 28, UiTheme.Gold, TextAnchor.MiddleLeft);
@@ -295,7 +305,7 @@ namespace Football.Game
             _past.rectTransform.anchoredPosition = new Vector2((Left + today) * 0.5f, StripY);
             _past.rectTransform.sizeDelta = new Vector2(Mathf.Max(0f, today - Left), StripHeight);
             _today.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(today, Left + 3f, Right), StripY + StripHeight * 0.5f + 4f);
-            _todayText.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(today, Left + 40f, Right - 60f), StripY + StripHeight * 0.5f + 28f);
+            _todayText.rectTransform.anchoredPosition = new Vector2(Mathf.Clamp(today, Left + 24f, Right - 60f), StripY + StripHeight * 0.5f + 28f);
             _matches = Session.UserPreSeasonMatches();
             for (int m = 0; m < MaxMarks; m++)
             {
@@ -336,8 +346,8 @@ namespace Football.Game
             PreSeasonPlan plan = Session.PreSeason;
             PreSeasonConfig cfg = Session.PreSeasonSettings;
             int weeks = plan.Weeks.Count;
-            _lessWeeks.SetVisible(Session.CanPrepare(weeks - 1));
-            _moreWeeks.SetVisible(Session.CanPrepare(weeks + 1));
+            _lessWeeks.SetUsable(Session.CanPrepare(weeks - 1));
+            _moreWeeks.SetUsable(Session.CanPrepare(weeks + 1));
             _weeksValue.text = CareerText.Format("pre.weeks_value", weeks);
             string holiday = CareerText.Format("pre.holiday_days", plan.HolidayDays, CareerText.ShortDate(plan.Return));
             _weeksText.text = holiday + " " + Locale.Get(!Session.OnHoliday ? "pre.holiday_over" : plan.HolidayDays < cfg.ShortHolidayDays ? "pre.holiday_short"
@@ -430,6 +440,14 @@ namespace Football.Game
                 for (int r = 0; r < MaxRivals; r++)
                 {
                     bool rival = on && r + 1 < cup.ClubIds.Count;
+                    if (rival)
+                    {
+                        float shift = (MaxRivals - (cup.ClubIds.Count - 1)) * RivalStep * 0.5f, x = RivalX + r * RivalStep + shift; // con menos rivales, centrados en su columna
+                        _cupCrest[i, r].Root.anchoredPosition = new Vector2(x, CupY(i) + 28f);
+                        _cupRival[i, r].rectTransform.anchoredPosition = new Vector2(x, CupY(i) - 21f);
+                        ((RectTransform)_cupLevelGroup[i, r]).anchoredPosition = new Vector2(shift, 0f);
+                    }
+
                     _cupCrest[i, r].SetVisible(rival);
                     _cupLevelGroup[i, r].gameObject.SetActive(rival);
                     Club club = rival ? Data.Club(cup.ClubIds[r + 1]) : null;
@@ -530,8 +548,8 @@ namespace Football.Game
             Mark(_away, !_home);
             bool any = _days.Count > 0;
             _day.text = any ? Locale.Get("day." + (int)_date.DayOfWeek) + " " + CareerText.ShortDate(_date) : Locale.Get("pre.no_day");
-            _dayLess.SetVisible(any && _days[0] < _date);
-            _dayMore.SetVisible(any && _days[_days.Count - 1] > _date);
+            _dayLess.SetUsable(any && _days[0] < _date);
+            _dayMore.SetUsable(any && _days[_days.Count - 1] > _date);
             FriendlyQuote quote = Session.QuoteFriendly(_rival, _home);
             _quote.text = CareerText.Format(_home ? "pre.quote_home" : "pre.quote_away", CareerText.Count(quote.Spectators), CareerText.Money(quote.Gate), CareerText.Money(quote.VisitorFee));
             _income.text = CareerText.Format("pre.income", CareerText.Money(quote.Income));

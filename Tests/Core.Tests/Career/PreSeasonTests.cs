@@ -266,13 +266,14 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
-        public void TheMidYearBreak_GoesFromTheClubsLastMatch_ToTheClausura_InJuneAndJuly()
+        public void TheMidYearBreak_GoesFromTheClubsLastMatch_ToTheClausura()
         {
             CareerSession s = New();
             Until(s, () => s.PreSeasonActive && s.PreSeason.MidYear || s.Data.Today >= new DateTime(2027, 7, 26));
             Assert.That(s.PreSeasonActive, Is.True);
             DateTime start = s.PreSeason.HolidayStart, opener = s.PreSeason.Opener;
-            Assert.That(start, Is.InRange(new DateTime(2027, 5, 30), new DateTime(2027, 6, 7)));
+            DateTime last = s.UserFixtures(2027).Where(f => f.Date < opener).Max(f => f.Date);
+            Assert.That(start, Is.InRange(last, new DateTime(2027, 6, 7)));
             Assert.That(opener, Is.EqualTo(s.Data.Fixtures.Where(f => f.CompetitionId == CompetitionInfo.IdOf(2027, TournamentKind.Clausura)).Min(f => f.Date)));
             Assert.That(opener.Month, Is.EqualTo(7));
             Assert.That(s.UserFixtures(2027).Any(f => f.Date >= start && f.Date < opener), Is.False, "sin partidos oficiales en el medio");
@@ -282,6 +283,56 @@ namespace Football.Core.Tests.Career
             Until(s, () => s.Data.Today == opener.AddDays(77));
             Assert.That(s.SquadShape(), Is.GreaterThan(0.99f));
             Assert.That(s.RivalEnergyOn(s.Data.Today), Is.GreaterThan(0.99f));
+        }
+
+        // Depende de los resultados: el que sigue en los cruces o en una copa juega; el que quedó afuera se prepara desde el día siguiente.
+        [TestCase("Boca Juniors", 2)]
+        [TestCase("River Plate", 7)]
+        [TestCase("Banfield", 4)]
+        [TestCase("Aldosivi", 9)]
+        public void TheMidYearBreak_DependsOnWhatTheClubStillHasToPlay(string team, int seed)
+        {
+            CareerSession s = New(team, seed);
+            Until(s, () => s.PreSeasonActive && s.PreSeason.MidYear || s.Data.Today >= new DateTime(2027, 7, 26));
+            Assert.That(s.PreSeasonActive && s.PreSeason.MidYear, Is.True);
+            DateTime start = s.PreSeason.HolidayStart, opener = s.PreSeason.Opener;
+            DateTime Last() => s.UserFixtures(2027).Select(f => f.Date)
+                .Concat(s.UserCup() == null ? Enumerable.Empty<DateTime>() : s.UserCupMatches(s.UserCup()).Select(m => m.Date)).Where(d => d < opener).Max();
+            DateTime last = Last();
+            DateTime decided = last > opener.AddDays(-s.PreSeasonSettings.MidYearMaxDays) ? last : opener.AddDays(-s.PreSeasonSettings.MidYearMaxDays);
+            Assert.That(start, Is.InRange(last, decided.AddDays(8)), "no espera a que terminen los demás");
+            Until(s, () => s.Data.Today == opener);
+            Assert.That(Last(), Is.EqualTo(last), "no apareció ningún partido oficial en el medio");
+        }
+
+        [Test]
+        public void WithAnOfficialMatchInTheMiddleOfTheYear_ThereIsNoMidYearPreSeason()
+        {
+            CareerSession s = New();
+            int club = s.Data.UserClubId, rival = s.Data.Clubs.First(c => c.Id > 0 && c.Id != club).Id;
+            s.Data.Fixtures.Add(new Fixture
+            {
+                Id = s.Data.Fixtures.Max(f => f.Id) + 1000, CompetitionId = CompetitionInfo.IdOf(2027, TournamentKind.Cup), Round = 1, HomeClubId = club, AwayClubId = rival,
+                Date = new DateTime(2027, 7, 8)
+            });
+            bool any = false;
+            Until(s, () => (any |= s.PreSeasonActive && s.PreSeason.MidYear) || s.Data.Today >= new DateTime(2027, 7, 26));
+            Assert.That(any, Is.False);
+        }
+
+        [Test]
+        public void SimulatingToADate_StopsWhenThePreSeasonBegins_SoItCanBePlanned()
+        {
+            CareerSession s = New(seed: 5);
+            SimulationSummary r = null;
+            for (int i = 0; i < 40 && r?.Stop != SimulationStop.PreSeason; i++)
+            {
+                r = s.Simulate(SimulationGoal.UntilDate, 1, s.Data.Today.AddDays(30), true);
+            }
+
+            Assert.That(r.Stop, Is.EqualTo(SimulationStop.PreSeason));
+            Assert.That(s.PreSeason.HolidayStart, Is.EqualTo(s.Data.Today.Date));
+            Assert.That(s.Simulate(SimulationGoal.UntilDate, 1, s.Data.Today.AddDays(3), true).Stop, Is.EqualTo(SimulationStop.Reached), "frena una sola vez");
         }
 
         [Test]

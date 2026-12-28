@@ -212,9 +212,9 @@ namespace Football.Game
             _newsTemplates = LoadNews();
             _header = UiKit.Label(Root, "Cabecera", new Vector2(590f, HeaderY), new Vector2(1080f, 36f), string.Empty, 25, UiTheme.TextDim, TextAnchor.MiddleLeft);
             _status = UiKit.Label(Root, "Estado", new Vector2(StatusX, StatusY), new Vector2(StatusWidth, StatusHeight), string.Empty, 25, UiTheme.AccentText, TextAnchor.MiddleRight); // en la línea de pie, a la derecha: no pisa los botones
-            _save = UiKit.Button(Root, "Guardar", new Vector2(1660f, 1030f), new Vector2(160f, 76f), Locale.Get("career.save"), 25, UiTheme.Accent);
+            _save = UiKit.Button(Root, "Guardar", new Vector2(1632f, 1030f), new Vector2(160f, 76f), Locale.Get("career.save"), 25, UiTheme.Accent);
             _save.Label.color = UiTheme.OnAccent; // GUARDAR relleno de acento con texto oscuro; SALIR con borde (barra del diseño)
-            _exit = UiKit.Button(Root, "Salir", new Vector2(1830f, 1030f), new Vector2(150f, 76f), Locale.Get("career.exit"), 25, UiTheme.Button);
+            _exit = UiKit.Button(Root, "Salir", new Vector2(1797f, 1030f), new Vector2(150f, 76f), Locale.Get("career.exit"), 25, UiTheme.Button);
 
             BuildAlert();
             _hub = new CareerHubScreen(Root, this);
@@ -1336,7 +1336,7 @@ namespace Football.Game
             _releaseButton.SetVisible(marked != null && !d.TournamentOnly);
             _releaseButton.Label.text = marked == null ? string.Empty : Format("release.open_name", marked.LastName.ToUpperInvariant());
             int pages = Math.Max(1, (squad.Count + SquadRows - 1) / SquadRows);
-            _squadPage.text = Format("career.page", _squadOffset / SquadRows + 1, pages);
+            _squadPage.text = pages > 1 ? Format("career.page", _squadOffset / SquadRows + 1, pages) : string.Empty;
             UserTactics t = d.Tactics;
             _tactic[0].text = t.Formation;
             _tactic[1].text = string.IsNullOrEmpty(t.DefensiveFormation) ? Locale.Get("career.same") : t.DefensiveFormation;

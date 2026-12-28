@@ -63,7 +63,7 @@ namespace Football.Game
             _photoText.horizontalOverflow = HorizontalWrapMode.Overflow;
             _hint = UiKit.Label(p, "Ayuda", PreviewCentre + new Vector2(0f, -PreviewSize.y * 0.5f + 40f), new Vector2(PreviewSize.x - 40f, 50f), Locale.Get("sponsor.pick"), 24, UiTheme.TextDim);
             _back = UiKit.Button(p, "Atras", new Vector2(220f, 90f), new Vector2(300f, 84f), Locale.Get("sponsor.back"), 36, UiTheme.Button);
-            _sign = UiKit.Button(p, "Firmar", new Vector2(1680f, 90f), new Vector2(440f, 84f), Locale.Get("sponsor.sign"), 34, UiTheme.Accent);
+            _sign = UiKit.Button(p, "Firmar", new Vector2(1660f, 90f), new Vector2(440f, 84f), Locale.Get("sponsor.sign"), 34, UiTheme.Accent);
         }
 
         /// <inheritdoc />

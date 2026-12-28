@@ -93,7 +93,7 @@ namespace Football.Game
 
             _result = UiKit.Label(p, "Resultado", new Vector2(1545f, 295f), new Vector2(600f, 100f), string.Empty, 24, UiTheme.Accent);
             _result.horizontalOverflow = HorizontalWrapMode.Wrap;
-            _hint = UiKit.Label(p, "Ayuda", new Vector2(1545f, 205f), new Vector2(600f, 80f), string.Empty, 22, UiTheme.TextDim);
+            _hint = UiKit.Label(p, "Ayuda", new Vector2(1545f, 216f), new Vector2(600f, 80f), string.Empty, 22, UiTheme.TextDim);
             _hint.horizontalOverflow = HorizontalWrapMode.Wrap;
             BuildOffer(p); // pestaña 1: en CareerTransfersScreen.Offer.cs
         }
@@ -168,7 +168,7 @@ namespace Football.Game
             }
 
             int pages = Mathf.Max(1, (Count + Rows - 1) / Rows);
-            _page.text = CareerText.Format("career.page", _offset / Rows + 1, pages);
+            _page.text = pages > 1 ? CareerText.Format("career.page", _offset / Rows + 1, pages) : string.Empty;
             _pagePrev.SetVisible(pages > 1);
             _pageNext.SetVisible(pages > 1);
             RefreshDetail();

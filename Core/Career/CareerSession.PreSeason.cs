@@ -74,12 +74,6 @@ namespace Football.Core.Career
             return (opener - from).TotalDays < PreCfg.MidYearMinDays ? ((DateTime, DateTime)?)null : (from, opener);
         }
 
-        private bool PlaysClausura(int clubId)
-        {
-            int clausura = CompetitionInfo.IdOf(Data.Season, TournamentKind.Clausura);
-            return Data.Fixtures.Any(f => f.CompetitionId == clausura && Involves(f, clubId));
-        }
-
         // Le queda al club algún partido oficial antes de un día: la liga, las fases finales, la copa nacional o las continentales.
         private bool PlaysBefore(DateTime day) => Data.Fixtures.Any(f => !f.IsPlayed && f.Date < day && Involves(f, Data.UserClubId))
             || _cups.Any(c => !c.Finished && c.TeamOfClub(Data.UserClubId) is int mine && mine >= 0 && c.MatchesOf(mine).Any(m => !m.Played && m.Date < day));
@@ -98,8 +92,39 @@ namespace Football.Core.Career
                 return summer;
             }
 
-            return MidYearBreak() is (DateTime from, DateTime opener) && Data.Today >= from && Data.Today < opener && PlaysClausura(Data.UserClubId) && !PlaysBefore(opener)
+            int clausura = CompetitionInfo.IdOf(Data.Season, TournamentKind.Clausura);
+            List<Fixture> mine = Data.Fixtures.Where(f => f.CompetitionId == clausura && Involves(f, Data.UserClubId)).ToList();
+            if (mine.Count == 0)
+            {
+                return null;
+            }
+
+            // Manda lo que le queda al club: sin partidos ni cruces por jugar, se prepara desde el día siguiente; si sigue en carrera en algo, no.
+            DateTime opener = Data.Fixtures.Where(f => f.CompetitionId == clausura).Min(f => f.Date);
+            return Data.Today < opener && (opener - Data.Today).TotalDays <= PreCfg.MidYearMaxDays && !PlaysBefore(opener) && !MayStillPlayPlayoffs(TournamentKind.Apertura)
                 ? opener : (DateTime?)null;
+        }
+
+        // Los cruces se arman ronda por ronda: el club puede tener partidos por delante que todavía no están en el calendario.
+        private bool MayStillPlayPlayoffs(TournamentKind regular)
+        {
+            CompetitionInfo phase = Data.Competitions.Find(c => c.Id == CompetitionInfo.IdOf(Data.Season, regular));
+            if (phase == null || !HasPlayoffs(phase))
+            {
+                return false;
+            }
+
+            int playoffId = CompetitionInfo.IdOf(Data.Season, PlayoffKindOf(regular));
+            List<Fixture> played = Data.Fixtures.Where(f => f.CompetitionId == playoffId).ToList();
+            if (played.Count == 0)
+            {
+                return Data.Competitions.All(c => c.Id != playoffId); // terminó la fase regular o está por terminar: falta saber quiénes clasifican
+            }
+
+            int round = played.Max(f => f.Round);
+            List<Fixture> last = played.Where(f => f.Round == round).ToList();
+            Fixture own = last.Find(f => Involves(f, Data.UserClubId));
+            return own != null && (!own.IsPlayed || last.Count > 1 && Knockout.Winner(own, new SeededRandom(Mix(own.Id * 31L))) == Data.UserClubId);
         }
 
         // Todos los días: cuando el club terminó el primer semestre, empieza su pretemporada de mitad de año.

@@ -225,7 +225,7 @@ namespace Football.Game
             _score = UiKit.Label(board, "Goles", new Vector2(240f, ScoreboardHeight * 0.5f), new Vector2(120f, 50f), "0 - 0", 34, Color.white);
             _awayName = UiKit.Label(board, "Visitante", new Vector2(365f, ScoreboardHeight * 0.5f), new Vector2(110f, 50f), string.Empty, 30, Color.white);
             _awayCrest = new ClubCrest(board, new Vector2(450f, ScoreboardHeight * 0.5f), ScoreboardHeight - 8f);
-            _clock = UiKit.Label(board, "Reloj", new Vector2(ScoreboardWidth - 60f, ScoreboardHeight * 0.5f), new Vector2(120f, 50f), "00:00", 30, UiTheme.OnAccent);
+            _clock = UiKit.Label(board, "Reloj", new Vector2(ScoreboardWidth - 54f, ScoreboardHeight * 0.5f), new Vector2(120f, 50f), "00:00", 30, UiTheme.OnAccent);
             _addedPanel = UiArt.Ribbon(board, "FondoAgregado", new Vector2(ScoreboardWidth + 44f, ScoreboardHeight * 0.5f), new Vector2(84f, ScoreboardHeight), new Color(0.05f, 0.06f, 0.09f, 0.9f));
             _addedLabel = UiKit.Label(board, "Agregado", new Vector2(ScoreboardWidth + 44f, ScoreboardHeight * 0.5f), new Vector2(68f, 50f), string.Empty, 28, new Color(1f, 0.85f, 0.2f));
             _addedPanel.gameObject.SetActive(false);

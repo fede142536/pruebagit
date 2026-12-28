@@ -2081,6 +2081,7 @@
   "sim.events_auto": "Se resolvieron solos {0} eventos inesperados (con la opción más conveniente).",
   "sim.stop.sacked": "Se frenó: la directiva te despidió.",
   "sim.stop.sponsorchoice": "Se frenó: empieza una temporada nueva y hay que elegir sponsor.",
+  "sim.stop.preseason": "Se frenó: tu club no tiene más partidos y empieza la pretemporada. Arma el plan en TEMPORADA.",
   "sim.stop.safetylimit": "Se frenó por seguridad: pasaron demasiados días sin partido.",
   "mx.review": "REPETICIÓN DE JUGADA",
   "rv.title": "REPETICIÓN",

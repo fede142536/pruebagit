@@ -38,10 +38,10 @@ namespace Football.Game
                 _cell[i] = UiKit.Button(p, "Opcion" + i, at, new Vector2(CellWidth, CellHeight), string.Empty, 28, UiTheme.Button);
             }
 
-            _prev = UiKit.Button(p, "Anterior", new Vector2(320f, 125f), new Vector2(150f, 80f), "<", 34, UiTheme.Button);
-            _page = UiKit.Label(p, "Pagina", new Vector2(525f, 125f), new Vector2(230f, 60f), string.Empty, 27, UiTheme.TextDim);
-            _next = UiKit.Button(p, "Siguiente", new Vector2(730f, 125f), new Vector2(150f, 80f), ">", 34, UiTheme.Button);
-            _cancel = UiKit.Button(p, "Cancelar", new Vector2(1440f, 125f), new Vector2(480f, 80f), Locale.Get("shirt.cancel"), 30, UiTheme.Button);
+            _prev = UiKit.Button(p, "Anterior", new Vector2(300f, 125f), new Vector2(120f, 80f), "<", 34, UiTheme.Button);
+            _page = UiKit.Label(p, "Pagina", new Vector2(460f, 125f), new Vector2(190f, 60f), string.Empty, 27, UiTheme.TextDim);
+            _next = UiKit.Button(p, "Siguiente", new Vector2(620f, 125f), new Vector2(120f, 80f), ">", 34, UiTheme.Button);
+            _cancel = UiKit.Button(p, "Cancelar", new Vector2(CenterX, 125f), new Vector2(480f, 80f), Locale.Get("shirt.cancel"), 30, UiTheme.Button);
             _root.SetActive(false);
         }
 

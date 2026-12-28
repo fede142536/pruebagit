@@ -37,10 +37,28 @@ namespace Football.Game
             }
         }
 
+        /// <summary>Si se puede tocar (ver <see cref="SetUsable"/>).</summary>
+        public bool Usable { get; private set; } = true;
+
+        /// <summary>
+        /// Deja el botón en su lugar, apagado, cuando llegó al tope (la flecha de la última página, el «+» en el máximo). Así el texto entre los dos botones
+        /// sigue centrado; si se escondiera uno, quedaría corrido.
+        /// </summary>
+        /// <param name="usable">Se puede tocar.</param>
+        public void SetUsable(bool usable)
+        {
+            Usable = usable;
+            Color ink = Label.color;
+            ink.a = usable ? 1f : UnusableInk;
+            Label.color = ink;
+        }
+
+        private const float UnusableInk = 0.25f;
+
         /// <summary>Indica si un punto del lienzo cae dentro de la zona de toque.</summary>
         public bool Contains(Vector2 canvasPoint)
         {
-            if (!Root.activeSelf)
+            if (!Root.activeSelf || !Usable)
             {
                 return false;
             }

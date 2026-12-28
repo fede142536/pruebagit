@@ -32,7 +32,9 @@ namespace Football.Core.Career
         /// <summary>Se alcanzó el tope de días de seguridad.</summary>
         SafetyLimit,
         /// <summary>El DT está sin club y le llegó una oferta de trabajo.</summary>
-        JobOffer
+        JobOffer,
+        /// <summary>Terminaron los partidos del club y empieza una pretemporada: hay que armar el plan.</summary>
+        PreSeason
     }
 
     /// <summary>Resumen de lo que pasó durante una simulación.</summary>
@@ -58,7 +60,7 @@ namespace Football.Core.Career
     {
         /// <summary>
         /// Simula los días y los partidos del usuario hasta donde se pide. Se detiene antes si hay algo que el usuario debe decidir:
-        /// un evento inesperado, el despido o la elección de sponsor de una temporada nueva. Un partido del usuario que cae justo en la
+        /// un evento inesperado, el despido, la elección de sponsor de una temporada nueva o (si no se pidió una temporada entera) una pretemporada que empieza. Un partido del usuario que cae justo en la
         /// fecha pedida queda sin jugar, para jugarlo en 3D.
         /// </summary>
         /// <param name="goal">Hasta dónde.</param>
@@ -72,8 +74,10 @@ namespace Football.Core.Career
             int dayLimit = MaxDaysToNextMatch * (goal == SimulationGoal.Seasons ? target : 1);
             DateTime until = date ?? Data.Today;
             var known = new HashSet<int>(_jobOffers.Select(o => o.ClubId));
+            bool planning = goal == SimulationGoal.UntilDate || goal == SimulationGoal.Matches; // quien pide temporadas enteras deja el plan por defecto
             while (summary.Days < dayLimit)
             {
+                PreSeasonPlan before = _pre;
                 if (goal == SimulationGoal.UntilDate && Data.Today >= until)
                 {
                     summary.Stop = SimulationStop.Reached;
@@ -139,9 +143,15 @@ namespace Football.Core.Career
                         break;
                     }
                 }
+
+                if (planning && PreSeasonActive && _pre != before)
+                {
+                    summary.Stop = SimulationStop.PreSeason; // cada semana que pasa es una menos para elegir
+                    break;
+                }
             }
 
-            if (summary.Days >= dayLimit)
+            if (summary.Days >= dayLimit && summary.Stop != SimulationStop.PreSeason)
             {
                 summary.Stop = SimulationStop.SafetyLimit;
             }

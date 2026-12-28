@@ -56,7 +56,7 @@ namespace Football.Game
             _result = UiKit.Label(Root, "Resultado", new Vector2(960f, 172f), new Vector2(1700f, 44f), string.Empty, 28, UiTheme.Gold);
             _back = UiKit.Button(Root, "Atras", new Vector2(220f, 70f), new Vector2(300f, 84f), Locale.Get("common.back"), 32, UiTheme.Button);
             _challenge = UiKit.Button(Root, "Desafio", new Vector2(1010f, 90f), new Vector2(560f, 100f), string.Empty, 32, UiTheme.AccentDark);
-            _start = UiKit.Button(Root, "Empezar", new Vector2(1560f, 90f), new Vector2(480f, 100f), string.Empty, 38, UiTheme.AccentDark);
+            _start = UiKit.Button(Root, "Empezar", new Vector2(1598f, 90f), new Vector2(480f, 100f), string.Empty, 38, UiTheme.AccentDark);
         }
 
         /// <summary>Muestra la pantalla para el equipo elegido en los amistosos.</summary>

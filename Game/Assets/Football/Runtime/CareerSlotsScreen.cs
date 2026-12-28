@@ -15,7 +15,7 @@ namespace Football.Game
     public sealed class CareerSlotsScreen : CareerPage
     {
         private const float RowHeight = 140f, RowStep = 158f, FirstRowY = 850f;
-        private const float BadgeX = 260f, TextX = 700f, MainX = 1290f, DeleteX = 1610f;
+        private const float BadgeX = 260f, TextX = 700f, MainX = 1290f, DeleteX = 1610f, AloneX = 1540f;
 
         private readonly UiButton[] _main = new UiButton[CareerSlots.Count];
         private readonly UiButton[] _delete = new UiButton[CareerSlots.Count];
@@ -70,6 +70,7 @@ namespace Football.Game
 
                 bool filled = s.Exists;
                 _delete[i].SetVisible(filled);
+                _main[i].Place(new Vector2(filled ? MainX : AloneX, _main[i].Center.y), _main[i].Size); // sin BORRAR al lado, el botón ocupa el borde de la fila
                 if (!filled)
                 {
                     _title[i].text = Locale.Get("slots.empty");

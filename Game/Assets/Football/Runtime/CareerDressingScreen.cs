@@ -80,7 +80,7 @@ namespace Football.Game
             }
 
             int pages = Mathf.Max(1, (_rows.Count + Rows - 1) / Rows);
-            _page.text = CareerText.Format("career.page", _offset / Rows + 1, pages);
+            _page.text = pages > 1 ? CareerText.Format("career.page", _offset / Rows + 1, pages) : string.Empty;
             _prev.SetVisible(pages > 1);
             _next.SetVisible(pages > 1);
             RefreshDetail();

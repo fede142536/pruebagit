@@ -212,8 +212,8 @@ namespace Football.Game
             }
 
             _season.text = CareerText.Num(_shown);
-            _older.SetVisible(at < seasons.Count - 1);
-            _newer.SetVisible(at > 0);
+            _older.SetUsable(at < seasons.Count - 1);
+            _newer.SetUsable(at > 0);
             _scope.SetVisible(current && _view != View.Team); // de los demás clubes solo se guarda la temporada que se juega
             _scope.Label.text = Locale.Get(_league ? "stats.scope.league" : "stats.scope.squad");
             if (sheet)
@@ -268,7 +268,7 @@ namespace Football.Game
             }
 
             int pages = Mathf.Max(1, (_rows.Count + Rows - 1) / Rows);
-            _page.text = CareerText.Format("career.page", _offset / Rows + 1, pages);
+            _page.text = pages > 1 ? CareerText.Format("career.page", _offset / Rows + 1, pages) : string.Empty;
             _prev.SetVisible(pages > 1);
             _next.SetVisible(pages > 1);
             int uncounted = _rows.Count == 0 ? 0 : _rows.Max(r => r.Uncounted);

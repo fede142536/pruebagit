@@ -36,6 +36,20 @@ namespace Football.Web
         /// <summary>Si no es null, junta «x y texto» de cada texto visible (pruebas automáticas).</summary>
         internal System.Text.StringBuilder Labels;
 
+        /// <summary>
+        /// Si no es null, junta la medida de cada recuadro («I x0 y0 x1 y1»; «O» si es opaco) y de cada texto («T alineación letra líneas x0 y0 x1 y1 texto», lo que ocupan las letras):
+        /// con eso las pruebas automáticas encuentran textos descentrados, salidos o encimados.
+        /// </summary>
+        internal System.Text.StringBuilder Boxes;
+
+        private void Measure(char kind, string extra, in Plane at, float x0, float y0, float x1, float y1, string text)
+        {
+            Vector2 a = at.Apply(x0, y0), b = at.Apply(x1, y1);
+            Boxes.Append(kind).Append(extra);
+            foreach (float v in stackalloc[] { a.x, a.y, b.x, b.y }) Boxes.Append(' ').Append(v.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture));
+            Boxes.Append(' ').Append(text.Replace('\n', ' ')).Append('\n');
+        }
+
         /// <summary>La página vació la hoja de letras (se llenó o cambió la pantalla).</summary>
         internal void ForgetGlyphs() => _glyphs.Clear();
 
@@ -175,6 +189,7 @@ namespace Football.Web
                 else Paint(image, at, x + d.x, y + d.y, size, Pack(shade, alpha));
             }
 
+            if (Boxes != null && image.color.a * alpha > 0.05f) Measure(image.color.a * alpha > 0.85f ? 'O' : 'I', string.Empty, at, x, y, x + size.x, y + size.y, string.Empty);
             if (image.color.a > 0f) Paint(image, at, x, y, size, Pack(image.color, alpha));
         }
 
@@ -278,6 +293,13 @@ namespace Football.Web
             {
                 Vector2 middle = at.Apply(x + size.x * 0.5f, y + size.y * 0.5f);
                 Labels.Append((int)middle.x).Append(' ').Append((int)middle.y).Append(' ').Append(text.text.Replace('\n', ' ')).Append('\n');
+            }
+
+            if (Boxes != null && text.color.a * alpha > 0.05f)
+            {
+                text.Layout.Ink(text, out Vector2 low, out Vector2 high, out float letter, out int lines);
+                float scale = at.Apply(1f, 0f).x - at.Apply(0f, 0f).x;
+                Measure('T', $" {(int)text.alignment} {(int)(letter * scale)} {lines}", at, x + low.x, y + low.y, x + high.x, y + high.y, text.text);
             }
 
             if (!(text.Effect is null) && text.Effect.enabled)

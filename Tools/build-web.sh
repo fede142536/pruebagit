@@ -38,7 +38,7 @@ play() { # página, segundos por sesión, y si se graba el perfil
   local pids=() failed=0 plan
   for plan in partido entrada campeon final rendimiento cancha festejo carrera menus motor ${4:-}; do
     while (( $(jobs -rp | wc -l) >= 10 )); do sleep .3; done # cada una abre un navegador: más de diez a la vez agotan la memoria de la computadora
-    node "$web/sesion.js" "$1" "$plan" --segundos "$2" ${LIMITE:+--memoria "$LIMITE"} ${3:+--perfil "$3/$plan.aotprofile"} > "$out/sesion-$plan.log" 2>&1 & pids+=($!)
+    node "$web/sesion.js" "$1" "$plan" --segundos "$2" ${LIMITE:+--memoria "$LIMITE"} ${3:+--perfil "$3/$plan.aotprofile"} ${TEXTOS:+--revisar "$TEXTOS/$plan.jsonl"} > "$out/sesion-$plan.log" 2>&1 & pids+=($!)
   done
   for pid in "${pids[@]}"; do wait "$pid" || failed=1; done
   for plan in partido entrada campeon final rendimiento cancha festejo carrera menus motor ${4:-}; do tail -n 3 "$out/sesion-$plan.log"; done
@@ -47,7 +47,9 @@ play() { # página, segundos por sesión, y si se graba el perfil
 
 case "${1:-}" in
   --rapido) publish rapido "$out/potrero-rapido.html" -p:RunAOTCompilation=false; exit ;;
-  --probar) LIMITE=256 play "$out/potrero.html" 60 "" "cantos musica recursos guardado nube copia memoria teclado retomar pendiente salir version ajustes previa cambios pases mercado offside tabla penales faltas tiros tanda pateadores obras entradas finales amargos tecnicos titular entreno pared formaciones arquero clubtorneo tribunas pretemporada estadisticas"; exit ;; # 256 MB: lo que puede dar un teléfono de 32 bits (D-229)
+  --probar) TEXTOS="$out/textos"; mkdir -p "$TEXTOS"; rm -f "$TEXTOS"/*.jsonl; bien=0
+    LIMITE=256 play "$out/potrero.html" 60 "" "cantos musica recursos guardado nube copia memoria teclado retomar pendiente salir version ajustes previa cambios pases mercado offside tabla penales faltas tiros tanda pateadores obras entradas finales amargos tecnicos titular entreno pared formaciones arquero clubtorneo tribunas pretemporada estadisticas" || bien=1 # 256 MB: lo que puede dar un teléfono de 32 bits (D-229)
+    python3 "$web/revisar_textos.py" "$TEXTOS"/*.jsonl || bien=1; exit $bien ;; # textos descentrados, salidos de su recuadro o encimados (D-328)
   --arm) arm "$out/potrero.html"; exit ;;
   --perfil) rm -rf "$web/perfil" "$web/obj/completo" "$web/bin/completo" ;; # la compilación no se entera de que cambió el perfil: se rehace entera
 esac

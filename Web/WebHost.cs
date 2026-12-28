@@ -744,6 +744,19 @@ namespace Football.Web
             return all;
         }
 
+        /// <summary>Medidas de todo lo que se ve (ver <see cref="UiPainter.Boxes"/>), para la revisión automática de las pantallas.</summary>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string Boxes()
+        {
+            s_ui.Boxes = new System.Text.StringBuilder();
+            s_ui.Paint();
+            string all = s_ui.Boxes.ToString();
+            s_ui.Boxes = null;
+            return all;
+        }
+
         /// <summary>Termina la grabación de métodos usados (ver Tools/build-web.sh); en el juego normal no hace nada.</summary>
 #if BROWSER
         [JSExport]

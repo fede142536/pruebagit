@@ -84,8 +84,8 @@ namespace Football.Game
             TransferPeriod period = _periods[_period];
             _entries = Session.TransfersOf(period, !_everyone, _byFee);
             _market.text = CareerText.Format(period.IsWinter ? "transferlog.winter" : "transferlog.summer", period.Year);
-            _older.SetVisible(_period < _periods.Count - 1);
-            _newer.SetVisible(_period > 0);
+            _older.SetUsable(_period < _periods.Count - 1);
+            _newer.SetUsable(_period > 0);
             _mine.Background.color = _everyone ? UiTheme.Button : UiTheme.AccentDark;
             _all.Background.color = _everyone ? UiTheme.AccentDark : UiTheme.Button;
             _order.Label.text = Locale.Get(_byFee ? "transferlog.by_fee" : "transferlog.by_date");
@@ -105,8 +105,10 @@ namespace Football.Game
 
             int pages = Mathf.Max(1, (_entries.Count + Rows - 1) / Rows);
             _page.text = pages > 1 ? CareerText.Format("career.page", _offset / Rows + 1, pages) : string.Empty;
-            _pagePrev.SetVisible(_offset > 0);
-            _pageNext.SetVisible(_offset + Rows < _entries.Count);
+            _pagePrev.SetVisible(pages > 1);
+            _pageNext.SetVisible(pages > 1);
+            _pagePrev.SetUsable(_offset > 0);
+            _pageNext.SetUsable(_offset + Rows < _entries.Count);
         }
 
         private void RefreshSummary(TransferPeriod period)

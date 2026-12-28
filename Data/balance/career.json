@@ -650,6 +650,7 @@
     "ShortHolidayMorale": -6,
     "LongHolidayMorale": 4,
     "MidYearDays": 56,
+    "MidYearMaxDays": 90,
     "MidYearMinDays": 22,
     "MidYearDrillKept": 0.5,
     "MidYearWindowDays": 35,

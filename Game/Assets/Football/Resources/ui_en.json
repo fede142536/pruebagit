@@ -2081,6 +2081,7 @@
   "sim.events_auto": "{0} unexpected events were resolved automatically (best option).",
   "sim.stop.sacked": "Stopped: the board sacked you.",
   "sim.stop.sponsorchoice": "Stopped: a new season starts and a sponsor must be chosen.",
+  "sim.stop.preseason": "Stopped: your club has no matches left and the pre-season begins. Set the plan in SEASON.",
   "sim.stop.safetylimit": "Stopped for safety: too many days without a match.",
   "mx.review": "PLAY REVIEW",
   "rv.title": "REPLAY",

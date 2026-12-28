@@ -66,7 +66,7 @@ namespace Football.Game
             _result.horizontalOverflow = HorizontalWrapMode.Wrap;
             _acceptDemand = UiKit.Button(p, "AceptarPedido", new Vector2(1545f, 205f), new Vector2(520f, 64f), Locale.Get("contracts.accept_demand"), 24, UiTheme.AccentDark);
             _acceptDemand.SetVisible(false);
-            _note = UiKit.Label(p, "Aviso", new Vector2(1545f, 205f), new Vector2(580f, 70f), Locale.Get("contracts.free_note"), 22, UiTheme.TextDim);
+            _note = UiKit.Label(p, "Aviso", new Vector2(1545f, 214f), new Vector2(580f, 70f), Locale.Get("contracts.free_note"), 22, UiTheme.TextDim);
             _note.horizontalOverflow = HorizontalWrapMode.Wrap;
         }
 
@@ -121,7 +121,7 @@ namespace Football.Game
             }
 
             int pages = Mathf.Max(1, (_players.Count + Rows - 1) / Rows);
-            _page.text = CareerText.Format("career.page", _offset / Rows + 1, pages);
+            _page.text = pages > 1 ? CareerText.Format("career.page", _offset / Rows + 1, pages) : string.Empty;
             _pagePrev.SetVisible(pages > 1);
             _pageNext.SetVisible(pages > 1);
             RefreshDetail();

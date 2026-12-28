@@ -57,7 +57,15 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   };
   await open();
   let n = 0;
-  const shot = async name => { if (!shots) return; fs.mkdirSync(shots, { recursive: true }); await page.evaluate(() => { __draw = true; step(1); }); await page.screenshot({ path: path.join(shots, String(n++).padStart(2, '0') + '-' + name + '.png') }); await page.evaluate(() => { __draw = false; }); };
+  // Con --revisar guarda las medidas de cada pantalla vista: Web/revisar_textos.py dice qué textos quedaron descentrados, salidos o encimados.
+  const measured = new Set();
+  const measure = async name => {
+    if (!option('--revisar')) return;
+    const m = await page.evaluate(() => ({ w: document.getElementById('c').width, h: document.getElementById('c').height, boxes: __E.Boxes() })), id = m.boxes.replace(/[\d.]+/g, '');
+    if (measured.has(id)) return; measured.add(id); fs.appendFileSync(option('--revisar'), JSON.stringify({ name: plan + '/' + name, ...m }) + '\n');
+    if (shots && /^paseo/.test(name)) { fs.mkdirSync(shots, { recursive: true }); await page.evaluate(() => { __draw = true; step(1); }); await page.screenshot({ path: path.join(shots, name + '.png') }); await page.evaluate(() => { __draw = false; }); }
+  };
+  const shot = async name => { await measure(name); if (!shots) return; fs.mkdirSync(shots, { recursive: true }); await page.evaluate(() => { __draw = true; step(1); }); await page.screenshot({ path: path.join(shots, String(n++).padStart(2, '0') + '-' + name + '.png') }); await page.evaluate(() => { __draw = false; }); };
   const step = (k, dt) => page.evaluate(([k, dt]) => step(k, dt), [k, dt]);
   const key = async code => { await page.evaluate(c => { __E.Key(c, true); step(2); __E.Key(c, false); step(2); }, code); };
   const read = new Set();
@@ -79,7 +87,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   const wander = async (taps, avoid) => {
     let last = '', same = 0;
     for (let i = 0; i < taps && left() > 0; i++) {
-      const all = (await labels()).filter(l => !avoid.test(l.t)), key0 = all.map(l => l.t).join('|');
+      await measure('paseo-' + i); const all = (await labels()).filter(l => !avoid.test(l.t)), key0 = all.map(l => l.t).join('|');
       same = key0 === last ? same + 1 : 0; last = key0;
       if (await page.evaluate(() => { const on = document.getElementById('kb').classList.contains('on'); if (on) document.getElementById('kbok').click(); return on; })) continue;
       if (option('--ver')) console.log(all.map(l => l.t).join(' | ').slice(0, 300));
@@ -767,7 +775,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await tap(/^PEDIR MÁS$/); await step(3); await shot('pedir'); if (!(await has(/^Suena razonable$/))) throw new Error('no avisa cómo cae el pedido'); await tap(/^ENVIAR PEDIDO$/); await step(3); await shot('respuesta');
       if (!/Aceptan!|suben a|Suben a|No suben más/.test(await all())) throw new Error('el club no respondió: ' + (await all()).slice(0, 500)); if (await has(/^DEJARLO ASÍ$/)) { await tap(/^DEJARLO ASÍ$/); await step(3); } await tap(/^ACEPTAR/); await step(3); if (!/Acordado: se hace el 01\/07/.test(await all())) throw new Error('no quedó acordado: ' + (await all()).slice(-700));
       await tap(/^ACORDADOS/); await step(3); await tap(new RegExp('^' + sold + '$')); await step(3); await shot('acordado'); await step(110); const news = (await labels()).find(l => /^NUEVAS? NOTIFICACI/.test(l.t)), tab = (await labels()).find(l => /^TRANSFERIBLES/.test(l.t)); if (news && news.y > tab.y / 2) throw new Error('el aviso de noticias tapa las solapas'); if (news) await shot('aviso'); await tap(/^TRANSFERIBLES/); await step(3); if (!(await has(new RegExp('^' + sold + '$')))) throw new Error('se fue antes de tiempo');
-      await go(128); await list(); if (!/Libro ABIERTO hasta el 31\/08/.test(await all())) throw new Error('en julio el libro tenía que estar abierto: ' + (await all()).slice(0, 300));
+      await go(128); await list(); for (let i = 0; i < 5 && !/Libro ABIERTO/.test(await all()); i++) { await go(30); await list(); } /* la simulación frena donde empieza la pretemporada (D-328) */ if (!/Libro ABIERTO hasta el 31\/08/.test(await all())) throw new Error('en julio el libro tenía que estar abierto: ' + (await all()).slice(0, 300));
       await tap(/^ACORDADOS/); await step(3); if (await has(new RegExp('^' + sold + '$'))) throw new Error('sigue acordado con el libro abierto'); await tap(/^TRANSFERIBLES/); await step(3); if (await has(new RegExp('^' + sold + '$'))) throw new Error('el pase no se hizo'); await shot('julio'); console.log('dorsales que cambiaron:', JSON.stringify(moved), '· vendido en marzo y entregado en julio:', sold);
     },
     // El mercado: primero los filtros (liga, equipo, posición, edad y media), después la lista; ojear deja al jugador en la lista de ojeo, el informe llega y desde ahí se negocia. Y se ficha a un argentino de un club de la Libertadores.

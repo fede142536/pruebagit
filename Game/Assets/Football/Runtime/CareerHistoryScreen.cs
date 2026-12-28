@@ -26,12 +26,12 @@ namespace Football.Game
         {
             Transform p = Panel;
             UiTheme.Frame(p, "Fondo", new Vector2(960f, 565f), new Vector2(1840f, 810f));
-            UiTheme.Heading(p, "Titulo", new Vector2(520f, 932f), new Vector2(700f, 50f), Locale.Get("history.title"), 34, UiTheme.Accent);
+            UiTheme.Heading(p, "Titulo", new Vector2(475f, 932f), new Vector2(700f, 50f), Locale.Get("history.title"), 34, UiTheme.Accent);
             _titles = UiKit.Label(p, "Titulos", new Vector2(1550f, 932f), new Vector2(500f, 50f), string.Empty, 30, UiTheme.Gold);
             _grid = new TextGrid(p, "Competiciones", new Vector2(100f, 872f), 52f, Centres, Widths, Rows + 1, 26);
-            _pagePrev = UiKit.Button(p, "PaginaAnterior", new Vector2(900f, 120f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
-            _pageNext = UiKit.Button(p, "PaginaSiguiente", new Vector2(1280f, 120f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
-            _page = UiKit.Label(p, "Pagina", new Vector2(1090f, 120f), new Vector2(240f, 56f), string.Empty, 25, UiTheme.TextDim);
+            _pagePrev = UiKit.Button(p, "PaginaAnterior", new Vector2(770f, 120f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
+            _pageNext = UiKit.Button(p, "PaginaSiguiente", new Vector2(1150f, 120f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
+            _page = UiKit.Label(p, "Pagina", new Vector2(960f, 120f), new Vector2(240f, 56f), string.Empty, 25, UiTheme.TextDim);
             _back = UiKit.Button(p, "Volver", new Vector2(250f, 120f), new Vector2(240f, 64f), Locale.Get("career.back"), 28, UiTheme.AccentDark);
         }
 
@@ -75,7 +75,7 @@ namespace Football.Game
             }
 
             int pages = Mathf.Max(1, (history.Count + Rows - 1) / Rows);
-            _page.text = CareerText.Format("career.page", _offset / Rows + 1, pages);
+            _page.text = pages > 1 ? CareerText.Format("career.page", _offset / Rows + 1, pages) : string.Empty;
             _pagePrev.SetVisible(pages > 1);
             _pageNext.SetVisible(pages > 1);
         }

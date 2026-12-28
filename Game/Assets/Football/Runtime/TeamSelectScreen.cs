@@ -147,7 +147,7 @@ namespace Football.Game
             _showroom = new KitShowroom(Root, new Vector2(1680f, 470f), new Vector2(300f, 520f), 0, 200f);
             _lineup = UiKit.Button(Root, "Alineacion", new Vector2(1205f, 182f), new Vector2(520f, 72f), Locale.Get("team.edit_lineup"), 28, UiTheme.Button);
             _editKit = UiKit.Button(Root, "EditarCamiseta", new Vector2(1660f, 182f), new Vector2(360f, 72f), Locale.Get("kit.edit"), 26, UiTheme.Button);
-            _versus = UiKit.Label(Root, "Versus", new Vector2(960f, 82f), new Vector2(1400f, 40f), string.Empty, 26, UiTheme.Text);
+            _versus = UiKit.Label(Root, "Versus", new Vector2(915f, 58f), new Vector2(1040f, 40f), string.Empty, 26, UiTheme.Text);
             _clash = UiKit.Label(Root, "Choque", new Vector2(960f, 44f), new Vector2(1400f, 30f), string.Empty, 22, UiTheme.Warning);
             _back = UiKit.Button(Root, "Atras", new Vector2(220f, 54f), new Vector2(300f, 76f), Locale.Get("common.back"), 36, UiTheme.Button);
             _continue = UiKit.Button(Root, "Continuar", new Vector2(1660f, 58f), new Vector2(400f, 84f), Locale.Get("team.continue"), 38, UiTheme.AccentDark);

@@ -85,6 +85,23 @@ namespace Football.Web
             return true;
         }
 
+        /// <summary>Lo que ocupan las letras dentro del recuadro (alto de mayúsculas, sin las colas), el tamaño de letra y las líneas.</summary>
+        internal void Ink(Text t, out Vector2 low, out Vector2 high, out float letter, out int lines)
+        {
+            const float Capital = 0.7f;
+            int face = t.font is null ? 0 : t.font.Face;
+            low = new Vector2(float.MaxValue, float.MaxValue); high = new Vector2(float.MinValue, float.MinValue); letter = 0f; lines = 0;
+            float row = float.NaN;
+            foreach (Glyph g in Glyphs)
+            {
+                if (g.Code == ' ') continue;
+                if (g.Y != row) { row = g.Y; lines++; }
+                low = new Vector2(Mathf.Min(low.x, g.X), Mathf.Min(low.y, g.Y));
+                high = new Vector2(Mathf.Max(high.x, g.X + AdvanceOf(face, g.Style, g.Code) * g.Size), Mathf.Max(high.y, g.Y + Capital * g.Size));
+                letter = Mathf.Max(letter, g.Size);
+            }
+        }
+
         private static bool Fits(Text t, int size, Vector2 box, float limit)
         {
             bool whole = Break(t, size, limit);

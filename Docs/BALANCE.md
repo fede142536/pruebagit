@@ -1170,3 +1170,16 @@ Energía prevista de Boca al debut según las semanas de trabajo (los rivales ll
 La sexta semana suma un punto y cuesta 6 de moral por las vacaciones cortas: es una elección, no la mejor siempre.
 
 **Economía** (`EconomyReport`, 4 semillas, 8 temporadas, 30 clubes): 2,1 clubes en deuda por temporada contra 1,8 antes. No cambia de forma apreciable.
+
+### Cuándo empieza la de mitad de año según los resultados (D-328, 28/12/2026)
+64 primeros semestres simulados (cuatro clubes, cuatro semillas, cuatro formatos); en ninguno hubo un partido oficial en el medio.
+
+| Formato | Último partido del club | Debut en el Clausura |
+|---|---|---|
+| 30 clubes, eliminado en la fase regular | 3 de mayo | 26 de julio |
+| 30 clubes, según hasta dónde llega en los cruces | 10 al 31 de mayo | 26 de julio |
+| 24 clubes | 26 de abril al 20 de mayo | 26 de julio |
+| 22 clubes | 14 de junio | 12 de julio |
+| 20 clubes | 31 de mayo | 26 de julio |
+
+En 24 de los 64 casos el club estaba en el Nacional B, que no para.

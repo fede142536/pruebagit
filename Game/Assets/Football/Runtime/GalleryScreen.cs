@@ -50,7 +50,7 @@ namespace Football.Game
         }
 
         private const int TabCount = 7;
-        private const float TabY = 880f, TabW = 246f, TabH = 72f, TabStep = 258f, TabLeft = 135f;
+        private const float TabY = 880f, TabW = 246f, TabH = 72f, TabStep = 258f, TabLeft = 186f;
         private const float RowTop = 790f, RowStep = 60f, RowH = 52f, ArrowW = 66f, LabelW = 430f, LeftX = 120f;
         private const int CrestCols = 8, CrestRows = 4, KitCols = 4, KitRows = 2;
         private const float CrestLeft = 150f, CrestStepX = 231f, CrestTop = 705f, CrestStepY = 160f, CrestSize = 96f;
@@ -340,6 +340,9 @@ namespace Football.Game
             _pageLabel.gameObject.SetActive(grid);
             _viewMatch.SetVisible(stadium);
             _info.gameObject.SetActive(grid || stadium);
+            // En la pestaña de estadios las opciones ocupan la columna izquierda: la explicación va a la derecha, sobre el botón, sin pisarlas.
+            _info.rectTransform.anchoredPosition = stadium ? new Vector2(ShowroomX, 470f) : new Vector2(960f, 800f);
+            _info.rectTransform.sizeDelta = stadium ? new Vector2(760f, 120f) : new Vector2(1760f, 60f);
             _note.gameObject.SetActive(tab == Tab.Referees || tab == Tab.Staff || stadium);
             _note.text = tab == Tab.Referees ? Locale.Get("gal.note.referees") : tab == Tab.Staff ? Locale.Get("gal.note.staff") : stadium ? Locale.Get("gal.note.stadium") : string.Empty;
             if (tab == Tab.Crests)

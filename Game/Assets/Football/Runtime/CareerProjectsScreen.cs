@@ -62,7 +62,7 @@ namespace Football.Game
             Color tint = UiTheme.MosaicColor(i);
             new IconView(p, "Icono" + i, new Vector2(x - 165f, 712f), 74f).Set(Icons[i], tint, UiTheme.Panel);
             UiKit.Label(p, "Nombre" + i, new Vector2(x + 42f, 712f), new Vector2(310f, 88f), Locale.Get("project.name." + i).ToUpperInvariant(), 34, UiTheme.Text, TextAnchor.MiddleLeft);
-            _benefit[i] = UiKit.Label(p, "Beneficio" + i, new Vector2(x, 610f), new Vector2(BarWidth, 96f), string.Empty, 25, UiTheme.Body, TextAnchor.MiddleLeft);
+            _benefit[i] = UiKit.Label(p, "Beneficio" + i, new Vector2(x, 610f), new Vector2(BarWidth, 96f), string.Empty, 25, UiTheme.Body, TextAnchor.UpperLeft);
             _cost[i] = UiKit.Label(p, "Costo" + i, new Vector2(x, 512f), new Vector2(BarWidth, 72f), string.Empty, 25, UiTheme.Gold, TextAnchor.MiddleLeft);
             _earned[i] = UiKit.Label(p, "Ganado" + i, new Vector2(x, 446f), new Vector2(BarWidth, 40f), string.Empty, 25, UiTheme.PriorityLow, TextAnchor.MiddleLeft);
             int stages = _config.Projects.Stages[i];

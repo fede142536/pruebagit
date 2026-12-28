@@ -104,8 +104,10 @@ namespace Football.Core.Career
         /// <summary>Cambio de moral por vacaciones cortas y por vacaciones largas.</summary>
         public float ShortHolidayMorale = -6f, LongHolidayMorale = 4f;
 
-        /// <summary>La pretemporada de mitad de año empieza, como mucho, estos días antes del Clausura...</summary>
+        /// <summary>Los demás clubes de Primera paran, como mucho, estos días antes del Clausura.</summary>
         public int MidYearDays = 56;
+        /// <summary>La pretemporada de mitad de año del club empieza cuando no le quedan partidos: desde estos días antes del Clausura (fines de abril)...</summary>
+        public int MidYearMaxDays = 90;
         /// <summary>... y no se hace si faltan menos que estos.</summary>
         public int MidYearMinDays = 22;
         /// <summary>Parte de lo que se había puesto a punto entrenando que queda después del receso de mitad de año (en el verano se pierde todo).</summary>

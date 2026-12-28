@@ -242,8 +242,8 @@ namespace Football.Game
             WorldLeague league = League;
             _shownRound = _shownRound < 1 ? league.CurrentRound : Mathf.Min(_shownRound, league.Rounds);
             _round.text = CareerText.Format("world.round", _shownRound);
-            _previous.SetVisible(_shownRound > 1);
-            _next.SetVisible(_shownRound < league.Rounds);
+            _previous.SetUsable(_shownRound > 1);
+            _next.SetUsable(_shownRound < league.Rounds);
             List<Fixture> matches = league.MatchesOfRound(_shownRound);
             for (int i = 0; i < RoundRows; i++)
             {
