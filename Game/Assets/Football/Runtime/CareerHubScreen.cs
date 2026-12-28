@@ -146,8 +146,9 @@ namespace Football.Game
             _homeCrest = new ClubCrest(m, new Vector2(690f, 740f), CrestSize);
             _awayCrest = new ClubCrest(m, new Vector2(960f, 740f), CrestSize);
             _versus = UiKit.Label(m, "Vs", new Vector2(825f, 740f), new Vector2(120f, 60f), "VS", 40, UiTheme.TextDim);
-            _homeName = UiKit.Label(m, "Local", new Vector2(690f, 649f), new Vector2(264f, 62f), string.Empty, 25, UiTheme.Text);
-            _awayName = UiKit.Label(m, "Visitante", new Vector2(960f, 649f), new Vector2(264f, 62f), string.Empty, 25, UiTheme.Text);
+            _homeName = UiKit.Label(m, "Local", new Vector2(690f, 649f), new Vector2(264f, 74f), string.Empty, 25, UiTheme.Text);
+            _awayName = UiKit.Label(m, "Visitante", new Vector2(960f, 649f), new Vector2(264f, 74f), string.Empty, 25, UiTheme.Text);
+            _homeName.horizontalOverflow = _awayName.horizontalOverflow = HorizontalWrapMode.Wrap; // «Gimnasia y Esgrima La Plata» va en dos renglones, no más chico
             _homeStars = new StarRating(m, new Vector2(690f, 600f));
             _awayStars = new StarRating(m, new Vector2(960f, 600f));
             _noMatch = UiKit.Label(p, "SinPartido", new Vector2(825f, 680f), new Vector2(500f, 60f), string.Empty, 28, UiTheme.TextDim);

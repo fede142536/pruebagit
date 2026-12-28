@@ -13,7 +13,7 @@ namespace Football.Game
         private static readonly Color Dim = new Color(0.04f, 0.06f, 0.09f, 0.9f), VenueDim = new Color(0.02f, 0.03f, 0.05f, 0.9f), Soft = new Color(0.8f, 0.88f, 0.92f), Middle = new Color(0.95f, 0.96f, 0.98f);
         private static readonly Color CutColor = new Color(0.06f, 0.09f, 0.12f, 1f), Ink = new Color(0.05f, 0.07f, 0.1f);
         private const float CenterX = 960f, CenterY = 176f, Width = 1240f, Height = 104f, VersusWidth = 92f, StripeWidth = 14f;
-        private const float CrestSize = 128f, CrestInset = 96f, NameInset = 175f, NameGap = 24f, VenueY = 100f, RefereeY = 52f, VenueHeight = 44f, VenueWidth = 560f, IconSize = 30f, IconInset = 34f;
+        private const float CrestSize = 128f, CrestInset = 96f, NameInset = 175f, NameGap = 24f, VenueY = 100f, RefereeY = 52f, VenueHeight = 44f, VenueWidth = 560f, RefereeWidth = 960f, IconSize = 30f, IconInset = 34f;
 
         private readonly GameObject _root, _venueGroup;
         private readonly ClubCrest _left, _right;
@@ -45,8 +45,8 @@ namespace Football.Game
             UiKit.Panel(v, "FondoEstadio", new Vector2(CenterX, VenueY), new Vector2(VenueWidth, VenueHeight), VenueDim);
             new IconView(v, "IconoEstadio", new Vector2(CenterX - VenueWidth * 0.5f + IconInset, VenueY), IconSize).Set(TileIconKind.Stadium, Soft, CutColor);
             _venue = UiKit.Label(v, "Estadio", new Vector2(CenterX + IconInset * 0.5f, VenueY), new Vector2(VenueWidth - IconInset * 2f, VenueHeight), string.Empty, 28, Soft, TextAnchor.MiddleCenter);
-            _refereeBack = UiKit.Panel(r, "FondoArbitro", new Vector2(CenterX, RefereeY), new Vector2(VenueWidth, VenueHeight), VenueDim);
-            _referee = UiKit.Label(r, "Arbitro", new Vector2(CenterX, RefereeY), new Vector2(VenueWidth - 24f, VenueHeight), string.Empty, 27, Soft, TextAnchor.MiddleCenter);
+            _refereeBack = UiKit.Panel(r, "FondoArbitro", new Vector2(CenterX, RefereeY), new Vector2(RefereeWidth, VenueHeight), VenueDim);
+            _referee = UiKit.Label(r, "Arbitro", new Vector2(CenterX, RefereeY), new Vector2(RefereeWidth - 24f, VenueHeight), string.Empty, 27, Soft, TextAnchor.MiddleCenter);
             _root.SetActive(false);
         }
 

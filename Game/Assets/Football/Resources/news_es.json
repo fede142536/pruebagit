@@ -151,7 +151,7 @@
   "news.pre_start": "Empezó la pretemporada: {0} días de vacaciones y {1} semanas de trabajo.",
   "news.pre_mid": "Receso de mitad de año: {0} días de vacaciones y {1} semanas de trabajo antes del Clausura.",
   "news.pre_work": "El plantel ya trabaja: faltan {0} días para el debut.",
-  "news.pre_offer": "Invitación: {0}, con {1}. En juego: {2}. Vence en {3} días.",
+  "news.pre_offer": "{0}, con {1}. Premio: {2}. Respondé en {3} días.",
   "news.pre_back": "El plantel volvió de {0} días de vacaciones. Estado físico: {1} %.",
   "news.pre_back_short": "Vuelta con pocas ganas: {0} días de vacaciones fueron pocos. Estado físico: {1} %.",
   "news.pre_end": "Fin de la pretemporada: tu equipo llega con {0} % de energía; los rivales, con {1} %.",
