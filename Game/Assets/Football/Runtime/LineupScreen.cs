@@ -15,7 +15,7 @@ namespace Football.Game
     {
         private const int MaxBench = SquadSelection.DefaultBenchSize;
         private const int MaxReserves = 14;
-        private static readonly Color RowColor = UiTheme.Button;
+        private static readonly Color RowColor = UiTheme.Available;
 
         private readonly FriendlySetup _setup;
         private readonly LineupBoard _board;
@@ -122,7 +122,7 @@ namespace Football.Game
                     _board.SetReserve(i, p.Position, TeamBuilder.DisplayName(p), p.Rating.ToString());
                 }
 
-                rows[i].Background.color = IsSelected(group, i) ? UiTheme.Selected : RowColor;
+                rows[i].Background.color = IsSelected(group, i) ? UiTheme.AccentDark : RowColor;
             }
         }
 

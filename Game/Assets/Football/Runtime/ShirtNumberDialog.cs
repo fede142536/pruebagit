@@ -13,7 +13,7 @@ namespace Football.Game
     public sealed class ShirtNumberDialog
     {
         private const int Columns = 11;
-        private const float CenterX = 960f, CenterY = 545f, Width = 1320f, Height = 960f, CellWidth = 108f, CellHeight = 64f, StepX = 114f, StepY = 70f, Top = 870f;
+        private const float CenterX = 960f, CenterY = 545f, Width = 1320f, Height = 960f, CellWidth = 108f, CellHeight = 64f, StepX = 114f, StepY = 70f, Top = 878f, LegendY = 258f, LegendStep = 290f, LegendText = 240f;
         private readonly GameObject _root;
         private readonly Text _title, _note;
         private readonly UiButton[] _cell = new UiButton[CareerSession.MaxShirtNumber];
@@ -43,7 +43,17 @@ namespace Football.Game
                 _cell[i] = UiKit.Button(p, "Numero" + (i + 1), at, new Vector2(CellWidth, CellHeight), CareerText.Num(i + 1), 30, UiTheme.Button);
             }
 
-            _note = UiKit.Label(p, "Aviso", new Vector2(CenterX, 220f), new Vector2(1240f, 76f), string.Empty, 27, UiTheme.TextDim);
+            // Qué quiere decir cada color.
+            Color[] colors = { UiTheme.Available, UiTheme.Taken, UiTheme.Gold, UiTheme.Accent };
+            for (int i = 0; i < colors.Length; i++)
+            {
+                float x = CenterX + (i - (colors.Length - 1) * 0.5f) * LegendStep - LegendStep * 0.4f;
+                UiKit.Panel(p, "Borde" + i, new Vector2(x, LegendY), new Vector2(34f, 30f), UiTheme.Line);
+                UiKit.Panel(p, "Color" + i, new Vector2(x, LegendY), new Vector2(30f, 26f), colors[i]);
+                UiKit.Label(p, "Leyenda" + i, new Vector2(x + 28f + LegendText * 0.5f, LegendY), new Vector2(LegendText, 40f), Locale.Get("shirt.legend" + i), 26, UiTheme.Text, TextAnchor.MiddleLeft);
+            }
+
+            _note = UiKit.Label(p, "Aviso", new Vector2(CenterX, 202f), new Vector2(1240f, 66f), string.Empty, 27, UiTheme.TextDim);
             _note.horizontalOverflow = HorizontalWrapMode.Wrap;
             _confirm = UiKit.Button(p, "Confirmar", new Vector2(690f, 125f), new Vector2(480f, 84f), string.Empty, 30, UiTheme.AccentDark);
             _cancel = UiKit.Button(p, "Cancelar", new Vector2(1230f, 125f), new Vector2(480f, 84f), Locale.Get("shirt.cancel"), 30, UiTheme.Button);
@@ -80,8 +90,8 @@ namespace Football.Game
             for (int i = 0; i < _cell.Length; i++)
             {
                 int n = i + 1;
-                _cell[i].Background.color = n == _picked ? UiTheme.Selected : _taken[n] ? UiTheme.Panel : UiTheme.Button;
-                _cell[i].Label.color = n == _picked ? UiTheme.Text : n == own ? UiTheme.Gold : _taken[n] ? UiTheme.TextDim : UiTheme.Text;
+                _cell[i].Background.color = n == own ? UiTheme.Gold : n == _picked ? UiTheme.Accent : _taken[n] ? UiTheme.Taken : UiTheme.Available;
+                _cell[i].Label.color = n == own ? UiTheme.OnAccent : n != _picked && _taken[n] ? UiTheme.TextMuted : UiTheme.Text;
             }
 
             Player holder = _session.ShirtNumberHolder(_picked);

@@ -341,7 +341,10 @@ namespace Football.Game
         /// <summary>Parte del cuarto de vuelta que recorre una esquina de ese lado (1 = entera).</summary>
         private float Sweep(int sz) => sz > 0 && WrapsToTower ? CornerSweep : 1f;
 
-        private int CornerRows(bool left, bool near) => !near && WrapsToTower ? (left ? _rows.Left : _rows.Right) : _rows.Corner(left, near);
+        /// <summary>Tribunas separadas pero con la bandeja de abajo seguida en las esquinas, delante de sus torres.</summary>
+        private bool LowerRing => !_classic && _style.CornerTowers && _rows.Open;
+
+        private int CornerRows(bool left, bool near) => LowerRing ? _rows.Upper : !near && WrapsToTower ? (left ? _rows.Left : _rows.Right) : _rows.Corner(left, near);
 
         /// <summary>
         /// Edificio de palcos en lugar de la tribuna de enfrente (D-346, D-347): arriba de la platea, un piso vidriado y balcones de cemento claro con baranda, el techo en voladizo
@@ -403,7 +406,7 @@ namespace Football.Game
 
         private const float BoxSpacing = 1.5f; // en los palcos la gente está más suelta que en una tribuna
 
-        private const float BlockWidth = 11f, BlockOut = 6.5f, BlockFloor = 3.4f, BlockSlab = 0.5f, BlockRise = 3f;
+        private const float BlockWidth = 11f, BlockFloor = 3.4f, BlockSlab = 0.5f, BlockRise = 3f;
 
         /// <summary>Torres macizas en las esquinas abiertas de un lado del campo, con un balcón corrido en cada piso (D-346).</summary>
         /// <param name="sz">1 = las de enfrente; -1 = las de este lado, que van con la tribuna cercana.</param>
@@ -415,18 +418,18 @@ namespace Football.Game
             }
 
             float height = StepTop(_rows.Tallest - 1) + BlockRise;
-            Quaternion turn = Quaternion.Euler(0f, 45f, 0f);
+            float reach = (StandFront + _rows.Upper * StepDepth + WallThickness - CornerInset + BlockWidth * 0.5f) * Mathf.Sqrt(0.5f); // apoyadas detrás de la curva
             for (int sx = -1; sx <= 1; sx += 2)
             {
-                Vector3 foot = CornerCenter(halfL, halfW, sx, sz) + new Vector3(sx * BlockOut, 0f, sz * BlockOut);
-                StaticShape("Torreon", MeshKit.Box, _wallColor, foot + Vector3.up * height * 0.5f, new Vector3(BlockWidth, height, BlockWidth), turn);
+                Vector3 foot = CornerCenter(halfL, halfW, sx, sz) + new Vector3(sx * reach, 0f, sz * reach);
+                StaticShape("Torreon", MeshKit.Cylinder, _wallColor, foot + Vector3.up * height * 0.5f, new Vector3(BlockWidth, height, BlockWidth));
                 for (float y = BlockFloor; y < height; y += BlockFloor)
                 {
-                    StaticShape("Torreon", MeshKit.Box, Color.Lerp(BalconyShade, SeatKit.Shirt, 0.25f), foot + Vector3.up * (y - BlockFloor * 0.3f), new Vector3(BlockWidth * 1.01f, BlockFloor * 0.26f, BlockWidth * 1.01f), turn);
-                    StaticShape("Torreon", MeshKit.Box, SeatKit.Shirt, foot + Vector3.up * y, new Vector3(BlockWidth * 1.12f, BlockSlab, BlockWidth * 1.12f), turn);
+                    StaticShape("Torreon", MeshKit.Cylinder, Color.Lerp(BalconyShade, SeatKit.Shirt, 0.25f), foot + Vector3.up * (y - BlockFloor * 0.3f), new Vector3(BlockWidth * 1.01f, BlockFloor * 0.26f, BlockWidth * 1.01f));
+                    StaticShape("Torreon", MeshKit.Cylinder, SeatKit.Shirt, foot + Vector3.up * y, new Vector3(BlockWidth * 1.12f, BlockSlab, BlockWidth * 1.12f));
                 }
 
-                StaticShape("Torreon", MeshKit.Box, SeatKit.Shirt, foot + Vector3.up * (height + BlockSlab * 0.5f), new Vector3(BlockWidth * 1.12f, BlockSlab, BlockWidth * 1.12f), turn);
+                StaticShape("Torreon", MeshKit.Cylinder, SeatKit.Shirt, foot + Vector3.up * (height + BlockSlab * 0.5f), new Vector3(BlockWidth * 1.12f, BlockSlab, BlockWidth * 1.12f));
             }
         }
 
@@ -443,7 +446,7 @@ namespace Football.Game
         }
 
         private const float VomitoryWidth = 2.4f, VomitoryHeight = 2.2f;
-        private float RailOffset => RailGap + _style.Gap;
+        private float RailOffset => RailGap + StandGap;
         private const float FenceHeight = 3.3f, FenceMiddle = 2.6f;
         private const float RailHeight = 1.9f, RailThickness = 0.06f, RailGap = 0.35f, PostSpacing = 4f, PostHeight = 0.6f;
         private static readonly Color VomitoryColor = new Color(0.03f, 0.03f, 0.04f), RailColor = new Color(0.62f, 0.64f, 0.68f);
@@ -454,7 +457,7 @@ namespace Football.Game
             if (CurvedStands)
             {
                 // Con esquinas curvas las vallas rectas se encuentran en la esquina del campo y no se pasan (antes se cruzaban en X sobre la otra tribuna).
-                float reach = _style.Round > 0f ? CornerInset : RailOffset;
+                float reach = CornerRound > 0f ? CornerInset : RailOffset;
                 lateralLen = 2f * halfL + 2f * reach;
                 endLen = 2f * halfW + 2f * reach;
             }

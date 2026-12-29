@@ -59,6 +59,44 @@ namespace Football.Game
             }
         }
 
+        /// <summary>
+        /// Añade una cinta de caras seguidas entre dos hileras de puntos. Las caras vecinas comparten los vértices y las normales, así una curva se ve lisa y no facetada.
+        /// </summary>
+        /// <param name="a">Una hilera.</param>
+        /// <param name="b">La otra, con la misma cantidad.</param>
+        /// <param name="normals">Hacia dónde mira cada par de puntos.</param>
+        /// <param name="count">Pares de puntos.</param>
+        /// <param name="color">Color.</param>
+        public void Ribbon(Vector3[] a, Vector3[] b, Vector3[] normals, int count, Color color)
+        {
+            int offset = _vertices.Count;
+            for (int i = 0; i < count; i++)
+            {
+                _vertices.Add(a[i]);
+                _vertices.Add(b[i]);
+                _normals.Add(normals[i]);
+                _normals.Add(normals[i]);
+                _colors.Add(color);
+                _colors.Add(color);
+            }
+
+            // El orden de los vértices decide de qué lado se ve: se elige el que mira igual que la normal.
+            bool forward = Vector3.Dot(Vector3.Cross(b[0] - a[0], a[1] - a[0]), normals[0]) > 0f;
+            for (int i = 0; i < count - 1; i++)
+            {
+                int p = offset + i * 2;
+                AddTriangle(p, p + 1, p + 2, forward);
+                AddTriangle(p + 1, p + 3, p + 2, forward);
+            }
+        }
+
+        private void AddTriangle(int a, int b, int c, bool forward)
+        {
+            _triangles.Add(a);
+            _triangles.Add(forward ? b : c);
+            _triangles.Add(forward ? c : b);
+        }
+
         /// <summary>Crea la malla combinada.</summary>
         /// <returns>Una malla nueva (quien la pide debe destruirla al terminar).</returns>
         public Mesh Build()

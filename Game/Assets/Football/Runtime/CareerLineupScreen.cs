@@ -208,12 +208,12 @@ namespace Football.Game
                 {
                     Player pl = PlayerOf(_benchIds[i]);
                     _board.SetBench(i, PlayerLabels.Code(pl.Position), Name(pl) + StatusTag(pl.Id), CareerText.Num(Session.VisibleRating(pl)), Data.Conditions[pl.Id].Fitness);
-                    _bench[i].Background.color = selected ? UiTheme.Selected : Available(pl.Id) ? UiTheme.Button : Unavailable;
+                    _bench[i].Background.color = selected ? UiTheme.AccentDark : Available(pl.Id) ? UiTheme.Available : Unavailable;
                 }
                 else
                 {
                     _board.SetBench(i, "—", string.Empty, string.Empty);
-                    _bench[i].Background.color = UiTheme.Button;
+                    _bench[i].Background.color = UiTheme.Taken;
                 }
             }
 
@@ -230,7 +230,7 @@ namespace Football.Game
                 Player pl = PlayerOf(_reserveIds[index]);
                 bool selected = _selectedGroup == Group.Reserve && _selectedIndex == index;
                 _board.SetReserve(i, PlayerLabels.Code(pl.Position), Name(pl) + StatusTag(pl.Id), CareerText.Num(Session.VisibleRating(pl)), Data.Conditions[pl.Id].Fitness);
-                _reserves[i].Background.color = selected ? UiTheme.Selected : Available(pl.Id) ? UiTheme.Button : Unavailable;
+                _reserves[i].Background.color = selected ? UiTheme.AccentDark : Available(pl.Id) ? UiTheme.Available : Unavailable;
             }
 
             _sheet.SetPages(_reserveOffset, ReserveRows, _reserveIds.Count);

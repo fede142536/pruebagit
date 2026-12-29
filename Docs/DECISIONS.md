@@ -3377,3 +3377,16 @@ Al ver los números juntos aparecieron diferencias entre los partidos que se jue
 - **Límite:** las esquinas llegan hasta la altura de la más baja de las dos tribunas que unen, como hasta ahora.
 - **Costo gráfico** con la cámara de TV: Boca 96.100 triángulos (94.600 antes); River con cuatro bandejas en todo el estadio, el peor caso, 160.200 (134.100 sin ampliar). Entran en 256 MB. En el A13 no está medido.
 - Pruebas: `StandPlanTests`, `MatchTapeTests` y los planes `obras` y `estadios` (`--bandejas`) de la página.
+
+## D-348 · Esquinas en curva lisa, cambios en cualquier orden y colores de libre y ocupado — Aceptada (pedido del usuario, 29/12/2026)
+
+«Suavizá las esquinas de los estadios, tratá de que sea lo más fiel a las fotos. En el partido 3D, al hacer cambios, permití seleccionar primero el suplente. Mostrá solo los suplentes disponibles en el banco; ahora muestra a todos y los cambios hechos. También realzá los colores de los objetos disponibles y los libres (por ejemplo, los dorsales).»
+
+- **Esquinas:** cada fila, muro, faja, baranda y techo de una esquina es ahora un tramo de anillo continuo (`MatchView.Ring`, `MeshMerge.Ribbon`) con la luz corrida, en lugar de cajas rectas de 4 m. Los pasillos suben derechos hacia afuera y las franjas de butacas se abren en abanico.
+- **Radios** según las fotos, en `stadiums.json`: Boca 9 m, River 26, Racing 30, San Lorenzo e Independiente 11. Los estadios cerrados sin radio propio, también los chicos, doblan a 6 m (`SoftRound`, `SoftGap`). Los de tribunas separadas siguen con las esquinas abiertas y la cancha cerrada de 3 contra 3 no cambia.
+- **Independiente:** la bandeja de abajo da la vuelta por las esquinas y las torres, ahora redondas, quedan detrás; las bandejas altas siguen separadas. Corrige lo de D-346.
+- **Límite:** cuanto más grande el radio, más se alejan las tribunas de los carteles (`Gap`), porque la curva no puede pisarlos.
+- **Cambios:** se toca primero al que entra o primero al que sale. Con el suplente elegido, los once se marcan en verde. El banco muestra solo a los que pueden entrar; el que ya entró no aparece. La otra columna muestra únicamente los cambios pedidos que faltan hacer, y si no hay ninguno se esconde.
+- **Colores:** verde, libre o disponible (`UiTheme.Available`); casi negro, ocupado (`UiTheme.Taken`); dorado, el actual; azul, el elegido. Se usa en los dorsales, con leyenda, y en el banco y los no convocados del once inicial, el amistoso y el partido. En el once inicial, el que no puede jugar sigue en rojo.
+- **Costo gráfico** con la cámara de TV: baja, porque se dibujan solo las caras que se ven. Triángulos por imagen: River 93.700 (134.100 antes), Racing 83.700 (113.400), Boca 76.700 (96.100). En el A13 no está medido.
+- Pruebas: `StadiumStylesTests` y los planes `estadios`, `formaciones` (cambio empezando por el suplente) y `pases` (dorsales) de la página.

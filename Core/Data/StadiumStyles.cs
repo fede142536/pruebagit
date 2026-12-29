@@ -275,6 +275,10 @@ namespace Football.Core.Data
         public int MostBoxFloors = 2;
         /// <summary>Escalones de cada bandeja que se construye en la carrera.</summary>
         public int BuiltRows = 5;
+        /// <summary>Radio de las esquinas (m) de los estadios cerrados que no tienen uno propio (D-348).</summary>
+        public float SoftRound = 6f;
+        /// <summary>Lo que se alejan esas tribunas de los carteles (m), para que la curva no los pise.</summary>
+        public float SoftGap = 1.8f;
         /// <summary>Alto del frente entre las dos bandejas (m), además de lo que sube un escalón.</summary>
         public float UpperRise = 3.2f;
         /// <summary>Un estilo por club.</summary>

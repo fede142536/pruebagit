@@ -46,6 +46,10 @@ namespace Football.Game
 
         /// <summary>Texto de cuerpo (#c2d3c9): descripciones y párrafos.</summary>
         public static readonly Color Body = new Color(0.855f, 0.867f, 0.906f);
+        /// <summary>Fondo de lo que está libre o se puede elegir: un dorsal sin dueño, un suplente que puede entrar (D-348).</summary>
+        public static readonly Color Available = new Color(0.075f, 0.400f, 0.255f);
+        /// <summary>Fondo de lo que ya está ocupado o no se puede usar.</summary>
+        public static readonly Color Taken = new Color(0.038f, 0.046f, 0.070f);
         /// <summary>Verde claro de la prioridad BAJA (#71dcaa).</summary>
         public static readonly Color PriorityLow = new Color(0.443f, 0.863f, 0.667f);
 

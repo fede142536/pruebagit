@@ -159,6 +159,9 @@ namespace Football.Core.Tests.Data
                 // La esquina de los carteles está a Round·√2 del centro de la curva; la primera fila, a Round + Gap.
                 Assert.That(s.Round * Math.Sqrt(2), Is.LessThan(s.Round + s.Gap + 0.75), s.Club);
             }
+
+            Assert.That(Styles.SoftRound, Is.GreaterThan(3f), "los demás estadios cerrados también doblan en curva");
+            Assert.That(Styles.SoftRound * Math.Sqrt(2), Is.LessThan(Styles.SoftRound + Styles.SoftGap + 0.75));
         }
 
         [Test]
