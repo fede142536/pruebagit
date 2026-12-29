@@ -175,6 +175,11 @@ namespace Football.Core.MatchCore
         public float BreakPassBonus = 0.02f;
         /// <summary>Ruptura: segundos que dura el pique.</summary>
         public float BreakSeconds = 2.2f;
+        /// <summary>
+        /// Ruptura: probabilidad de que un jugador de la IA pique antes de tiempo y quede adelantado un momento, multiplicada por lo que le falta de
+        /// colocación (uno perfecto nunca se apura). De ahí salen los offsides, no de delanteros parados detrás de la defensa.
+        /// </summary>
+        public float BreakEarlyChance = 1.5f;
     }
 
     /// <summary>Jugadas que elige la persona: regates, variantes de pase y tiro, contención, protección del balón, choque de hombro y desmarque.</summary>
@@ -1466,8 +1471,8 @@ namespace Football.Core.MatchCore
         public int SupportCandidates = 6;
         /// <summary>Radio de los puntos candidatos alrededor del ancla (m).</summary>
         public float SupportSearchRadius = 8f;
-        /// <summary>Distancia de la línea de fuera de juego a la que se queda el delantero (m).</summary>
-        public float OffsideMargin = -6f;
+        /// <summary>Metros habilitado que se queda un delantero de la IA respecto de la línea del fuera de juego (negativo: se para detrás de la defensa).</summary>
+        public float OffsideMargin = 0f;
         /// <summary>
         /// Lo mismo para los compañeros de la persona: se quedan estos metros habilitados. La persona no elige cuándo corre cada uno, así que un
         /// offside tiene que ser por su pase tardío, no porque un compañero se quedó parado adelantado.
@@ -2090,13 +2095,13 @@ namespace Football.Core.MatchCore
         public FormationProfile[] Shapes =
         {
             // Dos líneas de cuatro, juntas y ordenadas; sale directo a los dos puntas y tira centros.
-            new FormationProfile { Name = "4-4-2", Width = 0.05f, Directness = 0.18f, Tempo = 0.08f, LineHeight = 0.08f, PressIntensity = 0.12f, WingPlay = 0.5f, MiddleWidth = 0.62f, WideDrop = 0.04f, StrikerStay = 0.03f, Cross = 0.02f, Breaks = 1.4f, OneTwo = 0.8f },
+            new FormationProfile { Name = "4-4-2", Width = 0.05f, Directness = 0.18f, Tempo = 0.08f, LineHeight = 0.08f, PressIntensity = 0.12f, Compactness = 0.10f, WingPlay = 0.5f, MiddleWidth = 0.62f, WideDrop = 0.04f, StrikerStay = 0.03f, Cross = 0.02f, Breaks = 1.4f, OneTwo = 0.8f },
             // Extremos bien abiertos y presión alta; deja lugar a la espalda.
             new FormationProfile { Name = "4-3-3", Width = 0.25f, Tempo = 0.10f, LineHeight = 0.32f, PressIntensity = 0.28f, Compactness = -0.05f, WingPlay = 2.4f, WideWidth = 1.2f, WideDrop = -0.05f, WideRun = 1.3f, FullbackRun = 1.4f, Cross = 0.02f },
             // Doble cinco que cuida y enganche suelto entre líneas; toca y no se apura.
             new FormationProfile { Name = "4-2-3-1", Directness = -0.25f, Risk = -0.12f, Tempo = -0.05f, Compactness = -0.12f, WideDrop = 0.02f, MiddleRun = 1.3f, FullbackRun = 1.3f, Breaks = 0.8f },
             // Superioridad en el medio y carrileros de ida y vuelta: sin la pelota son cinco atrás.
-            new FormationProfile { Name = "3-5-2", Directness = 0.05f, LineHeight = 0.02f, Compactness = 0.05f, WingPlay = 0.6f, WideWidth = 1.05f, WideDrop = 0.06f, WideRun = 1.4f, Cross = 0.02f },
+            new FormationProfile { Name = "3-5-2", Directness = 0.05f, LineHeight = 0.02f, Compactness = 0.12f, WingPlay = 0.6f, WideWidth = 1.05f, WideDrop = 0.06f, WideRun = 1.4f, Cross = 0.02f },
             // Angosta: toques y paredes por adentro, con el enganche y dos puntas; los laterales dan la amplitud.
             new FormationProfile { Name = "4-3-1-2", Width = -0.30f, Directness = -0.10f, Risk = 0.10f, Compactness = -0.18f, WingPlay = -2f, MiddleWidth = 0.65f, MiddleRun = 1.2f, FullbackRun = 1.8f, OneTwo = 1.35f, Breaks = 1.2f, Cross = -0.03f }
         };

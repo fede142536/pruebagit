@@ -50,7 +50,7 @@ namespace Football.Core.MatchCore
                 for (int i = 0; i < Teams[t].Players.Length; i++)
                 {
                     MatchPlayer p = Teams[t].Players[i];
-                    p.Anchor = boxOn && TryHoldSpot(p, out Vec2 held) ? held : ComputeAnchor(p, state);
+                    p.Anchor = boxOn && TryHoldSpot(p, out Vec2 held) ? held : OnsideSpot(p, ComputeAnchor(p, state));
                 }
             }
 
@@ -1291,7 +1291,7 @@ namespace Football.Core.MatchCore
                     continue;
                 }
 
-                Vec2 target = ComputeAnchor(p, taking ? PlayState.Attacking : PlayState.Defending);
+                Vec2 target = OnsideSpot(p, ComputeAnchor(p, taking ? PlayState.Attacking : PlayState.Defending));
                 if (!taking && r.Kind == RestartKind.ThrowIn && (p == _throwMarkA || p == _throwMarkB))
                 {
                     // Lateral: marca al receptor, del lado de su propio arco.

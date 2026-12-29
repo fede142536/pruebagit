@@ -575,22 +575,20 @@ namespace Football.Core.Tests.MatchCore
         [Test]
         public void KickOffAndThrowIns_AreNeverOffside()
         {
-            MatchEngine e = MatchEngineTests.NewEngine(4);
-            for (int i = 0; i < 60 * 40; i++)
+            for (ulong seed = 1; seed <= 6; seed++)
             {
-                e.Tick();
-            }
-
-            // En 40 s hay saque inicial, saques de banda y puertas; si algún receptor adelantado hubiera sido sancionado
-            // en ellos, el contador de fueras de juego del arranque (tras un saque) lo mostraría con el balón parado.
-            for (int i = 0; i < e.Events.Count; i++)
-            {
-                if (e.Events[i].Type == MatchEventType.Offside && i > 0)
+                MatchEngine e = MatchEngineTests.NewEngine(seed);
+                MatchPlayer kicker = null; // el que sacó, mientras nadie más la haya tocado
+                int seen = 0;
+                for (int i = 0; i < 60 * 60 * 3; i++)
                 {
-                    MatchEventType before = e.Events[i - 1].Type;
-                    Assert.That(before, Is.Not.EqualTo(MatchEventType.KickOff));
-                    Assert.That(before, Is.Not.EqualTo(MatchEventType.ThrowIn));
-                    Assert.That(before, Is.Not.EqualTo(MatchEventType.GoalKick));
+                    bool stopped = e.Phase == MatchPhase.SetPiece && (e.CurrentRestart.Kind == RestartKind.KickOff || e.CurrentRestart.Kind == RestartKind.ThrowIn || e.CurrentRestart.Kind == RestartKind.GoalKick);
+                    e.Tick();
+                    kicker = stopped && e.Phase == MatchPhase.Playing ? e.LastToucher : e.LastToucher == kicker ? kicker : null;
+                    for (; seen < e.Events.Count; seen++)
+                    {
+                        Assert.That(e.Events[seen].Type == MatchEventType.Offside && kicker != null, Is.False, $"semilla {seed}: offside directo de un saque");
+                    }
                 }
             }
         }

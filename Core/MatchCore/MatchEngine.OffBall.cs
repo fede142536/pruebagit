@@ -135,12 +135,33 @@ namespace Football.Core.MatchCore
             }
 
             OrderRun(runner, bestSpot, o.BreakSeconds);
+            if (!team.IsHuman && Config.Rules.Offside && _rng.NextFloat() < o.BreakEarlyChance * (1f - runner.Skill(AttributeId.Positioning)))
+            {
+                runner.RunOrderTarget = bestSpot; // se larga antes de tiempo: si el pase sale en ese momento, es offside
+            }
+
             team.BreakRunner = runner;
             team.BreakTimer = o.BreakEvery * team.Difficulty.ReactionScale / MathF.Max(0.1f, team.AttackShape.Breaks);
         }
 
         /// <summary>Hasta dónde llega una carrera a la espalda de la defensa sin quedar en fuera de juego (vale para los dos equipos).</summary>
         private float OnsideLimit(TeamState team) => team.OffsideLine - team.AttackDirection * Config.Ai.HumanTeamOffsideMargin;
+
+        /// <summary>
+        /// Puesto de un jugador sin pasarse de la línea del fuera de juego (ni de la pelota, si va más adelante). Vale siempre, también con la pelota
+        /// suelta, en poder del rival o en un saque: antes solo se miraba con la pelota propia y los delanteros se iban solos hacia el arco (D-340).
+        /// </summary>
+        private Vec2 OnsideSpot(MatchPlayer p, Vec2 spot)
+        {
+            if (!FullSided || !Config.Rules.Offside || p.IsKeeper)
+            {
+                return spot;
+            }
+
+            float dir = Teams[p.Team].AttackDirection;
+            float limit = MathF.Max(dir * OnsideLimit(Teams[p.Team]), MathF.Max(dir * Ball.Pos.X, 0f)); // en su propio campo nadie está adelantado
+            return dir * spot.X > limit ? new Vec2(dir * limit, spot.Y) : spot;
+        }
 
         /// <summary>Está picando a la espalda de la defensa en este momento.</summary>
         private bool IsBreaking(MatchPlayer p) => p.RunOrderTimer > 0f && Teams[p.Team].BreakRunner == p;

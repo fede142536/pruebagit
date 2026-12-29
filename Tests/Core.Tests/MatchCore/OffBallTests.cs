@@ -92,10 +92,26 @@ namespace Football.Core.Tests.MatchCore
         [TestCase(false)]
         public void WhenTheCarrierCanLookUp_SomeoneBreaksBehindTheLine_Onside(bool human)
         {
-            int started = 0;
+            Assert.That(BreakRuns(human, 0f, out int early), Is.GreaterThanOrEqualTo(9));
+            Assert.That(early, Is.Zero, "pica sin pasarse de la línea");
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void AnImpatientForward_SometimesBreaksTooEarly_ButOnlyInTheAiTeam(bool human)
+        {
+            Assert.That(BreakRuns(human, 100f, out int early), Is.GreaterThanOrEqualTo(9));
+            Assert.That(early, human ? Is.Zero : Is.GreaterThanOrEqualTo(9), "de ahí salen los offsides de la IA; a la persona no se los regala un compañero");
+        }
+
+        /// <summary>Cuántas rupturas se largan en diez jugadas y cuántas de ellas salen antes de tiempo.</summary>
+        private static int BreakRuns(bool human, float impatience, out int early)
+        {
+            int started = early = 0;
             for (ulong seed = 1; seed <= 10; seed++)
             {
                 MatchEngine e = Open(seed, human, out MatchPlayer owner);
+                e.Config.OffBall.BreakEarlyChance = impatience;
                 float dir = e.Teams[0].AttackDirection;
                 owner.ActionTimer = owner.OwnerTimer = 1000f; // se queda con la pelota y mira
                 for (int i = 1; i <= 4; i++)
@@ -117,14 +133,14 @@ namespace Football.Core.Tests.MatchCore
                     if (runner != null && runner.RunOrderTimer > 0f)
                     {
                         started++;
-                        Assert.That(dir * runner.RunOrderTarget.X, Is.LessThanOrEqualTo(dir * e.Teams[0].OffsideLine + 0.01f), "pica sin pasarse de la línea");
+                        early += dir * runner.RunOrderTarget.X > dir * e.Teams[0].OffsideLine + 0.01f ? 1 : 0;
                         Assert.That(runner, Is.Not.SameAs(owner));
                         break;
                     }
                 }
             }
 
-            Assert.That(started, Is.GreaterThanOrEqualTo(9));
+            return started;
         }
 
         [Test]

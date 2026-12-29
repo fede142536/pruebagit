@@ -261,7 +261,7 @@ namespace Football.Core.Tests.MatchCore
         {
             var cfg = new MatchConfig();
             cfg.ApplyWeather(b.Weather);
-            cfg.Player.ControlRadius += 0.05f;
+            cfg.Player.ControlRadius += 0.15f;
             var e = new MatchEngine(cfg, new SeededRandom(seed).Fork("engine"), b.Teams[0], b.Teams[1]) { ExtraTimeAllowed = b.Knockout, ManualHalfTime = true };
             e.SetHuman(0, true);
             return e;

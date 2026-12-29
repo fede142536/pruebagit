@@ -1313,7 +1313,8 @@
     "BreakLead": -1.5,
     "BreakLaneCost": 0.6,
     "BreakPassBonus": 0.02,
-    "BreakSeconds": 2.2
+    "BreakSeconds": 2.2,
+    "BreakEarlyChance": 1.5
   },
   "BoxPlay": {
     "StayBack": 3,
@@ -1720,7 +1721,7 @@
       "Tempo": 0.08,
       "LineHeight": 0.08,
       "PressIntensity": 0.12,
-      "Compactness": 0,
+      "Compactness": 0.1,
       "WingPlay": 0.5,
       "WideWidth": 1,
       "MiddleWidth": 0.62,
@@ -1783,7 +1784,7 @@
       "Tempo": 0,
       "LineHeight": 0.02,
       "PressIntensity": 0,
-      "Compactness": 0.05,
+      "Compactness": 0.12,
       "WingPlay": 0.6,
       "WideWidth": 1.05,
       "MiddleWidth": 1,

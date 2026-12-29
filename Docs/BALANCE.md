@@ -1236,3 +1236,19 @@ Cuatro temporadas con las ligas del mundo, con un club grande, uno mediano y uno
 - Siguen en el cargo después de la primera temporada: 67 %. A los 760 días: 35 %.
 - Primeros despidos, por tipo de club: grandes 8 de 20, media tabla 20 de 56, en desarrollo 24 de 82.
 - Llamados según el rendimiento. Muy bueno: 54 % de clubes con más reputación que el propio (diferencia media +3,3). Cerca de lo pedido: 41 % (−0,7). Bajo y con trabajo: 1 % (−19).
+
+### Delanteros adelantados (D-340, 29/12/2026)
+120 partidos IA contra IA y 60 con un equipo de persona que no toca los controles. Parte del tiempo que un delantero sin pelota está a más de 1 m detrás del penúltimo rival:
+
+| Situación | Antes | Ahora |
+|---|---:|---:|
+| IA, la tiene un compañero | 7,1 % | 1,9 % |
+| IA, pelota suelta de su equipo | 4,4 % | 0,8 % |
+| IA, la tiene el rival | 2,8 % | 1,1 % |
+| IA, saques (incluye córner y tiro libre al área) | 9,9 % | 4,8 % |
+| Persona, saques | 28,5 % | 0,6 % |
+| Persona, pelota suelta de su equipo | 13,1 % | 0,6 % |
+
+- Destinos detrás de la línea con la pelota en su equipo (IA): 25,5 % → 6,0 %; los que quedan son rupturas.
+- Goles por partido (400 por semilla; 5, 11 y 77): 2,90 / 2,90 / 2,91 → 2,99 / 2,94 / 3,06. Pases completados 81 % → 82 %. Offsides 1,22 / 1,17 / 1,11 → 0,41 / 0,31 / 0,31.
+- Puntos por partido de cada formación con planteles iguales (400 partidos cada una): 4-4-2 1,21; 4-3-3 1,48; 4-2-3-1 1,38; 3-5-2 1,38; 4-3-1-2 1,32. El azar mueve ±0,07.

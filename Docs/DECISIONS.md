@@ -3282,3 +3282,13 @@ Al ver los números juntos aparecieron diferencias entre los partidos que se jue
 - **Carreras guardadas:** el contrato viejo sigue y toma la exigencia que corresponde al club.
 - Con `FireThreshold` en 0 nadie despide. En torneos sueltos no hay contrato.
 - Pruebas: `CareerContractTests` y el plan `contrato` de la página. Mediciones en `BALANCE.md`.
+
+## D-340 · Los delanteros no se van solos al arco — Aceptada (pedido del usuario, 29/12/2026)
+«He visto que los delanteros sin sentido se acercan al arco en momentos del partido. Tanto míos como de la ia.»
+- **Causa 1, solo la IA:** `OffsideMargin` valía −6: sus delanteros se paraban 6 m detrás de la defensa rival. Era un ajuste viejo (D-146) para que hubiera offsides. Ahora esperan en la línea.
+- **Causa 2, los dos equipos:** la línea solo se miraba con la pelota en los pies de un compañero. En un saque, con la pelota suelta o en poder del rival, cada uno volvía a su puesto del dibujo, que podía quedar detrás de la defensa. Ahora `OnsideSpot` lo limita siempre: ni más allá del penúltimo rival ni de la pelota; en campo propio no hay límite.
+- **Sigue igual lo que sí tiene sentido:** ruptura, pared, desmarque pedido, llegada al área cuando un compañero desborda, rebote, córner y tiro libre al área.
+- **Los offsides** ahora salen de picar antes de tiempo (`BreakEarlyChance`), más seguido cuanto peor se ubica el jugador, y solo en la IA. Son menos que antes: de 1,1–1,2 a 0,3–0,4 por partido entre dos IA.
+- **Formaciones:** sin ese adelanto, la 4-4-2 y la 3-5-2 perdían terreno y la 4-3-1-2 sacaba ventaja. Las dos primeras juegan un poco más juntas (`Compactness` 0,10 y 0,12) y vuelven a quedar parejas.
+- Vale para la cancha de once; el 3 contra 3 no tiene offside y no cambia.
+- Pruebas: `OnsideShapeTests`, `OffBallTests`. Mediciones en `BALANCE.md`.
