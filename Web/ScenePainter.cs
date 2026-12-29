@@ -7,7 +7,7 @@ namespace Football.Web
     /// <summary>Convierte lo que ven las cámaras en una lista de órdenes de dibujo para WebGL (números enteros; los decimales van con sus bits).</summary>
     internal sealed class ScenePainter
     {
-        private const int CameraOp = 1, GlobalsOp = 2, MeshOp = 3, SkinOp = 4, TrailOp = 5, ShadowOp = 6, SwayParts = 5;
+        private const int CameraOp = 1, GlobalsOp = 2, MeshOp = 3, SkinOp = 4, TrailOp = 5, ShadowOp = 6, SwayParts = 5, BackgroundQueue = 2000;
         private const float SkinRadius = 2.4f;
 
         internal int[] Commands = new int[32768];
@@ -65,6 +65,12 @@ namespace Football.Web
             Plane(2, m.m30 + m.m10, m.m31 + m.m11, m.m32 + m.m12, m.m33 + m.m13); Plane(3, m.m30 - m.m10, m.m31 - m.m11, m.m32 - m.m12, m.m33 - m.m13);
             Plane(4, m.m30 + m.m20, m.m31 + m.m21, m.m32 + m.m22, m.m33 + m.m23); Plane(5, m.m30 - m.m20, m.m31 - m.m21, m.m32 - m.m22, m.m33 - m.m23);
             _skins.Clear(); _glows.Clear();
+            // Lo que va detrás de todo (el cielo y la ciudad del estadio) se pinta primero: no guarda profundidad.
+            foreach (Renderer r in Renderer.All)
+            {
+                if (r is MeshRenderer back && back.enabled && back.Materials.Length > 0 && IsBackground(back.Materials[0]) && back.gameObject.activeInHierarchy) Solid(back, true);
+            }
+
             for (int i = 0; i < Renderer.All.Count; i++)
             {
                 Renderer r = Renderer.All[i];
@@ -97,6 +103,8 @@ namespace Football.Web
             return true;
         }
 
+        private static bool IsBackground(Material m) => m != null && m.renderQueue < BackgroundQueue && m.shader.Program == Shader.Kind.Sprite;
+
         private void Solid(MeshRenderer r, bool blended)
         {
             MeshFilter filter = r.Filter ??= r.gameObject.GetComponent<MeshFilter>();
@@ -118,7 +126,7 @@ namespace Football.Web
                 Material m = r.Materials[Mathf.Min(s, r.Materials.Length - 1)];
                 if (m == null || mesh.Count(s) == 0) continue;
                 bool glow = m.shader.Program == Shader.Kind.Sprite;
-                if (glow != blended) { if (glow && s == 0) _glows.Add(r); continue; }
+                if (glow != blended) { if (glow && s == 0 && !IsBackground(m)) _glows.Add(r); continue; }
                 Texture t = m.mainTexture;
                 t?.Upload();
                 I(MeshOp); I(mesh.Id); I(mesh.First(s)); I(mesh.Count(s)); I((int)m.shader.Program); I(t == null ? 0 : t.Id);

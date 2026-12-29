@@ -58,6 +58,7 @@ Elegir club de la base de datos o crear uno (nombre, escudo, colores, equipacion
 
 ### 3.3 Reglas de integración gestión ↔ partido
 - La **forma, moral, fatiga, lesiones y sanciones** de cada jugador entran al partido como modificadores de sus atributos efectivos.
+- **Cada club tiene su estadio** (D-341): tamaño según la capacidad, forma, techo, colores y el lugar donde está (barrio, puerto, cordillera, mar…).
 - El **estadio** aporta ventaja de local (ambiente) proporcional a capacidad llena y afición.
 - El **resultado y los eventos** del partido (goles, tarjetas, lesiones, minutos) actualizan carrera, finanzas (premios, afluencia) y moral.
 

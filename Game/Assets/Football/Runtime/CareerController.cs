@@ -115,7 +115,7 @@ namespace Football.Game
             {
                 float crowd = Session.PreSeasonCrowd(f, out int capacity);
                 bool known = Session.PreSeasonCupOf(Session.PreSeasonMatchOf(f)) == null && Session.Data.Stadiums.ContainsKey(f.HomeClubId);
-                StadiumLook look = known ? StadiumLook.From(Session.Data.Stadiums[f.HomeClubId], crowd) : new StadiumLook { Attendance = crowd, Tiers = StadiumLook.TiersFor(capacity) };
+                StadiumLook look = known ? StadiumLook.From(Session.Data.Stadiums[f.HomeClubId], crowd) : new StadiumLook { Attendance = crowd, Tiers = StadiumLook.TiersFor(capacity), Capacity = capacity, Club = VenueOf(Session, f) };
                 look.Name = VenueOf(Session, f);
                 look.Weather = Session.ForecastOf(f).Weather;
                 look.Conditions = Session.ConditionsOf(f);

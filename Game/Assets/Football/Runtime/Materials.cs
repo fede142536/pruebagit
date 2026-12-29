@@ -139,6 +139,26 @@ namespace Football.Game
             return new Material(_glow) { mainTexture = GlowTexture.GetShade(), color = new Color(color.r, color.g, color.b, alpha), renderQueue = StainQueue };
         }
 
+        /// <summary>Material de lo que se ve detrás del estadio: color por vértice, sin profundidad y dibujado antes que todo. Devuelve null si el dispositivo no lo admite.</summary>
+        public static Material CreateScenery()
+        {
+            if (GetGlow() == null)
+            {
+                return null;
+            }
+
+            if (_white == null)
+            {
+                _white = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                _white.SetPixels32(new[] { new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255), new Color32(255, 255, 255, 255) });
+                _white.Apply();
+            }
+
+            return new Material(_glow) { mainTexture = _white, color = Color.white, renderQueue = SceneryQueue };
+        }
+
+        private static Texture2D _white;
+        private const int SceneryQueue = 1000; // el fondo de Unity: primero el cielo y la ciudad, después todo lo demás encima
         private const int StainQueue = 2050; // después del césped y antes de las sombras de los jugadores
         private const string PlayerShaderName = "FootballPlayer";
         private const string CrowdShaderName = "FootballCrowd";

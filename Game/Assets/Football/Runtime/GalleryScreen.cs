@@ -91,7 +91,7 @@ namespace Football.Game
         /// <summary>Estadio armado en las pestañas Estadios y Público (para abrirlo en un partido).</summary>
         public StadiumLook StadiumPreview => new StadiumLook
         {
-            Attendance = Attendances[_attendance], Tiers = _tiers, StandsWork = _work, Weather = (MatchWeather)_weatherIndex
+            Attendance = Attendances[_attendance], Tiers = _tiers, Capacity = _tiers * StadiumLook.SeatsPerTier, StandsWork = _work, Weather = (MatchWeather)_weatherIndex
         };
 
         /// <summary>Crea la galería.</summary>

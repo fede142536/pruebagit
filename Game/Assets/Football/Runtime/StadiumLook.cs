@@ -1,3 +1,5 @@
+using System;
+using Football.Core.Data;
 using Football.Core.Domain;
 using Football.Core.Management;
 using UnityEngine;
@@ -24,6 +26,10 @@ namespace Football.Game
         public string Name;
         /// <summary>Anillos de tribuna (1–4).</summary>
         public int Tiers;
+        /// <summary>De quién es el estadio: con ese nombre se busca su estilo (<see cref="StadiumStyles"/>). Sin indicar, el estadio de siempre con <see cref="Tiers"/> anillos.</summary>
+        public string Club;
+        /// <summary>Capacidad (0 = la aproximada del club).</summary>
+        public int Capacity;
         /// <summary>Hay una ampliación de tribunas en obra.</summary>
         public bool StandsWork;
         /// <summary>Clima del partido (oscurece la imagen, moja el césped y hace llover).</summary>
@@ -40,6 +46,74 @@ namespace Football.Game
         /// <summary>Anillos según la capacidad.</summary>
         public static int TiersFor(int capacity) => Mathf.Clamp(Mathf.CeilToInt(capacity / (float)SeatsPerTier), 1, MaxTiers);
 
+        private static StadiumStyles _styles;
+
+        /// <summary>Estilos de los estadios (<c>Resources/stadiums.json</c>); sin el archivo, cada club tiene uno que sale de su nombre.</summary>
+        public static StadiumStyles Styles
+        {
+            get
+            {
+                if (_styles == null)
+                {
+                    TextAsset asset = Resources.Load<TextAsset>("stadiums");
+                    try
+                    {
+                        _styles = asset != null ? JsonUtility.FromJson<StadiumStyles>(asset.text) : null;
+                    }
+                    catch (Exception e)
+                    {
+                        Debug.LogWarning("Football: no se pudieron leer los estadios: " + e.Message);
+                    }
+
+                    _styles = _styles ?? new StadiumStyles();
+                }
+
+                return _styles;
+            }
+        }
+
+        /// <summary>Completa de quién es el estadio y cuánta gente entra, si quien armó el partido no lo dijo.</summary>
+        /// <param name="host">Equipo dueño de casa.</param>
+        public void Belong(TeamDefinition host)
+        {
+            if (host == null)
+            {
+                return;
+            }
+
+            if (string.IsNullOrEmpty(Club))
+            {
+                Club = host.Name;
+            }
+
+            if (Capacity <= 0 && Club == host.Name)
+            {
+                int known = host.Club?.Capacity ?? 0;
+                Capacity = known > 0 ? known : Styles.Of(Club).Capacity;
+            }
+
+            if (string.IsNullOrEmpty(Name))
+            {
+                Name = host.Club?.Stadium;
+            }
+        }
+
+        /// <summary>Aspecto del estadio de un partido guardado: solo se guardan los anillos, así que la capacidad se deduce del club y, si no coincide (el estadio creció), de los anillos.</summary>
+        /// <param name="host">Equipo dueño de casa.</param>
+        public void Recall(TeamDefinition host)
+        {
+            int known = host?.Club?.Capacity ?? 0;
+            if (!string.IsNullOrEmpty(Name) && !string.IsNullOrEmpty(host?.Club?.Stadium) && Name != host.Club.Stadium)
+            {
+                Club = Name; // la sede de un torneo de verano
+                Capacity = Tiers * SeatsPerTier;
+            }
+            else if (known > 0 && TiersFor(known) != Tiers && Tiers < MaxTiers)
+            {
+                Capacity = Tiers * SeatsPerTier;
+            }
+        }
+
         /// <summary>Aspecto de un estadio de la carrera con la ocupación esperada.</summary>
         public static StadiumLook From(StadiumState stadium, float attendance, MatchWeather weather = MatchWeather.Sunny) => new StadiumLook
         {
@@ -47,6 +121,7 @@ namespace Football.Game
             Name = stadium.Name,
             Attendance = Mathf.Clamp01(attendance),
             Tiers = TiersFor(stadium.Capacity),
+            Capacity = stadium.Capacity,
             StandsWork = stadium.ActiveWork(RemodelCategory.Stands) != null
         };
     }

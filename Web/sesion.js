@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|gestion|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas|pretemporada|estadisticas|var|previo|contrato> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--club puesto en la lista] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|gestion|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas|pretemporada|estadisticas|var|previo|contrato|estadios> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--club puesto en la lista] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -157,13 +157,25 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       console.log('la entrada ' + version + ' dura', seconds, 's'); if (seconds >= 45) throw new Error('la entrada no termina'); if (!versus || lineups.size !== 2) throw new Error('faltó presentar a los equipos');
       }
     },
+    // Cada club, su estadio y su entorno (D-341). Con --clubes "A,B" se eligen; con --clima 0 a 3, el cielo.
+    async estadios() {
+      const clubs = (option('--clubes') || "Boca Juniors,Barracas Central,Independiente Rivadavia,Newcastle United").split(','), sky = option('--clima'), seen = new Set();
+      await open(); await step(5); await tap(/^AHORA NO/, false); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await step(20);
+      for (const [i, club] of clubs.entries()) {
+        await page.evaluate(w => __E.ForceWeather(w), sky ? +sky : i % 4); const error = await page.evaluate(c => __E.ForceMatch(c, c === 'Chacarita Juniors' ? 'Atlanta' : 'Chacarita Juniors', true), club); if (error) throw new Error(club + ': ' + error);
+        await step(20); const info = await page.evaluate(() => __E.StadiumInfo()); console.log(info); if (/ERROR/.test(info) || !info.startsWith(club)) throw new Error('mal estadio: ' + info); seen.add(info.split('|').slice(1, 8).join('|'));
+        await kick(); await step(40); await shot('estadio-' + i + '-juego');
+        await page.evaluate(() => { __E.ForceEye(-34, 21, -44, 12, 3, 16); }); await step(2); await shot('estadio-' + i + '-general'); await page.evaluate(() => { __E.ForceEye(0, 0, 0, 0, 0, 0); });
+      }
+      if (seen.size < clubs.length) throw new Error('hay estadios repetidos');
+    },
     // La salida a la carrera y la foto de los equipos (D-274).
     async entradas() { await this.entrada([2, 3]); },
     // La prueba de rendimiento, entera: avisa antes de congelarse, dice cuánto lleva y termina con el informe.
     async rendimiento() {
       await page.evaluate(() => { const l = labels().find(l => /^PRUEBA DE/.test(l.t)); __E.Touch(1, 0, l.x, l.y); step(2); __E.Touch(1, 2, l.x, l.y); step(1); });
       if (!(await has(/^PREPARANDO/))) throw new Error('no avisa que está preparando el partido');
-      await step(60); if (!(await has(/^PRUEBA EN MARCHA/))) throw new Error('no dice cuánto lleva'); await shot('en-marcha');
+      await step(60); if (!(await has(/^PRUEBA EN MARCHA/))) throw new Error('no dice cuánto lleva'); await shot('en-marcha'); console.log(await page.evaluate(() => __E.StadiumInfo()));
       let done = false; for (let i = 0; i < 80 && !done; i++) { await step(100); done = await has(/FPS medios/); }
       if (!done) throw new Error('la prueba de rendimiento no termina'); await shot('informe');
     },

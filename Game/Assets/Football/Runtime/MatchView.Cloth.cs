@@ -22,7 +22,7 @@ namespace Football.Game
 
         /// <summary>Cuelga las telas de las tres tribunas que se ven durante el partido.</summary>
         /// <returns>Verdadero si se colgaron; si el dispositivo no puede dibujarlas quedan las tablas de siempre.</returns>
-        private bool HangCloths(float halfL, float halfW, int steps, KitColors first, KitColors second)
+        private bool HangCloths(float halfL, float halfW, KitColors first, KitColors second)
         {
             if (!StandBanners.Available)
             {
@@ -34,9 +34,9 @@ namespace Football.Game
             string[] shortPhrases = words?.Short ?? new[] { name, Locale.Get("crowd.rag.0"), Locale.Get("crowd.rag.1") };
             _banners = new StandBanners(first, second, ClubWords.Tifo(_hostClub, _hostName), words?.Flag ?? name, Locale.Get("crowd.idol"), LongPhrases(words), shortPhrases);
             float endLen = 2f * halfW + CrowdEndExtra, lateralLen = 2f * halfL + CrowdLateralExtra;
-            Dress(CrowdEnd.Left, halfL, halfW, steps, endLen, 0, true);
-            Dress(CrowdEnd.Right, halfL, halfW, steps, endLen, 2, false);
-            Dress(CrowdEnd.Lateral, halfL, halfW, steps, lateralLen, 1, false);
+            Dress(CrowdEnd.Left, halfL, halfW, _rows.Left, endLen, 0, true);
+            Dress(CrowdEnd.Right, halfL, halfW, _rows.Right, endLen, 2, false);
+            Dress(CrowdEnd.Lateral, halfL, halfW, _rows.Far, lateralLen, 1, false);
             _tifo = 0f;
             _tifoOut = true;
             return true;

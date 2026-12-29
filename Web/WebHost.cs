@@ -415,10 +415,44 @@ namespace Football.Web
             Football.Core.Data.KitPairing kits = home ? KitColors.Pair(own, other) : KitColors.Pair(other, own);
             KitColors ownKit = KitColors.From(Football.Core.Data.KitContrast.KitOf(own, home ? kits.First : kits.Second)), otherKit = KitColors.From(Football.Core.Data.KitContrast.KitOf(other, home ? kits.Second : kits.First));
             StadiumLook look = StadiumLook.Full;
+            look.Weather = (Football.Core.Domain.MatchWeather)s_weather;
             if (s_wear >= 0f) look.Conditions = new Football.Core.Domain.MatchConditions { Var = true, Referee = "Prueba", PitchWear = s_wear };
             return screen.BeginCareer(own, other, null, null, ownKit, otherKit, 1, 3, look, home) ? string.Empty : screen.LastError;
         }
 
+        /// <summary>Para las pruebas automáticas: clima del próximo <see cref="ForceMatch"/> (D-341).</summary>
+        /// <param name="weather">0 sol, 1 nublado, 2 lluvia, 3 noche.</param>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static void ForceWeather(int weather) => s_weather = weather;
+
+        /// <summary>Para las pruebas automáticas: medidas del estadio del partido en curso (D-341).</summary>
+        /// <returns>Escalones de cada tribuna y triángulos fijos, o los errores al construirlo.</returns>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string StadiumInfo()
+        {
+            const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
+            object screen = typeof(GameRoot).GetField("_match", hidden)?.GetValue(s_root?.GetComponent<GameRoot>());
+            return typeof(MatchScreen).GetField("_view", hidden)?.GetValue(screen) is MatchView view ? view.StadiumSummary + (view.BuildErrors.Length > 0 ? " ERROR " + view.BuildErrors : string.Empty) : "sin partido";
+        }
+
+        /// <summary>Para las pruebas automáticas: cámara fija mirando el estadio (D-341). Con las dos puntas en el mismo lugar vuelve la del juego.</summary>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static void ForceEye(float x, float y, float z, float toX, float toY, float toZ)
+        {
+            s_target = new Vector3(toX, toY, toZ);
+            var eye = new Vector3(x, y, z);
+            s_eye = eye == s_target ? (Vector3?)null : eye;
+        }
+
+        private static Vector3? s_eye;
+        private static Vector3 s_target;
+        private static int s_weather;
         private static float s_wear = -1f;
 
         /// <summary>Para las pruebas automáticas: desgaste del césped del próximo <see cref="ForceMatch"/> (D-335); negativo, el de siempre.</summary>
@@ -884,6 +918,7 @@ namespace Football.Web
                 NearDetail(); // la cámara del juego sigue lejos: sin esto, el primer plano muestra la malla liviana
             }
 
+            if (s_eye.HasValue && Camera.main != null) { Camera.main.transform.position = s_eye.Value; Camera.main.transform.LookAt(s_target); }
             s_scene.Paint();
             if (close != null) { close.transform.position = place; close.transform.rotation = turn; close.fieldOfView = field; }
             s_ui.Paint();

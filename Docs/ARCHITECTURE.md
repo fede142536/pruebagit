@@ -184,7 +184,9 @@ Implementada en `Game/Assets/Football/Runtime` (Fase 1; **sin ejecutar aún en U
 | `CrestArt`, `ClubCrest`, `ChestCrests`, `KitSprite` | Escudos de fantasía (menús y pecho de los jugadores, a color) y camisetas de los menús: la forma y la luz se calculan una vez y cada club pone sus colores (D-238) |
 | `CrestLibrary`, `CrestFit` | Escudos que pone el usuario: dónde se buscan, y cómo se limpian para todos los lugares (D-242) y se encajan en el pecho (D-239) |
 | `StandBanners`, `BannerCanvas`, `BrushFont`, `ClothSheet`, `ClubWords` | Trapos, banderas y telón: se pintan una vez al armar el estadio, con los apodos de `Resources/crowd_words.json` (D-224) |
-| `StadiumLook` | Ocupación, anillos de tribuna y andamios del estadio; lo comparten `MatchView` y la vista isométrica |
+| `StadiumLook` | De quién es el estadio, capacidad, ocupación y andamios; lo comparten `MatchView` y la vista isométrica |
+| `MatchView.Stands` | Tribunas, techo, palcos, luces y estructura según el estilo del club (`Core/Data/StadiumStyles`, `Data/teams/stadiums.json`; D-341) |
+| `MatchView.Backdrop`, `SceneryMesh` | Cielo, horizonte y barrio detrás del estadio: una malla que se pinta antes que todo (D-341) |
 
 Principios generales de la capa Unity:
 

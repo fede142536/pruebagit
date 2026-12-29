@@ -3292,3 +3292,16 @@ Al ver los números juntos aparecieron diferencias entre los partidos que se jue
 - **Formaciones:** sin ese adelanto, la 4-4-2 y la 3-5-2 perdían terreno y la 4-3-1-2 sacaba ventaja. Las dos primeras juegan un poco más juntas (`Compactness` 0,10 y 0,12) y vuelven a quedar parejas.
 - Vale para la cancha de once; el 3 contra 3 no tiene offside y no cambia.
 - Pruebas: `OnsideShapeTests`, `OffBallTests`. Mediciones en `BALANCE.md`.
+
+## D-341 · Un estadio propio para cada club, con su barrio detrás — Aceptada (pedido del usuario, 29/12/2026)
+«Revisa los estadios, para todos los equipos son los mismos. Dale personalidad a cada uno, dependiendo del equipo el estadio es más grande o chico. Si para un equipo chico, usa el estadio actual, pero agrega algo en el fondo para reemplazar el fondo gris.»
+- **Causa:** los amistosos usaban siempre el mismo estadio lleno de cuatro anillos, y en la carrera solo cambiaba la cantidad de anillos.
+- **Datos:** `Data/teams/stadiums.json` tiene un estilo por club (177): altura de cada costado, tribunas más o menos empinadas, esquinas cerradas o abiertas, techo, estructura (mástiles, arco, torres macizas o una torre), luces, palcos, alambrado, colores y entorno. Es una versión simplificada y propia, **sin marcas ni dibujos oficiales**. Se edita a mano.
+- **Tamaño:** sale de la capacidad (`StadiumStyles.Rows`), escalón por escalón: hasta 20.000 personas, la bandeja única de siempre; desde ahí crece hasta 20 escalones a los 80.000. Nunca supera al estadio de antes, así que dibujar no cuesta más. En la carrera, al ampliar tribunas el estadio crece y suma su techo y sus palcos.
+- **Capacidad de 32 clubes sudamericanos** que no la tenían: aproximada por nosotros, solo para el dibujo.
+- **Fondo:** `MatchView.Backdrop` dibuja cielo con nubes o estrellas, el horizonte del lugar (cordillera, sierras, mar, río, puerto, campo o ciudad) y las calles de alrededor, con las ventanas prendidas de noche. Es una sola malla con color por vértice que se pinta antes que todo. Lo tienen todos los estadios.
+- **Un club que no está en el archivo** (creado o sede de un torneo de verano) recibe un estilo que sale de su nombre, siempre el mismo.
+- **Partidos guardados:** el formato no cambia; al retomar, la capacidad se deduce del club y de los anillos guardados.
+- **No cambian** la cancha cerrada del 3 contra 3 ni el estadio de la prueba de rendimiento (las mediciones se siguen pudiendo comparar), salvo el fondo de esta última.
+- **De paso:** los amistosos muestran el nombre del estadio, y el césped se dibuja en cuadros: con dos triángulos enormes, en alguna imagen tapaba las líneas y las piernas.
+- Pruebas: `StadiumStylesTests` y el plan `estadios` de la página.

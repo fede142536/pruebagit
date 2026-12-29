@@ -166,6 +166,7 @@ namespace Football.Game
                 ShootoutOrder = match.ShootoutOrder;
                 AggregateLead = match.AggregateLead;
                 var look = new StadiumLook { Attendance = match.Attendance, Name = match.Stadium, Tiers = match.Tiers, StandsWork = match.StandsWork, Weather = match.Weather, Conditions = match.Conditions };
+                look.Recall(match.UserIsHome ? team : rival);
                 BeginUnsafe(team, rival, null, null, MatchResume.ReadKit(match.Kits[0]), MatchResume.ReadKit(match.Kits[1]), match.Difficulty, match.HalfMinutes, false,
                     match.Mode == BookmarkMode.Indoor, match.Teams[0], match.Teams[1], look, !match.UserIsHome, null, match, speedFactor);
                 LastError = null;
@@ -603,6 +604,11 @@ namespace Football.Game
             MatchTeamSetup home = prebuiltHome ?? TeamBuilder.Build(homeTeam, config, teams.Fork("home"), homeSquad);
             MatchTeamSetup away = prebuiltAway ?? TeamBuilder.Build(awayTeam, config, teams.Fork("away"), awaySquad);
             StadiumLook look = stadium ?? StadiumLook.Full;
+            if (!benchmark && !indoor)
+            {
+                look.Belong(hostIsSecondTeam ? awayTeam : homeTeam);
+            }
+
             _stadiumName = look.Name;
             if (!stadium.HasValue && !benchmark)
             {

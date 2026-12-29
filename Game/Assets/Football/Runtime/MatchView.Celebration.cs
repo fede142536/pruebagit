@@ -133,7 +133,7 @@ namespace Football.Game
             }
 
             CelebrationTuning t = ViewTuning.Current.Celebration;
-            int steps = Mathf.Max(1, _look.Tiers) * StepsPerTier;
+            int steps = Mathf.Min(_rows.Far, Mathf.Min(_rows.Left, _rows.Right));
             _effects = new CrowdEffects(_root.transform, _meshes, ByQuality(t.SmokePlumes), ByQuality(t.Flares), ByQuality(t.CameraFlashes), hash =>
             {
                 // Un lugar de las tres tribunas que se ven: las dos cabeceras y el lateral.
