@@ -669,7 +669,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       let trips = 0, high = false, worn = false, homes = 0; const late = option('--altura'); // con --altura salta a la segunda temporada, la primera con copas continentales
       if (late) { for (let i = 0; i < 4; i++) await week(-8); await week(-4); await week(45); } // la cantidad de días queda guardada entre una simulación y la otra
       for (let i = 0; i < 30 && left() > 0 && !(late ? high : trips && worn && homes && i > 8); i++) {
-        await week(); if (!(await tap(/^LA PREVIA$/, false))) continue; await step(4); const now = await text(); await keys();
+        await week(); if (!(await tap(/^LA PREVIA$/, false))) continue; await step(4); const now = (await text()).replace(/Listo: [^|]*/g, ''); await keys(); // «Listo: CHÁRTER.» queda al pie y no es una opción
         if (/VIAJAR ANTES|CHÁRTER/.test(now)) {
           const up = /de altura/.test(now); if (!trips || up && !high) { await shot(up ? 'altura' : 'viaje'); await tap(up ? /VIAJAR ANTES/ : /CHÁRTER/); await step(4); await need(/ya viajó|✓ (VIAJAR ANTES|CHÁRTER)/, 'no quedó elegido'); await shot((up ? 'altura' : 'viaje') + '-elegido'); } trips++; high = high || up;
         } else if (/IR AL ESTADIO/.test(now)) {
