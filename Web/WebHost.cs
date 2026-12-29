@@ -416,6 +416,13 @@ namespace Football.Web
             KitColors ownKit = KitColors.From(Football.Core.Data.KitContrast.KitOf(own, home ? kits.First : kits.Second)), otherKit = KitColors.From(Football.Core.Data.KitContrast.KitOf(other, home ? kits.Second : kits.First));
             StadiumLook look = StadiumLook.Full;
             look.Weather = (Football.Core.Domain.MatchWeather)s_weather;
+            if (s_trays != null)
+            {
+                look.Name = own.Name;
+                look.Capacity = s_seats;
+                look.Built = s_trays;
+            }
+
             if (s_wear >= 0f) look.Conditions = new Football.Core.Domain.MatchConditions { Var = true, Referee = "Prueba", PitchWear = s_wear };
             return screen.BeginCareer(own, other, null, null, ownKit, otherKit, 1, 3, look, home) ? string.Empty : screen.LastError;
         }
@@ -454,6 +461,33 @@ namespace Football.Web
         private static Vector3 s_target;
         private static int s_weather;
         private static float s_wear = -1f;
+        private static Football.Core.Data.StandBuild s_trays;
+        private static int s_seats;
+
+        /// <summary>Para las pruebas automáticas: el próximo <see cref="ForceMatch"/> se juega con esas bandejas agregadas y esa capacidad de hoy (D-347); capacidad 0, sin obras.</summary>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static void ForceTrays(int far, int near, int left, int right, int seats, int capacity)
+        {
+            s_seats = capacity;
+            s_trays = capacity > 0 ? new Football.Core.Data.StandBuild() : null;
+            s_trays?.Add(new[] { far, near, left, right }, seats);
+        }
+
+        /// <summary>Para las pruebas automáticas: a las obras del estadio les queda una semana.</summary>
+        /// <returns>Vacío, o por qué no se pudo.</returns>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string ForceWorks()
+        {
+            const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+            Football.Core.Career.CareerSession session = (typeof(GameRoot).GetField("_career", hidden)?.GetValue(s_root?.GetComponent<GameRoot>()) as CareerController)?.Session;
+            if (session == null) return "no hay carrera";
+            foreach (Football.Core.Management.RemodelWork w in session.UserStadium.Works) w.RemainingWeeks = 1;
+            return string.Empty;
+        }
 
         /// <summary>Para las pruebas automáticas: desgaste del césped del próximo <see cref="ForceMatch"/> (D-335); negativo, el de siempre.</summary>
 #if BROWSER

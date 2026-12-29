@@ -43,7 +43,7 @@ namespace Football.Game
             StadiumStyles styles = StadiumLook.Styles;
             _style = styles.Of(_look.Club);
             int capacity = _look.Capacity > 0 ? _look.Capacity : _style.Capacity;
-            _rows = styles.Rows(_style, capacity);
+            _rows = styles.Rows(_style, capacity, _look.Built);
             _roof = styles.IsSmall(capacity) ? StadiumRoof.None : _style.RoofKind;
             _wallColor = Paint(_style.Wall, kit, ClassicWall) * WallTone;
             _wallColor.a = 1f;
@@ -280,7 +280,7 @@ namespace Football.Game
         private float BalconyLampHeight(int cut) => BalconyFloor(cut) - BalconySlab - BalconyLamp * 0.5f;
 
         /// <summary>Primer escalón de cada bandeja de una tribuna, sin contar la de abajo.</summary>
-        private int[] Cuts(int steps) => !_rows.HasUpper(steps) ? System.Array.Empty<int>() : _rows.Top > 0 && steps > _rows.Top ? new[] { _rows.Upper, _rows.Top } : new[] { _rows.Upper };
+        private int[] Cuts(int steps) => !_rows.HasUpper(steps) ? System.Array.Empty<int>() : _rows.Crown > 0 && steps > _rows.Crown ? new[] { _rows.Upper, _rows.Top, _rows.Crown } : _rows.Top > 0 && steps > _rows.Top ? new[] { _rows.Upper, _rows.Top } : new[] { _rows.Upper };
 
         /// <summary>
         /// Frente de la bandeja alta (D-345): la losa que vuela sobre las últimas filas de abajo, el antepecho con los colores del club y, debajo, la pared en sombra o los
@@ -324,39 +324,84 @@ namespace Football.Game
             }
         }
 
-        private const float TowerFloor = 3.3f, TowerDepth = 5f, TowerSlab = 0.28f, TowerRail = 0.95f, TowerBalcony = 1.6f, TowerCrown = 1.4f;
+        private const float TowerFloor = 3.1f, TowerDepth = 5f, TowerSlab = 0.55f, TowerRail = 0.62f, TowerBalcony = 2.2f, TowerRoofOut = 1.6f, TowerRoof = 0.5f, TowerLampStep = 4f, TowerLamp = 0.7f;
+        private const float WingWidth = 8.5f, WingFront = 1.2f, WingRise = 3.2f, WingMast = 15f, WingMastWidth = 0.7f, CornerSweep = 0.6f;
+        private static readonly Color BoxCream = new Color(0.8f, 0.77f, 0.69f), BoxShade = new Color(0.2f, 0.18f, 0.16f);
 
         private bool HasTower => !_classic && _style.Tower > 0 && !StadiumLook.Styles.IsSmall(_look.Capacity > 0 ? _look.Capacity : _style.Capacity);
 
-        private float TowerBase => StepTop(_rows.Far - 1) + TowerFloor * 0.5f;
+        /// <summary>Pisos de palcos: los del estadio y los que se construyeron en la carrera.</summary>
+        private int Floors => _style.Tower + (_look.Built?.Trays[(int)StandSide.Far] ?? 0);
 
-        /// <summary>Torre de palcos en lugar de la tribuna de enfrente (D-346): un edificio vertical con un balcón y vidrios en cada piso.</summary>
+        private float TowerBase => StepTop(_rows.Far - 1) + TowerFloor * 0.6f;
+
+        /// <summary>Las bandejas de las cabeceras doblan hacia los palcos y terminan contra sus torres: esa esquina no da la vuelta entera.</summary>
+        private bool WrapsToTower => HasTower && _rows.OpenFar;
+
+        /// <summary>Parte del cuarto de vuelta que recorre una esquina de ese lado (1 = entera).</summary>
+        private float Sweep(int sz) => sz > 0 && WrapsToTower ? CornerSweep : 1f;
+
+        private int CornerRows(bool left, bool near) => !near && WrapsToTower ? (left ? _rows.Left : _rows.Right) : _rows.Corner(left, near);
+
+        /// <summary>
+        /// Edificio de palcos en lugar de la tribuna de enfrente (D-346, D-347): arriba de la platea, un piso vidriado y balcones de cemento claro con baranda, el techo en voladizo
+        /// con su hilera de luces y una torre maciza con mástil en cada punta, donde terminan las bandejas de las cabeceras.
+        /// </summary>
         private void BuildBoxTower(float length)
         {
             KitColors kit = SeatKit;
-            float front = StandFront + _rows.Far * StepDepth, top = TowerBase + _style.Tower * TowerFloor;
-            StandShape("Muro", CrowdEnd.Lateral, _wallColor, 0f, top * 0.5f, front + TowerBalcony + TowerDepth * 0.5f, length, top, TowerDepth);
-            for (int f = 0; f < _style.Tower; f++)
+            float front = StandFront + _rows.Far * StepDepth, top = TowerBase + Floors * TowerFloor, back = front + TowerBalcony, end = back + TowerDepth;
+            StandShape("Muro", CrowdEnd.Lateral, BoxCream, 0f, top * 0.5f, back + TowerDepth * 0.5f, length, top, TowerDepth);
+            StandShape("Muro", CrowdEnd.Lateral, _wallColor, 0f, (TowerBase - TowerSlab) * 0.5f, front + TowerBalcony * 0.5f, length, TowerBase - TowerSlab, TowerBalcony);
+            for (int f = 0; f < Floors; f++)
             {
-                float floor = TowerBase + f * TowerFloor, back = front + TowerBalcony;
-                StandShape("Bandeja", CrowdEnd.Lateral, ColumnColor, 0f, floor - TowerSlab * 0.5f, front + TowerBalcony * 0.5f, length, TowerSlab, TowerBalcony);
-                StandShape("Faja", CrowdEnd.Lateral, f % 2 == 0 ? kit.Shirt : kit.Secondary, 0f, floor + TowerRail * 0.5f - TowerSlab, front, length, TowerRail, BalconyRailThick);
-                StandShape("Palco", CrowdEnd.Lateral, BoxGlass, 0f, floor + (TowerFloor - TowerSlab) * 0.5f, back - BalconyFace * 0.5f, length, TowerFloor - TowerSlab, BalconyFace);
-                BuildPanes(floor, floor + TowerFloor - TowerSlab, back - BalconyFace, length);
+                float floor = TowerBase + f * TowerFloor, room = TowerFloor - TowerSlab;
+                StandShape("Bandeja", CrowdEnd.Lateral, BoxCream, 0f, floor - TowerSlab * 0.5f, front + TowerBalcony * 0.5f, length, TowerSlab, TowerBalcony);
+                if (f == 0)
+                {
+                    StandShape("Faja", CrowdEnd.Lateral, kit.Shirt, 0f, floor - TowerSlab * 0.5f, front - BalconyRailThick * 0.5f, length, TowerSlab, BalconyRailThick);
+                    StandShape("Palco", CrowdEnd.Lateral, BoxGlass, 0f, floor + room * 0.5f, front + BalconyFace, length, room, BalconyFace);
+                    BuildPanes(floor, floor + room, front, length);
+                    continue;
+                }
+
+                StandShape("Palco", CrowdEnd.Lateral, BoxShade, 0f, floor + room * 0.5f, back - BalconyFace * 0.5f, length, room, BalconyFace);
+                StandShape("Valla", CrowdEnd.Lateral, FrameColor, 0f, floor + TowerRail, front, length, BoxFrame, BoxFrame);
+                StandShape("Valla", CrowdEnd.Lateral, FrameColor, 0f, floor + TowerRail * 0.5f, front, length, BoxFrame, BoxFrame);
+                for (float a = -length * 0.5f; a <= length * 0.5f + 0.01f; a += BoxPane)
+                {
+                    StandShape("Valla", CrowdEnd.Lateral, FrameColor, a, floor + TowerRail * 0.5f, front, BoxFrame, TowerRail, BoxFrame);
+                    StandShape("Palco", CrowdEnd.Lateral, BoxCream, a, floor + room * 0.5f, back - TowerBalcony * 0.25f, BalconyRailThick, room, TowerBalcony * 0.5f); // tabique entre palcos
+                }
             }
 
-            StandShape("Techo", CrowdEnd.Lateral, _coverColor, 0f, top, front + (TowerBalcony + TowerDepth) * 0.5f, length, TowerSlab, TowerBalcony + TowerDepth + 1f);
-            StandShape("Faja", CrowdEnd.Lateral, kit.Shirt, 0f, top + TowerCrown * 0.5f, front + TowerBalcony, length, TowerCrown, BalconyRailThick);
+            StandShape("Techo", CrowdEnd.Lateral, BoxCream, 0f, top + TowerRoof * 0.5f, (front - TowerRoofOut + end) * 0.5f, length, TowerRoof, end - front + TowerRoofOut);
+            StandShape("Faja", CrowdEnd.Lateral, kit.Shirt, 0f, top + TowerRoof * 0.5f, front - TowerRoofOut, length, TowerRoof * 1.2f, BalconyRailThick);
+            for (float a = -length * 0.5f + TowerLampStep; a < length * 0.5f - 1f; a += TowerLampStep)
+            {
+                StandShape("LuzTecho", CrowdEnd.Lateral, LampLight, a, top + TowerRoof + TowerLamp, front - TowerRoofOut * 0.5f, TowerLamp * 2f, TowerLamp, TowerLamp * 0.4f);
+            }
+
+            float tall = top + WingRise, wingBack = end + 1f, from = StandFront + WingFront;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                float a = side * (length * 0.5f + WingWidth * 0.5f);
+                StandShape("Torreon", CrowdEnd.Lateral, _wallColor, a, tall * 0.5f, (from + wingBack) * 0.5f, WingWidth, tall, wingBack - from);
+                StandShape("Faja", CrowdEnd.Lateral, kit.Secondary, a, tall - WingRise * 0.5f, from - 0.05f, WingWidth, TierBandHeight, 0.1f);
+                StandShape("Mastil", CrowdEnd.Lateral, FrameColor, a, tall + WingMast * 0.5f, wingBack - WingWidth * 0.5f, WingMastWidth, WingMast, WingMastWidth);
+            }
         }
 
-        /// <summary>La gente de los balcones de la torre de palcos.</summary>
+        /// <summary>La gente de los balcones de palcos.</summary>
         private void TowerCrowd(CrowdBlock block, float halfW, float length, float spacing, Color[] palette, ref int seed)
         {
-            for (int f = 0; HasTower && f < _style.Tower; f++)
+            for (int f = 1; HasTower && f < Floors; f++)
             {
-                CrowdRow(block, Bands(_rows.Far) - 1, new Vector3(0f, TowerBase + f * TowerFloor, halfW + StandFront + _rows.Far * StepDepth + TowerBalcony * 0.5f), length, true, spacing, palette, FanMix.Side, ref seed, _look.Attendance);
+                CrowdRow(block, Bands(_rows.Far) - 1, new Vector3(0f, TowerBase + f * TowerFloor, halfW + StandFront + _rows.Far * StepDepth + TowerBalcony * 0.35f), length, true, spacing * BoxSpacing, palette, FanMix.Seats, ref seed, _look.Attendance);
             }
         }
+
+        private const float BoxSpacing = 1.5f; // en los palcos la gente está más suelta que en una tribuna
 
         private const float BlockWidth = 11f, BlockOut = 6.5f, BlockFloor = 3.4f, BlockSlab = 0.5f, BlockRise = 3f;
 

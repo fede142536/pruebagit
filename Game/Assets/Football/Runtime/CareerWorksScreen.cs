@@ -160,6 +160,7 @@ namespace Football.Game
         {
             switch (w.Area)
             {
+                case ClubWorkArea.Stadium when w.Seats > 0: return CareerText.Format("stadium.benefit.seats", CareerText.Count(w.Seats));
                 case ClubWorkArea.Stadium: return CareerStadiumScreen.Benefit(Session, (RemodelCategory)w.Kind, w.Level);
                 case ClubWorkArea.Facility: return Locale.Get("works.facility." + w.Kind);
                 default: return Locale.Get("works.project." + w.Kind);

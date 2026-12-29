@@ -470,9 +470,17 @@ namespace Football.Core.Career
 
                 foreach (RemodelWork w in _completedWorks)
                 {
+                    if (w.Plan != null)
+                    {
+                        _inbox.Post("news.stands_built", Num(w.Seats));
+                        continue;
+                    }
+
                     _inbox.Post("news.stadium_work_done", "stadium.category." + (int)w.Category, Num(w.Tier));
                 }
             }
+
+            SyncStands();
         }
 
         // ------------------------------------------------------------------ directiva, popularidad y medidor

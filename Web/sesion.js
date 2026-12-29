@@ -159,8 +159,9 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
     },
     // Cada club, su estadio y su entorno (D-341). Con --clubes "A,B" se eligen; con --clima 0 a 3, el cielo.
     async estadios() {
+      const trays = option('--bandejas');
       const clubs = (option('--clubes') || "Boca Juniors,Barracas Central,Independiente Rivadavia,Newcastle United").split(','), sky = option('--clima'), seen = new Set();
-      await open(); await step(5); await tap(/^AHORA NO/, false); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await step(20);
+      await open(); await step(5); await tap(/^AHORA NO/, false); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await step(20); if (trays) await page.evaluate(t => __E.ForceTrays(...t.split(',').map(Number)), trays);
       for (const [i, club] of clubs.entries()) {
         await page.evaluate(w => __E.ForceWeather(w), sky ? +sky : i % 4); const error = await page.evaluate(c => __E.ForceMatch(c, c === 'Chacarita Juniors' ? 'Atlanta' : 'Chacarita Juniors', true), club); if (error) throw new Error(club + ': ' + error);
         await step(20); const info = await page.evaluate(() => __E.StadiumInfo()); console.log(info); if (/ERROR/.test(info) || !info.startsWith(club)) throw new Error('mal estadio: ' + info); seen.add(info.split('|').slice(1, 8).join('|'));
@@ -809,12 +810,14 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await tap(/^MODO CARRERA/); await tap(/^NUEVA CARRERA/); await tap(/^ELEGIR CLUB/); await tap(/^DIRIGIR ESTE CLUB/); await step(30); await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20);
       await open(); if (!/No hay obras en marcha/.test(await all())) throw new Error('sin obras no lo dice: ' + (await all()).slice(0, 500)); await shot('vacia');
       const no = await page.evaluate(() => __E.ForceCash(400000)); if (no) throw new Error(no);
-      await tap(/^REMODELAR ESTADIO$/); await step(4); await tap(/^NIVEL 1$/); await tap(/^EQUIPAMIENTO$/); await tap(/^NIVEL 2$/); await step(2); await tap(/^CONTRATAR OBRA$/); await step(4); await shot('estadio'); await tap(/^VER OBRAS$/); await step(4);
+      await tap(/^REMODELAR ESTADIO$/); await step(4); await shot('mapa'); for (const side of [/^CABECERA IZQUIERDA$/, /^LATERAL DE ENFRENTE$/, /^LATERAL DE ENFRENTE$/]) await tap(side); await step(2); if (!/3 obras, /.test(await all())) throw new Error('el mapa no suma las bandejas: ' + (await all()).slice(0, 900)); await shot('mapa-plan'); await tap(/^EQUIPAMIENTO$/); await tap(/^NIVEL 2$/); await step(2); await tap(/^CONTRATAR OBRA$/); await step(4); await shot('estadio'); await tap(/^VER OBRAS$/); await step(4);
+      await open(); await tap(/^REMODELAR ESTADIO$/); await step(4); await tap(/^TRIBUNAS/); await step(3); if (!/en obra/.test(await all())) throw new Error('el mapa no muestra la obra: ' + (await all()).slice(0, 900)); await shot('mapa-en-obra'); await tap(/^VER OBRAS$/); await step(4);
       await tap(/^AMPLIAR INSTALACIONES$/); await step(4); for (const i of [0, 1]) { const b = (await labels()).filter(l => /^AMPLIAR US/.test(l.t))[i]; await page.evaluate(([x, y]) => touch(x, y), [b.x, b.y]); await step(4); }
       await open(); await tap(/^PROYECTOS$/); await step(4); const start = (await labels()).filter(l => l.t === 'EMPEZAR')[3]; await page.evaluate(([x, y]) => touch(x, y), [start.x, start.y]); await step(4); await shot('proyectos'); await tap(/^VER OBRAS$/); await step(4); await shot('empezadas');
       const ends = async () => (await labels()).filter(l => /^Termina el /.test(l.t)).length; if (await ends() !== 5) throw new Error('no están las cinco obras: ' + (await all()).slice(0, 900));
       await go(65); await open(); await shot('avanzadas'); const now = await all(); if (!/TERMINADAS/.test(now) || !/Obra terminada/.test(now)) throw new Error('no muestra lo que terminó: ' + now.slice(0, 900));
       if ((now.match(/\| ([1-9]\d?) % /g) || now.match(/[1-9]\d?%/g) || []).length < 3) throw new Error('las obras no avanzan: ' + now.slice(0, 900)); await tap(/^VOLVER$/); await step(3); if (!/Estadio y obras|Presupuesto|Finanzas/i.test(await all())) throw new Error('VOLVER no vuelve al menú de oficina: ' + (await all()).slice(0, 500));
+      const bad = await page.evaluate(() => __E.ForceWorks()); if (bad) throw new Error(bad); await go(8); await open(); await shot('tribunas-listas'); if (!/Tribunas nuevas listas/.test(await all())) throw new Error('no avisa que terminaron las tribunas: ' + (await all()).slice(0, 900)); await tap(/^REMODELAR ESTADIO$/); await step(4); await tap(/^TRIBUNAS/); await step(3); if (!/4 bandejas/.test(await all()) || !/sumados: 2/.test(await all())) throw new Error('el mapa no muestra lo construido: ' + (await all()).slice(0, 900)); await shot('mapa-listo');
       console.log('obras: cinco juntas, avanzan y al terminar pasan a la lista de terminadas');
     },
     // Los pases fuera de fecha: en marzo se acuerda una venta, el jugador se queda y se va recién con el libro abierto. Y el dorsal: se elige en la grilla y solo cambian dos.

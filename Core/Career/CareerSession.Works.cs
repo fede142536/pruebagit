@@ -28,6 +28,8 @@ namespace Football.Core.Career
         public int Level;
         /// <summary>Etapas del proyecto (1 en las demás obras).</summary>
         public int Stages = 1;
+        /// <summary>Lugares que suma, si es un plan de tribunas (0 en las demás obras).</summary>
+        public int Seats;
         /// <summary>Lo que ya se pagó.</summary>
         public long Paid;
         /// <summary>Lo que cuesta completa.</summary>
@@ -48,7 +50,7 @@ namespace Football.Core.Career
     // Todas las obras del club en una sola lista: las del estadio, las de las instalaciones y el proyecto en marcha.
     public sealed partial class CareerSession
     {
-        private static readonly string[] FinishedWorkNews = { "news.stadium_work_done", "news.facility_upgraded", "news.project_stage", "news.project_done" };
+        private static readonly string[] FinishedWorkNews = { "news.stadium_work_done", "news.stands_built", "news.facility_upgraded", "news.project_stage", "news.project_done" };
 
         /// <summary>Obras en marcha del club del usuario: primero la que termina antes y al final las que esperan dinero.</summary>
         /// <returns>Lista nueva (vacía si no hay obras).</returns>
@@ -59,7 +61,7 @@ namespace Football.Core.Career
             {
                 list.Add(new ClubWork
                 {
-                    Area = ClubWorkArea.Stadium, Kind = (int)w.Category, Level = w.Tier, Paid = w.Cost, Total = w.Cost, WeeksLeft = w.RemainingWeeks, TotalWeeks = w.TotalWeeks
+                    Area = ClubWorkArea.Stadium, Kind = (int)w.Category, Level = w.Tier, Seats = w.Seats, Paid = w.Cost, Total = w.Cost, WeeksLeft = w.RemainingWeeks, TotalWeeks = w.TotalWeeks
                 });
             }
 

@@ -334,6 +334,7 @@ namespace Football.Core.Tests.MatchCore
         [TestCase("partido-v4.curso")]
         [TestCase("partido-v5.curso")]
         [TestCase("partido-v6.curso")]
+        [TestCase("partido-v7.curso")]
         public void ASavedMatchFromAnOlderVersion_CanAlwaysBeResumed(string file)
         {
             MatchBookmark b = MatchBookmark.FromBytes(File.ReadAllBytes(TeamBuilderTests.RepoFile("Tests", "Core.Tests", "Samples", file)));
@@ -360,6 +361,8 @@ namespace Football.Core.Tests.MatchCore
             Vec2 move = Vec2.Zero;
             Play(e, tape, new SeededRandom(112), ref move, 19000);
             b.Mark(e, tape);
+            b.Capacity = 31000;
+            b.Built.Add(new[] { 1, 0, 2, 0 }, 11300);
             string folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "muestra.curso");
             File.WriteAllBytes(folder, b.ToBytes());
             TestContext.Out.WriteLine($"{folder}: minuto {b.Minute}, {b.Goals[0]}-{b.Goals[1]}, cambios {e.Teams[0].SubstitutionsUsed}, cansancio {e.Teams[0].Players.Average(p => p.Stamina):0.00}, foto {b.ToBytes().Length}");

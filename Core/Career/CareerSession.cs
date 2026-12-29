@@ -44,6 +44,8 @@ namespace Football.Core.Career
         public MatchConfig Match = new MatchConfig();
         /// <summary>Eventos inesperados y sponsors (archivos <c>events.json</c> y <c>sponsors.json</c>).</summary>
         public CareerContent Content = new CareerContent();
+        /// <summary>Cómo es el estadio de cada club (<c>stadiums.json</c>): cuántas bandejas tiene cada tribuna.</summary>
+        public StadiumStyles Stadiums = new StadiumStyles();
     }
 
     /// <summary>Fila de la tabla de promedios.</summary>

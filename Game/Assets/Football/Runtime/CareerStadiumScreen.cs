@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using Football.Core.Career;
+using Football.Core.Data;
 using Football.Core.Domain;
 using Football.Core.Management;
 using UnityEngine;
@@ -9,7 +10,7 @@ namespace Football.Game
 {
     /// <summary>
     /// Remodelación del estadio. A la izquierda, pestañas TRIBUNAS, PARKING, EQUIPAMIENTO y SERVICIOS con tres tarjetas de
-    /// nivel (beneficio, costo y semanas); la que está en obra muestra el cartel «EN OBRA» con su barra de avance. Se pueden
+    /// nivel (beneficio, costo y semanas) y, en TRIBUNAS, el mapa para elegir qué bandejas construir (<see cref="StandMap"/>); la que está en obra muestra el cartel «EN OBRA» con su barra de avance. Se pueden
     /// marcar varias obras a la vez (una por categoría): la barra de abajo suma la TOTAL REMODELACIÓN y CONTRATAR OBRA las
     /// pide todas. A la derecha, el club, el estadio, los indicadores de CAPACIDAD, PARKING y CAMPO y una vista isométrica
     /// con las tribunas, el estacionamiento y los andamios de las obras (los mismos anillos y andamios que el estadio 3D).
@@ -30,6 +31,7 @@ namespace Football.Game
         private static readonly Color RoofLight = new Color(0.82f, 0.83f, 0.86f, 0.92f), TowerBase = new Color(0.12f, 0.12f, 0.15f), LampLight = new Color(0.97f, 0.96f, 0.84f);
         private static readonly Color ScreenBlue = new Color(0.1f, 0.34f, 0.62f);
         private const int MowingBands = 8;
+        private const float ScaffoldOut = 12f;
         private const float FansShare = 0.5f, RoofShare = 0.5f, TowerOut = 9f, TowerSize = 14f, LampSize = 8f, ScreenOut = 4f, ScreenThickness = 5f, ScreenLength = 44f, GoalWidth = 4f, GoalLength = 26f;
 
         private readonly UiButton[] _tabs = new UiButton[Categories];
@@ -39,6 +41,7 @@ namespace Football.Game
         private readonly GameObject[] _sign = new GameObject[TiersPerCategory];
         private readonly UiBar[] _progress = new UiBar[TiersPerCategory];
         private readonly int[] _selected = new int[Categories];
+        private readonly StandMap _map;
         private readonly List<(RemodelCategory, int)> _order = new List<(RemodelCategory, int)>();
         private readonly UiButton _contract, _back, _allWorks;
         private readonly Text _total, _selection, _clubName, _stadiumName, _capacity, _parking, _pitch, _wear;
@@ -82,6 +85,7 @@ namespace Football.Game
                 _progress[t] = new UiBar(_sign[t].transform, "Avance" + t, new Vector2(x, 495f), new Vector2(240f, 16f));
             }
 
+            _map = new StandMap(p, new Vector2(510f, 622f));
             _selection = UiKit.Label(p, "Seleccion", new Vector2(510f, 330f), new Vector2(900f, 90f), string.Empty, 23, UiTheme.TextDim, TextAnchor.UpperLeft);
             _selection.horizontalOverflow = HorizontalWrapMode.Wrap;
             UiKit.Panel(p, "Barra", new Vector2(510f, 190f), new Vector2(940f, 120f), new Color(0f, 0f, 0f, 0.35f));
@@ -195,6 +199,7 @@ namespace Football.Game
             if (visible)
             {
                 System.Array.Clear(_selected, 0, _selected.Length);
+                _map.Clear();
             }
 
             base.SetVisible(visible);
@@ -207,13 +212,26 @@ namespace Football.Game
             for (int i = 0; i < Categories; i++)
             {
                 bool busy = s.ActiveWork((RemodelCategory)i) != null;
-                _tabs[i].Background.color = i == (int)_category ? UiTheme.Selected : _selected[i] > 0 ? UiTheme.AccentDark : UiTheme.Button;
+                _tabs[i].Background.color = i == (int)_category ? UiTheme.Selected : _selected[i] > 0 || i == 0 && _map.Any ? UiTheme.AccentDark : UiTheme.Button;
                 _tabs[i].Label.text = Locale.Get("stadium.tab." + i) + (busy ? " *" : string.Empty);
             }
 
             RemodelWork active = s.ActiveWork(_category);
+            bool stands = _category == RemodelCategory.Stands;
+            _map.SetVisible(stands);
+            if (stands)
+            {
+                _map.Refresh(Session, KitColors.From(TeamOf(Data.Club(Data.UserClubId)).Home).Shirt);
+            }
+
             for (int t = 0; t < TiersPerCategory; t++)
             {
+                ShowCard(t, !stands);
+                if (stands)
+                {
+                    continue;
+                }
+
                 int tier = t + 1;
                 (long cost, int minWeeks, int maxWeeks) = Session.WorkInfo(_category, tier);
                 _cardTitle[t].text = CareerText.Format("stadium.tier", tier);
@@ -221,7 +239,7 @@ namespace Football.Game
                 _cardCost[t].text = CareerText.Money(cost);
                 _cardWeeks[t].text = minWeeks == maxWeeks ? CareerText.Format("stadium.weeks", minWeeks) : CareerText.Format("stadium.weeks_range", minWeeks, maxWeeks);
                 bool building = active != null && active.Tier == tier;
-                bool done = _category != RemodelCategory.Stands && s.LevelOf(_category) >= tier;
+                bool done = s.LevelOf(_category) >= tier;
                 bool selected = _selected[(int)_category] == tier;
                 _sign[t].SetActive(building);
                 if (building)
@@ -237,7 +255,8 @@ namespace Football.Game
             }
 
             _order.Clear();
-            string list = string.Empty;
+            StandQuote plan = Session.QuoteStands(_map.Plan);
+            string list = plan.Trays > 0 ? CareerText.Format(plan.Trays == 1 ? "stadium.plan.one" : "stadium.plan", plan.Trays, CareerText.Count(plan.Seats), plan.Weeks, CareerText.Percent(plan.Closed)) : string.Empty;
             for (int i = 0; i < Categories; i++)
             {
                 if (_selected[i] > 0)
@@ -247,10 +266,26 @@ namespace Football.Game
                 }
             }
 
-            _selection.text = list.Length > 0 ? Locale.Get("stadium.selection") + ": " + list : Locale.Get("stadium.pick_hint");
-            _total.text = Locale.Get("stadium.total") + "\n" + CareerText.Money(Session.QuoteWorks(_order));
-            _contract.SetVisible(_order.Count > 0);
+            _selection.text = list.Length > 0 ? Locale.Get("stadium.selection") + ": " + list
+                : stands && active != null ? (active.Plan != null ? CareerText.Format("stadium.benefit.seats", CareerText.Count(active.Seats)) + "  ·  " : string.Empty) + CareerText.Format("stadium.weeks_left", active.RemainingWeeks)
+                : Locale.Get(stands ? "stadium.plan.hint" : "stadium.pick_hint");
+            _total.text = Locale.Get("stadium.total") + "\n" + CareerText.Money(Session.QuoteWorks(_order) + plan.Cost);
+            _contract.SetVisible(_order.Count > 0 || plan.Trays > 0);
             RefreshView(s);
+        }
+
+        private void ShowCard(int t, bool visible)
+        {
+            _cards[t].SetVisible(visible);
+            foreach (Text text in new[] { _cardTitle[t], _cardBenefit[t], _cardCost[t], _cardWeeks[t], _cardState[t] })
+            {
+                text.gameObject.SetActive(visible);
+            }
+
+            if (!visible)
+            {
+                _sign[t].SetActive(false);
+            }
         }
 
         /// <summary>Elige la categoría de obra que se muestra.</summary>
@@ -283,22 +318,24 @@ namespace Football.Game
             _pitch.text = Locale.Get("pitch." + (int)s.Pitch);
             _pitch.color = StatusColors.For((int)s.Pitch / 4f);
             float wear = Session.PitchWearOf(Data.UserClubId);
-            int state = CareerMatchdayScreen.StateOf(wear), left = Session.ReseedDaysLeft;
+            int state = CareerMatchdayScreen.StateOf(wear), days = Session.ReseedDaysLeft;
             Color tint = state == 0 ? UiTheme.PriorityLow : state == 1 ? UiTheme.Amber : UiTheme.Danger;
             _wear.text = CareerText.Format("matchday.wear", Locale.Get("matchday.wear." + state), CareerText.Percent(wear));
             _wear.color = tint;
             _wearBar.Set(1f - wear, tint);
-            _reseed.Label.text = left > 0 ? CareerText.Format("stadium.reseeding", left) : CareerText.Format("stadium.reseed", CareerText.Money(Session.ReseedCost));
-            _reseed.Background.color = left > 0 || wear <= 0f ? UiTheme.Button : UiTheme.AccentDark;
+            _reseed.Label.text = days > 0 ? CareerText.Format("stadium.reseeding", days) : CareerText.Format("stadium.reseed", CareerText.Money(Session.ReseedCost));
+            _reseed.Background.color = days > 0 || wear <= 0f ? UiTheme.Button : UiTheme.AccentDark;
 
-            // Tribunas: tantos anillos como el estadio 3D; la de enfrente lleva andamios si se amplía.
+            // Tribunas: cada una con sus bandejas, como en el partido; la que se amplía lleva andamios.
             int tiers = StadiumLook.TiersFor(s.Capacity);
-            float depth = tiers * TierDepth;
+            int[] trays = Session.StandTrays();
+            float far = StandDepth(trays, StandSide.Far), near = StandDepth(trays, StandSide.Near), left = StandDepth(trays, StandSide.Left), right = StandDepth(trays, StandSide.Right);
+            float depth = Mathf.Max(Mathf.Max(far, near), Mathf.Max(left, right));
             float halfL = PitchLength * 0.5f + StandGap, halfW = PitchWidth * 0.5f + StandGap;
-            Place(_stands[0], new Vector2(0f, halfW + depth * 0.5f), new Vector2(PitchLength + 2f * depth, depth));
-            Place(_stands[1], new Vector2(0f, -halfW - depth * 0.5f), new Vector2(PitchLength + 2f * depth, depth));
-            Place(_stands[2], new Vector2(-halfL - depth * 0.5f, 0f), new Vector2(depth, PitchWidth));
-            Place(_stands[3], new Vector2(halfL + depth * 0.5f, 0f), new Vector2(depth, PitchWidth));
+            Place(_stands[0], new Vector2((right - left) * 0.5f, halfW + far * 0.5f), new Vector2(PitchLength + left + right, far));
+            Place(_stands[1], new Vector2((right - left) * 0.5f, -halfW - near * 0.5f), new Vector2(PitchLength + left + right, near));
+            Place(_stands[2], new Vector2(-halfL - left * 0.5f, 0f), new Vector2(left, PitchWidth));
+            Place(_stands[3], new Vector2(halfL + right * 0.5f, 0f), new Vector2(right, PitchWidth));
             for (int i = 0; i < _ring.Length; i++)
             {
                 RectTransform st = _stands[i].rectTransform;
@@ -316,7 +353,8 @@ namespace Football.Game
                 _roof[i].gameObject.SetActive(roof);
                 Vector2 outward = i == 0 ? Vector2.up : i == 1 ? Vector2.down : i == 2 ? Vector2.left : Vector2.right;
                 bool lateral = i < 2;
-                Place(_roof[i], st.anchoredPosition + outward * (depth * 0.25f), lateral ? new Vector2(st.sizeDelta.x, depth * RoofShare) : new Vector2(depth * RoofShare, st.sizeDelta.y));
+                float own = lateral ? st.sizeDelta.y : st.sizeDelta.x;
+                Place(_roof[i], st.anchoredPosition + outward * (own * 0.25f), lateral ? new Vector2(st.sizeDelta.x, own * RoofShare) : new Vector2(own * RoofShare, st.sizeDelta.y));
             }
 
             for (int i = 0; i < _towers.Length; i++)
@@ -333,17 +371,39 @@ namespace Football.Game
             float lot = 60f + 40f * s.ParkingLevel;
             Place(_parkingLot, new Vector2(halfL + depth + lot * 0.5f + StandGap, 0f), new Vector2(lot, PitchWidth + depth));
 
-            bool stands = s.ActiveWork(RemodelCategory.Stands) != null;
+            RemodelWork stands = s.ActiveWork(RemodelCategory.Stands);
             for (int i = 0; i < ScaffoldBars; i++)
             {
-                _scaffold[i].gameObject.SetActive(stands);
-                Place(_scaffold[i], new Vector2(-PitchLength * 0.4f + i * PitchLength * 0.16f, halfW + depth + 12f), new Vector2(6f, 34f));
+                _scaffold[i].gameObject.SetActive(stands != null);
+                Place(_scaffold[i], ScaffoldAt(stands, i, halfL, halfW, trays), new Vector2(6f, 34f));
             }
 
             _equipmentCrane.gameObject.SetActive(s.ActiveWork(RemodelCategory.Equipment) != null);
             Place(_equipmentCrane, new Vector2(-halfL - depth - 14f, halfW + depth), new Vector2(18f, 18f));
             _servicesCrane.gameObject.SetActive(s.ActiveWork(RemodelCategory.Services) != null || s.ActiveWork(RemodelCategory.Parking) != null);
             Place(_servicesCrane, new Vector2(halfL + depth + 14f, -halfW - depth), new Vector2(18f, 18f));
+        }
+
+        private static float StandDepth(int[] trays, StandSide side) => trays[(int)side] * TierDepth;
+
+        /// <summary>Lugar de un andamio: se reparten entre las tribunas en obra, detrás de la última bandeja.</summary>
+        private static Vector2 ScaffoldAt(RemodelWork work, int i, float halfL, float halfW, int[] trays)
+        {
+            var sides = new List<StandSide>();
+            for (int side = 0; work?.Plan != null && side < work.Plan.Length; side++)
+            {
+                if (work.Plan[side] > 0)
+                {
+                    sides.Add((StandSide)side);
+                }
+            }
+
+            StandSide at = sides.Count > 0 ? sides[i % sides.Count] : StandSide.Far;
+            int each = Mathf.Max(1, ScaffoldBars / Mathf.Max(1, sides.Count));
+            float along = ((i / Mathf.Max(1, sides.Count)) + 0.5f) / each - 0.5f, off = StandDepth(trays, at) + ScaffoldOut;
+            bool lateral = at == StandSide.Far || at == StandSide.Near;
+            float sign = at == StandSide.Far || at == StandSide.Right ? 1f : -1f;
+            return lateral ? new Vector2(along * PitchLength, sign * (halfW + off)) : new Vector2(sign * (halfL + off), along * PitchWidth);
         }
 
         private static void Place(Image image, Vector2 center, Vector2 size)
@@ -386,7 +446,14 @@ namespace Football.Game
             }
 
             StadiumState s = Session.UserStadium;
-            for (int t = 0; t < TiersPerCategory; t++)
+            if (_category == RemodelCategory.Stands && _map.Tap(p, Session, out string note))
+            {
+                Host.SetStatus(note);
+                Refresh();
+                return;
+            }
+
+            for (int t = 0; t < TiersPerCategory && _category != RemodelCategory.Stands; t++)
             {
                 if (!_cards[t].Contains(p))
                 {
@@ -422,6 +489,16 @@ namespace Football.Game
         {
             int ok = 0;
             RemodelResult last = RemodelResult.Ok;
+            if (_map.Any)
+            {
+                last = Session.BuildStands(_map.Plan);
+                if (last == RemodelResult.Ok)
+                {
+                    ok++;
+                    _map.Clear();
+                }
+            }
+
             for (int i = 0; i < Categories; i++)
             {
                 if (_selected[i] == 0)

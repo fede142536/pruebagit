@@ -165,7 +165,7 @@ namespace Football.Game
                 _careerUserIsHome = match.UserIsHome;
                 ShootoutOrder = match.ShootoutOrder;
                 AggregateLead = match.AggregateLead;
-                var look = new StadiumLook { Attendance = match.Attendance, Name = match.Stadium, Tiers = match.Tiers, StandsWork = match.StandsWork, Weather = match.Weather, Conditions = match.Conditions };
+                var look = new StadiumLook { Attendance = match.Attendance, Name = match.Stadium, Tiers = match.Tiers, StandsWork = match.StandsWork, Weather = match.Weather, Conditions = match.Conditions, Capacity = match.Capacity, Built = match.Built, WorkSides = match.WorkSides };
                 look.Recall(match.UserIsHome ? team : rival);
                 BeginUnsafe(team, rival, null, null, MatchResume.ReadKit(match.Kits[0]), MatchResume.ReadKit(match.Kits[1]), match.Difficulty, match.HalfMinutes, false,
                     match.Mode == BookmarkMode.Indoor, match.Teams[0], match.Teams[1], look, !match.UserIsHome, null, match, speedFactor);
@@ -841,6 +841,9 @@ namespace Football.Game
             bookmark.Stadium = look.Name;
             bookmark.Tiers = look.Tiers;
             bookmark.StandsWork = look.StandsWork;
+            bookmark.Capacity = look.Capacity;
+            bookmark.Built = look.Built ?? new Football.Core.Data.StandBuild();
+            bookmark.WorkSides = look.WorkSides;
             bookmark.Teams[0] = home;
             bookmark.Teams[1] = away;
             bookmark.Clubs[0] = _homeTeam.Name;

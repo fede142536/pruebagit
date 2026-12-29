@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Text;
+using Football.Core.Data;
 using Football.Core.Domain;
 
 namespace Football.Core.MatchCore
@@ -25,7 +26,7 @@ namespace Football.Core.MatchCore
     public sealed class MatchBookmark
     {
         private const int Magic = 0x4D504650;      // «PFPM»
-        private const int Version = 5, FirstVersion = 1, PictureSince = 2, TakersSince = 3, EliteSince = 4, ConditionsSince = 5; // la 1 no tenía foto ni hora; la 2, pateadores elegidos; la 3, puntos de élite; la 4, árbitro, césped ni altura: se siguen leyendo
+        private const int Version = 6, FirstVersion = 1, PictureSince = 2, TakersSince = 3, EliteSince = 4, ConditionsSince = 5, StandsSince = 6; // la 1 no tenía foto ni hora; la 2, pateadores elegidos; la 3, puntos de élite; la 4, árbitro, césped ni altura; la 5, las tribunas una por una: se siguen leyendo
         private const ulong NextSeed = 6364136223846793005UL;
         private const int MaxPlayers = 64, MaxTape = 1 << 24;   // más que esto es un archivo dañado
 
@@ -65,6 +66,12 @@ namespace Football.Core.MatchCore
         public int Tiers;
         /// <summary>Hay una tribuna en obra.</summary>
         public bool StandsWork;
+        /// <summary>Capacidad del estadio (0 = la que se deduce de los anillos).</summary>
+        public int Capacity;
+        /// <summary>Bandejas construidas en la carrera (vacío si no hay).</summary>
+        public StandBuild Built = new StandBuild();
+        /// <summary>Tribunas en obra: un bit por <see cref="StandSide"/>.</summary>
+        public int WorkSides;
         /// <summary>Camisetas elegidas de cada lado, como las guarda la presentación.</summary>
         public readonly string[] Kits = { string.Empty, string.Empty };
         /// <summary>Club de cada lado (nombre en el archivo de equipos).</summary>
@@ -233,6 +240,13 @@ namespace Football.Core.MatchCore
                 w.Write(Conditions.Altitude);
                 w.Write(Teams[0].StaminaDrain);
                 w.Write(Teams[1].StaminaDrain);
+                w.Write(Capacity);
+                w.Write(WorkSides);
+                w.Write(Built.Seats);
+                for (int i = 0; i < StandBuild.Sides; i++)
+                {
+                    w.Write((byte)Built.Trays[i]);
+                }
 
                 w.Flush();
                 return stream.ToArray();
@@ -319,6 +333,17 @@ namespace Football.Core.MatchCore
                         };
                         b.Teams[0].StaminaDrain = r.ReadSingle();
                         b.Teams[1].StaminaDrain = r.ReadSingle();
+                    }
+
+                    if (version >= StandsSince)
+                    {
+                        b.Capacity = r.ReadInt32();
+                        b.WorkSides = r.ReadInt32();
+                        b.Built.Seats = r.ReadInt32();
+                        for (int i = 0; i < StandBuild.Sides; i++)
+                        {
+                            b.Built.Trays[i] = r.ReadByte();
+                        }
                     }
 
                     return b.Tape.Length == length ? b : null;

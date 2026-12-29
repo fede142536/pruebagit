@@ -777,6 +777,8 @@ namespace Football.Game
         public float Scatter = 0.13f;
         /// <summary>Parte de la platea que mira sentada los momentos tranquilos.</summary>
         public float SeatedShare = 0.34f;
+        /// <summary>Lo mismo, en la platea y los palcos de un estadio con torre de palcos.</summary>
+        public float BoxSeatedShare = 0.9f;
         /// <summary>Parte de chicos.</summary>
         public float ChildShare = 0.05f;
         /// <summary>Popular: parte con la titular, con la suplente y con abrigos del club; el resto va de calle.</summary>

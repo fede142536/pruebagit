@@ -639,7 +639,7 @@ namespace Football.Game
                 return;
             }
 
-            float quarter = Mathf.PI * 0.5f;
+            float quarter = Mathf.PI * 0.5f * Sweep(sz);
             int n = Mathf.Max(2, Mathf.CeilToInt(quarter * radius / maxSegment));
             float step = quarter / n, chord = 2f * radius * Mathf.Sin(step * 0.5f);
             for (int i = 0; i < n; i++)
@@ -678,7 +678,7 @@ namespace Football.Game
             float segment = CurveSegment;
             for (int sx = -1; sx <= 1; sx += 2)
             {
-                int steps = _rows.Corner(sx < 0, sz < 0);
+                int steps = CornerRows(sx < 0, sz < 0);
                 if (steps == 0)
                 {
                     continue; // tribunas separadas
@@ -815,7 +815,7 @@ namespace Football.Game
         {
             for (int sx = -1; sx <= 1; sx += 2)
             {
-                int steps = _rows.Corner(sx < 0, sz < 0);
+                int steps = CornerRows(sx < 0, sz < 0);
                 if (steps == 0)
                 {
                     continue;
@@ -848,7 +848,7 @@ namespace Football.Game
                 return;
             }
 
-            float arc = Mathf.PI * 0.5f * radius;
+            float turn = Mathf.PI * 0.5f * Sweep(sz), arc = turn * radius;
             int count = (int)(arc / spacing);
             for (int k = 0; k < count; k++)
             {
@@ -864,7 +864,7 @@ namespace Football.Game
                     continue; // pasillo
                 }
 
-                float phi = (k + 0.5f) / count * Mathf.PI * 0.5f;
+                float phi = (k + 0.5f) / count * turn;
                 float c = Mathf.Cos(phi), sn = Mathf.Sin(phi);
                 Vector3 p = c0 + new Vector3(sx * c * radius, top, sz * sn * radius);
                 float yaw = Mathf.Atan2(-sz * c, -sx * sn) * Mathf.Rad2Deg;
@@ -1047,28 +1047,44 @@ namespace Football.Game
         private static readonly Color ScaffoldColor = new Color(0.85f, 0.62f, 0.12f);
 
         /// <summary>
-        /// Ampliación de tribunas en obra: andamios (postes y travesaños amarillos) donde va el anillo nuevo, detrás de la
-        /// tribuna de enfrente. La misma obra se ve en la vista isométrica de la pantalla del estadio.
+        /// Ampliación de tribunas en obra: andamios (postes y travesaños amarillos) donde va la bandeja nueva, detrás de cada
+        /// tribuna del plan. La misma obra se ve en la vista isométrica de la pantalla del estadio.
         /// </summary>
         private void BuildScaffolding(float halfL, float halfW)
         {
-            int next = _rows.Far;                       // el anillo nuevo va detrás del último
-            float z = halfW + StepOffset(next + StepsPerTier / 2);
-            float height = StepTop(next + StepsPerTier - 1);
-            float length = 2f * halfL + LateralExtra;
-            float scaffoldDepth = StepsPerTier * StepDepth;
-            int poles = (int)(length / ScaffoldPoleSpacing);
-            for (int k = 0; k <= poles; k++)
+            int sides = _look.WorkSides != 0 ? _look.WorkSides : 1 << (int)StandSide.Far;
+            foreach (CrowdEnd stand in new[] { CrowdEnd.Lateral, CrowdEnd.Left, CrowdEnd.Right }) // la del lado de la cámara no se ve durante el partido
             {
-                float x = -length * 0.5f + k * ScaffoldPoleSpacing;
-                StaticShape("Andamio", MeshKit.Box, ScaffoldColor, new Vector3(x, height * 0.5f, z - scaffoldDepth * 0.4f), new Vector3(0.15f, height, 0.15f));
-                StaticShape("Andamio", MeshKit.Box, ScaffoldColor, new Vector3(x, height * 0.5f, z + scaffoldDepth * 0.4f), new Vector3(0.15f, height, 0.15f));
+                StandSide side = stand == CrowdEnd.Lateral ? StandSide.Far : stand == CrowdEnd.Left ? StandSide.Left : StandSide.Right;
+                if ((sides & 1 << (int)side) != 0)
+                {
+                    Scaffold(stand, side == StandSide.Far ? 2f * halfL + LateralExtra : 2f * halfW + EndExtra);
+                }
+            }
+        }
+
+        private void Scaffold(CrowdEnd stand, float length)
+        {
+            if (stand == CrowdEnd.Lateral && HasTower)
+            {
+                return; // los pisos de palcos nuevos se hacen arriba del edificio
             }
 
-            for (float y = ScaffoldLevelHeight; y < height; y += ScaffoldLevelHeight)
+            int next = RowsOf(stand); // la bandeja nueva va detrás de la última fila
+            float off = StepOffset(next + StepsPerTier / 2), height = StepTop(next + StepsPerTier - 1), depth = StepsPerTier * StepDepth;
+            int poles = (int)(length / ScaffoldPoleSpacing);
+            for (int face = -1; face <= 1; face += 2)
             {
-                StaticShape("Andamio", MeshKit.Box, ScaffoldColor, new Vector3(0f, y, z - scaffoldDepth * 0.4f), new Vector3(length, 0.12f, 0.12f));
-                StaticShape("Andamio", MeshKit.Box, ScaffoldColor, new Vector3(0f, y, z + scaffoldDepth * 0.4f), new Vector3(length, 0.12f, 0.12f));
+                float at = off + face * depth * 0.4f;
+                for (int k = 0; k <= poles; k++)
+                {
+                    StandShape("Andamio", stand, ScaffoldColor, -length * 0.5f + k * ScaffoldPoleSpacing, height * 0.5f, at, 0.15f, height, 0.15f);
+                }
+
+                for (float y = ScaffoldLevelHeight; y < height; y += ScaffoldLevelHeight)
+                {
+                    StandShape("Andamio", stand, ScaffoldColor, 0f, y, at, length, 0.12f, 0.12f);
+                }
             }
         }
 
@@ -1207,7 +1223,7 @@ namespace Football.Game
                 int band = k / StepsPerTier;
                 if (k < _rows.Far && !InBox(k))
                 {
-                    CrowdRow(lateral, band, new Vector3(0f, top, halfW + off), lateralLen, true, spacing, mixed, FanMix.Side, ref seed, _look.Attendance);
+                    CrowdRow(lateral, band, new Vector3(0f, top, halfW + off), lateralLen, true, spacing, mixed, HasTower ? FanMix.Seats : FanMix.Side, ref seed, _look.Attendance);
                 }
 
                 for (int file = 0; file < FilesPerStep; file++)

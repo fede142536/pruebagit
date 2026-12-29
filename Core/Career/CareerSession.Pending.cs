@@ -78,6 +78,7 @@ namespace Football.Core.Career
             Safely(RestorePreSeason);
             Safely(RestorePlayerStats);
             Safely(RestoreMatchday);
+            Safely(RestoreStands);
             Safely(RestoreReserveLeague);
             _offers.Clear();
             _scoutAssignments.Clear();

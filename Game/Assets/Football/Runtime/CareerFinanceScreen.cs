@@ -426,7 +426,7 @@ namespace Football.Game
             string works = string.Empty;
             foreach (RemodelWork w in s.Works)
             {
-                works += "\n" + Locale.Get("stadium.category." + (int)w.Category) + " " + CareerText.Num(w.Tier) + ": "
+                works += "\n" + Locale.Get("stadium.category." + (int)w.Category) + (w.Plan != null ? string.Empty : " " + CareerText.Num(w.Tier)) + ": "
                          + CareerText.Format("stadium.weeks_left", w.RemainingWeeks);
             }
 

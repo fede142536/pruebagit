@@ -32,6 +32,10 @@ namespace Football.Game
         public int Capacity;
         /// <summary>Hay una ampliación de tribunas en obra.</summary>
         public bool StandsWork;
+        /// <summary>Bandejas construidas en la carrera (null = ninguna).</summary>
+        public StandBuild Built;
+        /// <summary>Tribunas en obra: un bit por <see cref="StandSide"/> (0 = la de enfrente, si <see cref="StandsWork"/>).</summary>
+        public int WorkSides;
         /// <summary>Clima del partido (oscurece la imagen, moja el césped y hace llover).</summary>
         public MatchWeather Weather;
         /// <summary>Árbitro, VAR, césped y altura (null = sin definir: los amistosos lo sortean).</summary>
@@ -98,7 +102,7 @@ namespace Football.Game
             }
         }
 
-        /// <summary>Aspecto del estadio de un partido guardado: solo se guardan los anillos, así que la capacidad se deduce del club y, si no coincide (el estadio creció), de los anillos.</summary>
+        /// <summary>Aspecto del estadio de un partido guardado: los guardados antes de D-347 solo traen los anillos: la capacidad se deduce del club y, si no coincide (el estadio creció), de los anillos.</summary>
         /// <param name="host">Equipo dueño de casa.</param>
         public void Recall(TeamDefinition host)
         {
@@ -106,9 +110,9 @@ namespace Football.Game
             if (!string.IsNullOrEmpty(Name) && !string.IsNullOrEmpty(host?.Club?.Stadium) && Name != host.Club.Stadium)
             {
                 Club = Name; // la sede de un torneo de verano
-                Capacity = Tiers * SeatsPerTier;
+                Capacity = Capacity > 0 ? Capacity : Tiers * SeatsPerTier;
             }
-            else if (known > 0 && TiersFor(known) != Tiers && Tiers < MaxTiers)
+            else if (Capacity <= 0 && known > 0 && TiersFor(known) != Tiers && Tiers < MaxTiers)
             {
                 Capacity = Tiers * SeatsPerTier;
             }
@@ -122,7 +126,20 @@ namespace Football.Game
             Attendance = Mathf.Clamp01(attendance),
             Tiers = TiersFor(stadium.Capacity),
             Capacity = stadium.Capacity,
-            StandsWork = stadium.ActiveWork(RemodelCategory.Stands) != null
+            StandsWork = stadium.ActiveWork(RemodelCategory.Stands) != null,
+            Built = stadium.Built,
+            WorkSides = SidesOf(stadium.ActiveWork(RemodelCategory.Stands)?.Plan)
         };
+
+        private static int SidesOf(int[] plan)
+        {
+            int sides = 0;
+            for (int i = 0; plan != null && i < plan.Length; i++)
+            {
+                sides |= plan[i] > 0 ? 1 << i : 0;
+            }
+
+            return sides;
+        }
     }
 }

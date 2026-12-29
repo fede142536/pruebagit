@@ -36,7 +36,11 @@ namespace Football.Game
             float endLen = 2f * halfW + CrowdEndExtra, lateralLen = 2f * halfL + CrowdLateralExtra;
             Dress(CrowdEnd.Left, halfL, halfW, _rows.Left, endLen, 0, true);
             Dress(CrowdEnd.Right, halfL, halfW, _rows.Right, endLen, 2, false);
-            Dress(CrowdEnd.Lateral, halfL, halfW, _rows.Far, lateralLen, 1, false);
+            if (!HasTower) // en la platea y los palcos no hay hinchada con banderas
+            {
+                Dress(CrowdEnd.Lateral, halfL, halfW, _rows.Far, lateralLen, 1, false);
+            }
+
             _tifo = 0f;
             _tifoOut = true;
             return true;
@@ -157,11 +161,6 @@ namespace Football.Game
             foreach (int cut in Cuts(steps))
             {
                 HangRow(sheet, plane, back * (BalconyFront(cut) - BalconyReach - BalconyRailThick * 0.5f - StepOffset(0) - RagRailGap), BalconyFloor(cut) + BalconyRailOver, length, t.RagGap * BalconyRagGap, seed + UpperSeed * _rows.Tray(cut));
-            }
-
-            if (HasTower && steps == _rows.Far && Mathf.Abs(plane.Side.x) > 0.5f)
-            {
-                return; // detrás están los palcos, no un muro
             }
 
             float wallZ = steps * StepDepth - StepDepth * 0.5f - RagWallGap;

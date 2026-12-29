@@ -15,6 +15,8 @@ namespace Football.Game
         {
             /// <summary>Platea: hay gente sentada y más ropa de calle.</summary>
             Side,
+            /// <summary>Platea y palcos: casi todos sentados.</summary>
+            Seats,
             /// <summary>Popular: casi todos con la titular, de pie y cantando.</summary>
             Popular,
             /// <summary>Cabecera de enfrente: de pie, con más camisetas suplentes.</summary>
@@ -97,7 +99,7 @@ namespace Football.Game
             float pick = Chance(seed, StyleSalt), body = Chance(seed, BodySalt), phase = Chance(seed, PhaseSalt), place = Chance(seed, PlaceSalt);
             int style = pick < shares.x ? (int)FanStyle.First : pick < shares.x + shares.y ? (int)FanStyle.Second : pick < shares.x + shares.y + shares.z ? (int)FanStyle.Coat : (int)FanStyle.Street;
             int from = StyleFirst[style], count = Mathf.Max(1, StyleFirst[style + 1] - from), look = from + Mathf.Min(count - 1, (int)(Mathf.Repeat(body * 7.13f, 1f) * count));
-            bool child = Mathf.Repeat(phase * 11.7f, 1f) < t.ChildShare, seated = mix == FanMix.Side && !child && Mathf.Repeat(place * 5.3f, 1f) < t.SeatedShare;
+            bool child = Mathf.Repeat(phase * 11.7f, 1f) < t.ChildShare, seated = !child && (mix == FanMix.Seats || mix == FanMix.Side) && Mathf.Repeat(place * 5.3f, 1f) < (mix == FanMix.Seats ? t.BoxSeatedShare : t.SeatedShare);
             float tall = child ? Mathf.Lerp(ChildFrom, ChildTo, body) : Mathf.Lerp(AdultFrom, 1f, body), calm = Mathf.Repeat(phase * 3.7f, 1f) * (mix == FanMix.Popular ? t.PopularReserve : 1f);
             float tone = 1f - t.ToneSpread * Mathf.Repeat(place * 13.1f, 1f), warm = (Mathf.Repeat(body * 17.9f, 1f) - 0.5f) * 0.05f;
             feet += new Vector3((place - 0.5f) * 2f * t.Scatter, 0f, (Mathf.Repeat(place * 29f, 1f) - 0.5f) * 2f * t.Scatter);

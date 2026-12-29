@@ -140,6 +140,46 @@ namespace Football.Core.Data
         private static T Parse<T>(string text, T fallback) where T : struct => Enum.TryParse(text, true, out T value) && Enum.IsDefined(typeof(T), value) ? value : fallback;
     }
 
+    /// <summary>Las cuatro tribunas, en el orden en que se guardan.</summary>
+    public enum StandSide
+    {
+        /// <summary>Lateral de enfrente de la cámara.</summary>
+        Far,
+        /// <summary>Lateral del lado de la cámara.</summary>
+        Near,
+        /// <summary>Cabecera izquierda.</summary>
+        Left,
+        /// <summary>Cabecera derecha.</summary>
+        Right
+    }
+
+    /// <summary>Lo que se construyó en un estadio durante la carrera: bandejas nuevas en cada tribuna, o pisos de palcos donde hay un edificio de palcos (D-347).</summary>
+    public sealed class StandBuild
+    {
+        /// <summary>Cantidad de tribunas.</summary>
+        public const int Sides = 4;
+        /// <summary>Bandejas agregadas en cada tribuna, por <see cref="StandSide"/>.</summary>
+        public readonly int[] Trays = new int[Sides];
+        /// <summary>Lugares que sumaron entre todas.</summary>
+        public int Seats;
+
+        /// <summary>Bandejas agregadas en total.</summary>
+        public int Total => Trays[0] + Trays[1] + Trays[2] + Trays[3];
+
+        /// <summary>Suma una obra terminada.</summary>
+        /// <param name="trays">Bandejas nuevas de cada tribuna.</param>
+        /// <param name="seats">Lugares nuevos.</param>
+        public void Add(int[] trays, int seats)
+        {
+            for (int i = 0; i < Sides; i++)
+            {
+                Trays[i] += trays[i];
+            }
+
+            Seats += seats;
+        }
+    }
+
     /// <summary>Cuántos escalones tiene cada tribuna.</summary>
     public readonly struct StandRows
     {
@@ -151,6 +191,8 @@ namespace Football.Core.Data
         public readonly int Upper;
         /// <summary>Primer escalón de la tercera bandeja; 0 = no hay.</summary>
         public readonly int Top;
+        /// <summary>Primer escalón de la cuarta bandeja, que solo existe si se construye en la carrera; 0 = no hay.</summary>
+        public readonly int Crown;
         /// <summary>Las dos esquinas de enfrente están abiertas.</summary>
         public readonly bool OpenFar;
 
@@ -163,7 +205,8 @@ namespace Football.Core.Data
         /// <param name="upper">Primer escalón de la bandeja alta (0 = no tiene).</param>
         /// <param name="top">Primer escalón de la tercera bandeja (0 = no tiene).</param>
         /// <param name="openFar">Las esquinas de enfrente abiertas.</param>
-        public StandRows(int far, int near, int left, int right, bool open, int upper = 0, int top = 0, bool openFar = false)
+        /// <param name="crown">Primer escalón de la cuarta bandeja (0 = no tiene).</param>
+        public StandRows(int far, int near, int left, int right, bool open, int upper = 0, int top = 0, bool openFar = false, int crown = 0)
         {
             Far = far;
             Near = near;
@@ -173,15 +216,24 @@ namespace Football.Core.Data
             Upper = upper;
             Top = top;
             OpenFar = openFar;
+            Crown = crown;
         }
 
         /// <summary>Una tribuna de tantos escalones llega a la bandeja alta.</summary>
         /// <param name="rows">Escalones de la tribuna.</param>
         public bool HasUpper(int rows) => Upper > 0 && rows > Upper;
 
-        /// <summary>Bandeja de un escalón: 0 la de abajo, 1 la alta, 2 la tercera.</summary>
+        /// <summary>Bandeja de un escalón: 0 la de abajo, 1 la alta, 2 la tercera, 3 la cuarta.</summary>
         /// <param name="row">Escalón, desde 0.</param>
-        public int Tray(int row) => Top > 0 && row >= Top ? 2 : Upper > 0 && row >= Upper ? 1 : 0;
+        public int Tray(int row) => Crown > 0 && row >= Crown ? 3 : Top > 0 && row >= Top ? 2 : Upper > 0 && row >= Upper ? 1 : 0;
+
+        /// <summary>Escalones de una tribuna.</summary>
+        /// <param name="side">Cuál.</param>
+        public int Of(StandSide side) => side == StandSide.Far ? Far : side == StandSide.Near ? Near : side == StandSide.Left ? Left : Right;
+
+        /// <summary>Bandejas de una tribuna (1 a 4).</summary>
+        /// <param name="side">Cuál.</param>
+        public int TraysOf(StandSide side) => 1 + Tray(Of(side) - 1);
 
         /// <summary>La tribuna más alta.</summary>
         public int Tallest => Math.Max(Math.Max(Far, Near), Math.Max(Left, Right));
@@ -217,6 +269,12 @@ namespace Football.Core.Data
         public float SecondShare = 0.38f, ThirdShare = 0.71f;
         /// <summary>Escalones de la platea al pie de una torre de palcos.</summary>
         public int TowerRows = 6;
+        /// <summary>Bandejas que puede tener una tribuna como mucho.</summary>
+        public int MostTrays = 4;
+        /// <summary>Pisos de palcos que se le pueden agregar a un estadio que en lugar de una tribuna tiene un edificio de palcos.</summary>
+        public int MostBoxFloors = 2;
+        /// <summary>Escalones de cada bandeja que se construye en la carrera.</summary>
+        public int BuiltRows = 5;
         /// <summary>Alto del frente entre las dos bandejas (m), además de lo que sube un escalón.</summary>
         public float UpperRise = 3.2f;
         /// <summary>Un estilo por club.</summary>
@@ -273,6 +331,43 @@ namespace Football.Core.Data
 
             return new StandRows(style.Tower > 0 ? TowerRows : Side(style.Far), Side(style.Near), Side(style.Left), Side(style.Right), style.Open, upper, third, style.OpenFar);
         }
+
+        /// <summary>Escalones de cada tribuna de un estadio al que se le agregaron bandejas.</summary>
+        /// <param name="style">Estilo.</param>
+        /// <param name="capacity">Capacidad de hoy, con lo construido.</param>
+        /// <param name="built">Lo construido en la carrera (null = nada).</param>
+        /// <returns>La medida: lo que ya estaba queda igual y cada bandeja nueva va encima, a la misma altura en todas las tribunas.</returns>
+        public StandRows Rows(StadiumStyle style, int capacity, StandBuild built)
+        {
+            if (built == null || built.Total == 0)
+            {
+                return Rows(style, capacity);
+            }
+
+            StandRows was = Rows(style, Math.Max(1, (capacity > 0 ? capacity : style.Capacity) - built.Seats));
+            int upper = was.Upper > 0 ? was.Upper : was.Tallest, top = was.Top > 0 ? was.Top : Math.Max(was.Tallest, upper + BuiltRows), crown = Math.Max(was.Tallest, top + BuiltRows);
+            var rows = new int[StandBuild.Sides];
+            int highest = was.Top > 0 ? 3 : 2;
+            for (int i = 0; i < rows.Length; i++)
+            {
+                rows[i] = was.Of((StandSide)i);
+                if (built.Trays[i] <= 0 || IsBoxes(style, (StandSide)i))
+                {
+                    continue;
+                }
+
+                int trays = Math.Min(MostTrays, was.TraysOf((StandSide)i) + built.Trays[i]);
+                rows[i] = Math.Max(rows[i], trays >= 4 ? crown + BuiltRows : trays == 3 ? Math.Min(crown, top + BuiltRows) : Math.Min(top, upper + BuiltRows));
+                highest = Math.Max(highest, trays);
+            }
+
+            return new StandRows(rows[0], rows[1], rows[2], rows[3], was.Open, upper, highest >= 3 ? top : 0, was.OpenFar, highest >= 4 ? crown : 0);
+        }
+
+        /// <summary>Ahí no hay tribuna sino platea y un edificio de palcos: lo que se construye son pisos de palcos.</summary>
+        /// <param name="style">Estilo.</param>
+        /// <param name="side">Tribuna.</param>
+        public static bool IsBoxes(StadiumStyle style, StandSide side) => side == StandSide.Far && style.Tower > 0;
 
         /// <summary>El estadio tiene bandeja alta.</summary>
         /// <param name="capacity">Capacidad.</param>

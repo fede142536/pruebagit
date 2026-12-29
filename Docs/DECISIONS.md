@@ -3362,3 +3362,18 @@ Al ver los números juntos aparecieron diferencias entre los partidos que se jue
 - **Límites:** en el óvalo se curvan las esquinas (15 a 21 m de radio) y los lados siguen rectos; para que la curva no pise los carteles, las tribunas se alejan (`Gap`). Con la tribuna llena, el público tapa casi todo el color de las butacas. No se dibujan los escudos ni las letras pintadas en las tribunas, ni la fachada de afuera, que ninguna cámara del juego muestra. De qué lado queda cada tribuna respecto de la cámara es criterio nuestro.
 - Pruebas: `StadiumStylesTests` y el plan `estadios`.
 - **Costo** con la cámara de TV: River 134.100 triángulos por imagen (130.800 con D-345); Racing 113.400 (igual); Boca 94.600; todos entran en 256 MB. En el A13 no está medido.
+
+## D-347 · La Bombonera corregida y bandejas nuevas tribuna por tribuna, con mapa — Aceptada (pedido del usuario, 29/12/2026)
+
+«Revisá el estadio de Boca, las esquinas. Al remodelar cualquier estadio, permití crear una o varias bandejas y mostrar un mapa del estadio con las tribunas que quiero crear. En la parte de los palcos de la cancha de Boca es solo palco, no hay tribunas, son plateas y palcos.»
+
+- **Esquinas de Boca:** las tres bandejas doblan hacia los palcos y terminan contra una torre azul con mástil en cada punta (`Sweep`); antes quedaban abiertas. Las dos del lado de la cámara son más redondas. Corrige lo de D-346.
+- **Palcos de Boca:** platea abajo, un piso vidriado y tres de balcones de cemento claro con baranda y tabiques, y techo con luces. La gente está sentada (`BoxSeatedShare`) y no hay telón, tiras ni banderas de la hinchada.
+- **Mapa** (`StandMap`, solapa TRIBUNAS de REMODELAR ESTADIO): la cancha desde arriba con las cuatro tribunas. Cada toque suma una bandeja; cuando no entra otra, las quita. Muestra lo que hay, lo elegido y lo que está en obra. Se eligen varias y se contratan juntas como una sola obra.
+- **Hasta cuatro bandejas por tribuna**, para que también se pueda ampliar un estadio que ya tiene tres. Donde hay palcos no se agregan bandejas sino hasta dos pisos de palcos.
+- **Costo, lugares y semanas** en `career.json` (`TraySeats`, `TrayCost`, `TrayWeeks`), parecidos por lugar a los niveles de antes. Las obras simultáneas tardan lo de la más larga más el 35 % de las otras, y cada lado en obra cierra el 8 % de la cancha.
+- **Lo construido se ve en el partido:** crece solo esa tribuna y el resto queda igual (`StadiumStyles.Rows` con `StandBuild`). Mientras dura la obra hay andamios en esa tribuna, salvo en la del lado de la cámara y en los palcos.
+- **Partidas viejas:** una obra de tribunas ya contratada termina como antes. Lo construido se guarda aparte (`stands.built`, `stands.plan`) y el partido a medias lo recuerda (formato 6, muestra `partido-v7.curso`).
+- **Límite:** las esquinas llegan hasta la altura de la más baja de las dos tribunas que unen, como hasta ahora.
+- **Costo gráfico** con la cámara de TV: Boca 96.100 triángulos (94.600 antes); River con cuatro bandejas en todo el estadio, el peor caso, 160.200 (134.100 sin ampliar). Entran en 256 MB. En el A13 no está medido.
+- Pruebas: `StandPlanTests`, `MatchTapeTests` y los planes `obras` y `estadios` (`--bandejas`) de la página.

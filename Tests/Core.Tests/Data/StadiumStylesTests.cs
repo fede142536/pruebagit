@@ -17,7 +17,11 @@ namespace Football.Core.Tests.Data
         private const int BigCapacity = 40000;
         private static readonly JsonSerializerOptions Options = new JsonSerializerOptions { IncludeFields = true };
 
-        private static readonly StadiumStyles Styles = JsonSerializer.Deserialize<StadiumStyles>(File.ReadAllText(TeamBuilderTests.RepoFile("Data", "teams", "stadiums.json")), Options);
+        private static readonly StadiumStyles Styles = Load();
+
+        /// <summary>Lee el archivo de estadios del repositorio.</summary>
+        internal static StadiumStyles Load() => JsonSerializer.Deserialize<StadiumStyles>(File.ReadAllText(TeamBuilderTests.RepoFile("Data", "teams", "stadiums.json")), Options);
+
 
         private static readonly TeamDefinition[] Teams = new[] { "argentina.json", "leagues.json", "continental.json" }
             .SelectMany(f => JsonSerializer.Deserialize<TeamDatabase>(File.ReadAllText(TeamBuilderTests.RepoFile("Data", "teams", f)), Options).Teams).ToArray();

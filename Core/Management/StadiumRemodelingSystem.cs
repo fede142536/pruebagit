@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Football.Core.Common;
+using Football.Core.Data;
 using Football.Core.Domain;
 
 namespace Football.Core.Management
@@ -59,6 +60,10 @@ namespace Football.Core.Management
         public int RemainingWeeks;
         /// <summary>Costo pagado.</summary>
         public long Cost;
+        /// <summary>Bandejas nuevas de cada tribuna, por <see cref="StandSide"/> (null = una obra de tribunas anterior a D-347 o de otra categoría).</summary>
+        public int[] Plan;
+        /// <summary>Lugares que suma ese plan.</summary>
+        public int Seats;
 
         /// <summary>Avance de 0 a 1.</summary>
         public float Progress => TotalWeeks <= 0 ? 1f : 1f - (float)RemainingWeeks / TotalWeeks;
@@ -71,6 +76,8 @@ namespace Football.Core.Management
         public string Name = string.Empty;
         /// <summary>Capacidad definitiva (las tribunas en obra no suman hasta terminar).</summary>
         public int Capacity;
+        /// <summary>Bandejas construidas en la carrera.</summary>
+        public readonly StandBuild Built = new StandBuild();
         /// <summary>Plazas de estacionamiento.</summary>
         public int ParkingSpaces;
         /// <summary>Nivel de estacionamiento y accesos hecho (0–3).</summary>
@@ -113,7 +120,15 @@ namespace Football.Core.Management
         public int[] StandSeats = { 4000, 8000, 12000 };
         /// <summary>Plazas que suma cada nivel de estacionamiento.</summary>
         public int[] ParkingSpaces = { 1000, 2500, 5000 };
-        /// <summary>Fracción de la capacidad clausurada mientras hay obra en las tribunas.</summary>
+        /// <summary>Lugares que suma cada bandeja: segunda, tercera y cuarta de un lateral; segunda, tercera y cuarta de una cabecera; y un piso de palcos.</summary>
+        public int[] TraySeats = { 5000, 4000, 3200, 3500, 2800, 2300, 900 };
+        /// <summary>Costo de cada bandeja, en el mismo orden.</summary>
+        public long[] TrayCost = { 6_000_000_000, 5_600_000_000, 5_200_000_000, 4_200_000_000, 3_900_000_000, 3_700_000_000, 2_600_000_000 };
+        /// <summary>Semanas de obra de cada bandeja, en el mismo orden.</summary>
+        public int[] TrayWeeks = { 22, 28, 34, 18, 24, 30, 16 };
+        /// <summary>Varias bandejas se hacen a la vez: además de la más larga, cada una de las otras suma esta parte de sus semanas.</summary>
+        public float ExtraTrayWeeks = 0.35f;
+        /// <summary>Fracción de la capacidad clausurada mientras hay obra en las tribunas, por cada tribuna en obra.</summary>
         public float ClosedShareDuringStands = 0.08f;
         /// <summary>Gasto extra por espectador según el nivel de servicios (0–3).</summary>
         public long[] SecondaryPerSpectator = { 0, 1500, 2500, 3500 };
@@ -125,6 +140,21 @@ namespace Football.Core.Management
         public long MerchPerReputation = 4_000_000;
         /// <summary>Multiplicador de los días de lesión según el estado del campo (malo … excelente).</summary>
         public float[] InjuryFactor = { 1.2f, 1.05f, 1f, 0.9f, 0.82f };
+    }
+
+    /// <summary>Presupuesto de un plan de tribunas.</summary>
+    public struct StandQuote
+    {
+        /// <summary>Bandejas nuevas en total.</summary>
+        public int Trays;
+        /// <summary>Lugares que suma.</summary>
+        public int Seats;
+        /// <summary>Costo.</summary>
+        public long Cost;
+        /// <summary>Semanas de obra.</summary>
+        public int Weeks;
+        /// <summary>Parte de la capacidad clausurada durante la obra (0–1).</summary>
+        public float Closed;
     }
 
     /// <summary>Aviso de obra terminada.</summary>
@@ -166,6 +196,80 @@ namespace Football.Core.Management
         /// <summary>El nivel se puede contratar (las tribunas siempre; el resto, solo niveles todavía no hechos).</summary>
         public static bool IsAvailable(StadiumState s, RemodelCategory category, int tier) =>
             tier >= 1 && tier <= 3 && (category == RemodelCategory.Stands || tier > s.LevelOf(category));
+
+        private const int HigherTrays = 3; // segunda, tercera y cuarta
+
+        /// <summary>Presupuesto de agregar bandejas.</summary>
+        /// <param name="current">Bandejas que ya tiene cada tribuna, por <see cref="StandSide"/>.</param>
+        /// <param name="add">Bandejas nuevas de cada una.</param>
+        /// <param name="boxes">En qué lados lo que se agrega son pisos de palcos.</param>
+        /// <param name="c">Parámetros.</param>
+        public static StandQuote QuoteStands(int[] current, int[] add, bool[] boxes, StadiumConfig c)
+        {
+            var q = new StandQuote();
+            int longest = 0, sum = 0, stands = 0;
+            for (int side = 0; side < StandBuild.Sides; side++)
+            {
+                stands += add[side] > 0 ? 1 : 0;
+                for (int i = 0; i < add[side]; i++)
+                {
+                    int k = boxes[side] ? 2 * HigherTrays : (side >= (int)StandSide.Left ? HigherTrays : 0) + Math.Max(0, Math.Min(HigherTrays - 1, current[side] + i - 1));
+                    q.Trays++;
+                    q.Seats += c.TraySeats[k];
+                    q.Cost += c.TrayCost[k];
+                    longest = Math.Max(longest, c.TrayWeeks[k]);
+                    sum += c.TrayWeeks[k];
+                }
+            }
+
+            q.Weeks = longest + (int)Math.Round((sum - longest) * c.ExtraTrayWeeks);
+            q.Closed = stands * c.ClosedShareDuringStands;
+            return q;
+        }
+
+        /// <summary>Contrata un plan de tribunas: lo paga y lo deja en curso como una sola obra.</summary>
+        /// <param name="s">Estadio.</param>
+        /// <param name="finances">Caja del club.</param>
+        /// <param name="current">Bandejas que ya tiene cada tribuna.</param>
+        /// <param name="add">Bandejas nuevas de cada una.</param>
+        /// <param name="most">Bandejas que puede tener cada una como mucho.</param>
+        /// <param name="boxes">En qué lados lo que se agrega son pisos de palcos.</param>
+        /// <param name="date">Fecha (para el libro contable).</param>
+        /// <param name="c">Parámetros.</param>
+        public static RemodelResult ContractStands(StadiumState s, ClubFinances finances, int[] current, int[] add, int[] most, bool[] boxes, DateTime date, StadiumConfig c)
+        {
+            if (s.ActiveWork(RemodelCategory.Stands) != null)
+            {
+                return RemodelResult.CategoryBusy;
+            }
+
+            for (int i = 0; i < StandBuild.Sides; i++)
+            {
+                if (add[i] < 0 || add[i] > 0 && current[i] + add[i] > most[i])
+                {
+                    return RemodelResult.InvalidTier;
+                }
+            }
+
+            StandQuote q = QuoteStands(current, add, boxes, c);
+            if (q.Trays == 0)
+            {
+                return RemodelResult.InvalidTier;
+            }
+
+            if (finances.Cash < q.Cost)
+            {
+                return RemodelResult.NoMoney;
+            }
+
+            finances.Record(date, FinanceCategory.Construction, -q.Cost);
+            s.Works.Add(new RemodelWork
+            {
+                Category = RemodelCategory.Stands, Tier = Math.Min(q.Trays, 3), TotalWeeks = q.Weeks, RemainingWeeks = q.Weeks, Cost = q.Cost,
+                Plan = (int[])add.Clone(), Seats = q.Seats
+            });
+            return RemodelResult.Ok;
+        }
 
         /// <summary>Contrata una obra: la paga y la deja en curso.</summary>
         /// <param name="s">Estadio.</param>
@@ -224,7 +328,12 @@ namespace Football.Core.Management
             switch (w.Category)
             {
                 case RemodelCategory.Stands:
-                    s.Capacity += c.StandSeats[w.Tier - 1];
+                    s.Capacity += w.Plan != null ? w.Seats : c.StandSeats[w.Tier - 1];
+                    if (w.Plan != null)
+                    {
+                        s.Built.Add(w.Plan, w.Seats);
+                    }
+
                     break;
                 case RemodelCategory.Parking:
                     s.ParkingSpaces += c.ParkingSpaces[w.Tier - 1];
@@ -241,8 +350,17 @@ namespace Football.Core.Management
         }
 
         /// <summary>Capacidad habilitada hoy (con el sector en obra clausurado mientras se amplían las tribunas).</summary>
-        public static int UsableCapacity(StadiumState s, StadiumConfig c) =>
-            s.ActiveWork(RemodelCategory.Stands) != null ? (int)(s.Capacity * (1f - c.ClosedShareDuringStands)) : s.Capacity;
+        public static int UsableCapacity(StadiumState s, StadiumConfig c)
+        {
+            RemodelWork work = s.ActiveWork(RemodelCategory.Stands);
+            int stands = 0;
+            for (int i = 0; work?.Plan != null && i < work.Plan.Length; i++)
+            {
+                stands += work.Plan[i] > 0 ? 1 : 0;
+            }
+
+            return work != null ? (int)(s.Capacity * (1f - Math.Max(1, stands) * c.ClosedShareDuringStands)) : s.Capacity;
+        }
 
         /// <summary>Ingreso complementario de un partido de local (gastronomía, tienda y estacionamiento por espectador, más palcos).</summary>
         public static long MatchdayExtras(StadiumState s, int spectators, StadiumConfig c) =>

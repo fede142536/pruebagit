@@ -401,6 +401,7 @@
     "FileGap": 0.5,
     "Scatter": 0.13,
     "SeatedShare": 0.34,
+    "BoxSeatedShare": 0.9,
     "ChildShare": 0.05,
     "Popular": {"x": 0.66, "y": 0.1, "z": 0.15},
     "End": {"x": 0.44, "y": 0.25, "z": 0.17},

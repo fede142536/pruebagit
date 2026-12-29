@@ -507,6 +507,7 @@ namespace Football.Game
             }
 
             configs.Content = LoadContent();
+            configs.Stadiums = StadiumLook.Styles;
             return configs;
         }
 
