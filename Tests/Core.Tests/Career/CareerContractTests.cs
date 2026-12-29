@@ -155,6 +155,8 @@ namespace Football.Core.Tests.Career
             Assert.That(s.Data.Manager.Sacked, Is.True);
             Assert.That(Count(s, "news.dt_failed_0"), Is.EqualTo(1));
             Assert.That(Count(s, "news.manager_sacked"), Is.Zero, "el motivo se dice una sola vez");
+            Assert.That(s.SackedOver().Same(Top(1)), Is.True, "la pantalla puede decir por qué");
+            Assert.That(s.PerformanceLevel, Is.EqualTo(PerformanceLevel.Below), "al que echan no le fue «cerca de lo pedido»");
         }
 
         [Test]

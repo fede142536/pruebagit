@@ -40,6 +40,7 @@ namespace Football.Game
         /// <summary>Lo que hace cada botón de abajo según la situación del DT.</summary>
         private enum Step { None, Back, Contract, Resign, Tables, Inbox, Week, Wait, StayFree }
 
+        private readonly Text _why; // por qué lo echaron
         private readonly Step[] _steps = new Step[Figures];
 
         /// <summary>Crea la pantalla (oculta).</summary>
@@ -80,6 +81,7 @@ namespace Football.Game
                 _bottom[i] = UiKit.Button(p, "Abajo" + i, new Vector2(265f + i * 463.3f, BottomY), new Vector2(450f, 76f), string.Empty, 28, UiTheme.Button);
             }
 
+            _why = UiKit.Label(p, "PorQue", new Vector2(1655f, BottomY), new Vector2(446f, 84f), string.Empty, 26, UiTheme.Danger);
             Transform ask = CreateGroup(root, "Pregunta"); // fuera de la pantalla: el velo tapa también la barra de arriba
             _ask = ask.gameObject;
             UiKit.Panel(ask, "Velo", UiKit.Reference * 0.5f, UiKit.FullScreenSize, new Color(0f, 0f, 0f, 0.78f));
@@ -170,8 +172,8 @@ namespace Football.Game
             _figureHint[0].text = free ? FreeSince()
                 : Data.Manager.Sacked ? Locale.Get("jobs.sacked") : CareerText.Format("jobs.since", CareerText.Date(c.Since));
             _figureHint[0].color = Data.Manager.Sacked ? UiTheme.Danger : UiTheme.TextDim;
-            _figure[1].text = free ? "—" : CareerText.Format("jobs.per_week", CareerText.Price(c.WeeklyWage));
-            _figureHint[1].text = free ? Locale.Get("jobs.no_contract") : CareerText.Format("jobs.until", ContractText.Ends(c.End));
+            _figure[1].text = free || Data.Manager.Sacked ? "—" : CareerText.Format("jobs.per_week", CareerText.Price(c.WeeklyWage));
+            _figureHint[1].text = free || Data.Manager.Sacked ? Locale.Get("jobs.no_contract") : CareerText.Format("jobs.until", ContractText.Ends(c.End));
             _figure[2].text = CareerText.Num(Mathf.RoundToInt(Session.Prestige)) + " / 100";
             _figureHint[2].text = Locale.Get("jobs.prestige_hint");
             PerformanceLevel level = Session.PerformanceLevel;
@@ -279,9 +281,12 @@ namespace Football.Game
 
         private void RefreshSteps()
         {
+            _why.gameObject.SetActive(Data.Manager.Sacked);
             if (Data.Manager.Sacked)
             {
                 SetSteps(Step.StayFree, Step.Tables, Step.Inbox, Step.None);
+                ClubDemand over = Session.SackedOver();
+                _why.text = over == null ? Locale.Get("jobs.sacked_why.other") : CareerText.Format("jobs.sacked_why." + (int)over.Category, over.Place);
             }
             else if (Session.HasClub)
             {

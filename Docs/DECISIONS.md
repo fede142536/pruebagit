@@ -3268,3 +3268,17 @@ Al ver los números juntos aparecieron diferencias entre los partidos que se jue
 - **Pase atrás.** Vale lo que dice la IFAB: habilita estar detrás de la pelota al salir el pase, no la dirección en que va.
 - **Tolerancia.** Sin VAR, el asistente deja seguir hasta 35 cm (duda a favor del que ataca); con VAR, un gol se revisa al centímetro. Se mide el centro del cuerpo, no cada parte.
 - Pruebas: `OffsideLawTests` y el plan `offside` de la página. Mediciones en `BALANCE.md`.
+
+## D-339 · Contratos del DT con exigencias — Aceptada (pedido del usuario, 28/12/2026)
+«Permití los contratos de los técnicos. Al elegir un equipo el mismo debe plantear expectativas de logros y las debo cumplir. Si no las hago me despiden, los contratos son por una determinada cantidad de años o meses. Dependiendo la categoría del club las exigencias varían. Puedo renovar o no […] Dependiendo de mi rendimiento otros clubes me vienen a buscar, pueden ser de mejor calidad o no.»
+- **Una exigencia excluyente por contrato.** Primera: los grandes y los de media tabla piden un puesto (parte de la cantidad de equipos: 22 %, 53 %); los chicos, no descender. Primera Nacional: los grandes piden ascender y los demás un puesto (35 %, 70 %). Los otros cuatro objetivos siguen moviendo solo la popularidad.
+- **Se responde al cerrar la temporada.** Si no se cumplió, despido; un título ese año salva. La popularidad debajo del mínimo también despide, como antes. Las quejas de los hinchas pesan menos en clubes chicos y solo piden la salida del DT si además no se está cumpliendo.
+- **Plazo:** 6 meses, 1 año o 2 años y medio según cuánto cartel tiene el DT frente al club; vence a fines de junio o de diciembre. El de junio también se evalúa al vencer.
+- **Tomar un club empezado el año:** la exigencia se afloja hasta fin de temporada según dónde está el equipo, y después rige la completa.
+- **Renovar:** el club propone 60 días antes del final si hoy se cumple. Si el equipo rindió de más, pide más. Se firma, se deja para después o se rechaza: en ese caso se cumple el contrato y se queda libre sin costo de reputación. Quien no contesta hasta 15 días después del final sigue en el club.
+- **Pedir una mejora, una sola vez:** sueldo, tiempo o exigencia. «No descender» no se negocia.
+- **Rendimiento** (puesto frente a lo pedido y puntos recientes): bueno, llaman clubes de hasta 16 puntos más de reputación; malo y todavía con trabajo, solo clubes más chicos que ofrecen empezar de nuevo.
+- **Pantalla:** `CareerContractScreen`, una sola para propuesta, oferta, renovación y contrato vigente. Se abre al empezar la carrera, desde OFICINA → MI CONTRATO y desde VER CONTRATO en el mercado de técnicos.
+- **Carreras guardadas:** el contrato viejo sigue y toma la exigencia que corresponde al club.
+- Con `FireThreshold` en 0 nadie despide. En torneos sueltos no hay contrato.
+- Pruebas: `CareerContractTests` y el plan `contrato` de la página. Mediciones en `BALANCE.md`.

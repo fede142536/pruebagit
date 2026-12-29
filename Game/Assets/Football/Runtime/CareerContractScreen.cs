@@ -137,7 +137,7 @@ namespace Football.Game
             ManagerContract mine = Session.MyContract;
             int clubId = o != null ? o.ClubId : Data.UserClubId;
             Club club = Data.Club(clubId);
-            ClubDemand demand = o != null ? o.Demand : Session.DemandNow, later = o != null ? Session.LaterDemand(clubId, demand) : mine.Demand;
+            ClubDemand demand = o != null ? o.Demand : Session.DemandNow, later = o == null ? mine.Demand : o.Reason == JobOfferReason.Renewal ? demand : Session.LaterDemand(clubId, demand);
             _crest.Set(TeamOf(club));
             _club.text = club.Name;
             int place = Session.LeaguePlace(clubId);
@@ -177,7 +177,7 @@ namespace Football.Game
             List<BoardObjective> list = Session.ObjectivesWith(clubId, demand);
             bool met = o == null && BoardExpectations.Progress(list[0], now) >= 1f;
             _later.text = !later.Same(demand) ? CareerText.Format("contract.later", ContractText.Demand(later).ToLowerInvariant())
-                : o != null ? string.Empty : BoardText.Current(list[0].Category, now) + (now.Position > 0 ? "  ·  " + Locale.Get(met ? "contract.met" : "contract.not_met") : string.Empty);
+                : o != null ? (o.Reason == JobOfferReason.Renewal ? Locale.Get("contract.from_next") : string.Empty) : BoardText.Current(list[0].Category, now) + (now.Position > 0 ? "  ·  " + Locale.Get(met ? "contract.met" : "contract.not_met") : string.Empty);
             _later.color = o != null || !later.Same(demand) || now.Position <= 0 ? UiTheme.Gold : met ? StatusColors.Good : StatusColors.Bad;
             for (int i = 0; i < Others; i++)
             {

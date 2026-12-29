@@ -215,24 +215,25 @@ namespace Football.Core.Career
                 }
 
                 int place = Data.TournamentOnly ? 0 : LeaguePlace(Data.UserClubId);
+                CoachMarketConfig mc = MarketCfg;
                 if (place <= 0)
                 {
-                    return 0f;
+                    return Data.Manager.Sacked ? mc.StrugglingPerformance : 0f; // con la temporada nueva recién armada todavía no hay tabla
                 }
 
-                CoachMarketConfig mc = MarketCfg;
                 ClubDemand demand = DemandNow;
                 int clubs = Data.Clubs.Count(c => DivisionOf(c.Id) == DivisionOf(Data.UserClubId));
                 int wanted = demand.Category == ObjectiveCategory.Promotion ? _cfg.Career.PromotedClubs
                     : demand.Category == ObjectiveCategory.Survival ? clubs - _cfg.Career.RelegatedClubs - (int)mc.PerformancePlaces : demand.Place;
                 float byPlace = MathUtil.Clamp((wanted - place) / mc.PerformancePlaces, -1f, 1f);
                 float byForm = MathUtil.Clamp(((float)RecentPointsPerGame(Data.UserClubId, out _) - mc.PerformancePoints[0]) / mc.PerformancePoints[1], -1f, 1f);
-                return byPlace * mc.PerformancePlaceWeight + byForm * (1f - mc.PerformancePlaceWeight);
+                float value = byPlace * mc.PerformancePlaceWeight + byForm * (1f - mc.PerformancePlaceWeight);
+                return Data.Manager.Sacked ? Math.Min(value, mc.StrugglingPerformance) : value; // al que echaron le fue mal, por poco que le haya faltado
             }
         }
 
         /// <summary>El rendimiento en tres escalones: es lo que se muestra y lo que decide si llaman clubes más grandes o más chicos.</summary>
-        public PerformanceLevel PerformanceLevel => Performance < MarketCfg.StrugglingPerformance ? PerformanceLevel.Below
+        public PerformanceLevel PerformanceLevel => Performance <= MarketCfg.StrugglingPerformance ? PerformanceLevel.Below
             : Performance > MarketCfg.ShiningPerformance ? PerformanceLevel.Above : PerformanceLevel.Expected;
 
         // Cuántos puntos de reputación por encima del cartel del DT pueden tener los clubes que lo llaman: el rendimiento los acerca o los aleja.
@@ -242,6 +243,16 @@ namespace Football.Core.Career
 
         // El objetivo excluyente no se cumplió.
         private static bool DemandFailed(IEnumerable<BoardObjective> objectives, BoardSnapshot s) => objectives.Any(o => o.Required && BoardExpectations.Progress(o, s) < 1f);
+
+        /// <summary>La exigencia por la que lo echaron; null si sigue en el cargo o si fue por perder el apoyo de la directiva o de los socios.</summary>
+        public ClubDemand SackedOver()
+        {
+            NewsItem why = !Data.Manager.Sacked ? null : _inbox.Chronological.LastOrDefault(n => n.Key == "news.manager_sacked" || IsDemandSack(n.Key));
+            return why == null || !IsDemandSack(why.Key) ? null
+                : new ClubDemand { Category = (ObjectiveCategory)int.Parse(why.Key.Substring(why.Key.LastIndexOf('_') + 1), Inv), Place = int.Parse(why.Args[1], Inv) };
+        }
+
+        private static bool IsDemandSack(string key) => key.StartsWith("news.dt_failed_", StringComparison.Ordinal) || key.StartsWith("news.dt_not_renewed_", StringComparison.Ordinal);
 
         /// <summary>Cierre de temporada sin cumplir lo que decía el contrato: despido, salvo que haya ganado un título ese año.</summary>
         private void AnswerForTheDemand()

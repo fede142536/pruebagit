@@ -513,7 +513,7 @@ namespace Football.Core.Career
         {
             CoachMarketConfig mc = MarketCfg;
             float reputation = Data.Finances[clubId].Reputation;
-            bool struggling = HasClub && (Performance < mc.StrugglingPerformance || Data.Manager.Popularity < mc.EmployedPopularity);
+            bool struggling = HasClub && (Performance <= mc.StrugglingPerformance || Data.Manager.Popularity < mc.EmployedPopularity);
             bool within = reputation <= Prestige + CallReach || (HasClub && !struggling && reputation <= Data.Finances[Data.UserClubId].Reputation); // quien dirige a uno más grande siempre interesa
             if (!within || (clubId == _lastClub && (Data.Today - _leftOn).TotalDays < mc.ReturnDays))
             {

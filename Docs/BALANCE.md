@@ -1229,3 +1229,10 @@ Cuatro temporadas con las ligas del mundo, con un club grande, uno mediano y uno
 
 ### Offside (D-338, 28/12/2026)
 1000 partidos IA contra IA (250 por caso: semillas 1 y 5001, con y sin VAR): entre 1,10 y 1,28 offsides por partido. De 1168, 1159 por jugar la pelota, 1 por tapar al arquero y 8 por disputarla. Los goles no cambiaron con la semilla 1 (2,84 sin VAR y 2,76 con VAR, igual que antes).
+
+### Contratos del DT (D-339, 28/12/2026)
+158 carreras de 760 días (los 79 clubes de los dos modos, 2 semillas), con un DT automático que solo simula y firma lo que le proponen: es el piso, no lo que logra alguien que ficha, entrena y arma el equipo.
+
+- Siguen en el cargo después de la primera temporada: 67 %. A los 760 días: 35 %.
+- Primeros despidos, por tipo de club: grandes 8 de 20, media tabla 20 de 56, en desarrollo 24 de 82.
+- Llamados según el rendimiento. Muy bueno: 54 % de clubes con más reputación que el propio (diferencia media +3,3). Cerca de lo pedido: 41 % (−0,7). Bajo y con trabajo: 1 % (−19).
