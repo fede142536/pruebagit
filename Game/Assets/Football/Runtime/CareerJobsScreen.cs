@@ -7,7 +7,7 @@ using UnityEngine.UI;
 namespace Football.Game
 {
     /// <summary>
-    /// Mercado de técnicos: el contrato y el cartel del DT, las ofertas de otros clubes (se aceptan, se rechazan o se les pide más sueldo) y los clubes que se
+    /// Mercado de técnicos: el contrato y el cartel del DT, las ofertas de otros clubes (se leen y se firman en la hoja del contrato) y los clubes que se
     /// quedaron sin técnico, a los que uno se puede postular. Desde acá se renuncia y, sin club, se dejan pasar los días hasta que llame alguno (D-283).
     /// </summary>
     public sealed class CareerJobsScreen : CareerPage
@@ -23,7 +23,7 @@ namespace Football.Game
         private readonly ClubCrest[] _offerCrest = new ClubCrest[Offers];
         private readonly Text[] _offerName = new Text[Offers], _offerClub = new Text[Offers], _offerPay = new Text[Offers], _offerWhy = new Text[Offers];
         private readonly Image[] _clubTag = new Image[Offers], _payTag = new Image[Offers];
-        private readonly UiButton[] _accept = new UiButton[Offers], _more = new UiButton[Offers], _decline = new UiButton[Offers];
+        private readonly UiButton[] _read = new UiButton[Offers], _decline = new UiButton[Offers];
         private readonly GameObject[] _vacancy = new GameObject[Vacant];
         private readonly ClubCrest[] _vacantCrest = new ClubCrest[Vacant];
         private readonly Text[] _vacantName = new Text[Vacant], _vacantInfo = new Text[Vacant], _vacantState = new Text[Vacant];
@@ -35,10 +35,10 @@ namespace Football.Game
         private readonly Text _askTitle, _askText;
         private readonly UiButton _askYes, _askNo;
         private List<CoachVacancy> _vacancies = new List<CoachVacancy>();
-        private int _offset, _askClub;
+        private int _offset;
 
         /// <summary>Lo que hace cada botón de abajo según la situación del DT.</summary>
-        private enum Step { None, Back, Resign, Tables, Inbox, Week, Wait, StayFree }
+        private enum Step { None, Back, Contract, Resign, Tables, Inbox, Week, Wait, StayFree }
 
         private readonly Step[] _steps = new Step[Figures];
 
@@ -105,9 +105,8 @@ namespace Football.Game
             _offerClub[i] = UiKit.Label(p, "Nivel", new Vector2(430f, y + 18f), new Vector2(400f, 36f), string.Empty, 24, UiTheme.Body, TextAnchor.MiddleLeft);
             _offerPay[i] = UiKit.Label(p, "Sueldo", new Vector2(535f, y - 22f), new Vector2(610f, 38f), string.Empty, 26, UiTheme.Gold, TextAnchor.MiddleLeft);
             _offerWhy[i] = UiKit.Label(p, "Motivo", new Vector2(535f, y - 62f), new Vector2(610f, 34f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
-            _accept[i] = UiKit.Button(p, "Aceptar", new Vector2(1032f, y + 42f), new Vector2(350f, 76f), Locale.Get("jobs.accept"), 28, UiTheme.AccentDark);
-            _more[i] = UiKit.Button(p, "PedirMas", new Vector2(943f, y - 44f), new Vector2(172f, 68f), Locale.Get("jobs.more"), 24, UiTheme.Button);
-            _decline[i] = UiKit.Button(p, "Rechazar", new Vector2(1121f, y - 44f), new Vector2(172f, 68f), Locale.Get("jobs.decline"), 24, UiTheme.Button);
+            _read[i] = UiKit.Button(p, "VerContrato", new Vector2(1032f, y + 42f), new Vector2(350f, 76f), Locale.Get("jobs.read"), 28, UiTheme.AccentDark);
+            _decline[i] = UiKit.Button(p, "Rechazar", new Vector2(1032f, y - 44f), new Vector2(350f, 68f), Locale.Get("jobs.decline"), 26, UiTheme.Button);
         }
 
         private static Image Tag(Transform parent, string name, Vector2 center, string text)
@@ -172,11 +171,13 @@ namespace Football.Game
                 : Data.Manager.Sacked ? Locale.Get("jobs.sacked") : CareerText.Format("jobs.since", CareerText.Date(c.Since));
             _figureHint[0].color = Data.Manager.Sacked ? UiTheme.Danger : UiTheme.TextDim;
             _figure[1].text = free ? "—" : CareerText.Format("jobs.per_week", CareerText.Price(c.WeeklyWage));
-            _figureHint[1].text = free ? Locale.Get("jobs.no_contract") : CareerText.Format("jobs.until", c.EndSeason);
+            _figureHint[1].text = free ? Locale.Get("jobs.no_contract") : CareerText.Format("jobs.until", ContractText.Ends(c.End));
             _figure[2].text = CareerText.Num(Mathf.RoundToInt(Session.Prestige)) + " / 100";
             _figureHint[2].text = Locale.Get("jobs.prestige_hint");
-            _figure[3].text = CareerText.Money(c.Earned);
-            _figureHint[3].text = Locale.Get("jobs.earned_hint");
+            PerformanceLevel level = Session.PerformanceLevel;
+            _figure[3].text = Locale.Get("jobs.performance." + level);
+            _figure[3].color = level == PerformanceLevel.Above ? StatusColors.Good : level == PerformanceLevel.Below ? StatusColors.Bad : UiTheme.Text;
+            _figureHint[3].text = Locale.Get("jobs.performance_hint." + level);
         }
 
         private string FreeSince()
@@ -215,12 +216,10 @@ namespace Football.Game
                 int reputation = Mathf.RoundToInt(Data.Finances[club.Id].Reputation);
                 _offerClub[i].text = Level(club.Id) + "  ·  " + (own > 0
                     ? CareerText.Format("jobs.reputation_vs", Mathf.RoundToInt(Data.Finances[own].Reputation), reputation) : CareerText.Format("jobs.reputation", reputation));
-                _offerPay[i].text = CareerText.Format(Session.HasClub ? "jobs.pay_vs" : "jobs.pay", CareerText.Price(o.WeeklyWage), CareerText.Price(Session.MyContract.WeeklyWage), Data.Season + o.Years - 1);
-                _offerWhy[i].text = Locale.Get("jobs.reason." + o.Reason) + (o.Expires > Data.Today ? "  ·  " + CareerText.Format("jobs.waits", CareerText.ShortDate(o.Expires)) : string.Empty);
+                _offerPay[i].text = CareerText.Format(Session.HasClub ? "jobs.pay_vs" : "jobs.pay", CareerText.Price(o.WeeklyWage), CareerText.Price(Session.MyContract.WeeklyWage), ContractText.Length(Session.MonthsUntil(o.End)));
+                _offerWhy[i].text = CareerText.Format("jobs.demands", ContractText.Demand(o.Demand).ToLowerInvariant()) + (o.Expires > Data.Today ? "  ·  " + CareerText.Format("jobs.waits", CareerText.ShortDate(o.Expires)) : string.Empty);
                 _clubTag[i].gameObject.SetActive(Session.IsBetterClub(o));
                 _payTag[i].gameObject.SetActive(Session.HasClub && Session.IsBetterPay(o));
-                _more[i].Label.text = Locale.Get(o.Asked ? "jobs.asked" : "jobs.more");
-                _more[i].Label.color = o.Asked ? UiTheme.TextMuted : UiTheme.Text;
             }
         }
 
@@ -286,7 +285,7 @@ namespace Football.Game
             }
             else if (Session.HasClub)
             {
-                SetSteps(Step.Back, Step.None, Step.None, Session.CanResign ? Step.Resign : Step.None);
+                SetSteps(Step.Back, Step.Contract, Step.None, Session.CanResign ? Step.Resign : Step.None);
             }
             else
             {
@@ -360,32 +359,9 @@ namespace Football.Game
         private bool TapOffer(JobOffer offer, int i, Vector2 p)
         {
             string club = Data.Club(offer.ClubId).Name;
-            if (_accept[i].Contains(p))
+            if (_read[i].Contains(p))
             {
-                if (Session.HasClub && !Data.Manager.Sacked)
-                {
-                    Ask(offer.ClubId, CareerText.Format("jobs.leave_title", club), CareerText.Format("jobs.leave_text", Data.Club(Data.UserClubId).Name, club), Locale.Get("jobs.leave_yes"), UiTheme.AccentDark);
-                }
-                else
-                {
-                    Accept(offer.ClubId);
-                }
-
-                return true;
-            }
-
-            if (_more[i].Contains(p))
-            {
-                if (offer.Asked)
-                {
-                    Host.SetStatus(Locale.Get("jobs.asked_once"));
-                }
-                else
-                {
-                    bool raised = Session.AskForMore(offer.ClubId);
-                    Done(CareerText.Format(raised ? "jobs.more_yes" : "jobs.more_no", club, CareerText.Price(offer.WeeklyWage)));
-                }
-
+                Host.OpenCoachContract(offer.ClubId, CareerSection.JobOffers);
                 return true;
             }
 
@@ -406,10 +382,13 @@ namespace Football.Game
                 case Step.Back:
                     Host.Open(Host.TakeBack(CareerSection.Hub));
                     break;
+                case Step.Contract:
+                    Host.OpenCoachContract(0, CareerSection.JobOffers);
+                    break;
                 case Step.Resign:
                     float cost = Session.ResignCost;
                     string club = Data.Club(Data.UserClubId).Name;
-                    Ask(0, CareerText.Format("jobs.resign_title", club),
+                    Ask(CareerText.Format("jobs.resign_title", club),
                         CareerText.Format("jobs.resign_text", club) + " " + (cost > 0f ? CareerText.Format("jobs.resign_cost", Mathf.RoundToInt(cost)) : Locale.Get("jobs.resign_free")),
                         Locale.Get("jobs.resign_yes"), UiTheme.Danger);
                     break;
@@ -436,9 +415,8 @@ namespace Football.Game
                 : CareerText.Format("jobs.nobody_called", r.Days));
         }
 
-        private void Ask(int club, string title, string text, string yes, Color color)
+        private void Ask(string title, string text, string yes, Color color)
         {
-            _askClub = club;
             _askTitle.text = title;
             _askText.text = text;
             _askYes.Label.text = yes;
@@ -452,11 +430,7 @@ namespace Football.Game
             if (_askYes.Contains(p))
             {
                 _ask.SetActive(false);
-                if (_askClub > 0)
-                {
-                    Accept(_askClub);
-                }
-                else if (Session.Resign())
+                if (Session.Resign())
                 {
                     Done(Locale.Get("jobs.now_free"));
                 }
@@ -465,18 +439,6 @@ namespace Football.Game
             {
                 _ask.SetActive(false);
             }
-        }
-
-        private void Accept(int club)
-        {
-            if (!Session.AcceptJob(club))
-            {
-                return;
-            }
-
-            Host.Open(Session.Sponsors.NeedsChoice ? CareerSection.Sponsor : CareerSection.Hub);
-            Host.SetStatus(CareerText.Format("jobs.accepted", Data.Club(club).Name));
-            Host.Request(CareerAction.AutoSave);
         }
 
         private void Done(string status)

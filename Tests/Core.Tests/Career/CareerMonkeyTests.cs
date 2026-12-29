@@ -55,7 +55,7 @@ namespace Football.Core.Tests.Career
         [TestCase(33)]
         public void ARandomManager_CannotBreakTheCareer(int seed)
         {
-            CareerSession s = CareerSessionTests.NewCareer(seed);
+            CareerSession s = CareerSessionTests.NewCareer(seed, true);
             var rng = new SeededRandom((ulong)seed);
             for (int season = 1; season <= Seasons; season++)
             {

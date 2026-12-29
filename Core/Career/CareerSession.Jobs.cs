@@ -16,7 +16,13 @@ namespace Football.Core.Career
         /// <summary>Un club que se quedó sin técnico lo llama.</summary>
         Vacancy,
         /// <summary>Un club más chico (o parecido) lo tienta con un sueldo mejor.</summary>
-        BetterPay
+        BetterPay,
+        /// <summary>Al DT no le va bien donde está y un club más chico le ofrece empezar de nuevo.</summary>
+        FreshStart,
+        /// <summary>Su propio club le propone renovar.</summary>
+        Renewal,
+        /// <summary>El contrato con el que empieza la carrera.</summary>
+        Opening
     }
 
     /// <summary>Oferta de trabajo de un club.</summary>
@@ -28,11 +34,13 @@ namespace Football.Core.Career
         public JobOfferReason Reason;
         /// <summary>Sueldo semanal que ofrece (pesos).</summary>
         public long WeeklyWage;
-        /// <summary>Temporadas de contrato (contando la que está en curso).</summary>
-        public int Years = 2;
+        /// <summary>Hasta cuándo sería el contrato.</summary>
+        public DateTime End;
+        /// <summary>Lo que el club exige para seguir en el cargo.</summary>
+        public ClubDemand Demand = new ClubDemand();
         /// <summary>Hasta cuándo espera la respuesta (sin valor = sin plazo).</summary>
         public DateTime Expires;
-        /// <summary>El usuario ya pidió más sueldo: no se puede volver a pedir.</summary>
+        /// <summary>El usuario ya pidió una mejora: no se puede volver a pedir.</summary>
         public bool Asked;
     }
 
@@ -49,15 +57,23 @@ namespace Football.Core.Career
         private int TitlesWonThisSeason() => CompetitionHistory().Count(r => r.Season == Data.Season && r.UserChampion);
 
         // Campos de una oferta guardada: los de ahora y los de antes de que tuvieran sueldo y plazo.
-        private const int JobFields = 6, FirstJobFields = 2;
+        private const int JobFields = 7, SalaryJobFields = 6, FirstJobFields = 2;
 
-        private void SyncJobs() => Data.Ops.Blobs[JobOffersKey] = string.Join(";", _jobOffers.Select(o => string.Join("|", o.ClubId.ToString(Inv), ((int)o.Reason).ToString(Inv),
-            o.WeeklyWage.ToString(Inv), o.Years.ToString(Inv), o.Expires.Ticks.ToString(Inv), o.Asked ? Yes : No)));
+        private void SyncJobs() => Data.Ops.Blobs[JobOffersKey] = string.Join(";", _jobOffers.Select(OfferText));
+
+        private static string OfferText(JobOffer o) => string.Join("|", o.ClubId.ToString(Inv), ((int)o.Reason).ToString(Inv),
+            o.WeeklyWage.ToString(Inv), o.End.Ticks.ToString(Inv), o.Expires.Ticks.ToString(Inv), o.Asked ? Yes : No, o.Demand.ToText());
 
         private void RestoreJobs()
         {
             _jobOffers.Clear();
-            foreach (string[] f in Records(JobOffersKey, JobFields, FirstJobFields))
+            _jobOffers.AddRange(ReadOffers(JobOffersKey));
+        }
+
+        // Las ofertas guardadas antes de D-339 traían las temporadas de contrato y no decían qué exigía el club.
+        private IEnumerable<JobOffer> ReadOffers(string key)
+        {
+            foreach (string[] f in Records(key, JobFields, SalaryJobFields, FirstJobFields))
             {
                 int club = int.Parse(f[0], Inv);
                 if (Data.Club(club) == null || !Enum.IsDefined(typeof(JobOfferReason), int.Parse(f[1], Inv)))
@@ -65,15 +81,16 @@ namespace Football.Core.Career
                     continue;
                 }
 
-                var offer = new JobOffer { ClubId = club, Reason = (JobOfferReason)int.Parse(f[1], Inv), WeeklyWage = f.Length == JobFields ? long.Parse(f[2], Inv) : WageAt(club) };
-                if (f.Length == JobFields)
+                var offer = new JobOffer { ClubId = club, Reason = (JobOfferReason)int.Parse(f[1], Inv), WeeklyWage = f.Length > FirstJobFields ? long.Parse(f[2], Inv) : WageAt(club) };
+                offer.Demand = f.Length == JobFields ? ClubDemand.FromText(f[6]) : BaseDemand(club);
+                offer.End = f.Length == JobFields ? new DateTime(long.Parse(f[3], Inv)) : YearEnd(Data.Season + (f.Length > FirstJobFields ? int.Parse(f[3], Inv) - 1 : 0));
+                if (f.Length > FirstJobFields)
                 {
-                    offer.Years = int.Parse(f[3], Inv);
                     offer.Expires = new DateTime(long.Parse(f[4], Inv));
                     offer.Asked = f[5] == Yes;
                 }
 
-                _jobOffers.Add(offer);
+                yield return offer;
             }
         }
 
@@ -110,7 +127,7 @@ namespace Football.Core.Career
             {
                 float own = Data.Finances[Data.UserClubId].Reputation;
                 int before = _jobOffers.Count; // las que ya tenía de clubes sin técnico siguen en pie
-                AddJobOffers(Club => Data.Finances[Club.Id].Reputation > own && Data.Finances[Club.Id].Reputation <= m.Reputation + jc.PoachReach, JobOfferReason.Poached);
+                AddJobOffers(Club => Data.Finances[Club.Id].Reputation > own && Data.Finances[Club.Id].Reputation <= m.Reputation + jc.PoachReach + Performance * MarketCfg.PerformanceReach, JobOfferReason.Poached);
                 if (_jobOffers.Count > before)
                 {
                     _inbox.Post("news.job_offers", Num(_jobOffers.Count - before));
@@ -131,17 +148,19 @@ namespace Football.Core.Career
                 _jobOffers.Add(new JobOffer
                 {
                     ClubId = c.Id, Reason = reason, WeeklyWage = reason == JobOfferReason.Poached ? Math.Max(wage, _contract.WeeklyWage) : wage,
-                    Years = Between(_dayRng.Fork("oferta-dt" + c.Id), mc.ContractYears), Expires = Data.Today.AddDays(mc.SeasonOfferDays)
+                    End = ProposedEnd(c.Id), Demand = SeasonShare(c.Id) < 1f ? EasedDemand(c.Id, BaseDemand(c.Id)) : BaseDemand(c.Id), Expires = Data.Today.AddDays(mc.SeasonOfferDays)
                 });
             }
         }
 
-        /// <summary>Tras un despido: la reputación del DT baja y los clubes a su alcance le ofrecen trabajo (si no hay ninguno, la carrera termina).</summary>
-        private void OnSacked()
+        /// <summary>Tras un despido: la reputación del DT baja y los clubes a su alcance le ofrecen trabajo.</summary>
+        /// <param name="reputationCost">Reputación que pierde (menos si solo se le venció el contrato).</param>
+        private void OnSacked(float reputationCost)
         {
             JobConfig jc = _cfg.Career.Jobs;
             ManagerProfile m = Data.Manager;
-            m.Reputation = Math.Max(1f, m.Reputation - jc.ReputationOnSack);
+            m.Reputation = Math.Max(1f, m.Reputation - reputationCost);
+            DropProposal();
             _jobOffers.Clear();
             if (!Data.TournamentOnly)
             {
@@ -155,7 +174,7 @@ namespace Football.Core.Career
         /// <summary>El club que lo echa le paga una parte de lo que quedaba de contrato.</summary>
         private void PaySeverance()
         {
-            double weeks = Math.Max(0.0, (new DateTime(_contract.EndSeason, 12, 31) - Data.Today).TotalDays / DaysPerWeek);
+            double weeks = Math.Max(0.0, (_contract.End - Data.Today).TotalDays / DaysPerWeek);
             long amount = (long)(weeks * _contract.WeeklyWage * MarketCfg.SeveranceShare);
             if (amount > 0)
             {
@@ -209,7 +228,7 @@ namespace Football.Core.Career
             EnsureStaff();
             Data.Manager.Popularity = _cfg.Career.Jobs.NewJobPopularity;
             Data.SeasonStartCash = Data.Finances[clubId].Cash; // la directiva mide la caja desde que llega
-            SignContract(offer.WeeklyWage, offer.Years);
+            SignContract(offer.WeeklyWage, offer.End, offer.Demand);
             _jobOffers.Clear();
             _inbox.SetClub(clubId);
             BeginPreSeason(); // si todavía no empezó el campeonato, arma la pretemporada del club nuevo

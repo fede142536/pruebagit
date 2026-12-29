@@ -176,7 +176,7 @@ namespace Football.Core.Tests.Career
             Assert.That(s.AcceptJob(bigger.Id), Is.True);
             Assert.That(s.Data.UserClubId, Is.EqualTo(bigger.Id));
             Assert.That(s.MyContract.WeeklyWage, Is.EqualTo(wage));
-            Assert.That(s.MyContract.EndSeason, Is.EqualTo(s.Data.Season + offer.Years - 1));
+            Assert.That(s.MyContract.End, Is.EqualTo(offer.End));
             Assert.That(s.VacancyOf(bigger.Id), Is.Null);
             Assert.That(s.VacancyOf(old), Is.Not.Null, "el club anterior queda sin técnico");
             Assert.That(s.Data.SeasonStartCash, Is.EqualTo(s.Data.Finances[bigger.Id].Cash), "la caja se mide desde que llega");
@@ -363,8 +363,8 @@ namespace Football.Core.Tests.Career
             }
         }
 
-        private static string Describe(CareerSession s) => string.Join("/", s.Data.Today.ToString("yyyyMMdd"), s.HasClub, s.MyContract.Earned, s.MyContract.EndSeason,
-            string.Join(",", s.JobOffers.Select(o => o.ClubId + ":" + o.WeeklyWage + ":" + o.Years + ":" + o.Expires.Ticks + ":" + o.Reason + o.Asked)),
+        private static string Describe(CareerSession s) => string.Join("/", s.Data.Today.ToString("yyyyMMdd"), s.HasClub, s.MyContract.Earned, s.MyContract.End.Ticks, s.DemandNow.ToText(), s.MyContract.Demand.ToText(), s.MyContract.Leaving, s.Proposal == null ? string.Empty : s.Proposal.End.Ticks + s.Proposal.Demand.ToText(),
+            string.Join(",", s.JobOffers.Select(o => o.ClubId + ":" + o.WeeklyWage + ":" + o.End.Ticks + ":" + o.Demand.ToText() + ":" + o.Expires.Ticks + ":" + o.Reason + o.Asked)),
             string.Join(",", s.Vacancies.Select(v => v.ClubId + ":" + v.Previous + ":" + v.CallOn.Ticks + ":" + v.Until.Ticks + v.Called + v.Applied + v.Closed)));
 
         [Test]
@@ -434,7 +434,7 @@ namespace Football.Core.Tests.Career
         public void AContractThatRunsOut_IsRenewed()
         {
             CareerSession s = CareerSessionTests.NewCareer(513);
-            s.MyContract.EndSeason = s.Data.Season;
+            s.MyContract.End = new DateTime(s.Data.Season, 12, 31);
             long wage = s.MyContract.WeeklyWage;
             int season = s.Data.Season, guard = 0;
             s.Config.Career.Board.FireThreshold = -1f;
@@ -444,6 +444,8 @@ namespace Football.Core.Tests.Career
                 Day(s);
             }
 
+            Assert.That(s.Proposal.Reason, Is.EqualTo(JobOfferReason.Renewal), "la directiva propone y el DT decide");
+            Assert.That(s.SignProposal(), Is.True);
             Assert.That(s.MyContract.EndSeason, Is.GreaterThan(season));
             Assert.That(s.MyContract.WeeklyWage, Is.GreaterThan(wage), "con la directiva conforme, con aumento");
         }

@@ -145,7 +145,7 @@ namespace Football.Core.Career
         // Campos de una oferta guardada: los de ahora, los de antes de las cuotas y los de antes de las contraofertas.
         private const int OfferFields = 18, CounterOfferFields = 17, FirstOfferFields = 14;
 
-        private IEnumerable<string[]> Records(string key, int fields, int before = 0)
+        private IEnumerable<string[]> Records(string key, params int[] fields)
         {
             if (!Data.Ops.Blobs.TryGetValue(key, out string text) || text.Length == 0)
             {
@@ -155,7 +155,7 @@ namespace Football.Core.Career
             foreach (string record in text.Split(';'))
             {
                 string[] f = record.Split('|');
-                if (f.Length == fields || f.Length == before)
+                if (Array.IndexOf(fields, f.Length) >= 0)
                 {
                     yield return f; // un registro dañado se ignora: no impide cargar la partida
                 }

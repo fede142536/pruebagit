@@ -36,7 +36,7 @@ namespace Football.Core.Tests.Career
 
         private static CareerSession New(string team = "Boca Juniors", int seed = 5)
         {
-            CareerSession s = CareerSession.NewGame(CareerSessionTests.Argentina(), team, 2027, seed, new CareerConfigs());
+            CareerSession s = CareerSession.NewGame(CareerSessionTests.Argentina(), team, 2027, seed, CareerSessionTests.Patient());
             s.SetMarketTeams(AllTeams());
             return s;
         }
@@ -101,7 +101,7 @@ namespace Football.Core.Tests.Career
         [Test]
         public void ATournament_HasNoPreSeason()
         {
-            CareerSession s = CareerSession.NewGame(CareerSessionTests.Argentina(), "Boca Juniors", 2027, 5, new CareerConfigs(), true);
+            CareerSession s = CareerSession.NewGame(CareerSessionTests.Argentina(), "Boca Juniors", 2027, 5, CareerSessionTests.Patient(), true);
             Assert.That(s.PreSeason, Is.Null);
             Assert.That(s.PreSeasonActive, Is.False);
             Assert.That(s.PreSeasonOffers(), Is.Empty);
@@ -393,7 +393,7 @@ namespace Football.Core.Tests.Career
         [TestCase(16)]
         public void EveryFormat_LeavesRoomForBothPreSeasons(int primera)
         {
-            CareerSession s = CareerSession.NewGame(CareerSessionTests.Vintage(), "Boca Juniors", 2027, 5, new CareerConfigs(), primeraSize: primera);
+            CareerSession s = CareerSession.NewGame(CareerSessionTests.Vintage(), "Boca Juniors", 2027, 5, CareerSessionTests.Patient(), primeraSize: primera);
             s.SetMarketTeams(AllTeams());
             Until(s, () => s.PreSeasonActive && s.PreSeason.MidYear);
             DateTime start = s.PreSeason.HolidayStart, clausura = s.PreSeason.Opener;
@@ -401,7 +401,7 @@ namespace Football.Core.Tests.Career
             Assert.That(s.CanPrepare(primera == 22 ? 3 : 6) || s.PreSeason.Weeks.Count == 3, Is.True, "con 22 clubes las fechas casi no dejan receso");
             int second = s.Data.Clubs.Where(c => c.Division == 2).Select(c => c.Id).FirstOrDefault();
             float energy = second == 0 ? 1f : s.ClubEnergyOn(second, clausura.AddDays(-7));
-            bool twoWheels = s.Data.Clubs.Count(c => c.Division == 2) >= new CareerConfigs().Career.ZoneSplitFrom;
+            bool twoWheels = s.Data.Clubs.Count(c => c.Division == 2) >= CareerSessionTests.Patient().Career.ZoneSplitFrom;
             Assert.That(energy, twoWheels ? Is.LessThan(0.87f) : Is.GreaterThan(0.99f), "el Nacional B para entre las dos ruedas; si es chico se juega de corrido");
             Assert.That(s.ClubEnergyOn(ClubOf(s, "River Plate"), clausura.AddDays(-7)), Is.LessThan(0.87f));
             Until(s, () => s.Data.Season == 2028);
@@ -412,9 +412,9 @@ namespace Football.Core.Tests.Career
         [TestCase(30, false)]
         public void ASecondDivisionClub_PreparesBetweenItsTwoWheels_OnlyWhenThereIsABreak(int primera, bool expected)
         {
-            CareerSession probe = CareerSession.NewGame(CareerSessionTests.Vintage(), "Boca Juniors", 2027, 5, new CareerConfigs(), primeraSize: primera);
+            CareerSession probe = CareerSession.NewGame(CareerSessionTests.Vintage(), "Boca Juniors", 2027, 5, CareerSessionTests.Patient(), primeraSize: primera);
             string name = probe.Data.Clubs.Where(c => c.Division == 2).OrderByDescending(c => probe.Data.Finances[c.Id].Reputation).First().Name;
-            CareerSession s = CareerSession.NewGame(CareerSessionTests.Vintage(), name, 2027, 5, new CareerConfigs(), primeraSize: primera);
+            CareerSession s = CareerSession.NewGame(CareerSessionTests.Vintage(), name, 2027, 5, CareerSessionTests.Patient(), primeraSize: primera);
             s.SetMarketTeams(AllTeams());
             int prepared = 0;
             for (int i = 0; i < 230; i++)

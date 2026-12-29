@@ -151,11 +151,11 @@ namespace Football.Game
             {
                 float y = 790f - i * RowStep;
                 // Etiqueta de prioridad: solo contorno (nunca relleno), como en el manual.
-                _badgeEdge[i] = UiKit.Panel(p, "PrioridadBorde" + i, new Vector2(745f, y), new Vector2(160f, 56f), UiTheme.Line);
-                _badge[i] = UiKit.Panel(p, "Prioridad" + i, new Vector2(745f, y), new Vector2(156f, 52f), new Color(0.04f, 0.075f, 0.06f, 1f));
-                _priority[i] = UiKit.Label(p, "PrioridadTexto" + i, new Vector2(745f, y), new Vector2(160f, 56f), string.Empty, 25, Color.white);
-                _objective[i] = UiKit.Label(p, "Objetivo" + i, new Vector2(1035f, y + 16f), new Vector2(400f, 36f), string.Empty, 24, UiTheme.Text, TextAnchor.MiddleLeft);
-                _target[i] = UiKit.Label(p, "Meta" + i, new Vector2(1035f, y - 20f), new Vector2(400f, 34f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
+                _badgeEdge[i] = UiKit.Panel(p, "PrioridadBorde" + i, new Vector2(740f, y), new Vector2(180f, 56f), UiTheme.Line);
+                _badge[i] = UiKit.Panel(p, "Prioridad" + i, new Vector2(740f, y), new Vector2(176f, 52f), new Color(0.04f, 0.075f, 0.06f, 1f));
+                _priority[i] = UiKit.Label(p, "PrioridadTexto" + i, new Vector2(740f, y), new Vector2(176f, 56f), string.Empty, 25, Color.white);
+                _objective[i] = UiKit.Label(p, "Objetivo" + i, new Vector2(1045f, y + 16f), new Vector2(400f, 36f), string.Empty, 24, UiTheme.Text, TextAnchor.MiddleLeft);
+                _target[i] = UiKit.Label(p, "Meta" + i, new Vector2(1045f, y - 20f), new Vector2(400f, 34f), string.Empty, 22, UiTheme.TextDim, TextAnchor.MiddleLeft);
             }
 
             // Historia, dinero y camisetas.
@@ -245,15 +245,15 @@ namespace Football.Game
                 return;
             }
 
-            int clubsInDivision = _vintage ? (division == 1 ? size : TeamCatalog.VintageCount - size) : TeamCatalog.ClassicCount;
-            List<BoardObjective> objectives = BoardExpectations.Generate(tier, clubsInDivision, _config.Board);
+            int clubsInDivision = size == 0 ? TeamCatalog.ClassicCount : division == 1 ? size : (_vintage ? TeamCatalog.VintageCount : TeamCatalog.ClassicCount) - size;
+            List<BoardObjective> objectives = BoardExpectations.Generate(tier, clubsInDivision, _config.Board, size == 0 ? 1 : division);
             for (int i = 0; i < Objectives; i++)
             {
                 ShowRow(i, true);
                 BoardObjective o = objectives[i];
                 _badgeEdge[i].color = BoardText.PriorityColor(o.Priority);
                 _priority[i].color = BoardText.PriorityColor(o.Priority);
-                _priority[i].text = BoardText.Priority(o.Priority);
+                _priority[i].text = BoardText.Priority(o);
                 _objective[i].text = BoardText.Category(o.Category);
                 _target[i].text = BoardText.Target(o, _config);
             }

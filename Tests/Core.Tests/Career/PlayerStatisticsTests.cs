@@ -132,7 +132,7 @@ namespace Football.Core.Tests.Career
         [Test]
         public void WhenTheSeasonEnds_ItStaysToBeSeen_AndTheNewOneStartsFromZero()
         {
-            CareerSession s = CareerSessionTests.NewCareer(35);
+            CareerSession s = CareerSessionTests.NewCareer(35, true);
             int season = s.Data.Season;
             List<PlayerStatsRow> last = null;
             for (int day = 0; day < 420 && s.Data.Season == season; day++)

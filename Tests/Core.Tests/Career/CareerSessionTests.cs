@@ -33,8 +33,16 @@ namespace Football.Core.Tests.Career
                 new JsonSerializerOptions { IncludeFields = true });
         }
 
-        internal static CareerSession NewCareer(int seed = 7) =>
-            CareerSession.NewGame(Argentina(), UserTeam, 2027, seed, new CareerConfigs());
+        /// <summary>Parámetros con una directiva que no despide: para las pruebas que recorren temporadas y miden otra cosa.</summary>
+        internal static CareerConfigs Patient()
+        {
+            var c = new CareerConfigs();
+            c.Career.Board.FireThreshold = 0f;
+            return c;
+        }
+
+        internal static CareerSession NewCareer(int seed = 7, bool patient = false) =>
+            CareerSession.NewGame(Argentina(), UserTeam, 2027, seed, patient ? Patient() : new CareerConfigs());
 
         [Test]
         public void NewGame_CreatesClubsSquadsFinancesStaffAndBothTournaments()

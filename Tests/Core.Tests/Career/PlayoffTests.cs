@@ -11,7 +11,7 @@ namespace Football.Core.Tests.Career
     {
         private static CareerSession PlayFullSeason()
         {
-            CareerSession s = CareerSession.NewGame(CareerSessionTests.Argentina(), "Rosario Central", 2027, 9, new CareerConfigs(), false, null, 30);
+            CareerSession s = CareerSession.NewGame(CareerSessionTests.Argentina(), "Rosario Central", 2027, 9, CareerSessionTests.Patient(), false, null, 30);
             int guard = 0;
             DayOutcome outcome;
             do

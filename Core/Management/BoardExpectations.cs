@@ -28,7 +28,11 @@ namespace Football.Core.Management
         /// <summary>Cuidar la caja.</summary>
         Finances,
         /// <summary>Llenar el estadio (asistencia media).</summary>
-        BrandExposure
+        BrandExposure,
+        /// <summary>Ascender a Primera (clubes de la segunda división).</summary>
+        Promotion,
+        /// <summary>No descender (clubes chicos de Primera).</summary>
+        Survival
     }
 
     /// <summary>Prioridad de un objetivo (1 = crítica).</summary>
@@ -51,7 +55,9 @@ namespace Football.Core.Management
         public ObjectiveCategory Category;
         /// <summary>Prioridad.</summary>
         public ObjectivePriority Priority;
-        /// <summary>Meta medible: puesto máximo, 1 = clasificar, fracción de minutos juveniles, caja final / inicial o asistencia media.</summary>
+        /// <summary>Excluyente: está en el contrato del DT y, si no se cumple al cerrar la temporada, la directiva lo despide.</summary>
+        public bool Required;
+        /// <summary>Meta medible: puesto máximo, 1 = clasificar, ascender o no descender, fracción de minutos juveniles, caja final / inicial o asistencia media.</summary>
         public float Target;
     }
 
@@ -70,14 +76,26 @@ namespace Football.Core.Management
         public float CashRatio;
         /// <summary>Ocupación media del estadio en los partidos de local (0–1; negativa si todavía no hubo).</summary>
         public float AverageAttendance;
+        /// <summary>Puestos que ascienden (0 si no se juega la segunda división) y si ya ganó la promoción.</summary>
+        public int PromotionPlaces;
+        /// <summary>Ganó la promoción a Primera.</summary>
+        public bool WonPromotion;
+        /// <summary>Puesto en la tabla de los promedios (0 = sin datos) y último puesto que se salva.</summary>
+        public int AveragesPlace, SafePlaces;
+        /// <summary>Perdió la promoción: desciende aunque no haya terminado entre los últimos.</summary>
+        public bool LostPromotion;
     }
 
     /// <summary>Parámetros de la directiva y de la popularidad del DT (en <c>career.json</c>).</summary>
     [Serializable]
     public sealed class BoardConfig
     {
-        /// <summary>Puesto máximo exigido por jerarquía (grande, media, desarrollo).</summary>
-        public int[] NationalTarget = { 3, 8, 12 };
+        /// <summary>Puesto exigido por jerarquía (grande, media, desarrollo), como parte de los clubes de la división: 0,22 de 30 clubes es quedar entre los 7 primeros.</summary>
+        public float[] NationalShare = { 0.22f, 0.53f, 0.75f };
+        /// <summary>Puesto con el que la gente siente que su equipo anda bien, por jerarquía: por encima va más público; por debajo, menos.</summary>
+        public int[] FansPlace = { 3, 8, 12 };
+        /// <summary>Parte de los clubes, en la segunda división.</summary>
+        public float[] SecondDivisionShare = { 0.07f, 0.35f, 0.7f };
         /// <summary>Fracción de minutos para sub-21 por jerarquía.</summary>
         public float[] YouthTarget = { 0.05f, 0.1f, 0.15f };
         /// <summary>Caja final / inicial exigida por jerarquía.</summary>
@@ -92,11 +110,13 @@ namespace Football.Core.Management
         public float[] PriorityWeight = { 15f, 10f, 5f, 2f };
         /// <summary>Popularidad por victoria, empate y derrota.</summary>
         public float[] ResultPopularity = { 1f, 0f, -1.5f };
+        /// <summary>Cuánto pesa una derrota según la jerarquía: a un club chico se le perdona más que a uno grande.</summary>
+        public float[] LossWeight = { 1f, 0.7f, 0.5f };
         /// <summary>Popularidad extra por ganar o perder un clásico.</summary>
         public float ClassicWin = 3f, ClassicLoss = 4f;
         /// <summary>Popularidad mensual por salud financiera: por cada 10 % de caja sobre o bajo la inicial.</summary>
         public float FinancePerTenPercent = 0.5f;
-        /// <summary>Por debajo de esta popularidad la directiva despide al DT.</summary>
+        /// <summary>Por debajo de esta popularidad la directiva despide al DT. Con cero, no despide nunca: tampoco por no cumplir el contrato.</summary>
         public float FireThreshold = 25f;
     }
 
@@ -106,6 +126,9 @@ namespace Football.Core.Management
     /// </summary>
     public static class BoardExpectations
     {
+        // Qué objetivo es excluyente (posición en la lista: 0 = puesto en la tabla, 1 = copas, ascenso o permanencia) por jerarquía, en Primera y en la segunda.
+        private static readonly int[][] RequiredByTier = { new[] { 0, 0, 1 }, new[] { 1, 0, 0 } };
+
         private static readonly ObjectivePriority[][] PriorityByTier =
         {
             // Grande: ganar es crítico; la cantera, baja.
@@ -120,21 +143,48 @@ namespace Football.Core.Management
         public static ClubTier ParseTier(string tier) =>
             Enum.TryParse(tier, true, out ClubTier t) ? t : ClubTier.Mid;
 
-        /// <summary>Los 5 objetivos de la temporada, ordenados por prioridad.</summary>
-        public static List<BoardObjective> Generate(ClubTier tier, int clubs, BoardConfig c)
+        /// <summary>Puesto en la tabla que se le pide a un club de esa jerarquía.</summary>
+        /// <param name="tier">Jerarquía.</param>
+        /// <param name="clubs">Clubes de la división.</param>
+        /// <param name="c">Parámetros.</param>
+        /// <param name="division">1 = Primera, 2 = segunda división.</param>
+        public static int PlaceFor(ClubTier tier, int clubs, BoardConfig c, int division = 1) =>
+            Math.Max(1, Math.Min(clubs, (int)Math.Ceiling(clubs * (division == 2 ? c.SecondDivisionShare : c.NationalShare)[(int)tier])));
+
+        /// <summary>Los 5 objetivos de la temporada, ordenados por prioridad. Uno es excluyente, según la jerarquía del club y la división.</summary>
+        /// <param name="tier">Jerarquía.</param>
+        /// <param name="clubs">Clubes de la división.</param>
+        /// <param name="c">Parámetros.</param>
+        /// <param name="division">1 = Primera, 2 = segunda división.</param>
+        public static List<BoardObjective> Generate(ClubTier tier, int clubs, BoardConfig c, int division = 1)
         {
+            bool second = division == 2;
             int k = (int)tier;
             ObjectivePriority[] p = PriorityByTier[k];
             var list = new List<BoardObjective>
             {
-                new BoardObjective { Category = ObjectiveCategory.NationalSuccess, Priority = p[0], Target = Math.Min(c.NationalTarget[k], clubs) },
-                new BoardObjective { Category = ObjectiveCategory.ContinentalSuccess, Priority = p[1], Target = 1f },
+                new BoardObjective { Category = ObjectiveCategory.NationalSuccess, Priority = p[0], Target = PlaceFor(tier, clubs, c, division) },
+                new BoardObjective { Category = second ? ObjectiveCategory.Promotion : tier == ClubTier.Development ? ObjectiveCategory.Survival : ObjectiveCategory.ContinentalSuccess, Priority = p[1], Target = 1f },
                 new BoardObjective { Category = ObjectiveCategory.YouthDevelopment, Priority = p[2], Target = c.YouthTarget[k] },
                 new BoardObjective { Category = ObjectiveCategory.Finances, Priority = p[3], Target = c.FinanceTarget[k] },
                 new BoardObjective { Category = ObjectiveCategory.BrandExposure, Priority = p[4], Target = c.AttendanceTarget[k] }
             };
-            list.Sort((a, b) => a.Priority != b.Priority ? a.Priority.CompareTo(b.Priority) : a.Category.CompareTo(b.Category));
+            Require(list, list[RequiredByTier[second ? 1 : 0][k]]);
             return list;
+        }
+
+        /// <summary>Deja un solo objetivo excluyente (con prioridad crítica) y ordena la lista: primero el excluyente y después por prioridad.</summary>
+        /// <param name="list">Objetivos de la temporada.</param>
+        /// <param name="required">El excluyente (tiene que estar en la lista).</param>
+        public static void Require(List<BoardObjective> list, BoardObjective required)
+        {
+            foreach (BoardObjective o in list)
+            {
+                o.Required = ReferenceEquals(o, required);
+            }
+
+            required.Priority = ObjectivePriority.Critical;
+            list.Sort((a, b) => a.Required != b.Required ? (a.Required ? -1 : 1) : a.Priority != b.Priority ? a.Priority.CompareTo(b.Priority) : a.Category.CompareTo(b.Category));
         }
 
         /// <summary>Avance de un objetivo de 0 a 1 (1 = cumplido).</summary>
@@ -152,6 +202,12 @@ namespace Football.Core.Management
                 case ObjectiveCategory.ContinentalSuccess:
                     return s.Position > 0 && s.Position <= s.QualifyingPlaces ? 1f
                         : s.Position <= 0 ? 0f : MathUtil.Clamp01((s.Clubs - s.Position) / Math.Max(1f, s.Clubs - s.QualifyingPlaces));
+                case ObjectiveCategory.Promotion:
+                    return s.WonPromotion || (s.Position > 0 && s.Position <= s.PromotionPlaces) ? 1f
+                        : s.Position <= 0 ? 0f : MathUtil.Clamp01((s.Clubs - s.Position) / Math.Max(1f, s.Clubs - s.PromotionPlaces));
+                case ObjectiveCategory.Survival:
+                    return s.LostPromotion || s.AveragesPlace <= 0 ? 0f
+                        : s.AveragesPlace <= s.SafePlaces ? 1f : MathUtil.Clamp01((s.Clubs - s.AveragesPlace) / Math.Max(1f, s.Clubs - s.SafePlaces));
                 case ObjectiveCategory.YouthDevelopment:
                     return MathUtil.Clamp01(s.YouthMinutesShare / Math.Max(0.001f, o.Target));
                 case ObjectiveCategory.Finances:
@@ -167,10 +223,10 @@ namespace Football.Core.Management
         /// <param name="goalsAgainst">Goles en contra.</param>
         /// <param name="classic">Fue un clásico.</param>
         /// <param name="c">Parámetros.</param>
-        public static float AfterMatch(float popularity, int goalsFor, int goalsAgainst, bool classic, BoardConfig c)
+        public static float AfterMatch(float popularity, int goalsFor, int goalsAgainst, bool classic, BoardConfig c, ClubTier tier = ClubTier.Big)
         {
             int result = goalsFor > goalsAgainst ? 0 : goalsFor == goalsAgainst ? 1 : 2;
-            float delta = c.ResultPopularity[result];
+            float delta = c.ResultPopularity[result] * (result == 2 ? c.LossWeight[(int)tier] : 1f);
             if (classic && result != 1)
             {
                 delta += result == 0 ? c.ClassicWin : -c.ClassicLoss;

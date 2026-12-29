@@ -13,7 +13,7 @@ namespace Football.Core.Tests.Career
     public class YouthTests
     {
         private static CareerSession New() =>
-            CareerSession.NewGame(CareerSessionTests.Argentina(), "Rosario Central", 2027, 5, new CareerConfigs(), false, null, 30);
+            CareerSession.NewGame(CareerSessionTests.Argentina(), "Rosario Central", 2027, 5, CareerSessionTests.Patient(), false, null, 30);
 
         /// <summary>Un jugador del usuario convertido en juvenil de la edad dada, con la media y el potencial indicados.</summary>
         private static Player Youngster(CareerSession s, int index, int age, bool reserve, bool debuted, int rating = 50, int potential = 85)
@@ -39,7 +39,7 @@ namespace Football.Core.Tests.Career
             var ms = new MemoryStream();
             CareerFile.Write(ms, s.Data);
             ms.Position = 0;
-            return new CareerSession(CareerFile.Read(ms), new CareerConfigs());
+            return new CareerSession(CareerFile.Read(ms), CareerSessionTests.Patient());
         }
 
         private static Player NewKid(CareerSession s)
@@ -97,7 +97,7 @@ namespace Football.Core.Tests.Career
         public void Demote_IsRefused_WhenTheReserveIsFull()
         {
             CareerSession s = New();
-            int max = new CareerConfigs().Career.MaxReserveSize;
+            int max = CareerSessionTests.Patient().Career.MaxReserveSize;
             Player extra = Youngster(s, 0, 19, false, true);
             while (s.ReserveSquad(s.Data.UserClubId).Count < max)
             {
@@ -306,7 +306,7 @@ namespace Football.Core.Tests.Career
         }
 
         /// <summary>Configuración de carrera por defecto (atajo de las pruebas).</summary>
-        public static CareerConfig Config(this CareerSession s) => new CareerConfigs().Career;
+        public static CareerConfig Config(this CareerSession s) => CareerSessionTests.Patient().Career;
     }
 }
 
@@ -318,7 +318,7 @@ namespace Football.Core.Tests.Career
     public class VeteranTests
     {
         private static CareerSession New() =>
-            CareerSession.NewGame(CareerSessionTests.Argentina(), "Rosario Central", 2027, 5, new CareerConfigs(), false, null, 30);
+            CareerSession.NewGame(CareerSessionTests.Argentina(), "Rosario Central", 2027, 5, CareerSessionTests.Patient(), false, null, 30);
 
         private static Player Old(CareerSession s, int index, int age)
         {

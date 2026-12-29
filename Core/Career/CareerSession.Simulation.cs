@@ -34,7 +34,9 @@ namespace Football.Core.Career
         /// <summary>El DT está sin club y le llegó una oferta de trabajo.</summary>
         JobOffer,
         /// <summary>Terminaron los partidos del club y empieza una pretemporada: hay que armar el plan.</summary>
-        PreSeason
+        PreSeason,
+        /// <summary>El club le propuso al DT renovar el contrato.</summary>
+        Contract
     }
 
     /// <summary>Resumen de lo que pasó durante una simulación.</summary>
@@ -75,9 +77,16 @@ namespace Football.Core.Career
             DateTime until = date ?? Data.Today;
             var known = new HashSet<int>(_jobOffers.Select(o => o.ClubId));
             bool planning = goal == SimulationGoal.UntilDate || goal == SimulationGoal.Matches; // quien pide temporadas enteras deja el plan por defecto
+            JobOffer proposed = _proposal;
             while (summary.Days < dayLimit)
             {
                 PreSeasonPlan before = _pre;
+                if (planning && _proposal != null && _proposal != proposed)
+                {
+                    summary.Stop = SimulationStop.Contract; // llegó un contrato para firmar (también si fue un día de partido)
+                    break;
+                }
+
                 if (goal == SimulationGoal.UntilDate && Data.Today >= until)
                 {
                     summary.Stop = SimulationStop.Reached;
@@ -151,7 +160,7 @@ namespace Football.Core.Career
                 }
             }
 
-            if (summary.Days >= dayLimit && summary.Stop != SimulationStop.PreSeason)
+            if (summary.Days >= dayLimit && summary.Stop != SimulationStop.PreSeason && summary.Stop != SimulationStop.Contract)
             {
                 summary.Stop = SimulationStop.SafetyLimit;
             }

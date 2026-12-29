@@ -156,7 +156,7 @@ namespace Football.Core.Tests.Career
         }
 
         private static CareerSession NewCareer() =>
-            CareerSession.NewGame(CareerSessionTests.Argentina(), "Rosario Central", 2027, 9, new CareerConfigs(), false, null, 30);
+            CareerSession.NewGame(CareerSessionTests.Argentina(), "Rosario Central", 2027, 9, CareerSessionTests.Patient(), false, null, 30);
 
         [Test]
         public void ANewCareer_HasBothCups_WithThirtyTwoTeams_AndTheArgentineQualifiersInside()
@@ -214,7 +214,7 @@ namespace Football.Core.Tests.Career
             var buffer = new System.IO.MemoryStream();
             CareerFile.Write(buffer, s.Data);
             buffer.Position = 0;
-            var resumed = new CareerSession(CareerFile.Read(buffer), new CareerConfigs());
+            var resumed = new CareerSession(CareerFile.Read(buffer), CareerSessionTests.Patient());
             Assert.That(resumed.ContinentalCups.Select(c => c.Encode()).ToList(), Is.EqualTo(s.ContinentalCups.Select(c => c.Encode()).ToList()));
         }
 
@@ -223,7 +223,7 @@ namespace Football.Core.Tests.Career
             CareerSession probe = NewCareer();
             int club = probe.Continental(2027).Libertadores.First(id => id != probe.Data.UserClubId);
             string name = probe.Data.Club(club).Name;
-            return CareerSession.NewGame(CareerSessionTests.Argentina(), name, 2027, 9, new CareerConfigs(), false, null, 30);
+            return CareerSession.NewGame(CareerSessionTests.Argentina(), name, 2027, 9, CareerSessionTests.Patient(), false, null, 30);
         }
 
         [Test]

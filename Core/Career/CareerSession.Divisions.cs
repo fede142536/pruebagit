@@ -79,6 +79,14 @@ namespace Football.Core.Career
             return new SeededRandom(Mix(legs[1].Id * 17L)).Chance(chance) ? challenger : defender;
         }
 
+        /// <summary>El club era de Primera, jugó la promoción de esta temporada y la perdió.</summary>
+        private bool LostThePromotion(int clubId)
+        {
+            int winner = HasDivisions ? PromotionWinner(Data.Season) : 0;
+            return winner != 0 && winner != clubId && Data.Club(clubId).Division == 1
+                && Data.Fixtures.Any(f => f.CompetitionId == CompetitionInfo.IdOf(Data.Season, TournamentKind.Promotion) && Involves(f, clubId));
+        }
+
         /// <summary>
         /// Cierra la temporada entre divisiones: los dos últimos de los promedios bajan al Nacional B, los dos mejores del Nacional B suben y el ganador
         /// de la promoción juega en Primera. La cantidad de clubes de cada división no cambia.

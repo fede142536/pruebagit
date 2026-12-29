@@ -12,8 +12,18 @@ namespace Football.Core.Career
     {
         /// <summary>Sueldo semanal (pesos); 0 si está sin club.</summary>
         public long WeeklyWage;
+        /// <summary>Hasta cuándo es el contrato (fines de junio o de diciembre).</summary>
+        public DateTime End;
         /// <summary>Última temporada del contrato.</summary>
-        public int EndSeason;
+        public int EndSeason => End.Year;
+        /// <summary>Lo que el club exige cada temporada para seguir en el cargo.</summary>
+        public ClubDemand Demand = new ClubDemand();
+        /// <summary>Exigencia propia de una temporada: la de quien llegó con el año empezado, o la vieja hasta que rija la de la renovación (null = la del contrato).</summary>
+        public ClubDemand SeasonDemand;
+        /// <summary>Temporada en la que vale <see cref="SeasonDemand"/>.</summary>
+        public int DemandSeason;
+        /// <summary>Decidió no renovar: cuando venza, se va.</summary>
+        public bool Leaving;
         /// <summary>Desde cuándo dirige al club (o desde cuándo está sin club).</summary>
         public DateTime Since;
         /// <summary>Total cobrado en la carrera (sueldos e indemnizaciones).</summary>
@@ -100,18 +110,21 @@ namespace Football.Core.Career
 
         private void SyncCoachMarket()
         {
-            Data.Ops.Blobs[ContractKey] = string.Join("|", _contract.WeeklyWage.ToString(Inv), _contract.EndSeason.ToString(Inv), _contract.Since.Ticks.ToString(Inv), _contract.Earned.ToString(Inv));
+            Data.Ops.Blobs[ContractKey] = string.Join("|", _contract.WeeklyWage.ToString(Inv), _contract.End.Ticks.ToString(Inv), _contract.Since.Ticks.ToString(Inv), _contract.Earned.ToString(Inv),
+                _contract.Demand.ToText(), _contract.SeasonDemand == null ? string.Empty : _contract.SeasonDemand.ToText(), _contract.DemandSeason.ToString(Inv), _contract.Leaving ? Yes : No);
+            Data.Ops.Blobs[ProposalKey] = _proposal == null ? string.Empty : OfferText(_proposal);
             Data.Ops.Blobs[VacanciesKey] = string.Join(";", _vacancies.Select(v => string.Join("|", v.ClubId.ToString(Inv), Clean(v.Previous), v.PreviousId.ToString(Inv),
                 v.Since.Ticks.ToString(Inv), v.CallOn.Ticks.ToString(Inv), v.Until.Ticks.ToString(Inv), v.Called ? Yes : No, v.Applied ? Yes : No, v.Closed ? Yes : No)));
             Data.Ops.Blobs[FreeKey] = HasClub ? string.Empty : _noOffersSince.Ticks.ToString(Inv);
-            Data.Ops.Blobs[LastClubKey] = _lastClub.ToString(Inv) + "|" + _leftOn.Ticks.ToString(Inv);
+            Data.Ops.Blobs[LastClubKey] = string.Join("|", _lastClub.ToString(Inv), _leftOn.Ticks.ToString(Inv), _lastPerformance.ToString("0.###", Inv));
         }
 
         private void RestoreCoachMarket()
         {
             _vacancies.Clear();
-            foreach (string[] f in Records(LastClubKey, 2))
+            foreach (string[] f in Records(LastClubKey, 3, 2))
             {
+                _lastPerformance = f.Length == 3 ? float.Parse(f[2], Inv) : 0f;
                 _lastClub = int.Parse(f[0], Inv);
                 _leftOn = new DateTime(long.Parse(f[1], Inv));
             }
@@ -121,10 +134,26 @@ namespace Football.Core.Career
                 _noOffersSince = new DateTime(long.Parse(Data.Ops.Blobs[FreeKey], Inv));
             }
 
-            foreach (string[] f in Records(ContractKey, 4))
+            foreach (string[] f in Records(ContractKey, ContractFields, FirstContractFields))
             {
-                _contract = new ManagerContract { WeeklyWage = long.Parse(f[0], Inv), EndSeason = int.Parse(f[1], Inv), Since = new DateTime(long.Parse(f[2], Inv)), Earned = long.Parse(f[3], Inv) };
+                _contract = new ManagerContract { WeeklyWage = long.Parse(f[0], Inv), Since = new DateTime(long.Parse(f[2], Inv)), Earned = long.Parse(f[3], Inv) };
+                if (f.Length == ContractFields)
+                {
+                    _contract.End = new DateTime(long.Parse(f[1], Inv));
+                    _contract.Demand = ClubDemand.FromText(f[4]);
+                    _contract.SeasonDemand = f[5].Length > 0 ? ClubDemand.FromText(f[5]) : null;
+                    _contract.DemandSeason = int.Parse(f[6], Inv);
+                    _contract.Leaving = f[7] == Yes;
+                }
+                else if (HasClub && _contract.WeeklyWage > 0)
+                {
+                    // Contrato de antes de D-339: decía solo el año, y la exigencia arranca según cómo viene el equipo.
+                    _contract.End = YearEnd(Math.Max(Data.Season, int.Parse(f[1], Inv)));
+                    SetDemand(BaseDemand(Data.UserClubId));
+                }
             }
+
+            _proposal = HasClub ? ReadOffers(ProposalKey).FirstOrDefault() : null;
 
             foreach (string[] f in Records(VacanciesKey, VacancyFields))
             {
@@ -172,7 +201,7 @@ namespace Football.Core.Career
 
             if (HasClub && _contract.WeeklyWage <= 0)
             {
-                SignContract(WageAt(Data.UserClubId), MarketCfg.ContractYears[0] + 1);
+                OpenTheCareer();
             }
 
             if (!Data.Ops.Blobs.ContainsKey(ContractKey)) // el contrato siempre se guarda; una lista de vacantes vacía, no
@@ -224,42 +253,26 @@ namespace Football.Core.Career
 
         private long MaxWageAt(int clubId) => RoundWage(WeeklyWages(clubId) * (double)MarketCfg.MaxWageShare);
 
-        private void SignContract(long wage, int years)
+        private void SignContract(long wage, DateTime end, ClubDemand demand)
         {
             _contract.WeeklyWage = wage;
-            _contract.EndSeason = Data.Season + Math.Max(1, years) - 1;
+            _contract.End = end;
             _contract.Since = Data.Today;
+            _contract.Leaving = false;
+            _proposal = null;
+            SetDemand(demand);
         }
 
         /// <summary>Cobra el sueldo de la semana. Lo paga la directiva aparte: no sale del presupuesto de sueldos ni del de fichajes del club.</summary>
         private void PayManager() => _contract.Earned += HasClub ? _contract.WeeklyWage : 0L;
-
-        /// <summary>Al cerrar la temporada, la directiva renueva al DT cuyo contrato vence (con aumento si está conforme). La continuidad ya la decidió la evaluación de la temporada.</summary>
-        private void RenewManager()
-        {
-            if (!HasClub || Data.Manager.Sacked || Data.Season < _contract.EndSeason)
-            {
-                return;
-            }
-
-            CoachMarketConfig mc = MarketCfg;
-            bool raise = Data.Manager.Popularity >= mc.RenewalPopularity;
-            if (raise)
-            {
-                _contract.WeeklyWage = Math.Max(_contract.WeeklyWage, Math.Min(MaxWageAt(Data.UserClubId), RoundWage(Math.Max(_contract.WeeklyWage * (1.0 + mc.RenewalRaise), WageAt(Data.UserClubId)))));
-            }
-
-            _contract.EndSeason = Data.Season + mc.RenewalYears;
-            _inbox.Post("news.dt_renewed", Num(_contract.EndSeason), FormatWage(_contract.WeeklyWage));
-        }
 
         // ------------------------------------------------------------------ irse del club
 
         /// <summary>Se puede renunciar ahora: dirige un club, no lo echaron y no hay un evento sin resolver.</summary>
         public bool CanResign => HasClub && !Data.TournamentOnly && !Data.Manager.Sacked && PendingEvent == null;
 
-        /// <summary>Reputación que costaría renunciar hoy (0 si es la última temporada del contrato).</summary>
-        public float ResignCost => Data.Season < _contract.EndSeason ? MarketCfg.ReputationOnResign : 0f;
+        /// <summary>Reputación que costaría renunciar hoy (0 si está por vencer).</summary>
+        public float ResignCost => (_contract.End - Data.Today).TotalDays > MarketCfg.RenewalNoticeDays ? MarketCfg.ReputationOnResign : 0f;
 
         /// <summary>
         /// Renuncia: el DT queda libre y la carrera sigue sin club hasta que acepte una oferta. Las ofertas que ya tenía siguen en pie. Si hoy había partido, lo dirige
@@ -297,13 +310,17 @@ namespace Football.Core.Career
         private void LeaveClub()
         {
             int old = Data.UserClubId;
+            _lastPerformance = Performance;
+            DropProposal();
             ClearClubState(old);
             Data.UserClubId = 0;
             Data.Manager.Sacked = false;
             _lastClub = old;
             _leftOn = Data.Today;
             _contract.WeeklyWage = 0;
-            _contract.EndSeason = 0;
+            _contract.End = default;
+            _contract.SeasonDemand = null;
+            _contract.Leaving = false;
             _contract.Since = Data.Today;
             _noOffersSince = Data.Today;
             _inbox.SetClub(0);
@@ -419,6 +436,7 @@ namespace Football.Core.Career
                 return;
             }
 
+            ContractDay();
             IRandom rng = _dayRng.Fork("tecnicos");
             foreach (JobOffer o in _jobOffers.Where(o => o.Expires != default && o.Expires <= Data.Today).ToList())
             {
@@ -473,7 +491,7 @@ namespace Football.Core.Career
                 float chance = outlook == ApplyOutlook.Good ? mc.AppliedChance : outlook == ApplyOutlook.LongShot ? mc.LongShotChance : 0f;
                 offer = roll < chance ? new JobOffer { ClubId = v.ClubId, Reason = JobOfferReason.Vacancy, WeeklyWage = WageAt(v.ClubId) } : null;
             }
-            else if (roll < (HasClub ? mc.EmployedChance : mc.FreeChance))
+            else if (roll < (HasClub ? mc.EmployedChance : mc.FreeChance) * (1f + Performance * mc.PerformanceChance))
             {
                 offer = OfferFrom(v.ClubId, rng);
             }
@@ -481,7 +499,7 @@ namespace Football.Core.Career
             if (offer != null)
             {
                 v.Until = v.Until > Data.Today.AddDays(mc.AnswerDays[0]) ? v.Until : Data.Today.AddDays(mc.AnswerDays[0]);
-                Offer(offer, v.Until, rng);
+                Offer(offer, v.Until);
             }
             else if (v.Applied)
             {
@@ -495,7 +513,8 @@ namespace Football.Core.Career
         {
             CoachMarketConfig mc = MarketCfg;
             float reputation = Data.Finances[clubId].Reputation;
-            bool within = reputation <= Prestige + mc.Reach || (HasClub && reputation <= Data.Finances[Data.UserClubId].Reputation); // quien dirige a uno más grande siempre interesa
+            bool struggling = HasClub && (Performance < mc.StrugglingPerformance || Data.Manager.Popularity < mc.EmployedPopularity);
+            bool within = reputation <= Prestige + CallReach || (HasClub && !struggling && reputation <= Data.Finances[Data.UserClubId].Reputation); // quien dirige a uno más grande siempre interesa
             if (!within || (clubId == _lastClub && (Data.Today - _leftOn).TotalDays < mc.ReturnDays))
             {
                 return null;
@@ -507,12 +526,18 @@ namespace Football.Core.Career
                 return new JobOffer { ClubId = clubId, Reason = JobOfferReason.Vacancy, WeeklyWage = wage };
             }
 
-            if (Data.Manager.Popularity < mc.EmployedPopularity || (Data.Today - _contract.Since).TotalDays < mc.SettledDays)
+            if ((Data.Today - _contract.Since).TotalDays < mc.SettledDays)
             {
                 return null;
             }
 
             float own = Data.Finances[Data.UserClubId].Reputation;
+            if (struggling)
+            {
+                // Cuando no le va bien, los que llaman son más chicos y pagan lo suyo.
+                return reputation < own ? new JobOffer { ClubId = clubId, Reason = JobOfferReason.FreshStart, WeeklyWage = wage } : null;
+            }
+
             if (reputation > own)
             {
                 return new JobOffer { ClubId = clubId, Reason = JobOfferReason.Poached, WeeklyWage = Math.Max(wage, _contract.WeeklyWage) };
@@ -520,14 +545,15 @@ namespace Football.Core.Career
 
             // Un club más chico (o parecido) solo puede tentarlo con plata.
             long tempting = Math.Min(MaxWageAt(clubId), Math.Max(wage, RoundWage(_contract.WeeklyWage * (double)(mc.PayRaise[0] + rng.NextFloat() * (mc.PayRaise[1] - mc.PayRaise[0])))));
-            return own - reputation <= mc.PayReach && tempting >= _contract.WeeklyWage * (double)mc.PayRaise[0]
+            return own - reputation <= mc.PayReach - Performance * mc.PerformancePayReach && tempting >= _contract.WeeklyWage * (double)mc.PayRaise[0]
                 ? new JobOffer { ClubId = clubId, Reason = JobOfferReason.BetterPay, WeeklyWage = tempting } : null;
         }
 
-        private void Offer(JobOffer offer, DateTime expires, IRandom rng)
+        private void Offer(JobOffer offer, DateTime expires)
         {
             offer.Expires = expires;
-            offer.Years = Between(rng, MarketCfg.ContractYears);
+            offer.End = ProposedEnd(offer.ClubId);
+            offer.Demand = EasedDemand(offer.ClubId, BaseDemand(offer.ClubId));
             _jobOffers.RemoveAll(o => o.ClubId == offer.ClubId);
             _jobOffers.Add(offer);
             _inbox.Post("news.job_offer", Data.Club(offer.ClubId).Name, FormatWage(offer.WeeklyWage));
@@ -539,7 +565,7 @@ namespace Football.Core.Career
         private void CallTheFreeManager(IRandom rng)
         {
             CoachMarketConfig mc = MarketCfg;
-            bool Wants(int clubId) => Data.Finances[clubId].Reputation <= Prestige + mc.Reach && !(clubId == _lastClub && (Data.Today - _leftOn).TotalDays < mc.ReturnDays);
+            bool Wants(int clubId) => Data.Finances[clubId].Reputation <= Prestige + CallReach && !(clubId == _lastClub && (Data.Today - _leftOn).TotalDays < mc.ReturnDays);
             CoachVacancy v = Vacancies.Find(x => !x.Closed && Wants(x.ClubId));
             if (v == null)
             {
@@ -563,7 +589,7 @@ namespace Football.Core.Career
 
             v.Called = true;
             v.Until = Data.Today.AddDays(Between(rng, mc.AnswerDays));
-            Offer(new JobOffer { ClubId = v.ClubId, Reason = JobOfferReason.Vacancy, WeeklyWage = WageAt(v.ClubId) }, v.Until, rng);
+            Offer(new JobOffer { ClubId = v.ClubId, Reason = JobOfferReason.Vacancy, WeeklyWage = WageAt(v.ClubId) }, v.Until);
         }
 
         /// <summary>Al terminar la temporada, algunos clubes de la computadora cambian de técnico.</summary>
@@ -613,7 +639,7 @@ namespace Football.Core.Career
         public ApplyOutlook OutlookOf(int clubId)
         {
             float gap = Data.Finances[clubId].Reputation - Prestige;
-            return gap <= MarketCfg.Reach ? ApplyOutlook.Good : gap <= MarketCfg.Reach + MarketCfg.LongShotReach ? ApplyOutlook.LongShot : ApplyOutlook.OutOfReach;
+            return gap <= CallReach ? ApplyOutlook.Good : gap <= CallReach + MarketCfg.LongShotReach ? ApplyOutlook.LongShot : ApplyOutlook.OutOfReach;
         }
 
         /// <summary>Se puede postular a un club: está sin técnico, no lo descartó, no hay oferta de ese club y está a su alcance.</summary>
@@ -642,30 +668,6 @@ namespace Football.Core.Career
             v.Until = v.Until > answer ? v.Until : answer; // espera a contestar antes de contratar a otro
             SyncCoachMarket();
             return true;
-        }
-
-        /// <summary>Pide más sueldo a un club que ofreció (una sola vez por oferta). Si no acepta, la oferta sigue en pie como estaba.</summary>
-        /// <param name="clubId">Club que ofreció.</param>
-        /// <returns>Verdadero si mejoró la oferta.</returns>
-        public bool AskForMore(int clubId)
-        {
-            JobOffer offer = _jobOffers.Find(o => o.ClubId == clubId);
-            if (offer == null || offer.Asked)
-            {
-                return false;
-            }
-
-            CoachMarketConfig mc = MarketCfg;
-            offer.Asked = true;
-            float chance = MathUtil.Clamp(mc.AskChance + (Prestige - Data.Finances[clubId].Reputation) * mc.AskChancePerReputation, mc.AskChanceMin, mc.AskChanceMax);
-            bool accepted = _dayRng.Fork("aumento" + clubId).NextFloat() < chance;
-            if (accepted)
-            {
-                offer.WeeklyWage = Math.Max(offer.WeeklyWage + MarketCfg.WageRounding, RoundWage(offer.WeeklyWage * (1.0 + mc.AskRaise)));
-            }
-
-            SyncJobs();
-            return accepted;
         }
 
         /// <summary>Rechaza la oferta de un club: sale a buscar a otro.</summary>

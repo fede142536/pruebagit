@@ -234,7 +234,8 @@ namespace Football.Core.Tests.Management
             Assert.That(big.Select(o => o.Category).Distinct().Count(), Is.EqualTo(5));
             Assert.That(big[0].Category, Is.EqualTo(ObjectiveCategory.NationalSuccess), "a un grande se le exige ganar");
             Assert.That(big[0].Priority, Is.EqualTo(ObjectivePriority.Critical));
-            Assert.That(dev[0].Category, Is.EqualTo(ObjectiveCategory.Finances), "a uno en desarrollo, cuidar la caja");
+            Assert.That(dev[0].Category, Is.EqualTo(ObjectiveCategory.Survival), "a uno en desarrollo, no descender");
+            Assert.That(dev[1].Category, Is.EqualTo(ObjectiveCategory.Finances), "y cuidar la caja");
             Assert.That(big.Single(o => o.Category == ObjectiveCategory.NationalSuccess).Target,
                 Is.LessThan(dev.Single(o => o.Category == ObjectiveCategory.NationalSuccess).Target));
             Assert.That(big.Select(o => (int)o.Priority), Is.Ordered);

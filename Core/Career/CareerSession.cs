@@ -1191,7 +1191,6 @@ namespace Football.Core.Career
             if (HasClub)
             {
                 ReviewSeasonWithTheBoard();
-                RenewManager();
             }
 
             Data.Talks.Clear(); // las negociaciones de renovación no pasan de una temporada a la otra
@@ -1204,7 +1203,9 @@ namespace Football.Core.Career
 
             if (HasDivisions)
             {
+                int division = UserDivision;
                 ApplyDivisionChanges();
+                AdaptDemandToDivision(division);
             }
             else
             {

@@ -186,6 +186,11 @@ namespace Football.Game
                 _sim.SetActive(false);
                 Host.Open(CareerSection.Sponsor);
             }
+            else if (r.Stop == SimulationStop.Contract)
+            {
+                _sim.SetActive(false);
+                Host.OpenCoachContract(0, CareerSection.Calendar);
+            }
             else if (r.Stop == SimulationStop.Event)
             {
                 _sim.SetActive(false);

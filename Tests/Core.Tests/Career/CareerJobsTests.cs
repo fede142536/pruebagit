@@ -68,7 +68,7 @@ namespace Football.Core.Tests.Career
         [Test]
         public void ASeasonWellClosed_RaisesTheManagersReputation_AndAttractsBiggerClubs()
         {
-            CareerSession s = CareerSessionTests.NewCareer(43);
+            CareerSession s = CareerSessionTests.NewCareer(43, true);
             s.Data.Finances[s.Data.UserClubId].Reputation = 5;
             s.Data.Manager.Reputation = 60f;
             s.Data.Manager.Popularity = 100f;

@@ -272,10 +272,20 @@
     "OpponentAppeal": 0.006
   },
   "Board": {
-    "NationalTarget": [
+    "NationalShare": [
+      0.22,
+      0.53,
+      0.75
+    ],
+    "FansPlace": [
       3,
       8,
       12
+    ],
+    "SecondDivisionShare": [
+      0.07,
+      0.35,
+      0.7
     ],
     "YouthTarget": [
       0.05,
@@ -309,6 +319,11 @@
       1,
       0,
       -1.5
+    ],
+    "LossWeight": [
+      1,
+      0.7,
+      0.5
     ],
     "ClassicWin": 3,
     "ClassicLoss": 4,
@@ -1976,11 +1991,38 @@
       "WageFactorMax": 1.5,
       "WageSpread": 0.12,
       "WageRounding": 10000,
-      "ContractYears": [
-        1,
-        3
+      "ContractMonths": [
+        6,
+        12,
+        30
       ],
-      "RenewalYears": 2,
+      "ContractGap": [
+        -14,
+        4
+      ],
+      "MinContractMonths": 4,
+      "LongerMonths": 12,
+      "EaseStep": 3,
+      "RaiseFloor": [
+        2,
+        5,
+        9
+      ],
+      "EaseFrom": 0.2,
+      "RenewalNoticeDays": 60,
+      "RenewalGraceDays": 15,
+      "ReputationOnNotRenewed": 3,
+      "PerformancePlaces": 6,
+      "PerformancePoints": [
+        1.35,
+        0.9
+      ],
+      "PerformancePlaceWeight": 0.6,
+      "PerformanceReach": 16,
+      "PerformancePayReach": 20,
+      "PerformanceChance": 0.6,
+      "StrugglingPerformance": -0.35,
+      "ShiningPerformance": 0.35,
       "RenewalPopularity": 60,
       "RenewalRaise": 0.15,
       "SeveranceShare": 0.5,

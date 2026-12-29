@@ -47,7 +47,7 @@ namespace Football.Core.Tests.Career
         [Test]
         public void FiveSeasons_KeepEverySquadPlayableAndTheFinancesBounded()
         {
-            CareerSession s = CareerSessionTests.NewCareer(21);
+            CareerSession s = CareerSessionTests.NewCareer(21, true);
             int cap = new CareerConfig().MaxAiSquadSize;
             double firstAverage = 0, firstLevel = RivalsLevel(s);
             for (int season = 1; season <= Seasons; season++)
@@ -114,7 +114,7 @@ namespace Football.Core.Tests.Career
         [Test]
         public void TheWageBillMatchesTheSizeOfTheClub()
         {
-            CareerSession s = CareerSessionTests.NewCareer(21);
+            CareerSession s = CareerSessionTests.NewCareer(21, true);
             CareerConfig cc = new CareerConfig();
             foreach (Club club in s.Data.Clubs)
             {

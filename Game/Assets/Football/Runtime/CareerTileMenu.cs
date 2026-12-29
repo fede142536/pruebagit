@@ -46,7 +46,7 @@ namespace Football.Game
             new[]
             {
                 new Tile { Section = CareerSection.Office, Key = "office", Icon = TileIconKind.Briefcase }, new Tile { Section = CareerSection.Finance, Key = "finance", Icon = TileIconKind.Coin },
-                new Tile { Section = CareerSection.Stadium, Key = "stadium", Icon = TileIconKind.Stadium }, new Tile { Section = CareerSection.Projects, Key = "projects", Icon = TileIconKind.Arrows }, new Tile { Section = CareerSection.Works, Key = "works", Icon = TileIconKind.Gauge }, new Tile { Section = CareerSection.JobOffers, Key = "jobs", Icon = TileIconKind.Briefcase }, new Tile { Section = CareerSection.Notifications, Key = "notifications", Icon = TileIconKind.Bell },
+                new Tile { Section = CareerSection.Stadium, Key = "stadium", Icon = TileIconKind.Stadium }, new Tile { Section = CareerSection.Projects, Key = "projects", Icon = TileIconKind.Arrows }, new Tile { Section = CareerSection.Works, Key = "works", Icon = TileIconKind.Gauge }, new Tile { Section = CareerSection.CoachContract, Key = "coachcontract", Icon = TileIconKind.Document }, new Tile { Section = CareerSection.JobOffers, Key = "jobs", Icon = TileIconKind.Briefcase }, new Tile { Section = CareerSection.Notifications, Key = "notifications", Icon = TileIconKind.Bell },
                 new Tile { Section = CareerSection.MatchOptions, Key = "matchoptions", Icon = TileIconKind.Gear }, new Tile { IsCurrency = true, Key = "currency", Icon = TileIconKind.Coin }
             },
             new[]
@@ -99,7 +99,7 @@ namespace Football.Game
                                   || t.Section == CareerSection.Transfers || t.Section == CareerSection.Office || t.Section == CareerSection.Finance
                                   || t.Section == CareerSection.Stadium || t.Section == CareerSection.Notifications || t.IsCurrency
                                   || t.Section == CareerSection.Training || t.Section == CareerSection.JobOffers || t.Section == CareerSection.Medical || t.Section == CareerSection.Dressing || t.Section == CareerSection.Agents || t.Section == CareerSection.Shortlist || t.Section == CareerSection.TransferLog || t.Section == CareerSection.Assistant
-                                  || t.Section == CareerSection.Projects || t.Section == CareerSection.Works || t.Section == CareerSection.Recap || t.Section == CareerSection.WorldLeagues || t.Section == CareerSection.PreSeason || t.Section == CareerSection.Staff;
+                                  || t.Section == CareerSection.Projects || t.Section == CareerSection.Works || t.Section == CareerSection.Recap || t.Section == CareerSection.WorldLeagues || t.Section == CareerSection.PreSeason || t.Section == CareerSection.Staff || t.Section == CareerSection.CoachContract;
                 if (!tournament || !careerOnly)
                 {
                     tiles.Add(t);
@@ -114,7 +114,7 @@ namespace Football.Game
                 {
                     Title = Locale.Get("career.menu." + t.Key),
                     Subtitle = Locale.Get("career.menu." + t.Key + ".desc"),
-                    Badge = t.IsCurrency ? CurrencyLabel() : t.Section == CareerSection.Works ? WorksLabel() : t.Section == CareerSection.JobOffers ? OffersLabel()
+                    Badge = t.IsCurrency ? CurrencyLabel() : t.Section == CareerSection.Works ? WorksLabel() : t.Section == CareerSection.JobOffers ? OffersLabel() : t.Section == CareerSection.CoachContract ? ContractLabel()
                         : t.Section == CareerSection.PreSeason ? PreSeasonLabel() : string.Empty,
                     Icon = t.Icon,
                     Enabled = true,
@@ -140,6 +140,9 @@ namespace Football.Game
             int count = Session.JobOffers.Count;
             return count == 0 ? string.Empty : count == 1 ? Locale.Get("jobs.badge_one") : CareerText.Format("jobs.badge", count);
         }
+
+        // El club propuso un contrato y espera la firma.
+        private string ContractLabel() => Session.Proposal != null ? Locale.Get("contract.badge") : string.Empty;
 
         // Cuántos torneos de verano esperan respuesta o, si no hay, que la pretemporada está en marcha.
         private string PreSeasonLabel()
@@ -167,6 +170,12 @@ namespace Football.Game
                 CareerText.UseCurrency(Session.Currency, Session.PesosPerDollar);
                 _grid.SetBadge(hit, CurrencyLabel());
                 Host.SetStatus(Locale.Get("career.currency.changed"));
+                return;
+            }
+
+            if (t.Section == CareerSection.CoachContract)
+            {
+                Host.OpenCoachContract(0, CareerSection.Menu);
                 return;
             }
 

@@ -25,6 +25,7 @@ namespace Football.Game
                 case MatterKind.Supporters: return TileIconKind.Stadium;
                 case MatterKind.JobOffers: return TileIconKind.Briefcase;
                 case MatterKind.Unavailable: return TileIconKind.Pitch;
+                case MatterKind.Contract:
                 case MatterKind.RenewalReply:
                 case MatterKind.Expiring: return TileIconKind.Document;
                 case MatterKind.PreSeasonOffers: return TileIconKind.Trophy;
@@ -52,6 +53,7 @@ namespace Football.Game
                 case MatterKind.LeaveRequest: return CareerText.Format(key, player);
                 case MatterKind.RenewalReply: return CareerText.Format(key, player, CareerText.Money(m.Amount));
                 case MatterKind.JobOffers: return m.Count == 1 ? CareerText.Format(key + ".one", club) : CareerText.Format(key + ".many", m.Count);
+                case MatterKind.Contract: return CareerText.Format(key, club, CareerText.Price(m.Amount));
                 case MatterKind.PreSeasonPlan: return Locale.Get(key);
                 default: return m.Count == 1 ? CareerText.Format(key + ".one", player) : CareerText.Format(key + ".many", m.Count);
             }
@@ -90,6 +92,7 @@ namespace Football.Game
             if (Has("staff_")) { return CareerSection.Staff; }
             if (Has("budget_") || Has("instalment_")) { return CareerSection.Finance; }
             if (Has("sponsor") || Has("board") || Has("manager")) { return CareerSection.Office; }
+            if (Has("dt_rene") || Has("dt_demand") || Has("dt_spared")) { return CareerSection.CoachContract; }
             if (Has("job_") || Has("dt_")) { return CareerSection.JobOffers; }
             if (Has("facility_upgraded") || Has("stadium_work_done")) { return CareerSection.Works; }
             if (Has("project")) { return CareerSection.Projects; }

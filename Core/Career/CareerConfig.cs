@@ -539,10 +539,42 @@ namespace Football.Core.Career
         public float WageSpread = 0.12f;
         /// <summary>Los sueldos se redondean a este múltiplo (pesos).</summary>
         public long WageRounding = 10_000;
-        /// <summary>Años de contrato que se ofrecen: mínimo y máximo (contando la temporada en curso).</summary>
-        public int[] ContractYears = { 1, 3 };
-        /// <summary>Al vencer, la directiva renueva por estos años si está conforme.</summary>
-        public int RenewalYears = 2;
+        /// <summary>Meses de contrato que propone un club: a prueba, normal y largo. Se redondean a fines de junio o de diciembre.</summary>
+        public int[] ContractMonths = { 6, 12, 30 };
+        /// <summary>Cartel del DT menos reputación del club: por debajo del primero ofrecen un contrato a prueba; por encima del segundo, uno largo.</summary>
+        public float[] ContractGap = { -14f, 4f };
+        /// <summary>Un contrato dura por lo menos estos meses.</summary>
+        public int MinContractMonths = 4;
+        /// <summary>Meses que se suman si aceptan un contrato más largo.</summary>
+        public int LongerMonths = 12;
+        /// <summary>Puestos que aflojan si aceptan exigir menos.</summary>
+        public int EaseStep = 3;
+        /// <summary>Lo más exigente que puede pedir una renovación, por jerarquía (grande, media, desarrollo).</summary>
+        public int[] RaiseFloor = { 2, 5, 9 };
+        /// <summary>Parte de la temporada ya jugada desde la que la exigencia tiene en cuenta en qué puesto toma al equipo.</summary>
+        public float EaseFrom = 0.2f;
+        /// <summary>Días antes del vencimiento en que la directiva conforme propone renovar.</summary>
+        public int RenewalNoticeDays = 60;
+        /// <summary>Días después del vencimiento que el club espera la respuesta (si no contesta, sigue con lo propuesto).</summary>
+        public int RenewalGraceDays = 15;
+        /// <summary>Reputación que se pierde cuando no renuevan el contrato por no cumplir.</summary>
+        public float ReputationOnNotRenewed = 3f;
+        /// <summary>Puestos por encima o por debajo de lo exigido que valen el rendimiento máximo o mínimo.</summary>
+        public float PerformancePlaces = 6f;
+        /// <summary>Puntos por partido de un equipo que rinde normal, y cuántos de más o de menos valen el máximo o el mínimo.</summary>
+        public float[] PerformancePoints = { 1.35f, 0.9f };
+        /// <summary>Cuánto pesa el puesto en el rendimiento (el resto, los últimos partidos).</summary>
+        public float PerformancePlaceWeight = 0.6f;
+        /// <summary>Puntos de reputación que el rendimiento suma o resta al nivel de los clubes que llaman.</summary>
+        public float PerformanceReach = 16f;
+        /// <summary>Lo mismo hacia abajo: a quien rinde no lo molestan clubes mucho más chicos, por más que paguen.</summary>
+        public float PerformancePayReach = 20f;
+        /// <summary>Cuánto cambia el rendimiento la probabilidad de que llamen.</summary>
+        public float PerformanceChance = 0.6f;
+        /// <summary>Por debajo de este rendimiento solo llaman clubes más chicos.</summary>
+        public float StrugglingPerformance = -0.35f;
+        /// <summary>Por encima de este rendimiento se dice que supera lo pedido.</summary>
+        public float ShiningPerformance = 0.35f;
         /// <summary>Popularidad mínima para que la renovación traiga aumento.</summary>
         public float RenewalPopularity = 60f;
         /// <summary>Aumento de esa renovación.</summary>
@@ -575,7 +607,7 @@ namespace Football.Core.Career
         public float AppliedChance = 0.8f;
         /// <summary>Probabilidad de que acepte una postulación por encima del alcance.</summary>
         public float LongShotChance = 0.25f;
-        /// <summary>Popularidad mínima para que otro club llame durante la temporada a un DT que está trabajando.</summary>
+        /// <summary>Popularidad mínima para que un club más grande, o que paga más, llame a un DT que está trabajando.</summary>
         public float EmployedPopularity = 50f;
         /// <summary>Días en el club antes de que otro llame.</summary>
         public int SettledDays = 60;

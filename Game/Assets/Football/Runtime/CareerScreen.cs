@@ -96,6 +96,7 @@ namespace Football.Game
         private readonly CareerShortlistScreen _shortlist;
         private readonly CareerDealScreen _deal;
         private readonly CareerStaffScreen _staff;
+        private readonly CareerContractScreen _coachContract;
         private readonly CareerTransferLogScreen _transferLog;
         private readonly CareerWorldLeaguesScreen _world;
         private readonly CareerMatchdayScreen _matchday;
@@ -231,6 +232,7 @@ namespace Football.Game
             _shortlist = new CareerShortlistScreen(Root, this);
             _deal = new CareerDealScreen(Root, this);
             _staff = new CareerStaffScreen(Root, this);
+            _coachContract = new CareerContractScreen(Root, this);
             _transferLog = new CareerTransferLogScreen(Root, this);
             _world = new CareerWorldLeaguesScreen(Root, this);
             _matchday = new CareerMatchdayScreen(Root, this);
@@ -289,6 +291,7 @@ namespace Football.Game
             CareerText.UseCurrency(config.DefaultCurrency, config.PesosPerDollar); // antes de abrir una carrera también se muestran montos
             _clubPage.Configure(config);
             _office.Configure(config);
+            _coachContract.Configure(config);
             _projects.Configure(config);
             _finance.Configure(config);
         }
@@ -359,7 +362,9 @@ namespace Football.Game
             _status.rectTransform.sizeDelta = new Vector2(StatusWidth, StatusHeight);
             _status.alignment = TextAnchor.MiddleRight;
             SetTopBarVisible(true);
-            Open(session.Sponsors.NeedsChoice ? CareerSection.Sponsor : CareerSection.Hub); // al empezar (y cada temporada) se elige el sponsor
+            _coachContract.Choose(0);
+            Open(session.Proposal != null && session.Proposal.Reason == JobOfferReason.Opening ? CareerSection.CoachContract // carrera nueva: primero se firma con el club
+                : session.Sponsors.NeedsChoice ? CareerSection.Sponsor : CareerSection.Hub); // al empezar (y cada temporada) se elige el sponsor
             Show();
             CheckPopups();
         }
@@ -550,6 +555,7 @@ namespace Football.Game
                     _hub.ShowRequest();
                     break;
                 case MatterKind.JobOffers: OpenFrom(CareerSection.JobOffers, back); break;
+                case MatterKind.Contract: OpenCoachContract(0, back); break;
                 case MatterKind.Unavailable: OpenMatchLineup(back); break; // el lesionado conserva su lugar en el once inicial: se lo reemplaza por hoy
                 case MatterKind.LeaveRequest:
                 case MatterKind.Prospects: OpenFrom(CareerSection.Recruiting, back); break;
@@ -664,7 +670,7 @@ namespace Football.Game
             {
                 case CareerSection.Squad: case CareerSection.Lineup: case CareerSection.Contracts: case CareerSection.Reserve: case CareerSection.Recruiting: case CareerSection.Training: case CareerSection.Medical: case CareerSection.Dressing: case CareerSection.Assistant: case CareerSection.PlayerStats: case CareerSection.Staff: return 1;
                 case CareerSection.Market: case CareerSection.Transfers: case CareerSection.Agents: case CareerSection.Shortlist: case CareerSection.TransferLog: case CareerSection.Deal: return 2;
-                case CareerSection.Office: case CareerSection.Finance: case CareerSection.Stadium: case CareerSection.Projects: case CareerSection.Works: case CareerSection.Notifications: case CareerSection.MatchOptions: case CareerSection.JobOffers: return 3;
+                case CareerSection.Office: case CareerSection.Finance: case CareerSection.Stadium: case CareerSection.Projects: case CareerSection.Works: case CareerSection.Notifications: case CareerSection.MatchOptions: case CareerSection.JobOffers: case CareerSection.CoachContract: return 3;
                 case CareerSection.Calendar: case CareerSection.History: case CareerSection.Recap: case CareerSection.WorldLeagues: case CareerSection.PreSeason: case CareerSection.Matchday: return 4;
                 case CareerSection.Menu: return _menu.Tab;
                 default: return 0; // central y sponsor
@@ -700,7 +706,7 @@ namespace Football.Game
         /// <inheritdoc />
         public void Open(CareerSection section)
         {
-            if (OnlyTheMarket && section != CareerSection.Standings && section != CareerSection.WorldLeagues && section != CareerSection.Inbox)
+            if (OnlyTheMarket && section != CareerSection.Standings && section != CareerSection.WorldLeagues && section != CareerSection.Inbox && section != CareerSection.CoachContract)
             {
                 section = CareerSection.JobOffers;
             }
@@ -736,6 +742,7 @@ namespace Football.Game
             _shortlist.SetVisible(section == CareerSection.Shortlist);
             _deal.SetVisible(section == CareerSection.Deal);
             _staff.SetVisible(section == CareerSection.Staff);
+            _coachContract.SetVisible(section == CareerSection.CoachContract);
             _transferLog.SetVisible(section == CareerSection.TransferLog);
             _world.SetVisible(section == CareerSection.WorldLeagues);
             _preSeason.SetVisible(section == CareerSection.PreSeason);
@@ -1030,6 +1037,7 @@ namespace Football.Game
                     case CareerSection.Shortlist: _shortlist.Tap(p); break;
                     case CareerSection.Deal: _deal.Tap(p); break;
                     case CareerSection.Staff: _staff.Tap(p); break;
+                    case CareerSection.CoachContract: _coachContract.Tap(p); break;
                     case CareerSection.TransferLog: _transferLog.Tap(p); break;
                     case CareerSection.WorldLeagues: _world.Tap(p); break;
                     case CareerSection.PreSeason: _preSeason.Tap(p); break;
@@ -1084,6 +1092,7 @@ namespace Football.Game
                 case CareerSection.Shortlist: _shortlist.Refresh(); break;
                 case CareerSection.Deal: _deal.Refresh(); break;
                 case CareerSection.Staff: _staff.Refresh(); break;
+                case CareerSection.CoachContract: _coachContract.Refresh(); break;
                 case CareerSection.TransferLog: _transferLog.Refresh(); break;
                 case CareerSection.WorldLeagues: _world.Refresh(); break;
                 case CareerSection.PreSeason: _preSeason.Refresh(); break;
@@ -1143,6 +1152,7 @@ namespace Football.Game
             _shortlist.SetVisible(false);
             _deal.SetVisible(false);
             _staff.SetVisible(false);
+            _coachContract.SetVisible(false);
             _recruiting.SetVisible(false);
             _assistant.SetVisible(false);
             _projects.SetVisible(false);
@@ -1734,6 +1744,13 @@ namespace Football.Game
         {
             _deal.Choose(playerId);
             OpenFrom(CareerSection.Deal, back);
+        }
+
+        /// <inheritdoc />
+        public void OpenCoachContract(int clubId, CareerSection back)
+        {
+            _coachContract.Choose(clubId);
+            OpenFrom(CareerSection.CoachContract, back);
         }
 
         /// <inheritdoc />

@@ -9,7 +9,7 @@ namespace Football.Core.Tests.Career
     public class VintageModeTests
     {
         private static CareerSession NewVintage(string club = "Boca Juniors", int seed = 4) =>
-            CareerSession.NewGame(CareerSessionTests.Vintage(), club, 2027, seed, new CareerConfigs(), false, null, CareerSession.VintageFirstDivision);
+            CareerSession.NewGame(CareerSessionTests.Vintage(), club, 2027, seed, CareerSessionTests.Patient(), false, null, CareerSession.VintageFirstDivision);
 
         [Test]
         public void TheClassicPool_HasThirtyClubs_AndVintageHasFortyNine()
@@ -58,7 +58,7 @@ namespace Football.Core.Tests.Career
         [Test]
         public void ABigNacional_PlaysTwoWheels_HomeAndAway_FromSummerToSpring([Values(16, 20, 22, 24, 25)] int primera)
         {
-            CareerSession s = CareerSession.NewGame(CareerSessionTests.Vintage(), "Boca Juniors", 2027, 5, new CareerConfigs(), primeraSize: primera);
+            CareerSession s = CareerSession.NewGame(CareerSessionTests.Vintage(), "Boca Juniors", 2027, 5, CareerSessionTests.Patient(), primeraSize: primera);
             var fixtures = s.Data.Fixtures.Where(f => f.CompetitionId == CompetitionInfo.IdOf(2027, TournamentKind.NacionalB)).ToList();
             int rounds = fixtures.Max(f => f.Round) / 2;
             var first = fixtures.Where(f => f.Round <= rounds).ToList();

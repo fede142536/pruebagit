@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|gestion|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas|pretemporada|estadisticas|var|previo> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|gestion|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas|pretemporada|estadisticas|var|previo|contrato> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -71,10 +71,13 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   const read = new Set();
   const labels = async () => { const all = await page.evaluate(() => labels()); all.forEach(l => read.add(l.t)); return all; };
   const has = async re => (await labels()).some(l => re.test(l.t));
+  let signs = true; // al elegir club, la carrera empieza por el contrato (D-339): los planes que no lo prueban lo firman y siguen
   const tap = async (re, must = true) => {
     const l = (await labels()).find(l => re.test(l.t));
     if (!l) { if (must) throw new Error('no se ve ' + re + ' entre: ' + (await labels()).map(l => l.t).join(' | ').slice(0, 900)); return false; }
-    await page.evaluate(([x, y]) => touch(x, y), [l.x, l.y]); return true;
+    await page.evaluate(([x, y]) => touch(x, y), [l.x, l.y]);
+    if (signs && /DIRIGIR ESTE CLUB/.test(re.source)) { await page.evaluate(() => step(30)); await tap(/^FIRMAR EL CONTRATO$/); }
+    return true;
   };
   // Apoya el dedo en un botón y lo desliza hacia arriba (1) o hacia abajo (−1): la segunda y la tercera función de cada uno.
   const slide = async (re, way) => {
@@ -905,16 +908,31 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await market(); await shot('mercado'); await need(/TU SUELDO.*por semana/, 'no se ve el sueldo'); await need(/CLUBES SIN TÉCNICO/, 'no se ven los clubes sin técnico');
       await tap(/^RENUNCIAR$/); await step(4); await shot('renuncia'); await tap(/^NO, ME QUEDO$/); await step(4); if (await has(/^SÍ, RENUNCIO$/)) throw new Error('la pregunta no se cerró');
       await tap(/^VOLVER$/); await step(4); if (await has(/^RENUNCIAR$/)) throw new Error('no volvió'); let called = false;
-      for (let i = 0; i < 5 && !called; i++) { await go(30); await market(); called = await has(/^ACEPTAR$/); if (called) await shot('oferta-con-club'); else await tap(/^VOLVER$/); await step(3); } console.log('oferta con club:', called);
+      for (let i = 0; i < 5 && !called; i++) { await go(30); await market(); called = await has(/^VER CONTRATO$/); if (called) await shot('oferta-con-club'); else await tap(/^VOLVER$/); await step(3); } console.log('oferta con club:', called);
       if (!called) await market(); await tap(/^RENUNCIAR$/); await step(4); await tap(/^SÍ, RENUNCIO$/); await step(6); await shot('sin-club'); await need(/SIN CLUB/, 'no quedó sin club');
       if (await has(/^PLANTILLA$/)) throw new Error('sin club se ve la plantilla'); await tap(/^TABLAS$/); await step(4); await shot('sin-club-tablas'); await tap(/^VOLVER$/); await step(4); await tap(/^BUZÓN$/); await step(4); await shot('sin-club-buzon'); await tap(/^VOLVER$/); await step(4); await need(/ESPERAR UNA OFERTA/, 'no volvió al mercado');
       for (let i = 0; i < 40 && await has(/^RECHAZAR$/); i++) { await tap(/^RECHAZAR$/); await step(4); }
       if (await tap(/^(POSTULARME|PROBAR SUERTE)$/, false)) { await step(4); await shot('postulado'); await need(/Te postulaste a/, 'no avisó la postulación'); }
-      await tap(/^ESPERAR UNA OFERTA$/); await step(20); await need(/ACEPTAR/, 'no llegó ninguna oferta'); await shot('oferta');
-      await tap(/^PEDIR MÁS$/); await step(4); await shot('pedir-mas'); await need(/mejoró la oferta|no paga más/, 'no contestó'); const l = (await labels()).map(x => x.t), club = l[l.findIndex(t => t === 'ACEPTAR') - 1]; console.log('mensaje:', l.find(t => /mejoró la oferta|no paga más/.test(t)));
-      await open(); await step(5); await tap(/^MODO CARRERA/); await tap(/^CONTINUAR$/); await step(30); await need(/ACEPTAR/, 'al volver a entrar se perdió la oferta'); await shot('al-volver');
-      await tap(/^ACEPTAR$/); await step(30); await shot('club-nuevo'); await need(/Sos el nuevo técnico de/, 'no firmó'); await tap(/^FIRMA US/, false); await step(3); await tap(/^FIRMAR CONTRATO/, false); await step(20); if (!(await has(/^PLANTILLA$/))) throw new Error('no se ve el club nuevo: ' + (await all()).slice(0, 500));
+      await tap(/^ESPERAR UNA OFERTA$/); await step(20); await need(/VER CONTRATO/, 'no llegó ninguna oferta'); await need(/Exige /, 'la oferta no dice qué exige'); await shot('oferta');
+      await tap(/^VER CONTRATO$/); await step(5); await need(/LO QUE TE EXIGE EL CLUB/, 'no abrió el contrato'); await shot('contrato-oferta'); await tap(/^MÁS SUELDO$/); await step(4); await shot('pedir-mas'); await need(/aceptó: |no aceptó/, 'no contestó'); console.log('mensaje:', (await labels()).map(x => x.t).find(t => /aceptó/.test(t)));
+      await open(); await step(5); await tap(/^MODO CARRERA/); await tap(/^CONTINUAR$/); await step(30); await need(/VER CONTRATO/, 'al volver a entrar se perdió la oferta'); await shot('al-volver');
+      await tap(/^VER CONTRATO$/); await step(5); await need(/Ya pediste/, 'se olvidó de lo que se pidió'); await tap(/^FIRMAR EL CONTRATO$/); await step(30); await shot('club-nuevo'); await need(/Sos el nuevo técnico de/, 'no firmó'); await tap(/^FIRMA US/, false); await step(3); await tap(/^FIRMAR CONTRATO/, false); await step(20); if (!(await has(/^PLANTILLA$/))) throw new Error('no se ve el club nuevo: ' + (await all()).slice(0, 500));
       if (await has(/^FINAL DEL /)) throw new Error('muestra un torneo jugado con el club anterior'); await tap(/^PLANTILLA$/); await step(5); await shot('plantel-nuevo'); await go(30); await market(); await shot('mercado-nuevo'); await need(/por semana/, 'no hay contrato nuevo');
+    },
+    // El contrato del DT (D-339): se lee y se firma al elegir club, se mira en la oficina y, al acercarse el final, llega la renovación (o el despido si no se cumplió).
+    async contrato() {
+      const all = async () => (await labels()).map(l => l.t).join(' | '), need = async (re, what) => { if (!re.test(await all())) throw new Error(what + ': ' + (await all()).slice(0, 700)); };
+      signs = false; await tap(/^MODO CARRERA/); await tap(/^NUEVA CARRERA/); await tap(/^ELEGIR CLUB/); await step(5); await need(/EXCLUYENTE/, 'la elección de club no dice qué es excluyente'); await shot('elegir-club'); await tap(/^DIRIGIR ESTE CLUB/); await step(30);
+      await need(/LO QUE TE EXIGE EL CLUB/, 'no se ve el contrato'); await need(/Terminar entre los \d+ primeros|No descender|Ascender/, 'no dice qué exige'); await need(/fines de (junio|diciembre) de \d+/, 'no dice hasta cuándo'); await shot('propuesta');
+      await tap(/^MENOS EXIGENCIA$/); await step(4); await need(/aceptó|no se negocia/, 'no contestó'); await shot('pedir'); await tap(/^FIRMAR EL CONTRATO$/); await step(20); await need(/Firmaste con/, 'no firmó'); await shot('sponsor');
+      await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20); await tap(/^ESCONDER LA GUÍA/, false); await step(4);
+      const mine = async () => { for (let i = 0; i < 4 && await tap(/^(CONTINUAR|SEGUIR|SIGUIENTE|CERRAR)$/, false); i++) await step(6); await tap(/^OFICINA$/); await step(4); await shot('oficina'); await tap(/^MI CONTRATO$/i); await step(5); };
+      await mine(); await need(/Te queda/, 'no se ve lo que falta del contrato'); await shot('vigente'); await tap(/^MERCADO DE TÉCNICOS$/); await step(4); await need(/TU RENDIMIENTO/, 'no se ve el rendimiento'); await shot('mercado'); await tap(/^VOLVER$/); await step(4); await tap(/^VOLVER$/); await step(4);
+      const signed = /NO RENOVAR/, fired = /Te despidieron/; let end = '';
+      for (let i = 0; i < 26 && !end && left() > 0; i++) { await go(30); if (await has(signed)) end = 'renovación'; else if (await has(fired)) end = 'despido'; else await tap(/^FIRMA US/, false) && (await tap(/^FIRMAR CONTRATO/, false), await step(10)); if (i === 5) { await mine(); await shot('a-mitad-de-ano'); await tap(/^VOLVER$/); } }
+      console.log('terminó en:', end || 'nada', '·', (await all()).slice(0, 300)); await shot('final'); if (!end) throw new Error('en dos años no hubo ni renovación ni despido');
+      if (end === 'renovación') { await tap(/^NO RENOVAR$/); await step(4); await need(/SÍ, NO RENUEVO/, 'no pidió confirmar'); await shot('no-renovar'); await tap(/^FIRMAR EL CONTRATO$/); await step(10); await need(/Renovaste con/, 'no renovó'); await shot('renovado'); }
+      else { await need(/SEGUIR SIN CLUB/, 'no se puede seguir'); await tap(/^BUZÓN$/); await step(4); await shot('por-que'); await need(/pedía|se venció|despedir/, 'no dice por qué lo echaron'); }
     },
     // El once inicial es fijo: lo que se cambia antes de jugar vale solo para ese partido (D-285). Y con la pelota en las manos del arquero, los rivales se van y dejan sacar (D-284).
     // Entrenamiento de la carrera (D-291): se elige ATAQUE y FUERTE, pasan unas semanas y la pantalla tiene que decir quién mejoró, en qué y cuánto rinde. Después, la cancha: cada ejercicio arranca y responde.

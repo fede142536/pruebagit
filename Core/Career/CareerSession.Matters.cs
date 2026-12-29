@@ -28,7 +28,9 @@ namespace Football.Core.Career
         /// <summary>Invitaciones a torneos de verano que esperan respuesta.</summary>
         PreSeasonOffers,
         /// <summary>El plan de la pretemporada todavía no se revisó.</summary>
-        PreSeasonPlan
+        PreSeasonPlan,
+        /// <summary>Su club le propuso renovar el contrato.</summary>
+        Contract
     }
 
     /// <summary>Un asunto sin resolver. Sale del estado de la partida: sigue en la lista hasta que se resuelve, se haya leído o no la noticia.</summary>
@@ -96,6 +98,11 @@ namespace Football.Core.Career
             if (offers != null)
             {
                 list.Add(offers);
+            }
+
+            if (_proposal != null && _proposal.Reason == JobOfferReason.Renewal)
+            {
+                list.Add(new Matter { Kind = MatterKind.Contract, ClubId = Data.UserClubId, Amount = _proposal.WeeklyWage, DaysLeft = DaysUntil(_proposal.Expires) });
             }
 
             if (MatchPreparation.TryParseLineup(PlanInUse.Tactics.Lineup, out List<int> starters, out _))

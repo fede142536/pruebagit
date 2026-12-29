@@ -15,7 +15,7 @@ namespace Football.Core.Tests.Career
         private const int PrimeraSize = 20;
 
         private static CareerSession NewTwoDivisions(int seed = 3, string club = "Rosario Central", int size = PrimeraSize) =>
-            CareerSession.NewGame(CareerSessionTests.Argentina(), club, 2027, seed, new CareerConfigs(), false, null, size);
+            CareerSession.NewGame(CareerSessionTests.Argentina(), club, 2027, seed, CareerSessionTests.Patient(), false, null, size);
 
         private static void PlaySeason(CareerSession s)
         {
@@ -127,7 +127,7 @@ namespace Football.Core.Tests.Career
                 Assert.That(loaded.Clubs.Select(c => c.Division), Is.EqualTo(s.Data.Clubs.Select(c => c.Division)));
             }
 
-            var resumed = new CareerSession(fromFile, new CareerConfigs());
+            var resumed = new CareerSession(fromFile, CareerSessionTests.Patient());
             Assert.That(resumed.UserDivision, Is.EqualTo(s.UserDivision));
             Assert.That(resumed.TakeCeremonies().Count, Is.EqualTo(s.TakeCeremonies().Count), "lo ya terminado no se anuncia de nuevo y la ceremonia sin ver se conserva al cargar");
         }

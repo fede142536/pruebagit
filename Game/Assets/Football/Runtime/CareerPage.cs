@@ -82,7 +82,9 @@ namespace Football.Game
         /// <summary>La previa del próximo partido: árbitro, VAR, cancha y viaje (se abre desde la central y desde el menú de temporada).</summary>
         Matchday,
         /// <summary>Cuerpo técnico: puestos, candidatos, cursos y despidos (se abre desde el menú del plantel).</summary>
-        Staff
+        Staff,
+        /// <summary>El contrato del DT: propuesta, oferta de otro club, renovación o el vigente (se abre al empezar, desde la oficina y desde el mercado de técnicos).</summary>
+        CoachContract
     }
 
     /// <summary>Lo que una pantalla de carrera necesita del contenedor: la partida, la línea de estado y la navegación.</summary>
@@ -149,6 +151,11 @@ namespace Football.Game
         /// <param name="playerId">Jugador.</param>
         /// <param name="back">A dónde volver.</param>
         void OpenDeal(int playerId, CareerSection back);
+
+        /// <summary>Abre la hoja de un contrato para leerlo y firmarlo.</summary>
+        /// <param name="clubId">Club que hizo una oferta, o 0 para el propio.</param>
+        /// <param name="back">A dónde volver.</param>
+        void OpenCoachContract(int clubId, CareerSection back);
 
         /// <summary>Avisa, encima de la pantalla abierta, que el cupo de extranjeros está completo.</summary>
         void AlertForeignQuota();

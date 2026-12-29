@@ -243,7 +243,7 @@ namespace Football.Core.Career
                 return 0f;
             }
 
-            int expected = _cfg.Career.Board.NationalTarget[(int)TierOf(clubId)];
+            int expected = _cfg.Career.Board.FansPlace[(int)TierOf(clubId)];
             return MathUtil.Clamp((expected - pos) / PositionScale, -1f, 1f);
         }
 
@@ -371,10 +371,10 @@ namespace Football.Core.Career
                 {
                     _inbox.Post("news.supporters_repudiation", FormatPrice(price));
                 }
-                else if (outcome == SupporterOutcome.DemandSacking)
+                else if (outcome == SupporterOutcome.DemandSacking && DemandFailed(Objectives(), BoardSnapshot())) // si el equipo cumple lo que el club pide, nadie pide que se vaya
                 {
                     _inbox.Post("news.supporters_demand_exit");
-                    Data.Manager.Popularity = Math.Max(0f, Data.Manager.Popularity - _cfg.Career.Supporters.SackingPressure);
+                    Data.Manager.Popularity = Math.Max(0f, Data.Manager.Popularity - _cfg.Career.Supporters.SackingPressure * _cfg.Career.Board.LossWeight[(int)TierOf(Data.UserClubId)]);
                 }
 
                 Data.NextPriceOverride = 0; // el precio a mano vale para un partido
@@ -382,7 +382,7 @@ namespace Football.Core.Career
 
             bool classic = RivalryBetween(f.HomeClubId, f.AwayClubId) == RivalryLevel.Classic;
             Data.Manager.Popularity = BoardExpectations.AfterMatch(Data.Manager.Popularity, report.Teams[side].Goals, report.Teams[1 - side].Goals, classic,
-                _cfg.Career.Board);
+                _cfg.Career.Board, TierOf(Data.UserClubId));
             CheckBoardWarning();
             AfterRivalMatch(f, report, side);
             UpdateSignings(report.Teams[side]);
@@ -427,7 +427,7 @@ namespace Football.Core.Career
 
             Data.Manager.Sacked = true;
             _inbox.Post("news.manager_sacked", Data.Club(Data.UserClubId).Name);
-            OnSacked();
+            OnSacked(_cfg.Career.Jobs.ReputationOnSack);
         }
 
         // ------------------------------------------------------------------ estadio
@@ -483,8 +483,11 @@ namespace Football.Core.Career
         /// <summary>Jerarquía de un club.</summary>
         public ClubTier TierOf(int clubId) => BoardExpectations.ParseTier(InfoOf(clubId).Tier);
 
-        /// <summary>Objetivos de la directiva para la temporada.</summary>
-        public List<BoardObjective> Objectives() => BoardExpectations.Generate(TierOf(Data.UserClubId), Data.Clubs.Count, _cfg.Career.Board);
+        /// <summary>Objetivos de la directiva para la temporada: los de un club de esa jerarquía y división, con el excluyente que dice el contrato del DT.</summary>
+        public List<BoardObjective> Objectives()
+        {
+            return ObjectivesWith(Data.UserClubId, DemandNow);
+        }
 
         /// <summary>Datos con los que la directiva mide los objetivos.</summary>
         public BoardSnapshot BoardSnapshot()
@@ -494,12 +497,15 @@ namespace Football.Core.Career
             float total = squad.Sum(p => Data.Conditions[p.Id].SeasonMinutes);
             float youth = squad.Where(p => p.AgeOn(Data.Today) <= _cfg.Career.Board.YouthAge).Sum(p => Data.Conditions[p.Id].SeasonMinutes);
             List<TicketRecord> tickets = SeasonTickets();
+            List<int> averages = UserDivision == 1 && table.Any(s => s.Played > 0) ? AveragesOrder(BuildAverages(), Data.Season) : new List<int>();
             return new BoardSnapshot
             {
                 Position = table.All(s => s.Played == 0) ? 0 : table.FindIndex(s => s.ClubId == Data.UserClubId) + 1, Clubs = table.Count,
                 QualifyingPlaces = _cfg.Career.CupQualifiers, YouthMinutesShare = total > 0f ? youth / total : 0f,
                 CashRatio = BoardCashRatio(),
-                AverageAttendance = tickets.Count == 0 ? -1f : tickets.Average(t => t.Attendance)
+                AverageAttendance = tickets.Count == 0 ? -1f : tickets.Average(t => t.Attendance),
+                PromotionPlaces = UserDivision == 2 ? _cfg.Career.PromotedClubs : 0, WonPromotion = UserDivision == 2 && PromotionWinner(Data.Season) == Data.UserClubId,
+                AveragesPlace = averages.IndexOf(Data.UserClubId) + 1, SafePlaces = averages.Count - _cfg.Career.RelegatedClubs, LostPromotion = LostThePromotion(Data.UserClubId)
             };
         }
 
@@ -594,12 +600,18 @@ namespace Football.Core.Career
                 Data.Club(Data.UserClubId).TransferBudget = finances.TransferBudget;
             }
 
+            bool failed = DemandFailed(objectives, snapshot);
             Data.Manager.Popularity = BoardExpectations.AfterSeason(Data.Manager.Popularity, objectives, snapshot, _cfg.Career.Board);
             _inbox.Post("news.board_review", Num((long)Math.Round(Data.Manager.Popularity)));
             ReviewManagerCareer(met, objectives.Count, TitlesWonThisSeason());
             if (reward > 0)
             {
                 _inbox.Post("news.board_reward", Num(met), FormatMoney(reward));
+            }
+
+            if (failed)
+            {
+                AnswerForTheDemand();
             }
 
             CheckSack();

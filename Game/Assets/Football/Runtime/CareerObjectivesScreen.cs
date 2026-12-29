@@ -19,6 +19,10 @@ namespace Football.Game
         /// <summary>«1 CRÍTICA», «2 ALTA», «3 MEDIA» o «4 BAJA».</summary>
         public static string Priority(ObjectivePriority p) => CareerText.Num((int)p) + " " + Locale.Get("priority." + (int)p);
 
+        /// <summary>Prioridad de un objetivo: «EXCLUYENTE» el del contrato, y el número y nombre los demás.</summary>
+        /// <param name="o">Objetivo.</param>
+        public static string Priority(BoardObjective o) => o.Required ? Locale.Get("priority.required") : Priority(o.Priority);
+
         /// <summary>Color de la prioridad (rojo para la crítica).</summary>
         public static Color PriorityColor(ObjectivePriority p) => PriorityColors[Mathf.Clamp((int)p - 1, 0, PriorityColors.Length - 1)];
 
@@ -36,6 +40,9 @@ namespace Football.Game
                     return CareerText.Format("objective.target.1", c.CupQualifiers);
                 case ObjectiveCategory.YouthDevelopment:
                     return CareerText.Format("objective.target.2", CareerText.Percent(o.Target), c.Board.YouthAge);
+                case ObjectiveCategory.Promotion:
+                case ObjectiveCategory.Survival:
+                    return Locale.Get("objective.target." + (int)o.Category);
                 case ObjectiveCategory.Finances:
                     return CareerText.Format("objective.target.3", CareerText.Percent(o.Target));
                 default:
@@ -50,7 +57,10 @@ namespace Football.Game
             {
                 case ObjectiveCategory.NationalSuccess:
                 case ObjectiveCategory.ContinentalSuccess:
+                case ObjectiveCategory.Promotion:
                     return s.Position > 0 ? CareerText.Format("objective.now.position", s.Position, s.Clubs) : Locale.Get("objective.now.none");
+                case ObjectiveCategory.Survival:
+                    return s.AveragesPlace > 0 ? CareerText.Format("objective.now.averages", s.AveragesPlace, s.Clubs) : Locale.Get("objective.now.none");
                 case ObjectiveCategory.YouthDevelopment:
                     return CareerText.Format("objective.now.youth", CareerText.Percent(s.YouthMinutesShare));
                 case ObjectiveCategory.Finances:
@@ -89,6 +99,7 @@ namespace Football.Game
         private readonly UiBar _popularityBar;
         private readonly UiButton[] _tiles = new UiButton[Tiles];
         private readonly Text[] _tilePriority = new Text[Tiles], _tileValue = new Text[Tiles];
+        private readonly Text[] _tileTitle = new Text[Tiles];
         private readonly UiBar[] _tileBars = new UiBar[Tiles];
         private readonly Text _detailTitle, _detailPriority, _detailTarget, _detailNow, _detailHint, _detailPercent;
         private readonly UiBar _detailBar;
@@ -118,7 +129,7 @@ namespace Football.Game
             {
                 Vector2 c = new Vector2(230f + (i % 2) * 400f, 715f - (i / 2) * 250f);
                 _tiles[i] = UiKit.Button(p, "Mosaico" + i, c, new Vector2(380f, 230f), string.Empty, 10, UiTheme.Button);
-                UiKit.Label(p, "MosaicoTitulo" + i, c + new Vector2(0f, 70f), new Vector2(350f, 40f), Locale.Get("office.tile." + i), 24, UiTheme.Text);
+                _tileTitle[i] = UiKit.Label(p, "MosaicoTitulo" + i, c + new Vector2(0f, 70f), new Vector2(350f, 40f), Locale.Get("office.tile." + i), 24, UiTheme.Text);
                 _tilePriority[i] = UiKit.Label(p, "MosaicoPrioridad" + i, c + new Vector2(0f, 22f), new Vector2(350f, 36f), string.Empty, 23, UiTheme.TextDim);
                 _tileBars[i] = new UiBar(p, "MosaicoBarra" + i, c + new Vector2(0f, -30f), new Vector2(320f, 18f));
                 _tileValue[i] = UiKit.Label(p, "MosaicoValor" + i, c + new Vector2(0f, -72f), new Vector2(350f, 36f), string.Empty, 25, UiTheme.Accent);
@@ -201,9 +212,10 @@ namespace Football.Game
                 }
                 else
                 {
-                    BoardObjective o = objectives.Find(x => x.Category == TileCategory[i]);
+                    BoardObjective o = Goal(objectives, i);
                     progress = BoardExpectations.Progress(o, snapshot);
-                    _tilePriority[i].text = BoardText.Priority(o.Priority);
+                    _tileTitle[i].text = TileTitle(o, i);
+                    _tilePriority[i].text = BoardText.Priority(o);
                     _tilePriority[i].color = BoardText.PriorityColor(o.Priority);
                 }
 
@@ -211,7 +223,7 @@ namespace Football.Game
                 _tileValue[i].text = CareerText.Percent(progress);
             }
 
-            _detailTitle.text = Locale.Get("office.tile." + _tile);
+            _detailTitle.text = _tile == 0 ? Locale.Get("office.tile.0") : TileTitle(Goal(objectives, _tile), _tile);
             _summary.SetActive(_tile == 0);
             _single.SetActive(_tile != 0);
             if (_tile == 0)
@@ -220,9 +232,9 @@ namespace Football.Game
             }
             else
             {
-                BoardObjective o = objectives.Find(x => x.Category == TileCategory[_tile]);
+                BoardObjective o = Goal(objectives, _tile);
                 float progress = BoardExpectations.Progress(o, snapshot);
-                _detailPriority.text = Locale.Get("office.priority") + ": " + BoardText.Priority(o.Priority);
+                _detailPriority.text = Locale.Get("office.priority") + ": " + BoardText.Priority(o);
                 _detailPriority.color = BoardText.PriorityColor(o.Priority);
                 _detailTarget.text = BoardText.Target(o, _config);
                 _detailNow.text = BoardText.Current(o.Category, snapshot);
@@ -231,6 +243,13 @@ namespace Football.Game
                 _detailHint.text = Locale.Get("objective.hint." + (int)o.Category);
             }
         }
+
+        // El último mosaico es el que cambia con el club: copas, ascenso o permanencia.
+        private static BoardObjective Goal(List<BoardObjective> objectives, int tile) => objectives.Find(x => x.Category == TileCategory[tile])
+            ?? objectives.Find(x => x.Category == ObjectiveCategory.Promotion || x.Category == ObjectiveCategory.Survival);
+
+        private static string TileTitle(BoardObjective o, int tile) =>
+            o.Category == TileCategory[tile] ? Locale.Get("office.tile." + tile) : BoardText.Category(o.Category).ToUpperInvariant();
 
         private void RefreshSummary(ManagementRating rating, List<BoardObjective> objectives, BoardSnapshot snapshot)
         {
@@ -260,7 +279,7 @@ namespace Football.Game
                 }
 
                 BoardObjective o = objectives[i];
-                _summaryLines[i].text = BoardText.Priority(o.Priority) + "  " + BoardText.Category(o.Category) + "  "
+                _summaryLines[i].text = BoardText.Priority(o) + "  " + BoardText.Category(o.Category) + "  "
                                         + CareerText.Percent(BoardExpectations.Progress(o, snapshot));
                 _summaryLines[i].color = BoardText.PriorityColor(o.Priority);
             }
