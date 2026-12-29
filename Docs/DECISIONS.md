@@ -3297,7 +3297,7 @@ Al ver los números juntos aparecieron diferencias entre los partidos que se jue
 «Revisa los estadios, para todos los equipos son los mismos. Dale personalidad a cada uno, dependiendo del equipo el estadio es más grande o chico. Si para un equipo chico, usa el estadio actual, pero agrega algo en el fondo para reemplazar el fondo gris.»
 - **Causa:** los amistosos usaban siempre el mismo estadio lleno de cuatro anillos, y en la carrera solo cambiaba la cantidad de anillos.
 - **Datos:** `Data/teams/stadiums.json` tiene un estilo por club (177): altura de cada costado, tribunas más o menos empinadas, esquinas cerradas o abiertas, techo, estructura (mástiles, arco, torres macizas o una torre), luces, palcos, alambrado, colores y entorno. Es una versión simplificada y propia, **sin marcas ni dibujos oficiales**. Se edita a mano.
-- **Tamaño:** sale de la capacidad (`StadiumStyles.Rows`), escalón por escalón: hasta 20.000 personas, la bandeja única de siempre; desde ahí crece hasta 20 escalones a los 80.000. Nunca supera al estadio de antes, así que dibujar no cuesta más. En la carrera, al ampliar tribunas el estadio crece y suma su techo y sus palcos.
+- **Tamaño:** sale de la capacidad (`StadiumStyles.Rows`), escalón por escalón: hasta 20.000 personas, la bandeja única de siempre; desde ahí crece hasta 20 escalones a los 80.000. Nunca supera al estadio de antes, así que dibujar no cuesta más. (Desde D-345, los de 40.000 o más suman una segunda bandeja.) En la carrera, al ampliar tribunas el estadio crece y suma su techo y sus palcos.
 - **Capacidad de 32 clubes sudamericanos** que no la tenían: aproximada por nosotros, solo para el dibujo.
 - **Fondo:** `MatchView.Backdrop` dibuja cielo con nubes o estrellas, el horizonte del lugar (cordillera, sierras, mar, río, puerto, campo o ciudad) y las calles de alrededor, con las ventanas prendidas de noche. Es una sola malla con color por vértice que se pinta antes que todo. Lo tienen todos los estadios.
 - **Un club que no está en el archivo** (creado o sede de un torneo de verano) recibe un estilo que sale de su nombre, siempre el mismo.
@@ -3336,3 +3336,15 @@ Al ver los números juntos aparecieron diferencias entre los partidos que se jue
 - **Rotación:** la alineación automática y los rivales hacen descansar al cansado si hay otro parecido (`TiredPoints`: 3 puntos de media por cada 10 % de energía). **El once que eligió el DT no se toca** (D-285).
 - El 3 contra 3 conserva su propio cansancio.
 - Pruebas: `RealFatigueTests`. Mediciones y fuentes en `BALANCE.md`.
+
+## D-345 · Segunda bandeja en los estadios grandes — Aceptada (pedido del usuario, 29/12/2026)
+
+«Podés agregarle otra bandeja a los estadios de equipos grandes para simular que son más grandes?»
+
+- **Quiénes:** los de 40.000 personas o más (`UpperCapacity` en `stadiums.json`): 12 de la Argentina y 53 del exterior. Los demás quedan igual. En la carrera, al ampliar tribunas y llegar a esa capacidad aparece la bandeja.
+- **Cómo es:** los mismos escalones más 5 a 8 (de 20 a 28 en los más grandes), cortados al 58 %. Entre las dos bandejas hay un frente de 3,2 m más un escalón, con balcón que vuela sobre las últimas filas, antepecho con los colores del club, luces y trapos colgados. Donde el club tiene palcos, van en ese frente.
+- **Un solo corte para todo el estadio:** las bandejas empalman en las esquinas. Una tribuna baja que llegaría con menos de 4 escalones arriba se queda con una sola.
+- El telón, las tiras y las banderas de la popular ocupan la bandeja de abajo; la de arriba tiene sus banderas.
+- **Costo** en triángulos por imagen, con la cámara de TV: River, el más grande, de 116.400 a 130.800 (+12 %), con las mismas llamadas de dibujo; Racing, igual que antes. Mirando todo el estadio, River +22 %. Entra en 256 MB. En el A13 no está medido.
+- La prueba de rendimiento y el 3 contra 3 conservan su estadio.
+- Pruebas: `StadiumStylesTests` y el plan `estadios` de la página.

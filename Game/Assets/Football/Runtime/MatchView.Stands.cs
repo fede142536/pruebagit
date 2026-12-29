@@ -21,8 +21,8 @@ namespace Football.Game
         private bool _classic;
         private Color _wallColor = ClassicWall, _coverColor = ClassicCover, _trackColor = ClassicTrack;
 
-        /// <summary>Medidas del estadio, para las pruebas: escalones de enfrente, cerca, izquierda y derecha, techo, entorno y triángulos de lo fijo.</summary>
-        public string StadiumSummary => $"{_look.Club}|{_rows.Far}|{_rows.Near}|{_rows.Left}|{_rows.Right}|{_rows.Open}|{_roof}|{_style.Place}|{_staticTriangles}";
+        /// <summary>Medidas del estadio, para las pruebas: escalones de enfrente, cerca, izquierda y derecha, techo, entorno, triángulos de lo fijo, primer escalón de la bandeja alta y gente y triángulos del público.</summary>
+        public string StadiumSummary => $"{_look.Club}|{_rows.Far}|{_rows.Near}|{_rows.Left}|{_rows.Right}|{_rows.Open}|{_roof}|{_style.Place}|{_staticTriangles}|{_rows.Upper}|{_crowdFans}|{_crowdTriangles}";
 
         private KitColors SeatKit => _hostKits != null ? _hostKits[0] : (_hostIsSecondTeam ? _awayKit : _homeKit);
 
@@ -68,6 +68,11 @@ namespace Football.Game
         /// <summary>Primer escalón de una fila de palcos de la tribuna de enfrente (-1 si no tiene).</summary>
         private int BoxRow(int band)
         {
+            if (_rows.HasUpper(_rows.Far))
+            {
+                return band > 0 || _style.Boxes < 2 ? -1 : Mathf.Max(FirstBoxRow, _rows.Upper / 2); // la primera fila de palcos va en el frente de la bandeja alta
+            }
+
             int count = _rows.Far < SecondBoxMinRows ? Mathf.Min(1, _style.Boxes) : _style.Boxes;
             return _classic || band >= count || _rows.Far <= StepsPerTier + 1 ? -1 : Mathf.Max(FirstBoxRow, _rows.Far * (band + 1) / (count + 1) - 1);
         }
@@ -150,6 +155,11 @@ namespace Football.Game
                 BuildBoxes(BoxRow(band), crowdLength);
             }
 
+            if (_rows.HasUpper(steps))
+            {
+                BuildBalcony(stand, length, crowdLength);
+            }
+
             float wallOff = StandFront + steps * StepDepth + WallThickness * 0.5f;
             float wallHeight = StepTop(steps - 1) + WallExtraHeight;
             StandShape("Muro", stand, _wallColor, 0f, wallHeight * 0.5f, wallOff, length, wallHeight, WallThickness);
@@ -220,6 +230,12 @@ namespace Football.Game
             StandShape("Palco", CrowdEnd.Lateral, BoxGlass, 0f, (bottom + top) * 0.5f, middle, length, top - bottom, back - front);
             StandShape("Palco", CrowdEnd.Lateral, FrameColor, 0f, top, middle - BoxFrame, length, BoxFrame, back - front + BoxFrame * 2f);
             StandShape("Palco", CrowdEnd.Lateral, SeatKit.Shirt, 0f, bottom + BoxFrame, front, length, BoxFrame * 3f, BoxFrame);
+            BuildPanes(bottom, top, front, length);
+        }
+
+        /// <summary>Marcos de los vidrios de una fila de palcos y, de noche, la luz de los que están ocupados.</summary>
+        private void BuildPanes(float bottom, float top, float front, float length)
+        {
             int pane = 0;
             for (float a = -length * 0.5f; a <= length * 0.5f + 0.01f; a += BoxPane)
             {
@@ -228,6 +244,61 @@ namespace Football.Game
                 {
                     StandShape("LuzPalco", CrowdEnd.Lateral, BoxLit, a + BoxPane * 0.5f, (bottom + top) * 0.5f + BoxFrame, front - 0.01f, BoxPane * 0.86f, (top - bottom) * 0.5f, 0.02f);
                 }
+            }
+        }
+
+        private const float BalconyReach = 1.15f, BalconySlab = 0.3f, BalconyRail = 1.05f, BalconyRailOver = 0.42f, BalconyRailThick = 0.14f, BalconyStripe = 0.26f, BalconyFace = 0.08f, BalconyLamp = 0.3f;
+        private static readonly Color BalconyShade = new Color(0.1f, 0.105f, 0.125f);
+
+        /// <summary>Escalones de la bandeja de abajo de una tribuna: todos, si tiene una sola.</summary>
+        private int LowerRows(int rows) => _rows.HasUpper(rows) ? _rows.Upper : rows;
+
+        /// <summary>Distancia (m) de los carteles al frente de la bandeja alta y altura de su piso.</summary>
+        private float BalconyFront => StandFront + _rows.Upper * StepDepth;
+
+        private float BalconyFloor => StepTop(_rows.Upper);
+
+        private float BalconyLampOffset => BalconyFront - BalconyReach * 0.5f;
+
+        private float BalconyLampHeight => BalconyFloor - BalconySlab - BalconyLamp * 0.5f;
+
+        /// <summary>
+        /// Frente de la bandeja alta (D-345): la losa que vuela sobre las últimas filas de abajo, el antepecho con los colores del club y, debajo, la pared en sombra o los
+        /// palcos. Entrega cada pieza (nombre, color, altura, distancia a los carteles, alto y profundidad); quien llama la pone recta o en curva.
+        /// </summary>
+        /// <param name="boxes">La pared es de vidrio.</param>
+        /// <param name="put">Recibe cada pieza.</param>
+        private void Balcony(bool boxes, System.Action<string, Color, float, float, float, float> put)
+        {
+            float front = BalconyFront, floor = BalconyFloor, foot = StepTop(_rows.Upper - 1), under = floor - BalconySlab;
+            KitColors kit = SeatKit;
+            put("Bandeja", ColumnColor, floor - BalconySlab * 0.5f, front - BalconyReach * 0.5f, BalconySlab, BalconyReach);
+            put("Bandeja", boxes ? BoxGlass : BalconyShade, (foot + under) * 0.5f, front - BalconyFace * 0.5f, under - foot, BalconyFace);
+            float top = floor + BalconyRailOver;
+            put("Faja", kit.Shirt, top - BalconyRail * 0.5f, front - BalconyReach, BalconyRail, BalconyRailThick);
+            put("Faja", kit.Secondary, top - BalconyRail - BalconyStripe * 0.5f, front - BalconyReach, BalconyStripe, BalconyRailThick);
+        }
+
+        /// <summary>Frente recto de la bandeja alta de una tribuna: <see cref="Balcony"/> más luces debajo de la losa y, en la de enfrente, los palcos del club.</summary>
+        private void BuildBalcony(CrowdEnd stand, float length, float crowdLength)
+        {
+            bool boxes = stand == CrowdEnd.Lateral && _style.Boxes > 0;
+            Balcony(boxes, (name, color, y, off, height, depth) => StandShape(name, stand, color, 0f, y, off, length, height, depth));
+            for (float a = -length * 0.5f + RoofLampSpacing * 0.5f; a < length * 0.5f; a += RoofLampSpacing)
+            {
+                StandShape("LuzTecho", stand, LampLight, a, BalconyLampHeight, BalconyLampOffset, BalconyLamp, BalconyLamp, BalconyLamp);
+            }
+
+            float bottom = StepTop(_rows.Upper - 1), top = BalconyFloor - BalconySlab, middle = (bottom + top) * 0.5f, face = BalconyFront - BalconyFace;
+            if (boxes)
+            {
+                BuildPanes(bottom, top, face, length);
+                return;
+            }
+
+            for (float a = -crowdLength * 0.5f + AisleSpacing; a < crowdLength * 0.5f - AisleWidth; a += AisleSpacing)
+            {
+                StandShape("Salida", stand, VomitoryColor, a, bottom + VomitoryHeight * 0.5f, face, VomitoryWidth, VomitoryHeight, BalconyFace);
             }
         }
 

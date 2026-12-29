@@ -4,6 +4,12 @@
   "FullCapacity": 80000,
   "SmallRows": 5,
   "MaxRows": 20,
+  "UpperCapacity": 40000,
+  "UpperRowsFrom": 5,
+  "UpperRowsTo": 8,
+  "LowerShare": 0.58,
+  "UpperLeastRows": 4,
+  "UpperRise": 3.2,
   "Clubs": [
     {"Club": "Boca Juniors", "Far": 0.85, "Rise": 0.8, "Boxes": 2, "Wall": "Second", "Place": "Port"},
     {"Club": "River Plate", "Rise": 0.5, "Boxes": 1, "Wall": "#E8E8EA", "Track": "#B5402E", "Place": "River"},

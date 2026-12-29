@@ -59,7 +59,8 @@ namespace Football.Game
         {
             CrowdTuning t = Fans;
             StandPlane plane = PlaneOf(stand, halfL, halfW);
-            float slope = steps * Mathf.Sqrt(StepDepth * StepDepth + StepRise * StepRise);
+            int lower = LowerRows(steps); // el telón, las tiras y las banderas de abajo no pasan el frente de la bandeja alta
+            float slope = lower * Mathf.Sqrt(StepDepth * StepDepth + StepRise * StepRise);
             var sheet = new ClothSheet();
             var covered = new Rect(0f, 0f, 0f, 0f); // lo que tapa el telón: a lo largo de la fila y subiendo por la tribuna
             int seed = ArtSeed + index * 1000;
@@ -90,7 +91,16 @@ namespace Football.Game
                 sheet.Hang(top, plane.Side, run.normalized, RibbonWidth, run.magnitude, StandBanners.Uv(BannerPiece.Ribbon), 0.1f, 0.18f, 0.15f, 3.6f, 1, 26, false);
             }
 
-            PlaceFlags(sheet, plane, stand == CrowdEnd.Lateral ? Vector3.right : Vector3.forward, steps, length, popular ? t.FlagSpacing.x : stand == CrowdEnd.Lateral ? t.FlagSpacing.y : t.FlagSpacing.z, seed, covered);
+            Vector3 along = stand == CrowdEnd.Lateral ? Vector3.right : Vector3.forward;
+            float spacing = popular ? t.FlagSpacing.x : stand == CrowdEnd.Lateral ? t.FlagSpacing.y : t.FlagSpacing.z;
+            PlaceFlags(sheet, plane, along, lower, length, spacing, seed, covered);
+            if (lower < steps)
+            {
+                StandPlane high = plane;
+                high.Origin += lower * (plane.Tangent * Mathf.Sqrt(StepDepth * StepDepth + StepRise * StepRise)) + Vector3.up * StadiumLook.Styles.UpperRise;
+                PlaceFlags(sheet, high, along, steps - lower, length, spacing * UpperFlagGap, seed + UpperSeed, default);
+            }
+
             PlaceRags(sheet, plane, steps, length, seed);
             Mesh mesh = sheet.Build();
             _meshes.Add(mesh);
@@ -142,26 +152,14 @@ namespace Football.Game
                 back = -back; // hacia afuera del estadio
             }
 
-            float railZ = RailOffset - StepOffset(0) - RagRailGap, wallZ = steps * StepDepth - StepDepth * 0.5f - RagWallGap, u = -length * 0.5f + t.RagGap;
-            Vector4 rope = StandBanners.Uv(BannerPiece.Plain);
-            int first = (int)(FanShapes.Mix(seed) % StandBanners.Rags); // cada tribuna empieza por otro trapo y no se repiten hasta que pasaron todos
-            for (int i = 0; u < length * 0.5f; i++)
+            HangRow(sheet, plane, back * (RailOffset - StepOffset(0) - RagRailGap), RailHeight - 0.02f, length, t.RagGap, seed);
+            if (_rows.HasUpper(steps))
             {
-                // Uno al lado del otro, largos y cortos mezclados, cada cual a su altura y atado como se pudo.
-                uint h = FanShapes.Mix(seed++ ^ unchecked((int)RagSalt));
-                int turn = i / 2 + first, rag = (i & 1) == 0 ? turn % StandBanners.LongRags : StandBanners.LongRags + turn % StandBanners.ShortRags;
-                float height = t.RagOnRail * (0.8f + (h & 255) / 255f * 0.35f), width = height * StandBanners.Aspect(BannerPiece.Rag, rag);
-                if (u + width > length * 0.5f - t.RagGap * 0.5f)
-                {
-                    break;
-                }
-
-                Vector3 corner = plane.Origin + plane.Side * u + back * railZ, right = (plane.Side + Vector3.up * ((((h >> 8) & 255) / 255f - 0.5f) * RagTilt / width)).normalized;
-                corner.y = RailHeight - 0.02f;
-                sheet.Tied(corner, right, Vector3.down, width, height, StandBanners.Uv(BannerPiece.Rag, rag), rope, Mathf.Max(2, Mathf.RoundToInt(width / RagTie)), RagSag, RagRope, RagShake * 0.5f, seed);
-                u += width + t.RagGap * (0.4f + ((h >> 16) & 255) / 255f * 1.2f);
+                HangRow(sheet, plane, back * (BalconyFront - BalconyReach - BalconyRailThick * 0.5f - StepOffset(0) - RagRailGap), BalconyFloor + BalconyRailOver, length, t.RagGap * BalconyRagGap, seed + UpperSeed);
             }
 
+            float wallZ = steps * StepDepth - StepDepth * 0.5f - RagWallGap;
+            Vector4 rope = StandBanners.Uv(BannerPiece.Plain);
             int count = Mathf.Max(1, Mathf.RoundToInt(length / 28f));
             for (int i = 0; i < count; i++)
             {
@@ -170,6 +168,34 @@ namespace Football.Game
                 Vector3 corner = plane.Origin + plane.Side * ((i + 0.5f - count * 0.5f) * length / count - width * 0.5f) + back * wallZ;
                 corner.y = StepTop(steps - 1) + RagWallLift + tall;
                 sheet.Tied(corner, plane.Side, Vector3.down, width, tall, StandBanners.Uv(BannerPiece.Rag, rag), rope, Mathf.RoundToInt(width / RagTie), RagSag * 1.3f, RagRope, RagShake * 0.35f, seed + i);
+            }
+        }
+
+        private const float UpperFlagGap = 1.5f, BalconyRagGap = 5f;
+        private const int UpperSeed = 500;
+
+        /// <summary>Una hilera de trapos atados a una baranda, a la distancia <paramref name="away"/> del primer escalón y a la altura <paramref name="height0"/>.</summary>
+        private void HangRow(ClothSheet sheet, StandPlane plane, Vector3 away, float height0, float length, float gap, int seed)
+        {
+            CrowdTuning t = Fans;
+            float u = -length * 0.5f + gap;
+            Vector4 rope = StandBanners.Uv(BannerPiece.Plain);
+            int first = (int)(FanShapes.Mix(seed) % StandBanners.Rags); // cada tribuna empieza por otro trapo y no se repiten hasta que pasaron todos
+            for (int i = 0; u < length * 0.5f; i++)
+            {
+                // Uno al lado del otro, largos y cortos mezclados, cada cual a su altura y atado como se pudo.
+                uint h = FanShapes.Mix(seed++ ^ unchecked((int)RagSalt));
+                int turn = i / 2 + first, rag = (i & 1) == 0 ? turn % StandBanners.LongRags : StandBanners.LongRags + turn % StandBanners.ShortRags;
+                float height = t.RagOnRail * (0.8f + (h & 255) / 255f * 0.35f), width = height * StandBanners.Aspect(BannerPiece.Rag, rag);
+                if (u + width > length * 0.5f - gap * 0.5f)
+                {
+                    break;
+                }
+
+                Vector3 corner = plane.Origin + plane.Side * u + away, right = (plane.Side + Vector3.up * ((((h >> 8) & 255) / 255f - 0.5f) * RagTilt / width)).normalized;
+                corner.y = height0;
+                sheet.Tied(corner, right, Vector3.down, width, height, StandBanners.Uv(BannerPiece.Rag, rag), rope, Mathf.Max(2, Mathf.RoundToInt(width / RagTie)), RagSag, RagRope, RagShake * 0.5f, seed);
+                u += width + gap * (0.4f + ((h >> 16) & 255) / 255f * 1.2f);
             }
         }
 

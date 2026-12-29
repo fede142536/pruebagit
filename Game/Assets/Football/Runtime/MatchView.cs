@@ -610,7 +610,7 @@ namespace Football.Game
         private static float StepOffset(int k) => StandFront + (k + 0.5f) * StepDepth;
 
         /// <summary>Altura (m) de la parte de arriba del escalón <paramref name="k"/>.</summary>
-        private float StepTop(int k) => StandBaseHeight + (k + 1) * StepRise;
+        private float StepTop(int k) => StandBaseHeight + (k + 1) * StepRise + (_rows.InUpper(k) ? StadiumLook.Styles.UpperRise : 0f);
 
         /// <summary>Verdadero si la posición <paramref name="along"/> (desde el centro de una fila de largo <paramref name="length"/>) cae sobre un pasillo.</summary>
         private static bool OnAisle(float along, float length)
@@ -727,6 +727,14 @@ namespace Football.Game
                     float off = StepOffset(k) - StepDepth * 0.5f - TierBandThickness * 0.5f, y = StepTop(k) - TierBandHeight * 0.5f - 0.02f;
                     ForCorner(c0, sx, sz, off, segment, (pos, yaw, len, i, n) =>
                         StaticShape("Faja", MeshKit.Box, color, new Vector3(pos.x, y, pos.z), new Vector3(len * CurveOverlap, TierBandHeight, TierBandThickness), Quaternion.Euler(0f, yaw, 0f)));
+                }
+
+                if (_rows.HasUpper(steps))
+                {
+                    Balcony(false, (name, color, y, off, height, depth) => ForCorner(c0, sx, sz, off, segment, (pos, yaw, len, i, n) =>
+                        StaticShape(name, MeshKit.Box, color, new Vector3(pos.x, y, pos.z), new Vector3(DeepChord(len, off, depth), height, depth), Quaternion.Euler(0f, yaw, 0f))));
+                    ForCorner(c0, sx, sz, BalconyLampOffset, RoofLampSpacing, (pos, yaw, len, i, n) =>
+                        StaticShape("LuzTecho", MeshKit.Box, LampLight, new Vector3(pos.x, BalconyLampHeight, pos.z), Vector3.one * BalconyLamp));
                 }
 
                 ForCorner(c0, sx, sz, RailOffset, segment, (pos, yaw, len, i, n) =>
@@ -907,6 +915,12 @@ namespace Football.Game
                 NearStep(c, top, -(halfW + off), lateralLen);
             }
 
+            if (_rows.HasUpper(steps))
+            {
+                Balcony(false, (name, color, y, off, height, depth) =>
+                    StaticShape(name, MeshKit.Box, color, new Vector3(0f, y, -(halfW + NearStandGap + off)), new Vector3(lateralLen, height, depth)));
+            }
+
             float wallOff = NearStandGap + StandFront + steps * StepDepth + WallThickness * 0.5f;
             float wallHeight = StepTop(steps - 1) + WallExtraHeight;
             try
@@ -975,6 +989,13 @@ namespace Football.Game
                     }
 
                     StaticShape("Escalon", MeshKit.Box, c, new Vector3(sx * (halfL + StepOffset(k)), top * 0.5f, z), new Vector3(StepDepth, top, NearStandGap * CurveOverlap));
+                }
+
+                if (_rows.HasUpper(steps))
+                {
+                    int side = sx;
+                    Balcony(false, (name, color, y, off, height, depth) =>
+                        StaticShape(name, MeshKit.Box, color, new Vector3(side * (halfL + off), y, z), new Vector3(depth, height, NearStandGap * CurveOverlap)));
                 }
 
                 StaticShape("Muro", MeshKit.Box, _wallColor, new Vector3(sx * (halfL + wallOff), wallHeight * 0.5f, z), new Vector3(WallThickness, wallHeight, NearStandGap * CurveOverlap));
@@ -1226,7 +1247,7 @@ namespace Football.Game
                 return;
             }
 
-            int steps = Mathf.Min(_rows.Far, Mathf.Min(_rows.Left, _rows.Right)); // sin telas, las tablas van a la altura de la más baja
+            int steps = LowerRows(Mathf.Min(_rows.Far, Mathf.Min(_rows.Left, _rows.Right))); // sin telas, las tablas van a la altura de la más baja
             float endLen = 2f * halfW + CrowdEndExtra, lateralLen = 2f * halfL + CrowdLateralExtra;
             ShapeSink fixedSink = FixedSink("Bandera");
             int seed = FlagSeed;

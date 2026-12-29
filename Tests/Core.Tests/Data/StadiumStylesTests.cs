@@ -80,7 +80,7 @@ namespace Football.Core.Tests.Data
                 for (int capacity = 5000; capacity <= 120000; capacity += 2500)
                 {
                     int rows = Styles.Rows(style, capacity).Tallest;
-                    Assert.That(rows, Is.GreaterThanOrEqualTo(last).And.LessThanOrEqualTo(Styles.MaxRows), style.Club);
+                    Assert.That(rows, Is.GreaterThanOrEqualTo(last).And.LessThanOrEqualTo(Styles.MaxRows + (Styles.HasUpper(capacity) ? Styles.UpperRowsTo : 0)), style.Club);
                     last = rows;
                 }
             }
@@ -95,6 +95,33 @@ namespace Football.Core.Tests.Data
             Assert.That(closed.Corner(true, false), Is.EqualTo(8));
             Assert.That(closed.Corner(false, true), Is.EqualTo(9));
             Assert.That(closed.Tallest, Is.EqualTo(12));
+        }
+
+        [Test]
+        public void BigStadiums_HaveASecondTray_AndTheOthersDoNot()
+        {
+            foreach (TeamDefinition team in Teams)
+            {
+                StandRows rows = Styles.Rows(Styles.Of(team.Name), Capacity(team));
+                Assert.That(rows.HasUpper(rows.Tallest), Is.EqualTo(Capacity(team) >= Styles.UpperCapacity), team.Name);
+                foreach (int side in new[] { rows.Far, rows.Near, rows.Left, rows.Right }.Where(rows.HasUpper))
+                {
+                    Assert.That(side - rows.Upper, Is.GreaterThanOrEqualTo(Styles.UpperLeastRows), team.Name);
+                    Assert.That(rows.Upper, Is.GreaterThanOrEqualTo(side - rows.Upper), team.Name + ": la de arriba nunca es más grande que la de abajo");
+                }
+            }
+        }
+
+        [Test]
+        public void SecondTray_StartsRightAtItsCapacity_AndMakesTheStadiumTaller()
+        {
+            var style = new StadiumStyle { Club = "Boca Juniors" };
+            StandRows before = Styles.Rows(style, Styles.UpperCapacity - 1), after = Styles.Rows(style, Styles.UpperCapacity);
+            Assert.That(before.Upper, Is.Zero);
+            Assert.That(before.InUpper(before.Far), Is.False);
+            Assert.That(after.Far, Is.GreaterThanOrEqualTo(before.Far + Styles.UpperRowsFrom));
+            Assert.That(after.InUpper(after.Upper), Is.True);
+            Assert.That(after.InUpper(after.Upper - 1), Is.False);
         }
 
         [Test]

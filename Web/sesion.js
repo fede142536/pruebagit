@@ -165,7 +165,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
         await page.evaluate(w => __E.ForceWeather(w), sky ? +sky : i % 4); const error = await page.evaluate(c => __E.ForceMatch(c, c === 'Chacarita Juniors' ? 'Atlanta' : 'Chacarita Juniors', true), club); if (error) throw new Error(club + ': ' + error);
         await step(20); const info = await page.evaluate(() => __E.StadiumInfo()); console.log(info); if (/ERROR/.test(info) || !info.startsWith(club)) throw new Error('mal estadio: ' + info); seen.add(info.split('|').slice(1, 8).join('|'));
         await kick(); await step(40); await shot('estadio-' + i + '-juego');
-        await page.evaluate(() => { __E.ForceEye(-34, 21, -44, 12, 3, 16); }); await step(2); await shot('estadio-' + i + '-general'); await page.evaluate(() => { __E.ForceEye(0, 0, 0, 0, 0, 0); });
+        await page.evaluate(() => { __E.ForceEye(-34, 21, -44, 12, 3, 16); }); await step(2); await shot('estadio-' + i + '-general'); await page.evaluate(() => { __E.ForceEye(30, 9, 4, -52, 9, 20); }); await step(2); await shot('estadio-' + i + '-popular'); await page.evaluate(() => { __E.ForceEye(0, 0, 0, 0, 0, 0); });
       }
       if (seen.size < clubs.length) throw new Error('hay estadios repetidos');
     },
