@@ -41,7 +41,7 @@ namespace Football.Core.Tests.MatchCore
         [Test]
         public void TheStyleOfTheReferee_ChangesFoulsAndCards()
         {
-            const int matches = 24;
+            const int matches = 48;
             var fouls = new int[4];
             var yellows = new int[4];
             System.Threading.Tasks.Parallel.For(0, 4 * matches, i =>

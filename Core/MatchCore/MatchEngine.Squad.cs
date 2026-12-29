@@ -7,7 +7,7 @@ namespace Football.Core.MatchCore
     /// <summary>Resultado de pedir un cambio.</summary>
     public enum SubstitutionResult
     {
-        /// <summary>Aceptado: se hace en el próximo parón (o ya, si el juego está detenido).</summary>
+        /// <summary>Aceptado: se hace en el próximo parón o, si el juego ya está detenido, en cuanto siga corriendo.</summary>
         Accepted,
         /// <summary>Ya se hicieron (o pidieron) los cambios máximos.</summary>
         NoSubstitutionsLeft,
@@ -46,7 +46,8 @@ namespace Football.Core.MatchCore
 
         /// <summary>
         /// Pide un cambio: sale <paramref name="outgoing"/> y entra el suplente <paramref name="benchIndex"/>. Con el juego en
-        /// marcha se hace en el próximo parón (lateral, saque de arco, córner, falta, gol o descanso); con el juego detenido, ya.
+        /// marcha se hace en el próximo parón (lateral, saque de arco, córner, falta, gol o descanso); con el juego detenido, en cuanto el
+        /// partido siga: hasta ahí se puede anular (<see cref="CancelSubstitution"/>) o elegir a otro.
         /// </summary>
         /// <param name="team">Equipo.</param>
         /// <param name="outgoing">Jugador en el campo que sale.</param>
@@ -82,12 +83,22 @@ namespace Football.Core.MatchCore
             _pendingIn[k] = benchIndex;
             _pendingCount[team]++;
             t.BenchUsed[benchIndex] = true;
-            if (Phase != MatchPhase.Playing || AwaitingSecondHalf)
+            return SubstitutionResult.Accepted;
+        }
+
+        /// <summary>Anula un solo cambio de los pedidos que aún no se hicieron: el suplente vuelve a estar disponible y el titular sigue en la cancha.</summary>
+        /// <param name="team">Equipo.</param>
+        /// <param name="outgoing">El que iba a salir.</param>
+        /// <returns>Falso si no había un cambio pedido para él.</returns>
+        public bool CancelSubstitution(int team, MatchPlayer outgoing)
+        {
+            if (outgoing == null || outgoing.Team != team || !IsPendingOut(team, outgoing.Index))
             {
-                ApplySubstitutions(team); // en el descanso el cambio se hace en el acto
+                return false;
             }
 
-            return SubstitutionResult.Accepted;
+            DropPendingSubstitution(outgoing);
+            return true;
         }
 
         /// <summary>Cancela los cambios pedidos que aún no se hicieron (el suplente vuelve a estar disponible).</summary>
@@ -102,10 +113,9 @@ namespace Football.Core.MatchCore
         }
 
         /// <summary>
-        /// Quita el cambio pedido para un jugador que ya no puede salir por cambio (expulsado): el suplente vuelve al banco
-        /// y el expulsado no es reemplazado (el equipo sigue con uno menos).
+        /// Quita el cambio pedido para un jugador (se anuló, o lo expulsaron y ya no puede salir por cambio): el suplente vuelve al banco.
         /// </summary>
-        /// <param name="p">Jugador expulsado.</param>
+        /// <param name="p">El que iba a salir.</param>
         private void DropPendingSubstitution(MatchPlayer p)
         {
             int team = p.Team;
@@ -135,15 +145,24 @@ namespace Football.Core.MatchCore
         /// <param name="outgoingIndex">Índice global del jugador que sale.</param>
         public PlayerMatchView PendingIncoming(int team, int outgoingIndex)
         {
+            int bench = PendingBench(team, outgoingIndex);
+            return bench < 0 ? null : Teams[team].Bench[bench];
+        }
+
+        /// <summary>Lugar en el banco del que entrará por un jugador de campo con el cambio ya pedido (−1 si no hay cambio pedido para él).</summary>
+        /// <param name="team">Equipo.</param>
+        /// <param name="outgoingIndex">Índice global del jugador que sale.</param>
+        public int PendingBench(int team, int outgoingIndex)
+        {
             for (int i = 0; i < _pendingCount[team]; i++)
             {
                 if (_pendingOut[team * MaxPending + i] == outgoingIndex)
                 {
-                    return Teams[team].Bench[_pendingIn[team * MaxPending + i]];
+                    return _pendingIn[team * MaxPending + i];
                 }
             }
 
-            return null;
+            return -1;
         }
 
         /// <summary>Indica si un suplente del banco ya fue pedido y entrará en el próximo parón.</summary>

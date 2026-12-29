@@ -104,7 +104,7 @@ namespace Football.Core.Tests.MatchCore
                 if (hand.NextFloat() < 0.002f)
                 {
                     TeamState own = e.Teams[0];
-                    switch (hand.NextInt(0, 13))
+                    switch (hand.NextInt(0, 14))
                     {
                         case 0: tape.Shout((TouchlineShout)hand.NextInt(0, 6)); break;
                         case 1: tape.SetTactics((Mentality)hand.NextInt(-2, 3), (PressLevel)hand.NextInt(-1, 2)); break;
@@ -124,6 +124,7 @@ namespace Football.Core.Tests.MatchCore
                             tape.SetStyle(style);
                             break;
                         case 11: tape.CancelSubstitutions(); break;
+                        case 12: tape.CancelSubstitution(own.Players[hand.NextInt(1, 11)]); break;
                         default: tape.SetPassAssist(hand.NextFloat()); break;
                     }
                 }
@@ -375,7 +376,7 @@ namespace Football.Core.Tests.MatchCore
         {
             string path = TeamBuilderTests.RepoFile("Game", "Assets", "Football", "Runtime", file);
             MatchCollection direct = Regex.Matches(File.ReadAllText(path),
-                @"_engine\.(Tick|SetInput|SkipCelebration|BeginShootout|Shout|StartSecondHalf|SetTactics|GiveTeamTalk|SetSetPieces|SwapPositions|RequestSubstitution|CancelPendingSubstitutions|SetManMark|SetFormation|SetDefensiveFormation|SetDuty)\(|HumanPassAssist =");
+                @"_engine\.(Tick|SetInput|SkipCelebration|BeginShootout|Shout|StartSecondHalf|SetTactics|GiveTeamTalk|SetSetPieces|SwapPositions|RequestSubstitution|CancelPendingSubstitutions|CancelSubstitution|SetManMark|SetFormation|SetDefensiveFormation|SetDuty)\(|HumanPassAssist =");
             Assert.That(direct.Select(m => m.Value), Is.Empty);
         }
     }

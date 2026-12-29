@@ -481,6 +481,7 @@ namespace Football.Core.Career
             }
 
             SyncStands();
+            SyncShops();
         }
 
         // ------------------------------------------------------------------ directiva, popularidad y medidor
@@ -572,14 +573,7 @@ namespace Football.Core.Career
 
         private void MonthlyClubReview(DateTime date)
         {
-            foreach (KeyValuePair<int, StadiumState> pair in Data.Stadiums)
-            {
-                if (pair.Value.ServicesLevel >= 2)
-                {
-                    ClubFinances f = Data.Finances[pair.Key];
-                    f.Record(date, FinanceCategory.Merchandise, f.Reputation * _cfg.Career.Stadium.MerchPerReputation);
-                }
-            }
+            ShopMonth(date);
 
             if (Data.TournamentOnly || !HasClub)
             {

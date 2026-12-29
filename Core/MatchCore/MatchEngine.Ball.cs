@@ -626,10 +626,10 @@ namespace Football.Core.MatchCore
                 float tackling = TackleSkill(p);
                 float winChance = ContextTackleChance(p, owner, out bool behind, out bool front) * OwnerEvasionScale(owner, p) * RivalKeepsBall(owner) * DuelScale(p)
                                   * (handled && behind ? Config.HumanDefence.PokeWin : 1f)
-                                  + (handled ? rules.HumanTackleBonus + Insistence(p) : human ? Config.HumanDefence.MateBonus : 0f) + CrowdTackle(p);
+                                  + (handled ? rules.HumanTackleBonus + Insistence(p) : human ? Config.HumanDefence.MateBonus : 0f) + CrowdTackle(p) + CrowdBonus();
                 // De frente y mirando al balón es una entrada limpia casi siempre; por detrás, falta fácil.
                 float foulChance = Rules.FoulChance(rules, tackling, p.Skill(AttributeId.Aggression)) * RivalryFouls(p)
-                                   * (behind ? rules.StandingBehindFoulMultiplier : front ? rules.FrontTackleFoulMultiplier : 1f) * HumanFouls(p);
+                                   * (behind ? rules.StandingBehindFoulMultiplier : front ? rules.FrontTackleFoulMultiplier : 1f) * HumanFouls(p) * CleanDuel();
                 TackleOutcome outcome = Rules.ResolveTackle(_rng.NextFloat(), _rng.NextFloat(), foulChance, winChance);
 
                 if (outcome == TackleOutcome.Foul)
@@ -719,9 +719,9 @@ namespace Football.Core.MatchCore
                     Teams[p.Team].Stats.Tackles++;
                     p.Stats.Tackles++;
                     float win = MathUtil.Clamp(ContextTackleChance(p, owner, out bool fromBehind) * OwnerEvasionScale(owner, p) * RivalKeepsBall(owner) * DuelScale(p) + rules.SlideWinBonus
-                                               + (human ? Config.HumanDefence.SlideWin + Insistence(p) : 0f), 0f, 0.95f);
+                                               + (human ? Config.HumanDefence.SlideWin + Insistence(p) : 0f) + CrowdBonus(), 0f, 0.95f);
                     float foul = Rules.FoulChance(rules, p.Skill(AttributeId.Tackling), p.Skill(AttributeId.Aggression)) * RivalryFouls(p)
-                                 * rules.SlideFoulMultiplier * (fromBehind ? rules.BehindFoulMultiplier : human ? Config.HumanDefence.SlideCleanFoul : 1f) * HumanFouls(p);
+                                 * rules.SlideFoulMultiplier * (fromBehind ? rules.BehindFoulMultiplier : human ? Config.HumanDefence.SlideCleanFoul : 1f) * HumanFouls(p) * CleanDuel();
                     TackleOutcome outcome = Rules.ResolveTackle(_rng.NextFloat(), _rng.NextFloat(), foul, win);
                     if (outcome == TackleOutcome.Foul)
                     {
@@ -734,6 +734,7 @@ namespace Football.Core.MatchCore
                         Teams[p.Team].Stats.TacklesWon++;
                         p.Stats.TacklesWon++;
                         Owner = null;
+                        _scramble = Config.Duel.ScrambleSeconds;
                         if (human)
                         {
                             SlideWins(p, owner);
@@ -751,6 +752,7 @@ namespace Football.Core.MatchCore
                 if (owner == null && Ball.Pos.Z < Config.Tuning.CatchHeight * 0.2f && Vec2.Distance(p.Pos, Ball.Pos.Horizontal) <= rules.SlideReach * 0.8f)
                 {
                     p.SlideResolved = true;
+                    _scramble = Config.Duel.ScrambleSeconds;
                     if (Handles(p))
                     {
                         SlideWins(p);

@@ -127,7 +127,7 @@ Tres capas por jugador: **posicionamiento** (zona dinámica según formación, r
   `Reports` (informe del rival y análisis del partido, con `MatchAnalyzer` en `Management/`), `Medical`, `Dressing` (personalidad y `Relationships`), `Agents`,
   `International` (convocatorias), `Shortlist`, `Instructions`, `AiWorld` (fichajes y técnicos de la IA), `Assistant`, `DataCenter`, `Derbies`, `Checkpoint`, `Press`.
   Todos se enganchan al reloj diario/semanal de `CareerSession.cs` y consumen el RNG `_dayRng` (o un `Fork`).
-- **Estado sin cambiar el formato de guardado:** lo que no cabe en `CareerData` va como texto en `Data.Ops.Blobs[clave]` (`training`, `joboffers`, `boardwarn`, `analysis`, `load`,
+- **Estado sin cambiar el formato de guardado:** lo que no cabe en `CareerData` va como texto en `Data.Ops.Blobs[clave]` (`training`, `shop.levels` (nivel de la tienda, D-353), `joboffers`, `boardwarn`, `analysis`, `load`,
   `rushed`, `mentors`, `precontracts`, `deadline`, `callups`, `intlwindow`, `shortlist`, `instructions`, `h2h`, `derbywarn`, `checkpoint`, `press`). `SyncPending` lo escribe y
   `RestorePending` lo lee con cada parte protegida: un texto dañado deja esa parte por defecto y la partida igual carga.
 - **Noticias:** toda clave `news.*` lleva plantilla en `news.es/en.json` y categoría en `NewsCategories`; los argumentos que son números y no ids de jugador se listan en `CareerScreen.NumericNewsArgs`.
@@ -181,6 +181,7 @@ Implementada en `Game/Assets/Football/Runtime` (Fase 1; **sin ejecutar aún en U
 | `CareerContractScreen` | El contrato del DT (D-339): propuesta, oferta, renovación o vigente. Se abre con `ICareerHost.OpenCoachContract`. La lógica está en `CareerSession.Contract` (`Proposal`, `DemandNow`, `Performance`, `SignProposal`, `AskForMore`) |
 | `CareerMatchdayScreen` | La previa (D-333 a D-336). Pregunta a `CareerSession.Matchday` (`RefereeOf`, `ConditionsOf`, `TripOf`, `SetTripPlan`) |
 | `MatchScreen.Var`, `MatchView.Var`, `VarPanel`, `RefereePoses` | El VAR en el partido (D-334): siguen la fase `Review` del motor (`MatchEngine.Var`), que decide todo |
+| `CareerStadiumScreen`, `StandMap` | Obras del estadio: mapa de tribunas, estacionamiento, equipamiento, servicios y tienda. La lógica está en `StadiumRemodelingSystem`; las ventas de la tienda, en `CareerSession.Shop` (D-353) |
 | `CareerStatsScreen` | Estadísticas de los jugadores (D-325): tablas, resumen del equipo y hoja de cada uno. Los números salen de `CareerSession.PlayerStats` (acumulado en `AddSeasonStats`, guardado como texto en `OperationsState.Blobs`); el orden y los puestos, de `PlayerStatTable` |
 | `CrestArt`, `ClubCrest`, `ChestCrests`, `KitSprite` | Escudos de fantasía (menús y pecho de los jugadores, a color) y camisetas de los menús: la forma y la luz se calculan una vez y cada club pone sus colores (D-238) |
 | `CrestLibrary`, `CrestFit` | Escudos que pone el usuario: dónde se buscan, y cómo se limpian para todos los lugares (D-242) y se encajan en el pecho (D-239) |

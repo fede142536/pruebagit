@@ -60,7 +60,7 @@ namespace Football.Game
 
         // entradas
         private readonly UiButton[] _levels = new UiButton[4];
-        private UiButton _minus, _plus, _apply, _stadiumButton;
+        private UiButton _minus, _plus, _apply, _stadiumButton, _shop;
         private Text _price, _nextMatch, _importance, _range, _statusText, _attendance, _spectators, _revenue, _stadiumInfo;
         private Image _statusChip;
         private UiBar _attendanceBar;
@@ -133,6 +133,7 @@ namespace Football.Game
 
             switch (_tab)
             {
+                case Tab.Summary when _shop.Contains(p): Host.OpenStadium(RemodelCategory.Shop, CareerSection.Finance); break;
                 case Tab.Budget: TapBudget(p); break;
                 case Tab.Tickets: TapTickets(p); break;
             }
@@ -170,6 +171,9 @@ namespace Football.Game
                 _legendColor[i] = UiKit.Panel(p, "LeyendaColor" + i, new Vector2(1000f, y), new Vector2(30f, 30f), SliceColors[i]);
                 _legend[i] = UiKit.Label(p, "Leyenda" + i, new Vector2(1380f, y), new Vector2(700f, 44f), string.Empty, 25, UiTheme.Text, TextAnchor.MiddleLeft);
             }
+
+            float shopY = 602f - Array.IndexOf(IncomeCategories, FinanceCategory.Merchandise) * 52f;
+            _shop = UiKit.Button(p, "Tienda", new Vector2(1700f, shopY), new Vector2(300f, 50f), string.Empty, 25, UiTheme.AccentDark);
         }
 
         private void RefreshSummary()
@@ -195,6 +199,11 @@ namespace Football.Game
                 _legend[i].text = Locale.Get("finance.category." + (int)IncomeCategories[i]) + "   " + CareerText.Money(_sliceValues[i])
                                   + (total > 0 ? "   (" + CareerText.Percent(_sliceValues[i] / (float)total) + ")" : string.Empty);
             }
+
+            StadiumState stadium = Session.UserStadium;
+            bool working = stadium.ActiveWork(RemodelCategory.Shop) != null;
+            _shop.Label.text = Locale.Get(working ? "finance.shop.building" : stadium.ShopLevel == 0 ? "finance.shop.open" : "finance.shop.improve");
+            _shop.Background.color = working ? UiTheme.Button : UiTheme.AccentDark;
         }
 
         // ------------------------------------------------------------------ transacciones
@@ -433,7 +442,7 @@ namespace Football.Game
             _stadiumInfo.text = s.Name + "\n" + CareerText.Format("career.capacity", CareerText.Count(s.Capacity)) + "\n"
                                 + CareerText.Format("stadium.parking_spaces", CareerText.Count(s.ParkingSpaces)) + "\n"
                                 + Locale.Get("stadium.pitch") + ": " + Locale.Get("pitch." + (int)s.Pitch) + "\n"
-                                + CareerText.Format("stadium.levels", s.EquipmentLevel, s.ServicesLevel)
+                                + CareerText.Format("stadium.levels", s.EquipmentLevel, s.ServicesLevel, s.ShopLevel)
                                 + (works.Length > 0 ? "\n\n" + Locale.Get("stadium.in_progress") + works : string.Empty);
         }
 

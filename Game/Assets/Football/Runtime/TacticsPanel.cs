@@ -9,8 +9,8 @@ namespace Football.Game
 {
     /// <summary>
     /// Pausa → PLANTEL Y TÁCTICA: la misma hoja del once inicial (<see cref="SquadSheet"/>) sobre el partido en juego. En la primera solapa se toca a uno del
-    /// campo y después a otro para intercambiar los puestos, o a un suplente para hacer el cambio (entra en el próximo parón); la segunda columna muestra los
-    /// cambios hechos y los pedidos. Las otras tres cambian en vivo el dibujo sin la pelota, el estilo, los roles, las instrucciones, las jugadas y los pateadores.
+    /// campo y después a otro para intercambiar los puestos, o a un suplente para hacer el cambio (entra en el próximo parón o al volver al partido); la segunda
+    /// columna muestra los cambios de esta ventana, quién entra y quién sale: tocando uno se anula o se elige a otro (D-349). Las otras tres cambian en vivo el dibujo sin la pelota, el estilo, los roles, las instrucciones, las jugadas y los pateadores.
     /// Bloquea lo que el reglamento no permite. Todo el estado vive en el motor.
     /// </summary>
     public sealed class TacticsPanel
@@ -30,6 +30,8 @@ namespace Football.Game
         private MatchTape _tape;
         private string _message = string.Empty;
         private int _selected = -1;
+        private int _changing = -1; // cambio de esta ventana elegido para corregirlo: lugar en el equipo del que sale
+        private readonly int[] _changeRow = new int[ChangeRows]; // de quién es el cambio de cada fila
         private int _entering = -1; // suplente elegido antes que el que sale
         private readonly int[] _shown = new int[MaxBench]; // qué suplente va en cada fila: solo los que pueden entrar
         private int _shownCount;
@@ -65,7 +67,7 @@ namespace Football.Game
             _tape = tape;
             _kit = kit;
             _engine = engine;
-            _selected = _entering = -1;
+            _selected = _entering = _changing = -1;
             _message = string.Empty;
             BackRequested = false;
             _sheet.ShowTab(SquadSheet.Tab.Eleven);
@@ -93,7 +95,7 @@ namespace Football.Game
             int onField = FieldAt(point);
             if (onField >= 0)
             {
-                _selected = _entering = -1;
+                _selected = _entering = _changing = -1;
                 Refresh();
                 return PlayerCards.FromMatch(team.Players[onField]);
             }
@@ -161,8 +163,7 @@ namespace Football.Game
             _message = string.Empty;
             if (_sheet.ScopeAction.Contains(point))
             {
-                _tape.CancelSubstitutions();
-                _message = Locale.Get("tac.cancelled");
+                CancelChanges();
             }
             else if (_board.FormationPrevious.Contains(point) || _board.FormationNext.Contains(point))
             {
@@ -178,7 +179,7 @@ namespace Football.Game
                 }
                 else
                 {
-                    _entering = -1;
+                    _entering = _changing = -1;
                     Apply(touch, choices);
                 }
             }
@@ -189,10 +190,27 @@ namespace Football.Game
         private void TapPlayers(Vector2 point)
         {
             TeamState team = _engine.Teams[0];
-            int tapped = FieldAt(point), bench = BenchAt(point);
+            int tapped = FieldAt(point), bench = BenchAt(point), change = ChangeAt(point);
             if (tapped >= 0 && _sheet.Current == SquadSheet.Tab.SetPieces)
             {
                 _sheet.PointAtTaker(team.Players[tapped].PlayerId); // tocarlo en la cancha lo busca en la lista
+            }
+            else if (change >= 0 || tapped >= 0 && _selected < 0 && _entering < 0 && HasChange(tapped))
+            {
+                int touched = change >= 0 ? change : tapped;
+                int next = _changing == touched ? -1 : touched;
+                _selected = _entering = -1;
+                _changing = next;
+            }
+            else if (_changing >= 0 && bench >= 0)
+            {
+                Substitute(_changing, bench); // entra otro por el mismo
+            }
+            else if (_changing >= 0 && tapped >= 0)
+            {
+                int enters = _engine.PendingBench(0, team.Players[_changing].Index);
+                _tape.CancelSubstitution(team.Players[_changing]); // entra el mismo por otro
+                Substitute(tapped, enters);
             }
             else if (tapped >= 0 && _entering >= 0)
             {
@@ -222,10 +240,50 @@ namespace Football.Game
         }
 
         // El cambio se puede armar en cualquier orden: primero el que sale o primero el que entra.
+        // Si el que sale ya tenía un cambio de esta ventana, el nuevo suplente toma el lugar del anterior.
         private void Substitute(int leaves, int enters)
         {
+            if (HasChange(leaves))
+            {
+                _tape.CancelSubstitution(_engine.Teams[0].Players[leaves]);
+            }
+
             _message = Describe(_tape.RequestSubstitution(_engine.Teams[0].Players[leaves], enters));
-            _selected = _entering = -1;
+            _selected = _entering = _changing = -1;
+        }
+
+        private bool HasChange(int slot) => _engine.IsPendingOut(0, _engine.Teams[0].Players[slot].Index);
+
+        /// <summary>Cambio de esta ventana que hay en un punto de la segunda columna (lugar en el equipo del que sale), o −1.</summary>
+        private int ChangeAt(Vector2 point)
+        {
+            for (int i = 0; _sheet.Current == SquadSheet.Tab.Eleven && i < ChangeRows; i++)
+            {
+                if (_changeRow[i] >= 0 && _board.Reserves[i].Contains(point))
+                {
+                    return _changeRow[i];
+                }
+            }
+
+            return -1;
+        }
+
+        // Con un cambio elegido anula solo ese; si no, todos los de esta ventana.
+        private void CancelChanges()
+        {
+            if (_changing >= 0)
+            {
+                MatchPlayer stays = _engine.Teams[0].Players[_changing];
+                _tape.CancelSubstitution(stays);
+                _message = string.Format(Locale.Get("tac.cancelled_one"), stays.Name);
+            }
+            else
+            {
+                _tape.CancelSubstitutions();
+                _message = Locale.Get("tac.cancelled");
+            }
+
+            _selected = _entering = _changing = -1;
         }
 
         private void Apply(SheetTouch touch, TacticChoices c)
@@ -323,7 +381,7 @@ namespace Football.Game
         {
             switch (r)
             {
-                case SubstitutionResult.Accepted: return Locale.Get(_engine.PendingSubstitutions(0) > 0 ? "tac.sub.queued" : "tac.sub.done");
+                case SubstitutionResult.Accepted: return Locale.Get(_engine.Phase == MatchPhase.Playing ? "tac.sub.queued" : "tac.sub.done");
                 case SubstitutionResult.NoSubstitutionsLeft: return string.Format(Locale.Get("tac.sub.nosubs"), _engine.Config.Rules.MaxSubstitutions);
                 case SubstitutionResult.NoWindowsLeft: return Locale.Get("tac.sub.nowindows");
                 case SubstitutionResult.PlayerUnavailable: return Locale.Get("tac.sub.unavailable");
@@ -353,8 +411,9 @@ namespace Football.Game
             _sheet.Refresh(Choices(), _sheet.Current == SquadSheet.Tab.SetPieces ? Takers() : null,
                 marked != null ? marked.Number + " " + PlayerLabels.Surname(marked.Name) : Locale.Get("tac.manmark.none"), false);
             _board.ReservesHeader.gameObject.SetActive(_sheet.Current == SquadSheet.Tab.Eleven && _engine.PendingSubstitutions(0) > 0);
-            string about = _message.Length > 0 ? _message : _selected >= 0 ? About(team.Players[_selected]) : _entering >= 0 ? AboutEntering(team.Bench[_entering]) : Locale.Get("tac.help");
-            _sheet.SetScope(about, _message.Length > 0 || _selected >= 0 || _entering >= 0, _engine.PendingSubstitutions(0) > 0 ? Locale.Get("tac.cancel") : null);
+            string about = _message.Length > 0 ? _message : _selected >= 0 ? About(team.Players[_selected]) : _entering >= 0 ? AboutEntering(team.Bench[_entering]) : _changing >= 0 ? AboutChange(team.Players[_changing]) : Locale.Get("tac.help");
+            _sheet.SetScope(about, _message.Length > 0 || _selected >= 0 || _entering >= 0 || _changing >= 0,
+                _engine.PendingSubstitutions(0) > 0 ? Locale.Get(_changing >= 0 ? "tac.cancel_one" : "tac.cancel") : null);
         }
 
         // Número, nombre, puesto y energía del elegido, a quién marca y qué se puede hacer con él.
@@ -363,6 +422,8 @@ namespace Football.Game
 
         private string AboutEntering(PlayerMatchView p) => string.Format(Locale.Get("tac.pickout"), p.Name, PlayerLabels.Code(p.Role),
             EnergyText.Percent(MatchPlayer.StartStamina(_engine.Config.Player, p.Fitness)));
+
+        private string AboutChange(MatchPlayer leaves) => string.Format(Locale.Get("tac.about_change"), _engine.PendingIncoming(0, leaves.Index).Name, leaves.Name);
 
         private List<TakerRow> Takers() => _engine.TakerOrder(0, _sheet.Duty).ConvertAll(p =>
             new TakerRow { Id = p.PlayerId, Name = p.Name, Role = p.Role, Attributes = p.Attr });
@@ -380,7 +441,7 @@ namespace Football.Game
                 int rating = Mathf.RoundToInt(RosterFactory.DisplayRating(incoming != null ? incoming.Attributes : p.Attr, p.Role));
                 sum += rating;
                 float energy = Mathf.Clamp01(incoming != null ? MatchPlayer.StartStamina(_engine.Config.Player, incoming.Fitness) : p.Stamina);
-                Color? ring = i == _selected ? UiTheme.Accent : p.SentOff || p.Injured ? LineupBoard.UnavailableRing : incoming != null ? LineupBoard.OffPositionRing : _entering >= 0 ? UiTheme.PriorityLow : (Color?)null;
+                Color? ring = i == _selected || i == _changing ? UiTheme.Accent : p.SentOff || p.Injured ? LineupBoard.UnavailableRing : incoming != null ? LineupBoard.OffPositionRing : _entering >= 0 ? UiTheme.PriorityLow : (Color?)null;
                 _board.SetToken(i, spots[p.Spot], PlayerLabels.Code(p.Role), PlayerLabels.Surname(incoming != null ? incoming.Name : p.Name), rating, _kit, ink, ring, energy);
                 _board.SetCard(i, p.SentOff ? CardBadges.Red : incoming == null && p.Yellows > 0 ? CardBadges.Yellow : (Color?)null);
             }
@@ -415,7 +476,7 @@ namespace Football.Game
             }
         }
 
-        // La segunda columna: los cambios pedidos que todavía no se hicieron, en dos renglones, el que entra arriba y el que sale abajo.
+        // La segunda columna: los cambios de esta ventana, que todavía se pueden corregir, en dos renglones, el que entra arriba y el que sale abajo.
         private void RefreshChanges(TeamState team)
         {
             int row = 0;
@@ -424,17 +485,18 @@ namespace Football.Game
                 PlayerMatchView incoming = _engine.PendingIncoming(0, team.Players[i].Index);
                 if (incoming != null)
                 {
-                    row = Change(row, Locale.Get("tac.enters"), incoming.Name, team.Players[i].Name, Pending);
+                    row = Change(row, Locale.Get("tac.enters"), incoming.Name, team.Players[i].Name, i);
                 }
             }
 
             for (; row < ChangeRows; row++)
             {
                 _board.Reserves[row].SetVisible(false);
+                _changeRow[row] = -1;
             }
         }
 
-        private int Change(int row, string when, string enters, string leaves, Color color)
+        private int Change(int row, string when, string enters, string leaves, int slot)
         {
             if (row + 1 >= ChangeRows)
             {
@@ -442,10 +504,11 @@ namespace Football.Game
             }
 
             _board.Reserves[row].SetVisible(true);
-            _board.Reserves[row].Background.color = color;
+            _changeRow[row] = _changeRow[row + 1] = slot;
+            _board.Reserves[row].Background.color = slot == _changing ? UiTheme.AccentDark : Pending;
             _board.SetReserve(row, when, enters, string.Empty);
             _board.Reserves[row + 1].SetVisible(true);
-            _board.Reserves[row + 1].Background.color = UiTheme.Taken;
+            _board.Reserves[row + 1].Background.color = slot == _changing ? UiTheme.AccentDark : UiTheme.Taken;
             _board.SetReserve(row + 1, Locale.Get("tac.leaves"), leaves, string.Empty);
             return row + 2;
         }

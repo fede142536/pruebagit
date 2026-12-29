@@ -1289,3 +1289,21 @@ El equipo de la persona defiende igual que la IA: camino libre 19 %, suelto 23 %
 **Formaciones** (puntos por partido): 4-4-2 1,24; 4-3-3 1,41; 4-2-3-1 1,31; 3-5-2 1,41; 4-3-1-2 1,44. La 4-2-3-1 y la 3-5-2, medidas aparte después del ajuste.
 
 **Fuentes del cansancio:** distancia a alta intensidad por puesto y caída de ~20 % en el último cuarto de hora, https://doi.org/10.1080/02640410802512775; fatiga que dura 48 a 72 horas, https://pubmed.ncbi.nlm.nih.gov/29098658/ y https://pubmed.ncbi.nlm.nih.gov/29118716/. El efecto de la edad es criterio nuestro.
+
+## Rodear al que lleva la pelota y faltas tras barrer (D-351, D-352)
+
+200 situaciones por caso: segundos que conserva la pelota / robos / faltas.
+
+| Lleva la pelota | Rivales encima | Antes | Ahora |
+|---|---|---|---|
+| Persona | 3 | 0,91 s / 44 % / 56 % | 0,64 s / 64 % / 35 % |
+| Persona | 4 | 0,53 s / 45 % / 54 % | 0,38 s / 79 % / 20 % |
+| IA (la persona presiona) | 3 | 1,30 s / 81 % / 15 % | 0,87 s / 91 % / 8 % |
+| IA (la persona presiona) | 4 | 0,88 s / 81 % / 19 % | 0,60 s / 94 % / 5 % |
+| IA (la persona no toca nada) | 4 | 2,68 s / 69 % / 23 % | 1,44 s / 86 % / 12 % |
+
+Contra uno o dos no cambia.
+
+**Barridas de la persona** (16 partidos, 162 barridas), faltas en los 2,5 segundos siguientes: propias 22 → 18, del rival 13 → 3.
+
+**Partidos enteros IA contra IA** (200 por medición): goles 2,60 y 2,50 antes; 2,50, 2,50 y 2,67 ahora. Faltas 3,6–3,9 por equipo, amarillas 0,74–0,85, quites ganados 6,5 → 7,1. Una primera versión que ya actuaba desde dos rivales bajaba los goles a 2,07 y se descartó.

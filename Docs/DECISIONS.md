@@ -3390,3 +3390,53 @@ Al ver los números juntos aparecieron diferencias entre los partidos que se jue
 - **Colores:** verde, libre o disponible (`UiTheme.Available`); casi negro, ocupado (`UiTheme.Taken`); dorado, el actual; azul, el elegido. Se usa en los dorsales, con leyenda, y en el banco y los no convocados del once inicial, el amistoso y el partido. En el once inicial, el que no puede jugar sigue en rojo.
 - **Costo gráfico** con la cámara de TV: baja, porque se dibujan solo las caras que se ven. Triángulos por imagen: River 93.700 (134.100 antes), Racing 83.700 (113.400), Boca 76.700 (96.100). En el A13 no está medido.
 - Pruebas: `StadiumStylesTests` y los planes `estadios`, `formaciones` (cambio empezando por el suplente) y `pases` (dorsales) de la página.
+
+## D-349 · Los cambios de la ventana se ven, se corrigen y se anulan — Aceptada (pedido del usuario, 29/12/2026)
+
+«Al hacer cambios en los partidos permití ver quién salió en esa ventana para poder cancelar el cambio en caso de error o para cambiarlo por un jugador diferente.»
+
+- **Causa:** con el juego detenido el cambio se hacía en el acto y ya no figuraba en ningún lado.
+- **Ahora** todo cambio queda pedido hasta que el partido sigue (o empieza el segundo tiempo). La columna ESTA VENTANA muestra quién entra y quién sale.
+- Tocando un cambio, en la columna o en la cancha: otro suplente reemplaza al que entra, otro titular reemplaza al que sale, y ANULAR ESTE CAMBIO borra solo ese. Sin nada elegido, ANULAR CAMBIOS borra todos.
+- Lo anulado no gasta cupo ni ventana. Un cambio de una ventana anterior no se deshace, como en el reglamento.
+- Corrige lo de D-348: la columna ya mostraba solo lo pendiente, pero con el juego parado quedaba vacía.
+- Pruebas: `SubstitutionTests`, `MatchTapeTests` y el plan `formaciones` de la página.
+
+## D-350 · Al volver de la alineación el menú de la pausa ya está — Aceptada (pedido del usuario, 29/12/2026)
+
+«Al volver de la alineación la pantalla está sin las opciones, debo tocar la pantalla de nuevo para que aparezca el menú.»
+
+- **Causa:** VOLVER cerraba el panel, pero las opciones se recalculaban recién con el toque siguiente. Pasaba lo mismo al salir de AJUSTES RÁPIDOS; se corrigieron los dos.
+- Prueba: el plan `formaciones` de la página revisa que REANUDAR esté sin otro toque.
+
+## D-351 · Entre varios se la sacan — Aceptada (pedido del usuario, 29/12/2026)
+
+«Durante los partidos, 4 jugadores no le pueden sacar la pelota a la IA o a mí, no es real.»
+
+- **Causa:** solo los dos que presionan (y la segunda marca) intentaban quitarla; los demás acompañaban. Además, estar rodeado no hacía más difícil conservarla.
+- **Ahora** el que está a 2,4 m de la pelota también va a buscarla, y desde tres rivales encima cada uno suma 20 puntos a la chance de quitarla (hasta 40), con menos faltas. Vale igual para la persona y para la IA.
+- Contra uno o dos rivales no cambia nada: la gambeta sigue sirviendo. En 3 contra 3 tampoco.
+- Los números están en `match.json` (`Duel`) y las mediciones en `BALANCE.md`.
+- Pruebas: `CrowdTests`.
+
+## D-352 · Faltas: menos choques después de barrer y a la vista de quién fueron — Aceptada (pedido del usuario, 29/12/2026)
+
+«Muchas veces barro y cobran falta para mí. Revisá las faltas y cómo las cobrás y para quién, corregí los errores.»
+
+- **Lo que se revisó:** la falta siempre fue del que la hizo y el tiro libre del otro equipo. Lo que confundía eran tres cosas:
+  1. Tras una barrida limpia, el rival le pegaba enseguida al que recibía la pelota: 13 de las 35 faltas posteriores a una barrida de la persona eran de la IA. Durante dos segundos después de una barrida, disputar esa pelota casi no termina en falta (`ScrambleSeconds`, `ScrambleFoulScale`).
+  2. El cartel TIRO LIBRE tapaba en el acto al de la falta. Ahora dice FALTA DE (apellido) y abajo para quién es el tiro libre o el penal.
+  3. Si había ley de ventaja, el silbato llegaba segundos después, pegado a otra jugada. Ahora avisa que se terminó la ventaja y de quién había sido la falta.
+- Pruebas: `CrowdTests`; el cartel se ve en el plan `tarjetas` de la página.
+
+## D-353 · La tienda del club — Aceptada (pedido del usuario, 29/12/2026)
+
+«El merchandising que figura en el presupuesto no veo la opción de crear algo que lo maneje; si no hay, permití crear algo y poder mejorarlo como las otras partes que se remodelan.»
+
+- **Causa:** el merchandising entraba solo con el nivel 2 de SERVICIOS y ninguna pantalla lo decía.
+- **Ahora** hay una solapa TIENDA en REMODELAR ESTADIO con tres niveles: local en la cancha, tienda grande con venta por internet y megatienda con venta al exterior. Cada tarjeta dice cuánto vende por mes, cuánto cuesta y cuánto tarda. La obra aparece en VER OBRAS y la tienda se dibuja al lado del estadio.
+- En FINANZAS, RESUMEN, al lado de Merchandising hay un botón ABRIR TIENDA, MEJORAR TIENDA o TIENDA EN OBRA que lleva ahí.
+- **Ventas:** dependen de la reputación del club y del nivel (`MerchPerReputation` en `career.json`: 1,2, 4 y 7 millones por punto y por mes). Un club de 86 puntos paga el primer nivel en unos 9 meses.
+- **Partidas viejas:** quien ya tenía (o estaba pagando) el nivel 2 de servicios conserva una tienda de nivel 2 y cobra lo mismo que antes. El nivel se guarda aparte (`shop.levels`). En adelante, SERVICIOS ya no trae la tienda.
+- Límite: los clubes de la computadora no abren tiendas, igual que no hacen otras obras.
+- Pruebas: `ClubShopTests` y el plan `obras` de la página.

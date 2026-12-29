@@ -49,7 +49,7 @@ Elegir club de la base de datos o crear uno (nombre, escudo, colores, equipacion
 | Calendario y ligas | Calendarios, tablas, desempates, congestión de partidos | 2, 5 |
 | Fichajes | Ventanas, ojeo, negociación con IA (oferta, contraoferta, agentes, cláusulas), rumores | 4 |
 | Cantera | Generación de promesas, ojeadores, ascensos | 4 |
-| Estadio e inmediaciones | Ampliación por fases, césped, accesos, tiendas, hostelería, ciudad deportiva, impacto en afluencia e ingresos | 4 |
+| Estadio e inmediaciones | Ampliación por fases, césped, accesos, tienda del club con tres niveles (D-353), hostelería, ciudad deportiva, impacto en afluencia e ingresos | 4 |
 | Socios y afición | Abonos, cuotas, lista de espera, fidelidad, peñas, satisfacción, precio de entradas | 4 |
 | Directiva y entorno | Objetivos de temporada, confianza, riesgo de despido, prensa, patrocinadores | 4 |
 | Cuerpo técnico | Entrenadores, preparadores, médicos, ojeadores, analistas con efecto real | 4 |

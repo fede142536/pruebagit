@@ -8,6 +8,8 @@ namespace Football.Core.MatchCore
     public sealed partial class MatchEngine
     {
         private bool _runner; // el poseedor corre hacia el arco rival
+        private int _crowd;          // rivales que encierran al que lleva la pelota
+        private float _scramble;     // lo que queda del rato que sigue a una barrida que tocó la pelota (s)
         private bool _shotFromSpot; // el último golpeo fue un penal
 
         /// <summary>Anota si el poseedor viene encarando.</summary>
@@ -15,6 +17,39 @@ namespace Football.Core.MatchCore
         {
             _runner = FullSided && Owner != null && !Owner.IsKeeper && Teams[Owner.Team].AttackDirection * Owner.Velocity.X >= Config.Duel.RunSpeed;
         }
+
+        /// <summary>Cuenta en cada paso los rivales de campo, de pie, que encierran al que lleva la pelota.</summary>
+        private void WatchCrowd(float dt)
+        {
+            _scramble = MathF.Max(0f, _scramble - dt);
+            _crowd = 0;
+            float range = Config.Duel.CrowdRange;
+            if (Owner == null || Owner.IsKeeper || range <= 0f)
+            {
+                return;
+            }
+
+            TeamState rivals = Teams[1 - Owner.Team];
+            for (int i = rivals.FirstOutfield; i < rivals.Players.Length; i++)
+            {
+                MatchPlayer p = rivals.Players[i];
+                _crowd += !p.SentOff && p.RecoverTimer <= 0f && Vec2.Distance(p.Pos, Owner.Pos) <= range ? 1 : 0;
+            }
+        }
+
+        /// <summary>Lo que suma a una entrada tener encerrado al que lleva la pelota: entre varios se la sacan, sea de la IA o de la persona.</summary>
+        private float CrowdBonus() => MathF.Min(Config.Duel.CrowdMost, Config.Duel.CrowdStep * Encloses);
+
+        /// <summary>Cuántos escalones de encierro hay: 0 mientras no lleguen a <see cref="DuelConfig.CrowdFrom"/>.</summary>
+        private int Encloses => Math.Max(0, _crowd - Config.Duel.CrowdFrom + 1);
+
+        /// <summary>Multiplica las faltas: menos si lo tienen encerrado y muchas menos en el rebote de una barrida.</summary>
+        private float CleanDuel() =>
+            1f / (1f + Config.Duel.CrowdFoulCut * Encloses) * (_scramble > 0f ? Config.Duel.ScrambleFoulScale : 1f);
+
+        /// <summary>El que está al lado del que lleva la pelota también mete el pie, aunque no sea el que salió a presionar: antes lo miraban de a tres.</summary>
+        private bool JoinsIn(MatchPlayer p, TeamState team) =>
+            Encloses > 0 && Vec2.Distance(p.Pos, Owner.Pos) <= Config.Duel.JoinRange && !(team.IsHuman && p == team.Controlled) && AiShouldTackle(p, team);
 
         /// <summary>Distancia de un punto al arco que defiende un equipo.</summary>
         private float ToOwnGoal(TeamState team, Vec2 at) => Vec2.Distance(at, Pitch.GoalCenter(team.DefendedEnd));

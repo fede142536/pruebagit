@@ -17,7 +17,7 @@ namespace Football.Game
         private const float RowTop = 762f, RowStep = 80f, RowHeight = 74f, ListX = 645f, ListWidth = 1210f;
         private const float DoneX = 1575f, DoneWidth = 610f, DoneTop = 700f, DoneStep = 92f;
 
-        private static readonly TileIconKind[] StadiumIcons = { TileIconKind.Stadium, TileIconKind.Table, TileIconKind.Pitch, TileIconKind.Coin };
+        private static readonly TileIconKind[] StadiumIcons = { TileIconKind.Stadium, TileIconKind.Table, TileIconKind.Pitch, TileIconKind.Coin, TileIconKind.Shirt };
         private static readonly TileIconKind[] FacilityIcons = { TileIconKind.Stadium, TileIconKind.Gauge, TileIconKind.Person, TileIconKind.Document };
         private static readonly TileIconKind[] ProjectIcons = { TileIconKind.Person, TileIconKind.Gauge, TileIconKind.Stadium, TileIconKind.Trophy };
 

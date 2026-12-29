@@ -43,6 +43,22 @@ namespace Football.Core.MatchCore
         public float MatesFoulScale = 0.65f;
         /// <summary>Faltas del que le sale de frente a uno que encara, en los demás casos: llega parado y no a la carrera.</summary>
         public float FacingFoulScale = 0.6f;
+        /// <summary>Metros alrededor del que lleva la pelota en los que un rival lo está encerrando (0 = rodearlo no cambia nada: el 3 contra 3).</summary>
+        public float CrowdRange = 2.8f;
+        /// <summary>Metros desde los que mete el pie el que lo rodea sin ser el que salió a presionar.</summary>
+        public float JoinRange = 2.4f;
+        /// <summary>Desde cuántos rivales encima está encerrado: con uno o dos la disputa es la de siempre.</summary>
+        public int CrowdFrom = 3;
+        /// <summary>Lo que suma a cada entrada tenerlo encerrado, y otro tanto cada rival de más.</summary>
+        public float CrowdStep = 0.2f;
+        /// <summary>Tope de esa suma.</summary>
+        public float CrowdMost = 0.4f;
+        /// <summary>Cuánto bajan las faltas de la misma manera: encerrado no se escapa, no hace falta bajarlo.</summary>
+        public float CrowdFoulCut = 0.6f;
+        /// <summary>Segundos después de una barrida que toca la pelota en los que el rival disputa sin arrebatarse.</summary>
+        public float ScrambleSeconds = 2f;
+        /// <summary>Faltas en ese rato, respecto de lo normal: barrer bien terminaba seguido en una falta del rival al que recibía la pelota.</summary>
+        public float ScrambleFoulScale = 0.15f;
         /// <summary>Distancia (m) entre el arquero y la pelota, al patear una persona, desde la que cuenta que salió a achicar.</summary>
         public float KeeperCloseRange = 7f;
         /// <summary>Cuánto crece la ayuda del nivel (<see cref="DifficultyProfile.KeeperSave"/>) con el arquero encima.</summary>

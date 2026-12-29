@@ -15,8 +15,10 @@ namespace Football.Core.Management
         Parking,
         /// <summary>Equipamiento: césped, drenaje e iluminación.</summary>
         Equipment,
-        /// <summary>Servicios: gastronomía, tienda, palcos y sanidad.</summary>
-        Services
+        /// <summary>Servicios: gastronomía, palcos y sanidad.</summary>
+        Services,
+        /// <summary>Tienda del club: camisetas y merchandising.</summary>
+        Shop
     }
 
     /// <summary>Estado del campo de juego.</summary>
@@ -86,6 +88,8 @@ namespace Football.Core.Management
         public int EquipmentLevel;
         /// <summary>Nivel de servicios hecho (0–3).</summary>
         public int ServicesLevel;
+        /// <summary>Nivel de la tienda del club (0 = no tiene, hasta 3).</summary>
+        public int ShopLevel;
         /// <summary>Estado del campo.</summary>
         public PitchCondition Pitch = PitchCondition.Regular;
         /// <summary>Obras en curso (una por categoría como máximo).</summary>
@@ -97,25 +101,26 @@ namespace Football.Core.Management
         /// <summary>Nivel hecho de una categoría (las tribunas no tienen nivel: se pueden ampliar varias veces).</summary>
         public int LevelOf(RemodelCategory category) =>
             category == RemodelCategory.Parking ? ParkingLevel : category == RemodelCategory.Equipment ? EquipmentLevel
-            : category == RemodelCategory.Services ? ServicesLevel : 0;
+            : category == RemodelCategory.Services ? ServicesLevel : category == RemodelCategory.Shop ? ShopLevel : 0;
     }
 
     /// <summary>Parámetros de las obras (en <c>career.json</c>). Índices: [categoría × 3 + nivel − 1].</summary>
     [Serializable]
     public sealed class StadiumConfig
     {
-        /// <summary>Costo de cada obra (tribunas chica/media/grande, parking 1/2/3, equipamiento 1/2/3, servicios 1/2/3).</summary>
+        /// <summary>Costo de cada obra (tribunas chica/media/grande, parking 1/2/3, equipamiento 1/2/3, servicios 1/2/3, tienda 1/2/3).</summary>
         public long[] Cost =
         {
             4_000_000_000, 10_000_000_000, 18_000_000_000,
             800_000_000, 2_000_000_000, 4_500_000_000,
             500_000_000, 1_500_000_000, 3_500_000_000,
-            700_000_000, 2_500_000_000, 6_000_000_000
+            700_000_000, 2_500_000_000, 6_000_000_000,
+            900_000_000, 3_000_000_000, 6_000_000_000
         };
         /// <summary>Semanas mínimas de obra.</summary>
-        public int[] WeeksMin = { 16, 32, 48, 10, 20, 32, 6, 14, 24, 8, 18, 30 };
+        public int[] WeeksMin = { 16, 32, 48, 10, 20, 32, 6, 14, 24, 8, 18, 30, 6, 14, 24 };
         /// <summary>Semanas máximas de obra.</summary>
-        public int[] WeeksMax = { 20, 36, 52, 10, 20, 32, 6, 14, 24, 8, 18, 30 };
+        public int[] WeeksMax = { 20, 36, 52, 10, 20, 32, 6, 14, 24, 8, 18, 30, 6, 14, 24 };
         /// <summary>Asientos que suma cada ampliación de tribunas.</summary>
         public int[] StandSeats = { 4000, 8000, 12000 };
         /// <summary>Plazas que suma cada nivel de estacionamiento.</summary>
@@ -136,8 +141,10 @@ namespace Football.Core.Management
         public long[] ParkingPerSpectator = { 0, 300, 700, 1200 };
         /// <summary>Ingreso fijo por partido de local de los palcos (servicios nivel 3).</summary>
         public long CorporatePerMatch = 120_000_000;
-        /// <summary>Ventas mensuales de la tienda oficial (servicios nivel 2 o más), por punto de reputación.</summary>
-        public long MerchPerReputation = 4_000_000;
+        /// <summary>Ventas mensuales de la tienda del club según su nivel (0–3), por punto de reputación.</summary>
+        public long[] MerchPerReputation = { 0, 1_200_000, 4_000_000, 7_000_000 };
+        /// <summary>Nivel de servicios que antes traía la tienda, y nivel de tienda que conservan las partidas de entonces.</summary>
+        public int ShopFromOldServices = 2;
         /// <summary>Multiplicador de los días de lesión según el estado del campo (malo … excelente).</summary>
         public float[] InjuryFactor = { 1.2f, 1.05f, 1f, 0.9f, 0.82f };
     }
@@ -169,7 +176,7 @@ namespace Football.Core.Management
     }
 
     /// <summary>
-    /// Remodelación del estadio: cuatro categorías con tres niveles de magnitud; cuanto más grande la obra, más cuesta y más
+    /// Remodelación del estadio: cinco categorías con tres niveles de magnitud; cuanto más grande la obra, más cuesta y más
     /// semanas tarda. Se paga al contratar, solo puede haber una obra por categoría y cada semana descuenta una semana a
     /// todas las obras; al llegar a cero se aplica la mejora (capacidad, plazas, estado del campo o servicios).
     /// </summary>
@@ -343,6 +350,9 @@ namespace Football.Core.Management
                     s.EquipmentLevel = Math.Max(s.EquipmentLevel, w.Tier);
                     s.Pitch = (PitchCondition)Math.Max((int)s.Pitch, (int)PitchCondition.Regular + w.Tier);
                     break;
+                case RemodelCategory.Shop:
+                    s.ShopLevel = Math.Max(s.ShopLevel, w.Tier);
+                    break;
                 default:
                     s.ServicesLevel = Math.Max(s.ServicesLevel, w.Tier);
                     break;
@@ -362,7 +372,7 @@ namespace Football.Core.Management
             return work != null ? (int)(s.Capacity * (1f - Math.Max(1, stands) * c.ClosedShareDuringStands)) : s.Capacity;
         }
 
-        /// <summary>Ingreso complementario de un partido de local (gastronomía, tienda y estacionamiento por espectador, más palcos).</summary>
+        /// <summary>Ingreso complementario de un partido de local (gastronomía y estacionamiento por espectador, más palcos).</summary>
         public static long MatchdayExtras(StadiumState s, int spectators, StadiumConfig c) =>
             spectators * (c.SecondaryPerSpectator[s.ServicesLevel] + c.ParkingPerSpectator[s.ParkingLevel])
             + (s.ServicesLevel >= 3 ? c.CorporatePerMatch : 0);

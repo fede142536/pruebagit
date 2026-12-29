@@ -12,7 +12,7 @@ namespace Football.Core.MatchCore
     /// </summary>
     public sealed class MatchTape
     {
-        private enum Op : byte { Input, SkipCelebration, Shootout, Shout, SecondHalf, Tactics, Talk, SetPieces, Swap, Substitution, ManMark, Formation, DefensiveFormation, PassAssist, Takers, NextTaker, Pace, Style, CancelChanges }
+        private enum Op : byte { Input, SkipCelebration, Shootout, Shout, SecondHalf, Tactics, Talk, SetPieces, Swap, Substitution, ManMark, Formation, DefensiveFormation, PassAssist, Takers, NextTaker, Pace, Style, CancelChanges, CancelChange }
 
         [Flags]
         private enum Keys : uint
@@ -316,6 +316,16 @@ namespace Football.Core.MatchCore
             _engine.CancelPendingSubstitutions(0);
         }
 
+        /// <summary>Anula un solo cambio de los pedidos (<see cref="MatchEngine.CancelSubstitution"/>).</summary>
+        /// <param name="outgoing">El que iba a salir.</param>
+        /// <returns>Falso si no había un cambio pedido para él.</returns>
+        public bool CancelSubstitution(MatchPlayer outgoing)
+        {
+            Begin(Op.CancelChange);
+            Player(outgoing);
+            return _engine.CancelSubstitution(0, outgoing);
+        }
+
         /// <summary>Ritmo con que se reproduce el partido (<see cref="MatchEngine.Pace"/>).</summary>
         /// <param name="value">Segundos de simulación por segundo de verdad.</param>
         public void SetPace(float value)
@@ -479,6 +489,7 @@ namespace Football.Core.MatchCore
                 case Op.Pace: SetPace(Real(r)); break;
                 case Op.Style: SetStyle(ReadStyle(r)); break;
                 case Op.CancelChanges: CancelSubstitutions(); break;
+                case Op.CancelChange: CancelSubstitution(PlayerAt(r.Byte())); break;
                 default: throw new ArgumentException("Orden desconocida.");
             }
         }

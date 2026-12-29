@@ -9,7 +9,7 @@ namespace Football.Core.Career
     /// <summary>De dónde sale una obra del club.</summary>
     public enum ClubWorkArea
     {
-        /// <summary>Remodelación del estadio (tribunas, estacionamiento, equipamiento o servicios).</summary>
+        /// <summary>Remodelación del estadio (tribunas, estacionamiento, equipamiento, servicios o tienda).</summary>
         Stadium,
         /// <summary>Instalación del club (predio, cantera o departamento médico).</summary>
         Facility,

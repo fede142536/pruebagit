@@ -295,6 +295,11 @@ namespace Football.Core.MatchCore
                 return;
             }
 
+            if (Phase == MatchPhase.SetPiece && (_pendingCount[0] > 0 || _pendingCount[1] > 0))
+            {
+                UpdateSubstitutionWindows(); // lo pedido con el juego detenido entra antes del saque
+            }
+
             BallInNet &= Phase == MatchPhase.GoalPause || Phase == MatchPhase.Review || Phase == MatchPhase.SetPiece && _restart.Offside && _lingerTimer > 0f;
             switch (Phase)
             {
@@ -443,6 +448,7 @@ namespace Football.Core.MatchCore
                 UpdateTeamPlans();
             }
 
+            WatchCrowd(dt);
             RunPlayerAi(dt);
             ApplyHumanInput(dt);
             UpdateShotStopping();
@@ -876,6 +882,8 @@ namespace Football.Core.MatchCore
             }
 
             AwaitingSecondHalf = false;
+            ApplySubstitutions(0);
+            ApplySubstitutions(1);
             PlaceForKickoff(KicksOff(Half));
         }
     }

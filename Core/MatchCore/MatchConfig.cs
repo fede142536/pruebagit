@@ -2213,6 +2213,7 @@ namespace Football.Core.MatchCore
             d.InsistStep = d.HurryError = d.SettleSeconds = d.BlockReach = 0f;
             d.KeepChance = c.Tuning.TackleKeepChance;
             d.MateBonus = c.Rules.HumanTackleBonus;
+            c.Duel.CrowdRange = c.Duel.ScrambleSeconds = 0f; // rodear al que la lleva y el rebote de una barrida: igual que antes
             RulesConfig r = c.Rules;
             r.Offside = false;
             r.FoulBase = SmallPitchFoulBase; // el potrero y la práctica conservan sus faltas y tarjetas (D-211)

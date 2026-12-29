@@ -9,7 +9,7 @@ using UnityEngine.UI;
 namespace Football.Game
 {
     /// <summary>
-    /// Remodelación del estadio. A la izquierda, pestañas TRIBUNAS, PARKING, EQUIPAMIENTO y SERVICIOS con tres tarjetas de
+    /// Remodelación del estadio. A la izquierda, pestañas TRIBUNAS, PARKING, EQUIPAMIENTO, SERVICIOS y TIENDA con tres tarjetas de
     /// nivel (beneficio, costo y semanas) y, en TRIBUNAS, el mapa para elegir qué bandejas construir (<see cref="StandMap"/>); la que está en obra muestra el cartel «EN OBRA» con su barra de avance. Se pueden
     /// marcar varias obras a la vez (una por categoría): la barra de abajo suma la TOTAL REMODELACIÓN y CONTRATAR OBRA las
     /// pide todas. A la derecha, el club, el estadio, los indicadores de CAPACIDAD, PARKING y CAMPO y una vista isométrica
@@ -17,9 +17,11 @@ namespace Football.Game
     /// </summary>
     public sealed class CareerStadiumScreen : CareerPage
     {
-        private const int Categories = 4;
+        private const int Categories = 5;
         private const int TiersPerCategory = 3;
         private const int ScaffoldBars = 6;
+        private const float TabsLeft = 38f, TabGap = 6f, ShopWidth = 26f, ShopLength = 30f, ShopLengthPerLevel = 22f, ShopSign = 7f, ShopGap = 10f;
+        private static readonly float[] TabWidths = { 178f, 160f, 238f, 184f, 154f };
         private const float IsoSquash = 0.55f;
         private const float IsoTurn = 45f;
         private const float PitchLength = 230f, PitchWidth = 150f;
@@ -57,7 +59,7 @@ namespace Football.Game
         private readonly Image[] _screens = new Image[2];
         private readonly Image _parkingLot;
         private readonly Image[] _scaffold = new Image[ScaffoldBars];
-        private readonly Image _equipmentCrane, _servicesCrane;
+        private readonly Image _equipmentCrane, _servicesCrane, _shop, _shopSign;
         private RemodelCategory _category;
 
         /// <summary>Crea la pantalla (oculta).</summary>
@@ -65,9 +67,11 @@ namespace Football.Game
         {
             Transform p = Panel;
             UiTheme.Frame(p, "Obras", new Vector2(510f, 545f), new Vector2(960f, 830f));
+            float left = TabsLeft;
             for (int i = 0; i < Categories; i++)
             {
-                _tabs[i] = UiKit.Button(p, "Categoria" + i, new Vector2(150f + i * 240f, 905f), new Vector2(228f, 64f), Locale.Get("stadium.tab." + i), 25, UiTheme.Button);
+                _tabs[i] = UiKit.Button(p, "Categoria" + i, new Vector2(left + TabWidths[i] * 0.5f, 905f), new Vector2(TabWidths[i], 64f), Locale.Get("stadium.tab." + i), 25, UiTheme.Button);
+                left += TabWidths[i] + TabGap;
             }
 
             for (int t = 0; t < TiersPerCategory; t++)
@@ -156,6 +160,8 @@ namespace Football.Game
 
             _equipmentCrane = UiKit.Panel(iso, "GruaEquipamiento", Vector2.zero, new Vector2(18f, 18f), Construction);
             _servicesCrane = UiKit.Panel(iso, "GruaServicios", Vector2.zero, new Vector2(18f, 18f), Construction);
+            _shop = UiKit.Panel(iso, "Tienda", Vector2.zero, Vector2.one, Concrete);
+            _shopSign = UiKit.Panel(iso, "TiendaCartel", Vector2.zero, Vector2.one, Color.white);
         }
 
         private Text Indicator(Transform p, int i, string key)
@@ -268,6 +274,7 @@ namespace Football.Game
 
             _selection.text = list.Length > 0 ? Locale.Get("stadium.selection") + ": " + list
                 : stands && active != null ? (active.Plan != null ? CareerText.Format("stadium.benefit.seats", CareerText.Count(active.Seats)) + "  ·  " : string.Empty) + CareerText.Format("stadium.weeks_left", active.RemainingWeeks)
+                : _category == RemodelCategory.Shop ? (s.ShopLevel > 0 ? CareerText.Format("stadium.shop.now", CareerText.Money(Session.CurrentShopSales)) : Locale.Get("stadium.shop.none"))
                 : Locale.Get(stands ? "stadium.plan.hint" : "stadium.pick_hint");
             _total.text = Locale.Get("stadium.total") + "\n" + CareerText.Money(Session.QuoteWorks(_order) + plan.Cost);
             _contract.SetVisible(_order.Count > 0 || plan.Trays > 0);
@@ -303,6 +310,7 @@ namespace Football.Game
             {
                 case RemodelCategory.Stands: return CareerText.Format("stadium.benefit.seats", CareerText.Count(amount));
                 case RemodelCategory.Parking: return CareerText.Format("stadium.benefit.parking", CareerText.Count(amount));
+                case RemodelCategory.Shop: return Locale.Get("stadium.benefit.4." + tier) + "\n" + CareerText.Format("stadium.shop.sales", CareerText.Money(session.ShopSales(tier)));
                 default: return Locale.Get("stadium.benefit." + (int)category + "." + tier);
             }
         }
@@ -382,6 +390,17 @@ namespace Football.Game
             Place(_equipmentCrane, new Vector2(-halfL - depth - 14f, halfW + depth), new Vector2(18f, 18f));
             _servicesCrane.gameObject.SetActive(s.ActiveWork(RemodelCategory.Services) != null || s.ActiveWork(RemodelCategory.Parking) != null);
             Place(_servicesCrane, new Vector2(halfL + depth + 14f, -halfW - depth), new Vector2(18f, 18f));
+
+            // La tienda, con los colores del club, al lado de la cabecera izquierda: más larga cuanto más grande; en obra, amarilla.
+            bool building = s.ActiveWork(RemodelCategory.Shop) != null;
+            int shop = building ? s.ActiveWork(RemodelCategory.Shop).Tier : s.ShopLevel;
+            _shop.gameObject.SetActive(shop > 0);
+            _shopSign.gameObject.SetActive(shop > 0);
+            var door = new Vector2(-halfL - depth - ShopGap - ShopWidth * 0.5f, 0f);
+            float length = ShopLength + ShopLengthPerLevel * shop;
+            Place(_shop, door, new Vector2(ShopWidth, length));
+            Place(_shopSign, door, new Vector2(ShopSign, length));
+            _shop.color = building ? Construction : Color.Lerp(shirt, Color.black, 0.2f);
         }
 
         private static float StandDepth(int[] trays, StandSide side) => trays[(int)side] * TierDepth;

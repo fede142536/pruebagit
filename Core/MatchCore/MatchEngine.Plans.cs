@@ -462,7 +462,7 @@ namespace Football.Core.MatchCore
             }
 
             float threshold = ai.TackleChanceThreshold - ai.TackleThresholdPressSpread * 2f * (team.Style.PressIntensity - 0.5f);
-            float chance = ContextTackleChance(p, Owner, out bool fromBehind);
+            float chance = ContextTackleChance(p, Owner, out bool fromBehind) + CrowdBonus();
             return !fromBehind && chance >= threshold; // por detrás no entra: es falta fácil y casi nunca gana el balón
         }
 
@@ -731,6 +731,13 @@ namespace Football.Core.MatchCore
                     target = p.WantsTackle || p == team.Presser2 && !(_runner && Beaten(p))
                         ? Owner.Pos + Owner.Velocity * Config.Tuning.PresserLeadTime
                         : ContainPoint(p, Config.Tuning.PresserLeadTime);
+                    positional = false;
+                }
+                else if (JoinsIn(p, team))
+                {
+                    p.WantsTackle = true;
+                    target = Owner.Pos + Owner.Velocity * Config.Tuning.PresserLeadTime;
+                    speed = run;
                     positional = false;
                 }
                 else if (p == team.Cover)

@@ -111,6 +111,8 @@ namespace Football.Core.Tests.MatchCore
             MatchPlayer out1 = e.Teams[0].Players[6];
             Assert.That(e.RequestSubstitution(0, out1, 0), Is.EqualTo(SubstitutionResult.Accepted));
             Assert.That(e.RequestSubstitution(0, e.Teams[0].Players[5], 0), Is.EqualTo(SubstitutionResult.PlayerUnavailable));
+            Assert.That(e.RequestSubstitution(0, out1, 1), Is.EqualTo(SubstitutionResult.InvalidOutgoing), "ya tiene un cambio pedido");
+            e.Tick();
             Assert.That(e.RequestSubstitution(0, out1, 1), Is.EqualTo(SubstitutionResult.InvalidOutgoing), "ya no está en el campo");
             Assert.That(e.Teams[0].SubstitutedOut, Does.Contain(out1.Name));
         }
@@ -123,12 +125,15 @@ namespace Football.Core.Tests.MatchCore
             Stoppage(e);
             Assert.That(e.RequestSubstitution(0, e.Teams[0].Players[5], 0), Is.EqualTo(SubstitutionResult.Accepted));
             Assert.That(e.RequestSubstitution(0, e.Teams[0].Players[6], 1), Is.EqualTo(SubstitutionResult.Accepted));
+            e.Tick();
             Assert.That(e.WindowsLeft(0), Is.EqualTo(2), "varios cambios en un parón gastan una sola ventana");
             // Ventanas 2 y 3.
             Stoppage(e);
             Assert.That(e.RequestSubstitution(0, e.Teams[0].Players[7], 2), Is.EqualTo(SubstitutionResult.Accepted));
+            e.Tick();
             Stoppage(e);
             Assert.That(e.RequestSubstitution(0, e.Teams[0].Players[8], 3), Is.EqualTo(SubstitutionResult.Accepted));
+            e.Tick();
             Assert.That(e.WindowsLeft(0), Is.EqualTo(0));
             // Sin ventanas, un nuevo parón no permite más cambios aunque quede cupo.
             Stoppage(e);
@@ -154,6 +159,57 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(e.RequestSubstitution(0, e.Teams[0].Players[8], 3), Is.EqualTo(SubstitutionResult.Accepted));
             Assert.That(e.RequestSubstitution(0, e.Teams[0].Players[9], 4), Is.EqualTo(SubstitutionResult.Accepted));
             Assert.That(e.RequestSubstitution(0, e.Teams[0].Players[10], 5), Is.EqualTo(SubstitutionResult.NoSubstitutionsLeft));
+            e.Tick();
+            Assert.That(e.WindowsLeft(0), Is.EqualTo(3), "ya hechos, tampoco");
+            Assert.That(e.Teams[0].SubstitutionsUsed, Is.EqualTo(5));
+        }
+
+        /// <summary>Pedido: «permití ver quién salió en esa ventana para poder cancelar el cambio en caso de error o para cambiarlo por otro».</summary>
+        [Test]
+        public void WithTheGameStopped_AChangeCanStillBeCancelled_OrGivenToAnother_UntilPlayGoesOn()
+        {
+            MatchEngine e = NewMatch();
+            Stoppage(e);
+            TeamState t = e.Teams[0];
+            MatchPlayer first = t.Players[5], second = t.Players[6];
+            Assert.That(e.RequestSubstitution(0, first, 0), Is.EqualTo(SubstitutionResult.Accepted));
+            Assert.That(e.RequestSubstitution(0, second, 1), Is.EqualTo(SubstitutionResult.Accepted));
+            Assert.That(t.Players[5], Is.SameAs(first), "se ve quién sale: todavía está");
+            Assert.That(e.PendingIncoming(0, second.Index), Is.SameAs(t.Bench[1]));
+
+            Assert.That(e.CancelSubstitution(0, first), Is.True);
+            Assert.That(e.CancelSubstitution(0, first), Is.False, "ya no hay nada que anular");
+            Assert.That(t.BenchUsed[0], Is.False, "el suplente vuelve a estar disponible");
+            Assert.That(e.PendingBench(0, second.Index), Is.EqualTo(1), "el otro cambio sigue en pie");
+
+            e.CancelSubstitution(0, second); // entra otro por el mismo
+            Assert.That(e.RequestSubstitution(0, second, 2), Is.EqualTo(SubstitutionResult.Accepted));
+            string enters = t.Bench[2].Name;
+            e.Tick();
+            Assert.That(t.Players[6].Name, Is.EqualTo(enters));
+            Assert.That(t.Players[5], Is.SameAs(first));
+            Assert.That(t.SubstitutionsUsed, Is.EqualTo(1), "el anulado no se gasta");
+            Assert.That(e.WindowsLeft(0), Is.EqualTo(2));
+            Assert.That(e.CancelSubstitution(0, t.Players[6]), Is.False, "ya hecho no se deshace");
+        }
+
+        [Test]
+        public void InTheManualHalfTime_TheChangesAreMadeWhenTheSecondHalfStarts()
+        {
+            MatchEngine e = NewMatch();
+            e.ManualHalfTime = true;
+            while (!e.AwaitingSecondHalf)
+            {
+                e.Tick();
+            }
+
+            string enters = e.Teams[0].Bench[3].Name;
+            e.RequestSubstitution(0, e.Teams[0].Players[9], 3);
+            e.Tick();
+            Assert.That(e.PendingSubstitutions(0), Is.EqualTo(1), "en el descanso se puede corregir");
+            e.StartSecondHalf();
+            Assert.That(e.Teams[0].Players[9].Name, Is.EqualTo(enters));
+            Assert.That(e.WindowsLeft(0), Is.EqualTo(3));
         }
 
         [Test]

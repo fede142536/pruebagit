@@ -714,6 +714,8 @@ namespace Football.Game
             _previous.CopyFrom(_engine);
             _current.CopyFrom(_engine);
             _accumulator = 0f;
+            _foulText = null;
+            _advantageFoulUntil = 0f;
             _eventsSeen = _engine.Events.Count; // en un partido retomado, lo que ya pasó no se anuncia de nuevo
             _errorsShown = 0;
             _stalledSeconds = 0f;
@@ -1859,6 +1861,27 @@ namespace Football.Game
             }
         }
 
+        private string _foulText;       // la falta que se acaba de cobrar, hasta que se anuncia para quién es
+        private MatchEvent _advantageFoul; // la que quedó en ventaja: si se cobra después, hay que decir cuál fue
+        private float _advantageFoulUntil; // hasta cuándo se puede cobrar (la ventaja dura unos segundos)
+
+        private string FoulText(MatchEvent e) => string.Format(Locale.Get("mx.foul_by"), PlayerLabels.Surname(_engine.Players[e.PlayerIndex].Name).ToUpperInvariant());
+
+        /// <summary>Dice abajo para quién es la pelota parada que nace de una falta (y cuál fue, si se había dado ventaja).</summary>
+        private void AnnounceFoul(MatchEvent e, string key)
+        {
+            bool late = _foulText == null && Time.time < _advantageFoulUntil && _advantageFoul.Team != e.Team;
+            if (_engine.ShootoutActive || _foulText == null && !late)
+            {
+                return;
+            }
+
+            string to = string.Format(Locale.Get(key), (e.Team == 0 ? _homeTeam : _awayTeam).Name.ToUpperInvariant());
+            ShowCoach(late ? string.Format(Locale.Get("mx.advantage_over"), PlayerLabels.Surname(_engine.Players[_advantageFoul.PlayerIndex].Name).ToUpperInvariant(), to) : to);
+            _foulText = null;
+            _advantageFoulUntil = 0f;
+        }
+
         private void HandleEvents()
         {
             for (; _eventsSeen < _engine.Events.Count; _eventsSeen++)
@@ -1903,10 +1926,14 @@ namespace Football.Game
                     case MatchEventType.Foul:
                         if (AdvantageFollows(_eventsSeen))
                         {
+                            _advantageFoul = e;
+                            _advantageFoulUntil = Time.time + _engine.Config.Moves.AdvantageSeconds / Mathf.Max(0.1f, _engine.Pace) + 1f;
                             break; // falta con ventaja: el árbitro no silba y el aviso es el de la ventaja (si la pierde, se silba al cobrarla)
                         }
 
-                        text = Locale.Get("mx.foul"); _audio.Whistle(); _audio.React(ReactMedium, true);
+                        text = FoulText(e); // el tiro libre que sigue lo completa: de quién fue y para quién
+                        _foulText = text;
+                        _audio.Whistle(); _audio.React(ReactMedium, true);
                         break;
                     case MatchEventType.Shot: _audio.React(ReactMild, false); break;
                     case MatchEventType.KickOff:
@@ -1924,11 +1951,14 @@ namespace Football.Game
                         break;
                     case MatchEventType.YellowCard: ShowPlate(Locale.Get("mx.yellow"), CardBadges.Yellow, e); _nameTags.MarkCards(_engine); _audio.React(ReactMedium, true); _view.ShowCard(e.PlayerIndex, false); break;
                     case MatchEventType.RedCard: ShowPlate(Locale.Get("mx.red"), CardBadges.Red, e); _audio.React(ReactStrong, true); _view.ShowCard(e.PlayerIndex, true); break;
-                    case MatchEventType.Penalty: text = _engine.ShootoutActive ? null : Locale.Get("mx.penalty"); _audio.Whistle(); break;
+                    case MatchEventType.Penalty: text = _engine.ShootoutActive ? null : Locale.Get("mx.penalty"); _audio.Whistle(); AnnounceFoul(e, "mx.penalty_for"); break;
                     case MatchEventType.Corner: text = Locale.Get("mx.corner"); break;
                     case MatchEventType.ThrowIn: text = Locale.Get("mx.throw_in"); break;
                     case MatchEventType.GoalKick: text = Locale.Get("mx.goal_kick"); break;
-                    case MatchEventType.FreeKick: text = Locale.Get("mx.free_kick"); break;
+                    case MatchEventType.FreeKick:
+                        text = _foulText ?? Locale.Get("mx.free_kick"); // el «tiro libre» tapaba en el acto de quién había sido la falta
+                        AnnounceFoul(e, "mx.free_kick_for");
+                        break;
                     case MatchEventType.HalfTime:
                         text = Locale.Get("mx.half_time");
                         _audio.LongWhistle();
@@ -2010,6 +2040,11 @@ namespace Football.Game
                         }
 
                         break;
+                }
+
+                if (e.Type == MatchEventType.ThrowIn || e.Type == MatchEventType.GoalKick || e.Type == MatchEventType.Corner || e.Type == MatchEventType.KickOff)
+                {
+                    _foulText = null; // el VAR la anuló: el próximo tiro libre es otra cosa
                 }
 
                 if (text != null)
@@ -3074,6 +3109,7 @@ namespace Football.Game
                     {
                         _tacticsPanel.Hide();
                         RefreshPauseLabels();
+                        SetPauseBaseVisible(true); // antes las opciones no volvían hasta el toque siguiente
                     }
 
                     continue;
@@ -3092,6 +3128,7 @@ namespace Football.Game
                     if (_quickBack.Contains(point))
                     {
                         _quickPanel.SetActive(false);
+                        SetPauseBaseVisible(true);
                     }
                     else if (_quickList.Tap(point, _settings))
                     {
