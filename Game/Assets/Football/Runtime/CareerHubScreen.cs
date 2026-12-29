@@ -483,6 +483,11 @@ namespace Football.Game
         }
 
         // «Central Córdoba (Santiago del Estero)» no entra en un día del calendario: la ciudad se ve en la tarjeta del partido.
+        // El rival en la celda del día: dos renglones; un nombre más largo pasa a su nombre común en vez de achicar la letra.
+        private const int DayRivalLetters = 24;
+
+        private static string DayRival(Club club) => WithoutPlace(club.Name) is string name && name.Length <= DayRivalLetters ? name : ClubLabel(club, DayRivalLetters);
+
         private static string WithoutPlace(string club) => club.IndexOf(" (", StringComparison.Ordinal) is int at && at > 0 ? club.Substring(0, at) : club;
 
         private void RefreshCalendar(CareerData d)
@@ -494,7 +499,7 @@ namespace Football.Game
                 Fixture f = d.Fixtures.Find(x => x.Date.Date == day && (x.HomeClubId == d.UserClubId || x.AwayClubId == d.UserClubId)) ?? Session.PreSeasonFixtureOn(day);
                 bool cup = f != null && (CareerSession.IsCup(f) || CareerSession.IsPreSeason(f)), holiday = f == null && Session.PreSeasonActive && day < Session.PreSeason.Return;
                 _dayMatch[i].text = f == null ? (holiday ? Locale.Get("pre.day_holiday") : string.Empty)
-                    : WithoutPlace(d.Club(f.HomeClubId == d.UserClubId ? f.AwayClubId : f.HomeClubId).Name);
+                    : DayRival(d.Club(f.HomeClubId == d.UserClubId ? f.AwayClubId : f.HomeClubId));
                 _dayName[i].text = Locale.Get("day." + (int)day.DayOfWeek) // de local o visitante, junto al día: con el rival no entraba
                     + (f == null ? string.Empty : "  ·  " + Locale.Get(f.HomeClubId == d.UserClubId ? "career.home_short" : "career.away_short"));
                 _dayMatch[i].color = holiday ? UiTheme.TextDim : cup ? UiTheme.Gold : UiTheme.Accent;

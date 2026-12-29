@@ -838,6 +838,20 @@ namespace Football.Web
             return string.Empty;
         }
 
+        /// <summary>Para las pruebas automáticas: la directiva no despide al técnico, así una prueba de varios meses no depende de los resultados.</summary>
+        /// <returns>Vacío, o por qué no se pudo.</returns>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string ForceJob()
+        {
+            const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
+            Football.Core.Career.CareerSession session = (typeof(GameRoot).GetField("_career", hidden)?.GetValue(s_root?.GetComponent<GameRoot>()) as CareerController)?.Session;
+            if (session == null || !(typeof(Football.Core.Career.CareerSession).GetField("_cfg", hidden)?.GetValue(session) is Football.Core.Career.CareerConfigs configs)) return "no hay carrera";
+            configs.Career.Board.FireThreshold = 0f;
+            return string.Empty;
+        }
+
         private static Football.Core.MatchCore.MatchEngine Match(out MatchScreen screen)
         {
             const BindingFlags hidden = BindingFlags.Instance | BindingFlags.NonPublic;
