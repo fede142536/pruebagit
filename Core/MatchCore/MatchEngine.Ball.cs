@@ -462,7 +462,7 @@ namespace Football.Core.MatchCore
 
             if (_offsideActive)
             {
-                if (p.Team == _offsideTeam && p != _lastKicker && _offsideFlag[p.Index])
+                if (p.Team == _offsideTeam && p != _offsideKicker && _offsideFlag[p.Index])
                 {
                     _offsideActive = false;
                     _passActive = false;
@@ -470,7 +470,12 @@ namespace Football.Core.MatchCore
                     return true;
                 }
 
-                if (p.Team == _offsideTeam && p != _lastKicker)
+                if (p.Team != _offsideTeam && !clean && ChallengedOffside(p))
+                {
+                    return true;
+                }
+
+                if (p.Team == _offsideTeam && p != _offsideKicker)
                 {
                     NoteFineOffside(p);
                 }
@@ -479,6 +484,16 @@ namespace Football.Core.MatchCore
                 {
                     _offsideActive = false;
                 }
+            }
+
+            if (!clean && !_offsideActive)
+            {
+                JudgeOffside(p); // le rebotó o se le fue: es otro toque, y sus compañeros se miden de nuevo
+            }
+
+            if (deliberate && p.Team != _lineTeam)
+            {
+                _lineTeam = -1; // el rival jugó la pelota: lo que venga después es otra jugada para el VAR
             }
 
             if (_passActive)
@@ -756,7 +771,7 @@ namespace Football.Core.MatchCore
         /// <summary>El jugador que barre toca el balón y lo manda hacia donde se desliza.</summary>
         private void KnockBall(MatchPlayer p)
         {
-            if (OnTouch(p, true))
+            if (OnTouch(p, false, false)) // estirarse y desviarla no habilita a un adelantado
             {
                 return;
             }
@@ -1066,6 +1081,11 @@ namespace Football.Core.MatchCore
             }
 
             int scoring = Teams[0].AttackDirection == endSign ? 0 : 1;
+            if (ScreenedGoal(scoring))
+            {
+                return;
+            }
+
             if (_practiceOn && scoring != PracticeUserTeam)
             {
                 MissPracticeAttempt(); // te lo hicieron (o la metió en el arco vacío de atrás): no cuenta

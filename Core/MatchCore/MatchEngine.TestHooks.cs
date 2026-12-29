@@ -81,7 +81,27 @@ namespace Football.Core.MatchCore
         {
             _offsideActive = true;
             _offsideTeam = p.Team;
+            _offsideKicker = null;
             _offsideFlag[p.Index] = true;
+        }
+
+        /// <summary>Un jugador toca la pelota (a propósito o no; se queda con ella o no). Verdadero si el árbitro para la jugada.</summary>
+        internal bool TestTouch(MatchPlayer p, bool deliberate, bool clean) => OnTouch(p, deliberate, clean);
+
+        /// <summary>Un envío desde un saque sin offside (córner, lateral o saque de arco) o desde uno que sí lo tiene.</summary>
+        internal void TestRestartPass(MatchPlayer p, RestartKind kind)
+        {
+            _restart = new Restart(kind, p.Team, p.Pos);
+            _offsideExempt = ExemptFromOffside;
+            TestKickPass(p, Vec3.Zero);
+            _offsideExempt = false;
+        }
+
+        /// <summary>La pelota entra en el arco que ataca ese equipo.</summary>
+        internal void TestGoal(int team)
+        {
+            BallInNet = true;
+            ScoreGoal(Teams[team].AttackDirection, new Vec2(Teams[team].AttackDirection * Pitch.HalfLength, 0f));
         }
 
         internal bool TestPassInFlight => _passActive;

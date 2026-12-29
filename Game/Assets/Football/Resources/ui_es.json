@@ -1150,6 +1150,8 @@
   "mx.own_goal": "¡GOL EN CONTRA!",
   "mx.goal": "¡GOOOL!",
   "mx.offside": "¡OFFSIDE!",
+  "mx.offside.1": "{0} LE TAPABA LA VISIÓN AL ARQUERO",
+  "mx.offside.2": "{0} DISPUTÓ LA PELOTA ADELANTADO",
   "mx.help.offside": "Offside del rival: sacás vos · apuntá y tocá PASE",
   "mx.added": "{0} MIN MÁS · {1}",
   "mx.added.0": "por los goles",

@@ -189,11 +189,17 @@ namespace Football.Core.Tests.MatchCore
         [Test]
         public void AMatchSavedDuringAReview_KeepsTheDecision()
         {
-            for (ulong seed = 1; seed < 7; seed++)
+            int checkedMatches = 0;
+            for (ulong seed = 1; seed < 20 && checkedMatches < 6; seed++)
             {
                 MatchConfig cfg = Zealous();
                 MatchEngine e = UntilReview(seed, cfg);
-                Assert.That(e.Reviewing, Is.True);
+                if (!e.Reviewing)
+                {
+                    continue; // un partido sin nada para revisar
+                }
+
+                checkedMatches++;
                 byte[] picture = e.TakePicture();
                 MatchEngine back = Create(seed, Zealous(), e.Conditions);
                 Assert.That(back.RestorePicture(picture), Is.True);
@@ -214,6 +220,8 @@ namespace Football.Core.Tests.MatchCore
                 Assert.That(back.CurrentRestart.Team, Is.EqualTo(e.CurrentRestart.Team));
                 Assert.That(back.Teams.Select(t => t.Stats.Goals), Is.EqualTo(e.Teams.Select(t => t.Stats.Goals)));
             }
+
+            Assert.That(checkedMatches, Is.EqualTo(6));
         }
 
         [Test]

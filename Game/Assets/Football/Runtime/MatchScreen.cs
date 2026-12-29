@@ -1881,6 +1881,11 @@ namespace Football.Game
                         break;
                     case MatchEventType.Offside:
                         text = Locale.Get("mx.offside");
+                        if (_engine.LastOffside != OffsideReason.Played)
+                        {
+                            ShowCoach(string.Format(Locale.Get("mx.offside." + (int)_engine.LastOffside), _engine.Players[e.PlayerIndex].Name.ToUpperInvariant())); // sin tocarla no se entiende solo
+                        }
+
                         _audio.Whistle();
                         _audio.React(ReactMild, true);
                         _view.ShowOffside(e.X, e.Y);

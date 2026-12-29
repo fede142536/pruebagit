@@ -139,6 +139,7 @@ namespace Football.Core.MatchCore
 
             _passActive = false;
             _offsideActive = false;
+            _lineTeam = -1; // con el juego parado empieza otra jugada: el VAR no vuelve a un pase de antes
             ForgetSave();
             _shotLive = false;
             _striker = null;
@@ -148,7 +149,8 @@ namespace Football.Core.MatchCore
             Teams[0].LastPasser = Teams[0].LastReceiver = Teams[1].LastPasser = Teams[1].LastReceiver = null;
             bool lingers = (restart.Kind == RestartKind.ThrowIn || restart.Kind == RestartKind.GoalKick || restart.Kind == RestartKind.Corner)
                            && Teams[0].HasKeeper && Config.Rules.BallOutLinger > 0f
-                           && new Vec2(Ball.Vel.X, Ball.Vel.Y).Length > Config.Rules.BallOutLingerMinSpeed;
+                           && new Vec2(Ball.Vel.X, Ball.Vel.Y).Length > Config.Rules.BallOutLingerMinSpeed
+                           || restart.Offside && BallInNet; // gol que no vale: la pelota se queda en la red antes de ir al lugar del saque
             _lingerTimer = lingers ? Config.Rules.BallOutLinger : 0f; // el balón sigue su camino un momento: no se teletransporta al punto de saque
             if (!lingers)
             {
@@ -1007,13 +1009,6 @@ namespace Football.Core.MatchCore
             }
 
             _offsideExempt = false;
-        }
-
-        private void CallOffside(MatchPlayer p)
-        {
-            Teams[p.Team].Stats.Offsides++;
-            AddEvent(MatchEventType.Offside, p.Team, p.Index, p.Pos);
-            StartSetPiece(new Restart(RestartKind.FreeKick, 1 - p.Team, Pitch.Clamp(p.Pos, Config.Tuning.OffsideFreeKickClamp), true, true)); // el fuera de juego se sanciona con tiro libre indirecto
         }
     }
 }

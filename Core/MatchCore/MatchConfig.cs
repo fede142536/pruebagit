@@ -1090,6 +1090,14 @@ namespace Football.Core.MatchCore
         public float DecidedEndPlayMinutes = 1.5f;
         /// <summary>Metros de tolerancia del juez de línea: en la duda, no hay fuera de juego.</summary>
         public float OffsideTolerance = 0.35f;
+        /// <summary>Un adelantado le tapa la visión al arquero si está a menos de estos metros de la línea entre la pelota y él.</summary>
+        public float OffsideViewWidth = 0.45f;
+        /// <summary>... y a no más de estos metros del arquero: más lejos, el arquero lo ve venir igual.</summary>
+        public float OffsideViewDistance = 7f;
+        /// <summary>Un adelantado a menos de estos metros del arquero lo molesta aunque esté al costado.</summary>
+        public float OffsideHinderDistance = 1f;
+        /// <summary>Un adelantado a menos de estos metros de un rival le disputa la pelota.</summary>
+        public float OffsideChallengeDistance = 1.3f;
         /// <summary>Espera antes de reanudar tras un fuera de juego (s).</summary>
         public float OffsideRestartDelay = 1f;
         /// <summary>Espera antes de ejecutar un saque (s): tiro libre y otros.</summary>

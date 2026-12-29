@@ -835,6 +835,16 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
         if (seen.all.concat((await labels()).map(l => l.t)).some(t => /TIRO LIBRE/i.test(t))) throw new Error('lo anuncia como tiro libre: ' + seen.all.join(' | '));
         await step(70); await shot('offside-' + team + '-saque'); await tap(/^PASE$/, false); await step(60);
       }
+      let screened = null; // el adelantado no la toca, pero le tapa la visión al arquero: la pelota entra y no es gol (D-338)
+      for (let k = 0; k < 12 && !screened; k++) {
+        let armed = ''; for (let i = 0; i < 30 && !(armed = await page.evaluate(() => __E.ForceCorner(0, 6))).startsWith('remate'); i++) { await page.waitForTimeout(260); /* SwapGuardSeconds */ await tap(/^PASE$/, false); await step(20); } // si espera un saque de la persona, saca
+        if (!armed.startsWith('remate')) throw new Error('no se pudo armar el remate: ' + armed);
+        screened = await page.evaluate(() => {
+          for (let i = 0; i < 90; i++) { step(1, 1 / 60); const all = labels().map(l => l.t); if (all.some(t => /TAPABA LA VISIÓN/.test(t))) return all; if (all.some(t => /GO+L!/.test(t))) throw new Error('contó un gol con el arquero tapado'); } return null;
+        });
+      }
+      if (!screened) throw new Error('no se cobró el offside del que tapa al arquero');
+      if (!screened.some(t => /OFFSIDE/.test(t))) throw new Error('no dice offside: ' + screened.join(' | ')); await step(8); await shot('offside-tapado'); await step(60); await shot('offside-tapado-saque');
     },
     async mercado() {
       const all = async () => (await labels()).map(l => l.t).join(' | '), timed = [];

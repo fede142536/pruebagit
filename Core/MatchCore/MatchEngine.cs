@@ -295,7 +295,7 @@ namespace Football.Core.MatchCore
                 return;
             }
 
-            BallInNet &= Phase == MatchPhase.GoalPause || Phase == MatchPhase.Review;
+            BallInNet &= Phase == MatchPhase.GoalPause || Phase == MatchPhase.Review || Phase == MatchPhase.SetPiece && _restart.Offside && _lingerTimer > 0f;
             switch (Phase)
             {
                 case MatchPhase.Playing:

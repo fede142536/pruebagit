@@ -1098,9 +1098,7 @@ namespace Football.Core.MatchCore
             }
 
             // El fuera de juego se juzga en cualquier envío de un compañero: pase, centro, despeje o tiro que rebota.
-            ComputeOffsideFlags(p);
-            _offsideActive = true;
-            _offsideTeam = p.Team;
+            JudgeOffside(p);
         }
 
         private void ComputeOffsideFlags(MatchPlayer kicker)
@@ -1110,6 +1108,7 @@ namespace Football.Core.MatchCore
                 _offsideFlag[i] = false;
             }
 
+            _lineMeasured = false;
             if (_offsideExempt || !Config.Rules.Offside)
             {
                 return;
@@ -1133,6 +1132,7 @@ namespace Football.Core.MatchCore
                 _offsideFlag[t.Index] = t != kicker && !t.SentOff && InOffsidePosition(team, t.Pos.X, Ball.Pos.X, line);
             }
 
+            _lineMeasured = true;
             MeasureOffside(team, line);
         }
 

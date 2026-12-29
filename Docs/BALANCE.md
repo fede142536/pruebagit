@@ -1226,3 +1226,6 @@ Cuatro temporadas con las ligas del mundo, con un club grande, uno mediano y uno
 - El localista le cobra 2,90 faltas al local y 4,24 al visitante.
 - Césped a lo largo de un año, mediana de los clubes: 0 en enero, 0,21 en marzo, 0,23 en mayo, 0 en julio, 0,35 en noviembre. Entre 0 y 10 clubes sobre 0,45 según el mes. Un club que no resiembra llega a 0,87.
 - Torneo de reserva: 29 fechas de 29 al 1 de noviembre, goleador con 21.
+
+### Offside (D-338, 28/12/2026)
+1000 partidos IA contra IA (250 por caso: semillas 1 y 5001, con y sin VAR): entre 1,10 y 1,28 offsides por partido. De 1168, 1159 por jugar la pelota, 1 por tapar al arquero y 8 por disputarla. Los goles no cambiaron con la semilla 1 (2,84 sin VAR y 2,76 con VAR, igual que antes).

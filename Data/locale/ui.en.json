@@ -1150,6 +1150,8 @@
   "mx.own_goal": "OWN GOAL!",
   "mx.goal": "GOOOAL!",
   "mx.offside": "OFFSIDE!",
+  "mx.offside.1": "{0} WAS BLOCKING THE KEEPER'S VIEW",
+  "mx.offside.2": "{0} CHALLENGED FROM AN OFFSIDE POSITION",
   "mx.help.offside": "Rival offside: your ball · aim and tap PASS",
   "mx.added": "{0} MIN ADDED · {1}",
   "mx.added.0": "for the goals",

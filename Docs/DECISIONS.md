@@ -3257,3 +3257,14 @@ Al ver los números juntos aparecieron diferencias entre los partidos que se jue
 - **Juegan los chicos.** Los de primera sin convocar solo completan el equipo y casi no hacen los goles; el nivel del equipo es el de la cantera. La primera versión los ponía de titulares y los goleadores eran suplentes de primera.
 - **Quién pide lugar en primera:** por goles, por nota o por tener ya nivel de titular. Se avisa una vez por temporada, y su nombre queda en dorado en la lista.
 - Está en RESERVA Y CANTERA, pestaña TORNEO.
+
+## D-338 · La ley del offside, punto por punto — Aceptada (pedido del usuario, 28/12/2026)
+«Revisa la ley del offside en el juego», con el resumen de la Regla 11.
+- **Ya se cumplía:** se juzga cuando el compañero la toca; mitad de cancha, pelota y penúltimo rival (aunque salga el arquero); en línea, habilitado; se cobra solo si interviene; el palo, la atajada y el rebote en un rival no habilitan; el rival que la juega a propósito, sí; no hay en saque de arco, lateral ni córner; tiro libre indirecto donde intervino.
+- **Faltaba la interferencia sin tocarla.** No vale el gol si un adelantado le tapaba la visión al arquero o lo tenía encima: la pelota queda en la red y el cartel dice por qué. Tampoco puede disputarle la pelota a un rival; si el rival se queda con ella, sigue la jugada.
+- **Rebote en un compañero.** Un mal control o un rebote en uno del mismo equipo borraba el offside. Ahora es un toque nuevo y se mide de nuevo.
+- **Desvío al barrerse.** Una barrida de la máquina que apenas desvía la pelota ya no habilita al adelantado.
+- **VAR con un pase viejo.** Podía anular un gol de córner, de lateral o tras un robo por un pase anterior a esa jugada. Ahora solo mira el último pase de la jugada del gol.
+- **Pase atrás.** Vale lo que dice la IFAB: habilita estar detrás de la pelota al salir el pase, no la dirección en que va.
+- **Tolerancia.** Sin VAR, el asistente deja seguir hasta 35 cm (duda a favor del que ataca); con VAR, un gol se revisa al centímetro. Se mide el centro del cuerpo, no cada parte.
+- Pruebas: `OffsideLawTests` y el plan `offside` de la página. Mediciones en `BALANCE.md`.

@@ -159,6 +159,7 @@ namespace Football.Tools.HeadlessSim
         private static bool s_rain;
         private static readonly MatchConditions s_conditions = new MatchConditions();
         private static int s_referee, s_reviews;
+        private static readonly int[] s_offsides = new int[3];
         private static readonly int[] s_overturned = new int[4], s_reviewed = new int[4];
         private static float s_awayDrain = 1f; // cuánto más se cansa la visita (altura)
         private static int s_volleys, s_volleyGoals, s_keepersUp, s_keeperUpGoals, s_emptyNetGoals, s_lateGoals;
@@ -211,10 +212,18 @@ namespace Football.Tools.HeadlessSim
                     var engine = new MatchEngine(config, rng.Fork("engine"), home, away, difficulty, awayDifficulty) { Conditions = s_conditions };
                     timer.Restart();
                     bool reviewing = false;
+                    int flagged = 0;
                     int guard = 0;
                     while (!engine.IsFinished && guard++ < MaxTicksPerMatch)
                     {
                         engine.Tick();
+                        int offsides = engine.Events.CountOf(MatchEventType.Offside);
+                        if (offsides > flagged)
+                        {
+                            s_offsides[(int)engine.LastOffside]++;
+                        }
+
+                        flagged = offsides;
                         if (engine.VerdictShown != reviewing)
                         {
                             reviewing = engine.VerdictShown;
@@ -344,6 +353,7 @@ namespace Football.Tools.HeadlessSim
             Console.WriteLine($"  Goles desde el minuto 80       {s_lateGoals / (double)ok,6:F2} por partido");
             Console.WriteLine($"  Arqueros que suben             {s_keepersUp / (double)ok,6:F2} por partido; empates así: {s_keeperUpGoals}; goles a arco vacío: {s_emptyNetGoals}");
             Console.WriteLine($"  Faltas local/visitante         {total[0, 8] / ok,6:F2} / {total[1, 8] / ok:F2}; amarillas {total[0, 9] / ok:F2} / {total[1, 9] / ok:F2}; rojas {total[0, 10] / ok:F3} / {total[1, 10] / ok:F3}");
+            Console.WriteLine($"  Offsides por partido           {(s_offsides[0] + s_offsides[1] + s_offsides[2]) / (double)ok,6:F2} (jugó la pelota {s_offsides[0]}, tapó al arquero {s_offsides[1]}, disputó {s_offsides[2]})");
             Console.WriteLine($"  VAR                            {s_reviews / (double)ok,6:F2} revisiones por partido; cambiadas: offside {s_overturned[0]}/{s_reviewed[0]}, penal {s_overturned[1]}/{s_reviewed[1]}, borde {s_overturned[2]}/{s_reviewed[2]}, roja {s_overturned[3]}/{s_reviewed[3]}");
             if (printReport && last != null)
             {

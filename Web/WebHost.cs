@@ -287,6 +287,18 @@ namespace Football.Web
                     return "pase al adelantado";
                 }
 
+                if (side == 6)
+                {
+                    Football.Core.MatchCore.MatchPlayer shooter = engine.Teams[team].Players[8], blocker = engine.Teams[team].Players[9], keeper = engine.Teams[1 - team].Players[0];
+                    engine.TestPlace(shooter, new Football.Core.Common.Vec2(end * 34f, 1f));
+                    engine.TestPlace(keeper, new Football.Core.Common.Vec2(end * 51f, -2f));
+                    engine.TestPlace(blocker, new Football.Core.Common.Vec2(end * 47.5f, -1.4f));
+                    for (int i = 1; i < 11; i++) engine.TestPlace(engine.Teams[1 - team].Players[i], new Football.Core.Common.Vec2(end * (i < 5 ? 40f : 20f), (i % 2 == 0 ? 1f : -1f) * (8f + i)));
+                    engine.TestPlaceBall(new Football.Core.Common.Vec3(end * 34f, 1f, 0f), Football.Core.Common.Vec3.Zero, shooter); // si alguien la tenía, la suelta
+                    engine.TestKick(shooter, new Football.Core.Common.Vec3(end * 28f, 3.3f, 2f), true);
+                    return "remate con el arquero tapado";
+                }
+
                 engine.TestPlaceBall(new Football.Core.Common.Vec3(end * (engine.Pitch.HalfLength - 0.6f), side * 9f, 0.3f), new Football.Core.Common.Vec3(end * 9f, side * 2f, 0f), engine.Teams[1 - team].Players[3]);
                 return "sale " + engine.Minute.ToString(System.Globalization.CultureInfo.InvariantCulture);
             }

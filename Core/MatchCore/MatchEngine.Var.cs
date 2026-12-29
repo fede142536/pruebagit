@@ -102,8 +102,9 @@ namespace Football.Core.MatchCore
         /// <summary>El pase llegó a un compañero al que no le cobraron offside: si estaba muy cerca de la línea, queda anotado por si termina en gol.</summary>
         private void NoteFineOffside(MatchPlayer receiver)
         {
-            if (!VarOn || _offsideExempt || _offsideMargin.Length == 0)
+            if (!VarOn || !_lineMeasured || _offsideMargin.Length == 0)
             {
+                _lineTeam = -1; // de un córner, un lateral o un saque de arco no hay offside, y el pase anterior ya no cuenta
                 return;
             }
 

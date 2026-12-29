@@ -539,7 +539,7 @@ namespace Football.Core.Career
         }
 
         private void AnnounceOffer(PreSeasonCup cup) =>
-            _inbox.Post("news.pre_offer", cup.NameKey, string.Join(", ", cup.Rivals.Select(id => Data.Club(id).Name)), Num(cup.Fee + cup.Prize), Num(DaysUntil(cup.Deadline)));
+            _inbox.Post("news.pre_offer", cup.NameKey, string.Join(", ", cup.Rivals.Select(id => Data.Club(id).Name.Split('(')[0].Trim())), Num(cup.Fee + cup.Prize), Num(DaysUntil(cup.Deadline)));
 
         // Anota que se jugó y, si hace falta un ganador, lo define por penales.
         private void Settle(PreSeasonMatch m, float home, float away, IRandom rng)
