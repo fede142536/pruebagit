@@ -94,11 +94,12 @@ namespace Football.Game
             Vector3 along = stand == CrowdEnd.Lateral ? Vector3.right : Vector3.forward;
             float spacing = popular ? t.FlagSpacing.x : stand == CrowdEnd.Lateral ? t.FlagSpacing.y : t.FlagSpacing.z;
             PlaceFlags(sheet, plane, along, lower, length, spacing, seed, covered);
-            if (lower < steps)
+            int[] cuts = Cuts(steps);
+            for (int i = 0; i < cuts.Length; i++)
             {
                 StandPlane high = plane;
-                high.Origin += lower * (plane.Tangent * Mathf.Sqrt(StepDepth * StepDepth + StepRise * StepRise)) + Vector3.up * StadiumLook.Styles.UpperRise;
-                PlaceFlags(sheet, high, along, steps - lower, length, spacing * UpperFlagGap, seed + UpperSeed, default);
+                high.Origin += cuts[i] * (plane.Tangent * Mathf.Sqrt(StepDepth * StepDepth + StepRise * StepRise)) + Vector3.up * ((i + 1) * StadiumLook.Styles.UpperRise);
+                PlaceFlags(sheet, high, along, (i + 1 < cuts.Length ? cuts[i + 1] : steps) - cuts[i], length, spacing * UpperFlagGap, seed + UpperSeed * (i + 1), default);
             }
 
             PlaceRags(sheet, plane, steps, length, seed);
@@ -153,9 +154,14 @@ namespace Football.Game
             }
 
             HangRow(sheet, plane, back * (RailOffset - StepOffset(0) - RagRailGap), RailHeight - 0.02f, length, t.RagGap, seed);
-            if (_rows.HasUpper(steps))
+            foreach (int cut in Cuts(steps))
             {
-                HangRow(sheet, plane, back * (BalconyFront - BalconyReach - BalconyRailThick * 0.5f - StepOffset(0) - RagRailGap), BalconyFloor + BalconyRailOver, length, t.RagGap * BalconyRagGap, seed + UpperSeed);
+                HangRow(sheet, plane, back * (BalconyFront(cut) - BalconyReach - BalconyRailThick * 0.5f - StepOffset(0) - RagRailGap), BalconyFloor(cut) + BalconyRailOver, length, t.RagGap * BalconyRagGap, seed + UpperSeed * _rows.Tray(cut));
+            }
+
+            if (HasTower && steps == _rows.Far && Mathf.Abs(plane.Side.x) > 0.5f)
+            {
+                return; // detrás están los palcos, no un muro
             }
 
             float wallZ = steps * StepDepth - StepDepth * 0.5f - RagWallGap;

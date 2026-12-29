@@ -28,7 +28,7 @@ namespace Football.Core.Tests.Data
         {
             StadiumStyle s = Styles.Of(team.Name);
             StandRows r = Styles.Rows(s, Capacity(team));
-            return string.Join("|", r.Far, r.Near, r.Left, r.Right, s.Open, s.Rise, s.Roof, s.Frame, s.Lights, s.Boxes, s.Wall, s.Cover, s.Track, s.Place);
+            return string.Join("|", r.Far, r.Near, r.Left, r.Right, s.Open, s.Rise, s.Roof, s.Frame, s.Lights, s.Boxes, s.Wall, s.Cover, s.Track, s.Place, s.Trays, s.Tower, s.Round, s.Gap, s.OpenFar, s.CornerTowers);
         }
 
         [Test]
@@ -103,10 +103,16 @@ namespace Football.Core.Tests.Data
             foreach (TeamDefinition team in Teams)
             {
                 StandRows rows = Styles.Rows(Styles.Of(team.Name), Capacity(team));
-                Assert.That(rows.HasUpper(rows.Tallest), Is.EqualTo(Capacity(team) >= Styles.UpperCapacity), team.Name);
+                Assert.That(rows.HasUpper(rows.Tallest), Is.EqualTo(Capacity(team) >= Styles.UpperCapacity && Styles.Of(team.Name).Trays != 1), team.Name);
                 foreach (int side in new[] { rows.Far, rows.Near, rows.Left, rows.Right }.Where(rows.HasUpper))
                 {
                     Assert.That(side - rows.Upper, Is.GreaterThanOrEqualTo(Styles.UpperLeastRows), team.Name);
+                    if (rows.Top > 0)
+                    {
+                        Assert.That(new[] { rows.Top - rows.Upper, side - rows.Top }, Is.All.GreaterThanOrEqualTo(Styles.UpperLeastRows), team.Name);
+                        continue;
+                    }
+
                     Assert.That(rows.Upper, Is.GreaterThanOrEqualTo(side - rows.Upper), team.Name + ": la de arriba nunca es más grande que la de abajo");
                 }
             }
@@ -118,10 +124,37 @@ namespace Football.Core.Tests.Data
             var style = new StadiumStyle { Club = "Boca Juniors" };
             StandRows before = Styles.Rows(style, Styles.UpperCapacity - 1), after = Styles.Rows(style, Styles.UpperCapacity);
             Assert.That(before.Upper, Is.Zero);
-            Assert.That(before.InUpper(before.Far), Is.False);
+            Assert.That(before.Tray(before.Far), Is.Zero);
             Assert.That(after.Far, Is.GreaterThanOrEqualTo(before.Far + Styles.UpperRowsFrom));
-            Assert.That(after.InUpper(after.Upper), Is.True);
-            Assert.That(after.InUpper(after.Upper - 1), Is.False);
+            Assert.That(after.Tray(after.Upper), Is.EqualTo(1));
+            Assert.That(after.Tray(after.Upper - 1), Is.Zero);
+        }
+
+        [Test]
+        public void FiveBigArgentineStadiums_KeepWhatMakesThemRecognizable()
+        {
+            StandRows Of(string club) => Styles.Rows(Styles.Of(club), Capacity(Teams.First(t => t.Name == club)));
+            StandRows boca = Of("Boca Juniors");
+            Assert.That(boca.Top, Is.GreaterThan(boca.Upper), "tres bandejas");
+            Assert.That(boca.Far, Is.EqualTo(Styles.TowerRows), "enfrente, palcos");
+            Assert.That(boca.Corner(true, false), Is.Zero);
+            Assert.That(boca.Corner(true, true), Is.EqualTo(boca.Left), "herradura");
+            Assert.That(Of("Independiente").Open && Styles.Of("Independiente").CornerTowers);
+            Assert.That(Of("San Lorenzo").Upper, Is.Zero, "una sola bandeja");
+            foreach (string oval in new[] { "River Plate", "Racing Club" })
+            {
+                Assert.That(Styles.Of(oval).Round, Is.GreaterThan(10f), oval);
+            }
+        }
+
+        [Test]
+        public void RoundCorners_NeverReachTheBoards()
+        {
+            foreach (StadiumStyle s in Styles.Clubs.Where(s => s.Round > 0f))
+            {
+                // La esquina de los carteles está a Round·√2 del centro de la curva; la primera fila, a Round + Gap.
+                Assert.That(s.Round * Math.Sqrt(2), Is.LessThan(s.Round + s.Gap + 0.75), s.Club);
+            }
         }
 
         [Test]

@@ -27,7 +27,9 @@ namespace Football.Core.Data
         /// <summary>Torres macizas en las puntas, con vigas a la vista.</summary>
         Pillars,
         /// <summary>Una sola torre alta detrás de la tribuna de enfrente.</summary>
-        Tower
+        Tower,
+        /// <summary>Una torre blanca, fina y muy alta.</summary>
+        Needle
     }
 
     /// <summary>Cómo se ilumina.</summary>
@@ -91,6 +93,22 @@ namespace Football.Core.Data
         public float Rise = 0.55f;
         /// <summary>Esquinas abiertas: cuatro tribunas separadas en lugar de una sola vuelta.</summary>
         public bool Open;
+        /// <summary>Solo las dos esquinas de enfrente abiertas: esa tribuna está suelta y las otras tres se unen.</summary>
+        public bool OpenFar;
+        /// <summary>Bandejas: 0 = las que tocan por capacidad, 1 = una sola aunque sea grande, 3 = tres.</summary>
+        public int Trays;
+        /// <summary>Pisos de la torre de palcos que reemplaza a casi toda la tribuna de enfrente (0 = no hay).</summary>
+        public int Tower;
+        /// <summary>Radio de las esquinas (m): cuanto más grande, más ovalado (0 = casi rectas). Necesita <see cref="Gap"/>.</summary>
+        public float Round;
+        /// <summary>Distancia extra entre los carteles y la primera fila (m).</summary>
+        public float Gap;
+        /// <summary>Torres macizas en las cuatro esquinas abiertas.</summary>
+        public bool CornerTowers;
+        /// <summary>Colores de las butacas («#RRGGBB», «Shirt» o «Second»); vacío = los del club, alternados.</summary>
+        public string[] Seats = Array.Empty<string>();
+        /// <summary><see cref="Seats"/> va de a uno por sector, en franjas verticales, y no de a uno por bandeja.</summary>
+        public bool Stripes;
         /// <summary>Techo (<see cref="StadiumRoof"/>).</summary>
         public string Roof = "None";
         /// <summary>Estructura (<see cref="StadiumFrame"/>).</summary>
@@ -131,6 +149,10 @@ namespace Football.Core.Data
         public readonly bool Open;
         /// <summary>Primer escalón de la bandeja alta; 0 = una sola bandeja.</summary>
         public readonly int Upper;
+        /// <summary>Primer escalón de la tercera bandeja; 0 = no hay.</summary>
+        public readonly int Top;
+        /// <summary>Las dos esquinas de enfrente están abiertas.</summary>
+        public readonly bool OpenFar;
 
         /// <summary>Crea la medida.</summary>
         /// <param name="far">Enfrente de la cámara.</param>
@@ -139,7 +161,9 @@ namespace Football.Core.Data
         /// <param name="right">Cabecera derecha.</param>
         /// <param name="open">Esquinas abiertas.</param>
         /// <param name="upper">Primer escalón de la bandeja alta (0 = no tiene).</param>
-        public StandRows(int far, int near, int left, int right, bool open, int upper = 0)
+        /// <param name="top">Primer escalón de la tercera bandeja (0 = no tiene).</param>
+        /// <param name="openFar">Las esquinas de enfrente abiertas.</param>
+        public StandRows(int far, int near, int left, int right, bool open, int upper = 0, int top = 0, bool openFar = false)
         {
             Far = far;
             Near = near;
@@ -147,15 +171,17 @@ namespace Football.Core.Data
             Right = right;
             Open = open;
             Upper = upper;
+            Top = top;
+            OpenFar = openFar;
         }
 
         /// <summary>Una tribuna de tantos escalones llega a la bandeja alta.</summary>
         /// <param name="rows">Escalones de la tribuna.</param>
         public bool HasUpper(int rows) => Upper > 0 && rows > Upper;
 
-        /// <summary>El escalón es de la bandeja alta.</summary>
+        /// <summary>Bandeja de un escalón: 0 la de abajo, 1 la alta, 2 la tercera.</summary>
         /// <param name="row">Escalón, desde 0.</param>
-        public bool InUpper(int row) => Upper > 0 && row >= Upper;
+        public int Tray(int row) => Top > 0 && row >= Top ? 2 : Upper > 0 && row >= Upper ? 1 : 0;
 
         /// <summary>La tribuna más alta.</summary>
         public int Tallest => Math.Max(Math.Max(Far, Near), Math.Max(Left, Right));
@@ -164,7 +190,7 @@ namespace Football.Core.Data
         /// <param name="left">Del lado de la cabecera izquierda.</param>
         /// <param name="near">Del lado de la cámara.</param>
         /// <returns>Escalones.</returns>
-        public int Corner(bool left, bool near) => Open ? 0 : Math.Min(left ? Left : Right, near ? Near : Far);
+        public int Corner(bool left, bool near) => Open || OpenFar && !near ? 0 : Math.Min(left ? Left : Right, near ? Near : Far);
     }
 
     /// <summary>Los estadios de todos los clubes (<c>Data/teams/stadiums.json</c>) y la regla que convierte su capacidad en tamaño.</summary>
@@ -187,6 +213,10 @@ namespace Football.Core.Data
         public float LowerShare = 0.58f;
         /// <summary>Con menos escalones que estos arriba, esa tribuna se queda con una sola bandeja.</summary>
         public int UpperLeastRows = 4;
+        /// <summary>Dónde empiezan la segunda y la tercera bandeja en un estadio de tres.</summary>
+        public float SecondShare = 0.38f, ThirdShare = 0.71f;
+        /// <summary>Escalones de la platea al pie de una torre de palcos.</summary>
+        public int TowerRows = 6;
         /// <summary>Alto del frente entre las dos bandejas (m), además de lo que sube un escalón.</summary>
         public float UpperRise = 3.2f;
         /// <summary>Un estilo por club.</summary>
@@ -222,22 +252,26 @@ namespace Football.Core.Data
 
             float share = Math.Min(1f, (capacity - SmallCapacity) / (float)Math.Max(1, FullCapacity - SmallCapacity));
             float rows = SmallRows + 1 + (MaxRows - SmallRows - 1) * share;
-            int most = MaxRows, upper = 0;
+            int most = MaxRows, upper = 0, third = 0;
             if (HasUpper(capacity))
             {
                 float grown = Math.Min(1f, (capacity - UpperCapacity) / (float)Math.Max(1, FullCapacity - UpperCapacity));
                 rows += UpperRowsFrom + (UpperRowsTo - UpperRowsFrom) * grown;
                 most += UpperRowsTo;
-                upper = (int)Math.Round(rows * LowerShare); // el mismo corte en todo el estadio: así las bandejas empalman en las esquinas
+                // El mismo corte en todo el estadio: así las bandejas empalman en las esquinas.
+                upper = style.Trays == 1 ? 0 : (int)Math.Round(rows * (style.Trays == 3 ? SecondShare : LowerShare));
+                third = style.Trays == 3 ? (int)Math.Round(rows * ThirdShare) : 0;
             }
 
             int Side(float height)
             {
                 int side = Math.Max(SmallRows, Math.Min(most, (int)Math.Round(rows * height)));
-                return upper > 0 && side > upper && side < upper + UpperLeastRows ? upper : side;
+                int Cut(int at) => at > 0 && side > at && side < at + UpperLeastRows ? at : side;
+                side = Cut(third);
+                return Cut(upper);
             }
 
-            return new StandRows(Side(style.Far), Side(style.Near), Side(style.Left), Side(style.Right), style.Open, upper);
+            return new StandRows(style.Tower > 0 ? TowerRows : Side(style.Far), Side(style.Near), Side(style.Left), Side(style.Right), style.Open, upper, third, style.OpenFar);
         }
 
         /// <summary>El estadio tiene bandeja alta.</summary>

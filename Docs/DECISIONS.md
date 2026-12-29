@@ -3348,3 +3348,17 @@ Al ver los números juntos aparecieron diferencias entre los partidos que se jue
 - **Costo** en triángulos por imagen, con la cámara de TV: River, el más grande, de 116.400 a 130.800 (+12 %), con las mismas llamadas de dibujo; Racing, igual que antes. Mirando todo el estadio, River +22 %. Entra en 256 MB. En el A13 no está medido.
 - La prueba de rendimiento y el 3 contra 3 conservan su estadio.
 - Pruebas: `StadiumStylesTests` y el plan `estadios` de la página.
+
+## D-346 · Las canchas de Boca, River, Independiente, Racing y San Lorenzo, según sus fotos — Aceptada (pedido del usuario, 29/12/2026)
+
+«Podés replicar en el juego esas canchas» (con fotos de las cinco).
+
+- **Boca:** herradura de tres bandejas (azul, amarilla y azul) y, enfrente de la cámara, la torre vertical de palcos con cinco pisos de balcones con gente. Las dos esquinas de ese lado quedan abiertas.
+- **River:** vuelta completa y ovalada, dos bandejas, butacas blancas y grises.
+- **Independiente:** cuatro tribunas separadas de dos bandejas, con una torre roja en cada esquina.
+- **Racing:** óvalo con techo en toda la vuelta, butacas a franjas celestes y blancas, pasto alrededor y la torre blanca y fina.
+- **San Lorenzo:** una sola bandeja alta y empinada, franjas azules y rojas, y la platea techada separada de las otras tres tribunas.
+- **Cómo:** campos nuevos en `StadiumStyle` (`Trays`, `Tower`, `OpenFar`, `Round`, `Gap`, `CornerTowers`, `Seats`, `Stripes`) y la estructura `Needle`. Sirven para cualquier otro club desde `stadiums.json`.
+- **Límites:** en el óvalo se curvan las esquinas (15 a 21 m de radio) y los lados siguen rectos; para que la curva no pise los carteles, las tribunas se alejan (`Gap`). Con la tribuna llena, el público tapa casi todo el color de las butacas. No se dibujan los escudos ni las letras pintadas en las tribunas, ni la fachada de afuera, que ninguna cámara del juego muestra. De qué lado queda cada tribuna respecto de la cámara es criterio nuestro.
+- Pruebas: `StadiumStylesTests` y el plan `estadios`.
+- **Costo** con la cámara de TV: River 134.100 triángulos por imagen (130.800 con D-345); Racing 113.400 (igual); Boca 94.600; todos entran en 256 MB. En el A13 no está medido.

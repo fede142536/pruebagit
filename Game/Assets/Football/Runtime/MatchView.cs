@@ -440,7 +440,7 @@ namespace Football.Game
             // líneas: el límite del campo se lee al instante aunque la cámara esté lejos.
             var apron = new MeshBuilder();
             // Es un marco, no un piso entero: debajo del césped quedaban a milímetros y a veces se veía la pista en lugar del pasto.
-            float outX = halfL + 12f, outZ = halfW + 10f, inX = halfL + GrassMargin - ApronOverlap, inZ = halfW + GrassMargin - ApronOverlap;
+            float outX = halfL + 12f + _style.Gap, outZ = halfW + 10f + _style.Gap, inX = halfL + GrassMargin - ApronOverlap, inZ = halfW + GrassMargin - ApronOverlap;
             apron.Quad(-outX, inZ, outX, outZ, 0f);
             apron.Quad(-outX, -outZ, outX, -inZ, 0f);
             apron.Quad(-outX, -inZ, -inX, inZ, 0f);
@@ -589,8 +589,9 @@ namespace Football.Game
         private const int StepsPerTier = 5;
         private const float StepDepth = 1.1f;          // profundidad de cada escalón
         private float StepRise => _style.Rise;         // cuánto sube cada escalón: hay tribunas más empinadas que otras
-        private const float StandFront = 0.75f;        // distancia entre los carteles y el primer escalón
+        private float StandFront => FrontGap + _style.Gap;        // distancia entre los carteles y el primer escalón
         private const float EndBoardGap = 0.35f;       // carteles de las cabeceras: entre la línea de fondo y el primer escalón (con 1 m quedaban dentro de él)
+        private const float FrontGap = 0.75f;
         private const float StandBaseHeight = 0.9f;
         private const float AisleSpacing = 18f, AisleWidth = 1.4f;   // pasillos (vomitorios) que cortan las filas de público
         private const float RoofClearance = 3.4f, RoofThickness = 0.25f, RoofOverhang = 1.4f, RoofColumnSpacing = 18f;
@@ -598,7 +599,7 @@ namespace Football.Game
         private const float WallExtraHeight = 2.5f, WallThickness = 0.5f;
         // Cuánto sobresale cada tribuna recta del largo/ancho del campo. Con las esquinas curvas, las rectas llegan hasta donde empieza la curva.
         private bool CurvedStands => ViewTuning.Current.Stadium.CurvedStands && (_pitch == null || !_pitch.Config.Walls); // la cancha cerrada (paredes) cierra sus esquinas con tribunas rectas que se solapan
-        private static float CornerInset => ViewTuning.Current.Stadium.CornerInset;
+        private float CornerInset => _style.Round > 0f ? -_style.Round : ViewTuning.Current.Stadium.CornerInset;
         private float LateralExtra => CurvedStands ? 2f * CornerInset : 30f;
         private float EndExtra => CurvedStands ? 2f * CornerInset : 20f;
         private const float TowerHeight = 34f, TowerPole = 0.7f, TowerOutX = 2f, TowerOutZ = 2f, TowerGap = 3f;  // las torres quedan detrás de las gradas
@@ -607,10 +608,10 @@ namespace Football.Game
         private static readonly Color LampFrame = new Color(0.1f, 0.1f, 0.12f), LampLight = new Color(0.97f, 0.96f, 0.84f);
 
         /// <summary>Distancia (m) desde los carteles al centro del escalón <paramref name="k"/>.</summary>
-        private static float StepOffset(int k) => StandFront + (k + 0.5f) * StepDepth;
+        private float StepOffset(int k) => StandFront + (k + 0.5f) * StepDepth;
 
         /// <summary>Altura (m) de la parte de arriba del escalón <paramref name="k"/>.</summary>
-        private float StepTop(int k) => StandBaseHeight + (k + 1) * StepRise + (_rows.InUpper(k) ? StadiumLook.Styles.UpperRise : 0f);
+        private float StepTop(int k) => StandBaseHeight + (k + 1) * StepRise + _rows.Tray(k) * StadiumLook.Styles.UpperRise;
 
         /// <summary>Verdadero si la posición <paramref name="along"/> (desde el centro de una fila de largo <paramref name="length"/>) cae sobre un pasillo.</summary>
         private static bool OnAisle(float along, float length)
@@ -622,14 +623,15 @@ namespace Football.Game
         // ---- Esquinas curvas de las tribunas ------------------------------------------------------------------------------
 
         private const float CurveOverlap = 1.06f, CornerSeed = 100000f, MinCurveRadius = 0.6f;
-        private static float CurveSegment => Mathf.Max(0.8f, ViewTuning.Current.Stadium.CurveSegment);
+        private const float WideSegment = 4f; // una curva amplia se ve redonda con piezas más largas
+        private float CurveSegment => _style.Round > 0f ? WideSegment : Mathf.Max(0.8f, ViewTuning.Current.Stadium.CurveSegment);
 
         /// <summary>
         /// Recorre un cuarto de circunferencia de una esquina en piezas rectas. El centro está en la punta de las tribunas rectas y el radio es el desplazamiento
         /// de la fila respecto del campo menos <see cref="CornerInset"/>, así la curva empalma justo con las rectas. Para cada pieza entrega su centro, el giro
         /// (grados) que alinea una caja con la tangente, su largo (cuerda), su número y la cantidad total. Las filas que no llegan a curvar (radio chico) no dan piezas.
         /// </summary>
-        private static void ForCorner(Vector3 center, int sx, int sz, float offset, float maxSegment, System.Action<Vector3, float, float, int, int> visit)
+        private void ForCorner(Vector3 center, int sx, int sz, float offset, float maxSegment, System.Action<Vector3, float, float, int, int> visit)
         {
             float radius = offset - CornerInset;
             if (radius < MinCurveRadius)
@@ -658,14 +660,14 @@ namespace Football.Game
         /// Largo de una pieza recta de la curva con profundidad <paramref name="depth"/>: la cuerda se mide en el radio central, así que el borde de afuera
         /// (más largo) dejaría ranuras triangulares entre piezas. Se alarga en la proporción (R + D/2) / R, más el solape habitual.
         /// </summary>
-        private static float DeepChord(float chord, float offset, float depth)
+        private float DeepChord(float chord, float offset, float depth)
         {
             float radius = Mathf.Max(MinCurveRadius, offset - CornerInset);
             return chord * CurveOverlap * (radius + depth * 0.5f) / radius;
         }
 
-        private static Vector3 CornerCenter(float halfL, float halfW, int sx, int sz) =>
-            new Vector3(sx * (halfL + CornerInset), 0f, sz * (halfW + CornerInset) - (sz < 0 ? NearStandGap : 0f));
+        private Vector3 CornerCenter(float halfL, float halfW, int sx, int sz) =>
+            new Vector3(sx * (halfL + CornerInset), 0f, sz * (halfW + CornerInset) - (sz < 0 ? NearGap : 0f));
 
         /// <summary>
         /// Esquinas de las tribunas (escalones, asientos, muro, fajas, barandas y cubierta) a un lado del campo: cierran el estadio en una sola vuelta, como las
@@ -693,7 +695,7 @@ namespace Football.Game
                         c = Color.Lerp(c, Color.white, 0.07f);
                     }
 
-                    int tier = k / StepsPerTier;
+                    int row = k;
                     float arcLength = Mathf.PI * 0.5f * Mathf.Max(0f, r - CornerInset);
                     int sectors = Mathf.Max(1, Mathf.RoundToInt(arcLength / AisleSpacing));
                     ForCorner(c0, sx, sz, r, segment, (pos, yaw, len, i, n) =>
@@ -709,7 +711,7 @@ namespace Football.Game
                         }
                         else
                         {
-                            StaticShape("Asiento", MeshKit.Box, SeatColor(tier, sector + 1), seatPos, new Vector3(len * CurveOverlap, SeatThickness, StepDepth * SeatDepthShare), rot);
+                            StaticShape("Asiento", MeshKit.Box, SeatColor(row, sector + 1), seatPos, new Vector3(len * CurveOverlap, SeatThickness, StepDepth * SeatDepthShare), rot);
                         }
                     });
                 }
@@ -729,12 +731,12 @@ namespace Football.Game
                         StaticShape("Faja", MeshKit.Box, color, new Vector3(pos.x, y, pos.z), new Vector3(len * CurveOverlap, TierBandHeight, TierBandThickness), Quaternion.Euler(0f, yaw, 0f)));
                 }
 
-                if (_rows.HasUpper(steps))
+                foreach (int cut in Cuts(steps))
                 {
-                    Balcony(false, (name, color, y, off, height, depth) => ForCorner(c0, sx, sz, off, segment, (pos, yaw, len, i, n) =>
+                    Balcony(cut, false, (name, color, y, off, height, depth) => ForCorner(c0, sx, sz, off, segment, (pos, yaw, len, i, n) =>
                         StaticShape(name, MeshKit.Box, color, new Vector3(pos.x, y, pos.z), new Vector3(DeepChord(len, off, depth), height, depth), Quaternion.Euler(0f, yaw, 0f))));
-                    ForCorner(c0, sx, sz, BalconyLampOffset, RoofLampSpacing, (pos, yaw, len, i, n) =>
-                        StaticShape("LuzTecho", MeshKit.Box, LampLight, new Vector3(pos.x, BalconyLampHeight, pos.z), Vector3.one * BalconyLamp));
+                    ForCorner(c0, sx, sz, BalconyLampOffset(cut), RoofLampSpacing, (pos, yaw, len, i, n) =>
+                        StaticShape("LuzTecho", MeshKit.Box, LampLight, new Vector3(pos.x, BalconyLampHeight(cut), pos.z), Vector3.one * BalconyLamp));
                 }
 
                 ForCorner(c0, sx, sz, RailOffset, segment, (pos, yaw, len, i, n) =>
@@ -888,6 +890,9 @@ namespace Football.Game
         }
 
         private const float CameraStandClearance = 0.5f;   // a baja altura, la cámara se queda al menos esto delante del primer escalón de la tribuna cercana
+        /// <summary>Lo que falta para que la tribuna cercana deje lugar a los bancos: si las tribunas ya están lejos del campo, nada.</summary>
+        private float NearGap => Mathf.Max(0f, NearStandGap - _style.Gap);
+
         private const float NearStandGap = 5f;   // los bancos y el túnel quedan delante de la tribuna cercana
         private Transform _nearStand;
 
@@ -905,7 +910,7 @@ namespace Football.Game
             float lateralLen = 2f * halfL + LateralExtra;
             for (int k = 0; k < steps; k++)
             {
-                float off = NearStandGap + StepOffset(k), top = StepTop(k);
+                float off = NearGap + StepOffset(k), top = StepTop(k);
                 Color c = tiers[k / StepsPerTier % tiers.Length];
                 if (k % 2 == 1)
                 {
@@ -915,17 +920,18 @@ namespace Football.Game
                 NearStep(c, top, -(halfW + off), lateralLen);
             }
 
-            if (_rows.HasUpper(steps))
+            foreach (int cut in Cuts(steps))
             {
-                Balcony(false, (name, color, y, off, height, depth) =>
-                    StaticShape(name, MeshKit.Box, color, new Vector3(0f, y, -(halfW + NearStandGap + off)), new Vector3(lateralLen, height, depth)));
+                Balcony(cut, false, (name, color, y, off, height, depth) =>
+                    StaticShape(name, MeshKit.Box, color, new Vector3(0f, y, -(halfW + NearGap + off)), new Vector3(lateralLen, height, depth)));
             }
 
-            float wallOff = NearStandGap + StandFront + steps * StepDepth + WallThickness * 0.5f;
+            float wallOff = NearGap + StandFront + steps * StepDepth + WallThickness * 0.5f;
             float wallHeight = StepTop(steps - 1) + WallExtraHeight;
             try
             {
                 StaticShape("Muro", MeshKit.Box, _wallColor, new Vector3(0f, wallHeight * 0.5f, -(halfW + wallOff)), new Vector3(lateralLen, wallHeight, WallThickness));
+                BuildCornerTowers(halfL, halfW, -1);
                 if (CurvedStands)
                 {
                     BuildNearEndExtensions(halfL, halfW, tiers);
@@ -948,7 +954,7 @@ namespace Football.Game
             float crowdLength = 2f * halfL + CrowdLateralExtra;
             for (int k = 0; k < steps; k++)
             {
-                CrowdRow(crowd, k / StepsPerTier, new Vector3(0f, StepTop(k), -(halfW + NearStandGap + StepOffset(k))), crowdLength, true, spacing, mixed, FanMix.Side, ref seed, _look.Attendance,
+                CrowdRow(crowd, k / StepsPerTier, new Vector3(0f, StepTop(k), -(halfW + NearGap + StepOffset(k))), crowdLength, true, spacing, mixed, FanMix.Side, ref seed, _look.Attendance,
                     Materials.PlayerShaderAvailable && StepTop(k) < MangaClearance ? MangaOpening : 0f);
             }
 
@@ -969,11 +975,11 @@ namespace Football.Game
         /// </summary>
         private void BuildNearEndExtensions(float halfL, float halfW, Color[] tiers)
         {
-            float z = -(halfW + CornerInset + NearStandGap * 0.5f);
+            float z = -(halfW + CornerInset + NearGap * 0.5f);
             for (int sx = -1; sx <= 1; sx += 2)
             {
                 int steps = _rows.Corner(sx < 0, true);
-                if (steps == 0)
+                if (steps == 0 || NearGap <= 0f)
                 {
                     continue;
                 }
@@ -988,17 +994,17 @@ namespace Football.Game
                         c = Color.Lerp(c, Color.white, 0.07f);
                     }
 
-                    StaticShape("Escalon", MeshKit.Box, c, new Vector3(sx * (halfL + StepOffset(k)), top * 0.5f, z), new Vector3(StepDepth, top, NearStandGap * CurveOverlap));
+                    StaticShape("Escalon", MeshKit.Box, c, new Vector3(sx * (halfL + StepOffset(k)), top * 0.5f, z), new Vector3(StepDepth, top, NearGap * CurveOverlap));
                 }
 
-                if (_rows.HasUpper(steps))
+                foreach (int cut in Cuts(steps))
                 {
                     int side = sx;
-                    Balcony(false, (name, color, y, off, height, depth) =>
-                        StaticShape(name, MeshKit.Box, color, new Vector3(side * (halfL + off), y, z), new Vector3(depth, height, NearStandGap * CurveOverlap)));
+                    Balcony(cut, false, (name, color, y, off, height, depth) =>
+                        StaticShape(name, MeshKit.Box, color, new Vector3(side * (halfL + off), y, z), new Vector3(depth, height, NearGap * CurveOverlap)));
                 }
 
-                StaticShape("Muro", MeshKit.Box, _wallColor, new Vector3(sx * (halfL + wallOff), wallHeight * 0.5f, z), new Vector3(WallThickness, wallHeight, NearStandGap * CurveOverlap));
+                StaticShape("Muro", MeshKit.Box, _wallColor, new Vector3(sx * (halfL + wallOff), wallHeight * 0.5f, z), new Vector3(WallThickness, wallHeight, NearGap * CurveOverlap));
             }
         }
 
@@ -1219,6 +1225,7 @@ namespace Football.Game
                 }
             }
 
+            TowerCrowd(lateral, halfW, lateralLen, spacing, mixed, ref seed);
             FinishCrowd(lateral, _crowd, CrowdEnd.Lateral, 0f, Vector3.right);
             FinishCrowd(left, _crowd, CrowdEnd.Left, CrowdSections * CrowdSectionLag, Vector3.forward);
             FinishCrowd(right, _crowd, CrowdEnd.Right, 2f * CrowdSections * CrowdSectionLag, Vector3.forward);
