@@ -3305,3 +3305,34 @@ Al ver los números juntos aparecieron diferencias entre los partidos que se jue
 - **No cambian** la cancha cerrada del 3 contra 3 ni el estadio de la prueba de rendimiento (las mediciones se siguen pudiendo comparar), salvo el fondo de esta última.
 - **De paso:** los amistosos muestran el nombre del estadio, y el césped se dibuja en cuadros: con dos triángulos enormes, en alguna imagen tapaba las líneas y las piernas.
 - Pruebas: `StadiumStylesTests` y el plan `estadios` de la página.
+
+## D-342 · Repliegue: nadie mira la jugada desde adelante — Aceptada (pedido del usuario, 29/12/2026)
+«Revisa los huecos que dejan los defensores de la IA y los míos.» Se midió, se propuso y se aprobó.
+- **Causa:** con el rival cerca del área, solo el 19 % de los volantes estaba del lado del arco; los centrales que salían volvían trotando; y las marcas se repartían por puesto, así que alguien quedaba suelto.
+- **Volantes que bajan** (`DropBehindBall`): desde 60 m del arco propio se van metiendo detrás de la pelota; los de banda, 18 m más tarde. Los delanteros quedan para la contra.
+- **Vuelta a fondo** (`RecoverySpeed`): el que fue superado por la pelota corre a máxima velocidad.
+- **Rival suelto cerca del arco** (`MarkTheDangerous`): se reparte primero, empezando por el más cercano al arco. No toca al jugador que maneja la persona ni a quien tiene marca personal.
+- **Vale para los dos equipos.** En el 3 contra 3 no cambia nada.
+- De paso: la barrida de la persona gana la pelota el 48 % de las veces (42 % antes, medido con 600 casos).
+- Pruebas: `RealFatigueTests`. Mediciones en `BALANCE.md`.
+
+## D-343 · Cada atributo pesa lo que dice — Aceptada (pedido del usuario, 29/12/2026)
+«Quiero que revises las medias y dime si influyen en el rendimiento.» La velocidad pesaba más que todo lo demás junto; definición, tiro, pase, visión y sacrificio casi no se notaban.
+- **Velocidad:** la diferencia entre el más lento y el más rápido es menor (5,1 a 7,2 m/s; antes 4,1 a 7,6).
+- **Definición y tiro:** más puntería, remates más cerca del palo y menos chance para el arquero. En penales y tiros libres manda la barra de precisión, como antes.
+- **Pase y visión:** pases más justos, más difíciles de cortar y más fáciles de controlar; la visión encuentra al compañero libre y al que pica.
+- **Sacrificio (`WorkRate`):** cuánto corre sin la pelota, cuánto baja y hasta dónde sale a tomar a un rival.
+- Todo en `SkillConfig` (`Config.Skills`), solo en la cancha de once. El xG del informe se recalibró.
+- **Formaciones:** con estos cambios se reemparejaron la 4-2-3-1 (más junta) y la 3-5-2 (carrileros que suben un poco menos).
+
+## D-344 · Cansancio real — Aceptada (pedido del usuario, 29/12/2026)
+«Sí, el cansancio hazlo real.»
+- **En el partido depende del puesto**, como en los datos publicados: los de banda y los volantes son los que más corren a alta intensidad, y los centrales, los que menos. Ya no termina todo el mundo fundido.
+- **El cansado regula:** trota más despacio, pero el pique lo hace igual, con lo que le queda. La duración elegida del partido no cambia cuánto se cansan.
+- **El resultado rápido usa las mismas cuentas** (`MatchSimConfig.StaminaAfter`): puesto, resistencia, energía con la que llega y minutos. Antes un equipo cansado jugaba igual que uno entero.
+- **Entre partidos** se recupera por día una parte de lo que falta: mucho al principio y poco al final. A las 48–72 horas todavía se nota y en una semana está entero.
+- **Edad:** hasta los 22 se recupera algo más rápido; después de los 30, 5 % más lento por año (criterio nuestro, sin fuente).
+- **Sin castigo doble:** llegar cansado bajaba los atributos y además la energía inicial. Las dos cosas siguen, pero más suaves (`FitnessPenalty` 0,08 y `UnfitStartStamina` 0,35).
+- **Rotación:** la alineación automática y los rivales hacen descansar al cansado si hay otro parecido (`TiredPoints`: 3 puntos de media por cada 10 % de energía). **El once que eligió el DT no se toca** (D-285).
+- El 3 contra 3 conserva su propio cansancio.
+- Pruebas: `RealFatigueTests`. Mediciones y fuentes en `BALANCE.md`.

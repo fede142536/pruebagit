@@ -13,7 +13,7 @@ namespace Football.Core.Tests.MatchCore
     /// </summary>
     public class HeaderTests
     {
-        private const int Seeds = 60;
+        private const int Seeds = 200;
 
         private enum Play { OpenCross, Corner, FreeKick }
 

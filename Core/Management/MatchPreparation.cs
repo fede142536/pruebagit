@@ -105,7 +105,7 @@ namespace Football.Core.Management
             Formation formation, TeamStyle style, bool home, ManagementConfig c, string lineup = null, int maxForeigners = int.MaxValue, string homeNationality = "ARG")
         {
             PlayerCondition Cond(Player p) => conditions.TryGetValue(p.Id, out PlayerCondition pc) ? pc : new PlayerCondition { PlayerId = p.Id };
-            Lineup chosen = Resolve(name, squad, conditions, formation, lineup, maxForeigners, homeNationality);
+            Lineup chosen = Resolve(name, squad, conditions, formation, lineup, maxForeigners, homeNationality, c.TiredPoints);
             var players = new PlayerMatchView[formation.Slots.Length];
             for (int s = 0; s < players.Length; s++)
             {
@@ -128,11 +128,13 @@ namespace Football.Core.Management
         /// <param name="lineup">Alineación guardada o null.</param>
         /// <param name="maxForeigners">Extranjeros que se pueden anotar en la planilla.</param>
         /// <param name="homeNationality">Nacionalidad que no cuenta como extranjera.</param>
+        /// <param name="tiredPoints">Puntos de media que se le descuentan al que llega sin nada de energía: la automática hace descansar a los cansados.</param>
         public static Lineup Resolve(string name, IReadOnlyList<Player> squad, IReadOnlyDictionary<int, PlayerCondition> conditions,
-            Formation formation, string lineup, int maxForeigners = int.MaxValue, string homeNationality = "ARG")
+            Formation formation, string lineup, int maxForeigners = int.MaxValue, string homeNationality = "ARG", float tiredPoints = 0f)
         {
             bool Ok(Player p) => !conditions.TryGetValue(p.Id, out PlayerCondition pc) || pc.Available;
-            var available = squad.Where(Ok).OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ToList();
+            float Tired(Player p) => conditions.TryGetValue(p.Id, out PlayerCondition pc) ? tiredPoints * (1f - pc.Fitness) : 0f;
+            var available = squad.Where(Ok).OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position) - Tired(p)).ToList();
             if (available.Count < formation.Slots.Length)
             {
                 throw new InvalidOperationException($"{name}: solo hay {available.Count} jugadores disponibles de {squad.Count} en el plantel.");

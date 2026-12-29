@@ -184,7 +184,7 @@ namespace Football.Core.MatchCore
                            + c.KeeperComfortBonus * comfort
                            + Smothered()
                            + KeeperAgainstHuman(keeper);
-            return MathUtil.Clamp(chance, Config.Tuning.MinSaveChance, Config.Tuning.MaxSaveChance);
+            return AgainstShooter(MathUtil.Clamp(chance, Config.Tuning.MinSaveChance, Config.Tuning.MaxSaveChance));
         }
 
         /// <summary>Distancia desde la que se pateó el remate en curso (si no hay remate, un valor medio).</summary>

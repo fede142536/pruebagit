@@ -142,11 +142,97 @@ namespace Football.Core.MatchCore
             return MathUtil.Lerp(y, side * b.TuckWidth + Ball.Pos.Y * b.TuckShift, near * away);
         }
 
+        /// <summary>
+        /// Repliegue: con el rival cerca del arco propio, los volantes y los de banda se paran del lado del arco y no por delante de la pelota, mirando cómo la juegan a su espalda
+        /// (D-342). Los delanteros se quedan para la contra.
+        /// </summary>
+        /// <param name="p">Jugador que defiende.</param>
+        /// <param name="team">Su equipo.</param>
+        /// <param name="spot">Lugar según la formación.</param>
+        private Vec2 DropBehindBall(MatchPlayer p, TeamState team, Vec2 spot)
+        {
+            if (!FullSided || p.IsKeeper || IsLineDefender(p) || p.Role == Position.Striker || p.ManMark != null)
+            {
+                return spot;
+            }
+
+            BlockConfig b = Config.Block;
+            float end = team.DefendedEnd;
+            float ball = Pitch.HalfLength - end * Ball.Pos.X; // metros de la línea de fondo propia
+            float need = MathUtil.Clamp01((b.DropFrom - (IsWideRole(p.Role) ? b.DropWideDelay : 0f) - ball) / (b.DropFrom - b.DropFull));
+            float mine = Pitch.HalfLength - end * spot.X;
+            float wanted = MathF.Max(b.DropDeepest, ball - (IsWideRole(p.Role) ? b.DropWide : b.DropMiddle));
+            return need <= 0f || mine <= wanted ? spot : new Vec2(end * (Pitch.HalfLength - MathUtil.Lerp(mine, wanted, need * WorkDrop(p))), spot.Y);
+        }
+
+        /// <summary>
+        /// Nadie suelto cerca del arco: antes de repartir las marcas por puesto, cada rival sin la pelota en zona de gol se lo queda el defensor libre más cercano, y los de más
+        /// cerca del arco se reparten primero (D-342).
+        /// </summary>
+        /// <param name="team">Equipo que defiende.</param>
+        private void MarkTheDangerous(TeamState team)
+        {
+            BlockConfig b = Config.Block;
+            if (!FullSided)
+            {
+                return;
+            }
+
+            TeamState attackers = Teams[1 - team.Index];
+            for (int round = attackers.FirstOutfield; round < attackers.Players.Length; round++)
+            {
+                MatchPlayer threat = null;
+                float nearest = b.DangerRange;
+                for (int j = attackers.FirstOutfield; j < attackers.Players.Length; j++)
+                {
+                    MatchPlayer a = attackers.Players[j];
+                    float gap = ToOwnGoal(team, a.Pos);
+                    if (!a.SentOff && a != Owner && !_claimed[a.Index] && gap < nearest)
+                    {
+                        nearest = gap;
+                        threat = a;
+                    }
+                }
+
+                if (threat == null)
+                {
+                    return;
+                }
+
+                _claimed[threat.Index] = true;
+                MatchPlayer marker = null;
+                float best = b.DangerReach;
+                for (int i = team.FirstOutfield; i < team.Players.Length; i++)
+                {
+                    MatchPlayer p = team.Players[i];
+                    float gap = Vec2.Distance(p.Pos, threat.Pos) - WorkReach(p);
+                    if (!p.SentOff && gap < best && p.MarkTarget == null && p.ManMark == null && p != team.Presser && p != team.Presser2 && p != team.Cover && p != team.SecondPresser
+                        && !(team.IsHuman && p == team.Controlled))
+                    {
+                        best = gap;
+                        marker = p;
+                    }
+                }
+
+                if (marker != null)
+                {
+                    marker.MarkTarget = threat;
+                    marker.MarksDanger = true;
+                }
+            }
+        }
+
         /// <summary>Velocidad con la que un jugador sin la pelota vuelve a su lugar: el que quedó adelantado corre; el que ya está cerca, se acomoda.</summary>
         private float RecoverySpeed(MatchPlayer p, TeamState team, Vec2 target, float speed)
         {
             BlockConfig b = Config.Block;
             float ahead = team.AttackDirection * (p.Pos.X - target.X);
+            bool passed = team.AttackDirection * (p.Pos.X - Ball.Pos.X) > b.BeatenSprint && team.DefendedEnd * Ball.Pos.X > Pitch.HalfLength - b.BeatenFrom;
+            if (passed && ahead > b.BeatenSprint && p.Role != Position.Striker)
+            {
+                return 1f; // la pelota ya lo pasó y va hacia su arco: vuelve a fondo
+            }
+
             if (ahead >= b.RecoverSprintDistance && !IsAttackingRole(p.Role))
             {
                 return 1f;
@@ -263,7 +349,7 @@ namespace Football.Core.MatchCore
         /// </summary>
         private void AddThroughOptions(MatchPlayer p, Vec2 origin, float noiseSigma)
         {
-            if (!FullSided || p.IsKeeper)
+            if (!FullSided || p.IsKeeper || !SeesThrough(p))
             {
                 return;
             }

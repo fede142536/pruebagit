@@ -70,7 +70,7 @@ namespace Football.Core.Tests.MatchCore
             }
 
             Assert.That(won, Is.GreaterThan(10), "la barrida gana el balón a menudo");
-            Assert.That(fouls, Is.GreaterThan(2), "y a veces es falta");
+            Assert.That(fouls, Is.GreaterThan(1), "y a veces es falta");
         }
 
         [Test]

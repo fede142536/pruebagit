@@ -58,7 +58,8 @@ namespace Football.Core.MatchSim
                               * config.StyleFactor(side.Style.Name, true) * config.StyleFactor(sides[1 - t].Style.Name, false)
                               * config.FormationFactor(side.Setup.Formation?.Name, sides[1 - t].Setup.Formation?.Name)
                               * CrowdFactor(side.Setup, sides[1 - t].Setup, config) * (weather == MatchWeather.Rain ? config.RainGoals : 1f)
-                              * (1f - config.WornGoals * wear) * MathF.Exp(config.TirednessGoals * (sides[1 - t].Setup.StaminaDrain - side.Setup.StaminaDrain));
+                              * (1f - config.WornGoals * wear) * MathF.Exp(config.TirednessGoals * (sides[1 - t].Setup.StaminaDrain - side.Setup.StaminaDrain)
+                                         + config.StartTirednessGoals * config.UnfitStartStamina * (side.Freshness - sides[1 - t].Freshness));
                 float shots = config.BaseShots * MathF.Exp(config.StrengthSensitivity * config.ShotShare * diff)
                               * (1f + config.DirectnessShots * (side.Style.Directness - 0.5f));
                 float xgPerShot = MathF.Min(config.MaxShotXg, goals / MathF.Max(shots, 0.1f));
@@ -294,7 +295,7 @@ namespace Football.Core.MatchSim
         {
             public readonly MatchTeamSetup Setup;
             public readonly TeamStyle Style;
-            public readonly float Attack, Defense, Midfield, Passing;
+            public readonly float Attack, Defense, Midfield, Passing, Freshness;
             public PlayerReport Keeper;
             private readonly List<PlayerReport> _players = new List<PlayerReport>();
             private readonly List<PlayerMatchView> _views = new List<PlayerMatchView>();
@@ -305,9 +306,10 @@ namespace Football.Core.MatchSim
                 Style = setup.Style ?? new TeamStyle();
                 float[] sum = new float[4];
                 int[] count = new int[4];
-                float passing = 0f;
+                float passing = 0f, fresh = 0f;
                 foreach (PlayerMatchView p in setup.Players)
                 {
+                    fresh += MathUtil.Clamp01(p.Fitness);
                     int line = Line(p.Role);
                     sum[line] += LineScore(p);
                     count[line]++;
@@ -318,6 +320,7 @@ namespace Football.Core.MatchSim
                 Attack = 0.65f * Mean(Forward) + 0.35f * Mean(Midfielder);
                 Defense = 0.6f * Mean(Defender) + 0.25f * Mean(Goalkeeper) + 0.15f * Mean(Midfielder);
                 Midfield = Mean(Midfielder);
+                Freshness = setup.Players.Length > 0 ? fresh / setup.Players.Length : 1f;
                 Passing = setup.Players.Length > 0 ? passing / setup.Players.Length : ReferenceAttribute;
             }
 
@@ -359,6 +362,7 @@ namespace Football.Core.MatchSim
                     float minute = c.SubstitutionFrom + (c.SubstitutionTo - c.SubstitutionFrom) * rng.NextFloat();
                     PlayerMatchView incoming = BestFor(bench, Line(tired.Role), s);
                     tired.Minutes = minute;
+                    tired.StaminaLeft = c.StaminaAfter(_views[_players.IndexOf(tired)], minute / MatchMinutes);
                     PlayerReport sub = Entry(incoming, false, MatchMinutes - minute, c);
                     sub.Role = tired.Role;
                     team.Players.Add(sub);
@@ -399,10 +403,7 @@ namespace Football.Core.MatchSim
 
             private static PlayerReport Entry(PlayerMatchView view, bool started, float minutes, MatchSimConfig c)
             {
-                float stamina = view.Role == Position.Goalkeeper
-                    ? 0.95f
-                    : MathUtil.Clamp01(c.StaminaLeft + c.StaminaPerPoint * (view.Attributes[AttributeId.Stamina] - ReferenceAttribute)
-                                       + (1f - minutes / MatchMinutes) * (1f - c.StaminaLeft));
+                float stamina = c.StaminaAfter(view, minutes / MatchMinutes);
                 return new PlayerReport
                 {
                     PlayerId = view.Id, Name = view.Name, Number = view.Number, Role = view.Role, Started = started, Minutes = minutes,

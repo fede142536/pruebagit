@@ -1,7 +1,8 @@
 {
   "FormWeight": 0.015,
   "MoraleWeight": 0.0008,
-  "FitnessPenalty": 0.15,
+  "FitnessPenalty": 0.08,
+  "TiredPoints": 30,
   "HomeAdvantage": 0.03,
   "FormSmoothing": 0.3,
   "ResultMorale": [
@@ -11,7 +12,13 @@
   ],
   "RatingMorale": 2,
   "FriendlyWeight": 0.5,
-  "FitnessRecoveryPerDay": 0.1,
+  "FitnessRecoveryPerDay": 0.33,
+  "FitnessRecoveryLeast": 0.04,
+  "YoungAge": 22,
+  "YoungRecovery": 1.1,
+  "VeteranAge": 30,
+  "VeteranRecoveryLoss": 0.05,
+  "VeteranRecoveryLeast": 0.65,
   "MatchWearPer90": 0.12,
   "InjuryDays": [
     4,

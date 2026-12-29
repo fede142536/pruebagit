@@ -109,6 +109,8 @@ namespace Football.Core.MatchCore
         public float HandsTimer;
         /// <summary>Rival al que marca.</summary>
         public MatchPlayer MarkTarget;
+        /// <summary>Su marca es un rival suelto cerca del arco: se le pega en lugar de esperarlo en su puesto.</summary>
+        public bool MarksDanger;
         /// <summary>Rival que le asignó el DT como marca personal (null: marca en zona).</summary>
         public MatchPlayer ManMark;
         /// <summary>Posición base que le corresponde según formación, balón y estilo del equipo.</summary>

@@ -176,7 +176,7 @@ namespace Football.Core.MatchCore
 
                 float distance = MathUtil.DistancePointSegment(p.Pos, from, to, out float along);
                 float firstTouch = p.Skill(AttributeId.FirstTouch);
-                float radius = p.IsKeeper && !KeeperAway(p) ? c.ControlRadius + Config.Tuning.KeeperHandReach : c.ControlRadius;
+                float radius = p.IsKeeper && !KeeperAway(p) ? c.ControlRadius + Config.Tuning.KeeperHandReach : c.ControlRadius * CutReach(p);
                 if (distance > radius && distance < blockerDistance && BlocksPass(p, distance, from))
                 {
                     blockerDistance = distance; // no la controla, pero la toca con la punta
@@ -247,7 +247,7 @@ namespace Football.Core.MatchCore
             float relative = MathUtil.Clamp01(ballSpeed / MathF.Max(maxControl, 0.1f));
             TeamState team = Teams[p.Team];
             float difficulty = team.IsHuman && team.Controlled == p ? team.Difficulty.PlayerErrorScale : team.Difficulty.PassErrorScale;
-            float chance = c.MiscontrolChance * relative * relative * (1f - c.MiscontrolSkillWeight * firstTouch) * difficulty;
+            float chance = c.MiscontrolChance * relative * relative * (1f - c.MiscontrolSkillWeight * firstTouch) * difficulty * FeedError(p);
             if (NearestOpponentDistance(p.Pos, p.Team) < c.MiscontrolPressureRange)
             {
                 chance *= 1f + c.MiscontrolPressureWeight;

@@ -986,7 +986,7 @@ namespace Football.Core.Career
         {
             EnsurePlayableSquad();
             return MatchPreparation.Resolve(Data.Club(Data.UserClubId).Name, MatchSquad(Data.UserClubId), conditions, FormationOf(plan), plan.Tactics.Lineup,
-                MaxForeignersPerMatch, _cfg.Career.HomeNationality);
+                MaxForeignersPerMatch, _cfg.Career.HomeNationality, _cfg.Management.TiredPoints);
         }
 
         /// <summary>Si la alineación que sale hoy la eligió el DT (false = la arma la computadora).</summary>

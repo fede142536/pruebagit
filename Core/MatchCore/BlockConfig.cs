@@ -37,9 +37,9 @@ namespace Football.Core.MatchCore
         /// </summary>
         public float HumanPressBoost = 0.35f;
         /// <summary>Un jugador adelantado estos metros respecto de su lugar, sin la pelota, vuelve corriendo.</summary>
-        public float RecoverRunDistance = 4f;
+        public float RecoverRunDistance = 2f;
         /// <summary>Uno adelantado estos metros, o más, vuelve a máxima velocidad (los delanteros solo corren).</summary>
-        public float RecoverSprintDistance = 12f;
+        public float RecoverSprintDistance = 5f;
         /// <summary>Velocidad de esa vuelta corriendo (fracción de la punta): más que el trote, sin gastar como un pique.</summary>
         public float RecoverRunSpeed = 0.7f;
         /// <summary>Al defender, un jugador a menos de esta distancia de su lugar se queda quieto (m).</summary>
@@ -58,6 +58,28 @@ namespace Football.Core.MatchCore
         public float TuckShift = 0.25f;
         /// <summary>Con la pelota abierta por su banda a estos metros del medio, o más, no se cierra: sale a buscarla.</summary>
         public float TuckOwnSide = 18f;
+        /// <summary>Repliegue: con la pelota a esta distancia de la línea de fondo propia (m), los volantes empiezan a bajar por detrás de ella…</summary>
+        public float DropFrom = 60f;
+        /// <summary>…y con la pelota a esta (m) ya tienen que estar todos del lado del arco.</summary>
+        public float DropFull = 42f;
+        /// <summary>Repliegue: metros por detrás de la pelota a los que baja un volante central.</summary>
+        public float DropMiddle = 4f;
+        /// <summary>Repliegue: metros por detrás de la pelota a los que baja uno de banda.</summary>
+        public float DropWide = 1f;
+        /// <summary>Repliegue: nadie baja a menos de esta distancia de la línea de fondo (m).</summary>
+        public float DropDeepest = 11f;
+        /// <summary>Repliegue: los de banda empiezan a bajar tantos metros más tarde que los del medio (no van y vienen en cada pelota).</summary>
+        public float DropWideDelay = 18f;
+        /// <summary>El que quedó del lado equivocado con la pelota a esta distancia de su línea de fondo, o menos, vuelve a fondo (m).</summary>
+        public float BeatenFrom = 55f;
+        /// <summary>El que quedó del lado equivocado de la pelota por más de estos metros vuelve a máxima velocidad.</summary>
+        public float BeatenSprint = 0.5f;
+        /// <summary>Un rival sin la pelota a esta distancia del arco propio, o menos, no puede quedar suelto (m).</summary>
+        public float DangerRange = 30f;
+        /// <summary>Hasta dónde se busca un defensor que lo tome (m).</summary>
+        public float DangerReach = 20f;
+        /// <summary>Peso de la marca sobre ese rival (0 = se queda en su lugar, 1 = pegado).</summary>
+        public float DangerMark = 0.9f;
     }
 
     /// <summary>

@@ -1,4 +1,6 @@
 using System;
+using Football.Core.Common;
+using Football.Core.Domain;
 
 namespace Football.Core.MatchSim
 {
@@ -9,10 +11,10 @@ namespace Football.Core.MatchSim
     [Serializable]
     public sealed class MatchSimConfig
     {
-        /// <summary>Goles esperados por equipo entre equipos iguales (MatchCore con HalfDuration 180 s: 1,26; D-211).</summary>
+        /// <summary>Goles esperados por equipo entre equipos iguales (MatchCore con HalfDuration 180 s: 1,33-1,40; D-343).</summary>
         public float BaseGoals = 1.26f;
         /// <summary>Cuánto multiplica los goles cada punto de diferencia de fuerza: goles × e^(esto × diferencia).</summary>
-        public float StrengthSensitivity = 0.064f;
+        public float StrengthSensitivity = 0.068f;
         /// <summary>
         /// Variación del «tono» del partido, común a los dos equipos (desviación del logaritmo): hay partidos cerrados y
         /// abiertos. Con goles independientes salen menos empates que en el motor en tiempo real.
@@ -22,7 +24,7 @@ namespace Football.Core.MatchSim
         /// Saturación del favorito: con mucha diferencia, el equipo fuerte no sigue sumando goles al mismo ritmo (en el motor
         /// en tiempo real, con diferencia 20 marca 3,0 y no 4,2). Se usa diferencia / (1 + diferencia / este valor).
         /// </summary>
-        public float StrengthSaturation = 53f;
+        public float StrengthSaturation = 40f;
         /// <summary>Tiros por equipo entre equipos iguales (MatchCore: 4,5; D-326).</summary>
         public float BaseShots = 4.5f;
         /// <summary>Parte de la diferencia de fuerza que se traduce en más tiros (el resto, en mejores ocasiones).</summary>
@@ -71,8 +73,8 @@ namespace Football.Core.MatchSim
         public float WornStaminaLoss = 0.02f;
         /// <summary>Cuánto pesa en los goles cansarse más que el rival (la altura): exponente sobre la diferencia de <see cref="MatchTeamSetup.StaminaDrain"/>.</summary>
         public float TirednessGoals = 0.55f;
-        /// <summary>Córners por equipo (MatchCore: 0,4).</summary>
-        public float Corners = 0.4f;
+        /// <summary>Córners por equipo (MatchCore: 0,97).</summary>
+        public float Corners = 0.95f;
         /// <summary>Lesiones leves por equipo (MatchCore: 0,13).</summary>
         public float Injuries = 0.13f;
         /// <summary>Recuperaciones por equipo (MatchCore: 18,9).</summary>
@@ -87,10 +89,27 @@ namespace Football.Core.MatchSim
         public float Interceptions = 6.2f;
         /// <summary>De los remates que no van al arco, fracción que tapa un jugador de campo (MatchCore: 1,15 tapados por equipo).</summary>
         public float BlockedShare = 0.58f;
-        /// <summary>Resistencia media al final para un jugador de campo de Stamina 65 (MatchCore: 0,72).</summary>
-        public float StaminaLeft = 0.72f;
-        /// <summary>Variación de la resistencia final por punto de Stamina.</summary>
-        public float StaminaPerPoint = 0.006f;
+        /// <summary>Resistencia media al final para un jugador de campo que juega todo (MatchCore: 0,66; D-344).</summary>
+        public float StaminaLeft = 0.66f;
+        /// <summary>Resistencia que gasta cada puesto en 90 minutos con Stamina 70, en el orden de <see cref="Football.Core.Domain.Position"/> (medido con MatchCore).</summary>
+        public float[] StaminaSpent = { 0.01f, 0.18f, 0.295f, 0.295f, 0.42f, 0.445f, 0.46f, 0.47f, 0.47f, 0.445f, 0.445f, 0.31f };
+        /// <summary>Atributo Stamina con el que se midió ese gasto.</summary>
+        public float StaminaReference = 70f;
+        /// <summary>Parte del gasto que ahorra (o suma) cada punto de Stamina (igual que en el motor en tiempo real).</summary>
+        public float StaminaPerPoint = 0.0125f;
+        /// <summary>Resistencia con la que falta empezar por cada punto de estado físico que no se tiene (igual que en el motor en tiempo real).</summary>
+        public float UnfitStartStamina = 0.35f;
+        /// <summary>Goles que pierde (exponente) un equipo por salir con menos resistencia que el rival.</summary>
+        public float StartTirednessGoals = 0.8f;
+
+        /// <summary>Resistencia con la que termina alguien que jugó esos minutos.</summary>
+        /// <param name="view">Jugador.</param>
+        /// <param name="share">Parte del partido que jugó (0..1).</param>
+        public float StaminaAfter(PlayerMatchView view, float share)
+        {
+            float spent = StaminaSpent[Math.Min((int)view.Role, StaminaSpent.Length - 1)] * Math.Max(0.2f, 1f - StaminaPerPoint * (view.Attributes[AttributeId.Stamina] - StaminaReference));
+            return MathUtil.Clamp01(1f - UnfitStartStamina * (1f - MathUtil.Clamp01(view.Fitness)) - spent * share);
+        }
         /// <summary>Distancia por jugador de campo en un partido (km; MatchCore comprime 90' en 6 min).</summary>
         public float DistanceKm = 1.0f;
         /// <summary>Cambios por equipo cuando hay suplentes.</summary>

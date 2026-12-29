@@ -108,11 +108,18 @@ namespace Football.Core.Management
         /// <summary>Un día de descanso: recupera estado físico y descuenta días de lesión.</summary>
         /// <param name="squad">Estados de los jugadores.</param>
         /// <param name="fitnessScale">Multiplicador de la recuperación física (el entrenamiento la acelera o la frena).</param>
-        public void RestDay(IEnumerable<PlayerCondition> squad, float fitnessScale = 1f)
+        /// <param name="ageOf">Edad de un jugador por su id (los veteranos tardan más); null = a todos igual.</param>
+        public void RestDay(IEnumerable<PlayerCondition> squad, float fitnessScale = 1f, Func<int, int> ageOf = null)
         {
             foreach (PlayerCondition cond in squad)
             {
-                cond.Fitness = Math.Min(1f, cond.Fitness + _config.FitnessRecoveryPerDay * fitnessScale);
+                if (cond.Fitness < 1f)
+                {
+                    float gain = Math.Max(_config.FitnessRecoveryLeast, _config.FitnessRecoveryPerDay * (1f - cond.Fitness));
+                    cond.Fitness = Math.Min(1f, cond.Fitness + gain * fitnessScale * (ageOf == null ? 1f : _config.AgeRecovery(ageOf(cond.PlayerId))));
+                }
+
+
                 if (cond.InjuryDays > 0)
                 {
                     cond.InjuryDays--;

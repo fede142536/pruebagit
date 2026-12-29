@@ -38,6 +38,7 @@ namespace Football.Core.MatchCore
                 for (int i = 0; i < team.Players.Length; i++)
                 {
                     team.Players[i].MarkTarget = null;
+                    team.Players[i].MarksDanger = false;
                 }
             }
 
@@ -105,6 +106,11 @@ namespace Football.Core.MatchCore
             }
 
             var anchor = new Vec2(dir * MathUtil.Lerp(-Pitch.HalfLength, Pitch.HalfLength, x), y);
+            if (state == PlayState.Defending || state == PlayState.Loose && LastToucher != null && LastToucher.Team != p.Team)
+            {
+                anchor = DropBehindBall(p, team, anchor);
+            }
+
             float pull = DutyBallPull(duty, state);
             return pull > 0f ? Vec2.Lerp(anchor, Ball.Pos.Horizontal, pull) : anchor;
         }
@@ -309,6 +315,7 @@ namespace Football.Core.MatchCore
             }
 
             ApplyManMarks(team);
+            MarkTheDangerous(team);
 
             TeamState attackers = Teams[1 - team.Index];
             for (int i = team.FirstOutfield; i < team.Players.Length; i++)
@@ -745,6 +752,12 @@ namespace Football.Core.MatchCore
                     {
                         speed = Vec2.Distance(p.Pos, mark) > ai.ManMarkSprintDistance ? 1f : run; // marca personal: no lo pierde de vista
                     }
+                    else if (p.MarksDanger)
+                    {
+                        target = Vec2.Lerp(p.Anchor, goalSide, Config.Block.DangerMark); // rival suelto en zona de gol: lo toma y no lo deja recibir solo
+                        speed = Vec2.Distance(p.Pos, target) > Config.BoxPlay.HoldMarkSprint ? 1f : run;
+                        positional = false;
+                    }
                     else if (_boxHold > 0f && Pitch.InPenaltyArea(team.DefendedEnd, mark))
                     {
                         target = Vec2.Lerp(p.Anchor, goalSide, Config.BoxPlay.HoldMark); // segunda jugada de un córner: nadie queda suelto en el área
@@ -816,7 +829,7 @@ namespace Football.Core.MatchCore
 
             p.TaskTimer = positional || ownerTeam < 0 ? 0f : ai.TaskMemory;
             p.Target = target;
-            p.SpeedFactor = speed;
+            p.SpeedFactor = Pacing(p, ownerTeam == p.Team ? speed : positional ? WorkSpeed(p, speed) : MathF.Max(speed, WorkSpeed(p, speed)));
         }
 
         private static bool IsAttackingRole(Position role) =>

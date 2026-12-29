@@ -228,7 +228,7 @@ namespace Football.Core.MatchCore
             int passes = _optionCount - firstPass;
             if (passes > 1 && ai.FreeTeammateWeight > 0f)
             {
-                float mean = 0f;
+                float mean = 0f, freeWeight = FreeMateWeight(p);
                 for (int i = firstPass; i < _optionCount; i++)
                 {
                     mean += _freeness[i];
@@ -237,7 +237,7 @@ namespace Football.Core.MatchCore
                 mean /= passes;
                 for (int i = firstPass; i < _optionCount; i++)
                 {
-                    _options[i].Utility += ai.FreeTeammateWeight * (_freeness[i] - mean);
+                    _options[i].Utility += freeWeight * (_freeness[i] - mean);
                 }
             }
         }
@@ -727,13 +727,13 @@ namespace Football.Core.MatchCore
             Vec2 origin = Ball.Pos.Horizontal;
             Vec2 delta = point - origin;
             float distance = delta.Length;
-            float skill = PassingSkill(p);
+            float skill = PassVision(p, distance);
             DifficultyProfile diff = Teams[p.Team].Difficulty;
             float pressure = 1f + 0.6f * (1f - MathUtil.Clamp01(NearestOpponentDistance(origin, p.Team) / Config.Tuning.PressureRange));
             float errorScale = human ? diff.PlayerErrorScale : diff.PassErrorScale;
             float sigma = ai.PassAngleErrorDeg * MathUtil.Deg2Rad * (1f - 0.8f * skill) * (1f + distance / 40f) * pressure * errorScale * RivalPassError(Teams[p.Team]) * Hurried(p)
                           * FatigueError(p) * TalkError(p) * RivalryPressure(p) * CrowdError(p);
-            sigma *= TurnedAwayFactor(p, delta.Angle) * WeakFootFactor(p, delta.Angle);
+            sigma *= TurnedAwayFactor(p, delta.Angle) * WeakFootFactor(p, delta.Angle) * ErrorBySkill(skill, Config.Skills.PassError);
             if (driven)
             {
                 sigma *= moves.DrivenPassError;
@@ -820,7 +820,7 @@ namespace Football.Core.MatchCore
             if (float.IsNaN(aimY))
             {
                 float side = MathF.Abs(guardY) < 0.5f ? (_rng.NextFloat() < 0.5f ? -1f : 1f) : (guardY > 0f ? -1f : 1f);
-                aimY = side * (Pitch.GoalHalfWidth - (style == ShotStyle.Finesse ? moves.FinesseCornerMargin : ai.ShotCornerMargin));
+                aimY = side * (Pitch.GoalHalfWidth - CornerMargin(p, style == ShotStyle.Finesse ? moves.FinesseCornerMargin : ai.ShotCornerMargin));
             }
 
             bool charged = human && float.IsNaN(aimZ); // la persona elige la altura con la carga del botón (D-286)
@@ -841,7 +841,7 @@ namespace Football.Core.MatchCore
 
             float sigma = ai.ShotAngleErrorDeg * MathUtil.Deg2Rad * (1f - 0.7f * finishing) * pressure * errorScale * (1f + distance / 40f)
                           * FatigueError(p) * TalkError(p) * RivalryPressure(p) * CrowdError(p);
-            sigma *= TurnedAwayFactor(p, delta.Angle) * WeakFootFactor(p, delta.Angle) * CurveError(p, _kickCurve);
+            sigma *= TurnedAwayFactor(p, delta.Angle) * WeakFootFactor(p, delta.Angle) * CurveError(p, _kickCurve) * (penalty ? 1f : ErrorBySkill(finishing, Config.Skills.ShotError));
             if (style == ShotStyle.Finesse)
             {
                 sigma *= moves.FinesseShotError;

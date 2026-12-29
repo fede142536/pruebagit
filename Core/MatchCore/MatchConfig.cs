@@ -543,13 +543,13 @@ namespace Football.Core.MatchCore
         /// <summary>Cuánto dura en pantalla la animación de primer toque o cabezazo (s).</summary>
         public float TouchDisplaySeconds = 0.4f;
         /// <summary>Velocidad punta con Pace = 1 (m/s).</summary>
-        public float MinTopSpeed = 4.1f;
+        public float MinTopSpeed = 5.1f;
         /// <summary>Velocidad punta con Pace = 100 (m/s).</summary>
-        public float MaxTopSpeed = 7.6f;
+        public float MaxTopSpeed = 7.18f;
         /// <summary>Aceleración con Acceleration = 1 (m/s²).</summary>
-        public float MinAcceleration = 4.8f;
+        public float MinAcceleration = 5.6f;
         /// <summary>Aceleración con Acceleration = 100 (m/s²).</summary>
-        public float MaxAcceleration = 8.6f;
+        public float MaxAcceleration = 8.25f;
         /// <summary>Frenada (m/s²).</summary>
         public float Deceleration = 10f;
         /// <summary>Velocidad de giro parado (rad/s).</summary>
@@ -561,11 +561,13 @@ namespace Football.Core.MatchCore
         /// <summary>Fracción de la velocidad punta al trotar.</summary>
         public float JogFraction = 0.6f;
         /// <summary>Gasto de resistencia por segundo a máxima velocidad.</summary>
-        public float StaminaDrainSprint = 0.013f;
+        public float StaminaDrainSprint = 0.0026f;
         /// <summary>Gasto de resistencia por segundo al trotar.</summary>
-        public float StaminaDrainJog = 0.00296f;
+        public float StaminaDrainJog = 0.0019f;
+        /// <summary>El cansado regula: parte de la velocidad que deja de poner, con la resistencia agotada, cuando no va a una pelota ni vuelve de urgencia.</summary>
+        public float TiredPace = 0.3f;
         /// <summary>Recuperación de resistencia por segundo parado.</summary>
-        public float StaminaRecovery = 0.003f;
+        public float StaminaRecovery = 0.0008f;
         /// <summary>Parte de lo gastado en el primer tiempo que se recupera en el descanso.</summary>
         public float HalfTimeRecovery = 0.35f;
         /// <summary>Parte de lo gastado que se recupera antes del alargue.</summary>
@@ -587,7 +589,7 @@ namespace Football.Core.MatchCore
         /// <summary>Cuánto multiplica el cansancio esa probabilidad (×(1 + este valor × cansancio²)).</summary>
         public float InjuryFatigueWeight = 25f;
         /// <summary>Resistencia que se pierde al empezar por cada punto de estado físico que le falta al jugador (0 = todos salen con la resistencia llena).</summary>
-        public float UnfitStartStamina = 0.5f;
+        public float UnfitStartStamina = 0.35f;
         /// <summary>Aumento del riesgo de lesión por cada punto de estado físico que le falta al jugador al salir a la cancha.</summary>
         public float UnfitInjuryWeight = 3f;
         /// <summary>Fracción de la velocidad punta de un jugador lesionado que sigue en el campo.</summary>
@@ -1504,7 +1506,7 @@ namespace Football.Core.MatchCore
         /// <summary>Línea defensiva: metros que baja la línea cuando el poseedor tiene tiempo y espacio.</summary>
         public float DefLineDrop = 3f;
         /// <summary>Línea defensiva: distancia mínima por detrás del balón a la que se queda la línea (m).</summary>
-        public float DefLineBallMargin = 1.5f;
+        public float DefLineBallMargin = 9f;
         /// <summary>Línea defensiva: fracción del ancho de campo (desde el balón) que se escalona por completo.</summary>
         public float DefLineStaggerSpan = 0.5f;
 
@@ -2012,6 +2014,8 @@ namespace Football.Core.MatchCore
         public FreeKickConfig FreeKick = new FreeKickConfig();
         /// <summary>Comba con el interior y el exterior del pie.</summary>
         public CurveConfig Curve = new CurveConfig();
+        /// <summary>Cuánto se nota cada atributo en cancha de once (D-343).</summary>
+        public SkillConfig Skills = new SkillConfig();
         /// <summary>Conducción de la IA con espacio, en cancha de once.</summary>
         public CarryConfig Carry = new CarryConfig();
         /// <summary>La atajada: cuándo se lanza el arquero y dónde toca la pelota.</summary>
@@ -2099,9 +2103,9 @@ namespace Football.Core.MatchCore
             // Extremos bien abiertos y presión alta; deja lugar a la espalda.
             new FormationProfile { Name = "4-3-3", Width = 0.25f, Tempo = 0.10f, LineHeight = 0.32f, PressIntensity = 0.28f, Compactness = -0.05f, WingPlay = 2.4f, WideWidth = 1.2f, WideDrop = -0.05f, WideRun = 1.3f, FullbackRun = 1.4f, Cross = 0.02f },
             // Doble cinco que cuida y enganche suelto entre líneas; toca y no se apura.
-            new FormationProfile { Name = "4-2-3-1", Directness = -0.25f, Risk = -0.12f, Tempo = -0.05f, Compactness = -0.12f, WideDrop = 0.02f, MiddleRun = 1.3f, FullbackRun = 1.3f, Breaks = 0.8f },
+            new FormationProfile { Name = "4-2-3-1", Directness = -0.15f, Risk = -0.12f, Tempo = -0.05f, Compactness = 0.05f, WideDrop = 0.04f, MiddleRun = 1.3f, FullbackRun = 1.3f, Breaks = 0.8f },
             // Superioridad en el medio y carrileros de ida y vuelta: sin la pelota son cinco atrás.
-            new FormationProfile { Name = "3-5-2", Directness = 0.05f, LineHeight = 0.02f, Compactness = 0.12f, WingPlay = 0.6f, WideWidth = 1.05f, WideDrop = 0.06f, WideRun = 1.4f, Cross = 0.02f },
+            new FormationProfile { Name = "3-5-2", Directness = 0.05f, LineHeight = 0.02f, Compactness = 0.02f, WingPlay = 0.6f, WideWidth = 1.05f, WideDrop = 0.06f, WideRun = 1.2f, Cross = 0.02f },
             // Angosta: toques y paredes por adentro, con el enganche y dos puntas; los laterales dan la amplitud.
             new FormationProfile { Name = "4-3-1-2", Width = -0.30f, Directness = -0.10f, Risk = 0.10f, Compactness = -0.18f, WingPlay = -2f, MiddleWidth = 0.65f, MiddleRun = 1.2f, FullbackRun = 1.8f, OneTwo = 1.35f, Breaks = 1.2f, Cross = -0.03f }
         };
@@ -2140,8 +2144,10 @@ namespace Football.Core.MatchCore
                             FullbackDuty = PlayerDuty.Defensive, StrikerDuty = PlayerDuty.TargetMan }
         };
 
-        /// <summary>Fracción del gasto de resistencia al trotar de la cancha grande que se usa en la cancha cerrada.</summary>
-        public const float IndoorStaminaDrainFactor = 0.4f;
+        /// <summary>Gasto de resistencia al trotar en la cancha cerrada (no cambia con el ajuste de la grande).</summary>
+        public const float IndoorStaminaDrainJog = 0.001184f;
+        /// <summary>Recuperación parado en la cancha cerrada (no cambia con el ajuste de la grande).</summary>
+        public const float IndoorStaminaRecovery = 0.003f;
         /// <summary>Gasto de resistencia al correr en la cancha cerrada (no cambia con el ajuste de la grande).</summary>
         public const float IndoorStaminaDrainSprint = 0.00984f;
         /// <summary>Error de tiro de la IA en la cancha chica: sin las vueltas de más (D-307) definía mejor y subían los goles; esto los deja donde estaban. No toca los tiros de la persona.</summary>
@@ -2185,7 +2191,9 @@ namespace Football.Core.MatchCore
 
             // Tres jugadores que corren todo el partido: gastan menos por segundo para terminar cansados, no agotados.
             c.Player.StaminaDrainSprint = IndoorStaminaDrainSprint;
-            c.Player.StaminaDrainJog *= IndoorStaminaDrainFactor;
+            c.Player.StaminaDrainJog = IndoorStaminaDrainJog;
+            c.Player.TiredPace = 0f;
+            c.Player.StaminaRecovery = IndoorStaminaRecovery;
 
             // Arco de 2,4 × 1,4 sin arquero: el modelo de xG de cancha grande sobrestima; se recalibra con 200 partidos.
             c.Report.XgCalibration = IndoorXgCalibration;
@@ -2193,6 +2201,8 @@ namespace Football.Core.MatchCore
             c.Styles = IndoorStyles(); // los estilos se emparejaron para el 11 contra 11 (D-204): el potrero conserva los suyos
             c.Player.MinTopSpeed = 5.2f; // el 3 contra 3 conserva las velocidades y el juego de antes (D-118)
             c.Player.MaxTopSpeed = 9.8f;
+            c.Player.MinAcceleration = 4.8f;
+            c.Player.MaxAcceleration = 8.6f;
             c.Ai.DribbleBase = 0.35f;
             c.Ai.FinalThirdDribbleScale = 1f; // el 3 contra 3 no tiene último tercio que atacar conduciendo (D-121)
             c.Rules.HumanTackleBonus = 0.10f;
@@ -2322,7 +2332,7 @@ namespace Football.Core.MatchCore
         /// </summary>
         public float SlideAimRange = 5f, SlideAimDeg = 80f;
         /// <summary>Chance extra de la barrida de la persona, además de la de cualquiera, y parte de las faltas que hace si no llega por la espalda.</summary>
-        public float SlideWin = 0.25f, SlideCleanFoul = 0.6f;
+        public float SlideWin = 0.33f, SlideCleanFoul = 0.55f;
         /// <summary>La pelota que saca la barrida sale para el compañero más cercano, si hay uno a menos de esta distancia (m); si no, queda ahí nomás, a esta velocidad (m/s).</summary>
         public float SlideMateRange = 18f, SlideKeepSpeed = 1.5f;
         /// <summary>El que perdió la pelota en una barrida tarda esto (s) en poder volver a jugarla.</summary>

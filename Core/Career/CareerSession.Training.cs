@@ -210,14 +210,16 @@ namespace Football.Core.Career
 
         private void RestoreTraining() => _training = TrainingPlan.Decode(Data.Ops.Blobs.TryGetValue(TrainingKey, out string text) ? text : string.Empty);
 
+        private int AgeToday(int playerId) => Data.Players.TryGetValue(playerId, out Player p) ? p.AgeOn(Data.Today) : _cfg.Management.VeteranAge;
+
         /// <summary>Recupera el estado físico de un día: el plantel del usuario según su plan, el resto de los clubes de la forma normal.</summary>
         private void RestAllSquads()
         {
             var mine = new HashSet<int>(FullRoster(Data.UserClubId).Select(p => p.Id));
             HashSet<int> tired = JustBack(out float scale);
-            _applier.RestDay(Data.Conditions.Values.Where(c => !mine.Contains(c.PlayerId) && !tired.Contains(c.PlayerId)));
-            _applier.RestDay(Data.Conditions.Values.Where(c => !mine.Contains(c.PlayerId) && tired.Contains(c.PlayerId)), scale);
-            _applier.RestDay(Data.Conditions.Values.Where(c => mine.Contains(c.PlayerId)), _training.RecoveryScale(_cfg.Career.Training) * StaffRecovery * (_slowDays.ContainsKey(Data.UserClubId) ? scale : 1f));
+            _applier.RestDay(Data.Conditions.Values.Where(c => !mine.Contains(c.PlayerId) && !tired.Contains(c.PlayerId)), 1f, AgeToday);
+            _applier.RestDay(Data.Conditions.Values.Where(c => !mine.Contains(c.PlayerId) && tired.Contains(c.PlayerId)), scale, AgeToday);
+            _applier.RestDay(Data.Conditions.Values.Where(c => mine.Contains(c.PlayerId)), _training.RecoveryScale(_cfg.Career.Training) * StaffRecovery * (_slowDays.ContainsKey(Data.UserClubId) ? scale : 1f), AgeToday);
         }
 
         /// <summary>Semana de entrenamiento del plantel del usuario: moral, lesiones de entrenamiento y progreso de los entrenamientos individuales.</summary>

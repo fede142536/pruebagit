@@ -172,6 +172,7 @@ Implementada en `Game/Assets/Football/Runtime` (Fase 1; **sin ejecutar aún en U
 | `CelebrationCamera`, `BenchHuddle` | Festejos: reparto de planos (solo cuentas) y el banco abrazado con el DT (D-224) |
 | `EntranceScript`, `ChampionScript`, `EndingScript` (con sus `…Poses`), `InflatableTunnel`, `ChampionStage`, `SolidBuilder`, `PaperRain` | Entrada de los equipos (D-230), fiesta de campeón (D-234) y final del partido según cómo terminó (D-235; lo lee `MatchEnding` en el núcleo): guion, lugares y cámaras en cuentas puras; gestos y escenografía aparte |
 | `SceneRotation`, `PartyPoses` | Qué versión de la entrada y del final toca en cada partido (cuatro de cada una, por turno: D-274 y D-275), y los gestos de cuerpo entero del salto, la cuna y la panzada (D-273) |
+| `MatchEngine.Skills`, `SkillConfig` | Lo que cambia cada atributo en la cancha de once: definición, tiro, pase, visión y sacrificio (D-343) |
 | `MatchView.Penalty` | Cámara, mira y toque sobre el arco en los penales a mano (D-271; las reglas están en `MatchEngine.Penalty`) |
 | `CareerWorksScreen` | Todas las obras del club juntas (D-272; las junta `CareerSession.Works`) |
 | `CareerPreSeasonScreen` | Pretemporada (D-322 a D-324, D-327, D-328): línea de tiempo, plan, torneos y amistosos, en el verano y a mitad de año (`PreSeasonPlan.MidYear`). La lógica está en `CareerSession.PreSeason` y `.PreSeasonMatches`; sus partidos usan identificadores propios (`CareerSession.IsPreSeason`) y no entran en `Data.Fixtures` |

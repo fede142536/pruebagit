@@ -1252,3 +1252,40 @@ Cuatro temporadas con las ligas del mundo, con un club grande, uno mediano y uno
 - Destinos detrás de la línea con la pelota en su equipo (IA): 25,5 % → 6,0 %; los que quedan son rupturas.
 - Goles por partido (400 por semilla; 5, 11 y 77): 2,90 / 2,90 / 2,91 → 2,99 / 2,94 / 3,06. Pases completados 81 % → 82 %. Offsides 1,22 / 1,17 / 1,11 → 0,41 / 0,31 / 0,31.
 - Puntos por partido de cada formación con planteles iguales (400 partidos cada una): 4-4-2 1,21; 4-3-3 1,48; 4-2-3-1 1,38; 3-5-2 1,38; 4-3-1-2 1,32. El azar mueve ±0,07.
+
+## Repliegue, atributos y cansancio (D-342 a D-344, 29/12/2026)
+
+**Huecos, IA contra IA** (60 partidos)
+
+| | Antes | Ahora |
+|---|---|---|
+| Camino libre al arco para el que lleva la pelota | 26 % | 20 % |
+| Atacante suelto cerca del área | 38 % | 27 % |
+| Remates sin nadie encima | 29 % | 18 % |
+| Defensores del lado del arco | 3,8 | 4,2 |
+| Distancia entre líneas | 13,5 m | 10,1 m |
+| Goles por partido | 3,05 | 2,65–2,9 |
+
+El equipo de la persona defiende igual que la IA: camino libre 19 %, suelto 23 %.
+
+**Energía al final, jugando los 90'** (300 partidos, resistencia 70): arquero 100 %, central 82, lateral 71, delantero 69, volante central 56–58, banda 53–56. Promedio de los jugadores de campo: 66 % (antes 38 %).
+
+**Llegada al partido siguiente jugando siempre los mismos** (3D y resultado rápido dan lo mismo, ±1): cada 7 días, 100 %; cada 4 días, centrales 95, laterales 91, delanteros 90, volantes 89; cada 3 días, 90, 87, 85 y 83.
+
+**Lo que cuesta llegar cansado** (diferencia de gol, todo el equipo):
+
+| Llega con | 3D | Resultado rápido |
+|---|---|---|
+| 80 % | −0,44 ± 0,17 | −0,35 |
+| 60 % | −0,68 ± 0,17 | −0,77 |
+| 40 % | −1,03 ± 0,16 | −1,14 |
+
+**Peso de los atributos** (+20 a los diez de campo, diferencia de gol, ±0,2): velocidad +0,65 (antes +1,41), gambeta +0,57, tiro +0,40, quite +0,40, control +0,35, resistencia +0,30, sacrificio +0,26, agilidad +0,16, definición +0,14, visión +0,14, temple +0,13. El pase varía demasiado de una medición a otra para dar un número. Definición, tiro y temple juntos: −0,48 con 40 puntos menos.
+
+**Media del equipo** (diferencia de gol, 3D ±0,3 / rápido): +3: 0,34 / 0,53; +6: 1,09 / 1,01; +10: 1,53 / 1,55; +15: 2,23 / 2,10.
+
+**Dificultad** (equipo de la persona simulado por la IA de cada nivel frente a Profesional, ±0,3): Principiante −1,70, Amateur −0,61, Mundial +0,36, Leyenda +1,08.
+
+**Formaciones** (puntos por partido): 4-4-2 1,24; 4-3-3 1,41; 4-2-3-1 1,31; 3-5-2 1,41; 4-3-1-2 1,44. La 4-2-3-1 y la 3-5-2, medidas aparte después del ajuste.
+
+**Fuentes del cansancio:** distancia a alta intensidad por puesto y caída de ~20 % en el último cuarto de hora, https://doi.org/10.1080/02640410802512775; fatiga que dura 48 a 72 horas, https://pubmed.ncbi.nlm.nih.gov/29098658/ y https://pubmed.ncbi.nlm.nih.gov/29118716/. El efecto de la edad es criterio nuestro.

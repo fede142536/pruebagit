@@ -125,7 +125,7 @@ namespace Football.Core.MatchCore
             float relative = MathF.Abs(MathUtil.AngleDiff(stick.Angle, p.Heading));
             PlayerAction kind = relative < 0.25f * MathF.PI ? PlayerAction.StepOver : relative > 0.75f * MathF.PI ? PlayerAction.Roulette : PlayerAction.Feint;
             p.SkillCooldown = m.SkillCooldown;
-            p.Stamina = MathUtil.Clamp01(p.Stamina - m.SkillStaminaCost);
+            p.Stamina = MathUtil.Clamp01(p.Stamina - m.SkillStaminaCost * (FullSided ? Config.Rules.FatigueReferenceHalf / Config.Rules.HalfDuration : 1f));
 
             float pressure = 1f - MathUtil.Clamp01(NearestOpponentDistance(p.Pos, p.Team) / Config.Tuning.PressureRange);
             float chance = m.SkillBaseSuccess + m.SkillDribblingWeight * p.Skill(AttributeId.Dribbling) + m.SkillAgilityWeight * p.Skill(AttributeId.Agility)

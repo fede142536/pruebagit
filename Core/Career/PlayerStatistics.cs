@@ -139,7 +139,7 @@ namespace Football.Core.Career
         /// <summary>Texto para guardar.</summary>
         public string Encode()
         {
-            string N(float v) => v.ToString("0.##", CultureInfo.InvariantCulture);
+            string N(float v) => v.ToString("0.####", CultureInfo.InvariantCulture);
             return string.Join(",", new[]
             {
                 Matches, Starts, Minutes, Shots, ShotsOnTarget, ExpectedGoals, Passes, PassesCompleted, Recoveries, Interceptions, Blocks, Tackles, TacklesWon, Fouls,

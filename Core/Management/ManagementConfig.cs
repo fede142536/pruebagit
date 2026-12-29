@@ -11,7 +11,9 @@ namespace Football.Core.Management
         /// <summary>Atributos efectivos extra por cada punto de moral sobre 50 (fracción).</summary>
         public float MoraleWeight = 0.0008f;
         /// <summary>Atributos efectivos que se pierden con el estado físico en 0 (fracción).</summary>
-        public float FitnessPenalty = 0.15f;
+        public float FitnessPenalty = 0.08f;
+        /// <summary>Puntos de media que pierde, para la alineación automática, uno con el estado físico en 0: así descansa el cansado si hay otro parecido.</summary>
+        public float TiredPoints = 30f;
         /// <summary>Ventaja de local: atributos efectivos extra del equipo local (fracción).</summary>
         public float HomeAdvantage = 0.03f;
         /// <summary>Cuánto pesa la nota del último partido en la forma (media móvil).</summary>
@@ -22,10 +24,26 @@ namespace Football.Core.Management
         public float RatingMorale = 2f;
         /// <summary>Cuánto pesa un partido de pretemporada en la forma y la moral, comparado con uno oficial.</summary>
         public float FriendlyWeight = 0.5f;
-        /// <summary>Recuperación física por día de descanso.</summary>
-        public float FitnessRecoveryPerDay = 0.10f;
+        /// <summary>Recuperación física por día de descanso: parte de lo que le falta (los primeros días se recupera mucho; lo último cuesta).</summary>
+        public float FitnessRecoveryPerDay = 0.33f;
+        /// <summary>Lo menos que se recupera por día.</summary>
+        public float FitnessRecoveryLeast = 0.04f;
+        /// <summary>Hasta esta edad se recupera un poco más rápido, según <see cref="YoungRecovery"/>.</summary>
+        public int YoungAge = 22;
+        /// <summary>Recuperación de los más jóvenes (1 = normal).</summary>
+        public float YoungRecovery = 1.1f;
+        /// <summary>Desde esta edad cada año cuesta un poco más.</summary>
+        public int VeteranAge = 30;
+        /// <summary>Recuperación que se pierde por cada año después de <see cref="VeteranAge"/>.</summary>
+        public float VeteranRecoveryLoss = 0.05f;
+        /// <summary>Recuperación mínima de un veterano (1 = normal).</summary>
+        public float VeteranRecoveryLeast = 0.65f;
         /// <summary>Desgaste extra por partido jugado completo (fracción de estado físico; se escala por los minutos jugados). Se suma al cansancio del propio partido.</summary>
         public float MatchWearPer90 = 0.12f;
+        /// <summary>Cuánto recupera por día alguien de esa edad (1 = normal).</summary>
+        /// <param name="age">Edad.</param>
+        public float AgeRecovery(int age) => age <= YoungAge ? YoungRecovery
+            : Math.Max(VeteranRecoveryLeast, 1f - VeteranRecoveryLoss * Math.Max(0, age - VeteranAge));
         /// <summary>Días de baja de una lesión leve (mínimo y máximo, con departamento médico de nivel 1).</summary>
         public int[] InjuryDays = { 4, 21 };
         /// <summary>Días de baja que ahorra cada nivel del departamento médico por encima del 1 (fracción).</summary>

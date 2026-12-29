@@ -193,7 +193,8 @@ namespace Football.Core.Tests.MatchCore
                 for (int i = 0; i < 150 && e.Owner == owner && !reached; i++)
                 {
                     e.Tick();
-                    reached = defender.Pos.X > owner.Pos.X + 1f && MathF.Abs(defender.Pos.Y - owner.Pos.Y) < 1.5f;
+                    reached = defender.Pos.X > owner.Pos.X + 0.5f && // ya del lado del arco; más allá está disputando la pelota
+                               MathF.Abs(defender.Pos.Y - owner.Pos.Y) < 1.5f;
                 }
 
                 goalSide += reached ? 1 : 0;
