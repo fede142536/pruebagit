@@ -1505,7 +1505,7 @@
   "jobs.reason.FreshStart": "Offers you a fresh start",
   "jobs.reason.Renewal": "Your club wants you to stay",
   "jobs.reason.Opening": "Wants you as manager",
-  "matter.contract": "{0} offers a new contract: {1} a week",
+  "matter.contract": "Your club offers you a new contract",
   "sim.stop.contract": "Stopped: your club offers you a new contract.",
   "priority.required": "REQUIRED",
   "objective.5": "Promotion",

@@ -10,7 +10,7 @@ if (other !== '--jugar') {
   const wrong = [];
   if (here.code || arm.code) wrong.push('terminó mal: aquí ' + here.code + ', en ARM ' + arm.code, ...here.lines.slice(-4), ...arm.lines.slice(-4));
   for (const l of arm.lines) if (/^aviso /.test(l) || /\[[a-z_]+\.[a-z0-9_.]+\]/i.test(l)) wrong.push(l.slice(0, 300));
-  arm.lines.forEach((l, i) => { if (l !== here.lines[i]) wrong.push('distinto: «' + l.slice(0, 200) + '» y aquí «' + String(here.lines[i]).slice(0, 200) + '»'); });
+  arm.lines.forEach((l, i) => { if (l !== here.lines[i]) { const mine = String(here.lines[i]); let k = 0; while (k < l.length && l[k] === mine[k]) k++; const from = Math.max(0, k - 60); wrong.push('distinto (renglón ' + i + ', letra ' + k + '): «' + l.slice(from, k + 140) + '» y aquí «' + mine.slice(from, k + 140) + '»'); } });
   console.log('ARM de 32 bits: ' + (wrong.length ? 'FALLÓ' : 'igual que en esta computadora (' + arm.lines.length + ' controles)')); wrong.slice(0, 12).forEach(w => console.log('  ' + w));
   process.exit(wrong.length ? 1 : 0);
 }
@@ -35,7 +35,8 @@ const names = [...fs.readFileSync(path.join(path.dirname(fileURLToPath(import.me
 const core = await loadCore(Object.fromEntries(names.map(n => [n, own[n] || (() => 0)]))), E = core.exports; heap = core.heap;
 E.Setup(1600, 720, 0, 0, 0, 0, 300, true, 'prueba', true); E.Boot();
 const step = n => { for (let i = 0; i < n; i++) E.Frame(1 / 30); }, seen = () => E.Labels().split('\n').map(l => /^(-?\d+) (-?\d+) (.*)$/.exec(l)).filter(Boolean);
-const show = title => console.log(title + ': ' + seen().map(m => m[3]).join(' | '));
+// El sueldo que ofrece el club sale de la semilla de la carrera, que es otra en cada corrida: no se compara.
+const show = title => console.log(title + ': ' + seen().map(m => m[3]).join(' | ').replace(/(Sueldo por semana \| )US\$[\d.]+/, '$1US$'));
 const tap = t => { const m = seen().find(m => m[3].startsWith(t)); if (!m) throw new Error('no está «' + t + '»: ' + seen().map(m => m[3]).join(' | ').slice(0, 300)); E.Touch(1, 0, +m[1], +m[2]); step(1); E.Touch(1, 2, +m[1], +m[2]); step(3); show(t); };
 step(2); show('inicio');
 for (const t of ['MODO CARRERA', 'NUEVA CARRERA', 'ELEGIR CLUB', 'DIRIGIR ESTE CLUB']) tap(t);

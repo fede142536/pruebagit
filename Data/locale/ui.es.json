@@ -1505,7 +1505,7 @@
   "jobs.reason.FreshStart": "Te ofrece empezar de nuevo",
   "jobs.reason.Renewal": "Tu club quiere que sigas",
   "jobs.reason.Opening": "Te quiere como técnico",
-  "matter.contract": "{0} te propone renovar por {1} por semana",
+  "matter.contract": "Tu club te propone renovar",
   "sim.stop.contract": "Se frenó: tu club te propone renovar el contrato.",
   "priority.required": "EXCLUYENTE",
   "objective.5": "Ascenso",
