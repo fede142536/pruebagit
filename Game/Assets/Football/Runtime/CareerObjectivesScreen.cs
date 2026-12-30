@@ -60,7 +60,7 @@ namespace Football.Game
                 case ObjectiveCategory.Promotion:
                     return s.Position > 0 ? CareerText.Format("objective.now.position", s.Position, s.Clubs) : Locale.Get("objective.now.none");
                 case ObjectiveCategory.Survival:
-                    return s.AveragesPlace > 0 ? CareerText.Format("objective.now.averages", s.AveragesPlace, s.Clubs) : Locale.Get("objective.now.none");
+                    return s.SurvivalPlace > 0 ? CareerText.Format("objective.now.averages", s.SurvivalPlace, s.Clubs) : Locale.Get("objective.now.none");
                 case ObjectiveCategory.YouthDevelopment:
                     return CareerText.Format("objective.now.youth", CareerText.Percent(s.YouthMinutesShare));
                 case ObjectiveCategory.Finances:

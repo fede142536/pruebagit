@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|gestion|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas|pretemporada|estadisticas|var|previo|contrato|estadios|pintura> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--club puesto en la lista] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|gestion|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas|pretemporada|estadisticas|var|previo|contrato|estadios|pintura|clasicos> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--club puesto en la lista] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -170,6 +170,17 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
         await page.evaluate(() => { __E.ForceEye(-34, 21, -44, 12, 3, 16); }); await step(2); await shot('estadio-' + i + '-general'); await page.evaluate(() => { __E.ForceEye(30, 9, 4, -52, 9, 20); }); await step(2); await shot('estadio-' + i + '-popular'); await page.evaluate(() => { __E.ForceEye(0, 0, 0, 0, 0, 0); });
       }
       if (seen.size < clubs.length) throw new Error('hay estadios repetidos');
+    },
+    // La fiesta de los clásicos (D-363): papelitos, humo, banderas y trapos. Con --cruces "A/B,C/D" se eligen; el último de la lista sin clásico sirve para comparar.
+    async clasicos() {
+      const pairs = (option('--cruces') || 'Boca Juniors/River Plate,Newell\'s Old Boys/Rosario Central,Huracán/San Lorenzo,Boca Juniors/Tigre').split(',');
+      await open(); await step(5); await tap(/^AHORA NO/, false); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await step(20);
+      for (const [i, pair] of pairs.entries()) {
+        const [club, rival] = pair.split('/'), error = await page.evaluate(([c, r]) => __E.ForceMatch(c, r, true), [club, rival]); if (error) throw new Error(club + ': ' + error);
+        await step(20); await shot('clasico-' + i + '-entrada'); await kick(); await step(25); await shot('clasico-' + i + '-juego');
+        for (const [name, eye] of [['popular', [10, 7, 4, -52, 8, 16]], ['general', [-34, 21, -44, 12, 3, 16]], ['area', [-28, 14, 0, -50, 0, 0]], ['otra', [28, 14, 0, 50, 0, 0]]]) { await page.evaluate(e => { __E.ForceEye(...e); }, eye); await step(2); await shot('clasico-' + i + '-' + name); }
+        await page.evaluate(() => { __E.ForceEye(0, 0, 0, 0, 0, 0); });
+      }
     },
     // Mantenimiento del estadio (D-357): se eligen colores y una tribuna pasa a plateas, se contrata, y al terminar queda así. Después, cómo se ve en la cancha.
     async pintura() {

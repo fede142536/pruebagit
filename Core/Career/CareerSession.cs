@@ -355,7 +355,7 @@ namespace Football.Core.Career
                 }
 
                 int placed = 0;
-                foreach (Club c in data.Clubs.OrderByDescending(c => strength[c.Id]).ThenBy(c => c.Id))
+                foreach (Club c in data.Clubs.OrderByDescending(c => IsBig(db.Teams[c.Id - 1])).ThenByDescending(c => strength[c.Id]).ThenBy(c => c.Id))
                 {
                     c.Division = ++placed <= primeraSize ? 1 : 2;
                 }
@@ -407,6 +407,10 @@ namespace Football.Core.Career
             };
         }
 
+        /// <summary>Uno de los cinco grandes: siempre arranca en Primera, aunque la tabla del año anterior no le alcance (baja el peor de los demás).</summary>
+        /// <param name="def">Club del archivo de equipos.</param>
+        public static bool IsBig(TeamDefinition def) => BoardExpectations.ParseTier(def.Club?.Tier) == ClubTier.Big;
+
         /// <summary>Clubes de Primera en «Fútbol vintage».</summary>
         public const int VintageFirstDivision = 20;
 
@@ -422,7 +426,7 @@ namespace Football.Core.Career
             }
 
             int placed = 0;
-            foreach (int t in Enumerable.Range(0, db.Teams.Length).OrderByDescending(t => ClubStrength(db.Teams[t])).ThenBy(t => t))
+            foreach (int t in Enumerable.Range(0, db.Teams.Length).OrderByDescending(t => IsBig(db.Teams[t])).ThenByDescending(t => ClubStrength(db.Teams[t])).ThenBy(t => t))
             {
                 result[t] = ++placed <= primeraSize ? 1 : 2;
             }
@@ -537,6 +541,7 @@ namespace Football.Core.Career
             }
 
             StartContinentalCups();
+            StartSupercopas(first, ref nextId);
             BeginPreSeason();
         }
 
@@ -635,6 +640,7 @@ namespace Football.Core.Career
                 AiTransfersWeek();
                 AiFreeSigningsWeek();
                 RefillShortSquads();
+                DebtWeek();
                 if (HasClub)
                 {
                     RecruitingWeek();
@@ -1106,7 +1112,7 @@ namespace Football.Core.Career
 
         private static bool IsFirstDivisionLeague(Fixture f) => KindOf(f) == TournamentKind.Apertura || KindOf(f) == TournamentKind.Clausura;
 
-        /// <summary>Partido de una liga (Primera o Nacional B): cuenta para los promedios; la copa y la promoción no.</summary>
+        /// <summary>Partido de una liga (Primera o Nacional B); las copas y los partidos por el ascenso no.</summary>
         private static bool IsLeague(Fixture f) => IsFirstDivisionLeague(f) || KindOf(f) == TournamentKind.NacionalB;
 
         /// <summary>Clubes de Primera esta temporada (todos si no hay divisiones).</summary>
@@ -1133,15 +1139,6 @@ namespace Football.Core.Career
             return PrimeraIds().OrderByDescending(id => averages.Average(id, season)).ThenBy(id => annual.Contains(id) ? annual.IndexOf(id) : int.MaxValue).ThenBy(id => id).ToList();
         }
 
-        /// <summary>Clubes que descienden por los promedios: los últimos de <see cref="AveragesOrder"/>, el peor primero.</summary>
-        /// <param name="count">Cuántos.</param>
-        private List<int> WorstAverages(int count)
-        {
-            List<int> order = AveragesOrder(BuildAverages(), Data.Season);
-            order.Reverse();
-            return order.Take(count).ToList();
-        }
-
         private List<Standing> Table(Func<Fixture, bool> filter) => Ranked(Data.Fixtures.Where(filter).ToList());
 
         private List<Standing> Ranked(List<Fixture> all)
@@ -1154,18 +1151,23 @@ namespace Football.Core.Career
                 table.Add(f);
             }
 
+            ApplyPenalties(table, all);
             return table.Ranked();
         }
 
         private AveragesTable BuildAverages()
         {
+            // Solo cuentan los puntos en Primera y desde el último ascenso: lo que un club sumó en el Nacional B no lo protege.
             var averages = new AveragesTable(_cfg.Career.AveragesSeasons);
-            foreach (int season in Data.Competitions.Select(c => c.Season).Distinct())
+            var cameUp = new HashSet<int>();
+            foreach (int season in Data.Competitions.Select(c => c.Season).Distinct().OrderByDescending(s => s).Take(_cfg.Career.AveragesSeasons))
             {
-                foreach (Standing s in Table(f => f.CompetitionId / 10 == season && IsLeague(f)).Where(s => s.Played > 0))
+                foreach (Standing s in Table(f => f.CompetitionId / 10 == season && IsFirstDivisionLeague(f)).Where(s => s.Played > 0 && !cameUp.Contains(s.ClubId)))
                 {
                     averages.Record(s.ClubId, season, s.Points, s.Played);
                 }
+
+                cameUp.UnionWith(Data.Fixtures.Where(f => f.CompetitionId == CompetitionInfo.IdOf(season, TournamentKind.NacionalB)).SelectMany(f => new[] { f.HomeClubId, f.AwayClubId }));
             }
 
             return averages;
@@ -1216,11 +1218,10 @@ namespace Football.Core.Career
             }
             else
             {
-                foreach (int clubId in WorstAverages(cc.RelegatedClubs))
+                List<int> down = RelegatedNow(out int byAverages);
+                for (int i = 0; i < down.Count; i++)
                 {
-                    ClubFinances fin = Data.Finances[clubId];
-                    fin.Reputation = Math.Max(MinReputation, fin.Reputation - ReputationStepForRelegation);
-                    _inbox.Post(clubId == Data.UserClubId ? "news.user_relegated" : "news.relegated", Data.Club(clubId).Name);
+                    Relegate(down[i], i < byAverages);
                 }
             }
 
@@ -1429,6 +1430,11 @@ namespace Football.Core.Career
             if (AgreedDealOf(playerId) != null)
             {
                 return OfferBlock.AlreadyAgreed;
+            }
+
+            if (IsBannedFromSigning(Data.UserClubId))
+            {
+                return OfferBlock.Banned;
             }
 
             if (WouldBreakForeignQuota(p, Data.UserClubId))

@@ -158,7 +158,7 @@ namespace Football.Game
             {
                 case CareerAction.NewGame:
                     _slot = _screen.ChosenSlot;
-                    StartNew(_screen.ChosenTeam, _screen.Manager, _screen.PrimeraSize, _screen.Vintage, _screen.Country);
+                    StartNew(_screen.ChosenTeam, _screen.Manager, _screen.PrimeraSize, _screen.AllClubs, _screen.Country);
                     break;
                 case CareerAction.Sacked:
                     Sack();
@@ -417,12 +417,11 @@ namespace Football.Game
             }
         }
 
-        private void StartNew(int teamIndex, ManagerProfile manager, int primeraSize, bool vintage, string country)
+        private void StartNew(int teamIndex, ManagerProfile manager, int primeraSize, bool allClubs, string country)
         {
             try
             {
-                vintage = vintage && !_tournament;
-                TeamDatabase db = vintage ? TeamCatalog.VintageDatabase : TeamCatalog.Database;
+                TeamDatabase db = allClubs && !_tournament ? TeamCatalog.VintageDatabase : TeamCatalog.Database;
                 int seed = (int)(DateTime.Now.Ticks & int.MaxValue);
                 Session = CareerSession.NewGame(db, TeamCatalog.AllTeams[teamIndex].Name, DateTime.Now.Year, seed, Configs(), _tournament,
                     _tournament ? null : manager, _tournament ? 0 : primeraSize, _tournament ? country : null);
@@ -448,6 +447,7 @@ namespace Football.Game
                 }
 
                 Session = new CareerSession(data, Configs());
+                Session.LearnRivalries(TeamCatalog.Database.Rivalries);
                 Session.SetMarketTeams(TeamCatalog.AllTeams); // rivales de copa con plantel real y clubes a los que se les puede comprar
                 _screen.ShowSession(Session);
             }

@@ -34,13 +34,14 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
-        public void Primera_IsTheTwentyBestOfTheAnnualTable_AndNacionalHasTwentyNine()
+        public void Primera_HasTheFiveBigClubsAndTheBestOfTheAnnualTable_AndNacionalHasTwentyNine()
         {
             CareerSession s = NewVintage();
             Assert.That(s.Data.Clubs.Count(c => c.Division == 1), Is.EqualTo(20));
             Assert.That(s.Data.Clubs.Count(c => c.Division == 2), Is.EqualTo(29));
             string[] first = s.Data.Clubs.Where(c => c.Division == 1).Select(c => c.Name).ToArray();
-            Assert.That(first, Does.Contain("Boca Juniors").And.Contain("Tigre").And.Contain("Gimnasia y Esgrima (Mendoza)"), "puestos 1, 20 y 17");
+            Assert.That(first, Does.Contain("Boca Juniors").And.Contain("Sarmiento (Junín)").And.Contain("Gimnasia y Esgrima (Mendoza)"), "puestos 1, 19 y 17");
+            Assert.That(first, Does.Contain("Racing Club").And.Not.Contain("Tigre"), "Racing es uno de los cinco grandes: baja el peor de los otros, el 20º");
             Assert.That(first, Does.Not.Contain("Talleres"), "el 21º juega el Nacional");
             Assert.That(first, Does.Not.Contain("Godoy Cruz Antonio Tomba"));
         }

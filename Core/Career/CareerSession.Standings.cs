@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Football.Core.Competitions;
 using Football.Core.Domain;
 using Football.Core.MatchCore;
 
@@ -17,10 +18,14 @@ namespace Football.Core.Career
         Libertadores,
         /// <summary>Clasifica a la Copa Sudamericana.</summary>
         Sudamericana,
-        /// <summary>Asciende a Primera.</summary>
+        /// <summary>Asciende a Primera o juega la final por el primer ascenso.</summary>
         Promotion,
-        /// <summary>Descendería hoy por los promedios.</summary>
-        Relegation
+        /// <summary>Descendería hoy por los promedios o por la tabla anual.</summary>
+        Relegation,
+        /// <summary>Juega el reducido por el segundo ascenso.</summary>
+        Reducido,
+        /// <summary>Clasifica a la fase final del torneo (los primeros de cada zona).</summary>
+        Playoffs
     }
 
     /// <summary>Un jugador en una tabla de líderes (goleadores o asistidores).</summary>
@@ -43,17 +48,22 @@ namespace Football.Core.Career
         /// <summary>
         /// Zona de un puesto de la tabla según el formato argentino del juego: en la tabla anual, los primeros cupos van a la Libertadores y los siguientes a la
         /// Sudamericana (<see cref="Competitions.ContinentalConfig"/>); en el torneo, el líder es campeón y entra a la Libertadores; en la segunda división, los
-        /// primeros ascienden; y los últimos de los promedios descienden en cualquier tabla.
+        /// primeros pelean el ascenso; y los que hoy bajarían (por promedios o por tabla anual) se marcan en cualquier tabla.
         /// </summary>
         /// <param name="mode">0 = torneo en juego, 1 = tabla anual, 2 = promedios.</param>
-        /// <param name="rankIndex">Puesto en la tabla (0 = primero).</param>
+        /// <param name="rankIndex">Puesto en la tabla (0 = primero); en un torneo con zonas, el puesto en su zona.</param>
         /// <param name="clubId">Club del puesto.</param>
         /// <param name="relegated">Clubes que hoy descenderían (<see cref="RelegationCandidates"/>), para no volver a calcularlos en cada puesto; null = los calcula.</param>
         public TableZone ZoneOf(int mode, int rankIndex, int clubId, HashSet<int> relegated = null)
         {
+            if (mode == 0 && UserDivision == 1 && HasPlayoffs(CurrentTournament()))
+            {
+                return rankIndex < _cfg.Career.PlayoffTeamsPerZone ? TableZone.Playoffs : TableZone.None; // el puesto es el de su zona; el descenso no se juega acá
+            }
+
             if (UserDivision == 2)
             {
-                return mode != 2 && rankIndex < _cfg.Career.PromotedClubs ? TableZone.Promotion : TableZone.None;
+                return mode == 2 ? TableZone.None : SecondDivisionZoneOf(clubId);
             }
 
             if ((relegated ?? RelegationCandidates()).Contains(clubId))
@@ -73,12 +83,59 @@ namespace Football.Core.Career
             }
         }
 
-        /// <summary>Clubes de Primera que hoy descenderían por los promedios (los últimos; solo si ya se jugó algo).</summary>
+        /// <summary>Tabla del torneo en juego separada en sus dos zonas; una sola si juegan todos contra todos.</summary>
+        public List<List<Standing>> TournamentZones()
+        {
+            CompetitionInfo c = CurrentTournament();
+            List<Standing> all = TournamentTable();
+            if (!HasPlayoffs(c))
+            {
+                return new List<List<Standing>> { all };
+            }
+
+            return new[] { 1, 2 }.Select(zone =>
+            {
+                var members = new HashSet<int>(Data.Fixtures.Where(f => f.CompetitionId == c.Id && f.Group == zone).SelectMany(f => new[] { f.HomeClubId, f.AwayClubId }));
+                return all.Where(s => members.Contains(s.ClubId)).ToList();
+            }).ToList();
+        }
+
+        /// <summary>Tabla del torneo que le importa al usuario: la de su zona o, sin zonas, la completa.</summary>
+        public List<Standing> UserTournamentTable()
+        {
+            List<List<Standing>> zones = TournamentZones();
+            return zones.Find(z => z.Any(s => s.ClubId == Data.UserClubId)) ?? zones[0];
+        }
+
+        /// <summary>Clubes de Primera que hoy descenderían: el peor promedio y el último de la tabla anual (solo si ya se jugó algo).</summary>
         public HashSet<int> RelegationCandidates()
         {
-            List<AverageRow> rows = AveragesTable();
             bool started = Data.Fixtures.Any(f => f.IsPlayed);
-            return started ? new HashSet<int>(rows.Skip(Math.Max(0, rows.Count - _cfg.Career.RelegatedClubs)).Select(r => r.ClubId)) : new HashSet<int>();
+            return started ? new HashSet<int>(RelegatedNow(out _)) : new HashSet<int>();
+        }
+
+        private readonly Dictionary<int, TableZone> _secondZones = new Dictionary<int, TableZone>();
+        private DateTime _secondZonesDay;
+
+        // Zona de cada club del Nacional B: se calcula una vez por día para no rearmar la tabla en cada renglón.
+        private TableZone SecondDivisionZoneOf(int clubId)
+        {
+            if (_secondZones.Count == 0 || _secondZonesDay != Data.Today)
+            {
+                _secondZonesDay = Data.Today;
+                _secondZones.Clear();
+                List<List<int>> zones = SecondDivisionZones(Data.Season);
+                int last = zones.Count > 1 ? _cfg.Career.ReducidoTeams : _cfg.Career.ReducidoTeams + 1;
+                foreach (List<int> zone in zones)
+                {
+                    for (int i = 0; i < zone.Count; i++)
+                    {
+                        _secondZones[zone[i]] = i == 0 ? TableZone.Promotion : i < last ? TableZone.Reducido : TableZone.None;
+                    }
+                }
+            }
+
+            return _secondZones.TryGetValue(clubId, out TableZone found) ? found : TableZone.None;
         }
 
         /// <summary>Máximos goleadores de la temporada en la división del usuario (más goles primero; a igualdad, menos partidos).</summary>

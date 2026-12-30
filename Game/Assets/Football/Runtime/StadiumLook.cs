@@ -43,6 +43,9 @@ namespace Football.Game
         /// <summary>Árbitro, VAR, césped y altura (null = sin definir: los amistosos lo sortean).</summary>
         public MatchConditions Conditions;
 
+        /// <summary>Se juega un clásico: papelitos, humo de colores y más banderas y trapos (<see cref="DerbyTuning"/>).</summary>
+        public bool Derby;
+
         /// <summary>Desgaste del césped (0 a 1).</summary>
         public float Wear => Conditions?.PitchWear ?? 0f;
 

@@ -135,7 +135,7 @@ namespace Football.Core.Career
             if (demand.Category == ObjectiveCategory.Survival)
             {
                 // Con el promedio en zona de descenso no se le puede cobrar lo que hicieron otros: que no termine peor de lo que lo agarró.
-                bool safe = AveragesOrder(BuildAverages(), Data.Season).IndexOf(clubId) < clubs - _cfg.Career.RelegatedClubs;
+                bool safe = !RelegatedNow(out _).Contains(clubId);
                 return safe ? demand : new ClubDemand { Category = ObjectiveCategory.NationalSuccess, Place = place };
             }
 

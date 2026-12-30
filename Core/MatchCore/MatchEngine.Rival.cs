@@ -57,6 +57,56 @@ namespace Football.Core.MatchCore
             }
         }
 
+        /// <summary>
+        /// En los niveles altos el rival de la persona juega por encima de su plantel: compensa parte de la diferencia de calidad con técnica y cabeza. El cuerpo es el de siempre.
+        /// </summary>
+        private void RaiseCraft(TeamState team)
+        {
+            if (!FacesHuman(team))
+            {
+                foreach (MatchPlayer p in team.Players)
+                {
+                    p.Craft = 0f;
+                }
+
+                return;
+            }
+
+            float gap = MathF.Max(0f, KnowHow(Teams[1 - team.Index]) - KnowHow(team));
+            float craft = team.Difficulty.Craft + team.Difficulty.Rise * gap;
+            foreach (MatchPlayer p in team.Players)
+            {
+                p.Craft = craft;
+            }
+        }
+
+        // Promedio de lo técnico y lo mental de los que juegan, sin lo que suma el nivel.
+        private static float KnowHow(TeamState team)
+        {
+            float sum = 0f;
+            int count = 0;
+            foreach (MatchPlayer p in team.Players)
+            {
+                if (p.SentOff || p.IsKeeper)
+                {
+                    continue;
+                }
+
+                foreach (AttributeId id in Craftwork)
+                {
+                    sum += MathUtil.Skill01(p.Attr[id]);
+                    count++;
+                }
+            }
+
+            return count == 0 ? 0f : sum / count;
+        }
+
+        private static readonly AttributeId[] Craftwork =
+        {
+            AttributeId.Passing, AttributeId.Dribbling, AttributeId.FirstTouch, AttributeId.Tackling, AttributeId.Positioning, AttributeId.Decisions, AttributeId.Composure
+        };
+
         /// <summary>Multiplica la chance de sacarle la pelota al rival de la persona: según el nivel; reaccionando la cuida mejor y, cuando domina, se confía.</summary>
         private float RivalKeepsBall(MatchPlayer owner) =>
             FacesHuman(Teams[owner.Team]) ? Teams[owner.Team].Difficulty.LoseBall * (1f - (_rivalDrive > 0f ? Config.Rival.KeepBall : Config.Rival.Ease) * _rivalDrive) : 1f;

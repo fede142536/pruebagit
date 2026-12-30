@@ -235,6 +235,26 @@ namespace Football.Game
         public float LooseBallGraceSeconds = 0.5f;
     }
 
+    /// <summary>La fiesta de los clásicos: papelitos, humo de colores, banderas y trapos.</summary>
+    [Serializable]
+    public sealed class DerbyTuning
+    {
+        /// <summary>Papelitos que ya están tirados en el césped, según la calidad gráfica.</summary>
+        public int[] Litter = { 500, 1300, 1800, 2600 };
+        /// <summary>Lado de un papelito tirado (m).</summary>
+        public float LitterSize = 0.26f;
+        /// <summary>Papelitos que caen al empezar cada tiempo y tras un gol del local, según la calidad gráfica.</summary>
+        public int[] Papers = { 90, 300, 420, 700 };
+        /// <summary>Lado de los que caen (m), segundos que llueven y desde qué altura (m).</summary>
+        public float PaperSize = 0.3f, PaperSeconds = 16f, PaperHigh = 16f;
+        /// <summary>Columnas de humo en las tribunas, según la calidad gráfica.</summary>
+        public int[] Plumes = { 2, 4, 5, 7 };
+        /// <summary>Segundos que dura cada tanda de humo, segundos de descanso e intensidad (0 a 1).</summary>
+        public float SmokeSeconds = 15f, SmokeRest = 7f, SmokeStrength = 0.9f;
+        /// <summary>Separación entre banderas y entre trapos respecto de un partido común (menor = más), y metros por cada trapo grande del muro.</summary>
+        public float FlagGap = 0.5f, RagGap = 0.45f, WallRagEvery = 13f;
+    }
+
     /// <summary>Festejos de gol: cámaras, hinchada y efectos (se leen de <c>Resources/view_tuning.json</c>).</summary>
     [Serializable]
     public sealed class CelebrationTuning
@@ -1009,6 +1029,8 @@ namespace Football.Game
         public StadiumTuning Stadium = new StadiumTuning();
         /// <summary>Festejos de gol.</summary>
         public CelebrationTuning Celebration = new CelebrationTuning();
+        /// <summary>La fiesta de los clásicos.</summary>
+        public DerbyTuning Derby = new DerbyTuning();
         /// <summary>Entrada de los equipos a la cancha.</summary>
         public EntranceTuning Entrance = new EntranceTuning();
         /// <summary>Túnel propio del local, en los estadios que lo tienen.</summary>

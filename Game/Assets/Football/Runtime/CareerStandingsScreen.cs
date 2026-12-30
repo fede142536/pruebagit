@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using System.Text;
 using Football.Core.Career;
 using Football.Core.Common;
@@ -77,6 +78,8 @@ namespace Football.Game
                 case TableZone.Libertadores: color = Blue; return Locale.Get("zone.libertadores");
                 case TableZone.Sudamericana: color = Green; return Locale.Get("zone.sudamericana");
                 case TableZone.Promotion: color = UiTheme.Accent; return Locale.Get("zone.promotion");
+                case TableZone.Reducido: color = Blue; return Locale.Get("zone.reducido");
+                case TableZone.Playoffs: color = Green; return Locale.Get("zone.playoffs");
                 case TableZone.Relegation: color = UiTheme.Danger; return Locale.Get("zone.relegation");
                 default: color = Color.clear; return string.Empty;
             }
@@ -116,23 +119,34 @@ namespace Football.Game
             }
             else
             {
-                FillTable(_tab == 0 ? Session.TournamentTable() : Session.AnnualTable());
+                FillTable(_tab == 0 ? Session.TournamentZones() : new List<List<Standing>> { Session.AnnualTable() });
             }
 
-            _legend.text = Legend();
+            _legend.text = Legend() + (Session.HasDeductions ? "     " + Locale.Get("standings.deducted") : string.Empty);
         }
 
-        private void FillTable(List<Standing> table)
+        // Con dos zonas, cada una va en su mitad de la pantalla con sus propios puestos (la que tiene un club más, a la izquierda).
+        private void FillTable(List<List<Standing>> zones)
         {
+            bool split = zones.Count > 1;
+            List<Standing> table = zones.OrderByDescending(z => z.Count).SelectMany(z => z).ToList();
+            int half = split ? zones.Max(z => z.Count) : table.Count;
             StandingsBoard board = Show(table.Count, false);
             board.Begin("#", Locale.Get("career.col.club"), Locale.Get("career.col.points"), Locale.Get("career.col.played"), Locale.Get("career.col.won"), Locale.Get("career.col.drawn"),
                 Locale.Get("career.col.lost"), Locale.Get("career.col.gf"), Locale.Get("career.col.ga"), Locale.Get("career.col.gd"));
+            if (split)
+            {
+                int bigger = zones[1].Count > zones[0].Count ? 1 : 0;
+                board.NameHalves(Locale.Get("standings.zone." + bigger), Locale.Get("standings.zone." + (1 - bigger)));
+            }
+
             for (int i = 0; i < table.Count; i++)
             {
+                int place = i % half;
                 Standing s = table[i];
                 Club club = Data.Club(s.ClubId);
-                board.SetClub(i, TeamOf(club), s.ClubId == Data.UserClubId, ZoneColor(i, s.ClubId), CareerText.Num(i + 1), ClubLabel(club, StandingsBoard.NameLength),
-                    CareerText.Num(s.Points), CareerText.Num(s.Played), CareerText.Num(s.Won), CareerText.Num(s.Drawn), CareerText.Num(s.Lost), CareerText.Num(s.GoalsFor),
+                board.SetClub(i, TeamOf(club), s.ClubId == Data.UserClubId, ZoneColor(place, s.ClubId), CareerText.Num(place + 1), ClubLabel(club, StandingsBoard.NameLength),
+                    CareerText.Num(s.Points) + (s.Deducted > 0 ? "*" : string.Empty), CareerText.Num(s.Played), CareerText.Num(s.Won), CareerText.Num(s.Drawn), CareerText.Num(s.Lost), CareerText.Num(s.GoalsFor),
                     CareerText.Num(s.GoalsAgainst), s.GoalDifference == 0 ? "0" : CareerText.Delta(s.GoalDifference));
             }
         }

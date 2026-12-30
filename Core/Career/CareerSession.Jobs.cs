@@ -227,6 +227,7 @@ namespace Football.Core.Career
             Data.UserClubId = clubId;
             EnsureStaff();
             Data.Manager.Popularity = _cfg.Career.Jobs.NewJobPopularity;
+            ForgiveDebts(clubId);
             Data.SeasonStartCash = Data.Finances[clubId].Cash; // la directiva mide la caja desde que llega
             SignContract(offer.WeeklyWage, offer.End, offer.Demand);
             _jobOffers.Clear();

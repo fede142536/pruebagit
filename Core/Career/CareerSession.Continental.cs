@@ -50,21 +50,9 @@ namespace Football.Core.Career
                 return;
             }
 
-            int ChampionOf(TournamentKind kind)
-            {
-                CompetitionInfo c = Data.Competitions.Find(x => x.Id == CompetitionInfo.IdOf(Data.Season, kind));
-                if (c == null)
-                {
-                    return 0;
-                }
-
-                CompetitionRecord r = RecordOf(c);
-                return r.Finished ? r.ChampionClubId : 0;
-            }
-
             List<int> annual = AnnualTable(Data.Season, 1).Select(s => s.ClubId).ToList();
             StoreContinental(ContinentalQualification.Compute(next, cfg, annual,
-                new[] { ChampionOf(TournamentKind.Apertura), ChampionOf(TournamentKind.Clausura), ChampionOf(TournamentKind.Cup) }), true);
+                new[] { ChampionOf(Data.Season, TournamentKind.Apertura), ChampionOf(Data.Season, TournamentKind.Clausura), ChampionOf(Data.Season, TournamentKind.Cup) }), true);
         }
 
         private void StoreContinental(ContinentalSlots slots, bool announce)

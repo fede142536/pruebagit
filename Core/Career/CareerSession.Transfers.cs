@@ -452,6 +452,11 @@ namespace Football.Core.Career
                 return DealOutcome.Expired;
             }
 
+            if (IsBannedFromSigning(Data.UserClubId))
+            {
+                return DealOutcome.Banned;
+            }
+
             if (WouldBreakForeignQuota(p, Data.UserClubId))
             {
                 return DealOutcome.ForeignQuota;
@@ -537,6 +542,11 @@ namespace Football.Core.Career
             if (b == null || !Data.Players.TryGetValue(playerId, out Player p) || p.ClubId != b.HolderClubId || LoanOf(playerId) != null || AgreedDealOf(playerId) != null || RetiresBeforeTheWindow(p))
             {
                 return DealOutcome.Expired;
+            }
+
+            if (IsBannedFromSigning(Data.UserClubId))
+            {
+                return DealOutcome.Banned;
             }
 
             if (WouldBreakForeignQuota(p, Data.UserClubId))

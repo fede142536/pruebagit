@@ -18,14 +18,18 @@ namespace Football.Core.Career
         Cup,
         /// <summary>Nacional B (segunda división): todos contra todos, ida y vuelta.</summary>
         NacionalB,
-        /// <summary>Promoción entre el tercero del Nacional B y un club de Primera: ida y vuelta.</summary>
+        /// <summary>Partidos por el ascenso del Nacional B: la final por el primer ascenso (con dos zonas) y el reducido por el segundo. En partidas viejas, la promoción contra uno de Primera.</summary>
         Promotion,
         /// <summary>Fase final del Apertura: los mejores de cada zona, a partido único hasta la final.</summary>
         AperturaPlayoff,
         /// <summary>Fase final del Clausura.</summary>
         ClausuraPlayoff,
         /// <summary>Trofeo de Campeones: el campeón del Apertura contra el del Clausura, a partido único.</summary>
-        TrofeoCampeones
+        TrofeoCampeones,
+        /// <summary>Supercopa Argentina: el ganador del Trofeo de Campeones contra el de la Copa Argentina del año anterior.</summary>
+        SupercopaArgentina,
+        /// <summary>Supercopa Internacional: el Campeón de Liga (tabla anual) contra el ganador del Trofeo de Campeones del año anterior.</summary>
+        SupercopaInternacional
     }
 
     /// <summary>Precio cobrado y público de un partido de local del usuario (historial de entradas).</summary>

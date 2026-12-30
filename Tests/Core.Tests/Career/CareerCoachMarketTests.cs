@@ -438,7 +438,7 @@ namespace Football.Core.Tests.Career
             long wage = s.MyContract.WeeklyWage;
             int season = s.Data.Season, guard = 0;
             s.Config.Career.Board.FireThreshold = -1f;
-            while (s.Data.Season == season && guard++ < 500)
+            while (s.Proposal?.Reason != JobOfferReason.Renewal && guard++ < 500)
             {
                 s.Data.Manager.Popularity = 90f;
                 Day(s);

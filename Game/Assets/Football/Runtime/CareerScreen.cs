@@ -152,7 +152,7 @@ namespace Football.Game
         public string Country { get; private set; }
 
         /// <summary>true = «Fútbol vintage» (Primera de 20 + Nacional de 29); false = el modo clásico de 30 clubes.</summary>
-        public bool Vintage { get; private set; }
+        public bool AllClubs { get; private set; }
 
         /// <summary>DT de la partida nueva (null en el Torneo).</summary>
         public ManagerProfile Manager { get; private set; }
@@ -528,7 +528,7 @@ namespace Football.Game
                     ChosenTeam = _clubPage.Chosen;
                     PrimeraSize = _clubPage.PrimeraSize;
                     Country = _clubPage.Country;
-                    Vintage = _clubPage.Vintage;
+                    AllClubs = _clubPage.AllClubs;
                     Action = action;
                     break;
                 case CareerAction.AutoSave:
@@ -555,6 +555,7 @@ namespace Football.Game
                     _hub.ShowRequest();
                     break;
                 case MatterKind.JobOffers: OpenFrom(CareerSection.JobOffers, back); break;
+                case MatterKind.Debt: OpenFrom(CareerSection.Finance, back); break;
                 case MatterKind.Contract: OpenCoachContract(0, back); break;
                 case MatterKind.Unavailable: OpenMatchLineup(back); break; // el lesionado conserva su lugar en el once inicial: se lo reemplaza por hoy
                 case MatterKind.LeaveRequest:

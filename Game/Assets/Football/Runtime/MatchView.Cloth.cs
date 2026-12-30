@@ -96,7 +96,7 @@ namespace Football.Game
             }
 
             Vector3 along = stand == CrowdEnd.Lateral ? Vector3.right : Vector3.forward;
-            float spacing = popular ? t.FlagSpacing.x : stand == CrowdEnd.Lateral ? t.FlagSpacing.y : t.FlagSpacing.z;
+            float spacing = (popular ? t.FlagSpacing.x : stand == CrowdEnd.Lateral ? t.FlagSpacing.y : t.FlagSpacing.z) * (_look.Derby ? DerbyParty.FlagGap : 1f);
             PlaceFlags(sheet, plane, along, lower, length, spacing, seed, covered);
             int[] cuts = Cuts(steps);
             for (int i = 0; i < cuts.Length; i++)
@@ -165,7 +165,7 @@ namespace Football.Game
 
             float wallZ = steps * StepDepth - StepDepth * 0.5f - RagWallGap;
             Vector4 rope = StandBanners.Uv(BannerPiece.Plain);
-            int count = Mathf.Max(1, Mathf.RoundToInt(length / 28f));
+            int count = Mathf.Max(1, Mathf.RoundToInt(length / (_look.Derby ? DerbyParty.WallRagEvery : WallRagEvery)));
             for (int i = 0; i < count; i++)
             {
                 int rag = (i * 3 + seed) % StandBanners.LongRags;
@@ -176,13 +176,14 @@ namespace Football.Game
             }
         }
 
-        private const float UpperFlagGap = 1.5f, BalconyRagGap = 5f;
+        private const float UpperFlagGap = 1.5f, BalconyRagGap = 5f, WallRagEvery = 28f;
         private const int UpperSeed = 500;
 
         /// <summary>Una hilera de trapos atados a una baranda, a la distancia <paramref name="away"/> del primer escalón y a la altura <paramref name="height0"/>.</summary>
         private void HangRow(ClothSheet sheet, StandPlane plane, Vector3 away, float height0, float length, float gap, int seed)
         {
             CrowdTuning t = Fans;
+            gap *= _look.Derby ? DerbyParty.RagGap : 1f;
             float u = -length * 0.5f + gap;
             Vector4 rope = StandBanners.Uv(BannerPiece.Plain);
             int first = (int)(FanShapes.Mix(seed) % StandBanners.Rags); // cada tribuna empieza por otro trapo y no se repiten hasta que pasaron todos
@@ -215,6 +216,7 @@ namespace Football.Game
                 _tifo = 0f;
                 _tifoStay = 0f;
                 _tifoOut = true;
+                ShowerPapers();
             }
         }
 

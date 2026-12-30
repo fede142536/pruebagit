@@ -35,7 +35,9 @@ namespace Football.Core.Career
         /// <summary>Rompería el cupo de extranjeros.</summary>
         ForeignQuota,
         /// <summary>El jugador no quiere venir: juega en otro país, a un nivel más alto que el del club.</summary>
-        NotInterested
+        NotInterested,
+        /// <summary>El club está inhibido por sus deudas.</summary>
+        Banned
     }
 
     // Representantes (comisiones y primas), precontratos con jugadores a punto de quedar libres y el día de cierre de la ventana de pases. Los precontratos se guardan como
@@ -112,6 +114,11 @@ namespace Football.Core.Career
             if (IsRetiringThisSeason(playerId) || AgreedDealOf(playerId) != null)
             {
                 return PreContractResult.NotAvailable; // anunció su retiro: no firma con nadie
+            }
+
+            if (IsBannedFromSigning(Data.UserClubId))
+            {
+                return PreContractResult.Banned;
             }
 
             if (!IsExpiringSoon(p, AgentCfg.PreContractDays))

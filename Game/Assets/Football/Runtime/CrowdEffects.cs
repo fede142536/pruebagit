@@ -133,6 +133,23 @@ namespace Football.Game
             _object.SetActive(true);
         }
 
+        /// <summary>Humo solo en las tribunas durante toda la tanda (los clásicos).</summary>
+        /// <param name="first">Color principal del club.</param>
+        /// <param name="second">Color secundario.</param>
+        /// <param name="seconds">Duración (s).</param>
+        /// <param name="strength">Intensidad de 0 a 1.</param>
+        /// <param name="seed">Número de la tanda: cambia los lugares.</param>
+        public void BeginStands(Color first, Color second, float seconds, float strength, uint seed)
+        {
+            if (_object == null || _plumes == 0)
+            {
+                return;
+            }
+
+            Begin(first, second, seconds, strength, seed, _seat(FanHash(seed)));
+            _emit = seconds;
+        }
+
         /// <summary>Recibimiento: dos columnas de humo a los lados de la manga, y el resto del humo, las bengalas y los destellos en las tribunas, durante toda la salida.</summary>
         /// <param name="first">Color principal del club.</param>
         /// <param name="second">Color secundario.</param>

@@ -35,16 +35,29 @@ namespace Football.Core.Career
 
         // ------------------------------------------------------------------ Copa Argentina
 
-        /// <summary>Partido de eliminación directa: Copa Argentina, fases finales del Apertura y del Clausura y Trofeo de Campeones.</summary>
+        /// <summary>Partido de eliminación directa: Copa Argentina, fases finales del Apertura y del Clausura, partidos por el ascenso, Trofeo de Campeones y supercopas.</summary>
         public static bool IsCup(Fixture f)
         {
             var kind = (TournamentKind)(f.CompetitionId % 10);
-            return kind == TournamentKind.Cup || kind == TournamentKind.AperturaPlayoff || kind == TournamentKind.ClausuraPlayoff || kind == TournamentKind.TrofeoCampeones;
+            return kind == TournamentKind.Cup || kind == TournamentKind.AperturaPlayoff || kind == TournamentKind.ClausuraPlayoff || kind == TournamentKind.Promotion || IsChampionsCup(kind);
         }
+
+        /// <summary>Copa entre campeones, a un solo partido.</summary>
+        internal static bool IsChampionsCup(TournamentKind kind) =>
+            kind == TournamentKind.TrofeoCampeones || kind == TournamentKind.SupercopaArgentina || kind == TournamentKind.SupercopaInternacional;
 
         /// <summary>Cantidad de cruces de la ronda de un partido de eliminación directa (en su propia competición).</summary>
         /// <param name="f">Partido.</param>
-        public int TiesInRound(Fixture f) => Data.Fixtures.Count(x => x.CompetitionId == f.CompetitionId && x.Round == f.Round);
+        public int TiesInRound(Fixture f)
+        {
+            if (IsFirstPromotionFinal(f))
+            {
+                return 1;
+            }
+
+            int ties = Data.Fixtures.Count(x => x.CompetitionId == f.CompetitionId && x.Round == f.Round);
+            return KindOf(f) == TournamentKind.Promotion && Data.Fixtures.Any(x => x.CompetitionId == f.CompetitionId && x.Round == f.Round && IsFirstPromotionFinal(x)) ? ties - 1 : ties;
+        }
 
         private void StartCup(DateTime firstLeagueDate, ref int nextId)
         {
@@ -188,7 +201,7 @@ namespace Football.Core.Career
             bool title = table[0].Points - table[pos].Points <= maxGain;
             int qualifying = Math.Min(_cfg.Career.CupQualifiers, table.Count) - 1;
             bool qualification = Math.Abs(table[qualifying].Points - table[pos].Points) <= maxGain;
-            bool danger = Data.Club(f.HomeClubId).Division == 1 && WorstAverages(_cfg.Career.RelegatedClubs + 1).Contains(f.HomeClubId);
+            bool danger = Data.Club(f.HomeClubId).Division == 1 && RelegationOrder(out _).Take(_cfg.Career.RelegatedClubs + 1).Contains(f.HomeClubId);
             return title || qualification || danger ? MatchImportance.Decisive : MatchImportance.Meaningless;
         }
 
@@ -515,15 +528,16 @@ namespace Football.Core.Career
             float total = squad.Sum(p => Data.Conditions[p.Id].SeasonMinutes);
             float youth = squad.Where(p => p.AgeOn(Data.Today) <= _cfg.Career.Board.YouthAge).Sum(p => Data.Conditions[p.Id].SeasonMinutes);
             List<TicketRecord> tickets = SeasonTickets();
-            List<int> averages = UserDivision == 1 && table.Any(s => s.Played > 0) ? AveragesOrder(BuildAverages(), Data.Season) : new List<int>();
+            List<int> survival = UserDivision == 1 && table.Any(s => s.Played > 0) ? RelegationOrder(out _) : new List<int>();
+            survival.Reverse();
             return new BoardSnapshot
             {
                 Position = table.All(s => s.Played == 0) ? 0 : table.FindIndex(s => s.ClubId == Data.UserClubId) + 1, Clubs = table.Count,
                 QualifyingPlaces = _cfg.Career.CupQualifiers, YouthMinutesShare = total > 0f ? youth / total : 0f,
                 CashRatio = BoardCashRatio(),
                 AverageAttendance = tickets.Count == 0 ? -1f : tickets.Average(t => t.Attendance),
-                PromotionPlaces = UserDivision == 2 ? _cfg.Career.PromotedClubs : 0, WonPromotion = UserDivision == 2 && PromotionWinner(Data.Season) == Data.UserClubId,
-                AveragesPlace = averages.IndexOf(Data.UserClubId) + 1, SafePlaces = averages.Count - _cfg.Career.RelegatedClubs, LostPromotion = LostThePromotion(Data.UserClubId)
+                PromotionPlaces = UserDivision == 2 ? _cfg.Career.PromotedClubs : 0, WonPromotion = UserDivision == 2 && (PromotionWinner(Data.Season) == Data.UserClubId || FirstPromoted(Data.Season) == Data.UserClubId),
+                SurvivalPlace = survival.IndexOf(Data.UserClubId) + 1, SafePlaces = survival.Count - _cfg.Career.RelegatedClubs, LostPromotion = LostThePromotion(Data.UserClubId)
             };
         }
 

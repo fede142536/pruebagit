@@ -43,9 +43,13 @@ namespace Football.Core.Career
             switch (c?.Kind)
             {
                 case null:
-                case TournamentKind.Promotion:
-                    return null; // la promoción define una categoría, no un título
+                    return null;
+                case TournamentKind.Promotion: // la final entre los primeros de cada zona da el título del Nacional B; el reducido, solo el ascenso
+                    return won && f.Group == FirstPromotionGroup && SecondDivisionHasZones(c.Season) && !IsOldPromotion(PromotionFixtures(c.Season))
+                        ? Data.Competitions.Find(x => x.Id == CompetitionInfo.IdOf(c.Season, TournamentKind.NacionalB)).Name : null;
                 case TournamentKind.TrofeoCampeones:
+                case TournamentKind.SupercopaArgentina:
+                case TournamentKind.SupercopaInternacional:
                     return won ? c.Name : null;
                 case TournamentKind.Cup:
                     return won && IsFinal(f) ? c.Name : null;
@@ -55,16 +59,23 @@ namespace Football.Core.Career
                     return won && IsFinal(f) ? (Data.Competitions.Find(x => x.Id == CompetitionInfo.IdOf(c.Season, regular)) ?? c).Name : null;
                 default:
                     bool home = f.HomeClubId == Data.UserClubId;
-                    return !HasPlayoffs(c) && SecuresLeague(f, home ? userGoals : rivalGoals, home ? rivalGoals : userGoals) ? c.Name : null;
+                    int homeGoals = home ? userGoals : rivalGoals, awayGoals = home ? rivalGoals : userGoals;
+                    if (!HasPlayoffs(c) && SecuresLeague(f, homeGoals, awayGoals, x => x.CompetitionId == c.Id))
+                    {
+                        return c.Name;
+                    }
+
+                    return !Data.TournamentOnly && c.Kind == TournamentKind.Clausura && SecuresLeague(f, homeGoals, awayGoals, x => x.CompetitionId / 10 == c.Season && IsFirstDivisionLeague(x))
+                        ? LeagueChampionName + c.Season : null; // el que más puntos suma entre los dos torneos
             }
         }
 
         private bool IsFinal(Fixture f) => f.Round > 1 && TiesInRound(f) == 1 && Data.Fixtures.Where(x => x.CompetitionId == f.CompetitionId).Max(x => x.Round) == f.Round;
 
         /// <summary>El título por puntos queda asegurado con este resultado y todavía no lo estaba cuando terminó el partido anterior del usuario (si no, ya se festejó).</summary>
-        private bool SecuresLeague(Fixture today, int homeGoals, int awayGoals)
+        private bool SecuresLeague(Fixture today, int homeGoals, int awayGoals, Func<Fixture, bool> league)
         {
-            List<Fixture> all = Data.Fixtures.Where(x => x.CompetitionId == today.CompetitionId).ToList();
+            List<Fixture> all = Data.Fixtures.Where(league).ToList();
             if (!LeagueSecured(all.Select(x => x.Id == today.Id ? With(x, homeGoals, awayGoals) : x).ToList()))
             {
                 return false;

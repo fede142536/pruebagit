@@ -283,6 +283,7 @@ namespace Football.Game
                 case OfferBlock.ForeignQuota: Host.AlertForeignQuota(); break;
                 case OfferBlock.OverBudget: Say(CareerText.Format("deal.over_budget", CareerText.Money(Session.SpendableOnTransfers(Data.UserClubId)))); break;
                 case OfferBlock.TooMuchDebt: Say(CareerText.Format("deal.too_much_debt", CareerText.Percent(Session.DealCfg.MaxDebtShare))); break;
+                case OfferBlock.Banned: Say(Locale.Get("deal.banned")); break;
                 case OfferBlock.NotInterested: Say(WhyNot(Session, p) ?? string.Empty); break;
                 default: Say(Locale.Get(block == OfferBlock.AlreadyAgreed ? "career.offer.already_agreed" : "career.offer.not_for_sale")); break;
             }
@@ -345,7 +346,7 @@ namespace Football.Game
                 case ContractOutcome.NoBudget: Say(CareerText.Format("deal.room.over", CareerText.Money(Session.FreeWages))); break;
                 case ContractOutcome.OverTransferBudget: Say(CareerText.Format("deal.over_budget", CareerText.Money(Session.SpendableOnTransfers(Data.UserClubId)))); break;
                 case ContractOutcome.WalkedAway: Say(CareerText.Format("deal.walked", p.FirstName + " " + p.LastName)); break;
-                default: Say(Locale.Get(reply.Outcome == ContractOutcome.Resentful ? "contracts.result.Resentful" : "career.sign_failed")); break;
+                default: Say(Locale.Get(reply.Outcome == ContractOutcome.Banned ? "deal.banned" : reply.Outcome == ContractOutcome.Resentful ? "contracts.result.Resentful" : "career.sign_failed")); break;
             }
         }
 

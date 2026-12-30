@@ -335,6 +335,12 @@ namespace Football.Game
             }
         }
 
+        /// <summary>Cambia el texto de una sola celda.</summary>
+        /// <param name="row">Fila (0 = encabezado).</param>
+        /// <param name="column">Columna.</param>
+        /// <param name="text">Texto.</param>
+        public void SetCell(int row, int column, string text) => _cells[row, column].text = text;
+
         /// <summary>Escribe una fila.</summary>
         public void SetRow(int row, params string[] values)
         {

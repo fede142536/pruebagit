@@ -92,8 +92,10 @@ namespace Football.Core.Career
         public int CounterWageStep = 10;
         /// <summary>Pedido, como múltiplo de la oferta: hasta el primero suena razonable y hasta el segundo, ambicioso; más arriba, se pueden levantar.</summary>
         public float[] CounterMoods = { 1.12f, 1.4f };
-        /// <summary>Clubes que descienden por promedios al terminar la temporada.</summary>
+        /// <summary>Clubes que descienden al terminar la temporada (por promedios y por tabla anual).</summary>
         public int RelegatedClubs = 2;
+        /// <summary>De ellos, cuántos bajan por los promedios; el resto, por la tabla anual.</summary>
+        public int RelegatedByAverages = 1;
         /// <summary>Ingreso anual estimado por punto de reputación sobre el piso (para ajustar la masa salarial inicial al tamaño del club).</summary>
         public long RevenuePerReputation = 330_000_000;
         /// <summary>Reputación por debajo de la cual el ingreso estimado es el mínimo.</summary>
@@ -223,12 +225,12 @@ namespace Football.Core.Career
         public int[] PrimeraSizes = { 30, 24, 22, 20, 18, 16 };
         /// <summary>Clubes mínimos del Nacional B (si no, la cantidad de Primera no se ofrece).</summary>
         public int MinSecondDivisionClubs = 6;
-        /// <summary>Clubes del Nacional B que ascienden directo (los de mejor tabla).</summary>
+        /// <summary>Clubes del Nacional B que ascienden: el campeón y el ganador del reducido.</summary>
         public int PromotedClubs = 2;
-        /// <summary>El tercero del Nacional B juega la promoción contra el club de Primera que quedó a esta cantidad de puestos del final de los promedios (17.º de 20).</summary>
-        public int PlayoffFromBottom = 3;
-        /// <summary>Días entre el último partido de liga y la ida de la promoción, y entre la ida y la vuelta.</summary>
-        public int PlayoffDelayDays = 3, PlayoffLegSpacingDays = 3;
+        /// <summary>Hasta qué puesto de cada zona del Nacional B se pelea el ascenso (el primero juega la final; los demás, el reducido). Con una sola tabla, cuántos juegan el reducido. Se ajusta a la potencia de dos que entre.</summary>
+        public int ReducidoTeams = 8;
+        /// <summary>Días entre el último partido del Nacional B y los primeros por el ascenso, y entre las rondas del reducido.</summary>
+        public int PlayoffDelayDays = 3, ReducidoSpacingDays = 3;
         /// <summary>Días antes de un partido de local en que los socios revisan el precio.</summary>
         public int SupporterReviewDaysBefore = 3;
         /// <summary>Localía: espectadores con los que la hinchada aprieta al máximo.</summary>
@@ -299,6 +301,8 @@ namespace Football.Core.Career
         public DealConfig Deals = new DealConfig();
         /// <summary>Presupuesto del club del usuario.</summary>
         public BudgetConfig Budget = new BudgetConfig();
+        /// <summary>Consecuencias de vivir con la caja en rojo.</summary>
+        public DebtConfig Debt = new DebtConfig();
         /// <summary>Cuerpo técnico del club del usuario: contrataciones, cursos y lo que aporta cada puesto.</summary>
         public StaffConfig Staff = new StaffConfig();
         /// <summary>Representantes, precontratos y cierre de la ventana de pases.</summary>
@@ -428,6 +432,10 @@ namespace Football.Core.Career
         public int PlayoffRoundSpacingDays = 7;
         /// <summary>Días entre la final del Clausura y el Trofeo de Campeones.</summary>
         public int TrofeoDelayDays = 7;
+        /// <summary>Días desde el comienzo de la temporada en que se busca fecha para la Supercopa Argentina y la Supercopa Internacional.</summary>
+        public int[] SupercopaDays = { 52, 94 };
+        /// <summary>Días sin partido que se les deja a los dos clubes antes y después de una supercopa, y cuántos días se busca un hueco así.</summary>
+        public int SupercopaGapDays = 1, SupercopaSearchDays = 60;
 
         // ------------------------------------------------------------------ rendimiento
 
@@ -1025,10 +1033,22 @@ namespace Football.Core.Career
         public int[] WindowStartDays = { 20, 3, 4, 9, 11 };
         /// <summary>Días que dura la convocatoria.</summary>
         public int WindowDays = 9;
-        /// <summary>Jugadores que como máximo convoca la selección de cada club.</summary>
-        public int MaxPerClub = 3;
-        /// <summary>Media mínima para ser convocado.</summary>
-        public int MinOverall = 66;
+        /// <summary>Lista de la selección local por línea: arqueros, defensores, volantes y delanteros.</summary>
+        public int[] SquadByLine = { 3, 8, 8, 7 };
+        /// <summary>Selecciones de otros países que también convocan (códigos de nacionalidad) y cuántos jugadores de la liga se lleva cada una como máximo.</summary>
+        public string[] OtherNations = { "URU", "COL", "PAR", "CHI", "ECU", "PER", "VEN", "BOL", "BRA" };
+        /// <summary>Jugadores de la liga que se lleva como máximo cada una de las otras selecciones.</summary>
+        public int OtherNationPlayers = 6;
+        /// <summary>Jugadores que como máximo pierde cada club, sumando todas las selecciones.</summary>
+        public int MaxPerClub = 4;
+        /// <summary>Media mínima para ser convocado: por la selección local y por las otras.</summary>
+        public int MinOverall = 66, OtherMinOverall = 70;
+        /// <summary>Parte de los minutos de su club que tiene que haber jugado para que lo miren (0–1). Cuando el club todavía no jugó <see cref="RegularFromMatches"/> partidos, no se pide.</summary>
+        public float RegularShare = 0.5f;
+        /// <summary>Partidos del club en la temporada desde los que se mira quién juega.</summary>
+        public int RegularFromMatches = 3;
+        /// <summary>Puntos de media que valen un punto de forma sobre lo normal y haber jugado todos los minutos.</summary>
+        public float FormWeight = 2f, MinutesWeight = 4f;
         /// <summary>Estado físico máximo con el que vuelven (viajan y juegan).</summary>
         public float ReturnFitness = 0.7f;
         /// <summary>Probabilidad de volver lesionado.</summary>

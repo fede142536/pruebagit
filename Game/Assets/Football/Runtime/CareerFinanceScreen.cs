@@ -186,6 +186,13 @@ namespace Football.Game
             _value.text = Locale.Get("career.club_value") + ": " + CareerText.Money(Session.InfoOf(Data.UserClubId).ClubValue);
             _projection.text = CareerText.Format("finance.projection", CareerText.Money(s.ProjectedCash));
             _projection.color = s.ProjectedCash >= 0 ? UiTheme.Text : StatusColors.Bad;
+            DebtStage debt = Session.DebtOf(Data.UserClubId);
+            if (debt != DebtStage.None)
+            {
+                _projection.text = CareerText.Format("finance.debt." + (int)debt, Session.WeeksToNextDebtStage()); // en rojo, lo que importa es lo que viene
+                _projection.color = StatusColors.Bad;
+            }
+
             long total = 0;
             for (int i = 0; i < LegendRows; i++)
             {

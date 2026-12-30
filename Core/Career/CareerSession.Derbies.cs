@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using Football.Core.Data;
 using Football.Core.Domain;
 using Football.Core.MatchCore;
 
@@ -30,6 +31,31 @@ namespace Football.Core.Career
         private DerbyConfig DerbyCfg => _cfg.Career.Derbies;
 
         private static int LevelIndex(RivalryLevel level) => Math.Max(0, Math.Min(2, (int)level - 1));
+
+        /// <summary>Suma a una partida ya empezada los clásicos que el archivo de equipos aprendió después (y sube los que pasaron a ser más importantes).</summary>
+        /// <param name="rivalries">Rivalidades del archivo.</param>
+        public void LearnRivalries(IEnumerable<RivalryDefinition> rivalries)
+        {
+            foreach (RivalryDefinition r in rivalries ?? Array.Empty<RivalryDefinition>())
+            {
+                Club a = Data.Clubs.Find(c => c.Name == r.TeamA), b = Data.Clubs.Find(c => c.Name == r.TeamB);
+                if (a == null || b == null || !Enum.TryParse(r.Level, true, out RivalryLevel level))
+                {
+                    continue;
+                }
+
+                ClubRivalry known = Data.Rivalries.Find(x => (x.ClubA == a.Id && x.ClubB == b.Id) || (x.ClubA == b.Id && x.ClubB == a.Id));
+                if (known == null)
+                {
+                    Data.Rivalries.Add(new ClubRivalry { ClubA = a.Id, ClubB = b.Id, Level = level, Name = r.Name });
+                }
+                else if (level > known.Level)
+                {
+                    known.Level = level;
+                    known.Name = r.Name;
+                }
+            }
+        }
 
         /// <summary>Nombre de la rivalidad entre dos clubes ("" si no hay).</summary>
         /// <param name="a">Club.</param>

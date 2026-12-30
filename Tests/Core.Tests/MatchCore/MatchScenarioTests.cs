@@ -237,6 +237,7 @@ namespace Football.Core.Tests.MatchCore
             MatchPlayer defender = fouler ?? e.Players[13];
             e.TestPlace(owner, ownerAt);
             e.TestPlace(defender, ownerAt + new Vec2(-0.2f, 0.9f));
+            defender.Heading = (owner.Pos - defender.Pos).Angle; // lo mira: de espaldas no hay falta (D-361)
             owner.ActionTimer = Frozen;
             e.TestGiveBall(owner);
             defender.WantsTackle = true;
@@ -429,6 +430,7 @@ namespace Football.Core.Tests.MatchCore
                 MatchPlayer keeper = e.Players[11];
                 e.TestPlace(owner, new Vec2(44f, 2f));
                 e.TestPlace(keeper, new Vec2(44.2f, 2.9f));
+                keeper.Heading = (owner.Pos - keeper.Pos).Angle;
                 owner.ActionTimer = Frozen;
                 e.TestGiveBall(owner);
                 keeper.WantsTackle = true;

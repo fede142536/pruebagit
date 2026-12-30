@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using Football.Core.Data;
 using Football.Core.Domain;
@@ -117,9 +118,10 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(db.RivalryBetween("Godoy Cruz Antonio Tomba", "Independiente Rivadavia"), Is.EqualTo(RivalryLevel.Classic));
             Assert.That(db.RivalryBetween("Tigre", "Platense"), Is.EqualTo(RivalryLevel.Classic));
             Assert.That(NewFifteen.Count(n => db.Rivalries.Any(r => r.TeamA == n || r.TeamB == n)), Is.GreaterThanOrEqualTo(12), "casi todos los nuevos tienen rival histórico");
+            var all = new HashSet<string>(Football.Core.Tests.Career.CareerSessionTests.Vintage().Teams.Select(t => t.Name)); // hay clásicos entre clubes que solo están en Fútbol vintage
             foreach (RivalryDefinition r in db.Rivalries)
             {
-                Assert.That(db.Teams.Any(t => t.Name == r.TeamA) && db.Teams.Any(t => t.Name == r.TeamB), Is.True, r.Name);
+                Assert.That(all.Contains(r.TeamA) && all.Contains(r.TeamB), Is.True, r.Name);
                 Assert.That(Enum.TryParse(r.Level, true, out RivalryLevel _), Is.True, r.Level);
             }
         }

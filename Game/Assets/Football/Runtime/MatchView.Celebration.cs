@@ -44,6 +44,11 @@ namespace Football.Game
             _party = celebration;
             _partyScorer = scorer;
             _partyHost = team == (_hostIsSecondTeam ? 1 : 0);
+            if (_partyHost)
+            {
+                ShowerPapers();
+            }
+
             _partyTime = 0f;
             _partyOn = true;
             _partyCinematic = cinematic && scorer >= 0;
@@ -134,16 +139,18 @@ namespace Football.Game
 
             CelebrationTuning t = ViewTuning.Current.Celebration;
             int steps = Mathf.Min(_rows.Far, Mathf.Min(_rows.Left, _rows.Right));
-            _effects = new CrowdEffects(_root.transform, _meshes, ByQuality(t.SmokePlumes), ByQuality(t.Flares), ByQuality(t.CameraFlashes), hash =>
-            {
-                // Un lugar de las tres tribunas que se ven: las dos cabeceras y el lateral.
-                int row = (int)(hash % (uint)steps);
-                float along = ((hash >> 8) % 1000u) / 999f * 2f - 1f, off = StepOffset(row), top = StepTop(row);
-                uint stand = (hash >> 20) % 3u;
-                return stand == 2u
-                    ? new Vector3(along * _pitch.HalfLength, top, _pitch.HalfWidth + BoardDistance + off)
-                    : new Vector3((stand == 0u ? -1f : 1f) * (_pitch.HalfLength + BoardDistance + off), top, along * _pitch.HalfWidth);
-            });
+            _effects = new CrowdEffects(_root.transform, _meshes, ByQuality(t.SmokePlumes), ByQuality(t.Flares), ByQuality(t.CameraFlashes), hash => SeatFor(hash, steps));
+        }
+
+        // Un lugar de las tres tribunas que se ven, a partir de un número al azar: las dos cabeceras y el lateral.
+        private Vector3 SeatFor(uint hash, int steps)
+        {
+            int row = (int)(hash % (uint)steps);
+            float along = ((hash >> 8) % 1000u) / 999f * 2f - 1f, off = StepOffset(row), top = StepTop(row);
+            uint stand = (hash >> 20) % 3u;
+            return stand == 2u
+                ? new Vector3(along * _pitch.HalfLength, top, _pitch.HalfWidth + BoardDistance + off)
+                : new Vector3((stand == 0u ? -1f : 1f) * (_pitch.HalfLength + BoardDistance + off), top, along * _pitch.HalfWidth);
         }
 
         private static int ByQuality(int[] values) => values == null || values.Length == 0 ? 0 : values[Mathf.Clamp(GraphicsQuality.Level, 0, values.Length - 1)];
@@ -191,6 +198,7 @@ namespace Football.Game
             if (_camera != null)
             {
                 _effects?.Update(deltaTime, _camera.transform);
+                UpdateDerby(deltaTime);
             }
         }
 

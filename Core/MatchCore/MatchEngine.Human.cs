@@ -17,6 +17,9 @@ namespace Football.Core.MatchCore
             {
                 Teams[team].Controlled = null;
             }
+
+            RaiseCraft(Teams[0]);
+            RaiseCraft(Teams[1]);
         }
 
         /// <summary>

@@ -14456,7 +14456,7 @@
     {
       "TeamA": "Huracán",
       "TeamB": "San Lorenzo",
-      "Level": "Derby",
+      "Level": "Classic",
       "Name": "Clásico de Parque Patricios y Boedo"
     },
     {
@@ -14536,6 +14536,66 @@
       "TeamB": "Atlético Tucumán",
       "Level": "Rivalry",
       "Name": "Duelo del interior"
+    },
+    {
+      "TeamA": "Colón",
+      "TeamB": "Unión (Santa Fe)",
+      "Level": "Classic",
+      "Name": "Clásico santafesino"
+    },
+    {
+      "TeamA": "Vélez Sarsfield",
+      "TeamB": "Ferro Carril Oeste",
+      "Level": "Classic",
+      "Name": "Clásico del oeste"
+    },
+    {
+      "TeamA": "Chacarita Juniors",
+      "TeamB": "Atlanta",
+      "Level": "Classic",
+      "Name": "Clásico de Villa Crespo"
+    },
+    {
+      "TeamA": "Central Córdoba (Santiago del Estero)",
+      "TeamB": "Mitre (Santiago del Estero)",
+      "Level": "Classic",
+      "Name": "Clásico santiagueño"
+    },
+    {
+      "TeamA": "Los Andes",
+      "TeamB": "Temperley",
+      "Level": "Classic",
+      "Name": "Clásico de Lomas de Zamora"
+    },
+    {
+      "TeamA": "Almirante Brown",
+      "TeamB": "Deportivo Morón",
+      "Level": "Classic",
+      "Name": "Clásico del oeste bonaerense"
+    },
+    {
+      "TeamA": "Gimnasia y Esgrima (Mendoza)",
+      "TeamB": "Independiente Rivadavia",
+      "Level": "Classic",
+      "Name": "Clásico mendocino"
+    },
+    {
+      "TeamA": "Gimnasia y Esgrima (Mendoza)",
+      "TeamB": "Godoy Cruz Antonio Tomba",
+      "Level": "Derby",
+      "Name": "Derbi mendocino"
+    },
+    {
+      "TeamA": "Quilmes",
+      "TeamB": "Temperley",
+      "Level": "Derby",
+      "Name": "Derbi del sur"
+    },
+    {
+      "TeamA": "All Boys",
+      "TeamB": "Vélez Sarsfield",
+      "Level": "Derby",
+      "Name": "Derbi del oeste porteño"
     }
   ],
   "FreeAgents": [

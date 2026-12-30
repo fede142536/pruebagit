@@ -28,7 +28,9 @@ namespace Football.Core.Career
         /// <summary>El pase no entra en el presupuesto de fichajes.</summary>
         OverTransferBudget,
         /// <summary>El jugador se cansó de negociar y se cayó el pase.</summary>
-        WalkedAway
+        WalkedAway,
+        /// <summary>El club está inhibido por sus deudas: no puede sumar jugadores.</summary>
+        Banned
     }
 
     // Contratos: vencimientos, renovaciones, jugadores libres.
@@ -128,6 +130,11 @@ namespace Football.Core.Career
             if (!Data.Players.TryGetValue(playerId, out Player p) || !IsFreeAgent(p))
             {
                 return ContractOutcome.NotAvailable;
+            }
+
+            if (IsBannedFromSigning(Data.UserClubId))
+            {
+                return ContractOutcome.Banned;
             }
 
             if (ReleasedByUs(playerId))

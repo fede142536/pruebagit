@@ -88,6 +88,16 @@ namespace Football.Core.Career
                     continue; // el campeón lo anuncia el torneo (Apertura o Clausura) al terminar su fase final
                 }
 
+                if (c.Kind == TournamentKind.Promotion)
+                {
+                    if (record.UserPlayed > 0)
+                    {
+                        _ceremonies.Add(record);
+                    }
+
+                    continue; // no es un título: el ascenso se anuncia al cerrar la temporada
+                }
+
                 if (Data.Fixtures.Any(f => f.CompetitionId == c.Id && Involves(f, Data.UserClubId)))
                 {
                     _ceremonies.Add(record); // solo se muestran las competiciones en las que jugó el usuario
@@ -107,11 +117,13 @@ namespace Football.Core.Career
         /// <summary>Todas las competiciones que se armaron (de la más reciente a la más antigua) con el resultado del usuario.</summary>
         public List<CompetitionRecord> CompetitionHistory() =>
             Data.Competitions.Where(c => Data.Fixtures.Any(f => f.CompetitionId == c.Id && Involves(f, Data.UserClubId)))
-                .OrderByDescending(c => c.Season).ThenBy(c => KindOrder(c.Kind)).Select(RecordOf).ToList();
+                .Select(RecordOf)
+                .Concat(Data.Competitions.Select(c => c.Season).Distinct().Select(LeagueChampionRecord).Where(r => r != null))
+                .OrderByDescending(r => r.Season).ThenBy(r => KindOrder(r.Kind)).ToList();
 
         private static int KindOrder(TournamentKind kind) =>
             kind == TournamentKind.Apertura ? 0 : kind == TournamentKind.AperturaPlayoff ? 1 : kind == TournamentKind.NacionalB ? 2 : kind == TournamentKind.Cup ? 3
-            : kind == TournamentKind.Clausura ? 4 : kind == TournamentKind.ClausuraPlayoff ? 5 : kind == TournamentKind.TrofeoCampeones ? 6 : 7;
+            : kind == TournamentKind.Clausura ? 4 : kind == TournamentKind.ClausuraPlayoff ? 5 : kind == TournamentKind.TrofeoCampeones ? 6 : IsChampionsCup(kind) ? 7 : 8;
 
         private CompetitionRecord RecordOf(CompetitionInfo c)
         {
@@ -119,7 +131,7 @@ namespace Football.Core.Career
             List<Fixture> fixtures = Data.Fixtures.Where(f => f.CompetitionId == c.Id).ToList();
             List<Fixture> mine = fixtures.Where(f => Involves(f, Data.UserClubId)).OrderBy(f => f.Date).ToList();
             record.UserPlayed = mine.Count(f => f.IsPlayed);
-            if (c.Kind == TournamentKind.TrofeoCampeones)
+            if (IsChampionsCup(c.Kind))
             {
                 record.Finished = fixtures.Count > 0 && fixtures.All(f => f.IsPlayed);
                 record.ChampionClubId = record.Finished ? Knockout.Winner(fixtures[0], new SeededRandom(Mix(fixtures[0].Id * 31L))) : 0;
@@ -136,9 +148,9 @@ namespace Football.Core.Career
 
             if (c.Kind == TournamentKind.Promotion)
             {
-                record.ChampionClubId = PromotionWinner(c.Season); // el club que juega en Primera
+                record.ChampionClubId = PromotionWinner(c.Season); // el que gana el último ascenso
                 record.Finished = record.ChampionClubId != 0;
-                record.UserChampion = record.Finished && record.ChampionClubId == Data.UserClubId;
+                record.UserChampion = record.Finished && (record.ChampionClubId == Data.UserClubId || FirstPromoted(c.Season) == Data.UserClubId);
                 return record;
             }
 
@@ -211,7 +223,7 @@ namespace Football.Core.Career
         public List<int> SeasonsWithFixtures() => Data.Competitions.Select(c => c.Season).Distinct().OrderByDescending(s => s).ToList();
 
         /// <summary>Nombre de la competición de un partido («Apertura 2026», «Copa Argentina 2026»).</summary>
-        public string CompetitionName(Fixture f) => Data.Competitions.Find(c => c.Id == f.CompetitionId)?.Name ?? string.Empty;
+        public string CompetitionName(Fixture f) => IsFirstPromotionFinal(f) ? "Final por el ascenso " + f.CompetitionId / 10 : Data.Competitions.Find(c => c.Id == f.CompetitionId)?.Name ?? string.Empty;
 
         // ------------------------------------------------------------------ cruces de la copa
 

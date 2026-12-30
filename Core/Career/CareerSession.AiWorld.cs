@@ -52,7 +52,7 @@ namespace Football.Core.Career
             }
 
             int deals = 0;
-            List<Club> buyers = Data.Clubs.Where(c => c.Id != Data.UserClubId && Data.Finances[c.Id].TransferBudget > 0).OrderBy(c => c.Id).ToList();
+            List<Club> buyers = Data.Clubs.Where(c => c.Id != Data.UserClubId && Data.Finances[c.Id].TransferBudget > 0 && !IsBannedFromSigning(c.Id)).OrderBy(c => c.Id).ToList();
             if (buyers.Count == 0)
             {
                 return;
@@ -291,27 +291,32 @@ namespace Football.Core.Career
         /// </summary>
         private void BalanceAiBudgets()
         {
-            CareerConfig cc = _cfg.Career;
             foreach (Club club in Data.Clubs.Where(c => c.Id != Data.UserClubId))
             {
-                ClubFinances f = Data.Finances[club.Id];
-                double income = IncomeForWages(f), wages = WeeklyWages(club.Id) * (double)WeeksPerYear;
-                if (income <= 0 || wages <= 0)
-                {
-                    continue;
-                }
-
-                float share = f.Cash < 0 ? cc.AiDebtWageShare : f.Cash > income ? cc.AiRichWageShare : cc.AiWageShare;
-                double scale = Math.Min(cc.AiMaxWageRise, Math.Max(f.Cash < 0 ? cc.AiMaxWageCut : f.Cash > income ? 1.0 : cc.AiWageTrim, income * share / wages));
-                foreach (Player p in FullRoster(club.Id).Where(p => p.Contract != null))
-                {
-                    p.Contract.WeeklyWage = (long)(p.Contract.WeeklyWage * scale);
-                }
-
-                f.TransferBudget = Math.Max(0L, (long)(f.Cash * (double)cc.TransferBudgetShare));
-                club.TransferBudget = f.TransferBudget;
-                f.WeeklyWageBudget = Math.Max(f.WeeklyWageBudget, (long)(WeeklyWages(club.Id) * (double)cc.WageBudgetMargin));
+                BalanceAiBudget(club);
             }
+        }
+
+        private void BalanceAiBudget(Club club)
+        {
+            CareerConfig cc = _cfg.Career;
+            ClubFinances f = Data.Finances[club.Id];
+            double income = IncomeForWages(f), wages = WeeklyWages(club.Id) * (double)WeeksPerYear;
+            if (income <= 0 || wages <= 0)
+            {
+                return;
+            }
+
+            float share = f.Cash < 0 ? cc.AiDebtWageShare : f.Cash > income ? cc.AiRichWageShare : cc.AiWageShare;
+            double scale = Math.Min(cc.AiMaxWageRise, Math.Max(f.Cash < 0 ? cc.AiMaxWageCut : f.Cash > income ? 1.0 : cc.AiWageTrim, income * share / wages));
+            foreach (Player p in FullRoster(club.Id).Where(p => p.Contract != null))
+            {
+                p.Contract.WeeklyWage = (long)(p.Contract.WeeklyWage * scale);
+            }
+
+            f.TransferBudget = Math.Max(0L, (long)(f.Cash * (double)cc.TransferBudgetShare));
+            club.TransferBudget = f.TransferBudget;
+            f.WeeklyWageBudget = Math.Max(f.WeeklyWageBudget, (long)(WeeklyWages(club.Id) * (double)cc.WageBudgetMargin));
         }
 
         private double RecentPointsPerGame(int clubId, out int played)

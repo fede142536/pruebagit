@@ -132,7 +132,9 @@ namespace Football.Core.Domain
         /// <summary>El club ya tiene el cupo de extranjeros: hay que vender uno antes.</summary>
         ForeignQuota,
         /// <summary>El jugador no quiere venir (el motivo, en <c>CareerSession.WhyWontCome</c>).</summary>
-        NotInterested
+        NotInterested,
+        /// <summary>El club está inhibido por sus deudas.</summary>
+        Banned
     }
 
     /// <summary>Noticia del buzón (el texto sale de los archivos de idioma con la clave y los datos).</summary>

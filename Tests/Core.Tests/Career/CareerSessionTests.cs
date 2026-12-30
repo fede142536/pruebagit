@@ -152,7 +152,7 @@ namespace Football.Core.Tests.Career
             string[] keys = s.Inbox.Items.Select(n => n.Key).ToArray();
             Assert.That(keys.Count(k => k == "news.libertadores" || k == "news.user_libertadores"), Is.EqualTo(6), "seis cupos de Libertadores");
             Assert.That(keys.Any(k => k == "news.sudamericana" || k == "news.user_sudamericana"), Is.True);
-            Assert.That(keys.Count(k => k == "news.relegated" || k == "news.user_relegated"), Is.EqualTo(2));
+            Assert.That(keys.Count(k => k.Contains("relegated")), Is.EqualTo(2));
             Assert.That(keys, Does.Contain("news.season_end"));
             Assert.That(s.Data.Players.Count, Is.GreaterThan(playersBefore), "llegaron juveniles");
             Assert.That(s.Data.Finances.Values.Sum(f => f.Cash), Is.Not.EqualTo(cashBefore), "hubo sueldos e ingresos");

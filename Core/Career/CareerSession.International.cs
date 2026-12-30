@@ -5,11 +5,12 @@ using Football.Core.Domain;
 
 namespace Football.Core.Career
 {
-    // Selección nacional: en las fechas FIFA los mejores jugadores de nacionalidad local de cada club se van convocados (no juegan con su club), vuelven cansados y a veces
+    // Selecciones: en las fechas FIFA cada una arma su lista con los mejores de la liga que además juegan en su club; no están disponibles esos días, vuelven cansados y a veces
     // lesionados. El estado vive en PlayerCondition.AwayDays (no se guarda) y se recompone desde OperationsState.Blobs["callups"] ("jugador|días;…") al cargar.
     public sealed partial class CareerSession
     {
         private const string CallupsKey = "callups", WindowKey = "intlwindow";
+        private const float MatchMinutes = 90f, NormalForm = 6f;
 
         private InternationalConfig Intl => _cfg.Career.International;
 
@@ -95,28 +96,78 @@ namespace Football.Core.Career
             }
 
             Data.Ops.Blobs[WindowKey] = stamp;
-            bool any = false;
-            foreach (Club club in Data.Clubs)
+            var perClub = new Dictionary<int, int>();
+            List<Player> chosen = LocalSquad(perClub);
+            foreach (string nation in ic.OtherNations)
             {
-                List<Player> chosen = FullRoster(club.Id).Where(p => string.Equals(p.Nationality, _cfg.Career.HomeNationality, StringComparison.OrdinalIgnoreCase)
-                                                                    && !Data.Conditions[p.Id].InReserve && Data.Conditions[p.Id].InjuryDays <= 0
-                                                                    && PlayerRatings.Overall(p.Attributes, p.Position) >= ic.MinOverall)
-                    .OrderByDescending(p => PlayerRatings.Overall(p.Attributes, p.Position)).ThenBy(p => p.Id).Take(ic.MaxPerClub).ToList();
-                foreach (Player p in chosen)
-                {
-                    PlayerCondition cond = Data.Conditions[p.Id];
-                    cond.AwayDays = ic.WindowDays;
-                    cond.Morale = Common.MathUtil.Clamp(cond.Morale + ic.CallupMorale, 0f, 100f);
-                    any = true;
-                }
-
-                if (club.Id == Data.UserClubId && chosen.Count > 0)
-                {
-                    _inbox.Post("news.callup", string.Join(", ", chosen.Select(FullName)), Num(ic.WindowDays));
-                }
+                chosen.AddRange(Pick(Candidates(nation, ic.OtherMinOverall), ic.OtherNationPlayers, perClub));
             }
 
-            return any;
+            foreach (Player p in chosen)
+            {
+                PlayerCondition cond = Data.Conditions[p.Id];
+                cond.AwayDays = ic.WindowDays;
+                cond.Morale = Common.MathUtil.Clamp(cond.Morale + ic.CallupMorale, 0f, 100f);
+            }
+
+            List<Player> mine = chosen.Where(p => p.ClubId == Data.UserClubId).ToList();
+            if (mine.Count > 0)
+            {
+                _inbox.Post("news.callup", string.Join(", ", mine.Select(p => FullName(p) + (IsLocal(p) ? string.Empty : " (" + p.Nationality + ")"))), Num(ic.WindowDays));
+            }
+
+            return chosen.Count > 0;
+        }
+
+        private bool IsLocal(Player p) => string.Equals(p.Nationality, _cfg.Career.HomeNationality, StringComparison.OrdinalIgnoreCase);
+
+        // La lista local tiene lugares por línea: si no, se irían todos volantes.
+        private List<Player> LocalSquad(Dictionary<int, int> perClub)
+        {
+            List<Player> all = Candidates(_cfg.Career.HomeNationality, Intl.MinOverall);
+            var squad = new List<Player>();
+            for (int line = 0; line < Intl.SquadByLine.Length; line++)
+            {
+                squad.AddRange(Pick(all.Where(p => (int)PlayerRatings.LineOf(p.Position) == line).ToList(), Intl.SquadByLine[line], perClub));
+            }
+
+            return squad;
+        }
+
+        private List<Player> Pick(List<Player> candidates, int places, Dictionary<int, int> perClub)
+        {
+            var picked = new List<Player>();
+            foreach (Player p in candidates)
+            {
+                perClub.TryGetValue(p.ClubId.Value, out int gone);
+                if (picked.Count >= places || gone >= Intl.MaxPerClub)
+                {
+                    continue;
+                }
+
+                perClub[p.ClubId.Value] = gone + 1;
+                picked.Add(p);
+            }
+
+            return picked;
+        }
+
+        // Los que se pueden convocar de una nacionalidad, del mejor al peor: titulares de su club, sanos y con nivel. Cuentan la media, la forma y cuánto juegan.
+        private List<Player> Candidates(string nation, int minOverall)
+        {
+            InternationalConfig ic = Intl;
+            Dictionary<int, int> played = Data.Clubs.ToDictionary(c => c.Id, c => SeasonFixtures().Count(f => f.IsPlayed && Involves(f, c.Id)));
+            return Data.Players.Values
+                .Where(p => p.ClubId > 0 && string.Equals(p.Nationality, nation, StringComparison.OrdinalIgnoreCase) && Data.Conditions.TryGetValue(p.Id, out PlayerCondition c)
+                            && !c.InReserve && c.InjuryDays <= 0 && c.AwayDays <= 0)
+                .Select(p => new
+                {
+                    Player = p, Overall = PlayerRatings.Overall(p.Attributes, p.Position), Form = Data.Conditions[p.Id].Form,
+                    Share = played.TryGetValue(p.ClubId.Value, out int n) && n >= ic.RegularFromMatches ? Math.Min(1f, Data.Conditions[p.Id].SeasonMinutes / (n * MatchMinutes)) : 1f
+                })
+                .Where(x => x.Overall >= minOverall && x.Share >= ic.RegularShare)
+                .OrderByDescending(x => x.Overall + (x.Form - NormalForm) * ic.FormWeight + x.Share * ic.MinutesWeight).ThenBy(x => x.Player.Id)
+                .Select(x => x.Player).ToList();
         }
 
         private bool ReturnFromDuty()

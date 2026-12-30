@@ -13,15 +13,21 @@ namespace Football.Core.Career
         private static TournamentKind PlayoffKindOf(TournamentKind regular) => regular == TournamentKind.Apertura ? TournamentKind.AperturaPlayoff : TournamentKind.ClausuraPlayoff;
 
         /// <summary>Si el Apertura o el Clausura tienen fase final: con zonas y fuera del modo Torneo.</summary>
-        /// <param name="regular">Torneo (Apertura o Clausura).</param>
+        /// <param name="regular">Torneo (Apertura, Clausura o Nacional B).</param>
         public bool HasPlayoffs(CompetitionInfo regular) =>
-            !Data.TournamentOnly && (regular.Kind == TournamentKind.Apertura || regular.Kind == TournamentKind.Clausura)
+            !Data.TournamentOnly && (regular.Kind == TournamentKind.Apertura || regular.Kind == TournamentKind.Clausura || regular.Kind == TournamentKind.NacionalB)
             && Data.Fixtures.Any(f => f.CompetitionId == regular.Id && f.Group > 0);
 
         /// <summary>Final de la fase final de un torneo (null si todavía no se armó).</summary>
         /// <param name="regular">Apertura o Clausura.</param>
         public Fixture PlayoffFinal(CompetitionInfo regular)
         {
+            if (regular.Kind == TournamentKind.NacionalB)
+            {
+                List<Fixture> promotion = PromotionFixtures(regular.Season);
+                return IsOldPromotion(promotion) ? null : promotion.Find(f => f.Group == FirstPromotionGroup);
+            }
+
             List<Fixture> po = Data.Fixtures.Where(f => f.CompetitionId == CompetitionInfo.IdOf(regular.Season, PlayoffKindOf(regular.Kind))).ToList();
             if (po.Count == 0)
             {
@@ -63,6 +69,7 @@ namespace Football.Core.Career
                 }
             }
 
+            AnnounceLeagueChampion();
             StartTrofeo(season);
         }
 
@@ -158,25 +165,17 @@ namespace Football.Core.Career
             }
         }
 
-        /// <summary>Cuando terminaron las dos fases finales, el campeón del Apertura juega contra el del Clausura (si es el mismo club, no hay Trofeo: ya ganó los dos).</summary>
+        /// <summary>Cuando terminaron el Apertura y el Clausura, sus campeones juegan el Trofeo (si es el mismo club no se juega: ya es suyo).</summary>
         private void StartTrofeo(int season)
         {
             int id = CompetitionInfo.IdOf(season, TournamentKind.TrofeoCampeones);
-            CompetitionInfo apertura = Data.Competitions.Find(c => c.Id == CompetitionInfo.IdOf(season, TournamentKind.Apertura));
-            CompetitionInfo clausura = Data.Competitions.Find(c => c.Id == CompetitionInfo.IdOf(season, TournamentKind.Clausura));
-            if (Data.Competitions.Any(c => c.Id == id) || apertura == null || clausura == null || !HasPlayoffs(apertura) || !HasPlayoffs(clausura))
+            if (Data.Competitions.Any(c => c.Id == id))
             {
                 return;
             }
 
-            Fixture finalA = PlayoffFinal(apertura), finalC = PlayoffFinal(clausura);
-            if (finalA == null || finalC == null || !finalA.IsPlayed || !finalC.IsPlayed)
-            {
-                return;
-            }
-
-            int championA = Knockout.Winner(finalA, new SeededRandom(Mix(finalA.Id * 31L))), championC = Knockout.Winner(finalC, new SeededRandom(Mix(finalC.Id * 31L)));
-            if (championA == championC)
+            int championA = ChampionOf(season, TournamentKind.Apertura), championC = ChampionOf(season, TournamentKind.Clausura);
+            if (championA == 0 || championC == 0 || championA == championC)
             {
                 return;
             }
@@ -185,7 +184,8 @@ namespace Football.Core.Career
             Data.Fixtures.Add(new Fixture
             {
                 Id = Data.Fixtures.Max(f => f.Id) + 1, CompetitionId = id, Round = 1, HomeClubId = championA, AwayClubId = championC,
-                Date = finalC.Date.AddDays(_cfg.Career.TrofeoDelayDays)
+                Date = Data.Fixtures.Where(f => f.CompetitionId / 10 == season && (KindOf(f) == TournamentKind.Clausura || KindOf(f) == TournamentKind.ClausuraPlayoff)).Max(f => f.Date)
+                    .AddDays(_cfg.Career.TrofeoDelayDays)
             });
         }
     }

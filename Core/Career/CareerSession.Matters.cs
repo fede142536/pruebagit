@@ -30,7 +30,9 @@ namespace Football.Core.Career
         /// <summary>El plan de la pretemporada todavía no se revisó.</summary>
         PreSeasonPlan,
         /// <summary>Su club le propuso renovar el contrato.</summary>
-        Contract
+        Contract,
+        /// <summary>La caja está en rojo y se acerca una consecuencia.</summary>
+        Debt
     }
 
     /// <summary>Un asunto sin resolver. Sale del estado de la partida: sigue en la lista hasta que se resuelve, se haya leído o no la noticia.</summary>
@@ -67,6 +69,11 @@ namespace Football.Core.Career
             }
 
             Matter offers = null;
+            if (HasClub && DebtOf(Data.UserClubId) != DebtStage.None)
+            {
+                list.Add(new Matter { Kind = MatterKind.Debt, Amount = -Data.Finances[Data.UserClubId].Cash, Latest = (int)DebtOf(Data.UserClubId), DaysLeft = WeeksToNextDebtStage() * DaysPerWeek });
+            }
+
             if (_jobOffers.Count > 0)
             {
                 DateTime first = _jobOffers.Where(o => o.Expires != default).Select(o => o.Expires).DefaultIfEmpty(DateTime.MaxValue).Min();

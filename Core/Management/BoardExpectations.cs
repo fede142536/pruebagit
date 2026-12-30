@@ -81,7 +81,7 @@ namespace Football.Core.Management
         /// <summary>Ganó la promoción a Primera.</summary>
         public bool WonPromotion;
         /// <summary>Puesto en la tabla de los promedios (0 = sin datos) y último puesto que se salva.</summary>
-        public int AveragesPlace, SafePlaces;
+        public int SurvivalPlace, SafePlaces;
         /// <summary>Perdió la promoción: desciende aunque no haya terminado entre los últimos.</summary>
         public bool LostPromotion;
     }
@@ -206,8 +206,8 @@ namespace Football.Core.Management
                     return s.WonPromotion || (s.Position > 0 && s.Position <= s.PromotionPlaces) ? 1f
                         : s.Position <= 0 ? 0f : MathUtil.Clamp01((s.Clubs - s.Position) / Math.Max(1f, s.Clubs - s.PromotionPlaces));
                 case ObjectiveCategory.Survival:
-                    return s.LostPromotion || s.AveragesPlace <= 0 ? 0f
-                        : s.AveragesPlace <= s.SafePlaces ? 1f : MathUtil.Clamp01((s.Clubs - s.AveragesPlace) / Math.Max(1f, s.Clubs - s.SafePlaces));
+                    return s.LostPromotion || s.SurvivalPlace <= 0 ? 0f
+                        : s.SurvivalPlace <= s.SafePlaces ? 1f : MathUtil.Clamp01((s.Clubs - s.SurvivalPlace) / Math.Max(1f, s.Clubs - s.SafePlaces));
                 case ObjectiveCategory.YouthDevelopment:
                     return MathUtil.Clamp01(s.YouthMinutesShare / Math.Max(0.001f, o.Target));
                 case ObjectiveCategory.Finances:

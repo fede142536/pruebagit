@@ -630,7 +630,7 @@ namespace Football.Core.MatchCore
                 // De frente y mirando al balón es una entrada limpia casi siempre; por detrás, falta fácil.
                 float foulChance = Rules.FoulChance(rules, tackling, p.Skill(AttributeId.Aggression)) * RivalryFouls(p)
                                    * (behind ? rules.StandingBehindFoulMultiplier : front ? rules.FrontTackleFoulMultiplier : 1f) * HumanFouls(p) * CleanDuel();
-                TackleOutcome outcome = Rules.ResolveTackle(_rng.NextFloat(), _rng.NextFloat(), foulChance, winChance);
+                TackleOutcome outcome = Rules.ResolveTackle(_rng.NextFloat(), _rng.NextFloat(), Touches(p, owner) ? foulChance : 0f, winChance);
 
                 if (outcome == TackleOutcome.Foul)
                 {
@@ -661,6 +661,10 @@ namespace Football.Core.MatchCore
                 }
             }
         }
+
+        /// <summary>La entrada de pie llega al cuerpo del rival: está cerca y lo mira. Una pierna al aire o alguien de espaldas no hacen falta.</summary>
+        private bool Touches(MatchPlayer p, MatchPlayer owner) =>
+            !FullSided || Vec2.Distance(p.Pos, owner.Pos) <= Config.Rules.FoulContact && Vec2.Dot(Vec2.FromAngle(p.Heading), (owner.Pos - p.Pos).Normalized) >= Config.Rules.FoulFacing;
 
         /// <summary>El arquero se tiró a los pies y no la sacó: queda en el piso, en el lugar, hasta que se levanta.</summary>
         private void MissSmother(MatchPlayer keeper)
@@ -871,6 +875,7 @@ namespace Football.Core.MatchCore
                 _advantageRestart = restart;
                 _advantageTeam = victim.Team;
                 _advantageTimer = Config.Moves.AdvantageSeconds;
+                _advantageVictim = victim;
                 AddEvent(MatchEventType.Advantage, victim.Team, victim.Index, at);
                 return;
             }
@@ -897,6 +902,7 @@ namespace Football.Core.MatchCore
         private Restart _advantageRestart;
         private int _advantageTeam = -1;
         private float _advantageTimer;
+        private MatchPlayer _advantageVictim;
 
         private bool ShouldPlayAdvantage(MatchPlayer victim, MatchPlayer fouler, Vec2 at)
         {
@@ -936,9 +942,9 @@ namespace Football.Core.MatchCore
 
             _advantageTimer -= dt;
             bool lost = Owner != null && Owner.Team != _advantageTeam;
-            if (_shotLive && _lastKicker != null && _lastKicker.Team == _advantageTeam)
+            if (Owner == null ? _passActive || _shotLive : Owner.Team == _advantageTeam && Owner != _advantageVictim)
             {
-                _advantageTeam = -1; // el beneficiado ya tiró a puerta: la jugada terminó y no se cobra después
+                _advantageTeam = -1; // el beneficiado ya la jugó (tiró, pasó o la tiene un compañero): la ventaja se cumplió y no se cobra después
                 return;
             }
 

@@ -9,7 +9,7 @@ using NUnit.Framework;
 
 namespace Football.Core.Tests.Career
 {
-    /// <summary>Primera y Nacional B: reparto inicial, calendario, promoción, ascensos y descensos, y guardado.</summary>
+    /// <summary>Primera y Nacional B: reparto inicial, calendario, reducido, ascensos y descensos, y guardado.</summary>
     public class CareerDivisionTests
     {
         private const int PrimeraSize = 20;
@@ -80,7 +80,7 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
-        public void EverySeason_TwoGoDownTwoGoUp_AndThePlayoffDecidesTheThird()
+        public void EverySeason_TwoGoDownAndTwoGoUp_TheChampionAndTheWinnerOfThePlayoffs()
         {
             CareerSession s = NewTwoDivisions(7);
             for (int season = 1; season <= 3; season++)
@@ -90,15 +90,14 @@ namespace Football.Core.Tests.Career
                 PlaySeason(s);
                 var after = s.Data.Clubs.ToDictionary(c => c.Id, c => c.Division);
                 Assert.That(after.Values.Count(d => d == 1), Is.EqualTo(PrimeraSize), "Primera siempre tiene los mismos clubes (año " + year + ")");
-                int[] topTwoB = s.AnnualTable(year, 2).Take(2).Select(t => t.ClubId).ToArray();
-                Assert.That(topTwoB.All(id => after[id] == 1), Is.True, "los dos mejores del Nacional B suben");
-                Assert.That(s.Data.Competitions.Any(c => c.Id == CompetitionInfo.IdOf(year, TournamentKind.Promotion)), Is.True, "hubo promoción");
+                Assert.That(after[s.AnnualTable(year, 2)[0].ClubId], Is.EqualTo(1), "el campeón del Nacional B sube");
+                Assert.That(s.Data.Competitions.Any(c => c.Id == CompetitionInfo.IdOf(year, TournamentKind.Promotion)), Is.True, "hubo reducido");
                 int winner = s.PromotionWinner(year);
                 Assert.That(winner, Is.GreaterThan(0));
-                Assert.That(after[winner], Is.EqualTo(1), "el ganador de la promoción juega en Primera");
+                Assert.That(after[winner], Is.EqualTo(1), "el ganador del reducido juega en Primera");
                 int moved = before.Count(kv => after[kv.Key] != kv.Value);
-                Assert.That(moved, Is.InRange(4, 6), "2 + 2 y, si gana el de B, uno más en cada sentido");
-                Assert.That(s.Data.Clubs.Where(c => before[c.Id] == 1 && after[c.Id] == 2).Count(), Is.InRange(2, 3));
+                Assert.That(moved, Is.EqualTo(4), "dos bajan y dos suben");
+                Assert.That(s.Data.Clubs.Where(c => before[c.Id] == 1 && after[c.Id] == 2).Count(), Is.EqualTo(2));
             }
         }
 

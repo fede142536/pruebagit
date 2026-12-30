@@ -18,7 +18,7 @@ namespace Football.Game
         private const float LineWidth = 0.22f; // más ancha que la real (0,12 m) para que se vea de lejos sin antialiasing
         private const float LineHeight = 0.035f; // capas separadas lo suficiente para que no parpadeen de lejos
         private const float StripeHeight = 0.02f;
-        private const int CircleSegments = 40;
+        private const int CircleSegments = 40, ArcSegments = 14;
         private const int StripeCount = 14;
         private const float GrassMargin = 2.5f;
         private const float ApronOverlap = 0.05f; // lo justo para que no quede una rendija entre la pista y el césped
@@ -203,6 +203,7 @@ namespace Football.Game
             Safe("papelitos", () => _confetti = new Confetti(_root.transform, pitch.HalfLength, pitch.HalfWidth,
                 new[] { homeKit.Shirt, awayKit.Shirt, Color.white }, _meshes));
             Safe("humo", BuildCrowdEffects);
+            Safe("clásico", BuildDerby);
             Safe("entrada", BuildEntrance);
         }
 
@@ -485,6 +486,10 @@ namespace Football.Game
                 }
                 float spotX = end * (halfL - _pitch.Config.PenaltySpotDistance);
                 lines.Quad(spotX - 0.15f, -0.15f, spotX + 0.15f, 0.15f, LineHeight);
+                if (!_pitch.Config.Walls)
+                {
+                    PenaltyArc(lines, spotX, areaX, -end);
+                }
             }
 
             lines.Quad(-0.15f, -0.15f, 0.15f, 0.15f, LineHeight);
@@ -1986,6 +1991,30 @@ namespace Football.Game
             b.Stroke(new Vector2(x1, y0), new Vector2(x1, y1), LineWidth, LineHeight);
             b.Stroke(new Vector2(x1, y1), new Vector2(x0, y1), LineWidth, LineHeight);
             b.Stroke(new Vector2(x0, y1), new Vector2(x0, y0), LineWidth, LineHeight);
+        }
+
+        // La medialuna: la parte del círculo alrededor del punto penal que queda afuera del área.
+        private void PenaltyArc(MeshBuilder b, float spotX, float areaX, float outward)
+        {
+            float radius = _pitch.Config.CenterCircleRadius, toEdge = Mathf.Abs(areaX - spotX);
+            if (toEdge >= radius)
+            {
+                return;
+            }
+
+            float half = Mathf.Acos(toEdge / radius);
+            Vector2 previous = Vector2.zero;
+            for (int i = 0; i <= ArcSegments; i++)
+            {
+                float a = Mathf.Lerp(-half, half, i / (float)ArcSegments);
+                var next = new Vector2(spotX + outward * Mathf.Cos(a) * radius, Mathf.Sin(a) * radius);
+                if (i > 0)
+                {
+                    b.Stroke(previous, next, LineWidth, LineHeight);
+                }
+
+                previous = next;
+            }
         }
 
         private static void Circle(MeshBuilder b, Vector2 center, float radius)

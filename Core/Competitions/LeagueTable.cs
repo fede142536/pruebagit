@@ -48,7 +48,9 @@ namespace Football.Core.Competitions
         /// <summary>Tarjetas (amarilla 1, roja 3) para el juego limpio.</summary>
         public int CardPoints;
         /// <summary>Puntos.</summary>
-        public int Points => Won * 3 + Drawn;
+        public int Points => Won * 3 + Drawn - Deducted;
+        /// <summary>Puntos descontados (deudas).</summary>
+        public int Deducted;
         /// <summary>Diferencia de gol.</summary>
         public int GoalDifference => GoalsFor - GoalsAgainst;
     }
@@ -110,6 +112,17 @@ namespace Football.Core.Competitions
             if (scored > conceded) s.Won++;
             else if (scored == conceded) s.Drawn++;
             else s.Lost++;
+        }
+
+        /// <summary>Descuenta puntos a un club; si no está en la tabla, no hace nada.</summary>
+        /// <param name="clubId">Club.</param>
+        /// <param name="points">Puntos.</param>
+        public void Deduct(int clubId, int points)
+        {
+            if (_rows.TryGetValue(clubId, out Standing row))
+            {
+                row.Deducted += points;
+            }
         }
 
         /// <summary>Fila de un club.</summary>

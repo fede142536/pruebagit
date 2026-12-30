@@ -232,7 +232,14 @@ namespace Football.Core.MatchCore
         public Vec2 Velocity => Vec2.FromAngle(Course) * Speed;
 
         /// <summary>Habilidad de un atributo en [0, 1].</summary>
-        public float Skill(AttributeId id) => MathUtil.Skill01(Attr[id]) * SkillScale;
+        public float Skill(AttributeId id) => (Craft > 0f && !IsPhysical(id) ? System.MathF.Min(1f, MathUtil.Skill01(Attr[id]) + Craft) : MathUtil.Skill01(Attr[id])) * SkillScale;
+
+        /// <summary>Lo que suma a sus atributos técnicos y mentales por el nivel de dificultad (<see cref="DifficultyProfile.Craft"/>); 0 si no juega contra una persona.</summary>
+        internal float Craft;
+
+        /// <summary>Atributo del cuerpo: el nivel de dificultad no lo toca.</summary>
+        /// <param name="id">Atributo.</param>
+        internal static bool IsPhysical(AttributeId id) => id >= AttributeId.Pace && id <= AttributeId.Jumping;
 
         /// <summary>Multiplicador de todas las habilidades: baja con una lesión (ver <see cref="PlayerConfig.InjurySkillFactor"/>).</summary>
         public float SkillScale = 1f;

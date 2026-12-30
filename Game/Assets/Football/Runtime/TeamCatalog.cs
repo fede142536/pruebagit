@@ -177,6 +177,12 @@ namespace Football.Game
             }
         }
 
+        /// <summary>Los dos equipos son clásicos rivales (no alcanza con ser vecinos): así se decide si las tribunas hacen una fiesta.</summary>
+        /// <param name="a">Un equipo.</param>
+        /// <param name="b">El otro.</param>
+        public static bool IsClassic(string a, string b) =>
+            Array.Exists(Database.Rivalries ?? Array.Empty<RivalryDefinition>(), r => r.Level == nameof(RivalryLevel.Classic) && (r.TeamA == a && r.TeamB == b || r.TeamA == b && r.TeamB == a));
+
         /// <summary>
         /// Los clubes de «Fútbol vintage» (Primera + Nacional): los 30 del modo clásico, en el mismo orden y con los mismos índices,
         /// seguidos de los exclusivos de esa modalidad.

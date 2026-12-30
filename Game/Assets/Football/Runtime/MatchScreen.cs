@@ -608,6 +608,7 @@ namespace Football.Game
             if (!benchmark && !indoor)
             {
                 look.Belong(hostIsSecondTeam ? awayTeam : homeTeam);
+                look.Derby = TeamCatalog.IsClassic(homeTeam.Name, awayTeam.Name);
             }
 
             _stadiumName = look.Name;

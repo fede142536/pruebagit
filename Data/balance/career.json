@@ -69,6 +69,7 @@
     1.4
   ],
   "RelegatedClubs": 2,
+  "RelegatedByAverages": 1,
   "RevenuePerReputation": 330000000,
   "RevenueFloorReputation": 30,
   "WageToRevenue": 0.8,
@@ -204,9 +205,9 @@
   ],
   "MinSecondDivisionClubs": 6,
   "PromotedClubs": 2,
-  "PlayoffFromBottom": 3,
+  "ReducidoTeams": 8,
   "PlayoffDelayDays": 3,
-  "PlayoffLegSpacingDays": 3,
+  "ReducidoSpacingDays": 3,
   "SupporterReviewDaysBefore": 3,
   "FullSupportSpectators": 40000,
   "SmallGroundSupport": 0.55,
@@ -507,8 +508,31 @@
       11
     ],
     "WindowDays": 9,
-    "MaxPerClub": 3,
+    "SquadByLine": [
+      3,
+      8,
+      8,
+      7
+    ],
+    "OtherNations": [
+      "URU",
+      "COL",
+      "PAR",
+      "CHI",
+      "ECU",
+      "PER",
+      "VEN",
+      "BOL",
+      "BRA"
+    ],
+    "OtherNationPlayers": 6,
+    "MaxPerClub": 4,
     "MinOverall": 66,
+    "OtherMinOverall": 70,
+    "RegularShare": 0.5,
+    "RegularFromMatches": 3,
+    "FormWeight": 2,
+    "MinutesWeight": 4,
     "ReturnFitness": 0.7,
     "ReturnInjuryChance": 0.06,
     "InjuryDays": [
@@ -1884,6 +1908,25 @@
     "AskShare": 0.25,
     "ReserveMonths": 3
   },
+  "Debt": {
+    "WagesWeek": 3,
+    "BanWeek": 5,
+    "PointsWeek": 8,
+    "SaleWeek": 11,
+    "SackWeek": 18,
+    "Points": 3,
+    "PointsEvery": 6,
+    "MaxPoints": 9,
+    "SaleEvery": 4,
+    "SaleShare": 0.6,
+    "DeepMonths": 3,
+    "FirstPopularity": 4,
+    "WeeklyPopularity": 1.5,
+    "UnpaidMorale": 3,
+    "Recovery": 2,
+    "SettleWeek": 16,
+    "SackReputation": 12
+  },
   "Staff": {
     "VacantAbility": 4,
     "CandidatesPerRole": 3,
@@ -2668,6 +2711,12 @@
   "PlayoffFirstDelayDays": 7,
   "PlayoffRoundSpacingDays": 7,
   "TrofeoDelayDays": 7,
+  "SupercopaDays": [
+    52,
+    94
+  ],
+  "SupercopaGapDays": 1,
+  "SupercopaSearchDays": 60,
   "ExpectedRatingBase": 6,
   "ExpectedRatingPerOverall": 0.03,
   "ExpectedRatingPivot": 65,

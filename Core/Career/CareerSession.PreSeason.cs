@@ -246,8 +246,15 @@ namespace Football.Core.Career
             }
 
             DateTime back = _pre.Opener.AddDays(-DaysPerWeek * weeks);
-            return back > Data.Today.Date && (back - _pre.HolidayStart).TotalDays >= PreCfg.MinHolidayDays
+            return back > Data.Today.Date && (back - RestingSince()).TotalDays >= PreCfg.MinHolidayDays
                 && !_preMatches.Any(m => !m.Played && m.Involves(Data.UserClubId) && m.Date < back.AddDays(PreCfg.FirstMatchDay));
+        }
+
+        // El plantel descansa desde su último partido oficial, aunque la temporada se cierre después (el reducido del Nacional).
+        private DateTime RestingSince()
+        {
+            DateTime last = Data.Fixtures.Where(f => f.IsPlayed && Involves(f, Data.UserClubId)).Select(f => f.Date).DefaultIfEmpty(_pre.HolidayStart).Max();
+            return last < _pre.HolidayStart ? last : _pre.HolidayStart;
         }
 
         /// <summary>Elige cuántas semanas de preparación hay: el resto son vacaciones. Las semanas que se suman o se quitan son las primeras.</summary>

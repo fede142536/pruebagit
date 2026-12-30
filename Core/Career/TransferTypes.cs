@@ -47,7 +47,9 @@ namespace Football.Core.Career
         /// <summary>El club ya tiene el cupo de extranjeros.</summary>
         ForeignQuota,
         /// <summary>El jugador no quiere venir: juega en otro país, a un nivel más alto que el del club.</summary>
-        NotInterested
+        NotInterested,
+        /// <summary>El club está inhibido por sus deudas.</summary>
+        Banned
     }
 
     /// <summary>Qué respondió un club a una contraoferta.</summary>

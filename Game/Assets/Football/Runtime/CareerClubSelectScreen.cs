@@ -56,7 +56,7 @@ namespace Football.Game
                 }
 
                 int size = CurrentSize;
-                return size >= TeamCatalog.ClassicCount ? 0 : size;
+                return size >= TeamCatalog.ClassicCount && !AfaFormat ? 0 : size;
             }
         }
 
@@ -69,8 +69,14 @@ namespace Football.Game
         /// <summary>Se está eligiendo el club de un torneo suelto, no el de una carrera.</summary>
         public bool ForTournament { get; private set; }
 
-        /// <summary>true = «Fútbol vintage» (Primera de 20 + Nacional de 29); false = el modo clásico de 30 clubes.</summary>
-        public bool Vintage => _vintage;
+        /// <summary>La carrera se juega con todos los clubes argentinos: «Fútbol vintage» (Primera de 20 y Nacional de 29) o el formato de AFA (Primera de 30 y Nacional de 19).</summary>
+        public bool AllClubs => _vintage || AfaFormat;
+
+        // Primera de 30, como hoy: el Nacional B lo juegan los demás clubes del archivo (si alcanzan), así hay ascensos y descensos de verdad.
+        private bool AfaFormat => !ForTournament && !_vintage && CurrentSize >= TeamCatalog.ClassicCount
+            && TeamCatalog.VintageCount - TeamCatalog.ClassicCount >= _config.MinSecondDivisionClubs;
+
+        private int PoolCount => AllClubs ? TeamCatalog.VintageCount : TeamCatalog.ClassicCount;
 
         /// <summary>Cantidades ofrecidas: las del archivo que dejan al menos los clubes mínimos en el Nacional B (o «todos»).</summary>
         private int[] Sizes
@@ -103,14 +109,14 @@ namespace Football.Game
                 int[] sizes = Sizes;
                 if (_sizeIndex < 0 || _sizeIndex >= sizes.Length)
                 {
-                    _sizeIndex = Mathf.Max(0, System.Array.IndexOf(sizes, DefaultSize)); // por defecto, 20 equipos
+                    _sizeIndex = Mathf.Max(0, System.Array.IndexOf(sizes, DefaultSize)); // por defecto, el formato de AFA
                 }
 
                 return Mathf.Min(sizes[_sizeIndex], TeamCatalog.ClassicCount);
             }
         }
 
-        private const int DefaultSize = 20;
+        private const int DefaultSize = 30;
 
         /// <summary>Crea la pantalla (oculta).</summary>
         /// <param name="root">Área de diseño del contenedor.</param>
@@ -226,8 +232,8 @@ namespace Football.Game
             _flag.Set(NationFlag.OfLeague(Country));
             _mode.Label.text = Locale.Get(_vintage ? "career.mode.vintage" : "career.mode.classic");
             _size.Label.text = _vintage ? Locale.Get("career.vintage_split")
-                : size == 0 ? Locale.Get("career.primera_all") : CareerText.Format("career.primera_size", size, TeamCatalog.ClassicCount - size);
-            int division = ForTournament ? 1 : CareerSession.PreviewDivisions(_vintage ? TeamCatalog.VintageDatabase : TeamCatalog.Database, size)[Chosen]; // el torneo no tiene divisiones
+                : size == 0 ? Locale.Get("career.primera_all") : CareerText.Format("career.primera_size", size, PoolCount - size);
+            int division = ForTournament ? 1 : CareerSession.PreviewDivisions(AllClubs ? TeamCatalog.VintageDatabase : TeamCatalog.Database, size)[Chosen]; // el torneo no tiene divisiones
             _division.text = size == 0 ? Locale.Get("career.division_single") : Locale.Get(division == 1 ? "career.division_primera" : "career.division_b");
             _division.color = division == 1 || size == 0 ? UiTheme.Accent : UiTheme.Warning;
             _stadium.text = string.IsNullOrEmpty(info.City) ? info.Stadium : info.Stadium + " · " + info.City;
@@ -245,7 +251,7 @@ namespace Football.Game
                 return;
             }
 
-            int clubsInDivision = size == 0 ? TeamCatalog.ClassicCount : division == 1 ? size : (_vintage ? TeamCatalog.VintageCount : TeamCatalog.ClassicCount) - size;
+            int clubsInDivision = size == 0 ? TeamCatalog.ClassicCount : division == 1 ? size : PoolCount - size;
             List<BoardObjective> objectives = BoardExpectations.Generate(tier, clubsInDivision, _config.Board, size == 0 ? 1 : division);
             for (int i = 0; i < Objectives; i++)
             {
@@ -297,7 +303,7 @@ namespace Football.Game
         private void RebuildShown()
         {
             _shown.Clear();
-            int pool = ForTournament ? TeamCatalog.AllTeams.Length : _vintage ? TeamCatalog.VintageCount : TeamCatalog.ClassicCount; // los clásicos son los primeros de la lista completa
+            int pool = ForTournament ? TeamCatalog.AllTeams.Length : PoolCount; // los clásicos son los primeros de la lista completa
             for (int i = 0; i < pool; i++)
             {
                 if (ForTournament && !TeamCatalog.PlaysTournament(TeamCatalog.AllTeams[i], League))
@@ -364,6 +370,11 @@ namespace Football.Game
             {
                 int[] sizes = Sizes;
                 _sizeIndex = (CurrentIndex() + 1) % sizes.Length;
+                RebuildShown();
+                if (!_shown.Contains(Chosen) && _shown.Count > 0)
+                {
+                    Chosen = _shown[0]; // el elegido solo está en el formato con todos los clubes
+                }
             }
             else if (_filter.Contains(p))
             {

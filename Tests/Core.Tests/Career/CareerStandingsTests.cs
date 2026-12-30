@@ -48,7 +48,7 @@ namespace Football.Core.Tests.Career
         {
             CareerSession s = PlayedSeasonPart(4, 6);
             var table = s.TournamentTable();
-            Assert.That(s.ZoneOf(0, 0, table[0].ClubId), Is.EqualTo(TableZone.Champion).Or.EqualTo(TableZone.Relegation));
+            Assert.That(s.ZoneOf(0, 0, table[0].ClubId), Is.EqualTo(s.TournamentZones().Count > 1 ? TableZone.Playoffs : TableZone.Champion).Or.EqualTo(TableZone.Relegation));
             var relegated = s.RelegationCandidates();
             Assert.That(relegated.Count, Is.EqualTo(2));
             foreach (int club in relegated)
@@ -92,7 +92,8 @@ namespace Football.Core.Tests.Career
                     }
                 }
 
-                Assert.That(s.RelegationCandidates(), Is.EquivalentTo(averages.Skip(averages.Count - 2).Select(r => r.ClubId)));
+                int worst = averages.Last().ClubId;
+                Assert.That(s.RelegationCandidates(), Is.EquivalentTo(new[] { worst, annual.Last(id => id != worst) }), "el peor promedio y el último de la anual");
             }
         }
 

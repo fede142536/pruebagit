@@ -301,6 +301,8 @@
     "FrontThreshold": 0.5,
     "FrontTackleFoulMultiplier": 0.5,
     "StandingBehindFoulMultiplier": 1.3,
+    "FoulContact": 1.3,
+    "FoulFacing": 0.3,
     "HumanFoulScale": 1,
     "FoulBase": 0.16,
     "MaxSubstitutions": 5,
@@ -975,7 +977,7 @@
     "CardProtestSeconds": 3.4,
     "AdvantageMinProgress": 0.4,
     "AdvantageFreeDistance": 3,
-    "AdvantageSeconds": 3,
+    "AdvantageSeconds": 0.8,
     "RestartShortPassDistance": 28,
     "GoalKickPassDistance": 45,
     "RestartPassAngleDeg": 60,
@@ -1694,7 +1696,9 @@
       "Duel": 0.65,
       "KeeperSave": 0.05,
       "LoseBall": 1.15,
-      "Reaction": 0.35
+      "Reaction": 0.35,
+      "Rise": 0,
+      "Craft": 0
     },
     {
       "Name": "Amateur",
@@ -1708,7 +1712,9 @@
       "Duel": 0.92,
       "KeeperSave": 0.14,
       "LoseBall": 1,
-      "Reaction": 0.7
+      "Reaction": 0.7,
+      "Rise": 0,
+      "Craft": 0
     },
     {
       "Name": "Professional",
@@ -1722,7 +1728,9 @@
       "Duel": 1.12,
       "KeeperSave": 0.25,
       "LoseBall": 0.8,
-      "Reaction": 1
+      "Reaction": 1,
+      "Rise": 0,
+      "Craft": 0
     },
     {
       "Name": "World Class",
@@ -1731,12 +1739,14 @@
       "ShotErrorScale": 1,
       "PressScale": 1.15,
       "DecisionNoiseScale": 0.6,
-      "PlayerErrorScale": 1,
+      "PlayerErrorScale": 1.15,
       "PassAssist": 0.4,
       "Duel": 1.42,
-      "KeeperSave": 0.31,
+      "KeeperSave": 0.4,
       "LoseBall": 0.7,
-      "Reaction": 1.2
+      "Reaction": 1.2,
+      "Rise": 0.75,
+      "Craft": 0.06
     },
     {
       "Name": "Legend",
@@ -1745,12 +1755,14 @@
       "ShotErrorScale": 0.8125,
       "PressScale": 1.3,
       "DecisionNoiseScale": 0.3,
-      "PlayerErrorScale": 1,
+      "PlayerErrorScale": 1.35,
       "PassAssist": 0.2,
       "Duel": 1.75,
-      "KeeperSave": 0.36,
+      "KeeperSave": 0.55,
       "LoseBall": 0.45,
-      "Reaction": 1.3
+      "Reaction": 1.3,
+      "Rise": 1.4,
+      "Craft": 0.19
     }
   ],
   "Shapes": [

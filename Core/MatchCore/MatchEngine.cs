@@ -216,6 +216,7 @@ namespace Football.Core.MatchCore
             for (int t = 0; t < 2; t++)
             {
                 TeamState team = Teams[t];
+                RaiseCraft(team); // los cambios mueven el nivel de los que están en la cancha
                 if (team.IsHuman || !team.AdaptiveTactics)
                 {
                     continue;

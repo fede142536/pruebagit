@@ -745,7 +745,7 @@ namespace Football.Game
             }
 
             List<AverageRow> rows = averages ? Session.AveragesTable() : null;
-            List<Standing> table = averages ? null : _tableMode == 0 ? Session.TournamentTable() : Session.AnnualTable();
+            List<Standing> table = averages ? null : _tableMode == 0 ? Session.UserTournamentTable() : Session.AnnualTable();
             int count = averages ? rows.Count : table.Count;
             int userAt = averages ? rows.FindIndex(r => r.ClubId == d.UserClubId) : table.FindIndex(r => r.ClubId == d.UserClubId);
             int pages = Mathf.Max(1, (count + PageRows - 1) / PageRows);
@@ -793,9 +793,9 @@ namespace Football.Game
         private int CurrentPage()
         {
             CareerData d = Data;
-            int count = _tableMode == 2 ? Session.AveragesTable().Count : (_tableMode == 0 ? Session.TournamentTable() : Session.AnnualTable()).Count;
+            int count = _tableMode == 2 ? Session.AveragesTable().Count : (_tableMode == 0 ? Session.UserTournamentTable() : Session.AnnualTable()).Count;
             int userAt = _tableMode == 2 ? Session.AveragesTable().FindIndex(r => r.ClubId == d.UserClubId)
-                : (_tableMode == 0 ? Session.TournamentTable() : Session.AnnualTable()).FindIndex(r => r.ClubId == d.UserClubId);
+                : (_tableMode == 0 ? Session.UserTournamentTable() : Session.AnnualTable()).FindIndex(r => r.ClubId == d.UserClubId);
             return _tablePage >= 0 ? _tablePage : Mathf.Max(0, userAt) / PageRows;
         }
 

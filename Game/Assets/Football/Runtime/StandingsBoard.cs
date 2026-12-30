@@ -117,6 +117,15 @@ namespace Football.Game
             }
         }
 
+        /// <summary>Pone el nombre de cada mitad en el encabezado del club (las dos zonas de un torneo).</summary>
+        /// <param name="left">Mitad izquierda.</param>
+        /// <param name="right">Mitad derecha.</param>
+        public void NameHalves(string left, string right)
+        {
+            _grids[0].SetCell(0, 1, left);
+            _grids[_grids.Length - 1].SetCell(0, 1, right);
+        }
+
         /// <summary>Escribe el club de un puesto.</summary>
         /// <param name="index">Puesto (0 = primero).</param>
         /// <param name="team">Club, para el escudo.</param>

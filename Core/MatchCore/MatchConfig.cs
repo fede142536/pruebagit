@@ -265,7 +265,7 @@ namespace Football.Core.MatchCore
         /// <summary>Ley de la ventaja: distancia mínima (m) del rival más cercano al que sufrió la falta para que conserve una ventaja real.</summary>
         public float AdvantageFreeDistance = 3f;
         /// <summary>Ley de la ventaja: segundos que el árbitro espera antes de dar la ventaja por buena.</summary>
-        public float AdvantageSeconds = 3f;
+        public float AdvantageSeconds = 0.8f;
 
         /// <summary>Saque con el botón de pase (de arco, tiro libre, córner): distancia máxima (m) del compañero elegido; el pelotazo se hace con el centro.</summary>
         public float RestartShortPassDistance = 28f;
@@ -1288,10 +1288,14 @@ namespace Football.Core.MatchCore
         public float FrontTackleFoulMultiplier = 0.5f;
         /// <summary>Multiplicador de falta de una entrada de pie por detrás.</summary>
         public float StandingBehindFoulMultiplier = 1.3f;
+        /// <summary>Hasta qué distancia una entrada de pie puede tocar al rival (m): más lejos es una entrada al aire, no una falta.</summary>
+        public float FoulContact = 1.3f;
+        /// <summary>Cuánto tiene que estar mirando al rival el que entra para poder hacerle falta (coseno).</summary>
+        public float FoulFacing = 0.3f;
         /// <summary>Multiplicador de falta en las entradas de la persona: con el joystick cuesta más medirlas.</summary>
-        public float HumanFoulScale = 0.24f;
+        public float HumanFoulScale = 0.189f;
         /// <summary>Probabilidad base de falta en una entrada.</summary>
-        public float FoulBase = 0.3f;
+        public float FoulBase = 0.38f;
         /// <summary>Cambios máximos por equipo (reglamento: 5).</summary>
         public int MaxSubstitutions = 5;
         /// <summary>Ventanas de cambios durante el juego (reglamento: 3; los del entretiempo no cuentan).</summary>
@@ -1690,6 +1694,10 @@ namespace Football.Core.MatchCore
         public float LoseBall = 0.8f;
         /// <summary>Cuánto reacciona el rival de la persona a cómo viene el partido (<see cref="RivalConfig"/>): 0 = nada.</summary>
         public float Reaction = 1f;
+        /// <summary>Parte de la diferencia de plantel que el rival de la persona compensa jugando mejor (técnica y cabeza; nunca velocidad, fuerza ni resistencia): 0 = nada.</summary>
+        public float Rise;
+        /// <summary>Lo que juega el rival de la persona por encima de sus atributos técnicos y mentales (0..1).</summary>
+        public float Craft;
 
         /// <summary>Este nivel para los compañeros de una persona, con las ayudas (error propio y asistencia de pase) de otro.</summary>
         /// <param name="chosen">Nivel elegido por la persona.</param>
@@ -2091,8 +2099,8 @@ namespace Football.Core.MatchCore
             new DifficultyProfile { Name = "Beginner",     ReactionScale = 1.6f, PassErrorScale = 1.6f, ShotErrorScale = 1.6f, PressScale = 0.68f, DecisionNoiseScale = 2.0f, PlayerErrorScale = 0.5f, PassAssist = 0.9f, Reaction = 0.35f, Duel = 0.65f, KeeperSave = 0.05f, LoseBall = 1.15f },
             new DifficultyProfile { Name = "Amateur",      ReactionScale = 1.25f, PassErrorScale = 1.2f, ShotErrorScale = 1.2f, PressScale = 0.88f, DecisionNoiseScale = 1.35f, PlayerErrorScale = 0.7f, PassAssist = 0.75f, Reaction = 0.7f, Duel = 0.92f, KeeperSave = 0.14f, LoseBall = 1f },
             new DifficultyProfile { Name = "Professional", ReactionScale = 1.0f, PassErrorScale = 1.0f, ShotErrorScale = 1.0f, PressScale = 1.0f, DecisionNoiseScale = 1.0f, PlayerErrorScale = 0.85f, PassAssist = 0.6f },
-            new DifficultyProfile { Name = "World Class",  ReactionScale = 0.8f, PassErrorScale = 0.8f, ShotErrorScale = 0.8f, PressScale = 1.15f, DecisionNoiseScale = 0.6f, PlayerErrorScale = 1.0f, PassAssist = 0.4f, Reaction = 1.2f, Duel = 1.42f, KeeperSave = 0.31f, LoseBall = 0.7f },
-            new DifficultyProfile { Name = "Legend",       ReactionScale = 0.65f, PassErrorScale = 0.65f, ShotErrorScale = 0.65f, PressScale = 1.3f, DecisionNoiseScale = 0.3f, PlayerErrorScale = 1.0f, PassAssist = 0.2f, Reaction = 1.3f, Duel = 1.75f, KeeperSave = 0.36f, LoseBall = 0.45f }
+            new DifficultyProfile { Name = "World Class",  ReactionScale = 0.8f, PassErrorScale = 0.8f, ShotErrorScale = 0.8f, PressScale = 1.15f, DecisionNoiseScale = 0.6f, PlayerErrorScale = 1.15f, PassAssist = 0.4f, Reaction = 1.2f, Rise = 0.75f, Craft = 0.06f, Duel = 1.42f, KeeperSave = 0.4f, LoseBall = 0.7f },
+            new DifficultyProfile { Name = "Legend",       ReactionScale = 0.65f, PassErrorScale = 0.65f, ShotErrorScale = 0.65f, PressScale = 1.3f, DecisionNoiseScale = 0.3f, PlayerErrorScale = 1.35f, PassAssist = 0.2f, Reaction = 1.3f, Rise = 1.4f, Craft = 0.19f, Duel = 1.75f, KeeperSave = 0.55f, LoseBall = 0.45f }
         };
 
         /// <summary>Particularidades de cada formación (los valores se emparejaron con partidos de todas contra todas: BALANCE.md).</summary>
