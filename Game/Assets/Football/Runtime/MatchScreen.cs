@@ -1265,6 +1265,7 @@ namespace Football.Game
 
             if (_view.ChangeRunning || BeginChange())
             {
+                _playerHud.Clear();
                 PlayChange(deltaTime, input);
                 return;
             }
@@ -1348,7 +1349,7 @@ namespace Football.Game
                 _playerHud.SetVisible(!penaltyView);
             }
 
-            if (!Automatic && !cleanScreen && !penaltyView)
+            if (!Automatic && !cleanScreen && !penaltyView && !_paused) // el entretiempo abre la pausa en este mismo fotograma
             {
                 float charge = Mathf.Max(_controls.ShootCharge, Mathf.Max(_controls.PassCharge, _controls.CrossCharge));
                 float stamina = controlled >= 0 ? _engine.Players[controlled].Stamina : 1f;
@@ -2799,7 +2800,7 @@ namespace Football.Game
             }
 
             _paused = paused;
-            _playerHud.HideCharge();
+            _playerHud.Clear(); // detrás del menú no queda la barra de energía
             if (!paused)
             {
                 _controls.IgnoreHeldButtons(); // el ✕ que tocó REANUDAR no debe salir como pase al soltarlo

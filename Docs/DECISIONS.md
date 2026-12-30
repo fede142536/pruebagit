@@ -3592,3 +3592,10 @@ Al ver los números juntos aparecieron diferencias entre los partidos que se jue
 - `Tools/build-web.sh` arma además `Builds/potrero-completo.html`, con todo ese audio y las dos imágenes del piso adentro. La página publicada no cambia (límite de 16 MB).
 - El archivo pesa mucho más y no se comparte: trae grabaciones que aportó el usuario. Sigue sin escudos ni fotos de camisetas.
 - Pruebas: plan `completo` (archivo suelto, sin internet).
+
+## D-369 · La barra de energía no queda suelta — Aceptada (pedido del usuario, 30/12/2026)
+
+> «Fíjate que en la animación de entrada hay una barra de energía. Corregi eso.»
+
+- Causa: al ocultar las barras del jugador solo se apagaba el panel; volvía a prenderse en el partido siguiente con la barra del último fotograma. Además, en el entretiempo la pausa se abre en medio del fotograma y la barra se dibujaba después, sobre el menú.
+- Ocultar, pausar y animar un cambio apagan las barras (`PlayerHud.Clear`), y no se dibujan con el partido en pausa.

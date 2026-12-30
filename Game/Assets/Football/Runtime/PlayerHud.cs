@@ -96,9 +96,14 @@ namespace Football.Game
             return rect;
         }
 
-        /// <summary>Muestra u oculta todo.</summary>
+        /// <summary>Muestra u oculta todo. Al ocultar, las barras se apagan: si no, al volver reaparecía la del último fotograma, suelta.</summary>
         public void SetVisible(bool visible)
         {
+            if (!visible)
+            {
+                Clear();
+            }
+
             if (_canvas.gameObject.activeSelf != visible)
             {
                 _canvas.gameObject.SetActive(visible);
@@ -106,9 +111,11 @@ namespace Football.Game
             }
         }
 
-        /// <summary>Esconde la carga (al abrir la pausa con un botón apretado).</summary>
-        public void HideCharge()
+        /// <summary>Apaga todas las barras hasta el próximo <see cref="Update"/> (pausa, menús y animaciones).</summary>
+        public void Clear()
         {
+            Place(_staminaBack, false, Vector2.zero, 0f, 0f);
+            Place(_staminaFill, false, Vector2.zero, 0f, 0f);
             Place(_powerBack, false, Vector2.zero, 0f, 0f);
             Place(_powerFill, false, Vector2.zero, 0f, 0f);
             Place(_mark, false, Vector2.zero, 0f, 0f);
