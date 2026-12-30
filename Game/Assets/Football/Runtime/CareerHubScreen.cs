@@ -766,7 +766,7 @@ namespace Football.Game
                 else
                 {
                     Standing s = table[i];
-                    _table.SetRow(row, CareerText.Num(i + 1), ClubLabel(d.Club(s.ClubId), StandingsBoard.NameLength), CareerText.Num(s.Points), CareerText.Num(s.Played), CareerText.Num(s.Won),
+                    _table.SetRow(row, CareerText.Num(i + 1), ClubLabel(d.Club(s.ClubId), StandingsBoard.NameLength), CareerText.Num(s.Points) + (s.Deducted > 0 ? "*" : string.Empty), CareerText.Num(s.Played), CareerText.Num(s.Won),
                         CareerText.Num(s.Drawn), CareerText.Num(s.Lost), CareerText.Num(s.GoalDifference));
                     _table.Highlight(row, s.ClubId == d.UserClubId);
                 }

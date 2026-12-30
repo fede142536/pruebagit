@@ -41,6 +41,9 @@ Elegir club de la base de datos o crear uno (nombre, escudo, colores, equipacion
 | Finanzas | Ingresos (entradas, socios, TV, patrocinios, merchandising, premios, traspasos, estadio), gastos (salarios, primas, staff, mantenimiento, intereses, obras, cantera), presupuestos separados de fichajes y salarios, deuda, préstamos, fair play financiero configurable | 2 Se renueva cada temporada y se le puede pedir más a la directiva (D-331). |
 | Cuerpo técnico | Siete puestos y los reclutadores en una pantalla: contratar, despedir y capacitar; cada uno influye en progreso, energía, lesiones, ánimo, cantera u ojeo (D-332) |
 | Cansancio | Depende del puesto y del partido jugado, en 3D y en el resultado rápido; se recupera en unos días según la edad, y la alineación automática rota a los cansados (D-344) |
+| Cuentas en rojo | Sueldos atrasados, inhibición, quita de puntos, venta forzada y despido, según las semanas en rojo; vale para todos los clubes (D-364) |
+| Ascensos, descensos y supercopas | Formato actual de la AFA (D-358) |
+| Selecciones | Convocan a los mejores que juegan en su club, por línea (D-359) |
 | La previa | Árbitro y su estilo, VAR, clima, estado de la cancha y cómo viajar, en una pantalla (D-333 a D-336) |
 | Césped | Se gasta con los partidos y la lluvia, se recupera con los días y se puede resembrar (D-335) |
 | Viajes y altura | El visitante llega cansado si viaja lejos y se cansa más en la altura; chárter o viajar antes (D-336) |

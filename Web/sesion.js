@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|gestion|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas|pretemporada|estadisticas|var|previo|contrato|estadios|pintura|clasicos> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--club puesto en la lista] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|gestion|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas|pretemporada|estadisticas|var|previo|contrato|estadios|pintura|clasicos|deudas> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--club puesto en la lista] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -178,9 +178,20 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       for (const [i, pair] of pairs.entries()) {
         const [club, rival] = pair.split('/'), error = await page.evaluate(([c, r]) => __E.ForceMatch(c, r, true), [club, rival]); if (error) throw new Error(club + ': ' + error);
         await step(20); await shot('clasico-' + i + '-entrada'); await kick(); await step(25); await shot('clasico-' + i + '-juego');
-        for (const [name, eye] of [['popular', [10, 7, 4, -52, 8, 16]], ['general', [-34, 21, -44, 12, 3, 16]], ['area', [-28, 14, 0, -50, 0, 0]], ['otra', [28, 14, 0, 50, 0, 0]]]) { await page.evaluate(e => { __E.ForceEye(...e); }, eye); await step(2); await shot('clasico-' + i + '-' + name); }
+        for (const [name, eye] of [['popular', [10, 7, 4, -52, 8, 16]], ['general', [-34, 21, -44, 12, 3, 16]], ['area', [-20, 13, 0, -44, 0, 0]], ['otra', [20, 13, 0, 44, 0, 0]]]) { await page.evaluate(e => { __E.ForceEye(...e); }, eye); await step(2); await shot('clasico-' + i + '-' + name); }
         await page.evaluate(() => { __E.ForceEye(0, 0, 0, 0, 0, 0); });
       }
+    },
+    // Mal manejo de las cuentas (D-364): con la caja en rojo se atrasan los sueldos, el club queda inhibido y le quitan puntos. Antes, el fútbol vintage con los cinco grandes en Primera (D-362).
+    async deudas() {
+      const all = async () => (await labels()).map(l => l.t).join(' | ');
+      await tap(/^MODO CARRERA/); await tap(/^NUEVA CARRERA/); await tap(/^ELEGIR CLUB/); await step(4); await tap(/^MODO: /); await step(6);
+      const racing = async () => /\| Racing (Club|\(Avellaneda\))/.test(await all()); for (let i = 0; i < 48 && !(await racing()); i++) { await tap(/^>$/); await step(2); } if (!(await racing()) || !(await has(/^JUGARÁS EN PRIMERA$/))) throw new Error('Racing no está en Primera'); await shot('vintage');
+      await tap(/^MODO: /); await step(4); await tap(/^DIRIGIR ESTE CLUB/); await step(30); await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20);
+      const no = await page.evaluate(() => __E.ForceCash(-37500)); if (no) throw new Error(no); await page.evaluate(() => __E.ForceJob());
+      const look = async name => { await tap(/^OFICINA$/); await step(4); await tap(/^FINANZAS Y/i); await step(4); await shot(name); console.log(name, (await all()).slice(0, 900)); };
+      await go(30); await look('rojo'); if (!/ATRASADOS|INHIBIDO|ROJO|QUITA/.test(await all())) throw new Error('las finanzas no avisan la deuda'); await go(30); await look('inhibido'); await tap(/^INICIO$|^CENTRAL$/, false); await step(4); await shot('central');
+      await tap(/^TEMPORADA$/); await step(4); await shot('temporada'); await tap(/^POSICIONES|^TABLA/i, false); await step(5); await shot('tabla');
     },
     // Mantenimiento del estadio (D-357): se eligen colores y una tribuna pasa a plateas, se contrata, y al terminar queda así. Después, cómo se ve en la cancha.
     async pintura() {

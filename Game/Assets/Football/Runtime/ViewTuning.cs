@@ -247,10 +247,12 @@ namespace Football.Game
         public int[] Papers = { 90, 300, 420, 700 };
         /// <summary>Lado de los que caen (m), segundos que llueven y desde qué altura (m).</summary>
         public float PaperSize = 0.3f, PaperSeconds = 16f, PaperHigh = 16f;
+        /// <summary>A menos de esta distancia de la cámara no se dibujan: taparían la jugada (m).</summary>
+        public float PaperClear = 9f;
         /// <summary>Columnas de humo en las tribunas, según la calidad gráfica.</summary>
-        public int[] Plumes = { 2, 4, 5, 7 };
-        /// <summary>Segundos que dura cada tanda de humo, segundos de descanso e intensidad (0 a 1).</summary>
-        public float SmokeSeconds = 15f, SmokeRest = 7f, SmokeStrength = 0.9f;
+        public int[] Plumes = { 3, 6, 8, 11 };
+        /// <summary>Segundos que dura cada tanda de humo, segundos de descanso, intensidad (0 a 1) y tamaño respecto del humo de un gol.</summary>
+        public float SmokeSeconds = 18f, SmokeRest = 3f, SmokeStrength = 1f, SmokeScale = 3f;
         /// <summary>Separación entre banderas y entre trapos respecto de un partido común (menor = más), y metros por cada trapo grande del muro.</summary>
         public float FlagGap = 0.5f, RagGap = 0.45f, WallRagEvery = 13f;
     }

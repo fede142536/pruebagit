@@ -1319,3 +1319,23 @@ Contra uno o dos no cambia.
 | 1 | 143 | 0,90 | 2,9 | 3,6 | 0,67 | 4,7 | 2,40 (5) | 1,58 (3) | 0,77 |
 
 Con menos minutos hay menos goles en proporción: no se compensan, porque habría que hacer más fácil el gol y se notaría al jugar.
+
+## Dificultad, faltas y cuentas (D-360, D-361 y D-364, 30/12/2026)
+
+40 partidos por casilla con `ExpertHuman` (una persona que conoce el juego). Cada casilla: ganados / empatados / perdidos en % · ganados por 3 o más en %. La columna es cuánto mejor es el plantel de la persona.
+
+| Nivel | Igual | +8 | +16 |
+|---|---|---|---|
+| Principiante | 100/0/0 · 85 | 100/0/0 · 95 | 100/0/0 · 100 |
+| Amateur | 93/8/0 · 38 | 100/0/0 · 82 | 100/0/0 · 90 |
+| Profesional | 70/25/5 · 5 | 95/5/0 · 57 | 100/0/0 · 82 |
+| Clase Mundial | 50/30/20 · 5 | 62/35/3 · 12 | 90/10/0 · 35 |
+| Leyenda | 8/12/80 · 3 | 30/40/30 · 5 | 57/32/10 · 8 |
+
+Antes, en Leyenda con +16 se ganaba el 85 %, con 2 goles de diferencia media y 32 % por 3 o más. Con 40 partidos el margen es de unos 15 puntos.
+
+**Faltas** con el que la comete de espaldas o sin ir hacia el otro: 20–24 % antes, 0–2 % ahora.
+
+**Goles** entre máquinas: 2,44 antes y 2,47 ahora (500 partidos). La meta de `MatchEngineTests` pasa de 2,75 a 2,45.
+
+**Clubes en rojo**, cinco temporadas con cuatro clubes distintos y sin tocar nada: entre 0 y 5 a la vez, 0 a 6 con quita por año. Dirigidos sin decisiones, Boca, Vélez y Sarmiento no entran nunca en rojo; Barracas Central, recién en la tercera o cuarta temporada.

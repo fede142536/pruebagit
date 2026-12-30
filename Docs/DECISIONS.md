@@ -3481,3 +3481,80 @@ Al ver los números juntos aparecieron diferencias entre los partidos que se jue
 - Se guarda en `Data.Ops.Blobs` (`paint.now`, `paint.plan`): las partidas viejas siguen, con los colores de siempre.
 - Límite: los clubes de la computadora no pintan ni se les gasta, igual que con las demás obras.
 - Pruebas: `StadiumCareTests` y el plan `pintura` de la página.
+
+## D-358 · Ascensos, descensos y copas entre campeones como en la AFA de hoy — Aceptada (pedido del usuario, 30/12/2026)
+
+«Revisá los ascensos y descensos si funcionan bien. También revisá los campeonatos entre campeones según el formato de la AFA actual.»
+
+- **Descensos:** bajan dos: el peor promedio y el último de la tabla anual. Si es el mismo club, baja por promedios y el segundo es el anteúltimo de la anual. Solo cuentan los puntos de Primera.
+- **Ascensos:** los ganadores de las dos zonas del Nacional juegan la final por el primer ascenso; el que la pierde entra al reducido, que da el segundo. Con el Nacional chico, en una sola zona, sigue el formato anterior.
+- **Campeones:** el Trofeo de Campeones cruza a los del Apertura y el Clausura, y el primero de la tabla anual es Campeón de Liga. Al año siguiente se juegan la Supercopa Argentina (Trofeo de Campeones contra Copa Argentina) y la Supercopa Internacional (Campeón de Liga contra Trofeo de Campeones), en un día libre de los dos clubes.
+- **Fuera:** la Recopa de Campeones, que la AFA postergó sin fecha (10/12/2026), y los descensos del Nacional al Federal A: no están esos clubes.
+- Los cruces del reducido van cada 3 días y las vacaciones se cuentan desde el último partido del club: sin eso, la final corrida dejaba una pretemporada de cinco semanas en lugar de seis.
+- Pruebas: `CareerAfaFormatTests`.
+
+## D-359 · Las selecciones llaman a los mejores que juegan — Aceptada (pedido del usuario, 30/12/2026)
+
+«Las selecciones convocan jugadores que no juegan, la idea es que sea al revés. Deben convocar a los mejores de los equipos.»
+
+- **Causa:** se llevaban hasta tres argentinos de **cada** club mirando solo la media: unos 90 por fecha, con suplentes incluidos.
+- **Ahora** la Argentina arma una lista de 26 por líneas (3 arqueros, 8 defensores, 8 volantes y 7 delanteros) con los mejores de toda la liga. Pide haber jugado la mitad de los minutos de su club y suma la forma y la continuidad. Las otras nueve selecciones llevan hasta 6, y ningún club pierde a más de 4.
+- Antes de la tercera fecha todavía no se sabe quién juega y no se piden minutos.
+- Números en `career.json` (`International`). Pruebas: `CareerInternationalTests`.
+
+## D-360 · Los niveles difíciles se adaptan a tu plantel y a cómo jugás — Aceptada (pedido del usuario, 30/12/2026)
+
+«Los niveles de dificultad no tienen grandes diferencias, terminó siempre ganando por 3 o más goles en Leyenda.»
+
+- **Causa:** la dificultad cambiaba al rival, pero no compensaba el plantel: con jugadores 16 puntos mejores se ganaba el 85 % en Leyenda, y las pruebas usaban una persona simulada que jugaba peor que una real.
+- **Ahora** Clase Mundial y Leyenda achican la diferencia de plantel en lo que es oficio (`Rise`, `Craft`): pase, definición, colocación, marca, reflejos. **La velocidad y la fuerza no se tocan.** Rige desde el saque inicial.
+- Con un plantel 8 puntos mejor, en Leyenda una persona experta gana 30, empata 40 y pierde 30 de cada 100, y golea en 5. Mediciones en `BALANCE.md`.
+- En Leyenda con planteles iguales se pierde 8 de cada 10. Es a propósito: es el nivel más alto. Se ajusta con `Rise` y `Craft` en `match.json`.
+- Pruebas: `ExpertDifficultyTests`, con `ExpertHuman`, que juega como alguien que conoce el juego.
+
+## D-361 · Sin contacto no hay falta — Aceptada (pedido del usuario, 30/12/2026)
+
+«A veces se cobran faltas cuando la pelota la tiene un jugador mío y no pasó nada, la falta fue "fantasma".»
+
+- **Causas:** la falta se sorteaba por cercanía, aunque el rival estuviera de espaldas o sin tocarlo (entre 20 y 24 % de las faltas), y la ley de ventaja la cobraba tarde, cuando ya nadie la había visto y la pelota era de otro.
+- **Ahora** hace falta contacto (`FoulContact`) y que el que la comete esté yendo hacia el otro (`FoulFacing`). La ventaja espera como mucho 0,8 s y solo si la pelota sigue siendo de quien recibió la falta.
+- Quedan entre 0 y 2 %, con la misma cantidad de faltas por partido (`FoulBase`, `HumanFoulScale`).
+- Los goles por partido entre máquinas son 2,47 (500 partidos). La meta de la prueba, que seguía en 2,75, pasa a 2,45.
+- Pruebas: `MatchScenarioTests`.
+
+## D-362 · Medialuna del área y los cinco grandes en el fútbol vintage — Aceptada (pedido del usuario, 30/12/2026)
+
+«Agregá el semicírculo en el borde del área grande en cada lado.» «Al seleccionar fútbol vintage, Racing de Avellaneda debe estar en Primera, quitá al último peor equipo. Los 5 grandes deben estar.»
+
+- La medialuna sale de las medidas de la cancha: el tramo del círculo de 9,15 m con centro en el punto penal que queda fuera del área. La cancha 3v3 no la lleva.
+- En vintage, Boca, River, Racing, Independiente y San Lorenzo arrancan siempre en Primera, con cualquier cantidad de clubes; el lugar se lo dejan los de peor plantel. Vale para carreras nuevas.
+- Pruebas: `VintageModeTests` y los planes `clasicos` y `deudas` de la página.
+
+## D-363 · Los clásicos son una fiesta — Aceptada (pedido del usuario, 30/12/2026)
+
+«En los clásicos […] agregá papelitos en la cancha, humo de colores en las tribunas, banderas y trapos. Debe ser una fiesta en las tribunas.»
+
+- Papelitos tirados en el césped (más cerca de los arcos), lluvia al empezar cada tiempo y con los goles del local, columnas de humo de los colores del club por tandas durante todo el partido, y el doble de banderas y trapos. Son los colores del **local**, sea quien sea.
+- Vale en amistosos, torneos y carrera, en las dos canchas de cada clásico. Se sumaron a los que ya estaban: Colón–Unión, Vélez–Ferro, Chacarita–Atlanta, Central Córdoba–Mitre, Los Andes–Temperley, Almirante Brown–Morón y Gimnasia (Mza.)–Independiente Rivadavia; Huracán–San Lorenzo sube a clásico. Las partidas viejas los aprenden al abrirse.
+- Todo es una malla fija y otra de cuadrados que miran a la cámara: sin memoria nueva por fotograma. Cantidades por calidad gráfica en `DerbyTuning`. Los papelitos a menos de 9 m de la cámara no se dibujan, para no tapar la jugada.
+- Pruebas: el plan `clasicos` de la página. **Sin medir en el A13.**
+
+## D-364 · Vivir en rojo se paga — Aceptada (pedido del usuario, 30/12/2026)
+
+«Permití también consecuencias duras para el mal manejo de las cuentas en los clubes.»
+
+- Cada semana seguida con la caja en rojo acerca a la próxima consecuencia. Con una deuda de más de tres meses de sueldos, cuenta doble; cada semana al día borra dos.
+
+| Semana | Qué pasa |
+|---|---|
+| 1 | Aviso de la directiva y baja la popularidad |
+| 3 | Sueldos atrasados: cae el ánimo del plantel |
+| 5 | Inhibición: no se puede fichar, ni libres ni préstamos |
+| 8 | Quita de 3 puntos, que se repite cada 6 semanas (tope de 9 por temporada) |
+| 11 | Los acreedores venden un jugador al 60 % de su valor, con el mercado abierto |
+| 18 | La directiva echa al técnico |
+
+- Se ve en RESUMEN de finanzas, en PARA RESOLVER, en las noticias y en las tablas (puntos con `*`). La quita vale en el torneo, la anual y los promedios.
+- **Los demás clubes también:** recortan sueldos, venden y, a las 16 semanas, arreglan con los acreedores y arrancan de cero sin plata para fichar. En cinco temporadas simuladas, entre 0 y 6 clubes por año recibieron una quita.
+- Quien toma un club nuevo no hereda las semanas en rojo.
+- Números en `career.json` (`Debt`). Pruebas: `CareerDebtTests` y el plan `deudas`.

@@ -183,6 +183,8 @@ Implementada en `Game/Assets/Football/Runtime` (Fase 1; **sin ejecutar aún en U
 | `MatchScreen.Var`, `MatchView.Var`, `VarPanel`, `RefereePoses` | El VAR en el partido (D-334): siguen la fase `Review` del motor (`MatchEngine.Var`), que decide todo |
 | `CareerStadiumScreen`, `StandMap` | Obras del estadio: mapa de tribunas, estacionamiento, equipamiento, servicios y tienda. La lógica está en `StadiumRemodelingSystem`; las ventas de la tienda, en `CareerSession.Shop` (D-353) |
 | `PaintPanel`, `MatchView.Paint` | Mantenimiento del estadio (D-357): elegir colores y tribunas de pie o con plateas, y verlos en la cancha. Reglas en `StadiumCareSystem` y `CareerSession.Care`; el dato compartido es `StandPaint`. |
+| `MatchView.Derby` | La fiesta de los clásicos (D-363): papelitos y humo, con `DerbyTuning`. Se enciende con `StadiumLook.Derby`, que sale de `TeamCatalog.IsClassic` |
+| `CareerSession.Debts`, `CareerSession.Champions` | Consecuencias de la caja en rojo (D-364) y supercopas (D-358) |
 | `PlayerPit` | Túnel propio del local, hoy solo Boca (D-356): camino, piso, cámaras y construcción. Lo usan `EntranceScript`, `EndingScript` y la salida final. |
 | `CareerStatsScreen` | Estadísticas de los jugadores (D-325): tablas, resumen del equipo y hoja de cada uno. Los números salen de `CareerSession.PlayerStats` (acumulado en `AddSeasonStats`, guardado como texto en `OperationsState.Blobs`); el orden y los puestos, de `PlayerStatTable` |
 | `CrestArt`, `ClubCrest`, `ChestCrests`, `KitSprite` | Escudos de fantasía (menús y pecho de los jugadores, a color) y camisetas de los menús: la forma y la luz se calculan una vez y cada club pone sus colores (D-238) |

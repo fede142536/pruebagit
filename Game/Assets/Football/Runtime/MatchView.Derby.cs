@@ -37,7 +37,7 @@ namespace Football.Game
                 Litter(colors[i], pieces, (uint)i * 100003u);
             }
 
-            _derbyPapers = new PaperRain(_root.transform, colors, ByQuality(t.Papers), t.PaperSize, PaperClear, _meshes);
+            _derbyPapers = new PaperRain(_root.transform, colors, ByQuality(t.Papers), t.PaperSize, t.PaperClear, _meshes);
             int steps = Mathf.Min(_rows.Far, Mathf.Min(_rows.Left, _rows.Right));
             _derbySmoke = new CrowdEffects(_root.transform, _meshes, ByQuality(t.Plumes), 0, 0, hash => SeatFor(hash, steps));
         }
@@ -111,7 +111,7 @@ namespace Football.Game
                 _smokeClock = t.SmokeSeconds + t.SmokeRest;
                 uint turn = DerbySeed + ++_smokeTurn * 7919u;
                 KitColors club = HostKit;
-                _derbySmoke.BeginStands(club.Shirt, club.Secondary, t.SmokeSeconds, t.SmokeStrength, turn);
+                _derbySmoke.BeginStands(club.Shirt, club.Secondary, t.SmokeSeconds, t.SmokeStrength, turn, t.SmokeScale);
             }
 
             _derbySmoke.Update(deltaTime, _camera.transform);

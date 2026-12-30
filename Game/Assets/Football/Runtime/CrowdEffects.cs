@@ -11,7 +11,7 @@ namespace Football.Game
     public sealed class CrowdEffects
     {
         private const int PuffsPerPlume = 9;
-        private const float PuffLife = 4.2f, PlumeSeconds = 5.5f, PuffStart = 1.6f, PuffEnd = 7.5f, PuffRise = 1.5f, PuffDrift = 1f, PuffAlpha = 0.95f, PuffLight = 0.18f;
+        private const float PuffLife = 4.2f, PlumeSeconds = 5.5f, PuffStart = 1.6f, PuffEnd = 7.5f, PuffRise = 1.5f, PuffDrift = 1f, PuffAlpha = 0.95f, PuffLight = 0.18f, StandLight = 0.07f;
         private const float FlareHeight = 1.7f, FlareCore = 0.45f, FlareHalo = 3.6f, FlareLight = 0.8f, FlashSize = 1.1f, FlashSeconds = 0.09f, FlashSpan = 0.28f;
         private static readonly Color FlareRed = new Color(1f, 0.28f, 0.16f), White = Color.white;
 
@@ -27,7 +27,7 @@ namespace Football.Game
         private const uint EntranceSeed = 90210u;
         private const float NearSize = 0.62f, NearHead = 3.5f, FlareAside = 1.4f; // junto a la manga el humo es más chico, y al cortar a la cancha ya venía saliendo
 
-        private float _emit = PlumeSeconds;
+        private float _emit = PlumeSeconds, _scale = 1f;
         private int _nearPlumes;
         private bool _on, _quietStands;
         private uint _seed;
@@ -114,6 +114,7 @@ namespace Football.Game
             _seed = seed;
             _emit = PlumeSeconds;
             _nearPlumes = 0;
+            _scale = 1f;
             _quietStands = false;
             for (int i = 0; i < _plumes; i++)
             {
@@ -139,7 +140,8 @@ namespace Football.Game
         /// <param name="seconds">Duración (s).</param>
         /// <param name="strength">Intensidad de 0 a 1.</param>
         /// <param name="seed">Número de la tanda: cambia los lugares.</param>
-        public void BeginStands(Color first, Color second, float seconds, float strength, uint seed)
+        /// <param name="scale">Tamaño de las columnas respecto de las del festejo de gol.</param>
+        public void BeginStands(Color first, Color second, float seconds, float strength, uint seed, float scale)
         {
             if (_object == null || _plumes == 0)
             {
@@ -148,6 +150,7 @@ namespace Football.Game
 
             Begin(first, second, seconds, strength, seed, _seat(FanHash(seed)));
             _emit = seconds;
+            _scale = scale;
         }
 
         /// <summary>Recibimiento: dos columnas de humo a los lados de la manga, y el resto del humo, las bengalas y los destellos en las tribunas, durante toda la salida.</summary>
@@ -248,7 +251,7 @@ namespace Football.Game
             int q = 0;
             for (int i = 0; i < _plumes; i++)
             {
-                float clock = _nearPlumes > 0 ? _time + NearHead : _time, size = i < _nearPlumes ? NearSize : 1f;
+                float clock = _nearPlumes > 0 ? _time + NearHead : _time, size = i < _nearPlumes ? NearSize : _scale, spread = Mathf.Sqrt(_scale), light = PuffLight + StandLight * (_scale - 1f);
                 for (int k = 0; k < PuffsPerPlume; k++)
                 {
                     // Cada bocanada nace, sube, se agranda y se deshace; al morir vuelve a nacer mientras dure la columna.
@@ -256,8 +259,8 @@ namespace Football.Game
                     float born = _time - age * PuffLife;
                     float show = cycle < 0f || born > _emit ? 0f : Mathf.Clamp01(age * 6f) * (1f - age);
                     float sway = k * 2.4f + i * 1.7f;
-                    Vector3 at = _plumeAt[i] + new Vector3(Mathf.Sin(sway) * PuffDrift * (0.4f + age * 2f), 1.2f + age * PuffLife * PuffRise, Mathf.Cos(sway * 1.3f) * PuffDrift * (0.4f + age * 2.6f));
-                    Color c = Color.Lerp(_plumeColor[i], White, PuffLight + 0.08f * (k % 3));
+                    Vector3 at = _plumeAt[i] + new Vector3(Mathf.Sin(sway) * PuffDrift * (0.4f + age * 2f) * spread, 1.2f + age * PuffLife * PuffRise * spread, Mathf.Cos(sway * 1.3f) * PuffDrift * (0.4f + age * 2.6f) * spread);
+                    Color c = Color.Lerp(_plumeColor[i], White, light + 0.08f * (k % 3));
                     c.a = PuffAlpha * show * fade;
                     Quad(ref q, at, right, up, Mathf.Lerp(PuffStart, PuffEnd, Mathf.Sqrt(age)) * size, c);
                 }
