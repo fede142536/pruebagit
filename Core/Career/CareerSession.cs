@@ -1076,18 +1076,7 @@ namespace Football.Core.Career
         // ------------------------------------------------------------------ tablas
 
         /// <summary>Torneo en juego (el Apertura hasta que termina, después el Clausura).</summary>
-        public CompetitionInfo CurrentTournament()
-        {
-            if (UserDivision == 2)
-            {
-                return Data.Competitions.Find(c => c.Id == CompetitionInfo.IdOf(Data.Season, TournamentKind.NacionalB));
-            }
-
-            CompetitionInfo apertura = Data.Competitions.Find(c => c.Id == CompetitionInfo.IdOf(Data.Season, TournamentKind.Apertura));
-            bool aperturaOver = Data.Fixtures.Where(f => f.CompetitionId == apertura.Id).All(f => f.IsPlayed);
-            CompetitionInfo clausura = Data.Competitions.Find(c => c.Id == CompetitionInfo.IdOf(Data.Season, TournamentKind.Clausura));
-            return aperturaOver && clausura != null ? clausura : apertura;
-        }
+        public CompetitionInfo CurrentTournament() => DivisionTournament(UserDivision);
 
         /// <summary>Tabla del torneo en juego (desempate argentino).</summary>
         public List<Standing> TournamentTable() => Table(f => f.CompetitionId == CurrentTournament().Id);

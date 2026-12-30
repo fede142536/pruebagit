@@ -3599,3 +3599,11 @@ Al ver los números juntos aparecieron diferencias entre los partidos que se jue
 
 - Causa: al ocultar las barras del jugador solo se apagaba el panel; volvía a prenderse en el partido siguiente con la barra del último fotograma. Además, en el entretiempo la pausa se abre en medio del fotograma y la barra se dibujaba después, sobre el menú.
 - Ocultar, pausar y animar un cambio apagan las barras (`PlayerHud.Clear`), y no se dibujan con el partido en pausa.
+
+## D-370 · El Nacional B se ve junto a las demás ligas — Aceptada (pedido del usuario, 30/12/2026)
+
+> «Permiti ver el nacional b junta a las demás ligas, las ligas de ascenso no las puedo ver.»
+
+- Causa: la carrera solo mostraba la tabla de la división propia, y «Ligas del mundo» solo tenía las extranjeras.
+- La pantalla pasa a llamarse «Ligas y ascenso» y suma el Nacional B (y la Primera, si se dirige en el ascenso), con tabla, goleadores, fechas y campeones.
+- No hay otras ligas de ascenso (ni argentinas ni de afuera): faltan sus planteles. Una carrera sin Nacional B (empezada antes con 30 clubes en una sola división) no muestra la solapa.

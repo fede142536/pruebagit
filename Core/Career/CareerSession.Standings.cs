@@ -146,9 +146,10 @@ namespace Football.Core.Career
         /// <param name="count">Cuántos devolver.</param>
         public List<LeaderRow> TopAssisters(int count) => Leaders(count, s => s.Assists);
 
-        private List<LeaderRow> Leaders(int count, Func<CardStats, int> value)
+        private List<LeaderRow> Leaders(int count, Func<CardStats, int> value) => Leaders(count, value, UserDivision);
+
+        private List<LeaderRow> Leaders(int count, Func<CardStats, int> value, int division)
         {
-            int division = UserDivision;
             var rows = new List<LeaderRow>();
             foreach (KeyValuePair<int, CardStats> entry in Data.SeasonStats)
             {

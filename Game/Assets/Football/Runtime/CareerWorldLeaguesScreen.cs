@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
 using Football.Core.Career;
 using Football.Core.Competitions;
 using Football.Core.Data;
@@ -11,17 +12,18 @@ using UnityEngine.UI;
 namespace Football.Game
 {
     /// <summary>
-    /// Ligas del mundo: las de otros países que se juegan solas mientras corre la carrera (D-314). Arriba se elige la liga y qué mirar: la tabla con los cupos que da a
-    /// las copas, los goleadores, los partidos fecha por fecha o los campeones. Tocar un club lleva a sus jugadores en el mercado.
+    /// Las demás ligas: la otra división argentina (el Nacional B, y la Primera si la persona juega en el ascenso, D-370) y las de otros países, que se juegan solas
+    /// mientras corre la carrera (D-314). Arriba se elige la liga y qué mirar: la tabla, los goleadores, los partidos fecha por fecha o los campeones. Tocar un club
+    /// lleva a sus jugadores en el mercado.
     /// </summary>
     public sealed class CareerWorldLeaguesScreen : CareerPage
     {
         private enum View { Table, Scorers, Rounds, Champions }
 
-        private const int MaxLeagues = 6, Views = 4, ScorerRows = 10, RoundRows = 10, ChampionRows = 10, NameLength = 26;
+        private const int MaxLeagues = 7, Views = 4, ScorerRows = 10, RoundRows = 16, ChampionRows = 10, NameLength = 26;
         private const float LeagueY = 938f, LeagueStep = 226f, ViewY = 872f, ViewStep = 190f;
         private const float BoardTop = 832f, BoardBottom = 108f, HintY = 86f, ListTop = 790f, ListRow = 66f, HalfWidth = 890f, LeftX = 60f, RightX = 970f;
-        private const float RoundTop = 722f, RoundRow = 64f, HomeX = 560f, AwayX = 1360f, ScoreX = 960f, TeamWidth = 560f, CrestGap = 120f, CrestSize = 50f, DateX = 200f;
+        private const float RoundTop = 722f, RoundRow = 64f, RoundSpace = 640f, HomeX = 560f, AwayX = 1360f, ScoreX = 960f, TeamWidth = 560f, CrestGap = 120f, CrestSize = 50f, DateX = 200f;
         private static readonly Vector2 LeagueSize = new Vector2(216f, 58f), ViewSize = new Vector2(180f, 54f);
         private static readonly string[] ViewKeys = { "world.tab.table", "world.tab.scorers", "world.tab.rounds", "world.tab.champions" };
 
@@ -34,9 +36,10 @@ namespace Football.Game
         private readonly Text[] _home = new Text[RoundRows], _away = new Text[RoundRows], _score = new Text[RoundRows], _date = new Text[RoundRows];
         private readonly ClubCrest[] _homeCrest = new ClubCrest[RoundRows], _awayCrest = new ClubCrest[RoundRows];
         private readonly Dictionary<int, StandingsBoard> _boards = new Dictionary<int, StandingsBoard>(); // una por cantidad de clubes
+        private readonly List<int> _divisions = new List<int>(2); // divisiones argentinas que van antes de las ligas de otros países
         private readonly List<string> _tableClubs = new List<string>();
         private StandingsBoard _board;
-        private int _league, _shownRound;
+        private int _league, _shownRound, _rounds;
         private View _view;
 
         /// <summary>Crea la pantalla (oculta).</summary>
@@ -98,7 +101,30 @@ namespace Football.Game
             base.SetVisible(visible);
         }
 
-        private WorldLeague League => Session.WorldLeagues[_league];
+        // Las solapas de arriba: primero las divisiones argentinas y después las ligas de otros países.
+        private int Count => _divisions.Count + Session.WorldLeagues.Count;
+
+        private int Division => _league < _divisions.Count ? _divisions[_league] : 0; // 0 = liga de otro país
+
+        private WorldLeague League => Session.WorldLeagues[_league - _divisions.Count];
+
+        private void ListDivisions()
+        {
+            _divisions.Clear();
+            if (!Session.HasDivisions)
+            {
+                return;
+            }
+
+            if (Session.UserDivision == 2)
+            {
+                _divisions.Add(1); // desde el ascenso, la Primera no se ve en ningún otro lado
+            }
+
+            _divisions.Add(2);
+        }
+
+        private static string DivisionName(int division) => Locale.Get("world.division." + division);
 
         /// <inheritdoc />
         public override void Refresh()
@@ -108,36 +134,37 @@ namespace Football.Game
                 return;
             }
 
-            IReadOnlyList<WorldLeague> all = Session.WorldLeagues;
-            _league = Mathf.Clamp(_league, 0, Mathf.Max(0, all.Count - 1));
+            ListDivisions();
+            int count = Count;
+            _league = Mathf.Clamp(_league, 0, Mathf.Max(0, count - 1));
             for (int i = 0; i < MaxLeagues; i++)
             {
-                _leagues[i].SetVisible(i < all.Count);
-                if (i < all.Count)
+                _leagues[i].SetVisible(i < count);
+                if (i < count)
                 {
-                    _leagues[i].Label.text = TeamCatalog.CountryLabel(all[i].Rules.Country);
+                    _leagues[i].Label.text = i < _divisions.Count ? DivisionName(_divisions[i]) : TeamCatalog.CountryLabel(Session.WorldLeagues[i - _divisions.Count].Rules.Country);
                     _leagues[i].Background.color = i == _league ? UiTheme.Selected : UiTheme.Button;
                 }
             }
 
             for (int i = 0; i < Views; i++)
             {
-                _views[i].SetVisible(all.Count > 0);
+                _views[i].SetVisible(count > 0);
                 _views[i].Background.color = i == (int)_view ? UiTheme.Selected : UiTheme.Button;
             }
 
             _board?.SetVisible(false);
-            _scorersGroup.gameObject.SetActive(all.Count > 0 && _view == View.Scorers);
-            _roundsGroup.gameObject.SetActive(all.Count > 0 && _view == View.Rounds);
-            _championsGroup.gameObject.SetActive(all.Count > 0 && _view == View.Champions);
-            _empty.text = all.Count == 0 ? Locale.Get("world.none") : string.Empty;
+            _scorersGroup.gameObject.SetActive(count > 0 && _view == View.Scorers);
+            _roundsGroup.gameObject.SetActive(count > 0 && _view == View.Rounds);
+            _championsGroup.gameObject.SetActive(count > 0 && _view == View.Champions);
+            _empty.text = count == 0 ? Locale.Get("world.none") : string.Empty;
             _info.text = _hint.text = string.Empty;
-            if (all.Count == 0)
+            if (count == 0)
             {
                 return;
             }
 
-            _info.text = StateOf(League);
+            _info.text = Division > 0 ? StateOf(Division) : StateOf(League);
             switch (_view)
             {
                 case View.Table: FillTable(); break;
@@ -163,35 +190,96 @@ namespace Football.Game
                 : CareerText.Format("world.round_of", league.Rules.Name, season, league.CurrentRound, league.Rounds);
         }
 
+        private string StateOf(int division)
+        {
+            int current = CurrentRound(Session.DivisionFixtures(division), out int rounds);
+            return CareerText.Format("world.round_of", DivisionName(division), CareerText.Num(Data.Season), current, rounds);
+        }
+
+        // La primera fecha con partidos sin jugar; terminadas todas, la última.
+        private static int CurrentRound(List<Fixture> fixtures, out int rounds)
+        {
+            rounds = fixtures.Count == 0 ? 0 : fixtures[fixtures.Count - 1].Round;
+            Fixture next = fixtures.Find(f => !f.IsPlayed);
+            return next?.Round ?? rounds;
+        }
+
         private TeamDefinition TeamNamed(string name)
         {
             Club club = Session.WorldClub(name);
             return club == null ? ForeignKits.TeamFor(name, name) : TeamOf(club);
         }
 
-        private void FillTable()
+        private void ShowBoard(int clubs)
         {
-            WorldLeague league = League;
-            IReadOnlyList<Standing> table = league.Table();
-            if (!_boards.TryGetValue(table.Count, out _board))
+            if (!_boards.TryGetValue(clubs, out _board))
             {
-                _board = new StandingsBoard(Panel, table.Count, false, BoardTop, BoardBottom);
-                _boards[table.Count] = _board;
+                _board = new StandingsBoard(Panel, clubs, false, BoardTop, BoardBottom);
+                _boards[clubs] = _board;
             }
 
             _board.SetVisible(true);
             _board.Begin("#", Locale.Get("career.col.club"), Locale.Get("career.col.points"), Locale.Get("career.col.played"), Locale.Get("career.col.won"), Locale.Get("career.col.drawn"),
                 Locale.Get("career.col.lost"), Locale.Get("career.col.gf"), Locale.Get("career.col.ga"), Locale.Get("career.col.gd"));
             _tableClubs.Clear();
+        }
+
+        // Con dos zonas, cada una va en su mitad con sus propios puestos (la que tiene un club más, a la izquierda).
+        private void FillDivisionTable()
+        {
+            List<List<Standing>> zones = Session.DivisionZones(Division);
+            bool split = zones.Count > 1;
+            List<Standing> table = zones.OrderByDescending(z => z.Count).SelectMany(z => z).ToList();
+            int half = split ? zones.Max(z => z.Count) : table.Count;
+            ShowBoard(table.Count);
+            if (split)
+            {
+                int bigger = zones[1].Count > zones[0].Count ? 1 : 0;
+                _board.NameHalves(Locale.Get("standings.zone." + bigger), Locale.Get("standings.zone." + (1 - bigger)));
+            }
+
+            HashSet<int> relegated = Division == 1 ? Session.RelegationCandidates() : null;
+            var found = new SortedSet<TableZone>();
+            for (int i = 0; i < table.Count; i++)
+            {
+                Standing s = table[i];
+                Club club = Data.Club(s.ClubId);
+                TableZone kind = Session.DivisionZoneOf(Division, i % half, s.ClubId, relegated);
+                if (kind != TableZone.None)
+                {
+                    found.Add(kind);
+                }
+
+                CareerStandingsScreen.ZoneText(kind, out Color zone);
+                _tableClubs.Add(club.Name);
+                SetRow(i, TeamOf(club), zone, i % half + 1, s, ClubLabel(club, StandingsBoard.NameLength));
+            }
+
+            _hint.text = string.Concat(found.Select(z => Named(z))) + Locale.Get("world.tap_club");
+        }
+
+        private void SetRow(int row, TeamDefinition team, Color zone, int place, Standing s, string name) =>
+            _board.SetClub(row, team, false, zone, CareerText.Num(place), name, CareerText.Num(s.Points), CareerText.Num(s.Played), CareerText.Num(s.Won), CareerText.Num(s.Drawn),
+                CareerText.Num(s.Lost), CareerText.Num(s.GoalsFor), CareerText.Num(s.GoalsAgainst), s.GoalDifference == 0 ? "0" : CareerText.Delta(s.GoalDifference));
+
+        private void FillTable()
+        {
+            if (Division > 0)
+            {
+                FillDivisionTable();
+                return;
+            }
+
+            WorldLeague league = League;
+            IReadOnlyList<Standing> table = league.Table();
+            ShowBoard(table.Count);
             for (int i = 0; i < table.Count; i++)
             {
                 Standing s = table[i];
                 TeamDefinition team = TeamNamed(league.Clubs[s.ClubId]);
                 _tableClubs.Add(league.Clubs[s.ClubId]);
                 CareerStandingsScreen.ZoneText(ZoneOf(league, i), out Color zone);
-                _board.SetClub(i, team, false, zone, CareerText.Num(i + 1), team.Name.Length <= StandingsBoard.NameLength ? team.Name : team.CardName,
-                    CareerText.Num(s.Points), CareerText.Num(s.Played), CareerText.Num(s.Won), CareerText.Num(s.Drawn), CareerText.Num(s.Lost), CareerText.Num(s.GoalsFor),
-                    CareerText.Num(s.GoalsAgainst), s.GoalDifference == 0 ? "0" : CareerText.Delta(s.GoalDifference));
+                SetRow(i, team, zone, i + 1, s, team.Name.Length <= StandingsBoard.NameLength ? team.Name : team.CardName);
             }
 
             _hint.text = Legend(league) + Locale.Get("world.tap_club");
@@ -216,8 +304,23 @@ namespace Football.Game
 
         private void FillScorers()
         {
-            WorldLeague league = League;
-            List<WorldScorer> best = league.TopScorers(ScorerRows * _scorers.Length);
+            var best = new List<(string Name, string Club, int Goals)>();
+            if (Division > 0)
+            {
+                foreach (LeaderRow l in Session.TopScorers(ScorerRows * _scorers.Length, Division))
+                {
+                    best.Add((l.Name, TeamOf(Data.Club(l.ClubId)).CardName, l.Value));
+                }
+            }
+            else
+            {
+                WorldLeague league = League;
+                foreach (WorldScorer s in league.TopScorers(ScorerRows * _scorers.Length))
+                {
+                    best.Add((s.Name, TeamNamed(league.Clubs[s.Club]).CardName, s.Goals));
+                }
+            }
+
             _empty.text = best.Count == 0 ? Locale.Get("world.no_goals") : string.Empty;
             for (int g = 0; g < _scorers.Length; g++)
             {
@@ -230,8 +333,8 @@ namespace Football.Game
                 _scorers[g].SetRow(0, "#", Locale.Get("standings.player"), Locale.Get("career.col.club"), Locale.Get("standings.goals"));
                 for (int r = 0; r < ScorerRows && g * ScorerRows + r < best.Count; r++)
                 {
-                    WorldScorer s = best[g * ScorerRows + r];
-                    _scorers[g].SetRow(r + 1, CareerText.Num(g * ScorerRows + r + 1), CareerText.Fit(s.Name, NameLength), TeamNamed(league.Clubs[s.Club]).CardName, CareerText.Num(s.Goals));
+                    (string name, string club, int goals) = best[g * ScorerRows + r];
+                    _scorers[g].SetRow(r + 1, CareerText.Num(g * ScorerRows + r + 1), CareerText.Fit(name, NameLength), club, CareerText.Num(goals));
                     _scorers[g].SetColor(r + 1, 3, UiTheme.Gold);
                 }
             }
@@ -239,12 +342,26 @@ namespace Football.Game
 
         private void FillRound()
         {
-            WorldLeague league = League;
-            _shownRound = _shownRound < 1 ? league.CurrentRound : Mathf.Min(_shownRound, league.Rounds);
+            int division = Division, rounds, current;
+            WorldLeague league = division > 0 ? null : League;
+            List<Fixture> season = division > 0 ? Session.DivisionFixtures(division) : null;
+            if (league != null)
+            {
+                rounds = league.Rounds;
+                current = league.CurrentRound;
+            }
+            else
+            {
+                current = CurrentRound(season, out rounds);
+            }
+
+            _rounds = rounds;
+            _shownRound = _shownRound < 1 ? current : Mathf.Min(_shownRound, rounds);
             _round.text = CareerText.Format("world.round", _shownRound);
             _previous.SetUsable(_shownRound > 1);
-            _next.SetUsable(_shownRound < league.Rounds);
-            List<Fixture> matches = league.MatchesOfRound(_shownRound);
+            _next.SetUsable(_shownRound < rounds);
+            List<Fixture> matches = league != null ? league.MatchesOfRound(_shownRound) : season.FindAll(f => f.Round == _shownRound);
+            float step = Mathf.Min(RoundRow, RoundSpace / Mathf.Max(1, matches.Count)); // el Nacional grande juega hasta quince partidos por fecha
             for (int i = 0; i < RoundRows; i++)
             {
                 bool used = i < matches.Count;
@@ -257,7 +374,9 @@ namespace Football.Game
                 }
 
                 Fixture m = matches[i];
-                TeamDefinition home = TeamNamed(league.Clubs[m.HomeClubId]), away = TeamNamed(league.Clubs[m.AwayClubId]);
+                PlaceRow(i, RoundTop - i * step, step / RoundRow);
+                TeamDefinition home = league != null ? TeamNamed(league.Clubs[m.HomeClubId]) : TeamOf(Data.Club(m.HomeClubId));
+                TeamDefinition away = league != null ? TeamNamed(league.Clubs[m.AwayClubId]) : TeamOf(Data.Club(m.AwayClubId));
                 _homeCrest[i].Set(home);
                 _awayCrest[i].Set(away);
                 _home[i].text = home.Name;
@@ -272,8 +391,46 @@ namespace Football.Game
             }
         }
 
+        private void PlaceRow(int i, float y, float scale)
+        {
+            foreach (RectTransform rect in new[] { _date[i].rectTransform, _home[i].rectTransform, _score[i].rectTransform, _away[i].rectTransform, _homeCrest[i].Root, _awayCrest[i].Root })
+            {
+                rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, y);
+            }
+
+            _homeCrest[i].Root.localScale = _awayCrest[i].Root.localScale = new Vector3(scale, scale, 1f);
+        }
+
+        private void FillDivisionChampions()
+        {
+            int division = Division;
+            List<DivisionChampion> champions = Session.DivisionChampions(division);
+            _empty.text = champions.Count == 0 ? Locale.Get("world.no_division_titles") : string.Empty;
+            _champions.Clear();
+            if (champions.Count == 0)
+            {
+                return;
+            }
+
+            _champions.SetRow(0, Locale.Get("world.col.season"), Locale.Get("world.col.first." + division), Locale.Get("world.col.second." + division), string.Empty, string.Empty);
+            for (int i = 0; i < champions.Count && i < ChampionRows; i++)
+            {
+                DivisionChampion c = champions[i];
+                _champions.SetRow(i + 1, CareerText.Num(c.Season), NameOfClub(c.First), NameOfClub(c.Second), string.Empty, string.Empty);
+                _champions.SetColor(i + 1, 1, UiTheme.Gold);
+            }
+        }
+
+        private string NameOfClub(int id) => id == 0 ? "-" : TeamOf(Data.Club(id)).CardName;
+
         private void FillChampions()
         {
+            if (Division > 0)
+            {
+                FillDivisionChampions();
+                return;
+            }
+
             WorldLeague league = League;
             List<WorldTitle> titles = Session.WorldTitles(league.Rules.Id);
             _empty.text = titles.Count == 0 ? CareerText.Format("world.no_titles", CareerText.Date(league.End)) : string.Empty;
@@ -302,7 +459,7 @@ namespace Football.Game
                 return;
             }
 
-            for (int i = 0; i < Session.WorldLeagues.Count && i < MaxLeagues; i++)
+            for (int i = 0; i < Count && i < MaxLeagues; i++)
             {
                 if (_leagues[i].Contains(p))
                 {
@@ -313,7 +470,7 @@ namespace Football.Game
                 }
             }
 
-            if (Session.WorldLeagues.Count == 0)
+            if (Count == 0)
             {
                 return;
             }
@@ -329,7 +486,7 @@ namespace Football.Game
                 }
             }
 
-            if (_view == View.Rounds && (_shownRound > 1 && _previous.Contains(p) || _shownRound < League.Rounds && _next.Contains(p)))
+            if (_view == View.Rounds && (_shownRound > 1 && _previous.Contains(p) || _shownRound < _rounds && _next.Contains(p)))
             {
                 _shownRound += _next.Contains(p) ? 1 : -1;
                 Refresh();
@@ -337,8 +494,9 @@ namespace Football.Game
             else if (_view == View.Table && _board != null)
             {
                 int place = _board.ClubAt(p);
-                Club club = place >= 0 && place < _tableClubs.Count ? Session.WorldClub(_tableClubs[place]) : null;
-                if (club != null)
+                string name = place >= 0 && place < _tableClubs.Count ? _tableClubs[place] : null;
+                Club club = name == null ? null : Division > 0 ? Data.Clubs.Find(c => c.Name == name) : Session.WorldClub(name);
+                if (club != null && club.Id != Data.UserClubId)
                 {
                     Host.OpenMarketClub(club.Id, CareerSection.WorldLeagues);
                 }
