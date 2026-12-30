@@ -603,7 +603,7 @@ namespace Football.Web
             var at = new Football.Core.Common.Vec2(engine.Teams[team].AttackDirection * x, y);
             Football.Core.MatchCore.MatchPlayer owner = engine.Teams[team].Players.Skip(1).OrderBy(p => Football.Core.Common.Vec2.Distance(engine.TestAnchor(p, true), at)).First();
             engine.TestPlaceBall(new Football.Core.Common.Vec3(at.X, at.Y, 0f), default, owner);
-            foreach (Football.Core.MatchCore.MatchPlayer p in engine.Players) engine.TestPlace(p, p == owner ? at : engine.TestAnchor(p, p.Team == team));
+            foreach (Football.Core.MatchCore.MatchPlayer p in engine.Players) engine.TestPlace(p, p == owner ? at : p.IsKeeper ? engine.TestKeeperAnchor(p) : engine.TestAnchor(p, p.Team == team));
             engine.TestGiveBall(owner);
             return string.Empty;
         }
@@ -757,6 +757,22 @@ namespace Football.Web
             }
 
             return FormattableString.Invariant($"{(engine.Owner == keeper ? "arquero" : engine.Owner != null ? "otro" : "nadie")} {(engine.LastToucher != null ? engine.LastToucher.Team : -1)} {nearest:F1} {keeper.Pos.X:F2} {keeper.Pos.Y:F2} {engine.KeeperSecondsLeft(team):F2} {(keeper.FeetOnly ? 1 : 0)} {(engine.KeeperCanRush(team) ? 1 : 0)} {engine.Teams[team].DefendedEnd}");
+        }
+
+        /// <summary>Para las pruebas automáticas: dónde está el árbitro y dónde la pelota (X Y X Y) y a cuántos metros tiene al jugador más cercano (D-367). Vacío si no hay partido con árbitro.</summary>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static string RefereeInfo()
+        {
+            const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Instance;
+            object screen = typeof(GameRoot).GetField("_match", hidden)?.GetValue(s_root?.GetComponent<GameRoot>());
+            object view = typeof(MatchScreen).GetField("_view", hidden)?.GetValue(screen);
+            if (view == null || !(typeof(MatchView).GetField("_officials", hidden)?.GetValue(view) is MatchOfficials officials) || !(Match(out _) is Football.Core.MatchCore.MatchEngine engine)) return string.Empty;
+            Vector2 at = officials.RefereeAt;
+            float near = 99f;
+            foreach (Football.Core.MatchCore.MatchPlayer p in engine.Players) near = p.SentOff ? near : Mathf.Min(near, Vector2.Distance(at, new Vector2(p.Pos.X, p.Pos.Y)));
+            return FormattableString.Invariant($"{at.x:F2} {at.y:F2} {engine.Ball.Pos.X:F2} {engine.Ball.Pos.Y:F2} {near:F2}");
         }
 
         /// <summary>Para las pruebas automáticas: los dos equipos parados en sus puestos y un volante con la pelota en el medio, con un rival adelante (D-293). Vacío si se pudo.</summary>

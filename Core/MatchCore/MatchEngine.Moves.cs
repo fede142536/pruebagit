@@ -337,7 +337,10 @@ namespace Football.Core.MatchCore
             return seconds > 0f;
         }
 
-        /// <summary>Arquero: si un balón aéreo del rival cae en su área y a su alcance, sale a atraparlo en el punto de caída. Devuelve si salió.</summary>
+        /// <summary>
+        /// Arquero: un balón aéreo del rival que cae en su área. Al centro sale por arriba, a donde se lo cabecearía y no a donde pica, y solo si llega antes
+        /// y sin irse lejos; si no, se queda en su arco para el cabezazo (D-366). A lo demás va al punto de caída. Devuelve si salió.
+        /// </summary>
         private bool KeeperClaimsHighBall(MatchPlayer keeper, TeamState team)
         {
             MovesConfig m = Config.Moves;
@@ -351,14 +354,37 @@ namespace Football.Core.MatchCore
                 return false;
             }
 
+            if (FullSided && _crossLive && HeadingPoint(out Vec2 meeting))
+            {
+                return KeeperClaimsCross(keeper, team, meeting);
+            }
+
             // Solo sale si llega antes que cualquier rival al punto de caída.
             float arrive = Vec2.Distance(keeper.Pos, landing) / MathF.Max(keeper.TopSpeed, 1f);
-            if (arrive > time + 0.3f)
+            if (arrive > time + 0.3f || (FullSided && NearestOpponentDistance(landing, team.Index) / MathF.Max(keeper.TopSpeed, 1f) < MathF.Max(arrive, time)
+                                         && Vec2.Distance(landing, Pitch.GoalCenter(team.DefendedEnd)) > m.KeeperCrossRange))
             {
                 return false;
             }
 
             keeper.Target = landing;
+            keeper.SpeedFactor = 1f;
+            return true;
+        }
+
+        /// <summary>Sale a descolgar el centro si cae cerca de su arco y llega a tiempo de saltar.</summary>
+        private bool KeeperClaimsCross(MatchPlayer keeper, TeamState team, Vec2 meeting)
+        {
+            MovesConfig m = Config.Moves;
+            HeadingTime(out _, out float seconds);
+            float range = m.KeeperCrossRange * KeeperStyle(keeper, Config.Ai.KeeperRushStyle);
+            float run = MathF.Max(0f, Vec2.Distance(keeper.Pos, meeting) - Config.Aerial.KeeperReach) / MathF.Max(keeper.TopSpeed, 1f);
+            if (Vec2.Distance(meeting, Pitch.GoalCenter(team.DefendedEnd)) > range || run + m.KeeperCrossMargin > seconds)
+            {
+                return false;
+            }
+
+            keeper.Target = meeting;
             keeper.SpeedFactor = 1f;
             return true;
         }

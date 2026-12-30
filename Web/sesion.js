@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|gestion|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas|pretemporada|estadisticas|var|previo|contrato|estadios|pintura|clasicos|deudas> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--club puesto en la lista] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|gestion|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas|pretemporada|estadisticas|var|previo|contrato|estadios|pintura|clasicos|deudas|posiciones> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--club puesto en la lista] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -1088,6 +1088,27 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       const info = async () => (await page.evaluate(() => __E.KeeperInfo(0))).split(' '); const seen = []; for (let i = 0; i < 4; i++) { await step(30); seen.push((await info()).join(' ')); } await shot('arquero-libre'); console.log('arquero cada segundo (quién la tiene, último toque, rival más cercano):', seen.join(' · '));
       const last = await info(); if (last[0] !== 'arquero' || +last[2] < 9) throw new Error('los rivales no lo dejan sacar'); await page.waitForTimeout(260); /* los botones recién cambiados no aceptan toques por 0,2 s de reloj, y sin dibujar cuatro segundos de juego pasan antes */ await tap(/^PASE$/); await step(20); const after = await info(); await shot('arquero-saca'); console.log('al sacar:', after.join(' ')); if (after[0] === 'arquero' || after[1] !== '0') throw new Error('no pudo sacar');
     },
+    // El arquero tapa el arco en los córners y espera cerca de la línea; el árbitro tiene su lugar y no se pone encima de nadie (D-365 a D-367).
+    async posiciones() {
+      const force = async (kind, team) => { let bad = 'x'; for (let i = 0; i < 160 && bad; i++) { bad = await page.evaluate(([k, t]) => __E.ForceSetPiece(k, t), [kind, team]); if (bad) { if (i % 4 === 3) await page.evaluate(() => touch(400, 200)); await step(15); } } if (bad) throw new Error(kind + ': ' + bad); };
+      const keeper = async team => { const v = (await page.evaluate(t => __E.KeeperInfo(t), team)).split(' '); return { out: 52.5 - +v[8] * +v[3], y: +v[4], end: +v[8] }; };
+      const referee = async () => { const v = (await page.evaluate(() => __E.RefereeInfo())).split(' ').map(Number); return { x: v[0], y: v[1], bx: v[2], by: v[3], ball: Math.hypot(v[0] - v[2], v[1] - v[3]), near: v[4] }; };
+      const eye = (...a) => page.evaluate(a => __E.ForceEye(...a), a);
+      await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick(); const no = await page.evaluate(() => __E.ForceMatch('Boca Juniors', 'River Plate', true)); if (no) throw new Error(no); await kick();
+      let far = 0, count = 0, close = 0, out = [];
+      for (let i = 0; i < 60; i++) { if (i % 20 === 0) for (let k = 0, bad = 'x'; k < 60 && bad; k++) { bad = await page.evaluate(x => __E.ForceBall(x < 2 ? 1 : 0, x === 1 ? 24 : -6, 9), i / 20); if (bad) { await page.evaluate(() => touch(400, 200)); await step(15); } } await step(10); const r = await referee(), k = await keeper(1); count++; far += r.ball; close += r.near < 1.5 ? 1 : 0; out.push(k.out); if (i % 20 === 10) { await eye((r.x + r.bx) / 2, 17, Math.min(r.y, r.by) - 22, (r.x + r.bx) / 2, 0, (r.y + r.by) / 2); await step(1); await shot('arbitro-juego-' + i); await eye(0, 0, 0, 0, 0, 0); } }
+      out.sort((a, b) => a - b); console.log('jugando: árbitro a', (far / count).toFixed(1), 'm de la pelota de media, encima de alguien', close, 'de', count, '· arquero rival a', out[count >> 1].toFixed(1), 'm de la línea');
+      if (far / count > 26 || close > count / 6) throw new Error('el árbitro no acompaña la jugada'); if (out[count >> 1] > 4.2) throw new Error('el arquero espera adelantado');
+      for (const team of [1, 0]) {
+        await force('corner', team); await step(150); const k = await keeper(1 - team), r = await referee();
+        await eye(k.end * 34, 7, 0, k.end * 52.5, 1, 0); await step(2); await shot('corner-arquero-' + team); await eye(k.end * 16, 15, -r.y * 0.4, k.end * 47, 0, 0); await step(2); await shot('corner-arbitro-' + team); await eye(0, 0, 0, 0, 0, 0);
+        console.log('córner del equipo', team, '· arquero a', k.out.toFixed(1), 'm de la línea y', k.y.toFixed(1), 'del medio · árbitro a', r.near.toFixed(1), 'm del jugador más cercano');
+        if (Math.abs(k.y) > 2.2 || k.out < 0.6 || k.out > 3) throw new Error('el arquero no tapa el arco');
+        if (r.near < 1.5) throw new Error('el árbitro está encima de un jugador');
+        await page.evaluate(() => touch(400, 200)); await step(400);
+      }
+    },
+
     // Saque del medio, el arquero con la pelota (piernas, AL PIE, seis segundos) y salir a tapar con CAMBIAR apretado (D-298 a D-300).
     async arquero() {
       const all = async () => (await labels()).map(l => l.t), info = async () => { const v = (await page.evaluate(() => __E.KeeperInfo(0))).split(' '); return { who: v[0], last: v[1], x: +v[3], y: +v[4], left: +v[5], feet: v[6] === '1', rush: v[7] === '1', end: +v[8] }; };

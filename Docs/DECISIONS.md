@@ -3558,3 +3558,28 @@ Al ver los números juntos aparecieron diferencias entre los partidos que se jue
 - **Los demás clubes también:** recortan sueldos, venden y, a las 16 semanas, arreglan con los acreedores y arrancan de cero sin plata para fichar. En cinco temporadas simuladas, entre 0 y 6 clubes por año recibieron una quita.
 - Quien toma un club nuevo no hereda las semanas en rojo.
 - Números en `career.json` (`Debt`). Pruebas: `CareerDebtTests` y el plan `deudas`.
+
+## D-365 · El arquero tapa el arco esté donde esté la pelota — Aceptada (pedido del usuario, 30/12/2026)
+
+> «Revisa el posicionamiento del arbitro, parece que va libre por la cancha y también la del arquero, se adelanta mucho y en los corners no cubre el arco, esta fuera cubriendo un palo.»
+
+- Causa: se paraba sobre la recta del centro del arco a la pelota. En un córner esa recta corre sobre la línea de fondo: quedaba a 0 m de la línea y a 4,76 m del medio, afuera del palo (3,66 m). Medido en 24 partidos.
+- Ahora el costado y la distancia a la línea se calculan por separado (`CoverGoal`): siempre entre los palos y al menos a 1,2 m de la línea. Con la pelota cerca y al costado tapa su palo; desde lejos y sobre el fondo, donde viene un centro y no un tiro, espera cerca del medio.
+- Espera más atrás: 3,3–3,5 m de la línea con la pelota lejos (antes 4,6–4,8). Si quedó salido vuelve a la carrera. Cuando su equipo pierde sobre el final y ataca, espera a 18 m y no a 32. Sigue saliendo a tapar el mano a mano (D-300).
+- El 3 contra 3 conserva sus distancias. Pruebas: `KeeperCoverTests` y el plan `posiciones` de la página.
+
+## D-366 · El arquero sale a los centros solo si llega — Aceptada (pedido del usuario, 30/12/2026)
+
+- Causa: iba a donde la pelota picaría en el piso, no a donde la cabecean. En 94 salidas a córners se quedó con una, y el cabezazo lo encontraba a 7–9 m del arco: el 28 % de los córners terminaba en gol.
+- Ahora va al punto donde baja a la altura de la cabeza, solo si está a menos de 5,5 m del medio del arco y llega con tiempo de saltar. Si no, se queda en su arco para el cabezazo.
+- A otro balón aéreo lejos de su arco no sale si un rival llega antes.
+
+## D-367 · El recorrido del árbitro — Aceptada (pedido del usuario, 30/12/2026)
+
+> «Revisa el posicionamiento del arbitro, parece que va libre por la cancha y también la del arquero, se adelanta mucho y en los corners no cubre el arco, esta fuera cubriendo un palo.»
+
+- Causa: seguía un punto entre la pelota y el centro de la cancha, que saltaba de lado cada vez que la pelota cruzaba el medio, y otro empujón por cada jugador cercano. Estaba por delante de la jugada un tercio del tiempo.
+- `RefereeRunner` (núcleo, `RefereeRun` en `match.json`): corre en diagonal de área a área, unos metros por detrás de la pelota según quién ataca y del lado contrario al asistente de esa mitad. Parado, no se mueve por toques cortos.
+- Lugar propio en cada pelota parada: borde del área en el córner, medio campo en el saque de arco, altura de la barrera en el tiro libre cercano, adentro de la cancha en el lateral.
+- Le deja el paso al que viene corriendo y a la jugada. Solo se ve: no toca la pelota ni cambia el partido.
+- Pruebas: `RefereeRunnerTests` y el plan `posiciones`.

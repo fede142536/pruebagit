@@ -167,6 +167,7 @@ Implementada en `Game/Assets/Football/Runtime` (Fase 1; **sin ejecutar aún en U
 | `PoseInertia`, `StrideBlend`, `LimbReach`, `PostureLayer`, `BodyLanguage` | Peso y gestos: cambios de animación con impulso, pies que no patinan y qué hace con las manos el que espera (D-223) |
 | `ClothSway` | Tela suelta: cinco resortes por persona; el shader de jugadores reparte el movimiento (D-223) |
 | `FanWardrobe`, `FanPoses`, `FigurePose`, `FigureBaker`, `StudioPhoto`, `CrowdAtlas`, `LiveFans` | Hinchada: personas vestidas y posadas que se fotografían una vez al armar el estadio; en la tribuna cada una es un rectángulo animado por `FootballCrowdSprite.shader`, y en los festejos las primeras filas son figuras 3D (D-223) |
+| `RefereeRunner` (núcleo) | Recorrido del árbitro: diagonal en juego y lugar en cada pelota parada; `MatchOfficials` lo dibuja (D-367) |
 | `ManagerStage`, `CoachActing`, `ManagerPortraits` | Creación del DT: escenario con estadio, gestos (los comparten los DT de `MatchOfficials`) y retratos (D-223) |
 | `HugCircle`, `HugArms`, `FootShade` | Abrazos: a quién agarra cada brazo, y cómo lo rodea hasta apoyar la mano en la espalda; y la sombra de contacto bajo los pies (D-243) |
 | `CelebrationCamera`, `BenchHuddle` | Festejos: reparto de planos (solo cuentas) y el banco abrazado con el DT (D-224) |

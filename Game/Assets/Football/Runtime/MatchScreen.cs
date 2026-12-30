@@ -701,7 +701,7 @@ namespace Football.Game
             ResetChanges();
 
             _view = new MatchView(_engine.Pitch, homeKit, awayKit, _engine.PlayersPerTeam, _engine.Config.TickRate, look, numbers, hostIsSecondTeam, HostKits(hostIsSecondTeam ? awayTeam : homeTeam), names, ShortName(hostIsSecondTeam ? awayTeam : homeTeam),
-                _engine.Teams[0].HasKeeper, _engine.Teams[1].HasKeeper, (hostIsSecondTeam ? awayTeam : homeTeam)?.Name);
+                _engine.Teams[0].HasKeeper, _engine.Teams[1].HasKeeper, (hostIsSecondTeam ? awayTeam : homeTeam)?.Name, _engine.Config.RefereeRun);
             _view.ButtonsOnLeft = _settings.LeftHanded;
             _view.SetPenaltyGoal(_engine.Config);
             _view.SetPartyTimes(_engine.Config.Celebration);

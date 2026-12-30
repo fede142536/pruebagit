@@ -155,8 +155,9 @@ namespace Football.Game
         /// <param name="hostClub">Nombre completo del dueño de casa (telón y banderas); sin indicar, <paramref name="hostName"/>.</param>
         /// <param name="hostKits">Camisetas titular y suplente del dueño de casa (el público solo lleva esos colores); sin indicar, la que viste en el partido.</param>
         /// <param name="hostIsSecondTeam">El dueño de casa es el segundo equipo (el usuario juega de visitante en el modo carrera): la tribuna y los carteles llevan sus colores.</param>
+        /// <param name="refereeRun">Recorrido del árbitro; sin indicar, el de siempre.</param>
         public MatchView(Pitch pitch, KitColors homeKit, KitColors awayKit, int playersPerTeam, int tickRate, StadiumLook? look = null, int[] shirtNumbers = null,
-            bool hostIsSecondTeam = false, KitColors[] hostKits = null, string[] shirtNames = null, string hostName = null, bool homeKeeper = true, bool awayKeeper = true, string hostClub = null)
+            bool hostIsSecondTeam = false, KitColors[] hostKits = null, string[] shirtNames = null, string hostName = null, bool homeKeeper = true, bool awayKeeper = true, string hostClub = null, RefereeRunConfig refereeRun = null)
         {
             _hostName = hostName ?? string.Empty;
             _hostClub = hostClub ?? _hostName;
@@ -189,7 +190,7 @@ namespace Football.Game
             Safe("estadio", BuildStadium);
             Safe("agrupado", FlushStatic);
             Safe("jugadores", () => BuildPlayers(homeKit, awayKit));
-            Safe("arbitros", () => _officials = _pitch.Config.Walls ? null : new MatchOfficials(_root.transform, _meshes, _pitch.HalfLength, _pitch.HalfWidth, homeKit, awayKit, PlayerScale, UpdateDetail));
+            Safe("arbitros", () => _officials = _pitch.Config.Walls ? null : new MatchOfficials(_root.transform, _meshes, _pitch.HalfLength, _pitch.HalfWidth, homeKit, awayKit, PlayerScale, UpdateDetail, refereeRun ?? new RefereeRunConfig()));
             Safe("balón", BuildBall);
             Safe("indicadores", BuildIndicators);
             Safe("terrones", () => _grass = new GrassBurst(_root.transform));

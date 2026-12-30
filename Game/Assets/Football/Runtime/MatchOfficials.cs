@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using Football.Core.Common;
 using Football.Core.Domain;
 using Football.Core.MatchCore;
 
@@ -8,7 +9,7 @@ namespace Football.Game
 {
     /// <summary>
     /// Árbitro, dos asistentes y los dos directores técnicos del partido, dibujados con el mismo cuerpo de los jugadores. Son figuras de presentación (no entran en el motor):
-    /// el árbitro acompaña la jugada desde cerca, los asistentes corren por las bandas siguiendo el balón y cada director técnico recorre su área técnica mirando el partido y
+    /// el árbitro acompaña la jugada con el recorrido de <see cref="RefereeRunner"/>, los asistentes corren por las bandas siguiendo el balón y cada director técnico recorre su área técnica mirando el partido y
     /// festeja los goles de su equipo. En calidad gráfica BAJA solo se dibuja el árbitro.
     /// </summary>
     public sealed class MatchOfficials
@@ -20,11 +21,7 @@ namespace Football.Game
             new Color(0.84f, 0.12f, 0.14f), new Color(0.16f, 0.74f, 0.64f)
         };
 
-        private const float RefereeTopSpeed = 5.6f, AssistantTopSpeed = 6.2f, ManagerWalkSpeed = 1.3f, ReferenceTopSpeed = 9f;
-        private const float RefereeBehind = 9f;            // el árbitro se coloca a esta distancia del balón, del lado del centro de la cancha
-        private const float RefereeSetPieceDistance = 6f;
-        private const float RefereePlayerClearance = 3.5f;   // el árbitro no se para encima de los jugadores: mantiene esta distancia
-        private const float RefereeTouchlineMargin = 3f;   // no sale de la cancha
+        private const float AssistantTopSpeed = 6.2f, ManagerWalkSpeed = 1.3f, ReferenceTopSpeed = 9f;
         private const float AssistantMargin = 1.4f;        // distancia de los asistentes a la línea de banda
         private const float AssistantHalfOverlap = 8f;     // cada asistente cubre su mitad más este solape
         private const float ManagerMargin = 2.2f;          // el área técnica está a esta distancia de la línea de banda
@@ -56,6 +53,8 @@ namespace Football.Game
         }
 
         private readonly Figure _referee;
+        private readonly RefereeRunner _run;
+        private Vector2 _runAt; // dónde lo dejó su recorrido: si no está ahí, lo movió una escena
         private readonly Figure[] _assistants = new Figure[2];
         private readonly Figure[] _managers = new Figure[2];
         private readonly float _halfL, _halfW;
@@ -115,8 +114,10 @@ namespace Football.Game
         /// <param name="awayKit">Camiseta del visitante.</param>
         /// <param name="build">Tamaño de los que comparten la cancha con los jugadores (1 = real): en la cancha grande los jugadores se agrandan, y los árbitros con ellos.</param>
         /// <param name="detail">Cómo se elige el nivel de detalle de una figura según la distancia a la cámara.</param>
-        public MatchOfficials(Transform root, List<Mesh> meshes, float halfLength, float halfWidth, KitColors homeKit, KitColors awayKit, float build, Action<PlayerModel, Vector3> detail)
+        /// <param name="running">Recorrido del árbitro.</param>
+        public MatchOfficials(Transform root, List<Mesh> meshes, float halfLength, float halfWidth, KitColors homeKit, KitColors awayKit, float build, Action<PlayerModel, Vector3> detail, RefereeRunConfig running)
         {
+            _run = new RefereeRunner(running, halfLength, halfWidth);
             _halfL = halfLength;
             _halfW = halfWidth;
             _detail = detail;
@@ -616,18 +617,11 @@ namespace Football.Game
             }
         }
 
-        private const float PenaltyDepth = 5.5f, PenaltyAside = 10.5f, WallDepth = 8f;
-
         /// <summary>Costado (Y del motor) desde donde el árbitro mira un penal o un tiro libre con mira: el de la carrera del que patea.</summary>
         public float PenaltySide { get; set; } = 1f;
 
         private void UpdateReferee(Vector2 ball, MatchSnapshot current, float deltaTime)
         {
-            // Cerca del balón pero del lado del centro (ve la jugada sin estorbar); en las pelotas paradas se queda más cerca.
-            Vector2 toCentre = new Vector2(-ball.x, -ball.y);
-            float distance = toCentre.magnitude;
-            Vector2 away = distance > 0.5f ? toCentre / distance : new Vector2(0f, 1f);
-            float gap = current.Phase == MatchPhase.SetPiece ? RefereeSetPieceDistance : RefereeBehind;
             if (_cardTimer > 0f)
             {
                 // Tarjeta: parado frente al jugador, la saca del bolsillo y la levanta.
@@ -649,42 +643,31 @@ namespace Football.Game
                 return;
             }
 
-            Vector2 target = ball + away * Mathf.Min(gap, Mathf.Max(0f, distance));
-            target.x = Mathf.Clamp(target.x, -_halfL, _halfL);
-            target.y = Mathf.Clamp(target.y, -_halfW + RefereeTouchlineMargin, _halfW - RefereeTouchlineMargin);
-            if (current.PenaltyScene)
+            // El recorrido es del núcleo (RefereeRunner); si salió de una escena, sigue desde donde quedó.
+            if (!_referee.Initialised)
             {
-                // Penal: al costado del arco, sobre la línea del área chica, donde ve la línea y no tapa la cámara.
-                target = new Vector2((ball.x < 0f ? -1f : 1f) * (_halfL - PenaltyDepth), PenaltyAside * PenaltySide);
+                _run.Cut();
+                _referee.Initialised = true;
             }
-            else if (current.FreeKickScene && current.Phase == MatchPhase.SetPiece)
+            else if (_referee.Position != _runAt)
             {
-                // Tiro libre con mira: a la altura de la barrera y abierto, afuera de la línea de la cámara.
-                float end = ball.x < 0f ? -1f : 1f;
-                Vector2 line = (new Vector2(end * _halfL, 0f) - ball).normalized;
-                target = ball + line * WallDepth + new Vector2(-line.y, line.x) * (PenaltyAside * PenaltySide * end);
+                _run.PlaceAt(new Vec2(_referee.Position.x, _referee.Position.y));
             }
 
-            target = KeepClearOfPlayers(target, current);
-            Run(_referee, target, RefereeTopSpeed, ball, deltaTime);
+            _run.SceneSide = PenaltySide;
+            _run.Step(current, new Vec2(ball.x, ball.y), deltaTime);
+            _referee.Position = _runAt = new Vector2(_run.Position.X, _run.Position.Y);
+            _referee.Speed = _run.Speed;
+            if (_referee.Speed > RunningMin)
+            {
+                _referee.Heading = Mathf.LerpAngle(_referee.Heading, _run.Course * Mathf.Rad2Deg, 1f - Mathf.Exp(-8f * deltaTime));
+            }
+            else
+            {
+                Face(_referee, ball, deltaTime);
+            }
+
             Pose(_referee, PlayerAction.Idle, ball, deltaTime);
-        }
-
-        /// <summary>Aparta el punto del árbitro de los jugadores: si hay alguno más cerca que <see cref="RefereePlayerClearance"/>, se corre en sentido contrario (una pasada por jugador, sin reservar memoria).</summary>
-        private static Vector2 KeepClearOfPlayers(Vector2 spot, MatchSnapshot s)
-        {
-            for (int i = 0; i < s.PlayerX.Length; i++)
-            {
-                var offset = new Vector2(spot.x - s.PlayerX[i], spot.y - s.PlayerY[i]);
-                float d = offset.magnitude;
-                if (d < RefereePlayerClearance)
-                {
-                    Vector2 dir = d > 0.05f ? offset / d : Vector2.up;
-                    spot += dir * (RefereePlayerClearance - d);
-                }
-            }
-
-            return spot;
         }
 
         private void UpdateAssistant(Figure f, int index, Vector2 ball, float deltaTime)

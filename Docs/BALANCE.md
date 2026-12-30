@@ -1339,3 +1339,21 @@ Antes, en Leyenda con +16 se ganaba el 85 %, con 2 goles de diferencia media y 3
 **Goles** entre máquinas: 2,44 antes y 2,47 ahora (500 partidos). La meta de `MatchEngineTests` pasa de 2,75 a 2,45.
 
 **Clubes en rojo**, cinco temporadas con cuatro clubes distintos y sin tocar nada: entre 0 y 5 a la vez, 0 a 6 con quita por año. Dirigidos sin decisiones, Boca, Vélez y Sarmiento no entran nunca en rojo; Barracas Central, recién en la tercera o cuarta temporada.
+
+## Arquero y árbitro (D-365 a D-367, 30/12/2026)
+
+| | Antes | Ahora |
+|---|---|---|
+| Arquero con la pelota a más de 30 m (mediana a la línea) | 4,6–4,8 m | 3,3–3,5 m |
+| Arquero al patear el córner: del medio del arco | 4,76 m | 0,41 m |
+| Goles en los 8 s después de un córner, con persona simulada | 28 % (34 de 123) | 12 % (27 de 234) |
+| Lo mismo, IA contra IA | 8 % (7 de 85) | 5 % (11 de 200) |
+| Salidas a córners en las que se queda la pelota, con persona simulada | 1 de 94 | 86 de 122 |
+| Goles por partido (400, IA contra IA) | 2,47 | 2,39 |
+| Árbitro por delante de la jugada | 33 % | 25 % |
+| Árbitro a menos de 1,5 m de un jugador | 4,2 % | 1,5 % |
+| Cambios de sentido del árbitro por minuto | 9,4 | 8,0 |
+
+«Antes» en los córners ya incluye al arquero bien parado (D-365): la mejora es de D-366.
+
+**Dificultad** (120 partidos por casilla, ganados / empatados / perdidos en %): Profesional 70/25/5, 91/8/2 y 98/3/0 con plantel igual, +8 y +16; Clase Mundial 32/43/25, 57/29/14 y 77/17/5; Leyenda 7/26/68, 25/25/50 y 56/28/16. Los niveles siguen en orden; ganar cuesta algo más porque los córners rinden menos.

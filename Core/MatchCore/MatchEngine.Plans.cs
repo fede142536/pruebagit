@@ -923,7 +923,26 @@ namespace Football.Core.MatchCore
                 depth = Config.Endgame.SweeperDepth; // su equipo ataca con todos: espera adelantado, listo para subir
             }
 
-            return goal + toBall.Normalized * depth;
+            return goal + CoverGoal(toBall, depth, team.DefendedEnd);
+        }
+
+        /// <summary>
+        /// Dónde se para el arquero para tapar el arco, medido desde su centro: hacia la pelota, siempre delante de la línea y entre los palos. Sobre la recta
+        /// a la pelota sola, con el balón cerca del fondo terminaba parado afuera del palo (D-365).
+        /// </summary>
+        /// <param name="toBall">Del centro del arco a la pelota.</param>
+        /// <param name="depth">Cuánto se adelanta con la pelota de frente (m).</param>
+        /// <param name="end">Lado de la cancha que defiende (−1 o 1).</param>
+        private Vec2 CoverGoal(Vec2 toBall, float depth, float end)
+        {
+            AiConfig ai = Config.Ai;
+            float length = toBall.Length;
+            Vec2 way = toBall.Normalized;
+            float tight = way.Y * way.Y; // 0 = de frente, 1 = sobre la línea de fondo
+            float cross = tight * MathUtil.Clamp01((length - ai.KeeperPostRange) / MathF.Max(0.1f, ai.KeeperCentreRange - ai.KeeperPostRange)); // de ahí viene un centro, no un tiro
+            float side = MathF.Min(MathF.Abs(way.Y) * depth, MathF.Max(0f, Pitch.GoalHalfWidth - ai.KeeperPostInset)) * MathUtil.Lerp(1f, ai.KeeperCentreShare, cross);
+            float forward = MathF.Max(MathF.Abs(way.X) * depth, MathF.Min(depth, ai.KeeperLineDepth));
+            return new Vec2(-end * forward, way.Y < 0f ? -side : side);
         }
 
         /// <summary>
@@ -1027,7 +1046,7 @@ namespace Football.Core.MatchCore
             }
 
             keeper.Target = KeeperAnchor(keeper, team);
-            keeper.SpeedFactor = KeeperAway(keeper) ? 1f : Config.Tuning.KeeperRunFraction;
+            keeper.SpeedFactor = KeeperAway(keeper) || (FullSided && Vec2.Distance(keeper.Pos, keeper.Target) > Config.Ai.KeeperHurryBack) ? 1f : Config.Tuning.KeeperRunFraction;
         }
 
         /// <summary>Posiciones de todos los jugadores durante un saque (o la pausa tras un gol).</summary>

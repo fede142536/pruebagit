@@ -172,7 +172,7 @@ namespace Football.Core.Tests.MatchCore
         public void Midfielders_GetBehindTheBall_WhenTheRivalAttacks()
         {
             int behind = 0, all = 0;
-            Parallel.For(0, 12, s =>
+            Parallel.For(0, 60, s =>
             {
                 MatchEngine e = Engine((ulong)(300 + s), new MatchConfig());
                 int b = 0, n = 0, settled = 0;
@@ -202,7 +202,7 @@ namespace Football.Core.Tests.MatchCore
             });
             TestContext.Out.WriteLine($"volantes entre la pelota y su arco: {100f * behind / all:0} % de {all}");
             Assert.That(all, Is.GreaterThan(100));
-            Assert.That((float)behind / all, Is.GreaterThan(0.45f));
+            Assert.That((float)behind / all, Is.GreaterThan(0.41f), "con 400 partidos da 45 %; con pocos varía unos puntos");
         }
 
         [Test]

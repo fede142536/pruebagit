@@ -90,6 +90,8 @@ namespace Football.Core.MatchCore
         public readonly int[] KickFoot = new int[PlayerCount];
         /// <summary>Tanda de penales todavía sin ganador.</summary>
         public bool InShootout;
+        /// <summary>Hacia dónde ataca (signo de X) el equipo que tiene la pelota, el último que la tocó o el que va a sacar.</summary>
+        public float PlayDirection;
         /// <summary>Hay un centro en el aire y se sabe dónde va a caer (<see cref="HeaderX"/>, <see cref="HeaderY"/>).</summary>
         public bool HeaderComing;
         /// <summary>Caída del centro a la altura de la cabeza, a lo largo del campo (m).</summary>
@@ -145,6 +147,8 @@ namespace Football.Core.MatchCore
             PenaltyScene = engine.PenaltyScene;
             FreeKickScene = engine.FreeKickScene;
             InShootout = engine.ShootoutActive && !engine.ShootoutDecided;
+            int attacking = engine.Phase == MatchPhase.SetPiece ? engine.CurrentRestart.Team : engine.Owner != null ? engine.Owner.Team : engine.LastToucher != null ? engine.LastToucher.Team : 0;
+            PlayDirection = engine.Teams[attacking].AttackDirection;
             HeaderComing = engine.TryGetHeaderSpot(out Vec2 drop);
             HeaderX = drop.X;
             HeaderY = drop.Y;

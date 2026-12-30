@@ -279,6 +279,10 @@ namespace Football.Core.MatchCore
         public float KeeperStopMargin = 1.5f;
         /// <summary>Arquero: radio (m) alrededor de su posición dentro del cual sale a buscar un balón aéreo que cae en su área.</summary>
         public float KeeperClaimRadius = 11f;
+        /// <summary>Arquero: a un centro sale solo si lo pueden cabecear a menos de esto (m) del medio de su arco; más lejos espera el cabezazo (D-366).</summary>
+        public float KeeperCrossRange = 5.5f;
+        /// <summary>Arquero: segundos que le tienen que sobrar para llegar a un centro y saltar.</summary>
+        public float KeeperCrossMargin = 0.2f;
         /// <summary>Arquero: altura máxima (m) a la que alcanza a atrapar el balón al llegar (más alto lo deja pasar o lo desvía).</summary>
         public float KeeperClaimHeight = 2.6f;
         /// <summary>Arquero: alcance máximo (m) de su pase largo o saque con la mano a un compañero.</summary>
@@ -1633,9 +1637,21 @@ namespace Football.Core.MatchCore
         /// <summary>Profundidad mínima del portero respecto a la línea de gol (m).</summary>
         public float KeeperMinDepth = 1.0f;
         /// <summary>Profundidad máxima del portero respecto a la línea de gol (m).</summary>
-        public float KeeperMaxDepth = 3.5f;
+        public float KeeperMaxDepth = 2.6f;
         /// <summary>Cuánto se adelanta el portero por cada metro de distancia del balón.</summary>
-        public float KeeperDepthPerMeter = 0.10f;
+        public float KeeperDepthPerMeter = 0.08f;
+        /// <summary>Lo menos que se separa de la línea aunque la pelota esté sobre el fondo (córner, desborde) (m) (D-365).</summary>
+        public float KeeperLineDepth = 1.2f;
+        /// <summary>Con la pelota al costado, cuánto hacia adentro del palo se para como mucho (m).</summary>
+        public float KeeperPostInset = 0.9f;
+        /// <summary>Pelota sobre el fondo hasta esta distancia del arco: todavía pueden patear y tapa su palo (m).</summary>
+        public float KeeperPostRange = 10f;
+        /// <summary>Desde esta distancia, de costado ya no hay tiro sino centro (córner): espera cerca del medio del arco (m).</summary>
+        public float KeeperCentreRange = 26f;
+        /// <summary>Esperando el centro, qué parte se corre hacia el lado de la pelota.</summary>
+        public float KeeperCentreShare = 0.15f;
+        /// <summary>A más de esto (m) de donde tiene que esperar, el arquero vuelve a la carrera.</summary>
+        public float KeeperHurryBack = 4f;
         /// <summary>Estilo del arquero: cuánto cambia su distancia al arco según su colocación (0,4 = de 0,6× a 1,4×).</summary>
         public float KeeperDepthStyle = 0.4f;
         /// <summary>Estilo del arquero: cuánto cambia la distancia desde la que sale a achicar según su colocación.</summary>
@@ -1886,7 +1902,7 @@ namespace Football.Core.MatchCore
         /// <summary>Minutos finales en los que el arquero que pierde espera más adelantado cuando su equipo ataca.</summary>
         public float SweeperMinutes = 5f;
         /// <summary>Metros desde su arco hasta donde se adelanta.</summary>
-        public float SweeperDepth = 32f;
+        public float SweeperDepth = 18f;
     }
 
     /// <summary>
@@ -1984,6 +2000,8 @@ namespace Football.Core.MatchCore
         public WeatherConfig Weather = new WeatherConfig();
         /// <summary>Árbitros.</summary>
         public RefereeConfig Referees = new RefereeConfig();
+        /// <summary>Recorrido del árbitro por la cancha.</summary>
+        public RefereeRunConfig RefereeRun = new RefereeRunConfig();
         /// <summary>VAR.</summary>
         public VarConfig Var = new VarConfig();
         /// <summary>Césped gastado.</summary>
@@ -2280,6 +2298,7 @@ namespace Football.Core.MatchCore
             a.CoverDepth = 4f;
             a.CoverRadius = 10f;
             a.KeeperMaxDepth = 3f;
+            a.KeeperDepthPerMeter = 0.10f; // el arquero del 3 contra 3 se para como siempre
             a.KeeperRushDistance = 9f; // con los de la cancha grande salía casi hasta el medio
             a.InterceptHorizon = 2f;
             a.HoldSafeDistance = 4f;
