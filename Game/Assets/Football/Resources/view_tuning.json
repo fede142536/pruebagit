@@ -112,7 +112,7 @@
     "OutsideReach": 0.75
   },
   "Hud": {
-    "RealTimeFactor": 1.65,
+    "RealTimeFactor": 1.25,
     "ScoreboardMargin": 20.0,
     "ShotMidFrom": 0.24,
     "ShotHighFrom": 0.62,

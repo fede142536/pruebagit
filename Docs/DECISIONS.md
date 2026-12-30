@@ -3440,3 +3440,44 @@ Al ver los números juntos aparecieron diferencias entre los partidos que se jue
 - **Partidas viejas:** quien ya tenía (o estaba pagando) el nivel 2 de servicios conserva una tienda de nivel 2 y cobra lo mismo que antes. El nivel se guarda aparte (`shop.levels`). En adelante, SERVICIOS ya no trae la tienda.
 - Límite: los clubes de la computadora no abren tiendas, igual que no hacen otras obras.
 - Pruebas: `ClubShopTests` y el plan `obras` de la página.
+
+## D-354 · Cambios: sale el que se eligió y se ven los del rival — Aceptada (pedido del usuario, 30/12/2026)
+
+«Posiblemente la IA esté usando más ventanas y cambios de los permitidos y revisá los míos. Cambié de posición un jugador, luego cambié a uno y me hizo el cambio por otro.»
+
+- **Causa del cambio equivocado:** con un cambio ya pedido, tocar a otro jugador de la cancha le pasaba el cambio a ese (venía de D-349). Ahora dos de la cancha siempre cambian de puesto y el que se iba sigue siendo el mismo; el que entra ocupa el puesto nuevo. El cartel dice los dos nombres: «Entra Costa por Villa».
+- **La IA cumple:** en 90 partidos simulados nadie pasó de 5 cambios ni de 3 ventanas. Los del entretiempo cuentan como cambios pero no gastan ventana, que es lo que podía parecer una cuarta. PLANTEL Y TÁCTICA muestra ahora los cambios y las ventanas que usó el rival.
+- Pruebas: `SubstitutionTests` (cuenta los cambios jugador por jugador, sin fiarse del contador del motor) y el plan `formaciones` de la página.
+
+## D-355 · Menos minutos es un partido más corto, no más rápido — Aceptada (pedido del usuario, 30/12/2026)
+
+«Cambié de 3 a 2 minutos y cambió la velocidad del juego también sin que la toque. Quiero que los partidos duren menos, no jugar más rápido.»
+
+- **Causa:** el motor jugaba siempre tiempos de 180 s y la pantalla los pasaba más rápido o más lento para que entraran en los minutos elegidos: con 2 minutos iba a 1,5× y con 5, a 0,6×.
+- **Ahora** los minutos fijan cuánto dura cada tiempo en el motor, y la velocidad depende solo de VELOCIDAD DEL JUEGO.
+- Al lado de los minutos se lee cuánto dura el partido de verdad, con pausas, festejos y adicionado: con velocidad normal, unos 7 minutos con 2 por tiempo, 10 con 3 y 17 con 5 (`Hud.RealTimeFactor`, estimado sobre los 10 minutos que midió el usuario).
+- Consecuencia: al jugarse menos rato hay menos goles y menos remates (mediciones en `BALANCE.md`). El reloj, el cansancio y el adicionado siguen en minutos de partido.
+- Un partido a medias sigue con la duración con la que empezó. El formato del partido guardado pasa a la versión 7 (`HalfSeconds`); los anteriores se leen con 180 s.
+- Pruebas: `MatchTapeTests` (muestra `partido-v8.curso`) y el plan `ajustes`.
+
+## D-356 · Boca sale por la escalera del lado de las plateas — Aceptada (pedido del usuario, 30/12/2026)
+
+«La entrada a la cancha de los jugadores de Boca es por un túnel que está del lado de las plateas. […] los de Boca cuando son locales deben salir por ahí. Los visitantes por el túnel inflable actual.»
+
+- En La Bombonera hay un pozo con escalera pegado a la platea y paralelo a la banda, como en la foto: escalones azules, paredes oscuras, reborde claro y baranda azul (`PlayerPit`, medidas y cámaras en `view_tuning.json`, `Pit`).
+- Con Boca local, el equipo espera en el pasillo de abajo, sube, dobla y sale a la cancha en las cuatro entradas. Al terminar el partido se va por el mismo lugar. El visitante y los árbitros usan la manga inflable.
+- El dato es del estadio (`"Pit": true` en `stadiums.json`): sirve para otro club que tenga una entrada así.
+- La toma que mostraba a los dos equipos juntos en la manga muestra ahora solo a Boca en su pasillo.
+- Límite: el recorrido y las proporciones son una estimación a partir de la foto.
+
+## D-357 · Mantenimiento del estadio: pintura, colores y plateas — Aceptada (pedido del usuario, 30/12/2026)
+
+«También aplica que hay que hacerles mantenimiento a los estadios (pintarlos y poder elegir el color de las tribunas y asientos, cambiar tribunas de pie por plateas, etc).»
+
+- REMODELAR ESTADIO tiene una solapa PINTURA con el estado de la pintura, 13 colores para las butacas, el segundo color y las paredes, y un botón por tribuna: DE PIE o PLATEA. Lo elegido se ve en la vista del estadio antes de contratar.
+- **Se gasta** con las semanas y los partidos en casa (`UpkeepPerWeek`, `UpkeepPerMatch`). Por debajo del 50 % se ve descolorida, llega un aviso y va hasta un 12 % menos de gente. La primera partida empieza en 80 %.
+- **De pie o platea:** con butacas entra el 65 % de la gente y la entrada de ese sector vale 1,8 veces; la tribuna de pie canta más. Se puede volver atrás. Mientras dura la obra, esa tribuna está cerrada. Los palcos no se cambian.
+- En la cancha 3D se ven los colores, la pintura gastada, las butacas y los paraavalanchas de las tribunas de pie. Los estadios europeos y 20 sudamericanos arrancan con butacas en todos lados (`Seated`, estimado).
+- Se guarda en `Data.Ops.Blobs` (`paint.now`, `paint.plan`): las partidas viejas siguen, con los colores de siempre.
+- Límite: los clubes de la computadora no pintan ni se les gasta, igual que con las demás obras.
+- Pruebas: `StadiumCareTests` y el plan `pintura` de la página.

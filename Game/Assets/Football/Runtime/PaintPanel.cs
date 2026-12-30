@@ -105,8 +105,6 @@ namespace Football.Game
             return MatchView.Paint(value, kit, own);
         }
 
-        private string Of(int row) => row == 0 ? Target.Seats : row == 1 ? Target.Accent : Target.Wall;
-
         /// <summary>Pinta el panel.</summary>
         /// <param name="session">Carrera.</param>
         /// <param name="kit">Colores del club.</param>

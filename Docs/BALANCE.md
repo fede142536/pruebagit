@@ -1307,3 +1307,15 @@ Contra uno o dos no cambia.
 **Barridas de la persona** (16 partidos, 162 barridas), faltas en los 2,5 segundos siguientes: propias 22 → 18, del rival 13 → 3.
 
 **Partidos enteros IA contra IA** (200 por medición): goles 2,60 y 2,50 antes; 2,50, 2,50 y 2,67 ahora. Faltas 3,6–3,9 por equipo, amarillas 0,74–0,85, quites ganados 6,5 → 7,1. Una primera versión que ya actuaba desde dos rivales bajaba los goles a 2,07 y se descartó.
+
+## Duración de los tiempos (D-355, 30/12/2026)
+
+30 partidos de IA contra IA por fila, con equipos parejos. La duración es de juego a velocidad 1; a velocidad normal (0,75) se tarda un tercio más.
+
+| Minutos por tiempo | Juego (s) | Goles | Remates | Faltas | Amarillas | Adicionado (min) | Cambios por equipo (máx.) | Ventanas (máx.) | Energía final |
+|---|---|---|---|---|---|---|---|---|---|
+| 3 | 414 | 2,73 | 7,7 | 10 | 2,30 | 5,6 | 3,93 (5) | 2,88 (3) | 0,80 |
+| 2 | 279 | 1,80 | 5,7 | 6,4 | 1,73 | 5,4 | 3,28 (5) | 2,37 (3) | 0,78 |
+| 1 | 143 | 0,90 | 2,9 | 3,6 | 0,67 | 4,7 | 2,40 (5) | 1,58 (3) | 0,77 |
+
+Con menos minutos hay menos goles en proporción: no se compensan, porque habría que hacer más fácil el gol y se notaría al jugar.

@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|gestion|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas|pretemporada|estadisticas|var|previo|contrato|estadios> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--club puesto en la lista] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|gestion|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas|pretemporada|estadisticas|var|previo|contrato|estadios|pintura> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--club puesto en la lista] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -157,18 +157,30 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       console.log('la entrada ' + version + ' dura', seconds, 's'); if (seconds >= 45) throw new Error('la entrada no termina'); if (!versus || lineups.size !== 2) throw new Error('faltó presentar a los equipos');
       }
     },
-    // Cada club, su estadio y su entorno (D-341). Con --clubes "A,B" se eligen; con --clima 0 a 3, el cielo.
+    // Cada club, su estadio y su entorno (D-341). Con --clubes "A,B" se eligen; con --clima 0 a 3, el cielo; con --pintura pared,butacas,segundo,estado,de pie, los colores (D-357).
     async estadios() {
       const trays = option('--bandejas');
       const clubs = (option('--clubes') || "Boca Juniors,Barracas Central,Independiente Rivadavia,Newcastle United").split(','), sky = option('--clima'), seen = new Set();
       await open(); await step(5); await tap(/^AHORA NO/, false); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await step(20); if (trays) await page.evaluate(t => __E.ForceTrays(...t.split(',').map(Number)), trays);
       for (const [i, club] of clubs.entries()) {
-        await page.evaluate(w => __E.ForceWeather(w), sky ? +sky : i % 4); const error = await page.evaluate(c => __E.ForceMatch(c, c === 'Chacarita Juniors' ? 'Atlanta' : 'Chacarita Juniors', true), club); if (error) throw new Error(club + ': ' + error);
+        await page.evaluate(w => __E.ForceWeather(w), sky ? +sky : i % 4); const paint = option('--pintura'); if (paint) await page.evaluate(p => { const [w, s, a, u, t] = p.split(','); __E.ForcePaint(w, s, a, +u, +t); }, paint);
+        const error = await page.evaluate(c => __E.ForceMatch(c, c === 'Chacarita Juniors' ? 'Atlanta' : 'Chacarita Juniors', true), club); if (error) throw new Error(club + ': ' + error);
         await step(20); const info = await page.evaluate(() => __E.StadiumInfo()); console.log(info); if (/ERROR/.test(info) || !info.startsWith(club)) throw new Error('mal estadio: ' + info); seen.add(info.split('|').slice(1, 8).join('|'));
         await kick(); await step(40); await shot('estadio-' + i + '-juego');
         await page.evaluate(() => { __E.ForceEye(-34, 21, -44, 12, 3, 16); }); await step(2); await shot('estadio-' + i + '-general'); await page.evaluate(() => { __E.ForceEye(30, 9, 4, -52, 9, 20); }); await step(2); await shot('estadio-' + i + '-popular'); await page.evaluate(() => { __E.ForceEye(0, 0, 0, 0, 0, 0); });
       }
       if (seen.size < clubs.length) throw new Error('hay estadios repetidos');
+    },
+    // Mantenimiento del estadio (D-357): se eligen colores y una tribuna pasa a plateas, se contrata, y al terminar queda así. Después, cómo se ve en la cancha.
+    async pintura() {
+      const all = async () => (await labels()).map(l => l.t).join(' | ');
+      await tap(/^MODO CARRERA/); await tap(/^NUEVA CARRERA/); await tap(/^ELEGIR CLUB/); await tap(/^DIRIGIR ESTE CLUB/); await step(30); await tap(/^FIRMA US/); await tap(/^FIRMAR CONTRATO/); await step(20);
+      const no = await page.evaluate(() => __E.ForceCash(400000)); if (no) throw new Error(no);
+      await tap(/^OFICINA$/); await step(4); await tap(/^OBRAS EN MARCHA$/i); await step(4); await tap(/^REMODELAR ESTADIO$/); await step(4); await tap(/^PINTURA$/); await step(3); await shot('pintura');
+      if (!/De pie/i.test(await all())) throw new Error('no se puede elegir de pie o plateas: ' + (await all()).slice(0, 900));
+      await tap(/^DE PIE$/); await step(3); await shot('pintura-plan'); await tap(/^CONTRATAR/); await step(4); await shot('pintura-obra');
+      const bad = await page.evaluate(() => __E.ForceWorks()); if (bad) throw new Error(bad); await tap(/^VER OBRAS$/, false); await step(3); await go(8); await shot('pintura-lista');
+      console.log('pintura: contratada y terminada');
     },
     // La salida a la carrera y la foto de los equipos (D-274).
     async entradas() { await this.entrada([2, 3]); },
@@ -408,7 +420,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await tap(/^JUGAR$/); await kick(); await pace('el partido', '4 5.00'); await play(300); const at = await close(); await tap(/^AHORA NO/); await step(5);
       await tap(/^MODO CARRERA/); await step(20); await tap(/^CONTINUAR/); await step(30); await tap(/^OFICINA$/); await step(5); await shot('oficina'); await tap(/^AJUSTES DE LOS PARTIDOS$/); await step(5);
       await expect('no avisa del partido a medias', /^Tenés un partido a medias/); await tap(/^2$/); await step(3); await shot('a-medias'); await tap(/^CENTRAL$/); await step(20);
-      await tap(/^SEGUIR PARTIDO/); await step(6); if (await clock() !== at) throw new Error('no siguió en ' + at + ' sino en ' + await clock()); await pace('el partido a medias', '4 2.00');
+      await tap(/^SEGUIR PARTIDO/); await step(6); if (await clock() !== at) throw new Error('no siguió en ' + at + ' sino en ' + await clock()); await pace('el partido a medias conserva su duración', '4 5.00'); // D-355
       await close(); await tap(/^AHORA NO/); await step(5); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR/); await step(20); await pace('un amistoso sigue con los generales', '2 4.00');
       await close(); await tap(/^AHORA NO|^DESCARTAR/, false); await step(5); await tap(/^TORNEO/); await tap(/^EMPEZAR/); await step(20); await prematch(); await tap(/^AJUSTES:/); await step(5); await tap(/^MUNDIAL$/); await step(3); await tap(/^VOLVER$/); await step(5); await expect('el torneo no los guarda', /^AJUSTES: MUNDIAL · 3 MIN · VELOCIDAD NORMAL$/); await shot('torneo');
     },
@@ -1009,12 +1021,12 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       const option = async (tab, row, want) => { await page.waitForTimeout(260); await tap(new RegExp('^' + tab + '$')); await step(4); const at = (await labels()).find(l => l.t === row), scale = await page.evaluate(() => document.getElementById('c').height / 1080), value = async () => { const a = (await labels()).find(l => l.t === row); return (await labels()).filter(l => l.x > a.x + 262 * scale && Math.abs(l.y - a.y) < 52 * scale).sort((p, q) => Math.abs(p.y - a.y) - Math.abs(q.y - a.y))[0]; }; for (let i = 0; i < 9 && (await value()).t !== want; i++) { const v = await value(); await page.waitForTimeout(260); await page.evaluate(([x, y]) => touch(x, y), [v.x, v.y]); await step(3); } if ((await value()).t !== want) throw new Error(row + ': quedó ' + (await value()).t); };
       await option('TÁCTICA', 'Estilo', 'Contraataque'); await option('INSTRUCCIONES', 'Ritmo', 'Vertiginoso'); if (!(await has(/^Sí, por el estilo$/))) throw new Error('el estilo de contraataque no se ve en las instrucciones'); await shot('partido-elegido');
       await tap(/^ONCE Y BANCO$/); await step(4); await page.waitForTimeout(260); const touchAt = async l => { await page.evaluate(([x, y]) => touch(x, y), [l.x, l.y]); await step(4); await page.waitForTimeout(260); }; await touchAt((await tokens())[8]); await shot('partido-elegido-uno');
-      const h = await half(), bench = (await labels()).filter(l => /^(DC|MC|MCO|ED|EI|DFC|LD|LI|MCD|MD|MI)$/.test(l.t) && l.x > h)[2]; await touchAt(bench); await shot('partido-cambio'); if (!(await has(/^Cambio (pedido|listo)/))) throw new Error('no se pidió el cambio: ' + (await all()).join(' | ').slice(0, 900));
+      const h = await half(), bench = (await labels()).filter(l => /^(DC|MC|MCO|ED|EI|DFC|LD|LI|MCD|MD|MI)$/.test(l.t) && l.x > h)[2]; await touchAt(bench); await shot('partido-cambio'); if (!(await has(/^Entra .* por .*parón|^Cambio (pedido|listo)/))) throw new Error('no se pidió el cambio: ' + (await all()).join(' | ').slice(0, 900));
       await tap(/^ANULAR CAMBIOS$/); await step(4); if (!(await has(/^Se anularon/)) || await has(/^Entra$/)) throw new Error('no se anuló'); await touchAt((await tokens())[8]); await touchAt(bench);
       // También al revés: primero el que entra (D-348). El que ya está pedido no sigue en el banco.
       const benchNames = async () => { const l = await labels(), first = l.find(x => x.t === 'SUPLENTES'), roles2 = l.filter(x => roles.test(x.t) && x.x > h && Math.abs(x.x - bench.x) < 12); return roles2.map(r => l.filter(y => Math.abs(y.y - r.y) < 6 && y.x > r.x && /[a-zé]{2}/.test(y.t))[0]).filter(Boolean).map(x => ({ t: x.t, x: r0(x), y: x.y })); }, r0 = x => x.x;
       const free = await benchNames(); await touchAt(free[3]); await shot('partido-entra-primero'); if (!(await has(/^Entra .*tocá en la cancha a quién sale/))) throw new Error('no deja elegir primero al suplente: ' + (await all()).join(' | ').slice(0, 900));
-      await touchAt((await tokens())[5]); if (!(await has(/^Cambio (pedido|listo)/))) throw new Error('no se pidió el cambio al revés: ' + (await all()).join(' | ').slice(0, 900)); const rest = await benchNames(); if (rest.length !== free.length - 1 || rest.some(x => x.t === free[3].t)) throw new Error('el que entra sigue en el banco: ' + rest.map(x => x.t)); await shot('partido-final');
+      await touchAt((await tokens())[5]); if (!(await has(/^Entra .* por .*parón|^Cambio (pedido|listo)/))) throw new Error('no se pidió el cambio al revés: ' + (await all()).join(' | ').slice(0, 900)); const rest = await benchNames(); if (rest.length !== free.length - 1 || rest.some(x => x.t === free[3].t)) throw new Error('el que entra sigue en el banco: ' + rest.map(x => x.t)); await shot('partido-final');
       // Los cambios de esta ventana se ven y se corrigen: se toca uno, entra otro por el mismo, y se anula solo ese (D-349). Al volver, el menú de la pausa ya está (D-350).
       const entering = async () => { const l = await labels(), rows = l.filter(x => x.t === 'Entra'); return rows.map(r => l.filter(y => Math.abs(y.y - r.y) < 6 && y.x > r.x && /[a-zé]{2}/.test(y.t))[0]).filter(Boolean); };
       const was = await entering(); if (was.length !== 2) throw new Error('no se ven los dos cambios: ' + (await all()).join(' | ').slice(0, 900)); await touchAt(was[0]); await shot('partido-cambio-tocado'); if (!(await has(/^ANULAR ESTE CAMBIO$/))) throw new Error('el cambio no se puede tocar');

@@ -754,7 +754,7 @@ namespace Football.Game
     public sealed class HudTuning
     {
         /// <summary>Lo que dura de verdad un partido por cada minuto de juego elegido: cuenta las pausas, los festejos y el adicionado.</summary>
-        public float RealTimeFactor = 1.65f;
+        public float RealTimeFactor = 1.25f;
         /// <summary>Separación del marcador respecto de la esquina superior izquierda (unidades).</summary>
         public float ScoreboardMargin = 20f;
         /// <summary>Barra del tiro: desde qué altura del arco (fracción) deja de decir rasante.</summary>

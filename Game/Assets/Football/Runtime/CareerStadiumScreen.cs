@@ -218,6 +218,7 @@ namespace Football.Game
         /// <inheritdoc />
         public override void Refresh()
         {
+            _paint = _paint ?? new PaintPanel(_paintRoot, Session.PaintPalette);
             StadiumState s = Session.UserStadium;
             for (int i = 0; i < TabCount; i++)
             {
@@ -229,7 +230,6 @@ namespace Football.Game
             RemodelWork active = s.ActiveWork(_category);
             bool stands = _category == RemodelCategory.Stands, paint = _category == RemodelCategory.Look;
             KitColors kit = KitColors.From(TeamOf(Data.Club(Data.UserClubId)).Home);
-            _paint = _paint ?? new PaintPanel(_paintRoot, Session.PaintPalette);
             _paint.SetVisible(paint);
             _paint.Refresh(Session, kit);
             _map.SetVisible(stands);
