@@ -21,7 +21,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   let lost = false; await page.route('http://potrero.test/recursos/*', r => lost ? r.abort() : r.fulfill({ path: path.join(path.dirname(html), 'recursos', path.basename(new URL(r.request().url()).pathname)) }));
   const played = []; // canciones de los menús
   await page.route('http://potrero.test/musica/*', r => { const f = path.join(path.dirname(html), 'musica', path.basename(new URL(r.request().url()).pathname)); if (!online) return r.abort(); played.push(path.basename(f, '.mp3')); return r.fulfill({ path: f, contentType: 'audio/mpeg' }); });
-  if (plan === 'musica' || plan === 'tribunas') await page.addInitScript(() => { // escucha lo que sale por el parlante
+  if (plan === 'musica' || plan === 'tribunas' || plan === 'completo') await page.addInitScript(() => { // escucha lo que sale por el parlante
     const join = AudioNode.prototype.connect; let ear = null; const wave = new Float32Array(2048);
     AudioNode.prototype.connect = function (to, ...a) { if (to instanceof AudioDestinationNode) { ear = this.context.createAnalyser(); ear.fftSize = 2048; join.call(this, ear); } return join.call(this, to, ...a); };
     // Qué sonidos arrancan: cada uno se reconoce por lo que dura, y los que van en bucle no son de una sola vez.
@@ -39,7 +39,7 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
   // Memoria máxima, como en un teléfono de 32 bits: pasado el límite, no crece más.
   if (option('--memoria')) await page.addInitScript(mb => { const grow = WebAssembly.Memory.prototype.grow; WebAssembly.Memory.prototype.grow = function (n) { if (this.buffer.byteLength + n * 65536 > mb * 1048576) throw new RangeError('sin memoria'); return grow.call(this, n); }; }, +option('--memoria'));
   const open = async () => {
-    await page.goto('http://potrero.test/');
+    await page.goto(plan === 'completo' ? 'file://' + path.resolve(path.dirname(html), 'potrero-completo.html') : 'http://potrero.test/'); // la versión para descargar, como archivo suelto (D-368)
     await page.waitForFunction(() => !document.getElementById('go').disabled, null, { timeout: 60000 });
     await page.evaluate(() => {
       // Sin tarjeta gráfica, dibujar es lo más lento: solo se dibuja el fotograma que se fotografía.
@@ -257,6 +257,18 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       console.log('canciones pedidas:', played.join(', ')); if (new Set(played).size !== 6) throw new Error('faltan canciones de los menús');
       online = false; await open(); await begin(); await step(300); console.log('sin internet, volumen', await hears());
       problems.splice(0, problems.length, ...problems.filter(p => !/Sonido Audio|ERR_FAILED/.test(p)));
+    },
+    // La versión para descargar (D-368): abierta como archivo suelto y sin internet, suenan la música de los menús y los temas de la hinchada.
+    async completo() {
+      await page.context().setOffline(true); await open();
+      const hears = async what => { let most = 0; for (let i = 0; i < 80 && most < .004; i++) { await page.waitForTimeout(100); most = Math.max(most, await page.evaluate(() => __loud())); } if (most < .004) throw new Error('no suena ' + what); return most.toFixed(3); };
+      await page.evaluate(() => { document.getElementById('start').style.display = ''; }); await page.click('#go'); await step(5);
+      console.log('música del menú, volumen', await hears('la música del menú'));
+      await tap(/^AHORA NO/, false); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await page.evaluate(() => { __started.length = 0; });
+      for (let i = 0; i < 40; i++) { await step(3); await page.waitForTimeout(150); }
+      const long = await page.evaluate(() => __started.filter(d => d > 6)); console.log('sonidos largos que arrancaron (segundos):', long.join(', '));
+      if (!long.some(d => d > 14 && Math.abs(d - 30.1) > .2)) throw new Error('no arrancó ningún tema de la hinchada');
+      console.log('partido, volumen', await hears('el partido'));
     },
     // Si no llega nada de «recursos», el juego abre igual con sus reemplazos: hinchada sintética, piso liso y los menús con las otras canciones.
     async recursos() {

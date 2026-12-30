@@ -27,6 +27,8 @@ El juego completo en una sola página: no hay que instalar nada ni tener la comp
 
 **La música de los menús.** Suenan las siete canciones del repositorio, una tras otra, empezando por una al azar: Latin Loop Brasil, Magalenha y las cinco de Baila Nova. Se bajan de a una (entre 1,5 y 4 MB) y se eligen en **Ajustes → Audio**. Sin internet suena Latin Loop, que se baja al abrir la página.
 
+**Para descargarlo y jugarlo sin internet** usá `potrero-completo.html` (lo arma `Tools/build-web.sh` junto a la página): es un solo archivo, de unos 50 MB, con los cantos y la música adentro. Si en cambio descargás la página normal, suena una hinchada sintética y los menús quedan mudos, porque el audio queda afuera. Abrilo con Chrome. La partida de este archivo es independiente de la de la página: se pasa con DESCARGAR PROGRESO y SUBIR PROGRESO.
+
 **Privada.** La página tiene nombres reales de jugadores y grabaciones de terceros, y es para uso personal: no la compartas.
 
 ## Volver a armarla (para quien desarrolla)

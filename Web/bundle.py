@@ -45,6 +45,16 @@ def resources(root: Path) -> str:
     return "\n".join(parts)
 
 
+def pack(html: str, assets: Path, tracks: list, out: Path):
+    """La versión para descargar (D-368): la misma página con todo lo que va al lado adentro, porque abierta como archivo suelto no puede leer otros."""
+    parts = "".join('<script type="text/plain" class="pack" data-n="%s">%s</script>\n' % (p.relative_to(assets).with_suffix("").as_posix(), base64.b64encode(p.read_bytes()).decode())
+                    for p in tracks + [assets / n for n in BESIDE])
+    mark = '<script type="application/json" id="songs">'
+    assert html.count(mark) == 1, mark
+    out.write_text(html.replace(mark, parts + mark), encoding="utf-8")
+    print(out, round(out.stat().st_size / 1048576, 1), "MB")
+
+
 def main():
     bundle, web, assets, out = (Path(a) for a in sys.argv[1:5])
     fw = bundle / "_framework"
@@ -91,6 +101,8 @@ dispatchEvent(new Event('core-ready'));
         assert html.count(mark) == 1, mark
         html = html.replace(mark, text)
     out.write_text(html, encoding="utf-8")
+    if out.name == "potrero.html":
+        pack(html, assets, songs + music, out.with_name("potrero-completo.html"))
     size = out.stat().st_size
     print(out, round(size / 1048576, 1), "MB · quedan", (LIMIT - size) // 1024, "KB")
     if size > LIMIT - SPARE:

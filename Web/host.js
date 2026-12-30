@@ -13,6 +13,13 @@
     if (s.dataset.k === 't') text.set(n, s.textContent); else files.set(n, Uint8Array.from(atob(s.textContent), c => c.charCodeAt(0)));
     s.remove();
   }
+  // La versión para descargar (D-368) trae adentro lo que la página normal tiene al lado: abierta como archivo suelto, no puede leer otros.
+  const packed = new Map();
+  for (const s of document.querySelectorAll('script.pack')) {
+    const t = atob(s.textContent), b = new Uint8Array(t.length);
+    for (let i = 0; i < t.length; i++) b[i] = t.charCodeAt(i);
+    packed.set(s.dataset.n, b); s.remove();
+  }
   // Los temas de las hinchadas («cantos») y las canciones de los menús («musica») van al lado de la página y se bajan de a uno, cuando van a sonar.
   function isMusic(n) { return n.startsWith('Audio/music_'); }
   const SONG_RATE = 24000;         // muestras por segundo: alcanza para una tribuna y ocupa la mitad de memoria
@@ -22,6 +29,7 @@
   const pause = ms => new Promise(ok => setTimeout(ok, ms));
   let closed = false; // el juego ya abrió: una imagen que llega tarde no se usa; un sonido, sí
   const beside = Promise.all(Object.entries(JSON.parse($('beside').textContent)).map(async ([n, url]) => {
+    if (packed.has(n)) return void files.set(n, packed.get(n));
     for (let i = 1; ; i++) {
       try { const r = await fetch(url); if (!r.ok) throw new Error('respuesta ' + r.status); const d = new Uint8Array(await r.arrayBuffer()); if (!closed || n.startsWith('Audio/')) files.set(n, d); return; }
       catch (e) { if (i === BESIDE_TRIES) return console.warn('No llegó ' + url + ': ' + (e?.message || e)); await pause(BESIDE_PAUSE * i); }
@@ -233,7 +241,7 @@
     clipSamples: (id, p, n, rate) => { const b = makeBuffer(n, rate); b.copyToChannel(heap.f32().slice(p >> 2, (p >> 2) + n), 0); clips.set(id, { buffer: b }); },
     clipFile: (id, path) => {
       const c = { buffer: null, failed: false }, far = songs.get(path); clips.set(id, c);
-      const data = far ? fetch(far).then(r => { if (!r.ok) throw new Error('respuesta ' + r.status); return r.arrayBuffer(); }) : Promise.resolve(bytes(path).slice().buffer);
+      const data = packed.has(path) ? Promise.resolve(packed.get(path).slice().buffer) : far ? fetch(far).then(r => { if (!r.ok) throw new Error('respuesta ' + r.status); return r.arrayBuffer(); }) : Promise.resolve(bytes(path).slice().buffer);
       if (far && isMusic(path)) {
         data.then(d => { c.tape = URL.createObjectURL(new Blob([d], { type: 'audio/mpeg' })); return rewind(id, c); }).then(n => { c.length = n; sources.forEach(r => { if (r.clip === id) play(r); }); }, e => { if (clips.get(id) !== c) return; c.failed = true; console.warn('Sonido ' + path + ': ' + (e?.message || e)); });
         return;

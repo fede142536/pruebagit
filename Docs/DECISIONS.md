@@ -3583,3 +3583,12 @@ Al ver los números juntos aparecieron diferencias entre los partidos que se jue
 - Lugar propio en cada pelota parada: borde del área en el córner, medio campo en el saque de arco, altura de la barrera en el tiro libre cercano, adentro de la cancha en el lateral.
 - Le deja el paso al que viene corriendo y a la jugada. Solo se ve: no toca la pelota ni cambia el partido.
 - Pruebas: `RefereeRunnerTests` y el plan `posiciones`.
+
+## D-368 · Versión para descargar en un solo archivo — Aceptada (pedido del usuario, 30/12/2026)
+
+> «Cuando lo descargo no se escuchan los mismos cánticos, se oye una música robotica y no tienen música los menus. Como arreglas eso?»
+
+- Causa: los temas y la música van al lado de la página (D-226, D-231, D-233). Abierta como archivo suelto no puede leerlos (el navegador no deja leer archivos vecinos), así que usaba la hinchada sintética y los menús quedaban mudos.
+- `Tools/build-web.sh` arma además `Builds/potrero-completo.html`, con todo ese audio y las dos imágenes del piso adentro. La página publicada no cambia (límite de 16 MB).
+- El archivo pesa mucho más y no se comparte: trae grabaciones que aportó el usuario. Sigue sin escudos ni fotos de camisetas.
+- Pruebas: plan `completo` (archivo suelto, sin internet).
