@@ -94,7 +94,7 @@ namespace Football.Game
             if (Has("sponsor") || Has("board") || Has("manager")) { return CareerSection.Office; }
             if (Has("dt_rene") || Has("dt_demand") || Has("dt_spared")) { return CareerSection.CoachContract; }
             if (Has("job_") || Has("dt_")) { return CareerSection.JobOffers; }
-            if (Has("facility_upgraded") || Has("stadium_work_done") || Has("stands_built")) { return CareerSection.Works; }
+            if (Has("facility_upgraded") || Has("stadium_work_done") || Has("stands_built") || Has("stadium_painted")) { return CareerSection.Works; }
             if (Has("project")) { return CareerSection.Projects; }
             if (Has("record")) { return CareerSection.History; }
             if (Has("world_")) { return CareerSection.WorldLeagues; }

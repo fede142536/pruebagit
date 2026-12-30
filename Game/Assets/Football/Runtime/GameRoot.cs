@@ -330,9 +330,8 @@ namespace Football.Game
                 float? speed = null;
                 if (career)
                 {
-                    // La dificultad es la del comienzo (lo jugado se repite igual); los minutos y la velocidad solo cambian el ritmo: valen los de ahora.
+                    // La dificultad y los minutos son los del comienzo (lo jugado se repite igual); la velocidad es la de ahora.
                     CareerMatchOptions options = _settings.MatchOptionsOf(_career.Session);
-                    match.HalfMinutes = TeamCatalog.HalfMinutes[options.Length];
                     speed = GameSettings.FactorOf(options.Speed);
                 }
 

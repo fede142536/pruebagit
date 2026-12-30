@@ -51,6 +51,7 @@ namespace Football.Game
         private const float RowRoleWidth = 66f, RowRatingWidth = 56f, RowEnergyWidth = 66f, RowPadding = 14f;
         private const float EnergyWidth = 118f, EnergyHeight = 9f, EnergyPlateWidth = 72f, EnergyPlateHeight = 32f; // energía de la ficha: barra bajo el nombre y porcentaje al costado
         private const int EnergyFont = 25;
+        private const float TokenDrop = 16f; // el centro de la ficha con su nombre queda un poco más abajo que el del círculo
         private const float TokenRoomX = 172f, TokenRoomY = 136f; // lo que ocupa una ficha con el nombre abajo y la energía al costado
         private const int LongName = 15; // letras que entran en la fila con la letra ancha
         private const float SpreadShare = 0.3f;
@@ -379,6 +380,27 @@ namespace Football.Game
                 Tokens[i].Card.gameObject.SetActive(false);
                 ShowEnergy(Tokens[i], false);
             }
+        }
+
+        /// <summary>Titular que se tocó: la ficha más cercana al dedo dentro de lo que ocupa, contando el nombre de abajo (D-354). Con varias juntas gana la que está más cerca, no la primera.</summary>
+        /// <param name="point">Punto en el área de diseño.</param>
+        /// <param name="count">Fichas a la vista.</param>
+        /// <returns>Lugar de la ficha, o −1 si no hay ninguna ahí.</returns>
+        public int TokenAt(Vector2 point, int count)
+        {
+            int best = -1;
+            float least = float.MaxValue;
+            for (int i = 0; i < Mathf.Min(count, Tokens.Length); i++)
+            {
+                Vector2 d = point - Tokens[i].Circle.Center + new Vector2(0f, TokenDrop * _size);
+                if (Mathf.Abs(d.x) <= TokenRoomX * 0.5f * _size && Mathf.Abs(d.y) <= TokenRoomY * 0.5f * _size && d.sqrMagnitude < least)
+                {
+                    least = d.sqrMagnitude;
+                    best = i;
+                }
+            }
+
+            return best;
         }
 
         /// <summary>Marca una ficha con la tarjeta que vio en el partido (después de <see cref="SetToken"/>).</summary>

@@ -103,6 +103,10 @@ namespace Football.Core.Management
         public float FanMood;
         /// <summary>Disgusto de los socios (0–100).</summary>
         public float SupporterUnrest;
+        /// <summary>Público que espanta un estadio despintado (0 = ninguno).</summary>
+        public float Shabby;
+        /// <summary>Cuánto más (o menos) vale la entrada media por tener más plateas que antes (0 = igual).</summary>
+        public float TicketExtra;
     }
 
     /// <summary>Resultado del cálculo de asistencia.</summary>
@@ -135,6 +139,8 @@ namespace Football.Core.Management
             demand *= 1f - c.UnrestWeight * MathUtil.Clamp01(i.SupporterUnrest / 100f);
             demand *= 1f + c.OpponentAppeal * (i.OpponentReputation - 50);
 
+            demand *= 1f - MathUtil.Clamp01(i.Shabby);
+
             double price = Math.Max(1L, i.Price);
             double elasticity = c.PriceElasticity / Math.Pow(importance, c.ImportanceDampening);
             demand *= (float)Math.Pow(c.ReferencePrice / price, elasticity);
@@ -142,7 +148,7 @@ namespace Football.Core.Management
             float accessCap = MathUtil.Clamp01(c.BaseAccessCap + c.AccessPerParkingSpace * i.ParkingSpaces);
             float ratio = MathUtil.Clamp(demand, 0f, accessCap);
             int spectators = (int)(Math.Max(0, i.Capacity) * ratio);
-            return new AttendanceResult { Ratio = ratio, Spectators = spectators, Revenue = spectators * (long)price };
+            return new AttendanceResult { Ratio = ratio, Spectators = spectators, Revenue = (long)(spectators * price * (1.0 + i.TicketExtra)) };
         }
 
         /// <summary>Precio de un nivel.</summary>

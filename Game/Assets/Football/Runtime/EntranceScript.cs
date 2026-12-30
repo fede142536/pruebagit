@@ -67,6 +67,7 @@ namespace Football.Game
         private readonly float _walkFrom;
         private readonly int _perTeam;
         private readonly float _mouth, _row, _halfLength;
+        private readonly PlayerPit _pit; // el local sale por su propio túnel (null = los dos por la manga)
 
         /// <summary>Versiones de la entrada: la de siempre y tres más.</summary>
         public static int Variants => Orders.Length;
@@ -82,9 +83,11 @@ namespace Football.Game
         /// <param name="lines">Líneas que se presentan, sumando los dos equipos.</param>
         /// <param name="halfLength">Medio largo de la cancha (m).</param>
         /// <param name="halfWidth">Medio ancho de la cancha (m).</param>
-        public EntranceScript(EntranceTuning tuning, int variant, int perTeam, int lines, float halfLength, float halfWidth)
+        /// <param name="pit">Túnel propio del local, si tiene.</param>
+        public EntranceScript(EntranceTuning tuning, int variant, int perTeam, int lines, float halfLength, float halfWidth, PlayerPit pit = null)
         {
             _t = tuning;
+            _pit = pit;
             _perTeam = perTeam;
             _halfLength = halfLength;
             _mouth = MouthOf(tuning, halfWidth);
@@ -186,6 +189,35 @@ namespace Football.Game
             return new Vector2(side * _t.FileOffset + uneven, _mouth - _t.FileFirst - rank * _t.FileGap + uneven + advance);
         }
 
+        /// <summary>Lugar en la fila y hacia dónde camina: el local, por su túnel si lo tiene.</summary>
+        /// <param name="side">1 la del local, −1 la del visitante.</param>
+        /// <param name="rank">Puesto (0 = el capitán).</param>
+        /// <param name="advance">Lo que avanzaron (m).</param>
+        /// <param name="heading">Recibe hacia dónde mira.</param>
+        /// <param name="outside">Recibe los metros que lleva afuera (negativo: todavía adentro).</param>
+        public Vector2 Queue(float side, int rank, float advance, out float heading, out float outside)
+        {
+            heading = FaceField;
+            if (side > 0f && _pit != null)
+            {
+                outside = _pit.FileAt(rank, advance);
+                return _pit.At(outside, _pit.Lane(rank), out heading);
+            }
+
+            Vector2 at = File(side, rank, advance);
+            outside = at.y - _mouth;
+            return at;
+        }
+
+        /// <summary>De dónde salen hacia la formación en la toma desde lo alto: el que seguía bajo tierra ya está arriba (hubo un corte).</summary>
+        /// <param name="side">1 la del local, −1 la del visitante.</param>
+        /// <param name="rank">Puesto (0 = el capitán).</param>
+        public Vector2 JoinFrom(float side, int rank)
+        {
+            float advance = Advance(From(EntranceShot.Sky));
+            return side > 0f && _pit != null ? _pit.At(Mathf.Max(0.3f + rank % 2, _pit.FileAt(rank, advance)), _pit.Lane(rank), out _) : File(side, rank, advance);
+        }
+
         /// <summary>Lugar de los árbitros al frente de las dos filas.</summary>
         /// <param name="official">0 el árbitro, 1 y 2 los asistentes.</param>
         /// <param name="advance">Lo que avanzaron (m).</param>
@@ -237,6 +269,14 @@ namespace Football.Game
         public Vector2 Sprint(int rank, float into, out float heading)
         {
             float outside = _t.BurstSpeed * into - _t.BurstFirst - rank * _t.BurstGap, open = Mathf.Max(0f, outside);
+            if (_pit != null)
+            {
+                Vector2 at = _pit.At(outside, _pit.Lane(rank), out heading);
+                float past = Mathf.Max(0f, outside - _pit.OnPitch);
+                heading = past > 0f ? Mathf.Atan2(1f, -2f * _t.BurstBend * past) * Mathf.Rad2Deg : heading;
+                return at - new Vector2(_t.BurstBend * past * past, 0f);
+            }
+
             heading = Mathf.Atan2(1f, -2f * _t.BurstBend * open) * Mathf.Rad2Deg;
             return new Vector2((rank % 2 == 0 ? _t.BurstLane : -_t.BurstLane) - _t.BurstBend * open * open, _mouth + outside);
         }
@@ -333,6 +373,11 @@ namespace Football.Game
         public void Camera(EntranceShot shot, float into, float advance, float half, out Vector3 position, out Vector3 lookAt)
         {
             float u = Mathf.Clamp01(into / Mathf.Max(0.1f, _from[_place[(int)shot] + 1] - From(shot))), ease = Mathf.SmoothStep(0f, 1f, u);
+            if (_pit != null && _pit.Camera(shot, u, advance, _perTeam, _t, out position, out lookAt))
+            {
+                return;
+            }
+
             switch (shot)
             {
                 case EntranceShot.Faces:
@@ -362,6 +407,12 @@ namespace Football.Game
                 case EntranceShot.Drone:
                     position = Vector3.Lerp(_t.DroneFrom, _t.DroneTo, ease) + new Vector3(0f, 0f, _mouth);
                     lookAt = new Vector3(0f, Mathf.Lerp(_t.DroneLookFrom, _t.DroneLook, ease), _mouth + _t.DroneAhead * (1f - ease));
+                    if (_pit != null)
+                    {
+                        position.x += _pit.Exit; // baja sobre la escalera del local
+                        lookAt.x += _pit.Exit;
+                    }
+
                     break;
                 case EntranceShot.Walk:
                     // De costado, a la par de los primeros, con la cabecera del local de fondo.

@@ -80,7 +80,7 @@ namespace Football.Game
             Item(SettingCategory.Controls, true, s => Locale.Get("set.lefty") + ": " + YesNo(s.LeftHanded), s => s.LeftHanded = !s.LeftHanded),
             Item(SettingCategory.Controls, true, s => Locale.Get("set.names") + ": " + MatchSetupScreen.NameModeLabel(s.Names), s => s.Names = (NameMode)(((int)s.Names + 1) % 3)),
 
-            Item(SettingCategory.Rules, false, s => Locale.Get("set.minutes") + ": " + TeamCatalog.HalfMinutes[s.Length], s => s.Length = (s.Length + 1) % TeamCatalog.HalfMinutes.Length),
+            Item(SettingCategory.Rules, false, s => Locale.Get("set.minutes") + ": " + TeamCatalog.HalfMinutes[s.Length] + "  (" + string.Format(Locale.Get("set.minutes.real"), TeamCatalog.RealMinutes(s.Length, GameSettings.Speeds[s.Speed])) + ")", s => s.Length = (s.Length + 1) % TeamCatalog.HalfMinutes.Length),
             Item(SettingCategory.Rules, false, s => Locale.Get("set.difficulty") + ": " + TeamCatalog.DifficultyLabels[s.Difficulty].ToUpperInvariant(),
                 s => s.Difficulty = (s.Difficulty + 1) % TeamCatalog.DifficultyLabels.Length),
             Item(SettingCategory.Rules, false, s => Locale.Get("set.speed") + ": " + GameSettings.SpeedLabels[s.Speed], s => s.Speed = (s.Speed + 1) % GameSettings.Speeds.Length),

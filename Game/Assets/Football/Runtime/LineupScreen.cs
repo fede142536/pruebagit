@@ -262,14 +262,11 @@ namespace Football.Game
 
         private bool HitPlayer(Vector2 point, SquadSelection squad, out SquadGroup group, out int index)
         {
-            for (int i = 0; i < _tokens.Length; i++)
+            index = _board.TokenAt(point, _tokens.Length);
+            if (index >= 0)
             {
-                if (_tokens[i].Circle.Contains(point))
-                {
-                    group = SquadGroup.Starter;
-                    index = i;
-                    return true;
-                }
+                group = SquadGroup.Starter;
+                return true;
             }
 
             for (int i = 0; i < squad.Bench.Count && i < _bench.Length; i++)

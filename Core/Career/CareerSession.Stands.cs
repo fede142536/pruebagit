@@ -14,10 +14,10 @@ namespace Football.Core.Career
         private const int StandFields = 2 + StandBuild.Sides;
 
         /// <summary>Estilo del estadio del club del usuario.</summary>
-        private StadiumStyle UserStadiumStyle => _cfg.Stadiums.Of(Data.Club(Data.UserClubId).Name);
+        public StadiumStyle UserStadiumStyle => _cfg.Stadiums.Of(Data.Club(Data.UserClubId).Name);
 
         /// <summary>Medida de las tribunas del estadio del usuario, con lo que se construyó.</summary>
-        public StandRows UserStands => _cfg.Stadiums.Rows(UserStadiumStyle, UserStadium.Capacity, UserStadium.Built);
+        public StandRows UserStands => _cfg.Stadiums.Rows(UserStadiumStyle, UserStadium.ShapeCapacity, UserStadium.Built);
 
         /// <summary>Ahí no hay tribuna sino platea y palcos: lo que se agrega son pisos de palcos.</summary>
         /// <param name="side">Tribuna.</param>

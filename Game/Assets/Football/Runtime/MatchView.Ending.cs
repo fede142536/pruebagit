@@ -65,7 +65,7 @@ namespace Football.Game
             var facts = new EndingFacts
             {
                 Referee = _officials != null && _officials.HasReferee, Coach = _officials != null && _officials.HasManager(0), Rival = _officials != null && _officials.HasManager(1),
-                Mood = ending.MoodOf(0), Reason = ending.Reason, AtHome = host == 0, Stands = HasStands,
+                Mood = ending.MoodOf(0), Reason = ending.Reason, AtHome = host == 0, Pit = host == 0 ? _pit : null, Stands = HasStands,
                 HalfLength = _pitch.HalfLength, HalfWidth = _pitch.HalfWidth,
                 First = RankTeam(final, 0, firstCaptain, _endRank), Second = RankTeam(final, 1, secondCaptain, _endRank)
             };

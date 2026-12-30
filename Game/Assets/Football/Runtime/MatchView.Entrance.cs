@@ -108,6 +108,15 @@ namespace Football.Game
         /// <summary>Boca del túnel de vestuarios al irse de la cancha (engine X, Y): apenas adentro de la manga, donde ya no se los ve.</summary>
         private Vector2 TunnelMouth => new Vector2(0f, EntranceScript.MouthOf(Entrance, _pitch.HalfWidth) - WalkOffInside);
 
+        /// <summary>Hace el pozo de la escalera del local.</summary>
+        private void BuildPit() => _pit?.Build(HostKit.Shirt, (name, color, at, size) => StaticShape(name, MeshKit.Box, color, at, size));
+
+        // El local de este estadio sale por su propio túnel (null = por la manga, como todos).
+        private PlayerPit _pit;
+
+        /// <summary>El jugador es del dueño de casa.</summary>
+        private bool IsHost(int player) => player / _perTeam == (_hostIsSecondTeam ? 1 : 0);
+
         /// <summary>Prepara los papelitos y la moneda (apagados).</summary>
         private void BuildEntrance()
         {
@@ -203,7 +212,7 @@ namespace Football.Game
 
             _tiHalf[0] = _tiHalf[0] <= 0f ? -1f : 1f;
             _tiHalf[1] = -_tiHalf[0];
-            _script = new EntranceScript(Entrance, variant, _perTeam, _tiLines[0].Length + _tiLines[1].Length, _pitch.HalfLength, _pitch.HalfWidth);
+            _script = new EntranceScript(Entrance, variant, _perTeam, _tiLines[0].Length + _tiLines[1].Length, _pitch.HalfLength, _pitch.HalfWidth, _pit);
             _partyEnd = -1f; // la popular del local es la cabecera izquierda
             _teamIntro = true;
             TeamIntroDone = false;
@@ -288,12 +297,12 @@ namespace Football.Game
             EntranceTuning t = Entrance;
             ShowCloseFans(_shot == EntranceShot.Stand, t.StandAlong);
             KitColors club = HostKit;
-            float mouth = _script.Mouth;
+            float mouth = _script.Mouth, exit = _pit?.Exit ?? 0f;
             if (_shot == _script.Welcome)
             {
                 float seconds = _script.From(EntranceShot.Lines) - _script.From(_shot);
-                _effects?.BeginEntrance(club.Shirt, club.Secondary, seconds, t.SmokeStrength, new Vector3(-t.SmokeSide, 0f, mouth - t.SmokeBack), new Vector3(t.SmokeSide, 0f, mouth - t.SmokeBack));
-                _papers?.Place(new Vector3(0f, 0f, mouth + t.OutDistance * 0.5f), new Vector3(t.SmokeSide * 1.5f, PaperTop, t.OutDistance));
+                _effects?.BeginEntrance(club.Shirt, club.Secondary, seconds, t.SmokeStrength, new Vector3(exit - t.SmokeSide, 0f, mouth - t.SmokeBack), new Vector3(exit + t.SmokeSide, 0f, mouth - t.SmokeBack));
+                _papers?.Place(new Vector3(exit, 0f, mouth + t.OutDistance * 0.5f), new Vector3(t.SmokeSide * 1.5f, PaperTop, t.OutDistance));
                 _shake = Mathf.Max(_shake, _shot == EntranceShot.Drone ? 0f : t.Roar);
             }
 
@@ -359,9 +368,9 @@ namespace Football.Game
             switch (_shot)
             {
                 case EntranceShot.Captains when rank == 0:
-                    at = _script.File(side, rank, _script.Advance(_teamIntroTime));
+                    at = _script.Queue(side, rank, _script.Advance(_teamIntroTime), out heading, out _);
                     speed = _script.Advance(_teamIntroTime) > 0f ? t.WalkSpeed : 0f;
-                    model.ActPose = EntrancePoses.Waiting(MeasuringUp, clock, -side);
+                    model.ActPose = EntrancePoses.Waiting(_pit != null ? 1 : MeasuringUp, clock, -side); // con túnel propio no tiene al otro al lado
                     model.ActUpper = speed > 0f;
                     wanted = 1f;
                     break;
@@ -407,7 +416,7 @@ namespace Football.Game
                 case EntranceShot.Captains:
                 case EntranceShot.Boots:
                     float advance = _script.Advance(_teamIntroTime);
-                    at = _script.File(side, rank, advance);
+                    at = _script.Queue(side, rank, advance, out heading, out float outside);
                     if (advance <= 0f)
                     {
                         model.ActPose = EntrancePoses.Waiting((k * 5 + team * 2) % EntrancePoses.Waits, clock, -side);
@@ -417,10 +426,10 @@ namespace Football.Game
                     }
 
                     speed = t.WalkSpeed;
-                    wanted = WalkingGesture(model, rank, host, at.y - _script.Mouth, clock);
+                    wanted = WalkingGesture(model, rank, host, outside, clock);
                     break;
                 case EntranceShot.Sky:
-                    Vector2 left = _script.File(side, rank, _script.Advance(_script.From(EntranceShot.Sky)));
+                    Vector2 left = _script.JoinFrom(side, rank);
                     at = EntranceScript.Travel(left, _script.Slot(side, k), t.SkySeconds - _shotInto, t.SkySeconds, t.JoinSpeed, out heading, out speed);
                     heading = speed > 0f ? heading : FaceAway;
                     break;

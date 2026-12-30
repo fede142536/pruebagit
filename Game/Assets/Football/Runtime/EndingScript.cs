@@ -67,6 +67,8 @@ namespace Football.Game
         public int First, Second;
         /// <summary>Medio largo y medio ancho de la cancha (m).</summary>
         public float HalfLength, HalfWidth;
+        /// <summary>Túnel propio del equipo del usuario, si es local y lo tiene.</summary>
+        public PlayerPit Pit;
     }
 
     /// <summary>
@@ -374,6 +376,13 @@ namespace Football.Game
                     return rank < Scattered.Length;
                 case EndingShot.Tunnel when star:
                     speed = _t.TunnelWalk;
+                    if (_f.Pit != null)
+                    {
+                        at = _f.Pit.At(_t.TunnelFirst + rank * _t.TunnelGap * 0.5f - speed * into, _f.Pit.Lane(rank), out heading);
+                        heading += HalfTurn;
+                        return true;
+                    }
+
                     heading = -90f;
                     at = new Vector2((rank % 2 == 0 ? _t.TunnelSide : -_t.TunnelSide) + 0.12f * Mathf.Sin(rank * 2.1f), Mouth + _t.TunnelFirst + rank / 2 * _t.TunnelGap + 0.2f * (rank % 2) - speed * into);
                     return true;
@@ -619,6 +628,12 @@ namespace Football.Game
                 case EndingShot.Tunnel:
                     position = new Vector3(Mathf.Lerp(_t.TunnelAside, _t.TunnelAside * 0.3f, ease), _t.TunnelHeight, Mouth + Mathf.Lerp(_t.TunnelDistance, _t.TunnelDistanceTo, u));
                     lookAt = new Vector3(0f, _t.TunnelLook, Mouth);
+                    if (_f.Pit != null)
+                    {
+                        position = new Vector3(_f.Pit.Exit + Mathf.Lerp(_t.TunnelAside, _t.TunnelAside * 0.3f, ease) - _t.PitAside, _t.PitHeight, _f.Pit.Centre + Mathf.Lerp(_t.TunnelDistance, _t.TunnelDistanceTo, u));
+                        lookAt = new Vector3(_f.Pit.Top + 1f, 0.6f, _f.Pit.Centre);
+                    }
+
                     break;
                 case EndingShot.Slide:
                     // En diagonal y a ras del césped, desde el lado de la tribuna: se le vienen encima.

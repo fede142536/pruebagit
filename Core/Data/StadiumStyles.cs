@@ -125,6 +125,10 @@ namespace Football.Core.Data
         public string Cover = "#D1D4DB";
         /// <summary>Color del piso alrededor del césped: «#RRGGBB», «Shirt» o «Second».</summary>
         public string Track = "#124DC7";
+        /// <summary>Todas las tribunas con butacas; si no, en las cabeceras se mira de pie (D-357).</summary>
+        public bool Seated;
+        /// <summary>El local sale por un túnel propio, una escalera que sube al lado de la platea, y no por la manga (D-356).</summary>
+        public bool Pit;
         /// <summary>Entorno (<see cref="StadiumPlace"/>).</summary>
         public string Place = "Barrio";
 

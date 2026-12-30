@@ -34,6 +34,8 @@ namespace Football.Game
         public bool StandsWork;
         /// <summary>Bandejas construidas en la carrera (null = ninguna).</summary>
         public StandBuild Built;
+        /// <summary>Pintura, colores y tribunas de pie (null = como nuevo y como siempre).</summary>
+        public StandPaint Paint;
         /// <summary>Tribunas en obra: un bit por <see cref="StandSide"/> (0 = la de enfrente, si <see cref="StandsWork"/>).</summary>
         public int WorkSides;
         /// <summary>Clima del partido (oscurece la imagen, moja el césped y hace llover).</summary>
@@ -124,12 +126,15 @@ namespace Football.Game
             Weather = weather,
             Name = stadium.Name,
             Attendance = Mathf.Clamp01(attendance),
-            Tiers = TiersFor(stadium.Capacity),
-            Capacity = stadium.Capacity,
-            StandsWork = stadium.ActiveWork(RemodelCategory.Stands) != null,
+            Tiers = TiersFor(stadium.ShapeCapacity),
+            Capacity = stadium.ShapeCapacity,
+            StandsWork = stadium.ActiveWork(RemodelCategory.Stands) != null || Changing(stadium) != 0,
             Built = stadium.Built,
-            WorkSides = SidesOf(stadium.ActiveWork(RemodelCategory.Stands)?.Plan)
+            WorkSides = SidesOf(stadium.ActiveWork(RemodelCategory.Stands)?.Plan) | Changing(stadium),
+            Paint = stadium.Paint.Clone()
         };
+
+        private static int Changing(StadiumState stadium) => stadium.ActiveWork(RemodelCategory.Look)?.Changed ?? 0;
 
         private static int SidesOf(int[] plan)
         {

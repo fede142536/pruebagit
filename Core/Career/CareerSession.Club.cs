@@ -258,7 +258,8 @@ namespace Football.Core.Career
                 Capacity = StadiumRemodelingSystem.UsableCapacity(s, _cfg.Career.Stadium), ParkingSpaces = s.ParkingSpaces, Price = price,
                 Importance = importance, Reputation = Data.Finances[f.HomeClubId].Reputation, OpponentReputation = ReputationOf(f.AwayClubId),
                 Form = FormOf(f.HomeClubId), PositionVsExpectation = PositionVsExpectation(f.HomeClubId),
-                FanMood = user ? Data.Supporters.Relation / 100f : NeutralMood, SupporterUnrest = user ? Data.Supporters.Unrest : 0f
+                FanMood = user ? Data.Supporters.Relation / 100f : NeutralMood, SupporterUnrest = user ? Data.Supporters.Unrest : 0f,
+                Shabby = s.Tracked ? StadiumCareSystem.CrowdLoss(s, _cfg.Career.Stadium) : 0f, TicketExtra = TicketScaleOf(f.HomeClubId) - 1f
             };
         }
 
@@ -470,6 +471,12 @@ namespace Football.Core.Career
 
                 foreach (RemodelWork w in _completedWorks)
                 {
+                    if (w.Category == RemodelCategory.Look)
+                    {
+                        _inbox.Post("news.stadium_painted", UserStadium.Name);
+                        continue;
+                    }
+
                     if (w.Plan != null)
                     {
                         _inbox.Post("news.stands_built", Num(w.Seats));
@@ -480,8 +487,10 @@ namespace Football.Core.Career
                 }
             }
 
+            WearPaint(_cfg.Career.Stadium.UpkeepPerWeek);
             SyncStands();
             SyncShops();
+            SyncPaint();
         }
 
         // ------------------------------------------------------------------ directiva, popularidad y medidor

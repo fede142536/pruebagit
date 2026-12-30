@@ -66,6 +66,10 @@ namespace Football.Game
         /// <summary>Cantidad entera con separador de miles.</summary>
         public static string Count(int value) => value.ToString("N0", NumberText.Format);
 
+        /// <summary>Entero con separador de miles y su signo.</summary>
+        /// <param name="value">Valor.</param>
+        public static string Signed(int value) => (value >= 0 ? "+" : "-") + Count(Mathf.Abs(value));
+
         /// <summary>Entero sin separadores.</summary>
         public static string Num(int value) => value.ToString(CultureInfo.InvariantCulture);
 

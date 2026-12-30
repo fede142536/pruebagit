@@ -26,7 +26,7 @@ namespace Football.Game
         private readonly UiButton[] _lengths;
         private readonly UiButton _names, _speed, _back, _play;
         private readonly UiButton[] _weather;
-        private readonly Text _difficultyNote;
+        private readonly Text _difficultyNote, _minutes;
 
         /// <summary>Acción pedida en este fotograma.</summary>
         public MatchSetupAction Action { get; private set; }
@@ -48,7 +48,7 @@ namespace Football.Game
             }
 
             _difficultyNote = UiKit.Label(Root, "QueCambia", new Vector2(960f, 678f), new Vector2(1480f, 36f), string.Empty, 26, UiTheme.Text);
-            UiKit.Label(Root, "Duracion", new Vector2(960f, 614f), new Vector2(800f, 50f), Locale.Get("setup.minutes"), 32, UiTheme.Accent);
+            _minutes = UiKit.Label(Root, "Duracion", new Vector2(960f, 614f), new Vector2(800f, 50f), Locale.Get("setup.minutes"), 32, UiTheme.Accent);
             _lengths = new UiButton[TeamCatalog.HalfMinutes.Length];
             for (int i = 0; i < _lengths.Length; i++)
             {
@@ -95,6 +95,7 @@ namespace Football.Game
                 _lengths[i].Background.color = i == _settings.Length ? UiTheme.Selected : UiTheme.Button;
             }
 
+            _minutes.text = string.Format(Locale.Get("setup.minutes.real"), TeamCatalog.RealMinutes(_settings.Length, GameSettings.Speeds[_settings.Speed]));
             for (int i = 0; i < _weather.Length; i++)
             {
                 _weather[i].Background.color = i == _settings.Weather ? UiTheme.Selected : UiTheme.Button;

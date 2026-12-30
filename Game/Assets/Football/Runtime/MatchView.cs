@@ -446,7 +446,20 @@ namespace Football.Game
             // Es un marco, no un piso entero: debajo del césped quedaban a milímetros y a veces se veía la pista en lugar del pasto.
             float outX = halfL + 12f + StandGap, outZ = halfW + 10f + StandGap, inX = halfL + GrassMargin - ApronOverlap, inZ = halfW + GrassMargin - ApronOverlap;
             apron.Quad(-outX, inZ, outX, outZ, 0f);
-            apron.Quad(-outX, -outZ, outX, -inZ, 0f);
+            if (_pit != null)
+            {
+                // El hueco de la escalera por la que sale el local.
+                _pit.Hole(out float x0, out float x1, out float z0, out float z1);
+                apron.Quad(-outX, -outZ, outX, z0, 0f);
+                apron.Quad(-outX, z1, outX, -inZ, 0f);
+                apron.Quad(-outX, z0, x0, z1, 0f);
+                apron.Quad(x1, z0, outX, z1, 0f);
+            }
+            else
+            {
+                apron.Quad(-outX, -outZ, outX, -inZ, 0f);
+            }
+
             apron.Quad(-outX, -inZ, -inX, inZ, 0f);
             apron.Quad(inX, -inZ, outX, inZ, 0f);
             AddMesh("Pista", apron, _look.Weather == MatchWeather.Night ? NightColor(_trackColor, NightGrass) : _trackColor);
@@ -510,6 +523,7 @@ namespace Football.Game
                 BuildBigScreens(halfL);
                 BuildCrowd(halfL, halfW);
                 BuildBenchesAndPhotographers(_pitch.HalfLength, _pitch.HalfWidth);
+                BuildPit();
                 BuildNearStand(halfL, halfW, tiers);
                 if (_look.StandsWork)
                 {
@@ -682,6 +696,7 @@ namespace Football.Game
 
                 Arc arc = CornerArc(CornerCenter(halfL, halfW, sx, sz), sx, sz, steps);
                 FillCornerCore(arc.Center, sx, sz, steps, tiers);
+                bool terrace = Terrace(sx < 0 ? StandSide.Left : StandSide.Right); // la esquina sigue a su cabecera
                 for (int k = 0; k < steps; k++)
                 {
                     float r = StepOffset(k), top = StepTop(k);
@@ -702,7 +717,7 @@ namespace Football.Game
                     for (int sector = 0; sector < arc.Sectors; sector++)
                     {
                         float aisle = AisleWidth * 0.5f / ((r - CornerInset) * arc.Turn), from = sector / (float)arc.Sectors, to = (sector + 1f) / arc.Sectors;
-                        Ring("Asiento", SeatColor(k, sector + 1), arc, r + StepDepth * SeatBackShift, StepDepth * SeatDepthShare, top, top + SeatThickness, RingTop, sector == 0 ? 0f : from + aisle, sector == arc.Sectors - 1 ? 1f : to - aisle);
+                        Ring("Asiento", SeatColor(k, sector + 1), arc, terrace ? r : r + StepDepth * SeatBackShift, StepDepth * (terrace ? PaintDepthShare : SeatDepthShare), top, top + SeatThickness, RingTop, sector == 0 ? 0f : from + aisle, sector == arc.Sectors - 1 ? 1f : to - aisle);
                         if (sector > 0)
                         {
                             Ring("Pasillo", AisleColor, arc, r, StepDepth, top, top + 0.04f, RingTop, from - aisle, from + aisle);
@@ -720,7 +735,7 @@ namespace Football.Game
                 {
                     int k = t * StepsPerTier;
                     float y = StepTop(k) - 0.02f;
-                    Ring("Faja", t % 2 == 0 ? kit.Shirt : kit.Secondary, arc, StepOffset(k) - StepDepth * 0.5f - TierBandThickness * 0.5f, TierBandThickness, y - TierBandHeight, y, RingFront | RingTop);
+                    Ring("Faja", FrontColor(t % 2 == 0), arc, StepOffset(k) - StepDepth * 0.5f - TierBandThickness * 0.5f, TierBandThickness, y - TierBandHeight, y, RingFront | RingTop);
                 }
 
                 foreach (int cut in Cuts(steps))
@@ -978,6 +993,7 @@ namespace Football.Game
                 }
 
                 NearStep(c, top, -(halfW + off), lateralLen);
+                DressNearStep(k, halfW, off, top, 2f * halfL + CrowdLateralExtra);
             }
 
             foreach (int cut in Cuts(steps))
@@ -1172,7 +1188,8 @@ namespace Football.Game
                 float length = 2f * halfL / LedSegments; // tramos pegados: una sola cinta continua
                 for (int side = -1; side <= 1; side += 2)
                 {
-                    if (side < 0 && Mathf.Abs(x0 + length * 0.5f) < TunnelHalfWidth + length * 0.5f)
+                    float middle = x0 + length * 0.5f;
+                    if (side < 0 && (Mathf.Abs(middle) < TunnelHalfWidth + length * 0.5f || _pit != null && Mathf.Abs(middle - _pit.Exit) < length * 0.5f + PitGate))
                     {
                         continue; // hueco de los carteles frente al túnel: por ahí salen los jugadores
                     }
@@ -2224,7 +2241,7 @@ namespace Football.Game
         private const float GreetRowGap = 0.9f;           // separación entre jugadores de la fila del saludo
         private const float GreetHalfGap = 2f;            // mitad de la distancia entre las dos filas
         private const float GreetEndSeconds = 9f;         // el saludo termina a los 9 s y empiezan a irse
-        private const float TunnelHalfWidth = 2.2f;
+        private const float TunnelHalfWidth = 2.2f, PitGate = 0.7f;
         private bool _walkOff;
         private float _walkOffTime;
         private float[] _woStartX, _woStartY, _woGreetX, _woGreetY, _woArrive, _woLeave, _woSpeed, _woFace;
@@ -2301,6 +2318,15 @@ namespace Football.Game
 
             float gx = _woGreetX[i], gy = _woGreetY[i];
             float dx = tunnel.x - gx, dy = tunnel.y - gy;
+            if (_pit != null && IsHost(i))
+            {
+                bool seen = _pit.Leave(new Vector2(gx, gy), _pit.Lane(i), (t - _woLeave[i]) * _woSpeed[i], out Vector2 at, out heading);
+                x = at.x;
+                y = at.y;
+                speed = _woSpeed[i];
+                return seen;
+            }
+
             float length = Mathf.Sqrt(dx * dx + dy * dy);
             float travelled = (t - _woLeave[i]) * _woSpeed[i];
             if (travelled >= length)
@@ -2469,6 +2495,11 @@ namespace Football.Game
                     }
 
                     walkAction = PlayerAction.Idle;
+                }
+
+                if (_pit != null && Staged && !_champions)
+                {
+                    ground = _pit.GroundAt(x, y); // en la escalera del local
                 }
 
                 // Fuera de cuadro solo se lo coloca y se lo anima una de cada cuatro veces (22 jugadores con 20 huesos cada uno son lo más caro del fotograma en el teléfono).

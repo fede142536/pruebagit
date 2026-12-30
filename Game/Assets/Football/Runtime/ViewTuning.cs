@@ -650,7 +650,7 @@ namespace Football.Game
         /// <summary>Desde lo alto: separación en la ronda (m), giro (grados), y distancia a un lado y altura de la cámara al empezar y al terminar (m).</summary>
         public float AboveGap = 0.78f, AbovePairs = 0.62f, AboveTurn = 40f, AboveAside = 5.5f, AboveAsideTo = 2.6f, AboveHeight = 17f, AboveHeightTo = 6.6f;
         /// <summary>La manga: separación al medio, del primero a la boca y entre parejas (m), paso (m/s) y cámara desde atrás (m).</summary>
-        public float TunnelSide = 0.6f, TunnelFirst = 0.9f, TunnelGap = 1.35f, TunnelWalk = 1.25f, TunnelAside = 4.6f, TunnelDistance = 10.4f, TunnelDistanceTo = 8.4f, TunnelHeight = 2.5f, TunnelLook = 1.3f;
+        public float TunnelSide = 0.6f, TunnelFirst = 0.9f, TunnelGap = 1.35f, TunnelWalk = 1.25f, TunnelAside = 4.6f, TunnelDistance = 10.4f, TunnelDistanceTo = 8.4f, TunnelHeight = 2.5f, TunnelLook = 1.3f, PitAside = 5.2f, PitHeight = 3.4f;
         /// <summary>La panzada: cuándo se tiran (s), carrera (m/s), freno (m/s²), separación (m), cuándo se levantan (s después de tirarse) y cámara (m).</summary>
         public float SlideAt = 0.9f, SlideRun = 5.4f, SlideBrake = 4.6f, SlideGap = 1.2f, SlideRise = 1.9f, SlideDistance = 2.7f, SlideAside = 4.4f, SlideHeight = 0.5f, SlideHeightTo = 1f, SlideAhead = 4f, SlideLook = 0.7f;
         /// <summary>Desde la tribuna: lugar de los jugadores (m desde la línea) y separación, y cámara detrás de la primera fila (m).</summary>
@@ -727,6 +727,8 @@ namespace Football.Game
     [Serializable]
     public sealed class StadiumTuning
     {
+        /// <summary>Estado de la pintura (0–1) desde el que se empieza a ver lavada y cuánto se lava como mucho.</summary>
+        public float FadeFrom = 0.75f, MostFade = 0.55f;
         /// <summary>Color del cielo (el fondo de la cámara) con sol.</summary>
         public Color SkySunny = new Color(0.42f, 0.6f, 0.86f);
         /// <summary>Cielo nublado.</summary>
@@ -751,6 +753,8 @@ namespace Football.Game
     [Serializable]
     public sealed class HudTuning
     {
+        /// <summary>Lo que dura de verdad un partido por cada minuto de juego elegido: cuenta las pausas, los festejos y el adicionado.</summary>
+        public float RealTimeFactor = 1.65f;
         /// <summary>Separación del marcador respecto de la esquina superior izquierda (unidades).</summary>
         public float ScoreboardMargin = 20f;
         /// <summary>Barra del tiro: desde qué altura del arco (fracción) deja de decir rasante.</summary>
@@ -1007,6 +1011,8 @@ namespace Football.Game
         public CelebrationTuning Celebration = new CelebrationTuning();
         /// <summary>Entrada de los equipos a la cancha.</summary>
         public EntranceTuning Entrance = new EntranceTuning();
+        /// <summary>Túnel propio del local, en los estadios que lo tienen.</summary>
+        public PitTuning Pit = new PitTuning();
         /// <summary>Fiesta de campeón en la cancha.</summary>
         public ChampionTuning Champion = new ChampionTuning();
         /// <summary>El final de los partidos.</summary>

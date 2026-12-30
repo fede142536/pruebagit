@@ -23,7 +23,7 @@ namespace Football.Game
         private readonly GameObject _root;
         private readonly SquadSheet _sheet;
         private readonly LineupBoard _board;
-        private readonly Text _score;
+        private readonly Text _score, _rival;
         private readonly FormationPicker _picker;
         private Color _kit = new Color(0.8f, 0.2f, 0.2f);
         private MatchEngine _engine;
@@ -51,8 +51,11 @@ namespace Football.Game
             Transform t = back.transform;
             UiTheme.Background(t);
             UiTheme.Heading(t, "Titulo", new Vector2(603f, HeadY), new Vector2(1000f, 64f), Locale.Get("tac.title"), 46, UiTheme.Text);
-            _score = UiKit.Label(t, "Marcador", new Vector2(1470f, HeadY), new Vector2(SquadSheet.PanelWidth, 56f), string.Empty, 34, UiTheme.Gold, TextAnchor.MiddleRight);
+            _score = UiKit.Label(t, "Marcador", new Vector2(1470f, HeadY + 18f), new Vector2(SquadSheet.PanelWidth, 44f), string.Empty, 32, UiTheme.Gold, TextAnchor.MiddleRight);
+            _rival = UiKit.Label(t, "CambiosRival", new Vector2(1470f, HeadY - 22f), new Vector2(SquadSheet.PanelWidth, 34f), string.Empty, 25, UiTheme.TextDim, TextAnchor.MiddleRight);
             _sheet = new SquadSheet(t, MaxBench, ChangeRows, Locale.Get("tac.changes"));
+            _sheet.Mode.rectTransform.anchoredPosition = new Vector2(SquadSheet.PanelLeft + SquadSheet.PanelWidth * 0.5f, _sheet.Mode.rectTransform.anchoredPosition.y); // acá no hay páginas: usa todo el ancho
+            _sheet.Mode.rectTransform.sizeDelta = new Vector2(SquadSheet.PanelWidth, _sheet.Mode.rectTransform.sizeDelta.y);
             _board = _sheet.Board;
             _picker = new FormationPicker(t);
             _root.SetActive(false);
@@ -104,19 +107,7 @@ namespace Football.Game
             return onBench < 0 ? null : PlayerCards.FromView(team.Bench[onBench]);
         }
 
-        private int FieldAt(Vector2 point)
-        {
-            int count = Mathf.Min(_engine.Teams[0].Players.Length, MaxRows);
-            for (int i = 0; i < count; i++)
-            {
-                if (_board.Tokens[i].Circle.Contains(point))
-                {
-                    return i;
-                }
-            }
-
-            return -1;
-        }
+        private int FieldAt(Vector2 point) => _board.TokenAt(point, Mathf.Min(_engine.Teams[0].Players.Length, MaxRows));
 
         private int BenchAt(Vector2 point)
         {
@@ -195,7 +186,7 @@ namespace Football.Game
             {
                 _sheet.PointAtTaker(team.Players[tapped].PlayerId); // tocarlo en la cancha lo busca en la lista
             }
-            else if (change >= 0 || tapped >= 0 && _selected < 0 && _entering < 0 && HasChange(tapped))
+            else if (change >= 0 || tapped >= 0 && _selected < 0 && _entering < 0 && (_changing < 0 || _changing == tapped) && HasChange(tapped))
             {
                 int touched = change >= 0 ? change : tapped;
                 int next = _changing == touched ? -1 : touched;
@@ -206,20 +197,17 @@ namespace Football.Game
             {
                 Substitute(_changing, bench); // entra otro por el mismo
             }
-            else if (_changing >= 0 && tapped >= 0)
-            {
-                int enters = _engine.PendingBench(0, team.Players[_changing].Index);
-                _tape.CancelSubstitution(team.Players[_changing]); // entra el mismo por otro
-                Substitute(tapped, enters);
-            }
             else if (tapped >= 0 && _entering >= 0)
             {
                 Substitute(tapped, _entering);
             }
-            else if (tapped >= 0 && _selected >= 0 && _selected != tapped)
+            else if (tapped >= 0 && (_selected >= 0 || _changing >= 0) && _selected != tapped)
             {
-                _message = Locale.Get(_tape.SwapPositions(team.Players[_selected], team.Players[tapped]) ? "tac.swapped" : "tac.keeperswap");
-                _selected = -1;
+                // Dos de la cancha siempre cambian de puesto, también si uno tiene un cambio pedido: el que entra jugará en el puesto nuevo (D-354).
+                int first = _selected >= 0 ? _selected : _changing;
+                bool done = _tape.SwapPositions(team.Players[first], team.Players[tapped]);
+                _message = done ? string.Format(Locale.Get("tac.swapped"), SeenAs(first), SeenAs(tapped)) : Locale.Get("tac.keeperswap");
+                _selected = _changing = -1;
             }
             else if (tapped >= 0)
             {
@@ -248,8 +236,16 @@ namespace Football.Game
                 _tape.CancelSubstitution(_engine.Teams[0].Players[leaves]);
             }
 
-            _message = Describe(_tape.RequestSubstitution(_engine.Teams[0].Players[leaves], enters));
+            MatchPlayer goes = _engine.Teams[0].Players[leaves];
+            _message = string.Format(Describe(_tape.RequestSubstitution(goes, enters)), _engine.Teams[0].Bench[enters].Name, goes.Name);
             _selected = _entering = _changing = -1;
+        }
+
+        // Apellido que muestra la ficha: con un cambio pedido, el del que entra.
+        private string SeenAs(int slot)
+        {
+            MatchPlayer p = _engine.Teams[0].Players[slot];
+            return PlayerLabels.Surname((_engine.PendingIncoming(0, p.Index)?.Name) ?? p.Name);
         }
 
         private bool HasChange(int slot) => _engine.IsPendingOut(0, _engine.Teams[0].Players[slot].Index);
@@ -395,6 +391,7 @@ namespace Football.Game
             _board.Title.text = string.Format(Locale.Get("lineup.of"), team.Name.ToUpperInvariant());
             _board.Formation.text = team.Formation.Name;
             _score.text = string.Format(Locale.Get("tac.score"), team.Name, team.Stats.Goals, _engine.Teams[1].Stats.Goals, _engine.Teams[1].Name, (int)_engine.Minute);
+            _rival.text = string.Format(Locale.Get("tac.rival_changes"), _engine.Teams[1].SubstitutionsUsed, _engine.Config.Rules.MaxSubstitutions, _engine.Teams[1].WindowsUsed, _engine.Config.Rules.MaxSubstitutionWindows);
             RefreshTokens(team);
             if (_sheet.Current == SquadSheet.Tab.Eleven)
             {

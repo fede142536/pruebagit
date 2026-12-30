@@ -853,12 +853,17 @@ namespace Football.Core.Career
             _bus.Publish(new HomeMatchPlayed
             {
                 Date = Data.Today, ClubId = f.HomeClubId, OpponentReputation = Data.Finances[f.AwayClubId].Reputation,
-                Rivalry = RivalryBetween(f.HomeClubId, f.AwayClubId), Spectators = Math.Max(1, crowd.Spectators), TicketPrice = price
+                Rivalry = RivalryBetween(f.HomeClubId, f.AwayClubId), Spectators = Math.Max(1, crowd.Spectators), TicketPrice = (long)(price * (double)TicketScaleOf(f.HomeClubId))
             });
             long extras = StadiumRemodelingSystem.MatchdayExtras(Data.Stadiums[f.HomeClubId], crowd.Spectators, _cfg.Career.Stadium);
             if (extras > 0)
             {
                 Data.Finances[f.HomeClubId].Record(Data.Today, FinanceCategory.Matchday, extras);
+            }
+
+            if (f.HomeClubId == Data.UserClubId)
+            {
+                WearPaint(_cfg.Career.Stadium.UpkeepPerMatch * crowd.Ratio);
             }
 
             AfterMatch(f, report, importance, price, crowd);
@@ -1047,7 +1052,7 @@ namespace Football.Core.Career
         /// <param name="f">Partido entre clubes de la carrera.</param>
         public float HomeSupport(Fixture f)
         {
-            return SupportOf(MatchAttendanceCalculator.Compute(AttendanceInputFor(f, ImportanceOf(f), TicketPriceFor(f)), _cfg.Career.Attendance));
+            return MathUtil.Clamp01(ChantScaleOf(f.HomeClubId) * SupportOf(MatchAttendanceCalculator.Compute(AttendanceInputFor(f, ImportanceOf(f), TicketPriceFor(f)), _cfg.Career.Attendance)));
         }
 
         private float SupportOf(AttendanceResult crowd)

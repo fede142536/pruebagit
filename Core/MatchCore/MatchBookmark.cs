@@ -26,7 +26,7 @@ namespace Football.Core.MatchCore
     public sealed class MatchBookmark
     {
         private const int Magic = 0x4D504650;      // «PFPM»
-        private const int Version = 6, FirstVersion = 1, PictureSince = 2, TakersSince = 3, EliteSince = 4, ConditionsSince = 5, StandsSince = 6; // la 1 no tenía foto ni hora; la 2, pateadores elegidos; la 3, puntos de élite; la 4, árbitro, césped ni altura; la 5, las tribunas una por una: se siguen leyendo
+        private const int Version = 7, FirstVersion = 1, PictureSince = 2, TakersSince = 3, EliteSince = 4, ConditionsSince = 5, StandsSince = 6, CareSince = 7; // la 1 no tenía foto ni hora; la 2, pateadores elegidos; la 3, puntos de élite; la 4, árbitro, césped ni altura; la 5, las tribunas una por una; la 6, los segundos de cada tiempo ni la pintura del estadio: se siguen leyendo
         private const ulong NextSeed = 6364136223846793005UL;
         private const int MaxPlayers = 64, MaxTape = 1 << 24;   // más que esto es un archivo dañado
 
@@ -52,6 +52,10 @@ namespace Football.Core.MatchCore
         public int Difficulty;
         /// <summary>Minutos reales por tiempo.</summary>
         public int HalfMinutes;
+        /// <summary>Segundos reales por tiempo a los que corre el motor. Los partidos guardados antes de D-355 corrían siempre a <see cref="OldHalfSeconds"/>, más rápido o más lento.</summary>
+        public float HalfSeconds = OldHalfSeconds;
+        /// <summary>Lo que duraba un tiempo del motor antes de D-355.</summary>
+        public const float OldHalfSeconds = 180f;
         /// <summary>Semilla del partido.</summary>
         public ulong Seed;
         /// <summary>Clima.</summary>
@@ -70,6 +74,8 @@ namespace Football.Core.MatchCore
         public int Capacity;
         /// <summary>Bandejas construidas en la carrera (vacío si no hay).</summary>
         public StandBuild Built = new StandBuild();
+        /// <summary>Pintura, colores y tribunas de pie.</summary>
+        public StandPaint Paint = new StandPaint();
         /// <summary>Tribunas en obra: un bit por <see cref="StandSide"/>.</summary>
         public int WorkSides;
         /// <summary>Camisetas elegidas de cada lado, como las guarda la presentación.</summary>
@@ -248,6 +254,13 @@ namespace Football.Core.MatchCore
                     w.Write((byte)Built.Trays[i]);
                 }
 
+                w.Write(HalfSeconds);
+                w.Write(Paint.Wall ?? string.Empty);
+                w.Write(Paint.Seats ?? string.Empty);
+                w.Write(Paint.Accent ?? string.Empty);
+                w.Write(Paint.Upkeep);
+                w.Write(Paint.Standing);
+
                 w.Flush();
                 return stream.ToArray();
             }
@@ -344,6 +357,12 @@ namespace Football.Core.MatchCore
                         {
                             b.Built.Trays[i] = r.ReadByte();
                         }
+                    }
+
+                    if (version >= CareSince)
+                    {
+                        b.HalfSeconds = r.ReadSingle();
+                        b.Paint = new StandPaint { Wall = r.ReadString(), Seats = r.ReadString(), Accent = r.ReadString(), Upkeep = r.ReadSingle(), Standing = r.ReadInt32() };
                     }
 
                     return b.Tape.Length == length ? b : null;

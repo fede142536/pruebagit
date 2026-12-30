@@ -14,7 +14,7 @@ namespace Football.Game
         private const int NameModes = 3;
         private readonly UiButton[] _difficulty, _length, _speed;
         private readonly UiButton _names, _intro, _back;
-        private readonly Text _halfPlayed, _difficultyNote;
+        private readonly Text _halfPlayed, _difficultyNote, _minutes;
         private bool _changed;
 
         /// <summary>Crea la pantalla (oculta).</summary>
@@ -28,7 +28,7 @@ namespace Football.Game
             Caption(p, "Dificultad", new Vector2(960f, 814f), "setup.difficulty");
             _difficulty = Row(p, "Dificultad", new Vector2(960f, 748f), 284f, 268f, TeamCatalog.DifficultyLabels.Length, i => TeamCatalog.DifficultyLabels[i].ToUpperInvariant(), 28);
             _difficultyNote = UiKit.Label(p, "QueCambia", new Vector2(960f, 686f), new Vector2(1420f, 34f), string.Empty, 26, UiTheme.Text);
-            Caption(p, "Minutos", new Vector2(590f, 622f), "setup.minutes");
+            _minutes = Caption(p, "Minutos", new Vector2(590f, 622f), "setup.minutes");
             _length = Row(p, "Minutos", new Vector2(590f, 551f), 200f, 184f, TeamCatalog.HalfMinutes.Length, i => CareerText.Num(TeamCatalog.HalfMinutes[i]), 36);
             Caption(p, "Velocidad", new Vector2(1310f, 622f), "setup.speed");
             _speed = Row(p, "Velocidad", new Vector2(1310f, 551f), 236f, 220f, GameSettings.Speeds.Length, i => GameSettings.SpeedLabels[i], 28);
@@ -71,6 +71,7 @@ namespace Football.Game
             Mark(_difficulty, o.Difficulty);
             _difficultyNote.text = MatchSetupScreen.DifficultyNote(o.Difficulty);
             Mark(_length, o.Length);
+            _minutes.text = CareerText.Format("setup.minutes.real", TeamCatalog.RealMinutes(o.Length, GameSettings.Speeds[o.Speed]));
             Mark(_speed, o.Speed);
             _names.Label.text = Locale.Get("set.names") + ": " + MatchSetupScreen.NameModeLabel(Host.Settings.Names);
             _intro.Label.text = Locale.Get("settings.intro") + ": " + Locale.Get(Host.Settings.TeamIntro ? "lbl.yes" : "lbl.no");
@@ -121,7 +122,7 @@ namespace Football.Game
             _changed = true;
         }
 
-        private static void Caption(Transform p, string name, Vector2 at, string key) =>
+        private static Text Caption(Transform p, string name, Vector2 at, string key) =>
             UiKit.Label(p, name + "Titulo", at, new Vector2(700f, 44f), Locale.Get(key), 28, UiTheme.Accent);
 
         // Una fila de botones centrada, uno por opción.

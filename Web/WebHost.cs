@@ -423,9 +423,24 @@ namespace Football.Web
                 look.Built = s_trays;
             }
 
+            look.Paint = s_paint;
             if (s_wear >= 0f) look.Conditions = new Football.Core.Domain.MatchConditions { Var = true, Referee = "Prueba", PitchWear = s_wear };
             return screen.BeginCareer(own, other, null, null, ownKit, otherKit, 1, 3, look, home) ? string.Empty : screen.LastError;
         }
+
+        /// <summary>Para las pruebas automáticas: pintura del estadio del próximo <see cref="ForceMatch"/> (D-357).</summary>
+        /// <param name="wall">Paredes y frentes.</param>
+        /// <param name="seats">Butacas.</param>
+        /// <param name="accent">Segundo color.</param>
+        /// <param name="upkeep">Estado (0–1).</param>
+        /// <param name="standing">Tribunas de pie (−1 = las de siempre).</param>
+#if BROWSER
+        [JSExport]
+#endif
+        internal static void ForcePaint(string wall, string seats, string accent, float upkeep, int standing) =>
+            s_paint = new Football.Core.Data.StandPaint { Wall = wall, Seats = seats, Accent = accent, Upkeep = upkeep, Standing = standing };
+
+        private static Football.Core.Data.StandPaint s_paint;
 
         /// <summary>Para las pruebas automáticas: clima del próximo <see cref="ForceMatch"/> (D-341).</summary>
         /// <param name="weather">0 sol, 1 nublado, 2 lluvia, 3 noche.</param>

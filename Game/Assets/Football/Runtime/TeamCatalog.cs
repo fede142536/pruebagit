@@ -152,6 +152,11 @@ namespace Football.Game
         /// <summary>Opciones de duración de cada parte, en minutos reales.</summary>
         public static readonly int[] HalfMinutes = { 2, 3, 5 };
 
+        /// <summary>Lo que dura más o menos un partido entero en el reloj de verdad (min).</summary>
+        /// <param name="length">Índice en <see cref="HalfMinutes"/>.</param>
+        /// <param name="speed">Velocidad del juego.</param>
+        public static int RealMinutes(int length, float speed) => UnityEngine.Mathf.RoundToInt(2f * HalfMinutes[length] * ViewTuning.Current.Hud.RealTimeFactor / speed);
+
         /// <summary>Motivo por el que no se pudo leer el archivo de equipos, o null.</summary>
         public static string LoadError { get; private set; }
 

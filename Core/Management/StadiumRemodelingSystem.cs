@@ -18,7 +18,9 @@ namespace Football.Core.Management
         /// <summary>Servicios: gastronomía, palcos y sanidad.</summary>
         Services,
         /// <summary>Tienda del club: camisetas y merchandising.</summary>
-        Shop
+        Shop,
+        /// <summary>Mantenimiento: pintura, colores y tribunas de pie o con plateas (<see cref="StadiumCareSystem"/>); no tiene niveles.</summary>
+        Look
     }
 
     /// <summary>Estado del campo de juego.</summary>
@@ -64,8 +66,12 @@ namespace Football.Core.Management
         public long Cost;
         /// <summary>Bandejas nuevas de cada tribuna, por <see cref="StandSide"/> (null = una obra de tribunas anterior a D-347 o de otra categoría).</summary>
         public int[] Plan;
-        /// <summary>Lugares que suma ese plan.</summary>
+        /// <summary>Lugares que suma ese plan (en una de mantenimiento puede restar).</summary>
         public int Seats;
+        /// <summary>Cómo va a quedar pintado, en una obra de mantenimiento.</summary>
+        public StandPaint Paint;
+        /// <summary>Tribunas que cambian de tipo en una obra de mantenimiento: un bit por <see cref="StandSide"/>.</summary>
+        public int Changed;
 
         /// <summary>Avance de 0 a 1.</summary>
         public float Progress => TotalWeeks <= 0 ? 1f : 1f - (float)RemainingWeeks / TotalWeeks;
@@ -80,6 +86,14 @@ namespace Football.Core.Management
         public int Capacity;
         /// <summary>Bandejas construidas en la carrera.</summary>
         public readonly StandBuild Built = new StandBuild();
+        /// <summary>Pintura y tipo de cada tribuna.</summary>
+        public readonly StandPaint Paint = new StandPaint();
+        /// <summary>La pintura ya se está gastando: es, o fue, el estadio de la persona.</summary>
+        public bool Tracked;
+        /// <summary>Lugares ganados (o perdidos) al cambiar tribunas de pie por plateas.</summary>
+        public int ConvertedSeats;
+        /// <summary>Capacidad que tendría sin esos cambios: es la que decide cuántos escalones se ven, porque poner butacas no achica la tribuna.</summary>
+        public int ShapeCapacity => Capacity - ConvertedSeats;
         /// <summary>Plazas de estacionamiento.</summary>
         public int ParkingSpaces;
         /// <summary>Nivel de estacionamiento y accesos hecho (0–3).</summary>
@@ -145,6 +159,32 @@ namespace Football.Core.Management
         public long[] MerchPerReputation = { 0, 1_200_000, 4_000_000, 7_000_000 };
         /// <summary>Nivel de servicios que antes traía la tienda, y nivel de tienda que conservan las partidas de entonces.</summary>
         public int ShopFromOldServices = 2;
+        /// <summary>Pintar todo el estadio: costo por lugar y semanas.</summary>
+        public long PaintPerPlace = 9_000;
+        /// <summary>Semanas que lleva pintarlo.</summary>
+        public int PaintWeeks = 3;
+        /// <summary>Pasar una tribuna de pie a platea o al revés: costo por lugar.</summary>
+        public long ConvertPerPlace = 110_000;
+        /// <summary>Semanas que suma cada tribuna que se cambia.</summary>
+        public int ConvertWeeks = 5;
+        /// <summary>Gente que entra sentada donde de pie entraba una persona.</summary>
+        public float SeatedRoom = 0.65f;
+        /// <summary>Lo que vale una platea si la popular vale 1.</summary>
+        public float SeatedPrice = 1.8f;
+        /// <summary>Cuánto cambia el aliento si toda la gente pasa de sentada a parada.</summary>
+        public float StandingChant = 0.3f;
+        /// <summary>Estado de la pintura al hacerse cargo de un club (0–1).</summary>
+        public float UpkeepStart = 0.8f;
+        /// <summary>Pintura que se gasta por semana.</summary>
+        public float UpkeepPerWeek = 0.004f;
+        /// <summary>Pintura que se gasta en cada partido de local, a cancha llena.</summary>
+        public float UpkeepPerMatch = 0.009f;
+        /// <summary>Por debajo de este estado se nota y empieza a ir menos gente.</summary>
+        public float WornFrom = 0.5f;
+        /// <summary>Público que se pierde como mucho por un estadio venido abajo.</summary>
+        public float WornCrowd = 0.12f;
+        /// <summary>Colores que se ofrecen para pintar, además del original («» = el de siempre; «Shirt» y «Second», los del club).</summary>
+        public string[] Palette = { "", "Shirt", "Second", "#F2F2F2", "#8D929C", "#22242B", "#1747C4", "#62B5E8", "#C9202B", "#F4C414", "#1F8A3D", "#E8701A", "#6B2FA0" };
         /// <summary>Multiplicador de los días de lesión según el estado del campo (malo … excelente).</summary>
         public float[] InjuryFactor = { 1.2f, 1.05f, 1f, 0.9f, 0.82f };
     }
@@ -202,7 +242,7 @@ namespace Football.Core.Management
 
         /// <summary>El nivel se puede contratar (las tribunas siempre; el resto, solo niveles todavía no hechos).</summary>
         public static bool IsAvailable(StadiumState s, RemodelCategory category, int tier) =>
-            tier >= 1 && tier <= 3 && (category == RemodelCategory.Stands || tier > s.LevelOf(category));
+            tier >= 1 && tier <= 3 && category != RemodelCategory.Look && (category == RemodelCategory.Stands || tier > s.LevelOf(category));
 
         private const int HigherTrays = 3; // segunda, tercera y cuarta
 
@@ -350,6 +390,9 @@ namespace Football.Core.Management
                     s.EquipmentLevel = Math.Max(s.EquipmentLevel, w.Tier);
                     s.Pitch = (PitchCondition)Math.Max((int)s.Pitch, (int)PitchCondition.Regular + w.Tier);
                     break;
+                case RemodelCategory.Look:
+                    StadiumCareSystem.Finish(s, w);
+                    break;
                 case RemodelCategory.Shop:
                     s.ShopLevel = Math.Max(s.ShopLevel, w.Tier);
                     break;
@@ -369,7 +412,13 @@ namespace Football.Core.Management
                 stands += work.Plan[i] > 0 ? 1 : 0;
             }
 
-            return work != null ? (int)(s.Capacity * (1f - Math.Max(1, stands) * c.ClosedShareDuringStands)) : s.Capacity;
+            stands = work != null ? Math.Max(1, stands) : 0;
+            for (int changed = s.ActiveWork(RemodelCategory.Look)?.Changed ?? 0; changed != 0; changed >>= 1)
+            {
+                stands += changed & 1;
+            }
+
+            return (int)(s.Capacity * (1f - stands * c.ClosedShareDuringStands));
         }
 
         /// <summary>Ingreso complementario de un partido de local (gastronomía y estacionamiento por espectador, más palcos).</summary>

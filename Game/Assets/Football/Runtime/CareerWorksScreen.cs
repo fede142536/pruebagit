@@ -17,7 +17,7 @@ namespace Football.Game
         private const float RowTop = 762f, RowStep = 80f, RowHeight = 74f, ListX = 645f, ListWidth = 1210f;
         private const float DoneX = 1575f, DoneWidth = 610f, DoneTop = 700f, DoneStep = 92f;
 
-        private static readonly TileIconKind[] StadiumIcons = { TileIconKind.Stadium, TileIconKind.Table, TileIconKind.Pitch, TileIconKind.Coin, TileIconKind.Shirt };
+        private static readonly TileIconKind[] StadiumIcons = { TileIconKind.Stadium, TileIconKind.Table, TileIconKind.Pitch, TileIconKind.Coin, TileIconKind.Shirt, TileIconKind.Frame };
         private static readonly TileIconKind[] FacilityIcons = { TileIconKind.Stadium, TileIconKind.Gauge, TileIconKind.Person, TileIconKind.Document };
         private static readonly TileIconKind[] ProjectIcons = { TileIconKind.Person, TileIconKind.Gauge, TileIconKind.Stadium, TileIconKind.Trophy };
 
@@ -124,7 +124,7 @@ namespace Football.Game
         {
             Color tint = w.Waiting ? UiTheme.Warning : UiTheme.MosaicColor((int)w.Area);
             _icon[i].Set(IconOf(w), tint, UiTheme.Button);
-            _name[i].text = NameOf(w) + "  ·  " + (w.Area == ClubWorkArea.Project ? CareerText.Format("works.stage", w.Level, w.Stages) : CareerText.Format("career.level", w.Level));
+            _name[i].text = NameOf(w) + "  ·  " + (w.Area == ClubWorkArea.Project ? CareerText.Format("works.stage", w.Level, w.Stages) : w.Area == ClubWorkArea.Stadium && w.Kind == (int)RemodelCategory.Look ? Locale.Get("stadium.paint.work") : CareerText.Format("career.level", w.Level));
             _gives[i].text = BenefitOf(w);
             _share[i].text = CareerText.Percent(w.Progress);
             _bar[i].Set(w.Progress, tint);
@@ -160,6 +160,7 @@ namespace Football.Game
         {
             switch (w.Area)
             {
+                case ClubWorkArea.Stadium when w.Kind == (int)RemodelCategory.Look && w.Seats != 0: return CareerText.Format("stadium.paint.seats_change", CareerText.Signed(w.Seats));
                 case ClubWorkArea.Stadium when w.Seats > 0: return CareerText.Format("stadium.benefit.seats", CareerText.Count(w.Seats));
                 case ClubWorkArea.Stadium when w.Kind == (int)RemodelCategory.Shop: return CareerText.Format("stadium.shop.sales", CareerText.Money(Session.ShopSales(w.Level))); // en un renglón
                 case ClubWorkArea.Stadium: return CareerStadiumScreen.Benefit(Session, (RemodelCategory)w.Kind, w.Level);

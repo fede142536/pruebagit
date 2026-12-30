@@ -12,7 +12,7 @@ namespace Football.Game
     /// </summary>
     public sealed partial class MatchView
     {
-        private const float FarPlane = 420f, SkyRadius = 260f, SkyLow = -30f, SkyTop = 170f, HorizonRadius = 235f, GroundInner = 20f, GroundLevel = -0.3f, WaterLevel = -0.2f;
+        private const float FarPlane = 420f, SkyRadius = 260f, SkyLow = -30f, SkyTop = 170f, HorizonRadius = 235f, GroundInner = 20f, GroundPit = 57f, GroundLevel = -0.3f, WaterLevel = -0.2f;
         private const float StreetGap = 9f, StreetDepth = 120f, HorizonPale = 0.62f, HazeMost = 0.6f, WarmLight = 0.16f, TallStandRows = 13f;
         private const int SkyParts = 40, Stars = 90;
         private static readonly int[] StreetItems = { 110, 190, 260 };
@@ -122,7 +122,7 @@ namespace Football.Game
             Color near = place == StadiumPlace.City || place == StadiumPlace.Port || place == StadiumPlace.Terraces ? new Color(0.42f, 0.43f, 0.44f) : place == StadiumPlace.Old ? new Color(0.6f, 0.54f, 0.45f) : place == StadiumPlace.Barrio ? new Color(0.48f, 0.49f, 0.44f)
                 : place == StadiumPlace.Fields ? new Color(0.58f, 0.62f, 0.34f) : place == StadiumPlace.Mountains ? new Color(0.55f, 0.53f, 0.42f) : new Color(0.36f, 0.52f, 0.3f);
             _scene.Begin(SkyRadius);
-            float[] rings = { GroundInner, 90f, 150f, SkyRadius };
+            float[] rings = { _pit != null ? GroundPit : GroundInner, 90f, 150f, SkyRadius };
             for (int i = 0; i < SkyParts; i++)
             {
                 float a = Mathf.PI * 2f * i / SkyParts, b = Mathf.PI * 2f * (i + 1) / SkyParts;

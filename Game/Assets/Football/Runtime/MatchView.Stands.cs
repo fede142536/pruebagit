@@ -45,14 +45,12 @@ namespace Football.Game
             int capacity = _look.Capacity > 0 ? _look.Capacity : _style.Capacity;
             _rows = styles.Rows(_style, capacity, _look.Built);
             _roof = styles.IsSmall(capacity) ? StadiumRoof.None : _style.RoofKind;
-            _wallColor = Paint(_style.Wall, kit, ClassicWall) * WallTone;
-            _wallColor.a = 1f;
+            ReadPaint();
+            _pit = _style.Pit ? new PlayerPit(ViewTuning.Current.Pit, _pitch.HalfWidth) : null;
+            _wallColor = Worn(Paint(_look.Paint?.Wall, kit, Paint(_style.Wall, kit, ClassicWall)) * WallTone);
             _coverColor = Paint(_style.Cover, kit, ClassicCover);
             _trackColor = Paint(_style.Track, kit, ClassicTrack);
         }
-
-        private static Color Paint(string value, KitColors kit, Color fallback) =>
-            value == "Shirt" ? kit.Shirt : value == "Second" ? kit.Secondary : ColorUtility.TryParseHtmlString(value, out Color c) ? c : fallback;
 
         private int RowsOf(CrowdEnd stand) => stand == CrowdEnd.Left ? _rows.Left : stand == CrowdEnd.Right ? _rows.Right : _rows.Far;
 
@@ -144,7 +142,7 @@ namespace Football.Game
                     continue;
                 }
 
-                BuildSeatRow(stand, k, off, top, crowdLength);
+                DressStep(Terrace(SideOf(stand)), k, lateral ? 0 : 1, off, top, crowdLength, (name, color, at, y, far, wide, height, depth) => StandShape(name, stand, color, at, y, far, wide, height, depth));
                 for (float a = -crowdLength * 0.5f + AisleSpacing; a < crowdLength * 0.5f - AisleWidth; a += AisleSpacing)
                 {
                     StandShape("Pasillo", stand, AisleColor, a, top + 0.02f, off, AisleWidth, 0.04f, StepDepth);
@@ -205,32 +203,15 @@ namespace Football.Game
         {
             KitColors kit = SeatKit;
             int tier = row / StepsPerTier;
+            bool patch = _fade > 0f && (row + sector * 2) % PatchEvery == 0; // unas filas aguantaron menos que otras
             if (_style.Seats != null && _style.Seats.Length > 0)
             {
-                Color own = Paint(_style.Seats[(_style.Stripes ? sector : _rows.Tray(row)) % _style.Seats.Length], kit, kit.Shirt) * SeatTone;
-                own.a = 1f;
-                return own;
+                int index = (_style.Stripes ? sector : _rows.Tray(row)) % _style.Seats.Length;
+                return Worn(Chosen(index, Paint(_style.Seats[index], kit, kit.Shirt)) * SeatTone, patch);
             }
 
-            Color color = (sector + tier) % 2 == 0 ? kit.Shirt : kit.Secondary;
-            return new Color(color.r * SeatTone, color.g * SeatTone, color.b * SeatTone, 1f);
-        }
-
-        /// <summary>
-        /// Asientos de un escalón: una franja de color por sector entre pasillos, más angosta que el escalón (queda el hueco del apoyapiés). Con la tribuna vacía
-        /// o entre el público se ven sectores de colores del club en vez de cemento gris liso.
-        /// </summary>
-        private void BuildSeatRow(CrowdEnd stand, int k, float off, float top, float crowdLength)
-        {
-            int sector = stand == CrowdEnd.Lateral ? 0 : 1;
-            for (float a = -crowdLength * 0.5f; a < crowdLength * 0.5f - AisleWidth; a += AisleSpacing, sector++)
-            {
-                float width = Mathf.Min(AisleSpacing, crowdLength * 0.5f - a) - AisleWidth;
-                if (width > 0f)
-                {
-                    StandShape("Asiento", stand, SeatColor(k, sector), a + AisleWidth * 0.5f + width * 0.5f, top + SeatThickness * 0.5f, off + StepDepth * SeatBackShift, width, SeatThickness, StepDepth * SeatDepthShare);
-                }
-            }
+            int which = (sector + tier) % 2;
+            return Worn(Chosen(which, which == 0 ? kit.Shirt : kit.Secondary) * SeatTone, patch);
         }
 
         /// <summary>Fila de palcos vidriados: ocupa dos escalones de la tribuna de enfrente, con marcos claros y, de noche, la luz prendida.</summary>
@@ -292,13 +273,12 @@ namespace Football.Game
         private void Balcony(int cut, bool boxes, System.Action<string, Color, float, float, float, float> put)
         {
             float front = BalconyFront(cut), floor = BalconyFloor(cut), foot = StepTop(cut - 1), under = floor - BalconySlab;
-            KitColors kit = SeatKit;
             bool odd = _rows.Tray(cut) % 2 == 1; // de una bandeja a la otra se cambian los colores
             put("Bandeja", ColumnColor, floor - BalconySlab * 0.5f, front - BalconyReach * 0.5f, BalconySlab, BalconyReach);
             put("Bandeja", boxes ? BoxGlass : BalconyShade, (foot + under) * 0.5f, front - BalconyFace * 0.5f, under - foot, BalconyFace);
             float top = floor + BalconyRailOver;
-            put("Faja", odd ? kit.Shirt : kit.Secondary, top - BalconyRail * 0.5f, front - BalconyReach, BalconyRail, BalconyRailThick);
-            put("Faja", odd ? kit.Secondary : kit.Shirt, top - BalconyRail - BalconyStripe * 0.5f, front - BalconyReach, BalconyStripe, BalconyRailThick);
+            put("Faja", FrontColor(odd), top - BalconyRail * 0.5f, front - BalconyReach, BalconyRail, BalconyRailThick);
+            put("Faja", FrontColor(!odd), top - BalconyRail - BalconyStripe * 0.5f, front - BalconyReach, BalconyStripe, BalconyRailThick);
         }
 
         /// <summary>Frente recto de la bandeja alta de una tribuna: <see cref="Balcony"/> más luces debajo de la losa y, en la de enfrente, los palcos del club.</summary>
@@ -438,10 +418,9 @@ namespace Football.Game
         /// <summary>Fajas con los colores del club en el frente de cada piso de la tribuna.</summary>
         private void BuildTierBands(CrowdEnd stand, int steps, float length)
         {
-            KitColors kit = SeatKit;
             for (int k = 0; k < steps; k += StepsPerTier)
             {
-                StandShape("Faja", stand, k / StepsPerTier % 2 == 0 ? kit.Shirt : kit.Secondary, 0f, StepTop(k) - TierBandHeight * 0.5f - 0.02f, StepOffset(k) - StepDepth * 0.5f - TierBandThickness * 0.5f, length, TierBandHeight, TierBandThickness);
+                StandShape("Faja", stand, FrontColor(k / StepsPerTier % 2 == 0), 0f, StepTop(k) - TierBandHeight * 0.5f - 0.02f, StepOffset(k) - StepDepth * 0.5f - TierBandThickness * 0.5f, length, TierBandHeight, TierBandThickness);
             }
         }
 

@@ -347,14 +347,11 @@ namespace Football.Game
 
         private bool TryHit(Vector2 p, out Group group, out int index)
         {
-            for (int i = 0; i < _starterIds.Count; i++)
+            index = _board.TokenAt(p, _starterIds.Count);
+            if (index >= 0)
             {
-                if (_board.Tokens[i].Circle.Contains(p))
-                {
-                    group = Group.Starter;
-                    index = i;
-                    return true;
-                }
+                group = Group.Starter;
+                return true;
             }
 
             for (int i = 0; i < MaxBench && _sheet.Current == SquadSheet.Tab.Eleven; i++)

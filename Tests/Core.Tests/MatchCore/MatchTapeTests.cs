@@ -4,6 +4,7 @@ using System.Linq;
 using System.Reflection;
 using System.Text.RegularExpressions;
 using Football.Core.Common;
+using Football.Core.Data;
 using Football.Core.Domain;
 using Football.Core.MatchCore;
 using NUnit.Framework;
@@ -56,7 +57,7 @@ namespace Football.Core.Tests.MatchCore
         private static MatchEngine Build(MatchBookmark b, bool shortHalves = false)
         {
             var cfg = new MatchConfig();
-            cfg.Rules.HalfDuration = shortHalves ? ShortHalf : cfg.Rules.HalfDuration;
+            cfg.Rules.HalfDuration = shortHalves ? ShortHalf : b.HalfSeconds;
             cfg.ApplyWeather(b.Weather);
             var e = new MatchEngine(cfg, new SeededRandom(b.Seed).Fork("engine"), b.Teams[0], b.Teams[1]) { ExtraTimeAllowed = b.Knockout, ManualHalfTime = true };
             e.SetHuman(0, true);
@@ -261,6 +262,7 @@ namespace Football.Core.Tests.MatchCore
         private static MatchEngine BuildUpdated(MatchBookmark b, ulong seed)
         {
             var cfg = new MatchConfig();
+            cfg.Rules.HalfDuration = b.HalfSeconds;
             cfg.ApplyWeather(b.Weather);
             cfg.Player.ControlRadius += 0.15f;
             var e = new MatchEngine(cfg, new SeededRandom(seed).Fork("engine"), b.Teams[0], b.Teams[1]) { ExtraTimeAllowed = b.Knockout, ManualHalfTime = true };
@@ -336,6 +338,7 @@ namespace Football.Core.Tests.MatchCore
         [TestCase("partido-v5.curso")]
         [TestCase("partido-v6.curso")]
         [TestCase("partido-v7.curso")]
+        [TestCase("partido-v8.curso")]
         public void ASavedMatchFromAnOlderVersion_CanAlwaysBeResumed(string file)
         {
             MatchBookmark b = MatchBookmark.FromBytes(File.ReadAllBytes(TeamBuilderTests.RepoFile("Tests", "Core.Tests", "Samples", file)));
@@ -357,16 +360,46 @@ namespace Football.Core.Tests.MatchCore
         public void WriteSample()
         {
             MatchBookmark b = NewMatch(12, true);
+            b.HalfSeconds = 120f;
+            b.Paint = new StandPaint { Wall = "Second", Seats = "#C9202B", Upkeep = 0.7f, Standing = 1 << (int)StandSide.Left };
             MatchEngine e = Build(b);
             var tape = new MatchTape(e);
             Vec2 move = Vec2.Zero;
-            Play(e, tape, new SeededRandom(112), ref move, 19000);
+            Play(e, tape, new SeededRandom(112), ref move, 14000);
             b.Mark(e, tape);
             b.Capacity = 31000;
             b.Built.Add(new[] { 1, 0, 2, 0 }, 11300);
             string folder = Path.Combine(TestContext.CurrentContext.WorkDirectory, "muestra.curso");
             File.WriteAllBytes(folder, b.ToBytes());
             TestContext.Out.WriteLine($"{folder}: minuto {b.Minute}, {b.Goals[0]}-{b.Goals[1]}, cambios {e.Teams[0].SubstitutionsUsed}, cansancio {e.Teams[0].Players.Average(p => p.Stamina):0.00}, foto {b.ToBytes().Length}");
+        }
+
+        /// <summary>La duración elegida es la del motor: más corta no es más rápida, y el partido a medias la conserva (D-355).</summary>
+        [Test]
+        public void TheLengthOfTheHalf_IsKept_AndOldBookmarksKeepTheirOwn()
+        {
+            MatchBookmark b = MatchBookmark.FromBytes(File.ReadAllBytes(TeamBuilderTests.RepoFile("Tests", "Core.Tests", "Samples", "partido-v7.curso")));
+            Assert.That(b.HalfSeconds, Is.EqualTo(MatchBookmark.OldHalfSeconds));
+            Assert.That(b.Paint.Upkeep, Is.EqualTo(1f));
+            b = MatchBookmark.FromBytes(File.ReadAllBytes(TeamBuilderTests.RepoFile("Tests", "Core.Tests", "Samples", "partido-v8.curso")));
+            Assert.That(b.HalfSeconds, Is.EqualTo(120f));
+            Assert.That(b.Paint.Seats, Is.EqualTo("#C9202B"));
+            Assert.That(b.Paint.Standing, Is.EqualTo(1 << (int)StandSide.Left));
+            float[] ticks = new float[2];
+            for (int i = 0; i < 2; i++)
+            {
+                MatchBookmark fresh = NewMatch(12);
+                fresh.HalfSeconds = i == 0 ? 120f : 180f;
+                MatchEngine e = Build(fresh);
+                e.SetHuman(0, false);
+                while (!e.AwaitingSecondHalf && ticks[i] < 60000)
+                {
+                    e.Tick();
+                    ticks[i]++;
+                }
+            }
+
+            Assert.That(ticks[0] / ticks[1], Is.InRange(0.55f, 0.85f), "con dos minutos por tiempo se juega menos rato, al mismo ritmo");
         }
 
         /// <summary>Una orden que vaya directo al motor no queda en la cinta y el partido no se podría retomar.</summary>

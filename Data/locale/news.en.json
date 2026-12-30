@@ -96,6 +96,8 @@
   "news.supporters_demand_exit": "The supporters demand the manager's exit. The board takes note.",
   "news.manager_sacked": "The {0} board has decided to sack the manager.",
   "news.stands_built": "New stands ready: {0} more seats in the stadium.",
+  "news.stadium_painted": "Painting finished: {0} looks like new.",
+  "news.stadium_faded": "The paint at {0} is fading: attendances will drop if you don't renew it.",
   "news.stadium_work_done": "Stadium works finished: {0} (level {1}).",
   "news.board_review": "Board review: your popularity is now {0}.",
   "news.board_reward": "Board reward: you met {0} season objective(s) and {1} was added to your transfer budget.",

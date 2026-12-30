@@ -33,6 +33,7 @@ namespace Football.Game
         private const ulong BenchmarkSeed = 12345UL;
         private const float CameraButtonWidth = 300f, CameraButtonHeight = 58f, CameraButtonGap = 18f;
         private const string BenchmarkReportFile = "benchmark_report.txt";
+        private const float SecondsPerMinute = 60f;
         private const float BenchmarkHalfSeconds = 45f;   // alcanza para medir y para que la calidad automática se acomode
 
         private readonly Transform _parent;
@@ -165,7 +166,7 @@ namespace Football.Game
                 _careerUserIsHome = match.UserIsHome;
                 ShootoutOrder = match.ShootoutOrder;
                 AggregateLead = match.AggregateLead;
-                var look = new StadiumLook { Attendance = match.Attendance, Name = match.Stadium, Tiers = match.Tiers, StandsWork = match.StandsWork, Weather = match.Weather, Conditions = match.Conditions, Capacity = match.Capacity, Built = match.Built, WorkSides = match.WorkSides };
+                var look = new StadiumLook { Attendance = match.Attendance, Name = match.Stadium, Tiers = match.Tiers, StandsWork = match.StandsWork, Weather = match.Weather, Conditions = match.Conditions, Capacity = match.Capacity, Built = match.Built, WorkSides = match.WorkSides, Paint = match.Paint };
                 look.Recall(match.UserIsHome ? team : rival);
                 BeginUnsafe(team, rival, null, null, MatchResume.ReadKit(match.Kits[0]), MatchResume.ReadKit(match.Kits[1]), match.Difficulty, match.HalfMinutes, false,
                     match.Mode == BookmarkMode.Indoor, match.Teams[0], match.Teams[1], look, !match.UserIsHome, null, match, speedFactor);
@@ -581,9 +582,8 @@ namespace Football.Game
                 config.ApplyPractice();
             }
 
-            // La parte dura siempre lo que el motor tiene calibrado (HalfDuration): sus tasas de tiros, faltas y goles son por segundo de
-            // simulación, así que acortarla o alargarla cambiaba los goles. La duración elegida se logra reproduciendo la simulación más
-            // rápido o más lento (compresión), y la velocidad del juego la multiplica (más lenta = el partido dura más en tiempo real).
+            // Los minutos elegidos son lo que dura cada tiempo; el juego va siempre a la misma velocidad (D-355). Antes la parte duraba siempre lo mismo y se la
+            // reproducía más rápido o más lento, así que con menos minutos se jugaba acelerado. El cansancio y el reloj ya se miden en minutos de partido.
             if (benchmark)
             {
                 config.Rules.HalfDuration = BenchmarkHalfSeconds;
@@ -595,7 +595,8 @@ namespace Football.Game
             }
             else
             {
-                _speed = config.Rules.HalfDuration / (halfMinutes * 60f) * (speedFactor ?? _settings.SpeedFactor);
+                config.Rules.HalfDuration = resuming ? bookmark.HalfSeconds : halfMinutes * SecondsPerMinute;
+                _speed = speedFactor ?? _settings.SpeedFactor;
             }
 
             ulong seed = benchmark ? BenchmarkSeed : resuming ? bookmark.Seed : (ulong)DateTime.Now.Ticks;
@@ -837,6 +838,7 @@ namespace Football.Game
             bookmark.ShootoutOrder = ShootoutOrder;
             bookmark.Difficulty = difficulty;
             bookmark.HalfMinutes = halfMinutes;
+            bookmark.HalfSeconds = halfMinutes * SecondsPerMinute;
             bookmark.Weather = look.Weather;
             bookmark.Conditions = look.Conditions ?? new MatchConditions();
             bookmark.Attendance = look.Attendance;
@@ -846,6 +848,7 @@ namespace Football.Game
             bookmark.Capacity = look.Capacity;
             bookmark.Built = look.Built ?? new Football.Core.Data.StandBuild();
             bookmark.WorkSides = look.WorkSides;
+            bookmark.Paint = look.Paint ?? new Football.Core.Data.StandPaint();
             bookmark.Teams[0] = home;
             bookmark.Teams[1] = away;
             bookmark.Clubs[0] = _homeTeam.Name;

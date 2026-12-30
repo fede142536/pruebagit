@@ -9,7 +9,7 @@ namespace Football.Core.Career
     /// <summary>De dónde sale una obra del club.</summary>
     public enum ClubWorkArea
     {
-        /// <summary>Remodelación del estadio (tribunas, estacionamiento, equipamiento, servicios o tienda).</summary>
+        /// <summary>Remodelación del estadio (tribunas, estacionamiento, equipamiento, servicios, tienda o pintura).</summary>
         Stadium,
         /// <summary>Instalación del club (predio, cantera o departamento médico).</summary>
         Facility,
@@ -50,7 +50,7 @@ namespace Football.Core.Career
     // Todas las obras del club en una sola lista: las del estadio, las de las instalaciones y el proyecto en marcha.
     public sealed partial class CareerSession
     {
-        private static readonly string[] FinishedWorkNews = { "news.stadium_work_done", "news.stands_built", "news.facility_upgraded", "news.project_stage", "news.project_done" };
+        private static readonly string[] FinishedWorkNews = { "news.stadium_work_done", "news.stands_built", "news.stadium_painted", "news.facility_upgraded", "news.project_stage", "news.project_done" };
 
         /// <summary>Obras en marcha del club del usuario: primero la que termina antes y al final las que esperan dinero.</summary>
         /// <returns>Lista nueva (vacía si no hay obras).</returns>

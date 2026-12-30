@@ -263,5 +263,73 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(mid.Role, Is.EqualTo(wingerRole));
             Assert.That(e.SwapPositions(e.Teams[0].Players[0], mid), Is.False);
         }
+
+        /// <summary>Un cambio pedido no se mueve de jugador al cambiar de puesto: entra por el mismo, en el puesto nuevo (D-354).</summary>
+        [Test]
+        public void SwappingPositions_WithAChangeAsked_KeepsWhoLeaves_AndTheNewOnePlaysInTheNewPlace()
+        {
+            MatchEngine e = NewMatch();
+            MatchPlayer out_ = e.Teams[0].Players[8], other = e.Teams[0].Players[6];
+            string leaves = out_.Name, stays = other.Name, enters = e.Teams[0].Bench[2].Name;
+            Assert.That(e.RequestSubstitution(0, out_, 2), Is.EqualTo(SubstitutionResult.Accepted));
+            var place = other.Role;
+            Assert.That(e.SwapPositions(out_, other), Is.True);
+            Stoppage(e);
+            for (int i = 0; i < 400 && e.Teams[0].Players.Any(p => p.Name == leaves); i++)
+            {
+                e.Tick();
+            }
+
+            Assert.That(e.Teams[0].Players.Any(p => p.Name == leaves), Is.False, "salió el que se eligió");
+            Assert.That(e.Teams[0].Players.Any(p => p.Name == stays), Is.True, "el otro sigue");
+            Assert.That(e.Teams[0].Players.Single(p => p.Name == enters).Role, Is.EqualTo(place));
+        }
+
+        /// <summary>Contado desde afuera, jugador por jugador: nadie hace más de cinco cambios ni para el juego más de tres veces para hacerlos (D-354).</summary>
+        [TestCase(1ul)]
+        [TestCase(2ul)]
+        [TestCase(3ul)]
+        [TestCase(4ul)]
+        public void TheAi_NeverPassesTheLimits(ulong seed)
+        {
+            MatchEngine e = NewMatch(seed);
+            RulesConfig rules = e.Config.Rules;
+            var names = e.Teams.Select(t => t.Players.Select(p => p.Name).ToArray()).ToArray();
+            int[] changes = new int[2], windows = new int[2];
+            double[] last = { -10, -10 };
+            for (int n = 0; n < 200000 && !e.IsFinished; n++)
+            {
+                bool pause = e.InHalfTimeBreak;
+                e.Tick();
+                for (int t = 0; t < 2; t++)
+                {
+                    int now = 0;
+                    for (int i = 0; i < names[t].Length; i++)
+                    {
+                        if (e.Teams[t].Players[i].Name != names[t][i])
+                        {
+                            names[t][i] = e.Teams[t].Players[i].Name;
+                            now++;
+                        }
+                    }
+
+                    changes[t] += now;
+                    if (now > 0 && !pause && !e.InHalfTimeBreak && n - last[t] > 1)
+                    {
+                        windows[t]++;
+                    }
+
+                    last[t] = now > 0 ? n : last[t];
+                }
+            }
+
+            for (int t = 0; t < 2; t++)
+            {
+                Assert.That(changes[t], Is.LessThanOrEqualTo(rules.MaxSubstitutions));
+                Assert.That(windows[t], Is.LessThanOrEqualTo(rules.MaxSubstitutionWindows + 1), "la del entretiempo no cuenta");
+                Assert.That(e.Teams[t].SubstitutionsUsed, Is.EqualTo(changes[t]), "lo que se muestra es lo que pasó");
+                Assert.That(e.Teams[t].WindowsUsed, Is.LessThanOrEqualTo(rules.MaxSubstitutionWindows));
+            }
+        }
     }
 }
