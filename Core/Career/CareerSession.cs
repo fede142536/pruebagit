@@ -453,7 +453,7 @@ namespace Football.Core.Career
             {
                 Id = id, ClubId = clubId, FirstName = space > 0 ? full.Substring(0, space) : string.Empty,
                 LastName = space > 0 ? full.Substring(space + 1) : full,
-                BirthDate = today.AddYears(-age).AddDays(-birthDay), Position = position, JoinedOn = today,
+                BirthDate = PlayerCards.BirthOf(full, today.AddYears(-age).AddDays(-birthDay)), Position = position, JoinedOn = today,
                 Personality = (PersonalityTrait)rng.NextInt(0, Enum.GetValues(typeof(PersonalityTrait)).Length), ShirtNumber = pd.Number,
                 Nationality = string.IsNullOrWhiteSpace(pd.Nationality) ? "ARG" : pd.Nationality.Trim().ToUpperInvariant()
             };

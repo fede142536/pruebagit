@@ -287,6 +287,7 @@ namespace Football.Game
             if (_match.BeginCareer(userTeam, rivalTeam, user, rival, userKit, rivalKit, options.Difficulty, TeamCatalog.HalfMinutes[options.Length],
                     _career.MatchStadium(), _career.UserIsHome, spectate, _career.MatchIsKnockout, _career.Bookmark(), GameSettings.FactorOf(options.Speed)))
             {
+                _match.ShowTie(TieScore.For(_career.Session));
                 return;
             }
 
@@ -337,6 +338,7 @@ namespace Football.Game
 
                 if (_match.Continue(match, team, rival, speed))
                 {
+                    if (career) _match.ShowTie(TieScore.For(_career.Session));
                     _mainMenu.SetError(null);
                     return;
                 }

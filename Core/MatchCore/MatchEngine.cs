@@ -427,7 +427,6 @@ namespace Football.Core.MatchCore
                 AdaptTactics(dt);
                 AiSubstitutions(dt);
                 CheckInjuries();
-                StopForInjury();
             }
 
             if (Phase != MatchPhase.Playing)
@@ -441,6 +440,7 @@ namespace Football.Core.MatchCore
             SampleAttackZone(dt);
             UpdateRivalPush(dt);
             UpdateAdvantage(dt);
+            if (Phase != MatchPhase.Playing) return; // no resolver otra entrada tras cobrar la ventaja
             UpdateHumanControl(dt);
             _planTimer -= dt;
             if (_planTimer <= 0f)
@@ -452,6 +452,7 @@ namespace Football.Core.MatchCore
             WatchCrowd(dt);
             RunPlayerAi(dt);
             ApplyHumanInput(dt);
+            if (Phase != MatchPhase.Playing) return;
             UpdateShotStopping();
             MovePlayers(dt);
 

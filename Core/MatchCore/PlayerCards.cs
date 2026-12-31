@@ -92,6 +92,40 @@ namespace Football.Core.MatchCore
     /// </summary>
     public static class PlayerCards
     {
+        // Datos de referencia de la plantilla inicial. La carrera conserva su propia economía.
+        private static Dictionary<string, string[]> _records = new Dictionary<string, string[]>();
+
+        /// <summary>Carga nacimiento, pie, fecha de tasación, euros e identificador de la fuente.</summary>
+        public static void LoadReferences(string json)
+        {
+            var records = new Dictionary<string, string[]>();
+            foreach (var item in StringTable.Parse(json))
+            {
+                string[] fields = item.Value.Split('|');
+                if (fields.Length == 5) records[item.Key] = fields;
+            }
+            _records = records;
+        }
+
+        /// <summary>Devuelve la fecha documentada o la fecha estimada de la partida.</summary>
+        public static DateTime BirthOf(string name, DateTime fallback)
+        {
+            if (name != null && _records.TryGetValue(name, out var row) &&
+                DateTime.TryParseExact(row[0], "yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture,
+                    System.Globalization.DateTimeStyles.None, out DateTime date)) return date;
+            return fallback;
+        }
+
+        /// <summary>Tasación publicada en euros con su fecha, si existe.</summary>
+        public static string Valuation(string name)
+        {
+            if (name == null || !_records.TryGetValue(name, out var row) || !long.TryParse(row[3], out long eur) || eur <= 0) return string.Empty;
+            return "Transfermarkt · " + row[2] + "\n€ " + eur.ToString("N0", NumberText.Format);
+        }
+
+        internal static string KnownFoot(string name) =>
+            name != null && _records.TryGetValue(name, out var row) ? row[1] : string.Empty;
+
         private const int TopCount = 6;
         private const int CompatiblePenalty = 4; // hasta «puesto vecino» (ver TeamBuilder.Penalty)
         private const int MinAge = 18, MaxAge = 35;
@@ -112,9 +146,15 @@ namespace Football.Core.MatchCore
             Physical = Avg(a[AttributeId.Strength], a[AttributeId.Stamina], a[AttributeId.Jumping])
         };
 
-        /// <summary>Pierna hábil (determinista por nombre: 74 % diestros, 22 % zurdos, 4 % ambidiestros).</summary>
+        /// <summary>Pierna hábil documentada (en su defecto, determinista por nombre: 74 % diestros, 22 % zurdos, 4 % ambidiestros).</summary>
         public static Foot FootOf(string name)
         {
+            switch (KnownFoot(name))
+            {
+                case "left": return Foot.Left;
+                case "right": return Foot.Right;
+                case "both": return Foot.Both;
+            }
             float u = RandomFor(name).Fork("pierna").NextFloat();
             return u < 0.74f ? Foot.Right : u < 0.96f ? Foot.Left : Foot.Both;
         }
@@ -128,8 +168,12 @@ namespace Football.Core.MatchCore
             return (int)Math.Round(MathUtil.Clamp(rng.NextGaussian(mean, 5f), 162f, 202f));
         }
 
-        /// <summary>Edad estimada (para los jugadores del archivo, que no la traen).</summary>
-        public static int AgeOf(string name) => RandomFor(name).Fork("edad").NextInt(MinAge, MaxAge + 1);
+        /// <summary>Edad que cumple en 2026 o estimación para jugadores sin fecha.</summary>
+        public static int AgeOf(string name)
+        {
+            DateTime birth = BirthOf(name, default);
+            return birth == default ? RandomFor(name).Fork("edad").NextInt(MinAge, MaxAge + 1) : 2026 - birth.Year;
+        }
 
         /// <summary>Puestos donde el jugador rinde sin gran penalización (el natural primero).</summary>
         public static List<Position> CompatibleWith(Position natural)

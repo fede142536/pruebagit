@@ -232,6 +232,9 @@ namespace Football.Game
             _addedLabel = UiKit.Label(board, "Agregado", new Vector2(ScoreboardWidth + 44f, ScoreboardHeight * 0.5f), new Vector2(68f, 50f), string.Empty, 28, new Color(1f, 0.85f, 0.2f));
             _addedPanel.gameObject.SetActive(false);
             _cards = new CardBadges(board, 115f, 365f);
+            _tiePanel = UiArt.Ribbon(board, "Serie", new Vector2(531f, -28f), new Vector2(208f, 48f), UiTheme.Card);
+            _tieLabel = UiKit.Label(_tiePanel.transform, "Global", new Vector2(104f, 24f), new Vector2(186f, 44f), string.Empty, 27, UiTheme.Gold);
+            _tiePanel.gameObject.SetActive(false);
             _goalBrush = UiKit.Panel(c, "PinceladaGol", new Vector2(1010f, BannerY), new Vector2(1250f, 230f), Color.white); // el trazo es más macizo a la izquierda: se corre para centrar el texto en él
             _goalBrush.sprite = UiArt.Brush;
             _goalBrush.gameObject.SetActive(false);
@@ -330,12 +333,15 @@ namespace Football.Game
             // Gritos desde el banco: el botón muestra el siguiente grito; tocarlo lo da (y avanza al siguiente).
             _shoutButton = UiKit.Button(dim.transform, "Grito", new Vector2(1560f, 300f), new Vector2(620f, 76f), string.Empty, 24, UiTheme.Button);
             // Charla del entretiempo (solo en el descanso).
-            _talkTitle = UiKit.Label(dim.transform, "TituloCharla", new Vector2(960f, 770f), new Vector2(560f, 70f), Locale.Get("mx.halftime_talk"), 34, Color.white);
+            _talkTitle = UiKit.Label(dim.transform, "TituloCharla", new Vector2(900f, 770f), new Vector2(560f, 70f), Locale.Get("mx.halftime_talk"), 34, Color.white);
             for (int i = 0; i < _talkButtons.Length; i++)
             {
-                _talkButtons[i] = UiKit.Button(dim.transform, "Charla" + i, new Vector2(960f, 660f - i * 104f), new Vector2(480f, 90f),
+                _talkButtons[i] = UiKit.Button(dim.transform, "Charla" + i, new Vector2(900f, 660f - i * 104f), new Vector2(480f, 90f),
                     TalkLabels[i], 30, UiTheme.Button);
             }
+            _comparison = new CoachReport.Comparison(dim.transform, true);
+            _reportButton = UiKit.Button(dim.transform, "InformeDT", new Vector2(900f, 300f), new Vector2(480f, 92f), Locale.Get("dt.open"), 32, UiTheme.Selected);
+            _reportButton.Label.color = UiTheme.PriorityLow;
             _tacticsPanel = new TacticsPanel(dim.transform); // va al final: se dibuja encima del resto de la pausa
             _card = new PlayerCardPanel(parent);
             Text tacticHelp = UiKit.Label(dim.transform, "AyudaTactica", new Vector2(1560f, 505f), new Vector2(620f, 140f),
@@ -769,6 +775,8 @@ namespace Football.Game
             _endTimer = 0f;
             _walkOffStarted = false;
             _view.EndWalkOff();
+            ShowTie(default);
+            _report?.Hide();
             _shownHome = _shownAway = _shownSecond = -1;
             _shownAdded = -1;
             _rivalPlan = 0;
@@ -1064,6 +1072,11 @@ namespace Football.Game
                 else if (_paused && _review.Active)
                 {
                     CloseReview(); // atrás desde la revisión vuelve a la pausa
+                }
+                else if (_paused && InReport)
+                {
+                    _report.Hide();
+                    SetPauseBaseVisible(true);
                 }
                 else if (_paused && _tacticsPanel.Visible)
                 {
@@ -1870,7 +1883,9 @@ namespace Football.Game
         private MatchEvent _advantageFoul; // la que quedó en ventaja: si se cobra después, hay que decir cuál fue
         private float _advantageFoulUntil; // hasta cuándo se puede cobrar (la ventaja dura unos segundos)
 
-        private string FoulText(MatchEvent e) => string.Format(Locale.Get("mx.foul_by"), PlayerLabels.Surname(_engine.Players[e.PlayerIndex].Name).ToUpperInvariant());
+        private string FoulText(MatchEvent e) => string.Format(Locale.Get("mx.foul_by"),
+            PlayerLabels.Surname(_engine.Players[e.PlayerIndex].Name).ToUpperInvariant()) + " · " +
+            string.Format(Locale.Get("dt.ball"), (e.Team == 0 ? _awayTeam : _homeTeam).Name.ToUpperInvariant());
 
         /// <summary>Dice abajo para quién es la pelota parada que nace de una falta (y cuál fue, si se había dado ventaja).</summary>
         private void AnnounceFoul(MatchEvent e, string key)
@@ -2007,7 +2022,7 @@ namespace Football.Game
                         _nameTags.MarkCards(_engine); // el que entra no hereda la amarilla
                         break;
                     case MatchEventType.Injury:
-                        // Lesión leve: el árbitro para el juego para que se pueda hacer el cambio.
+                        // El cambio espera hasta la próxima interrupción natural.
                         _plate.Show(Locale.Get("mx.injury_plate"), new Color(1f, 0.55f, 0.2f), _engine.Players[e.PlayerIndex].Name.ToUpperInvariant()
                             + (e.Team == 0 ? "  ·  " + Locale.Get("mx.injury_help") : string.Empty), e.Team == 0 ? _homeKit.Shirt : _awayKit.Shirt);
                         break;
@@ -2137,6 +2152,7 @@ namespace Football.Game
                 _shownHome = home;
                 _shownAway = away;
                 _score.text = home + " - " + away;
+                if (_tie.Visible) _tieLabel.text = _tie.Format(home, away);
             }
 
             // Reloj sin crear textos nuevos: se eligen de una tabla "00".."99" ya preparada.
@@ -2198,6 +2214,10 @@ namespace Football.Game
         private static string[] TalkLabels => _talkLabels ?? (_talkLabels = Locale.Many("mx.talk", 3));
         private static string[] _talkLabels;
         private TacticsPanel _tacticsPanel;
+        private readonly UiButton _reportButton;
+        private readonly CoachReport.Comparison _comparison;
+        private CoachReport _report;
+        private bool InReport => _report != null && _report.Visible;
         private PlayerCardPanel _card;
         private readonly HoldDetector _hold = new HoldDetector();
         private const float IntroSeconds = 3.5f;
@@ -2630,6 +2650,16 @@ namespace Football.Game
 
         private RectTransform _scoreboard;
         private readonly CardBadges _cards;
+        private readonly Image _tiePanel;
+        private readonly Text _tieLabel;
+        private TieScore _tie;
+
+        internal void ShowTie(TieScore tie)
+        {
+            _tie = tie;
+            _tiePanel.gameObject.SetActive(tie.Visible);
+            if (tie.Visible) _tieLabel.text = tie.Format(_shownHome, _shownAway);
+        }
         private bool _cardShown; // los botones están guardados por la toma de una tarjeta
         private Image _weatherTint;
         private static readonly Color CloudyTint = new Color(0.32f, 0.38f, 0.48f, 0.16f), RainTint = new Color(0.1f, 0.16f, 0.26f, 0.34f), NightTint = new Color(0.02f, 0.05f, 0.16f, 0.2f);
@@ -2640,7 +2670,7 @@ namespace Football.Game
         /// <summary>Recoloca el marcador dentro de la zona segura si cambió (muesca a la izquierda o a la derecha según el giro).</summary>
         private void PlaceScoreboard()
         {
-            if (_scoreboard != null && _scoreboard.gameObject.activeSelf != (_scoreboardWanted && !_tacticsPanel.Visible))
+            if (_scoreboard != null && _scoreboard.gameObject.activeSelf != (_scoreboardWanted && !_tacticsPanel.Visible && !InReport))
             {
                 _scoreboard.gameObject.SetActive(!_scoreboard.gameObject.activeSelf); // el plantel ocupa toda la altura: el marcador le taparía el título
             }
@@ -2794,6 +2824,7 @@ namespace Football.Game
             if (!paused)
             {
                 _tacticsPanel.Hide();
+                _report?.Hide();
                 _quickPanel.SetActive(false);
                 _cameraPanel.Hide();
                 _pauseNote.text = string.Empty;
@@ -2967,6 +2998,7 @@ namespace Football.Game
 
             if (!visible)
             {
+                _comparison.Hide();
                 _talkTitle.gameObject.SetActive(false);
                 for (int i = 0; i < _talkButtons.Length; i++)
                 {
@@ -2982,6 +3014,7 @@ namespace Football.Game
                 }
             }
 
+            _reportButton.SetVisible(visible && !IsPractice && _engine != null && !_engine.IsFinished && !_engine.ShootoutActive);
             if (IsPractice)
             {
                 _squadButton.SetVisible(false); // sin cambios ni órdenes en el entrenamiento
@@ -3067,6 +3100,10 @@ namespace Football.Game
                     ? string.Format(Locale.Get("mx.shouting"), ShoutLabels[(int)own.Shout])
                     : string.Format(Locale.Get("mx.shout"), ShoutLabels[_shoutChoice]);
                 bool talk = _engine.InHalfTimeBreak && !own.TalkGiven;
+                if (_paused && _pauseBaseShown && !talk && !IsPractice && !_engine.ShootoutActive)
+                    _comparison.Show(own, _engine.Teams[1]);
+                else
+                    _comparison.Hide();
                 _talkTitle.gameObject.SetActive(talk);
                 for (int i = 0; i < _talkButtons.Length; i++)
                 {
@@ -3107,6 +3144,20 @@ namespace Football.Game
                 }
 
                 Vector2 point = UiKit.ToArea(p.Position);
+                if (InReport)
+                {
+                    CoachReport.Action action = _report.Tap(point, _engine, _tape);
+                    if (action != CoachReport.Action.Stay)
+                    {
+                        _report.Hide();
+                        if (action == CoachReport.Action.Squad)
+                            _tacticsPanel.Show(_engine, _tape, _homeKit.Shirt);
+                        else
+                            SetPauseBaseVisible(true);
+                    }
+                    return;
+                }
+
                 if (_tacticsPanel.Visible)
                 {
                     _tacticsPanel.Tap(point);
@@ -3168,6 +3219,15 @@ namespace Football.Game
                     ShowCoach(string.Format(Locale.Get("mx.talkbanner"), TalkLabels[talk],
                         Locale.Get(reaction == TalkReaction.Positive ? "mx.talk.pos" : reaction == TalkReaction.Negative ? "mx.talk.neg" : "mx.talk.none")));
                     RefreshPauseLabels();
+                }
+                else if (_reportButton.Contains(point) && _engine != null)
+                {
+                    SetPauseBaseVisible(false);
+                    // El mapa tiene muchos elementos. Solo se crean si se abre el informe.
+                    if (_report == null) _report = new CoachReport(_pausePanel.transform, ShoutLabels);
+                    string aggregate = _tie.Visible ? _tie.Format(_shownHome, _shownAway, _hostIsSecondTeam) : null;
+                    _report.Show(_engine, aggregate);
+                    return;
                 }
                 else if (!IsPractice && _squadButton.Contains(point) && _engine != null)
                 {

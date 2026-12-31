@@ -108,7 +108,10 @@ namespace Football.Core.MatchCore
             AiConfig ai = Config.Ai;
             float distance = Vec2.Distance(origin, receiver.Pos);
             float lead = MathUtil.Clamp(ai.PassLeadTime + ai.PassLeadPerMetre * (distance - ai.PassLeadFreeDistance), ai.PassLeadTime, ai.PassLeadMax);
-            return receiver.Pos + receiver.Velocity * lead;
+            // No apuntar más allá de la línea ni sobrepasar al receptor de un pase corto.
+            lead = MathF.Min(lead, distance / ai.PassArrivalSpeed);
+            Vec2 target = receiver.Pos + receiver.Velocity * lead;
+            return Pitch.Clamp(target, 0.3f);
         }
 
         /// <summary>Distancia mínima de los rivales al segmento entre dos puntos (los extremos no cuentan).</summary>
@@ -831,6 +834,12 @@ namespace Football.Core.MatchCore
             _kickCurve = style != ShotStyle.Normal || penalty ? 0 : human ? _kickCurve : AiShotCurve(p, origin, aim, _restartKick);
 
             float finishing = 0.5f * (p.Skill(AttributeId.Finishing) + p.Skill(AttributeId.Composure));
+            if (!penalty)
+            {
+                float range = MathUtil.Clamp01((distance - Config.Pitch.PenaltyAreaDepth) / Config.Pitch.PenaltyAreaDepth);
+                float technique = style == ShotStyle.Finesse ? p.Skill(AttributeId.FirstTouch) : p.Skill(AttributeId.Shooting);
+                finishing = MathUtil.Lerp(finishing, technique, style == ShotStyle.Finesse ? 0.35f : range * 0.5f);
+            }
             DifficultyProfile diff = team.Difficulty;
             float errorScale = human ? diff.PlayerErrorScale : diff.ShotErrorScale;
             float pressure = penalty ? 1f : 1f + Config.Tuning.ShotPressureWeight * (1f - MathUtil.Clamp01(NearestOpponentDistance(origin, p.Team) / Config.Tuning.PressureRange));

@@ -25,6 +25,8 @@ namespace Football.Game
         private static readonly Color Blue = new Color(0.36f, 0.62f, 1f), Green = new Color(0.45f, 0.86f, 0.55f);
 
         private readonly UiButton[] _tabs = new UiButton[Tabs];
+        private CupBrowser _cups;
+        private readonly UiButton _openCups;
         private readonly UiButton _back;
         private readonly Text _legend, _noGoals;
         private readonly Transform _leaders;
@@ -48,7 +50,8 @@ namespace Football.Game
                 _tabs[i] = UiKit.Button(p, "Modo" + i, TabPlace(i), TabSize, Locale.Get(keys[i]), 25, UiTheme.Button);
             }
 
-            _legend = UiKit.Label(p, "Zonas", new Vector2(1210f, TabY), new Vector2(680f, 50f), string.Empty, 23, UiTheme.TextDim);
+            _legend = UiKit.Label(p, "Zonas", new Vector2(1350f, TabY), new Vector2(540f, 50f), string.Empty, 23, UiTheme.TextDim);
+            _openCups = UiKit.Button(p, "Copas", new Vector2(967f, TabY), new Vector2(198f, 56f), Locale.Get("cups.open"), 26, UiTheme.Selected);
             _back = UiKit.Button(p, "Volver", new Vector2(1760f, TabY), new Vector2(210f, 54f), Locale.Get("career.back"), 27, UiTheme.AccentDark);
 
             _leaders = CreateGroup(p, "Lideres");
@@ -83,6 +86,13 @@ namespace Football.Game
                 case TableZone.Relegation: color = UiTheme.Danger; return Locale.Get("zone.relegation");
                 default: color = Color.clear; return string.Empty;
             }
+        }
+
+        /// <inheritdoc />
+        public override void SetVisible(bool visible)
+        {
+            _cups?.Hide();
+            base.SetVisible(visible);
         }
 
         /// <inheritdoc />
@@ -220,6 +230,13 @@ namespace Football.Game
         /// <inheritdoc />
         public override void Tap(Vector2 p)
         {
+            if (_cups != null && _cups.Visible) { _cups.Tap(p, Session); return; }
+            if (_openCups.Contains(p))
+            {
+                if (_cups == null) _cups = new CupBrowser(Panel);
+                _cups.Open(Session);
+                return;
+            }
             if (_back.Contains(p))
             {
                 Host.Open(Host.TakeBack(CareerSection.Hub));

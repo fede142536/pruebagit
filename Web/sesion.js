@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <historial|partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|gestion|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas|pretemporada|estadisticas|var|previo|contrato|estadios|pintura|clasicos|deudas|posiciones> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--club puesto en la lista] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <historial|partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|informe|cambios|pases|mercado|gestion|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas|pretemporada|estadisticas|var|previo|contrato|estadios|pintura|clasicos|deudas|posiciones> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--club puesto en la lista] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -650,6 +650,48 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
       await open(); await step(5); await tap(/^AHORA NO/, false); await step(5); await tap(/^ENTRENAMIENTO/); await step(5); await tap(/^ATAJAR PENALES$/); await step(5); await shot('entreno-menu'); await tap(/^PRACTICAR$/); await step(60); await tap(/^SALTAR|^DESCARTAR/, false); await step(60); let saved = 0;
       const ready = async () => { const v = await info(); return v.turn === 'ataja' && v.phase === 'SetPiece' && !v.run; };
       for (let i = 0; i < 4; i++) { for (let k = 0; k < 400 && await ready(); k++) await step(3); /* el que ya empezó se deja pasar */ for (let k = 0; k < 600 && !await ready(); k++) await step(3); if (!await ready()) throw new Error('no llegó el penal en contra'); await step(6); if (!i) await shot('practica-atajar'); await page.evaluate(x => { const c = document.getElementById('c'); touch(c.width * x, c.height * .58); }, i % 2 ? .4 : .6); await page.waitForTimeout(220); await tap(/^ATAJAR$/); for (let k = 0; k < 60 && (await info()).turn === 'ataja'; k++) await step(3); for (let k = 0; k < 8; k++) { await step(3); const extra = (await labels()).find(l => /^(PRESIÓN|CAMBIAR|BARRER|DESPEJE|PASE)$/.test(l.t)); if (extra) throw new Error('después del penal aparece ' + extra.t); } if (!i) await shot('practica-atajar-tiro'); saved++; } await step(60); await shot('practica-atajar-fin'); console.log('práctica: cuatro penales en contra');
+    },
+    // Pausa y descanso. El informe solo propone, la orden se puede apagar y los cambios se comparten con el plantel.
+    async informe() {
+      const check = async re => { if (!await has(re)) throw new Error('Falta ' + re + ' en ' + (await labels()).map(l => l.t).join(' | ').slice(0, 1200)); };
+      const report = async () => {
+        await tap(/^INFORME DEL DT/); await step(4);
+        for (const re of [/^Posesión$/, /^Remates$/, /^Goles esperados$/, /^MAPA DE TIROS/, /^BANCO Y CAMBIOS/]) await check(re);
+      };
+      await step(5); await tap(/^PARTIDO AMISTOSO/); await tap(/^CONTINUAR/); await tap(/^JUGAR|^CONTINUAR|^EMPEZAR/); await kick();
+      const bad = await page.evaluate(() => __E.ForceMatch('Boca Juniors', 'River Plate', false));
+      if (bad) throw new Error(bad);
+      await kick();
+      let foul = '';
+      for (let i = 0; i < 120; i++) {
+        foul = await page.evaluate(() => __E.ForceSetPiece('amarilla', 0));
+        if (!foul) break;
+        await step(12);
+      }
+      if (foul) throw new Error(foul);
+      await step(200); await tap(/^SALTAR/, false); await step(60);
+      await tap(/^II$/); await step(5); await shot('pausa');
+      const before = await clock();
+      await report(); await check(/^Amarilla/); await shot('informe');
+      await tap(/^TOCAR EN CORTO$/); await check(/^ORDEN ACTIVA/);
+      await tap(/^BUSCAR AL 9$/); await check(/^ORDEN ACTIVA/); await shot('orden');
+      await tap(/^BUSCAR AL 9$/); await check(/^ÓRDENES DEL DT/);
+      await tap(/^CAMBIAR$/); await check(/^ANULAR$/); await shot('pedido');
+      await tap(/^ANULAR$/); await check(/^CAMBIAR$/);
+      await tap(/^VOLVER$/); await step(3);
+      if (await clock() !== before) throw new Error('El reloj avanzó en pausa');
+      await tap(/^REANUDAR/); await step(12);
+      const error = await page.evaluate(() => __E.ForceBreak());
+      if (error) throw new Error(error);
+      await step(65); await shot('descanso'); await check(/^CALMADO/);
+      await report(); await check(/Sin gastar ventana/);
+      await tap(/^CAMBIAR$/); await check(/^ANULAR$/); await shot('descanso-pedido');
+      await tap(/^PLANTEL Y T/); await step(4); await shot('descanso-plantel');
+      await tap(/^VOLVER/); await step(4); await check(/^CALMADO/);
+      await report(); await check(/^ANULAR$/); await tap(/^VOLVER/); await tap(/^CALMADO/);
+      await tap(/^REANUDAR/);
+      for (let i = 0; i < 45 && !await has(/^CAMBIOS? EN/); i++) await step(5);
+      await check(/^CAMBIOS? EN/); await shot('cambio');
     },
     // Los cambios durante el partido: la escena de la banda con su placa, entera y salteada con un toque; uno, varios juntos, los del rival y en el 3 contra 3. Después vuelven los botones.
     async cambios() {

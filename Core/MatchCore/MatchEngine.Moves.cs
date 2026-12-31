@@ -38,6 +38,7 @@ namespace Football.Core.MatchCore
         private float WeakFootFactor(MatchPlayer p, float kickAngle)
         {
             MovesConfig m = Config.Moves;
+            if (p.BothFeet) return 1f;
             int foot = p.FootHash < m.LeftFootedShare ? -1 : 1;
             float relative = MathUtil.AngleDiff(kickAngle, p.Heading);   // positivo: hacia su izquierda
             float weakSide = -foot * relative;                           // positivo si patea hacia el lado del pie malo
@@ -247,7 +248,7 @@ namespace Football.Core.MatchCore
             }
 
             float foul = m.ChargeFoulChance * (IsBehind(p, owner) ? Config.Rules.StandingBehindFoulMultiplier : 1f);
-            TackleOutcome outcome = Rules.ResolveTackle(_rng.NextFloat(), _rng.NextFloat(), foul, win);
+            TackleOutcome outcome = Rules.ResolveTackle(_rng.NextFloat(), _rng.NextFloat(), Touches(p, owner) ? foul : 0f, win);
             if (outcome == TackleOutcome.Foul)
             {
                 CommitFoul(p, owner, FoulKind.Charge);

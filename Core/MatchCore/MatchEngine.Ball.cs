@@ -726,7 +726,7 @@ namespace Football.Core.MatchCore
                                                + (human ? Config.HumanDefence.SlideWin + Insistence(p) : 0f) + CrowdBonus(), 0f, 0.95f);
                     float foul = Rules.FoulChance(rules, p.Skill(AttributeId.Tackling), p.Skill(AttributeId.Aggression)) * RivalryFouls(p)
                                  * rules.SlideFoulMultiplier * (fromBehind ? rules.BehindFoulMultiplier : human ? Config.HumanDefence.SlideCleanFoul : 1f) * HumanFouls(p) * CleanDuel();
-                    TackleOutcome outcome = Rules.ResolveTackle(_rng.NextFloat(), _rng.NextFloat(), foul, win);
+                    TackleOutcome outcome = Rules.ResolveTackle(_rng.NextFloat(), _rng.NextFloat(), Vec2.Distance(p.Pos, owner.Pos) <= rules.FoulContact ? foul : 0f, win);
                     if (outcome == TackleOutcome.Foul)
                     {
                         CommitFoul(p, owner, fromBehind ? FoulKind.SlideBehind : FoulKind.Slide);

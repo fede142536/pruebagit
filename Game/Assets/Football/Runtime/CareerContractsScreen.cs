@@ -77,6 +77,8 @@ namespace Football.Game
             {
                 _offset = 0;
                 _selected = -1;
+                _wagePlayer = -1;
+                _acceptDemand.SetVisible(false);
                 _result.text = string.Empty;
             }
 
@@ -136,6 +138,7 @@ namespace Football.Game
             if (!has)
             {
                 SetControls(false);
+                _acceptDemand.SetVisible(false);
                 _name.text = Locale.Get("contracts.pick");
                 _info.text = _years.text = _ask.text = _wage.text = string.Empty;
                 return;
@@ -182,7 +185,7 @@ namespace Football.Game
             }
 
             _chosenYears = canExtend ? Mathf.Clamp(_chosenYears, left + 1, max) : left;
-            _acceptDemand.SetVisible(counter);
+            _acceptDemand.SetVisible(counter && canOffer);
             _note.gameObject.SetActive(!counter);
             _wage.text = CareerText.Format("contracts.offer_wage", CareerText.Money(_chosenWage));
             _years.text = canExtend ? CareerText.Format("contracts.renew_for", _chosenYears) : Locale.Get("contracts.no_extension");
@@ -277,14 +280,19 @@ namespace Football.Game
                 else if (_acceptDemand.Root.activeSelf && _acceptDemand.Contains(p))
                 {
                     ContractOutcome accepted = Session.AcceptCounter(pl.Id);
+                    Refresh();
                     _result.text = Locale.Get(accepted == ContractOutcome.Accepted ? "contracts.result.Accepted" : "contracts.result." + accepted);
                     _result.color = accepted == ContractOutcome.Accepted ? StatusColors.Good : StatusColors.Bad;
+                    return;
                 }
                 else if (_renew.Root.activeSelf && _renew.Contains(p))
                 {
                     ContractOutcome outcome = Session.SendRenewalOffer(pl.Id, _chosenWage, _chosenYears, _chosenPromise);
-                    _result.text = Locale.Get(outcome == ContractOutcome.Accepted ? "contracts.sent" : "contracts.result." + outcome);
-                    _result.color = outcome == ContractOutcome.Accepted ? StatusColors.Good : StatusColors.Bad;
+                    Refresh();
+                    if (outcome == ContractOutcome.Accepted) return;
+                    _result.text = Locale.Get("contracts.result." + outcome);
+                    _result.color = StatusColors.Bad;
+                    return;
                 }
             }
 

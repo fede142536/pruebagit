@@ -23,7 +23,7 @@ namespace Football.Game
         private const float ConditionWidth = 240f, ConditionHeight = 14f;
 
         private readonly Canvas _canvas;
-        private readonly Text _ovr, _pos, _name, _body, _potential;
+        private readonly Text _valuation, _ovr, _pos, _name, _body, _potential;
         private readonly Text[] _faceValue = new Text[6];
         private readonly Text[] _attrName = new Text[TopRows], _attrValue = new Text[TopRows];
         private readonly Image[] _attrBar = new Image[TopRows];
@@ -54,6 +54,7 @@ namespace Football.Game
             UiKit.Panel(root, "Cabeza", new Vector2(450f, 775f), new Vector2(90f, 90f), new Color(0.3f, 0.27f, 0.2f), true);
             _name = UiKit.Label(root, "Nombre", new Vector2(390f, 610f), new Vector2(400f, 56f), string.Empty, 36, Color.white);
             _body = UiKit.Label(root, "Fisico", new Vector2(390f, 560f), new Vector2(400f, 40f), string.Empty, 22, UiTheme.TextDim);
+            _valuation = UiKit.Label(root, "Tasacion", new Vector2(390f, 278f), new Vector2(396f, 84f), string.Empty, 25, CardGold);
             string[] faceKeys = { "card.pac", "card.sho", "card.pas", "card.dri", "card.def", "card.phy" };
             for (int i = 0; i < 6; i++)
             {
@@ -112,6 +113,7 @@ namespace Football.Game
             _potential.text = card.Potential > 0 ? Locale.Get("card.potential") + " " + card.Potential.ToString(CultureInfo.InvariantCulture) : string.Empty;
             _potential.color = card.Potential > card.Overall ? Grade(card.Potential) : UiTheme.TextDim; // en verde si todavía puede crecer
             _name.text = (card.Number > 0 ? card.Number + "  " : string.Empty) + PlayerLabels.Surname(card.Name).ToUpperInvariant();
+            _valuation.text = PlayerCards.Valuation(card.Name);
             _body.text = Locale.Get("card.foot." + (int)card.Foot) + "  ·  " + card.HeightCm + " cm  ·  " + card.Age + " " + Locale.Get("card.years");
             FaceStats f = card.Face;
             int[] values = { f.Pace, f.Shooting, f.Passing, f.Dribbling, f.Defending, f.Physical };

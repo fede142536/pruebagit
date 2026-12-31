@@ -206,7 +206,7 @@ namespace Football.Core.MatchCore
                 case RestartKind.Penalty: type = MatchEventType.Penalty; break;
             }
 
-            if (!restart.Offside) // el offside ya se anunció: un «tiro libre» encima lo tapaba y parecía una falta
+            if (!restart.Offside && !restart.Indirect) // el offside ya se anunció: un «tiro libre» encima lo tapaba y parecía una falta
             {
                 AddEvent(type, restart.Team, _taker != null ? _taker.Index : -1, restart.Position);
             }
@@ -444,7 +444,9 @@ namespace Football.Core.MatchCore
                     {
                         _windStarted = true;
                         _windTimer = ReleaseDelayFor(_restart.Kind, _taker);
-                        _taker.Action = throwIn ? PlayerAction.ThrowIn : PlayerAction.Kick;
+                        // El clip arranca a 30 ms del contacto. En el saque de arco se dispara al soltar el balón.
+                        if (_restart.Kind != RestartKind.GoalKick)
+                            _taker.Action = throwIn ? PlayerAction.ThrowIn : PlayerAction.Kick;
                         _taker.ActionDisplayTimer = _windTimer + Config.Tuning.KickDisplay;
                     }
 
@@ -552,7 +554,7 @@ namespace Football.Core.MatchCore
             switch (kind)
             {
                 case RestartKind.ThrowIn: return r.ThrowInReleaseDelay;
-                case RestartKind.GoalKick: return taker.IsKeeper ? r.GoalKickReleaseDelay : r.KickReleaseDelay;
+                case RestartKind.GoalKick: return MathF.Min(r.GoalKickReleaseDelay, r.KickReleaseDelay);
                 default: return r.KickReleaseDelay;
             }
         }

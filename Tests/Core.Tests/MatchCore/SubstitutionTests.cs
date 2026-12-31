@@ -44,6 +44,23 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void MinorInjury_WithPendingSub_DoesNotCreateARestart()
+        {
+            MatchEngine e = NewMatch();
+            e.TestBeginOpenPlay();
+            e.Config.Player.InjuryStartMinute = 0;
+            e.Config.Player.InjuryBaseRate = 1f;
+            MatchPlayer outgoing = e.Teams[0].Players[7];
+            Assert.That(e.RequestSubstitution(0, outgoing, 2), Is.EqualTo(SubstitutionResult.Accepted));
+            e.Tick();
+            Assert.That(outgoing.Injured, Is.True);
+            Assert.That(e.Phase, Is.EqualTo(MatchPhase.Playing));
+            Assert.That(e.Teams[0].Players[7], Is.SameAs(outgoing));
+            Stoppage(e);
+            Assert.That(e.Teams[0].Players[7], Is.Not.SameAs(outgoing));
+        }
+
+        [Test]
         public void Substitution_WaitsForAStoppage_ThenTheNewPlayerComesOnFresh()
         {
             MatchEngine e = NewMatch();

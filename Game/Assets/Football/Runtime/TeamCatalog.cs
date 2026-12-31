@@ -480,6 +480,15 @@ namespace Football.Game
                     {
                         AddForeign(valid, ContinentalResourceName); // antes del Excel, para que también se puedan editar ahí
                         AddForeign(valid, LeaguesResourceName); // al final: los índices guardados de los demás siguen valiendo
+                        TextAsset refs = Resources.Load<TextAsset>("player_refs");
+                        if (refs != null)
+                        {
+                            PlayerCards.LoadReferences(refs.text);
+                            foreach (TeamDefinition club in valid)
+                                foreach (PlayerDefinition player in club.Players)
+                                    if (PlayerCards.BirthOf(player.Name, default) != default)
+                                        player.Age = PlayerCards.AgeOf(player.Name);
+                        }
                         valid = RosterFiles.ApplyActive(valid, db); // planteles importados desde Excel (Ajustes → Plantillas)
                         KitStore.ApplyTo(valid); // equipaciones editadas por el usuario
                         _all = valid.ToArray();

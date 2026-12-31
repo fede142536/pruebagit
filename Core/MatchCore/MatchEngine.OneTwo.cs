@@ -107,7 +107,21 @@ namespace Football.Core.MatchCore
             _oneTwoHeld = 0f;
             _oneTwoShields = _oneTwoReturned = false;
             _oneTwoRethink = m.OneTwoStraightSeconds; // primero le gana la espalda al que lo marca; después busca el claro
-            OrderRun(runner, new Vec2(runner.Pos.X + Teams[runner.Team].AttackDirection * m.OneTwoRun, runner.Pos.Y), _oneTwoTimer);
+            Vec2 target = new Vec2(runner.Pos.X + Teams[runner.Team].AttackDirection * m.OneTwoRun, runner.Pos.Y);
+            // Si le cierran el carril, salir en diagonal por el lado que deja libre la devolución.
+            float best = LaneClearance(partner.Pos, target, runner.Team);
+            Vec2 chosen = target;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                Vec2 diagonal = Pitch.Clamp(new Vec2(target.X, target.Y + side * m.OneTwoPartnerSpace * 0.5f), Config.Tuning.TargetMargin);
+                float gap = LaneClearance(partner.Pos, diagonal, runner.Team);
+                if (gap > best && Vec2.Distance(diagonal, partner.Pos) >= m.OneTwoPartnerSpace)
+                {
+                    best = gap;
+                    chosen = diagonal;
+                }
+            }
+            OrderRun(runner, chosen, _oneTwoTimer);
         }
 
         /// <summary>Manda a un jugador a correr a un punto durante unos segundos, sin quedar en fuera de juego.</summary>

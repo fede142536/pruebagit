@@ -177,6 +177,8 @@ namespace Football.Core.MatchCore
         public Vec2 RunOrderTarget;
         /// <summary>Valor fijo de 0 a 1 sacado del identificador del jugador: por debajo de <see cref="MovesConfig.LeftFootedShare"/> es zurdo.</summary>
         public readonly float FootHash;
+        /// <summary>Puede definir con ambos perfiles sin error de pierna débil.</summary>
+        public readonly bool BothFeet;
 
         /// <summary>Estado físico con el que salió a la cancha (0–1).</summary>
         public readonly float StartFitness;
@@ -212,7 +214,9 @@ namespace Football.Core.MatchCore
             TurnScale = 0.7f + 0.6f * MathUtil.Skill01(Attr[AttributeId.Agility]);
             StartFitness = MathUtil.Clamp01(view.Fitness);
             Stamina = StartStamina(c);
-            FootHash = (unchecked((uint)view.Id * 2654435761u) >> 8) / 16777216f;
+            string foot = PlayerCards.KnownFoot(view.Name);
+            BothFeet = foot == "both";
+            FootHash = foot == "left" ? 0f : foot == "right" ? 1f : (unchecked((uint)view.Id * 2654435761u) >> 8) / 16777216f;
             StaminaDrainScale = 1f + c.StaminaAttributeSpread - 2f * c.StaminaAttributeSpread * MathUtil.Skill01(Attr[AttributeId.Stamina]);
         }
 

@@ -9,7 +9,7 @@ using UnityEngine.UI;
 namespace Football.Game
 {
     /// <summary>
-    /// Mapa de tiros y zonas de ataque del partido que terminó. Muestra solo los dos tramos de ataque: el rival a la izquierda y tu equipo a la derecha.
+    /// Mapa de tiros y zonas de ataque del partido en pausa o terminado. Muestra solo los dos tramos de ataque: el rival a la izquierda y tu equipo a la derecha.
     /// El punto es más grande cuanto mejor era la ocasión, los goles llevan borde dorado y van encima de todo, y los desviados se ven apagados.
     /// </summary>
     public sealed class ShotMapView
@@ -30,21 +30,23 @@ namespace Football.Game
         /// <param name="parent">Pantalla.</param>
         /// <param name="center">Centro del mapa.</param>
         /// <param name="size">Tamaño de los dos tramos juntos.</param>
-        public ShotMapView(Transform parent, Vector2 center, Vector2 size)
+        /// <param name="compact">En la pausa, las etiquetas entran entre las otras dos columnas.</param>
+        public ShotMapView(Transform parent, Vector2 center, Vector2 size, bool compact = false)
         {
             Image root = UiKit.Panel(parent, "MapaTiros", UiKit.Reference * 0.5f, UiKit.Reference, Color.clear);
             _root = root.gameObject;
             Transform t = root.transform;
             float top = center.y + size.y * 0.5f;
+            float labelWidth = size.x + (compact ? 50f : 100f);
             UiKit.Label(t, "Titulo", new Vector2(center.x, top + 57f), new Vector2(size.x, 36f), Locale.Get("result.shot_map"), 26, UiTheme.AccentText);
-            UiKit.Label(t, "Leyenda", new Vector2(center.x, top + 20f), new Vector2(size.x + 100f, 32f), Locale.Get("result.shot_legend"), 22, UiTheme.TextDim);
+            UiKit.Label(t, "Leyenda", new Vector2(center.x, top + 20f), new Vector2(labelWidth, 32f), Locale.Get(compact ? "dt.legend" : "result.shot_legend"), 22, UiTheme.TextDim);
             var half = new Vector2((size.x - Gap) * 0.5f, size.y);
             float shift = (half.x + Gap) * 0.5f;
             _halves[0] = new Half(t, center + new Vector2(shift, 0f), half, true);
             _halves[1] = new Half(t, center - new Vector2(shift, 0f), half, false);
             for (int i = 0; i < _zones.Length; i++)
             {
-                _zones[i] = UiKit.Label(t, "Zonas" + i, new Vector2(center.x, center.y - size.y * 0.5f - 30f - i * 42f), new Vector2(size.x + 100f, 40f), string.Empty, 24, i == 0 ? Own : Rival);
+                _zones[i] = UiKit.Label(t, "Zonas" + i, new Vector2(center.x, center.y - size.y * 0.5f - 30f - i * 42f), new Vector2(labelWidth, 40f), string.Empty, 24, i == 0 ? Own : Rival);
             }
         }
 

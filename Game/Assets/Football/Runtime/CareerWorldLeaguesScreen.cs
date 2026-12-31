@@ -28,6 +28,8 @@ namespace Football.Game
         private static readonly string[] ViewKeys = { "world.tab.table", "world.tab.scorers", "world.tab.rounds", "world.tab.champions" };
 
         private readonly UiButton[] _leagues = new UiButton[MaxLeagues], _views = new UiButton[Views];
+        private CupBrowser _cups;
+        private readonly UiButton _openCups;
         private readonly UiButton _back, _previous, _next;
         private readonly Text _info, _hint, _round, _empty;
         private readonly Transform _scorersGroup, _roundsGroup, _championsGroup;
@@ -59,8 +61,9 @@ namespace Football.Game
                 _views[i] = UiKit.Button(p, "Vista" + i, new Vector2(142f + i * ViewStep, ViewY), ViewSize, Locale.Get(ViewKeys[i]), 24, UiTheme.Button);
             }
 
+            _openCups = UiKit.Button(p, "Copas", new Vector2(967f, ViewY), new Vector2(198f, 56f), Locale.Get("cups.open"), 26, UiTheme.Selected);
             _back = UiKit.Button(p, "Volver", new Vector2(1760f, LeagueY), new Vector2(210f, 58f), Locale.Get("career.back"), 27, UiTheme.AccentDark);
-            _info = UiKit.Label(p, "Estado", new Vector2(1330f, ViewY), new Vector2(1070f, 50f), string.Empty, 27, UiTheme.Text, TextAnchor.MiddleRight);
+            _info = UiKit.Label(p, "Estado", new Vector2(1475f, ViewY), new Vector2(770f, 50f), string.Empty, 27, UiTheme.Text, TextAnchor.MiddleRight);
             _hint = UiKit.Label(p, "Ayuda", new Vector2(960f, HintY), new Vector2(1800f, 36f), string.Empty, 23, UiTheme.TextDim);
             _empty = UiKit.Label(p, "Vacio", new Vector2(960f, 470f), new Vector2(1400f, 120f), string.Empty, 30, UiTheme.TextDim);
 
@@ -98,6 +101,7 @@ namespace Football.Game
                 _shownRound = 0; // siempre arranca por la fecha en juego
             }
 
+            _cups?.Hide();
             base.SetVisible(visible);
         }
 
@@ -453,6 +457,13 @@ namespace Football.Game
         /// <inheritdoc />
         public override void Tap(Vector2 p)
         {
+            if (_cups != null && _cups.Visible) { _cups.Tap(p, Session); return; }
+            if (_openCups.Contains(p))
+            {
+                if (_cups == null) _cups = new CupBrowser(Panel);
+                _cups.Open(Session);
+                return;
+            }
             if (_back.Contains(p))
             {
                 Host.Open(Host.TakeBack(CareerSection.Menu));

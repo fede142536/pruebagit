@@ -346,6 +346,8 @@ namespace Football.Core.MatchCore
         /// <summary>En cada parón se hacen los cambios pendientes; al volver a jugar, la ventana se cierra.</summary>
         private void UpdateSubstitutionWindows()
         {
+            // El pitazo conserva la fase anterior. El descanso termina al reanudarse el juego.
+            if (AwaitingSecondHalf) return;
             bool stopped = Phase == MatchPhase.SetPiece || Phase == MatchPhase.GoalPause;
             for (int t = 0; t < 2; t++)
             {
@@ -366,9 +368,8 @@ namespace Football.Core.MatchCore
         }
 
         private float _nextInjuryCheck;
-        private bool _injuryStop;
 
-        /// <summary>Lesión leve: el jugador sigue más lento, se anota y el árbitro parará el juego.</summary>
+        /// <summary>Lesión leve: el jugador sigue más lento, se anota y el juego continúa.</summary>
         private void Injure(MatchPlayer p)
         {
             p.Injured = true;
@@ -376,7 +377,6 @@ namespace Football.Core.MatchCore
             p.Stats.Injured = true;
             Teams[p.Team].Stats.Injuries++;
             AddEvent(MatchEventType.Injury, p.Team, p.Index, p.Pos);
-            _injuryStop = true;
         }
 
         /// <summary>
@@ -414,32 +414,6 @@ namespace Football.Core.MatchCore
                 }
             }
         }
-
-        /// <summary>
-        /// Tras una lesión, el árbitro detiene el juego en cuanto no hay un remate en curso y lo reanuda con balón a tierra
-        /// para el equipo que tenía la posesión (en un área, para el que la defiende). Así hay un parón para hacer el cambio.
-        /// </summary>
-        private void StopForInjury()
-        {
-            if (!_injuryStop || Phase != MatchPhase.Playing || _shotLive)
-            {
-                return;
-            }
-
-            _injuryStop = false;
-            Vec2 at = Pitch.Clamp(Ball.Pos.Horizontal, Config.Tuning.InjuryRestartMargin);
-            int team = _ballTeam >= 0 ? _ballTeam : 0;
-            for (int t = 0; t < 2; t++)
-            {
-                if (Pitch.InPenaltyArea(Teams[t].DefendedEnd, at))
-                {
-                    team = t;
-                }
-            }
-
-            StartSetPiece(new Restart(RestartKind.FreeKick, team, at, true)); // pelota a tierra: nunca se patea directo al arco
-        }
-
 
         /// <summary>
         /// Cambios de la IA: desde cierto minuto, saca al jugador de campo más cansado (o al lesionado) y mete al suplente
