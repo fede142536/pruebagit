@@ -84,11 +84,14 @@ namespace Football.Game
                     p.LegR = -4f;
                     p.KneeL = p.KneeR = 96f;
                     p.Lift = -KneelDrop;
-                    p.Lean = -16f;
+                    // Al frenar sobre las rodillas, el torso vuelve hacia delante.
+                    float settle = Mathf.SmoothStep(0f, 1f, (elapsed - 0.45f) / 0.65f);
+                    p.Lean = Mathf.Lerp(4f, -19f, open) + 14f * settle;
+                    p.Roll = 5f * Mathf.Sin(elapsed * 4f) * (1f - settle);
                     p.ArmL = p.ArmR = Mathf.Lerp(-20f, -12f, open);
                     p.OutL = p.OutR = Mathf.Lerp(30f, 98f + 5f * Mathf.Sin(elapsed * 3f), open);
                     p.ElbowL = p.ElbowR = 12f;
-                    p.Look = 14f;
+                    p.Look = 18f * open - 9f * settle;
                     break;
                 }
 
@@ -102,31 +105,23 @@ namespace Football.Game
                     p.Roll = Mathf.Sin(elapsed * 3.2f) * 5f;
                     break;
                 case PlayerAction.BadgeKiss:
-                    if (elapsed < KissSeconds)
-                    {
-                        // Lleva el escudo a la boca con la mano derecha; la otra, abierta.
-                        Stand(ref p, 5f);
-                        p.ArmR = -52f;
-                        p.OutR = -16f;
-                        p.ElbowR = 118f;
-                        p.ArmL = -10f;
-                        p.OutL = 28f;
-                        p.ElbowL = 24f;
-                        p.Lean = 8f;
-                        p.Look = -24f;
-                    }
-                    else
-                    {
-                        // Y después señala al cielo con los dos brazos.
-                        Stand(ref p, 5f);
-                        p.ArmL = p.ArmR = -168f;
-                        p.OutL = p.OutR = 14f;
-                        p.ElbowL = p.ElbowR = 6f;
-                        p.Lean = -8f;
-                        p.Look = 30f;
-                    }
-
+                {
+                    // Primero suelta la camiseta, después eleva los brazos. La
+                    // mirada se adelanta a las manos y los codos se abren al final.
+                    Stand(ref p, 5f);
+                    float release = Mathf.SmoothStep(0f, 1f, (elapsed - KissSeconds + 0.19f) / 0.24f);
+                    float raise = Mathf.SmoothStep(0f, 1f, (elapsed - KissSeconds) / 0.38f);
+                    float follow = Mathf.SmoothStep(0f, 1f, (elapsed - KissSeconds - 0.06f) / 0.38f);
+                    p.ArmR = Mathf.Lerp(-52f, -168f, follow);
+                    p.ArmL = Mathf.Lerp(-10f, -168f, raise);
+                    p.OutR = Mathf.Lerp(-16f, 14f, release);
+                    p.OutL = Mathf.Lerp(28f, 14f, raise) + 15f * Mathf.Sin(raise * Mathf.PI);
+                    p.ElbowR = Mathf.Lerp(118f, 48f, release) - 42f * follow;
+                    p.ElbowL = Mathf.Lerp(24f, 6f, raise);
+                    p.Lean = Mathf.Lerp(8f, -8f, raise);
+                    p.Look = Mathf.Lerp(-24f, 30f, Mathf.SmoothStep(0f, 1f, (elapsed - KissSeconds + 0.17f) / 0.42f));
                     break;
+                }
                 case PlayerAction.Leap:
                 case PlayerAction.Cradle:
                 case PlayerAction.BellySlide:
@@ -182,9 +177,13 @@ namespace Football.Game
                     p.ElbowL = 70f;
                     break;
                 case 2: // los dos brazos arriba, bien abiertos
-                    p.ArmL = p.ArmR = -152f;
+                    float drive = Mathf.Sin(elapsed * 8f);
+                    p.ArmL = -152f + 12f * drive;
+                    p.ArmR = -152f - 12f * drive;
                     p.OutL = p.OutR = 34f;
-                    p.ElbowL = p.ElbowR = 10f;
+                    p.ElbowL = 19f + 13f * drive;
+                    p.ElbowR = 19f - 13f * drive;
+                    p.Roll = 4f * drive;
                     break;
                 default: // los brazos abiertos a los costados, con las palmas al público
                     p.ArmL = p.ArmR = -34f;
@@ -204,15 +203,23 @@ namespace Football.Game
             p.KneeL = p.KneeR = legs;
         }
 
-        /// <summary>Salto en el lugar: medio ciclo en el aire y medio flexionando las piernas (la cadera baja lo que las piernas se doblan).</summary>
+        /// <summary>Salto en el lugar con trayectoria parabólica y flexión de rodillas en el apoyo.</summary>
         private static void Jump(ref CelebrationPose p, float phase, float height)
         {
-            float s = Mathf.Sin(phase), crouch = Mathf.Max(0f, -s) * CrouchLeg;
+            // El tiempo de vuelo depende de la altura. En el piso, amortigua
+            // primero y toma impulso de nuevo justo antes del próximo salto.
+            float period = 2f * Mathf.PI / JumpBeat;
+            float air = 2f * Mathf.Sqrt(2f * height / 9.81f);
+            float time = Mathf.Repeat(phase / JumpBeat, period);
+            float u = Mathf.Clamp01(time / air);
+            float rise = 4f * u * (1f - u);
+            float ground = Mathf.Clamp01((time - air) / (period - air));
+            float crouch = CrouchLeg * (0.75f * Mathf.Sin(ground * Mathf.PI) + 0.25f * Mathf.Abs(Mathf.Sin(ground * 2f * Mathf.PI)));
             p.Legs = true;
             p.Grounded = false;
             p.LegL = p.LegR = -crouch;
-            p.KneeL = p.KneeR = 2f * crouch + 14f * Mathf.Max(0f, s);
-            p.Lift = Mathf.Max(0f, s) * height - LegLength * (1f - Mathf.Cos(crouch * Mathf.Deg2Rad));
+            p.KneeL = p.KneeR = 2f * crouch + 14f * rise;
+            p.Lift = rise * height - LegLength * (1f - Mathf.Cos(crouch * Mathf.Deg2Rad));
         }
 
         private static void Dejected(ref CelebrationPose p, int variant, bool keeper)

@@ -246,16 +246,24 @@ namespace Football.Game
                         break;
                 }
 
-                if (hop > 0f || Mood == CrowdFeeling.Joy)
+                // La primera fila se contagia por sectores. Los abrazados
+                // mantienen el mismo pulso y amortiguan las caídas juntos.
+                float pulse = 0f;
+                if (Mood == CrowdFeeling.Joy)
                 {
+                    float centre = fan.Seat.x + (fan.Gesture == Gesture.Embrace ? fan.Side * PairGap : 0f);
+                    pulse = 0.5f + 0.5f * Mathf.Sin(4.2f * _clock - centre * 0.78f + fan.Seat.z * 0.6f);
+                    hop *= Mathf.Lerp(0.48f, 1f, pulse);
                     FanPoses.Land(ref pose, hop);
+                    pose.Trunk.x += 8f * (1f - pulse) - 4f * surge;
+                    pose.Head.x -= 6f * pulse;
                 }
 
                 float lively = Mood == CrowdFeeling.Joy ? 1f : StillSway;
                 pose.Trunk.z += 5f * lively * Mathf.Sin(beat * 5.1f * lively);
                 pose.Head.y += 14f * lively * Mathf.Sin(beat * 2.3f * lively + fan.Phase * 9f);
                 fan.Figure.Show(pose);
-                Vector3 at = fan.Seat + new Vector3(0f, hop, SurgeForward * surge);
+                Vector3 at = fan.Seat + new Vector3(0f, hop, SurgeForward * surge * (0.7f + 0.3f * pulse));
                 fan.Figure.Root.localPosition = at;
                 if (fan.Scarf != null && fan.Scarf.gameObject.activeSelf != (Mood == CrowdFeeling.Joy))
                 {
@@ -267,7 +275,7 @@ namespace Football.Game
                     // La bufanda sale de la mano hacia afuera del círculo, un poco atrasada y cayendo hacia la punta.
                     float turn = beat * 2.2f * Mathf.PI * 2f - ScarfLag;
                     fan.Scarf.position = fan.Figure.Bone(BodyBone.WristR).TransformPoint(new Vector3(0f, -0.09f, 0f));
-                    fan.Scarf.rotation = fan.Figure.Root.rotation * Quaternion.LookRotation(new Vector3(Mathf.Cos(turn), -ScarfDroop, Mathf.Sin(turn)));
+                    fan.Scarf.rotation = fan.Figure.Root.rotation * Quaternion.LookRotation(new Vector3(Mathf.Cos(turn), -ScarfDroop + 0.19f * Mathf.Sin(turn * 2f), Mathf.Sin(turn)));
                 }
             }
         }

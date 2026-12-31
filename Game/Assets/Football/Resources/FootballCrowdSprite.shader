@@ -109,6 +109,10 @@ Shader "Football/CrowdSprite"
                 bool endStand = abs(p.x) > _FootballCrowdPitch.x + 1.0 && abs(p.z) < _FootballCrowdPitch.y + 8.0;
                 float agitation = endStand ? (p.x < 0.0 ? _FootballCrowd.x : _FootballCrowd.y) : _FootballCrowd.z, beat = _FootballCrowdMood.y;
 
+                // El canto recorre las filas. El desfase usa el centro de cada
+                // asiento para mover juntos los cuatro vértices de la persona.
+                float sector = (endStand ? p.z : p.x) * 0.024 + (deep.x + deep.y) * 0.035;
+                beat -= sector;
                 // Tranquilos: cambian de postura cada tanto, cada uno a su tiempo.
                 float turn = frac(time * (0.09 + 0.07 * calm) + phase * 7.0), slow = smoothstep(0.0, 0.06, turn) - smoothstep(0.5, 0.56, turn);
                 float3 show = seated > 0.5 ? float3(SeatedA, SeatedB, slow) : float3(CalmA, CalmB, slow);
@@ -119,11 +123,11 @@ Shader "Football/CrowdSprite"
                              : float3(ArmsWide, Fists, smoothstep(0.1, 0.9, swing));
                 show = Change(show, chant, smoothstep(0.0, 0.1, agitation - lerp(0.1, 0.3, seated) - 0.7 * calm));
                 show = Change(show, float3(Suffer, CalmB, step(SufferShare, kind)), smoothstep(0.0, 0.1, _FootballCrowdMood.x - 0.7 * calm));
-                float party = frac(time * (1.7 + 0.6 * calm) + phase);
+                float party = frac(time * (1.7 + 0.6 * calm) + phase - sector);
                 show = Change(show, float3(ArmsWide, Fists, smoothstep(0.1, 0.9, 0.5 - 0.5 * cos(Turn * party))), smoothstep(0.0, 0.1, _FootballCheer.w - 0.55 * calm));
 
                 float up = abs(sin(HalfTurn * (beat * 2.0 + 0.12 * phase))) * HopHeight * smoothstep(0.55, 0.95, agitation) * (1.0 - seated)
-                         + abs(sin(time * (6.3 + 1.4 * calm) + phase * Turn)) * JumpHeight * _FootballCrowd.w;
+                         + max(0.0, sin(Turn * party)) * JumpHeight * _FootballCrowd.w;
                 float slide = SlideShare * (deep.x * (p.x < 0.0 ? _FootballCheer.x : _FootballCheer.y) + deep.y * _FootballCheer.z) / (deep.x + deep.y + 0.001);
                 p.xz -= sign(p.xz) * deep * slide;
                 p.y += up - SlideDrop * slide * (deep.x + deep.y);

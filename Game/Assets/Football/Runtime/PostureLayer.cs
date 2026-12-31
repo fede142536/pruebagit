@@ -120,17 +120,30 @@ namespace Football.Game
                 case Posture.AskForBall:
                 {
                     Vector3 spot = Mirror(AskSpot, _favourite);
-                    spot.x += Mathf.Sin(_clock * AskWaves * TwoPi) * AskWave;
+                    // Dos llamados y una pausa, con la palma visible al pasador.
+                    float cycle = Mathf.Repeat(_clock * AskWaves, 3f);
+                    float wave = Mathf.Sin(Mathf.Min(cycle, 2f) * TwoPi);
+                    float pause = Mathf.SmoothStep(0f, 1f, 1f - Mathf.Abs(cycle - 2.5f) * 2f);
+                    spot.x += wave * AskWave;
+                    spot.y -= 0.13f * pause;
+                    spot.z += 0.08f * pause;
                     Place(_favourite, _shoulder[_favourite].position + _root.rotation * spot, _root.rotation * Mirror(AskElbow, _favourite), weight);
+                    AimHand(_favourite, _root.rotation * new Vector3(wave * 0.52f, 1f, 0.12f), weight);
                     break;
                 }
 
                 case Posture.Point:
-                    Place(_favourite, _shoulder[_favourite].position + _root.rotation * Mirror(PointSpot, _favourite), _root.rotation * Mirror(PointElbow, _favourite), weight);
+                {
+                    float sweep = Mathf.Sin(_clock * 4f);
+                    Vector3 point = Mirror(PointSpot, _favourite) + new Vector3(0.14f * sweep, 0.055f * sweep * sweep, 0f);
+                    Place(_favourite, _shoulder[_favourite].position + _root.rotation * point, _root.rotation * Mirror(PointElbow, _favourite), weight);
+                    AimHand(_favourite, _root.rotation * point, weight);
                     break;
+                }
                 case Posture.Clap:
                 {
-                    float open = Mathf.Abs(Mathf.Sin(_clock * Claps * Mathf.PI)) * ClapOpen;
+                    float separation = Mathf.Abs(Mathf.Sin(_clock * Claps * Mathf.PI));
+                    float open = Mathf.Max(0f, separation - 0.15f) * (ClapOpen / 0.85f);
                     Vector3 centre = (_shoulder[0].position + _shoulder[1].position) * 0.5f;
                     for (int side = 0; side < 2; side++)
                     {

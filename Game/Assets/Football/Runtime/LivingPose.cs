@@ -146,10 +146,22 @@ namespace Football.Game
             float pitch = _pitch.Value, roll = _roll.Value, crouch = Mathf.Max(0f, _crouch.Value) + _guard * t.GuardCrouch, trunk = _trunkStyle * t.StyleTrunk * _free + _guard * t.GuardTrunk;
             float out0 = Mathf.Max(0f, _arms.Value) * t.ArmSpread + _guard * t.GuardArms + (_armStyle * t.StyleArms) * _free, reach = -pitch * t.ArmLag;
             float bend = _guard * t.GuardElbows + _elbowStyle * t.StyleElbows * _free;
+            // Usar la zancada que se está viendo evita desfasar los hombros al
+            // pasar del trote al pique. La pierna adelantada lleva su hombro atrás.
+            float pace = Mathf.Clamp01(state.Velocity.sqrMagnitude / 30f) * _free;
+            if (pace > Tiny)
+            {
+                float stride = (_hip[1].localRotation * _kneeAt[1]).z - (_hip[0].localRotation * _kneeAt[0]).z;
+                float counter = Mathf.Clamp(stride * 11f, -7f, 7f) * pace * (1f - _guard);
+                _chest.localRotation *= Quaternion.Euler(0f, counter, -counter * 0.24f);
+            }
+
+            // En el cambio de dirección el brazo exterior compensa el giro.
+            float outside = Mathf.Clamp(roll, -12f, 12f) * _free;
             for (int side = 0; side < 2; side++)
             {
                 float sign = side == 0 ? -1f : 1f;
-                _shoulder[side].localRotation = Quaternion.Euler(-reach, 0f, sign * out0) * _shoulder[side].localRotation;
+                _shoulder[side].localRotation = Quaternion.Euler(-reach, 0f, sign * (out0 + Mathf.Max(0f, sign * outside))) * _shoulder[side].localRotation;
                 _elbow[side].localRotation = Quaternion.Euler(-bend, 0f, 0f) * _elbow[side].localRotation;
             }
 
@@ -240,8 +252,10 @@ namespace Football.Game
             if (state.OnBall)
             {
                 float up = Mathf.SmoothStep(0f, 1f, 0.5f + Mathf.Sin((_clock * _tuning.HeadUpsPerSecond + _phase) * TwoPi));
-                yaw = Mathf.Lerp(yaw, 0f, up);
-                pitch = Mathf.Lerp(pitch, 0f, up);
+                // Al levantar la vista busca opciones de pase a ambos lados.
+                float scan = Mathf.Sin((_clock * 0.39f + _phase) * TwoPi);
+                yaw = Mathf.Lerp(yaw, scan * 23f, up);
+                pitch = Mathf.Lerp(pitch, 4f, up);
             }
 
             yaw += Mathf.Sin((_clock * _tuning.GlancesPerSecond + _phase) * TwoPi) * _tuning.GlanceDegrees;

@@ -46,7 +46,12 @@ namespace Football.Game
             }
 
             float landed = since - LeapAir;
-            return Planted(Mathf.Exp(-landed / LandSeconds * 3f) + 0.05f * Mathf.Sin(landed * 11f));
+            // Al contacto se mantiene la última pose del vuelo. Absorbe el
+            // peso durante 110 ms antes de levantarse, sin saltar 20 cm de golpe.
+            const float absorb = 0.11f;
+            float give = landed < absorb ? Mathf.SmoothStep(0f, 1f, landed / absorb)
+                : Mathf.SmoothStep(1f, 0f, (landed - absorb) / LandSeconds);
+            return Planted(give);
         }
 
         private static FigurePose Crouched()

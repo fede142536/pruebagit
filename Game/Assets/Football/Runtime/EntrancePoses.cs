@@ -12,7 +12,10 @@ namespace Football.Game
         public const int Waits = 6;
 
         /// <summary>Formas distintas de saludar a la gente.</summary>
-        public const int Greetings = 5;
+        public const int Greetings = 6;
+
+        /// <summary>Saludo que arranca al salir de la manga, en lugar de repetirse en bucle.</summary>
+        public const int BadgeSalute = 5;
 
         private const float HopRate = 1.7f, HopHeight = 0.055f, ShakeRate = 3.2f, SwayRate = 0.21f, NeckRate = 0.33f, BreathRate = 0.35f;
         private const float WaveRate = 1.5f, ClapRate = 1.9f, ShakeHandsRate = 1.7f, HuddleRate = 1.25f, HuddleHop = 0.035f;
@@ -90,7 +93,9 @@ namespace Football.Game
                     // Un brazo en alto, saludando.
                     p.HandR = new Vector3(0.36f + 0.07f * wave, 1.95f, 0.08f);
                     p.ElbowR = new Vector3(1f, -0.1f, -0.1f);
-                    p.WristR = new Vector3(0f, 0f, -14f * wave);
+                    p.WristR = new Vector3(0f, 0f, -20f * Mathf.Sin(time * WaveRate * Mathf.PI * 2f - 0.55f));
+                    p.Trunk.y = 9f + 4f * wave;
+                    p.Head.y = 15f + 10f * Mathf.Sin(time * 2f);
                     return p;
                 case 1:
                     // Aplaude por encima de la cabeza.
@@ -108,6 +113,17 @@ namespace Football.Game
                     p.HandR = new Vector3(-0.07f, 1.3f, 0.19f + 0.05f * FanPoses.Hop(time * 1.6f));
                     p.ElbowR = new Vector3(1f, -0.7f, 0f);
                     p.Head = new Vector3(-3f, 0f, 0f);
+                    return p;
+                case BadgeSalute:
+                    // Saluda a la popular: toca el escudo, asiente y alza el puño.
+                    float reach = Mathf.SmoothStep(0f, 1f, (time - 0.42f) / 0.52f);
+                    float arc = 4f * reach * (1f - reach);
+                    p.HandR = Vector3.Lerp(new Vector3(-0.075f, 1.32f, 0.21f), new Vector3(0.33f, 1.96f, 0.1f), reach);
+                    p.HandR.z += 0.23f * arc;
+                    p.HandR.y += 0.04f * reach * wave;
+                    p.ElbowR = new Vector3(1f, -0.65f * (1f - reach), -0.22f);
+                    p.Trunk.y = 12f * reach;
+                    p.Head = new Vector3(12f * (1f - reach) - 9f * reach, 16f * reach, 0f);
                     return p;
                 default:
                     p = FanPoses.Clapping(0.16f * FanPoses.Wave(time * ClapRate));

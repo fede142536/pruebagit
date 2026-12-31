@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Después de Tools/build-web.sh, ejecutar dotnet run desde Tools/AnimationCheck.
+       Para comprobar la compilación rápida, agregar -p:WebBuild=rapido. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <WebBuild Condition="'$(WebBuild)' == ''">completo</WebBuild>
+    <PotreroDll>$(MSBuildThisFileDirectory)../../Web/bin/$(WebBuild)/Potrero.dll</PotreroDll>
+  </PropertyGroup>
+  <Target Name="RequireWeb" BeforeTargets="ResolveAssemblyReferences">
+    <Error Condition="!Exists('$(PotreroDll)')" Text="Primero compilá la versión web con Tools/build-web.sh." />
+  </Target>
+  <ItemGroup>
+    <Reference Include="Potrero" HintPath="$(PotreroDll)" />
+  </ItemGroup>
+</Project>

@@ -39,14 +39,15 @@ void main(){vec3 p=uW*vec4(aP,1.);float look=floor(aU.x*.5+.01),cx=aU.x-2.*look,
 vec2 d=max(abs(p.xz)-uPitch.xy-uPitch.z,0.),n=-sign(p.xz)*d/(length(d)+.001);
 if(uGap.x*p.x>0.&&d.x<abs(uGap.x)&&abs(p.z-uGap.y)<uGap.z){gl_Position=vec4(2.,2.,2.,1.);return;}
 bool e=abs(p.x)>uPitch.x+1.&&abs(p.z)<uPitch.y+8.;float a=e?(p.x<0.?uCrowd.x:uCrowd.y):uCrowd.z,beat=uMood.y;
+float sector=(e?p.z:p.x)*.024+(d.x+d.y)*.035;beat-=sector;
 float turn=fract(uTime*(.09+.07*r)+ph*7.),slow=smoothstep(0.,.06,turn)-smoothstep(.5,.56,turn);
 vec3 s=seat>.5?vec3(10.,11.,slow):vec3(0.,1.,slow);
 float kind=fract(ph*13.7),swing=.5-.5*cos(TAU*(beat+.14*ph));
 vec3 chant=kind<.62?vec3(swing<.5?2.:3.,swing<.5?3.:4.,smoothstep(.15,.85,fract(swing*1.999))):kind<.8?vec3(5.,6.,smoothstep(.2,.8,.5-.5*cos(TAU*(2.*beat+.1*ph)))):vec3(7.,8.,smoothstep(.1,.9,swing));
 s=blend(s,chant,smoothstep(0.,.1,a-mix(.1,.3,seat)-.7*r));
 s=blend(s,vec3(9.,1.,step(.6,kind)),smoothstep(0.,.1,uMood.x-.7*r));
-float party=fract(uTime*(1.7+.6*r)+ph);s=blend(s,vec3(7.,8.,smoothstep(.1,.9,.5-.5*cos(TAU*party))),smoothstep(0.,.1,uCheer.w-.55*r));
-float up=abs(sin(3.1416*(beat*2.+.12*ph)))*.13*smoothstep(.55,.95,a)*(1.-seat)+abs(sin(uTime*(6.3+1.4*r)+ph*TAU))*.3*uCrowd.w;
+float party=fract(uTime*(1.7+.6*r)+ph-sector);s=blend(s,vec3(7.,8.,smoothstep(.1,.9,.5-.5*cos(TAU*party))),smoothstep(0.,.1,uCheer.w-.55*r));
+float up=abs(sin(3.1416*(beat*2.+.12*ph)))*.13*smoothstep(.55,.95,a)*(1.-seat)+max(0.,sin(TAU*party))*.3*uCrowd.w;
 float v=.3*(d.x*(p.x<0.?uCheer.x:uCheer.y)+d.y*uCheer.z)/(d.x+d.y+.001);p.xz-=sign(p.xz)*d*v;p.y+=up-.5*v*(d.x+d.y);
 vec2 c=normalize(uEye.xz-p.xz+1e-4),right=vec2(-c.y,c.x);float sn=dot(n,right),view=step(.5+.24*(r-.5),abs(atan(sn,dot(n,c))));float mirror=view>.5?(sn<0.?-1.:1.):1.-2.*flip;
 float big=max(wide(s.x)*step(s.z,.999),wide(s.y)*step(.001,s.z)),tall=.72+.15*(aN.x+1.);vec2 crop=vec2(mix(.6,1.,big),mix(mix(.84,.66,seat),1.,big));

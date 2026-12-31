@@ -20,9 +20,9 @@ namespace Football.Game
         private const float PaperTop = 8f, PaperStandTop = 11f;
         private const float GreetTurnHost = 0f, GreetTurnGuest = 62f, PhotoAfterFlash = 0.5f;
         private static readonly float[] TeamPhotoFlashes = { 1f, 1.65f };
-        private static readonly int[] HostGestures = { 0, 1, CrossGesture, NoGesture, 2, 4, 0, NoGesture, 1, 3, 0 };
+        private static readonly int[] HostGestures = { EntrancePoses.BadgeSalute, 1, CrossGesture, NoGesture, 2, 4, 0, NoGesture, 1, 3, 0 };
         private static readonly int[] GuestGestures = { NoGesture, 4, CrossGesture, NoGesture, NoGesture, 4, NoGesture, 3, NoGesture, 4, NoGesture };
-        private static readonly int[] LineGestures = { 3, 0, 4, 0, 3 };
+        private static readonly int[] LineGestures = { EntrancePoses.BadgeSalute, 0, 4, EntrancePoses.BadgeSalute, 3 };
 
         private readonly int[] _tiCaptain = new int[2];
         private readonly float[] _tiHalf = new float[2];
@@ -426,7 +426,7 @@ namespace Football.Game
                     }
 
                     speed = t.WalkSpeed;
-                    wanted = WalkingGesture(model, rank, host, outside, clock);
+                    wanted = WalkingGesture(model, rank, host, outside, clock, speed);
                     break;
                 case EntranceShot.Sky:
                     Vector2 left = _script.JoinFrom(side, rank);
@@ -439,7 +439,8 @@ namespace Football.Game
                     int place = k - IntroGroupFirst;
                     if (team == IntroGroupTeam && place >= 0 && place < IntroGroupLength && (k + team) % 2 == 0 && _lineInto > LineGestureFrom && _lineInto < _script.LineSeconds - LineGestureTail)
                     {
-                        model.ActPose = EntrancePoses.Greeting(LineGestures[(k / 2 + team) % LineGestures.Length], clock);
+                        int salute = LineGestures[(k / 2 + team) % LineGestures.Length];
+                        model.ActPose = EntrancePoses.Greeting(salute, salute == EntrancePoses.BadgeSalute ? _lineInto - LineGestureFrom : clock);
                         model.ActUpper = true;
                         wanted = 1f;
                     }
@@ -504,7 +505,7 @@ namespace Football.Game
         }
 
         /// <summary>Lo que hace al pisar la cancha: el local saluda a su gente; el visitante, apenas; y uno de cada lado se persigna. Devuelve cuánto pesa el gesto.</summary>
-        private static float WalkingGesture(PlayerModel model, int rank, bool host, float outside, float clock)
+        private static float WalkingGesture(PlayerModel model, int rank, bool host, float outside, float clock, float speed)
         {
             int[] gestures = host ? HostGestures : GuestGestures;
             int gesture = gestures[rank % gestures.Length];
@@ -524,7 +525,8 @@ namespace Football.Game
             }
             else
             {
-                model.ActPose = EntrancePoses.Greeting(gesture, clock);
+                float since = (outside - GreetFrom - rank % 3 * GreetEvery) / Mathf.Max(0.1f, speed);
+                model.ActPose = EntrancePoses.Greeting(gesture, gesture == EntrancePoses.BadgeSalute ? since : clock);
             }
 
             model.ActUpper = true;
