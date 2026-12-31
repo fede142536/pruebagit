@@ -508,6 +508,20 @@ namespace Football.Core.MatchCore
         public float Restitution = 0.65f;
         /// <summary>Fracción de velocidad horizontal que se conserva al rebotar.</summary>
         public float BounceFriction = 0.82f;
+
+        // Derivado del clima de este partido, no se guarda en los datos de balance.
+        [NonSerialized] internal bool WetGrass;
+
+        internal float HorizontalRetention(float down)
+        {
+            if (!WetGrass) return BounceFriction;
+
+            // En césped mojado el pique rasante patina. Un impacto pleno
+            // conserva el coeficiente normal de lluvia.
+            float impact = MathUtil.Clamp01((down - MinBounceSpeed) / MathF.Max(MinBounceSpeed, 0.001f));
+            return MathUtil.Lerp(1f, BounceFriction, impact);
+        }
+
         /// <summary>Por debajo de esta velocidad vertical el balón deja de rebotar.</summary>
         public float MinBounceSpeed = 1.2f;
         /// <summary>Aceleración lateral por efecto: coeficiente × giro × velocidad.</summary>
@@ -2077,6 +2091,7 @@ namespace Football.Core.MatchCore
             Player.HeavyTouchRate *= Weather.RainMiscontrolScale;
             Ai.PassAngleErrorDeg *= Weather.RainKickErrorScale; // el césped mojado también se nota en la puntería: pases y remates un poco menos precisos
             Ai.ShotAngleErrorDeg *= Weather.RainKickErrorScale;
+            Ball.WetGrass = true;
             Ball.BounceFriction += (1f - Ball.BounceFriction) * Weather.RainSkid;
             Ball.Restitution *= Weather.RainBounceScale;
             Player.KeeperCatchMaxSpeed *= Weather.RainCatchScale;

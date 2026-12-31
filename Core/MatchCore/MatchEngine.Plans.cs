@@ -581,7 +581,8 @@ namespace Football.Core.MatchCore
                 }
 
                 path.Landing = path.Start + velocity * path.LandTime;
-                path.GroundSpeed = speed * Config.Ball.BounceFriction;
+                float down = MathF.Max(0f, g * path.LandTime - Ball.Vel.Z);
+                path.GroundSpeed = speed * Config.Ball.HorizontalRetention(down);
             }
 
             path.StopTime = path.GroundSpeed / path.Decel;

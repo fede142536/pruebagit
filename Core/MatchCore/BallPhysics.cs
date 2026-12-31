@@ -171,10 +171,7 @@ namespace Football.Core.MatchCore
                 {
                     float down = -ball.Vel.Z;
                     ball.Vel.Z = down * c.Restitution;
-                    // En un pique rasante, la pérdida horizontal crece de forma
-                    // continua desde cero hasta la fricción de un impacto pleno.
-                    float impact = MathUtil.Clamp01((down - c.MinBounceSpeed) / MathF.Max(c.MinBounceSpeed, GroundEpsilon));
-                    float retention = MathUtil.Lerp(1f, c.BounceFriction, impact);
+                    float retention = c.HorizontalRetention(down);
                     ball.Vel.X *= retention;
                     ball.Vel.Y *= retention;
                 }

@@ -47,7 +47,7 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
-        public void ShallowBounce_LosesLessSpeedThanFullImpact()
+        public void ShallowBounce_SkidsOnlyOnWetGrass()
         {
             _cfg.Ball.AirDrag = 0f;
             float Speed(float down)
@@ -58,6 +58,8 @@ namespace Football.Core.Tests.MatchCore
                 return ball.Vel.X;
             }
 
+            Assert.That(Speed(_cfg.Ball.MinBounceSpeed), Is.EqualTo(10f * _cfg.Ball.BounceFriction).Within(0.001f));
+            _cfg.ApplyWeather(MatchWeather.Rain);
             float full = Speed(3f * _cfg.Ball.MinBounceSpeed);
             Assert.That(full, Is.EqualTo(10f * _cfg.Ball.BounceFriction).Within(0.001f));
             Assert.That(Speed(_cfg.Ball.MinBounceSpeed), Is.InRange(full + 0.01f, 10f));
