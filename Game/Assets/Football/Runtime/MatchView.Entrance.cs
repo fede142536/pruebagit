@@ -429,8 +429,7 @@ namespace Football.Game
                     wanted = WalkingGesture(model, rank, host, outside, clock, speed);
                     break;
                 case EntranceShot.Sky:
-                    Vector2 left = _script.JoinFrom(side, rank);
-                    at = EntranceScript.Travel(left, _script.Slot(side, k), t.SkySeconds - _shotInto, t.SkySeconds, t.JoinSpeed, out heading, out speed);
+                    at = _script.Join(side, rank, k, _shotInto, out heading, out speed);
                     heading = speed > 0f ? heading : FaceAway;
                     break;
                 case EntranceShot.Lines:

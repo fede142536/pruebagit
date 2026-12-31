@@ -378,7 +378,7 @@ namespace Football.Game
                     speed = _t.TunnelWalk;
                     if (_f.Pit != null)
                     {
-                        at = _f.Pit.At(_t.TunnelFirst + rank * _t.TunnelGap * 0.5f - speed * into, _f.Pit.Lane(rank), out heading);
+                        at = _f.Pit.At(_t.TunnelFirst + rank * _t.TunnelGap * 0.5f - speed * into, 0f, out heading);
                         heading += HalfTurn;
                         return true;
                     }

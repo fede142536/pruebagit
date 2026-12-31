@@ -72,15 +72,15 @@ else f=TAU*(k-w*.6+ph);
 float v=.3*(d.x*(p.x<0.?uCheer.x:uCheer.y)+d.y*uCheer.z)/(d.x+d.y+.001)*step(.002,aC.b)*step(.985,aC.a);p.xz-=sign(p.xz)*d*v;p.y-=.5*v*(d.x+d.y);
 p+=n*(amp*(.75*sin(f)+.25*sin(f*2.3+ph*9.)));f=cos(f);vS=1.06*uGain.x*(1.-min(amp*2.6,.36)*(f>0.?f:f*.25));gl_Position=uVP*vec4(p,1.);}`,
     `uniform sampler2D uT;in highp vec2 vU;in float vS;out vec4 o;void main(){o=vec4(texture(uT,vU).rgb*vS,1.);}`],
-    shadow: [`layout(location=0)in vec3 aP;layout(location=7)in vec2 aB;layout(location=8)in float aW;uniform mat4 uVP;uniform vec4 uB[72];uniform vec3 uL;
+    shadow: [`layout(location=0)in vec3 aP;layout(location=7)in vec2 aB;layout(location=8)in float aW;uniform mat4 uVP;uniform vec4 uB[72];uniform vec3 uL;out float vHeight;
 void main(){int a=int(aB.x)*3,b=int(aB.y)*3;vec4 q=vec4(aP,1.);float w=aW,k=1.-aW;
 vec3 p=vec3(dot(uB[a]*w+uB[b]*k,q),dot(uB[a+1]*w+uB[b+1]*k,q),dot(uB[a+2]*w+uB[b+2]*k,q));
-p-=uL*(max(p.y-.015,0.)/max(uL.y,.25));p.y=.015;gl_Position=uVP*vec4(p,1.);}`,
-    `uniform float uDark;out vec4 o;void main(){o=vec4(.02,.08,.03,.4*uDark);}`],
+vHeight=max(p.y-.015,0.);p-=uL*(vHeight/max(uL.y,.25));p.y=.015;gl_Position=uVP*vec4(p,1.);}`,
+    `uniform float uDark;in float vHeight;out vec4 o;void main(){o=vec4(.025,.06,.045,mix(.47,.26,smoothstep(0.,1.8,vHeight))*uDark);}`],
     // Jugadores: misma luz, tela, piel y decales que FootballPlayer.shader.
     player: [`layout(location=0)in vec3 aP;layout(location=1)in vec4 aN;layout(location=2)in vec4 aC;layout(location=3)in vec2 aM;layout(location=4)in vec3 aD;layout(location=5)in vec4 aI;layout(location=6)in vec4 aK;
 layout(location=7)in vec2 aB;layout(location=8)in float aW;layout(location=9)in vec2 aT;uniform mat4 uVP;uniform vec4 uB[72],uS[5];uniform vec4 uC;uniform vec3 uEye;uniform float uDirt;
-out mediump vec4 vC;out vec3 vN;out vec3 vV;out mediump float vDirt;out float vFold;out mediump vec2 vM;out vec2 vT;out vec3 vD;out mediump vec3 vI;out mediump vec3 vK;
+out mediump vec4 vC;out vec3 vN;out vec3 vV;out mediump float vDirt;out float vFold;out highp vec2 vCloth;out mediump vec2 vM;out vec2 vT;out vec3 vD;out mediump vec3 vI;out mediump vec3 vK;
 void main(){int a=int(aB.x)*3,b=int(aB.y)*3;vec4 q=vec4(aP,1.);float w=aW,k=1.-aW;
 vec4 x=uB[a]*w+uB[b]*k,y=uB[a+1]*w+uB[b+1]*k,z=uB[a+2]*w+uB[b+2]*k;vec3 p=vec3(dot(x,q),dot(y,q),dot(z,q));
 vN=vec3(dot(x.xyz,aN.xyz),dot(y.xyz,aN.xyz),dot(z.xyz,aN.xyz));float L=fract(aM.x)*step(1.,aM.y)*step(.6,aC.a)*step(aC.a,.9);
@@ -88,9 +88,9 @@ if(L>0.){int c=int(aM.x);vec3 r=vec3(aN.w,aK.w*2.-1.,aI.w/127.),n=normalize(vec3
 float o=dot(d,n),A=uS[0].w*L*(.35+.65*smoothstep(-.01,.03,o)),f=uS[1].w+aP.y*27.+aP.x*8.+aP.z*5.;p+=d-n*(min(o,0.)*.92)+n*(A*(.5+.5*sin(f)));vN=normalize(vN)+vec3(0.,1.,0.)*(max(o,0.)*3.5-A*13.5*cos(f));}
 gl_Position=uVP*vec4(p,1.);vV=uEye-p;vC=vec4(aC.rgb*uC.rgb,aC.a);
 float low=clamp(1.-p.y/.75,0.,1.),n=fract(sin(dot(floor(p.xz*7.),vec2(12.9898,78.233)))*43758.5453);vDirt=clamp(low*low*uDirt*(.6+.4*n),0.,1.);
-vFold=aP.y*34.+aP.x*20.4+sin(aP.z*17.)*1.5;vM=vec2(aM.x*step(.9,aC.a),fract(aM.y));vT=aT;vD=aD;vI=aI.xyz;vK=aK.xyz;}`,
+vCloth=vec2(aP.x+aP.z*.63,aP.y);vFold=aP.y*34.+aP.x*20.4+sin(aP.z*17.)*1.5;vM=vec2(aM.x*step(.9,aC.a),fract(aM.y));vT=aT;vD=aD;vI=aI.xyz;vK=aK.xyz;}`,
     `${LIGHT}uniform float uRim,uSweat;uniform sampler2D uAtlas,uFace,uNames,uDetail,uCrests;
-in vec4 vC;in highp vec3 vN;in highp vec3 vV;in float vDirt;in highp float vFold;in vec2 vM;in highp vec2 vT;in highp vec3 vD;in vec3 vI;in vec3 vK;out vec4 o;
+in vec4 vC;in highp vec3 vN;in highp vec3 vV;in float vDirt;in highp float vFold;in highp vec2 vCloth;in vec2 vM;in highp vec2 vT;in highp vec3 vD;in vec3 vI;in vec3 vK;out vec4 o;
 vec3 ring(vec3 k){return dot(k,vec3(.299,.587,.114))>.5?vec3(.05):vec3(.97);}
 float at(sampler2D t,highp vec2 u){return textureLod(t,u,0.).r;}
 void main(){highp vec3 N=normalize(vN),p1=-dFdx(vV),p2=-dFdy(vV);highp vec2 u1=dFdx(vT),u2=dFdy(vT),c1=dFdx(vD.xy),c2=dFdy(vD.xy);vec3 n=N,v=normalize(vV),along=vec3(0.,1.,0.),al=vC.rgb;
@@ -102,10 +102,15 @@ if(f>4.5){al=mix(al,vK,vD.x);hair=vD.x;skin-=hair;}else if(f>3.5){vec3 m=texture
 al=mix(al,al*vec3(.86,.64,.62),m.g);al=mix(al,vK,g);al=mix(al,vK*.6,m.r*.9);hair=max(g,m.r)*skin;skin-=hair;occ*=1.-.3*g*hair;}}
 float ndl=dot(n,uL),fm=vM.y+step(vM.y,.0001);vec3 sky=mix(vec3(.72,.84,.68),vec3(1.16,1.17,1.24),n.y*.5+.5);
 float wr=clamp((ndl+.5)/1.5,0.,1.);vec3 diffuse=mix(vec3(1.),wr*.95*mix(1.,occ,.6)+.3*occ*sky,uAmt)+(1.-wr)*fabric*.17*uAmt;
-float fold=1.-.08*fabric*fm*(.5+.5*sin(vFold))*uAmt;
+// El tejido se atenúa al alejarse para que no parpadee en la toma general.
+highp vec2 threads=vCloth*310.;
+float threadFade=1.-smoothstep(.85,2.8,max(fwidth(threads.x),fwidth(threads.y)));
+float weave=(.5+.5*sin(threads.x)*sin(threads.y))*threadFade;
+float creases=.5+.5*sin(vFold+.55*sin(vCloth.y*16.));
+float fold=1.-fabric*uAmt*(.095*fm*creases+.055*weave);
 float term=clamp(1.-abs(ndl),0.,1.)*skin*.18*uAmt;vec3 h=normalize(uL+v);float nh=max(clamp(dot(n,h),0.,1.),.001);
 float ss=clamp(.3+vM.x*uSweat*.25,0.,1.),sp=skin*pow(nh,mix(6.,60.,ss))*ss*.45+skin*vM.x*uSweat*pow(nh,40.)*.35;
-float spec=(boots*pow(nh,48.)*.7+hair*(vT.x>0.?pow(max(1.-dot(along,h)*dot(along,h),.001),24.)*.2:pow(nh,10.)*.22)+sp)*uAmt*step(0.,ndl)*occ;
+float spec=(boots*pow(nh,48.)*.7+hair*(vT.x>0.?pow(max(1.-dot(along,h)*dot(along,h),.001),24.)*.2:pow(nh,10.)*.22)+sp+.045*fabric*pow(nh,9.))*uAmt*step(0.,ndl)*occ;
 float edge=pow(max(1.-clamp(abs(dot(n,v)),0.,1.),.001),3.5)*uRim;
 if(f>3.5){}else if(f>2.5){highp vec2 r=vec2(vD.x,vD.y-.15);float d=abs(fract(atan(r.x,r.y)*6.3)-.5)*2.,g=1.-smoothstep(.42,.62,d),w=.5+.5*sin(length(r)*480.);al=mix(al,vK*mix(.7,1.15,w),g*.95);}
 else if(f>1.5){highp vec2 u=vD.xy;if(u.x>0.&&u.x<1.&&u.y>0.&&u.y<1.){float q=floor(vI.z+.5);vec4 t=textureLod(uFace,(u+vec2(mod(q,2.),floor(q*.5)))*.5,0.);float e=step(.45,u.y);

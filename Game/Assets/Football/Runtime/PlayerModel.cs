@@ -193,6 +193,7 @@ namespace Football.Game
         private readonly float[] _pinEnable = new float[2];
         private readonly Vector3[] _pinPosition = new Vector3[2];
         private bool _hasPose;
+        private float _gaitSpeed;
         private int _level;
         private readonly float _pelvisHeight;
         private readonly float _armOutDegrees;   // cuánto se abre el brazo del cuerpo en reposo (pose en A del cuerpo importado; 0 en el procedural)
@@ -539,7 +540,9 @@ namespace Football.Game
             _hasShownHeading = true;
             Root.localRotation = Quaternion.Euler(0f, 90f - _shownHeading.Value, 0f);
 
-            float relative = Mathf.Clamp01(speed / topSpeed);
+            // Conserva el apoyo al frenar y evita que el busto cambie de inclinación en un solo cuadro.
+            _gaitSpeed = Mathf.Lerp(speed, _gaitSpeed, Mathf.Exp(-deltaTime * (speed < _gaitSpeed ? 14f : 9f)));
+            float relative = Mathf.Clamp01(_gaitSpeed / topSpeed);
             float target = speed < IdleSpeed ? 0f : Mathf.Lerp(MinSwing, MaxSwing, relative);
             _amplitude = Mathf.Lerp(_amplitude, target, 1f - Mathf.Exp(-SwingResponse * deltaTime));
             // La cadencia sale de la velocidad del suelo y del largo de la zancada (cuatro alcances por ciclo): así el pie de apoyo
@@ -591,8 +594,10 @@ namespace Football.Game
             float legOut = 0f; // apertura de la pierna que golpea (pase con el interior)
             float twist = 0f;  // giro de cadera
             float lean = relative * MaxLean;
-            float roll = 0f;
-            float lift = Mathf.Abs(Mathf.Sin(_phase)) * Bob * relative;
+            float stepWeight = Mathf.Clamp01(_amplitude / MaxSwing);
+            float roll = Mathf.Cos(_phase) * 2.3f * stepWeight;
+            // Dos apoyos por ciclo. La cadera baja al cargar el peso y sube al pasar sobre el pie.
+            float lift = -Mathf.Cos(2f * _phase + 0.35f) * Bob * relative * 0.55f;
             float baseLegL = legL, baseLegR = legR, baseKneeL = kneeL, baseKneeR = kneeR, baseArmL = armL, baseArmR = armR;
             float baseSpreadL = armSpreadL, baseSpreadR = armSpreadR, baseLean = lean, baseLift = lift;
 
@@ -926,7 +931,10 @@ namespace Football.Game
             _clips.Suppress = Attention && speed < IdleSpeed;
             float moveYaw = MoveHeading.HasValue ? -Mathf.DeltaAngle(_shownHeading.Value, course) : 0f, spin = deltaTime > 0f ? Mathf.DeltaAngle(before, _shownHeading.Value) / deltaTime : 0f;
             _clips.Injured = Injured;
-            _clips.Update(deltaTime, action, speed, moveYaw, spin, diveRight, diveHeight, holdingThrow, holdingBall);
+            // La mezcla de caminar, trotar y correr también sigue la transición de velocidad.
+            // Al quedar quieto, se usa el reposo del clip para no seguir dando pasos en el lugar.
+            float clipSpeed = speed < IdleSpeed ? speed : Mathf.Clamp(_gaitSpeed, speed * 0.85f, speed * 1.15f);
+            _clips.Update(deltaTime, action, clipSpeed, moveYaw, spin, diveRight, diveHeight, holdingThrow, holdingBall);
             ShapeKick(u);
             _living.Apply(new LivingState
             {
@@ -982,7 +990,11 @@ namespace Football.Game
         public bool ActSteady { get; set; }
 
         /// <summary>Hubo un corte de cámara y aparece en otro lado: el cuerpo no gira hasta el rumbo nuevo, ya está así.</summary>
-        public void Cut() => _hasShownHeading = false;
+        public void Cut()
+        {
+            _hasShownHeading = false;
+            _gaitSpeed = 0f;
+        }
 
         private void Act()
         {

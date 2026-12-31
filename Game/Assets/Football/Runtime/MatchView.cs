@@ -2350,7 +2350,7 @@ namespace Football.Game
             float dx = tunnel.x - gx, dy = tunnel.y - gy;
             if (_pit != null && IsHost(i))
             {
-                bool seen = _pit.Leave(new Vector2(gx, gy), _pit.Lane(i), (t - _woLeave[i]) * _woSpeed[i], out Vector2 at, out heading);
+                bool seen = _pit.Leave(new Vector2(gx, gy), (t - _woLeave[i]) * _woSpeed[i], out Vector2 at, out heading);
                 x = at.x;
                 y = at.y;
                 speed = _woSpeed[i];

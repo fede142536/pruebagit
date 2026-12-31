@@ -98,6 +98,16 @@ namespace Football.Game
                 tuning.FacesSeconds, tuning.BacksSeconds, tuning.OutSeconds, tuning.StandSeconds, tuning.SkySeconds, lines * LineSeconds, tuning.TossSeconds, tuning.HuddleSeconds, tuning.RunSeconds,
                 tuning.DroneSeconds, tuning.WalkSeconds, tuning.GreetSeconds, tuning.BurstSeconds, tuning.PopularSeconds, tuning.CaptainsSeconds, tuning.BootsSeconds, tuning.PhotoSeconds * 2f
             };
+            if (_pit != null)
+            {
+                float tail = -_pit.FileAt(perTeam - 1, 0f);
+                float fieldArrival = (tail + _pit.OnPitch) / tuning.WalkSpeed;
+                if (variant == 1) seconds[(int)EntranceShot.Stand] = Mathf.Max(tuning.StandSeconds,
+                    fieldArrival - tuning.DroneWalkLead - tuning.WalkSeconds);
+                seconds[(int)EntranceShot.Burst] = Mathf.Max(tuning.BurstSeconds,
+                    (tuning.BurstFirst + (perTeam - 1) * tuning.BurstGap + _pit.OnPitch) / tuning.BurstSpeed);
+            }
+
             _order = Orders[Mathf.Clamp(variant, 0, Orders.Length - 1)];
             _from = new float[_order.Length + 1];
             for (int i = 0; i < Kinds; i++)
@@ -201,7 +211,7 @@ namespace Football.Game
             if (side > 0f && _pit != null)
             {
                 outside = _pit.FileAt(rank, advance);
-                return _pit.At(outside, _pit.Lane(rank), out heading);
+                return _pit.At(outside, 0f, out heading);
             }
 
             Vector2 at = File(side, rank, advance);
@@ -215,7 +225,32 @@ namespace Football.Game
         public Vector2 JoinFrom(float side, int rank)
         {
             float advance = Advance(From(EntranceShot.Sky));
-            return side > 0f && _pit != null ? _pit.At(Mathf.Max(0.3f + rank % 2, _pit.FileAt(rank, advance)), _pit.Lane(rank), out _) : File(side, rank, advance);
+            return side > 0f && _pit != null ? _pit.At(_pit.FileAt(rank, advance), 0f, out _) : File(side, rank, advance);
+        }
+
+        /// <summary>En la toma aérea el local termina de subir antes de formar.</summary>
+        public Vector2 Join(float side, int rank, int slot, float into, out float heading, out float speed)
+        {
+            Vector2 target = Slot(side, slot);
+            float duration = _t.SkySeconds;
+            if (side <= 0f || _pit == null)
+                return Travel(JoinFrom(side, rank), target, duration - into, duration, _t.JoinSpeed, out heading, out speed);
+
+            float start = _pit.FileAt(rank, Advance(From(EntranceShot.Sky)));
+            if (start >= _pit.OnPitch)
+                return Travel(_pit.At(start, 0f, out _), target, duration - into, duration, _t.JoinSpeed, out heading, out speed);
+
+            Vector2 gate = _pit.At(_pit.OnPitch, 0f, out _);
+            float tunnelDistance = _pit.OnPitch - start;
+            // En el túnel todos avanzan a la misma velocidad, así se conserva el orden de la fila.
+            float tail = _pit.OnPitch - _pit.FileAt(_perTeam - 1, Advance(From(EntranceShot.Sky)));
+            float tunnelTime = duration * 0.65f;
+            speed = Mathf.Max(1f, tail / tunnelTime);
+            float gateTime = tunnelDistance / speed;
+            if (into < gateTime)
+                return _pit.At(start + speed * into, 0f, out heading);
+
+            return Travel(gate, target, duration - into, duration - gateTime, float.MaxValue, out heading, out speed);
         }
 
         /// <summary>Lugar de los árbitros al frente de las dos filas.</summary>
@@ -271,7 +306,7 @@ namespace Football.Game
             float outside = _t.BurstSpeed * into - _t.BurstFirst - rank * _t.BurstGap, open = Mathf.Max(0f, outside);
             if (_pit != null)
             {
-                Vector2 at = _pit.At(outside, _pit.Lane(rank), out heading);
+                Vector2 at = _pit.At(outside, 0f, out heading);
                 float past = Mathf.Max(0f, outside - _pit.OnPitch);
                 heading = past > 0f ? Mathf.Atan2(1f, -2f * _t.BurstBend * past) * Mathf.Rad2Deg : heading;
                 return at - new Vector2(_t.BurstBend * past * past, 0f);

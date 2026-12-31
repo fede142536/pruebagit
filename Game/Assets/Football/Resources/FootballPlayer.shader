@@ -162,7 +162,7 @@ Shader "Football/Player"
                 half dirt : TEXCOORD3;
                 half fold : TEXCOORD4;
                 half2 masks : TEXCOORD5;
-                half weave : TEXCOORD6;
+                float2 cloth : TEXCOORD6;
                 float3 decalUv : TEXCOORD7;
                 half3 decalData : TEXCOORD8;
                 half3 ink : TEXCOORD9;
@@ -260,7 +260,7 @@ Shader "Football/Player"
                 output.ink = (half3)input.ink;
                 output.detail = input.detail;
                 // Trama: dos ondas cruzadas finas en el espacio de la pieza (se interpolan; no hace falta textura).
-                output.weave = (half)(sin(p.x * _WeaveFrequency + p.y * _WeaveFrequency) * sin(p.y * _WeaveFrequency - p.z * _WeaveFrequency));
+                output.cloth = float2(p.x + p.z * 0.63, p.y);
                 return output;
             }
 
@@ -359,8 +359,11 @@ Shader "Football/Player"
                 half3 diffuse = lerp(half3(1.0h, 1.0h, 1.0h), wrapped * _LightGain * lerp(1.0h, occlusion, ContactShare) + ambient, _FootballLightAmount);
                 diffuse += (1.0h - wrapped) * fabric * ClothGlow * _FootballLightAmount; // la tela deja pasar la luz: a contraluz la camiseta no pierde su color (D-238)
 
-                half fold = 1.0h - _FoldStrength * fabric * foldMask * (0.5h + 0.5h * sin(input.fold)) * _FootballLightAmount;
-                fold *= 1.0h - _WeaveStrength * fabric * (1.0h - detailed) * (0.5h + 0.5h * input.weave) * _FootballLightAmount;
+                float2 threads = input.cloth * (_WeaveFrequency + 50.0);
+                float threadFade = 1.0 - smoothstep(0.85, 2.8, max(fwidth(threads.x), fwidth(threads.y)));
+                half weave = (0.5h + 0.5h * sin(threads.x) * sin(threads.y)) * threadFade;
+                half creases = 0.5h + 0.5h * sin(input.fold + 0.55h * sin(input.cloth.y * 16.0));
+                half fold = 1.0h - fabric * _FootballLightAmount * ((_FoldStrength + 0.015h) * foldMask * creases + _WeaveStrength * weave);
 
                 // Piel: la luz que atraviesa la piel calienta la penumbra (subdérmica, barata: sin texturas ni pasadas).
                 half terminator = saturate(1.0h - abs(ndl)) * skin * _Subsurface * _FootballLightAmount;
@@ -549,6 +552,7 @@ Shader "Football/Player"
             struct ShadowVaryings
             {
                 float4 positionCS : SV_POSITION;
+                float height : TEXCOORD0;
             };
 
             ShadowVaryings VertShadow(ShadowAttributes input)
@@ -557,6 +561,7 @@ Shader "Football/Player"
                 float3 p = TransformObjectToWorld(input.positionOS.xyz);
                 float3 l = _FootballLightDir.xyz;
                 float height = max(p.y - _ShadowHeight, 0.0);
+                output.height = height;
                 // Se desplaza el vértice por el rayo de luz hasta el plano del césped (la luz nunca queda casi horizontal).
                 float3 onGround = p - l * (height / max(l.y, 0.25));
                 onGround.y = _ShadowHeight;
@@ -571,7 +576,7 @@ Shader "Football/Player"
 
             half4 FragShadow(ShadowVaryings input) : SV_Target
             {
-                return half4(_ShadowColor.rgb, _ShadowStrength * _FootballShadow); // con cielo cubierto o de noche, más clara
+                return half4(_ShadowColor.rgb, _ShadowStrength * _FootballShadow * lerp(1.175h, 0.65h, smoothstep(0.0, 1.8, input.height))); // con cielo cubierto o de noche, más clara
             }
             ENDHLSL
         }
