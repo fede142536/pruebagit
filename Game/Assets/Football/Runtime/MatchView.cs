@@ -2677,13 +2677,21 @@ namespace Football.Game
                 if (BallInRefereeHands)
                 {
                     ballPosition = _officials.BallHold;
+                    _lastBall = ballPosition;
                     bz = ballPosition.y;
                     bx = ballPosition.x;
                     by = ballPosition.z;
                 }
                 else
                 {
-                    RollBall(ballPosition);
+                    if (_inHands > 0f)
+                    {
+                        _lastBall = ballPosition;
+                    }
+                    else
+                    {
+                        RollBall(ballPosition, size, bz, Mathf.Lerp(previous.BallSpin, current.BallSpin, alpha) * deltaTime);
+                    }
                 }
 
                 _ball.localPosition = ballPosition;
@@ -2804,19 +2812,32 @@ namespace Football.Game
             }
         }
 
-        private void RollBall(Vector3 position)
+        private void RollBall(Vector3 position, float diameter, float height, float spin)
         {
             Vector3 moved = position - _lastBall;
             _lastBall = position;
             moved.y = 0f;
             float distance = moved.magnitude;
-            if (distance < 0.001f || distance > 5f)
+            if (distance > 5f)
+            {
+                return;
+            }
+
+            // El eje vertical del motor pasa a Y en Unity, con el giro invertido.
+            if (Mathf.Abs(spin) > 0.0001f && moved.sqrMagnitude > 0f)
+            {
+                _ball.localRotation = Quaternion.AngleAxis(-spin * Mathf.Rad2Deg, Vector3.up) * _ball.localRotation;
+            }
+
+            if (distance < 0.001f)
             {
                 return;
             }
 
             Vector3 axis = Vector3.Cross(Vector3.up, moved / distance);
-            float degrees = distance / (BallVisualSize * 0.5f) * Mathf.Rad2Deg;
+            // En vuelo se pierde la relación de rodadura con el suelo.
+            float roll = Mathf.Lerp(1f, 0.22f, Mathf.Clamp01(height / diameter));
+            float degrees = roll * distance / (diameter * 0.5f) * Mathf.Rad2Deg;
             _ball.localRotation = Quaternion.AngleAxis(degrees, axis) * _ball.localRotation;
         }
 

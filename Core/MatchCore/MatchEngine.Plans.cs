@@ -105,6 +105,21 @@ namespace Football.Core.MatchCore
                 y = MathUtil.Clamp(y + team.WingGuard * dir * ai.WingGuardShift, -Pitch.HalfWidth + Config.Tuning.SideMargin, Pitch.HalfWidth - Config.Tuning.SideMargin);
             }
 
+            else if (state == PlayState.Defending && FacesHuman(team) && PlayersPerTeam >= ai.WingGuardMinPlayers)
+            {
+                // Si insiste por dentro, achicar el bloque. Un cambio de frente lo vuelve a abrir.
+                float[] attacks = Teams[1 - team.Index].RecentAttack;
+                float total = attacks[LeftZone] + attacks[CentreZone] + attacks[RightZone];
+                if (total >= ai.WingGuardMinSeconds && total > 0f)
+                {
+                    float focus = MathUtil.Clamp01((attacks[CentreZone] / total - ai.WingGuardOn) /
+                        MathF.Max(0.01f, 1f - ai.WingGuardOn));
+                    float central = 1f - MathUtil.Clamp01(MathF.Abs(Ball.Pos.Y) / MathF.Max(0.01f, ai.AttackZoneWing * Pitch.HalfWidth));
+                    float squeeze = MathF.Min(MathF.Abs(y), ai.WingGuardShift * MathF.Abs(y) / Pitch.HalfWidth);
+                    y -= MathF.Sign(y) * squeeze * focus * central;
+                }
+            }
+
             var anchor = new Vec2(dir * MathUtil.Lerp(-Pitch.HalfLength, Pitch.HalfLength, x), y);
             if (state == PlayState.Defending || state == PlayState.Loose && LastToucher != null && LastToucher.Team != p.Team)
             {

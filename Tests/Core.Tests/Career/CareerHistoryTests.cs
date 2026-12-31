@@ -8,6 +8,34 @@ namespace Football.Core.Tests.Career
     /// <summary>Historial de competiciones, calendario del usuario, cruces de la copa y cartel de campeón.</summary>
     public class CareerHistoryTests
     {
+        [Test]
+        public void BalanceUsesClubPerspectiveAndOnlyPlayedOfficialFixtures()
+        {
+            CareerSession s = CareerSessionTests.NewCareer(9);
+            int year = s.Data.Season;
+            var fixtures = s.UserFixtures(year);
+            var home = fixtures.First(f => f.HomeClubId == s.Data.UserClubId);
+            var away = fixtures.First(f => f.AwayClubId == s.Data.UserClubId);
+            home.HomeGoals = 3;
+            home.AwayGoals = 0;
+            away.HomeGoals = 2;
+            away.AwayGoals = 1;
+            Assert.That(s.SeasonBalance(year), Is.EqualTo((1, 0, 1, 4, 2)));
+            Assert.That(s.SeasonBalance(year - 1), Is.EqualTo((0, 0, 0, 0, 0)));
+        }
+
+        [Test]
+        public void PlayoffsAndPromotionAreNotExtraTitles()
+        {
+            var r = new CompetitionRecord { Finished = true, UserChampion = true, Kind = TournamentKind.Apertura };
+            Assert.That(CareerSession.CountsAsTitle(r), Is.True);
+            foreach (var kind in new[] { TournamentKind.Promotion, TournamentKind.AperturaPlayoff, TournamentKind.ClausuraPlayoff })
+            {
+                r.Kind = kind;
+                Assert.That(CareerSession.CountsAsTitle(r), Is.False);
+            }
+        }
+
         private static void PlayUntilSeasonEnds(CareerSession s)
         {
             DayOutcome outcome;

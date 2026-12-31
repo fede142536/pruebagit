@@ -44,7 +44,6 @@
   const store = {
     db: null, local: false, when: {}, memory: new Map(),
     // Cuándo cambió cada archivo: decide cuál vale cuando también hay copia en la cuenta.
-    stamp(n, at) { this.when[n] = at; try { const v = JSON.stringify(this.when); this.write(s => s.put(v, STAMPS)); if (this.local) localStorage.setItem('potrero/' + STAMPS, v); } catch (e) { console.warn(e); } },
     async open() {
       try {
         this.db = await new Promise((ok, no) => { const r = indexedDB.open('potrero', 1); r.onupgradeneeded = () => r.result.createObjectStore('files'); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); setTimeout(() => no(new Error('sin respuesta')), 4000); });
@@ -56,10 +55,52 @@
       } catch (e) { return []; }
     },
     get works() { return !!this.db || this.local; },
-    // Se confirma en el acto: si no, al cerrar la página enseguida (guardar y salir) el navegador descarta lo que estaba escribiendo (D-269).
-    write(f) { if (!this.db) return; const t = this.db.transaction('files', 'readwrite'); f(t.objectStore('files')); if (t.commit) t.commit(); },
-    put(n, v, at) { this.stamp(n, at || Date.now()); try { this.write(s => s.put(v, n)); if (this.local) localStorage.setItem('potrero/' + n, v); if (!this.works) this.memory.set(n, v); } catch (e) { console.warn('No se pudo guardar ' + n, e); } if (!at) cloud.push(n); },
-    remove(n, at) { this.stamp(n, at || Date.now()); try { this.write(s => s.delete(n)); if (this.local) localStorage.removeItem('potrero/' + n); this.memory.delete(n); } catch (e) { console.warn(e); } if (!at) cloud.push(n); },
+    // Cada transacción lee la última versión confirmada de las fechas. Una
+    // escritura posterior nunca arrastra la fecha de una operación abortada.
+    put(n, v, at) { this.change(n, v, at); },
+    remove(n, at) { this.change(n, null, at); },
+    change(n, v, at) {
+      const when = at || Date.now(), done = () => {
+        this.when[n] = when;
+        if (!at) cloud.push(n);
+      };
+      const failed = e => {
+        console.warn('No se pudo guardar ' + n, e);
+        if (!this.warned && cloud.keeps(n)) {
+          this.warned = true;
+          alert(spanish ? 'No se pudo guardar. Liberá espacio antes de salir y volvé a guardar.' :
+            'Save failed. Free up storage and save again before leaving.');
+        }
+      };
+      try {
+        if (this.db) {
+          const t = this.db.transaction('files', 'readwrite'), files = t.objectStore('files');
+          t.oncomplete = done;
+          t.onabort = () => failed(t.error);
+          const r = files.get(STAMPS);
+          r.onsuccess = () => {
+            let stamps;
+            try { stamps = JSON.parse(r.result || '{}') || {}; } catch { stamps = {}; }
+            try {
+              if (v == null) files.delete(n); else files.put(v, n);
+              files.put(JSON.stringify({ ...stamps, [n]: when }), STAMPS);
+              if (t.commit) t.commit();
+            } catch { t.abort(); }
+          };
+          return;
+        }
+        if (this.local) {
+          const key = 'potrero/' + n, old = localStorage.getItem(key);
+          if (v == null) localStorage.removeItem(key); else localStorage.setItem(key, v);
+          try { localStorage.setItem('potrero/' + STAMPS, JSON.stringify({ ...this.when, [n]: when })); }
+          catch (e) {
+            if (old == null) localStorage.removeItem(key); else localStorage.setItem(key, old);
+            throw e;
+          }
+        } else if (v == null) this.memory.delete(n); else this.memory.set(n, v);
+        done();
+      } catch (e) { failed(e); }
+    },
     async get(n) {
       if (this.db) return new Promise((ok, no) => { const r = this.db.transaction('files').objectStore('files').get(n); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); });
       return this.local ? localStorage.getItem('potrero/' + n) : this.memory.get(n);
@@ -337,13 +378,17 @@
   canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); if (running) { E.Hidden(true); running = false; } message(words.lost, words.reload, () => location.reload()); });
 
   // ---------------------------------------------------------------- Ciclo
-  let failures = 0;
+  let failures = 0, want = 0, nextFpsCheck = 0;
   function tick(now) {
     if (!running) return;
     requestAnimationFrame(tick);
     if (document.hidden) return;
     if (!last) { last = now - 16; }
-    const want = 1000 / Math.max(24, E.TargetFps());
+    // Evitar un cruce JS/WASM en cada refresco, incluso en cuadros descartados.
+    if (now >= nextFpsCheck) {
+      want = 1000 / Math.max(24, E.TargetFps());
+      nextFpsCheck = now + 250;
+    }
     if (now - last < want - 5) return;
     const dt = (now - last) / 1000; last = now;
     if (Gfx.full) { Gfx.resetGlyphs(); E.GlyphsLost(); }

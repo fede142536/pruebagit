@@ -58,6 +58,8 @@ namespace Football.Core.MatchCore
         public float BallY;
         /// <summary>Altura del balón.</summary>
         public float BallZ;
+        /// <summary>Giro lateral del balón en radianes por segundo.</summary>
+        public float BallSpin;
         /// <summary>El balón está dentro de la red de un arco (<see cref="MatchEngine.BallInNet"/>).</summary>
         public bool BallInNet;
         /// <summary>Índice del jugador con el balón, o -1.</summary>
@@ -131,6 +133,7 @@ namespace Football.Core.MatchCore
             BallX = engine.Ball.Pos.X;
             BallY = engine.Ball.Pos.Y;
             BallZ = engine.Ball.Pos.Z;
+            BallSpin = engine.Ball.Spin;
             BallInNet = engine.BallInNet;
             OwnerIndex = engine.Owner != null ? engine.Owner.Index : -1;
             ControlledHome = engine.Teams[0].Controlled != null ? engine.Teams[0].Controlled.Index : -1;

@@ -121,6 +121,30 @@ namespace Football.Core.Career
                 .Concat(Data.Competitions.Select(c => c.Season).Distinct().Select(LeagueChampionRecord).Where(r => r != null))
                 .OrderByDescending(r => r.Season).ThenBy(r => KindOrder(r.Kind)).ToList();
 
+        /// <summary>Los ascensos y las fases finales no suman otra copa al palmarés.</summary>
+        public static bool CountsAsTitle(CompetitionRecord r) => r.UserChampion && r.Finished
+            && r.Kind != TournamentKind.Promotion && r.Kind != TournamentKind.AperturaPlayoff && r.Kind != TournamentKind.ClausuraPlayoff;
+
+        /// <summary>Balance oficial del club actual, sin amistosos. Los penales no cambian el marcador.</summary>
+        public (int wins, int draws, int losses, int scored, int conceded) SeasonBalance(int season)
+        {
+            int wins = 0, draws = 0, losses = 0, scored = 0, conceded = 0;
+            foreach (Fixture f in Data.Fixtures)
+            {
+                if (!f.IsPlayed || f.CompetitionId / 10 != season || !Involves(f, Data.UserClubId)) continue;
+                bool home = f.HomeClubId == Data.UserClubId;
+                int a = (home ? f.HomeGoals : f.AwayGoals).Value;
+                int b = (home ? f.AwayGoals : f.HomeGoals).Value;
+                scored += a;
+                conceded += b;
+                if (a > b) wins++;
+                else if (a == b) draws++;
+                else losses++;
+            }
+
+            return (wins, draws, losses, scored, conceded);
+        }
+
         private static int KindOrder(TournamentKind kind) =>
             kind == TournamentKind.Apertura ? 0 : kind == TournamentKind.AperturaPlayoff ? 1 : kind == TournamentKind.NacionalB ? 2 : kind == TournamentKind.Cup ? 3
             : kind == TournamentKind.Clausura ? 4 : kind == TournamentKind.ClausuraPlayoff ? 5 : kind == TournamentKind.TrofeoCampeones ? 6 : IsChampionsCup(kind) ? 7 : 8;

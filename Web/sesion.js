@@ -1,5 +1,5 @@
 // Juega solo en un navegador sin ventana. Sirve para probar la página y para grabar qué código usa el juego (ver Tools/build-web.sh).
-// Uso: node sesion.js <html> <partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|gestion|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas|pretemporada|estadisticas|var|previo|contrato|estadios|pintura|clasicos|deudas|posiciones> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--club puesto en la lista] [--toques "TEXTO>TEXTO"]
+// Uso: node sesion.js <html> <historial|partido|entrada|rendimiento|cantos|musica|recursos|cancha|festejo|carrera|memoria|teclado|menus|guardado|nube|copia|motor|retomar|pendiente|salir|version|ajustes|campeon|final|previa|cambios|pases|mercado|gestion|offside|tabla|titulo|penales|tiros|tanda|tarjetas|faltas|obras|guion|tecnicos|titular|entreno|pared|formaciones|ligas|tribunas|pretemporada|estadisticas|var|previo|contrato|estadios|pintura|clasicos|deudas|posiciones> [--perfil archivo] [--capturas carpeta] [--segundos n] [--semilla n] [--textos archivo] [--idioma en-US] [--memoria MB] [--club puesto en la lista] [--toques "TEXTO>TEXTO"]
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 const [html, plan, ...rest] = process.argv.slice(2), option = n => { const i = rest.indexOf(n); return i < 0 ? null : rest[i + 1]; };
 const POLICY = "default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'; img-src data: blob:; media-src data: blob:; font-src data:; connect-src 'self'";
@@ -313,6 +313,17 @@ const random = () => (seed = (seed * 48271) % 2147483647) / 2147483647;
         if (!/^[01]$/.test(won)) throw new Error('la tanda no terminó: ' + won + ' ' + (await labels()).map(l => l.t).join('|'));
         console.log('tanda: ganó ' + won); for (const s of [20, 50, 45, 60]) { await step(s); await shot('tanda'); }
       }
+    },
+    async historial() {
+      for (const re of [/^MODO CARRERA/, /^NUEVA CARRERA/, /^ELEGIR CLUB/, /^DIRIGIR ESTE CLUB/, /^FIRMA US/, /^FIRMAR CONTRATO/]) {
+        await tap(re); await step(20);
+      }
+      for (let i = 0; i < 4 && await tap(/^(CONTINUAR|SEGUIR|SIGUIENTE|CERRAR)$/, false); i++) await step(6);
+      await tap(/^TEMPORADA$/); await step(4); await tap(/^HISTORIAL$/i); await step(4);
+      await tap(/^POR TEMPORADA$/); await step(4); await shot('balance');
+      if (!(await has(/GANADOS/)) || !(await has(/0  *\/  *0  *\/  *0/))) throw new Error('Falta el balance inicial');
+      await tap(/^POR COMPETICIÓN$/); await step(4);
+      if (!(await has(/^TU RESULTADO$/))) throw new Error('No volvió al detalle');
     },
     async carrera() {
       for (const [i, re] of [/^MODO CARRERA/, /^NUEVA CARRERA/, /^ELEGIR CLUB/, /^DIRIGIR ESTE CLUB/].entries()) { await tap(re); await step(20); await shot('nueva' + i); }

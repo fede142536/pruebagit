@@ -59,6 +59,23 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void RepeatedCentralAttacks_NarrowDefenceOnlyWhileBallIsCentral()
+        {
+            MatchEngine e = MatchEngineTests.NewEngine(15);
+            e.SetHuman(0, true);
+            MatchPlayer p = e.Teams[1].Players.OrderByDescending(x => System.Math.Abs(e.TestAnchor(x, false).Y)).First();
+            float start = System.Math.Abs(e.TestAnchor(p, false).Y);
+            float withBall = e.TestAnchor(p, true).Y;
+            Attacks(e, 0, 60, 0);
+            Assert.That(System.Math.Abs(e.TestAnchor(p, false).Y), Is.LessThan(start));
+            Assert.That(e.TestAnchor(p, true).Y, Is.EqualTo(withBall));
+            e.Ball.Pos.Y = e.Pitch.HalfWidth;
+            float wide = e.TestAnchor(p, false).Y;
+            Attacks(e, 20, 20, 20);
+            Assert.That(e.TestAnchor(p, false).Y, Is.EqualTo(wide));
+        }
+
+        [Test]
         public void TheReport_SaysWhereTheAttacksAndShotsCameFrom()
         {
             MatchEngine e = MatchEngineTests.NewEngine(14);

@@ -37,6 +37,33 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void SnapshotKeepsSignedSpinForRendering()
+        {
+            var engine = MatchEngineTests.NewEngine(19);
+            engine.Ball.Spin = -7f;
+            var snap = new MatchSnapshot();
+            snap.CopyFrom(engine);
+            Assert.That(snap.BallSpin, Is.EqualTo(-7f));
+        }
+
+        [Test]
+        public void ShallowBounce_LosesLessSpeedThanFullImpact()
+        {
+            _cfg.Ball.AirDrag = 0f;
+            float Speed(float down)
+            {
+                var ball = new BallState { Pos = new Vec3(0, 0, 0.005f), Vel = new Vec3(10f, 0, -down) };
+                Run(ball, _dt);
+                Assert.That(ball.Vel.Z, Is.Positive);
+                return ball.Vel.X;
+            }
+
+            float full = Speed(3f * _cfg.Ball.MinBounceSpeed);
+            Assert.That(full, Is.EqualTo(10f * _cfg.Ball.BounceFriction).Within(0.001f));
+            Assert.That(Speed(_cfg.Ball.MinBounceSpeed), Is.InRange(full + 0.01f, 10f));
+        }
+
+        [Test]
         public void FreeFall_WithoutDrag_MatchesAnalyticalFormula()
         {
             _cfg.Ball.AirDrag = 0f;
