@@ -242,7 +242,8 @@ namespace Football.Game
             {
                 Fixture f = mine[_offset + k];
                 int row = k + 1;
-                string competition = CareerSession.IsPreSeason(f) ? CareerText.PreSeasonRound(Session, f) : Session.CompetitionName(f) + "  ·  " + (CareerSession.IsCup(f)
+                string competition = Session.IsContinental(f) ? CareerText.ContinentalRound(Session, f, true)
+                    : CareerSession.IsPreSeason(f) ? CareerText.PreSeasonRound(Session, f) : Session.CompetitionName(f) + "  ·  " + (CareerSession.IsCup(f)
                     ? CareerText.CupStage(Session.TiesInRound(f), f.Round)
                     : CareerText.Format("career.matchday", f.Round));
                 _grid.SetRow(row, f.Date.ToString("dd/MM/yy", CultureInfo.InvariantCulture), competition, CareerText.Fit(d.Club(f.HomeClubId).Name, 24), CareerText.Score(f),
@@ -250,7 +251,7 @@ namespace Football.Game
                 bool userHome = f.HomeClubId == d.UserClubId;
                 _grid.SetColor(row, userHome ? 2 : 4, UiTheme.Accent);
                 _grid.SetColor(row, 5, ResultColor(f));
-                if (CareerSession.IsCup(f) || CareerSession.IsPreSeason(f))
+                if (Session.IsContinental(f) || CareerSession.IsCup(f) || CareerSession.IsPreSeason(f))
                 {
                     _grid.SetColor(row, 1, UiTheme.Gold);
                 }
@@ -278,7 +279,7 @@ namespace Football.Game
                 return Locale.Get(Session.CupWinner(f) == Data.UserClubId ? "calendar.win" : "calendar.loss"); // la copa se define por penales
             }
 
-            if (mine == theirs && f.HomePenalties.HasValue && CareerSession.IsPreSeason(f))
+            if (mine == theirs && f.HomePenalties.HasValue && (CareerSession.IsPreSeason(f) || Session.IsContinental(f)))
             {
                 return Locale.Get(f.HomePenalties > f.AwayPenalties == (f.HomeClubId == Data.UserClubId) ? "calendar.win" : "calendar.loss"); // los torneos de verano, también
             }

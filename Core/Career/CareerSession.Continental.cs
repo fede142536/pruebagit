@@ -340,17 +340,21 @@ namespace Football.Core.Career
             }
         }
 
-        /// <summary>Título del partido de hoy de una copa continental («Copa Libertadores · fase de grupos · fecha 3»).</summary>
+        /// <summary>Título de un partido de la copa continental en curso («Copa Libertadores · fase de grupos · fecha 3»).</summary>
         /// <param name="f">Partido virtual.</param>
         public string ContinentalTitle(Fixture f)
         {
-            if (_pendingMatch == null || f != PendingUserFixture)
+            if (!IsContinental(f)) return string.Empty;
+            foreach (ContinentalCup cup in _cups)
             {
-                return string.Empty;
+                ContinentalMatch match = cup.Matches.FirstOrDefault(m => ContinentalId(cup, m) == f.Id && m.Date == f.Date);
+                if (match != null)
+                {
+                    return ContinentalName(cup.Kind) + "|" + match.Stage.ToString().ToLowerInvariant() + "|" + match.Leg.ToString(Inv);
+                }
             }
 
-            string stage = _pendingMatch.Stage == ContinentalStage.Group ? "group" : _pendingMatch.Stage.ToString().ToLowerInvariant();
-            return ContinentalName(_pendingCup.Kind) + "|" + stage + "|" + _pendingMatch.Leg.ToString(Inv);
+            return string.Empty;
         }
 
         private Fixture ContinentalFixtureToday()
@@ -372,9 +376,15 @@ namespace Football.Core.Career
             return null;
         }
 
+        private static int ContinentalId(ContinentalCup cup, ContinentalMatch m) => -(m.Id + (int)cup.Kind * 1000);
+
         private Fixture FixtureOf(ContinentalCup cup, ContinentalMatch m) => new Fixture
         {
-            Id = -(m.Id + (int)cup.Kind * 1000), CompetitionId = 0, Round = m.Leg, Date = m.Date, HomeClubId = ClubIdOf(cup, m.Home), AwayClubId = ClubIdOf(cup, m.Away)
+            Id = ContinentalId(cup, m), CompetitionId = 0, Round = m.Leg, Date = m.Date,
+            HomeClubId = ClubIdOf(cup, m.Home), AwayClubId = ClubIdOf(cup, m.Away),
+            HomeGoals = m.Played ? m.HomeGoals : (int?)null, AwayGoals = m.Played ? m.AwayGoals : (int?)null,
+            HomePenalties = m.Played && m.HomePenalties + m.AwayPenalties > 0 ? m.HomePenalties : (int?)null,
+            AwayPenalties = m.Played && m.HomePenalties + m.AwayPenalties > 0 ? m.AwayPenalties : (int?)null
         };
 
         /// <summary>Equipo extranjero con plantel de relleno: jugadores genéricos de la fuerza del club (identificadores negativos, para no chocar con los reales).</summary>

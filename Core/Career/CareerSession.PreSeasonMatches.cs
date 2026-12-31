@@ -98,6 +98,17 @@ namespace Football.Core.Career
             List<Fixture> all = UserFixtures(season);
             if (season == Data.Season)
             {
+                // Las copas tienen su propio motor y guardado. Proyectarlas solo
+                // para mostrar el calendario evita simular dos veces un partido.
+                foreach (ContinentalCup cup in _cups.Where(c => c.Season == season))
+                {
+                    int mine = cup.TeamOfClub(Data.UserClubId);
+                    if (mine >= 0)
+                    {
+                        all.AddRange(cup.MatchesOf(mine).Select(m => FixtureOf(cup, m)));
+                    }
+                }
+
                 all = _preMatches.Where(m => m.Involves(Data.UserClubId)).Select(FixtureOf).Concat(all).OrderBy(f => f.Date).ToList();
             }
 

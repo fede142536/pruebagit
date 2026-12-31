@@ -420,18 +420,6 @@ namespace Football.Game
         }
 
         /// <summary>«Copa Libertadores · Fase de grupos · fecha 3» o «… · Octavos de final · ida».</summary>
-        private string ContinentalRound(Fixture f)
-        {
-            string[] parts = Session.ContinentalTitle(f).Split('|');
-            if (parts.Length < 3)
-            {
-                return string.Empty;
-            }
-
-            string leg = parts[1] == "group" ? parts[2] : Locale.Get(parts[2] == "1" ? "cont.leg.1" : "cont.leg.2");
-            return parts[0] + "  ·  " + (parts[1] == "final" ? Locale.Get("cont.stage.final") : CareerText.Format("cont.stage." + parts[1], leg));
-        }
-
         private void RefreshMatch(CareerData d)
         {
             Fixture next = Session.NextUserMatch();
@@ -451,7 +439,7 @@ namespace Football.Game
             {
                 Club home = d.Club(next.HomeClubId), away = d.Club(next.AwayClubId);
                 _date.text = (today ? Locale.Get("career.today") + "  ·  " : string.Empty) + next.Date.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
-                _round.text = CareerSession.IsPreSeason(next) ? CareerText.PreSeasonRound(Session, next) : Session.IsContinental(next) ? ContinentalRound(next)
+                _round.text = CareerSession.IsPreSeason(next) ? CareerText.PreSeasonRound(Session, next) : Session.IsContinental(next) ? CareerText.ContinentalRound(Session, next)
                     : CareerSession.IsCup(next)
                     ? Session.CompetitionName(next) + "  ·  " + CareerText.CupStage(Session.TiesInRound(next), next.Round)
                     : CareerText.Format("career.matchday", next.Round) + "  ·  " + Session.CurrentTournament().Name;

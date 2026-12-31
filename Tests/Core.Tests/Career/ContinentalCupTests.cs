@@ -198,6 +198,48 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
+        public void SecondSeasonCalendar_ListsBothCupsForQualifiersEvenAfterReload()
+        {
+            CareerSession s = NewCareer();
+            for (int i = 0; i < 900 && s.Data.Season == 2027; i++)
+            {
+                s.Data.Manager.Popularity = 100f;
+                if (s.AdvanceToNextMatch() == DayOutcome.UserMatchToday) s.SimulateUserMatch();
+            }
+
+            Assert.That(s.Data.Season, Is.EqualTo(2028));
+            s.SyncData();
+            using var buffer = new System.IO.MemoryStream();
+            CareerFile.Write(buffer, s.Data);
+            buffer.Position = 0;
+            s = new CareerSession(CareerFile.Read(buffer), CareerSessionTests.Patient());
+            int originalCount = s.Data.Fixtures.Count;
+            foreach (var cup in s.ContinentalCups)
+            {
+                // Mirar el mismo sorteo desde un club argentino de cada copa.
+                s.Data.UserClubId = cup.Teams.First(t => t.ClubId > 0).ClubId;
+                var all = s.CalendarFixtures(2028);
+                var games = all.Where(s.IsContinental).ToList();
+                Assert.That(all.Select(f => f.Date), Is.Ordered);
+                Assert.That(games, Has.Count.EqualTo(6));
+                Assert.That(games.Select(f => f.Id), Is.Unique);
+                Assert.That(games.All(f => !f.IsPlayed), Is.True);
+                Assert.That(games.Select(f => f.Date), Is.EqualTo(s.UserCupMatches(cup).Select(m => m.Date)));
+                foreach (Fixture game in games)
+                {
+                    Assert.That(s.ContinentalTitle(game), Is.EqualTo(CareerSession.ContinentalName(cup.Kind) + "|group|" + game.Round));
+                    Assert.That(s.Data.Club(game.HomeClubId).Name, Is.Not.Empty);
+                    Assert.That(s.Data.Club(game.AwayClubId).Name, Is.Not.Empty);
+                }
+                Assert.That(s.CalendarFixtures(2027).Any(s.IsContinental), Is.False);
+            }
+
+            s.Data.UserClubId = s.Data.Clubs.First(c => s.Continental(2028).CupOf(c.Id) == 0).Id;
+            Assert.That(s.CalendarFixtures(2028).Any(s.IsContinental), Is.False);
+            Assert.That(s.Data.Fixtures.Count, Is.EqualTo(originalCount));
+        }
+
+        [Test]
         public void TheCups_SurviveASaveAndALoad()
         {
             CareerSession s = NewCareer();
@@ -264,6 +306,10 @@ namespace Football.Core.Tests.Career
             Assert.That(report, Is.Not.Null);
             Assert.That(s.PendingUserFixture, Is.Null);
             ContinentalMatch played = cup.Matches.First(m => m.Played && (m.Home == cup.TeamOfClub(s.Data.UserClubId) || m.Away == cup.TeamOfClub(s.Data.UserClubId)));
+            Fixture row = s.CalendarFixtures(s.Data.Season).Single(x => x.Id == f.Id);
+            Assert.That(row.HomeGoals, Is.EqualTo(report.HomeGoals));
+            Assert.That(row.AwayGoals, Is.EqualTo(report.AwayGoals));
+            Assert.That(s.ContinentalTitle(row), Does.Contain("Libertadores"));
             Assert.That(played.HomeGoals, Is.EqualTo(report.HomeGoals));
             Assert.That(played.AwayGoals, Is.EqualTo(report.AwayGoals));
             Assert.That(s.Data.Finances[s.Data.UserClubId].Cash, Is.GreaterThan(cash), "premio por empezar la fase de grupos");

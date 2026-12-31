@@ -115,6 +115,26 @@ namespace Football.Game
             return f.HomePenalties.HasValue && f.AwayPenalties.HasValue ? score + " (" + f.HomePenalties + "-" + f.AwayPenalties + ")" : score;
         }
 
+        /// <summary>Nombre de la copa y fase del partido, también antes del día de juego.</summary>
+        public static string ContinentalRound(Football.Core.Career.CareerSession session, Football.Core.Domain.Fixture f, bool compact = false)
+        {
+            string[] parts = session.ContinentalTitle(f).Split('|');
+            if (parts.Length < 3)
+            {
+                return string.Empty;
+            }
+
+            string leg = parts[1] == "group" ? parts[2] : Locale.Get(parts[2] == "1" ? "cont.leg.1" : "cont.leg.2");
+            if (compact)
+            {
+                string cup = parts[0].StartsWith("Copa ") ? parts[0].Substring(5) : parts[0];
+                string label = parts[1] == "final" ? Locale.Get("cont.stage.final") : Format("calendar.cont." + parts[1], leg);
+                return cup + " · " + label;
+            }
+
+            return parts[0] + "  ·  " + (parts[1] == "final" ? Locale.Get("cont.stage.final") : CareerText.Format("cont.stage." + parts[1], leg));
+        }
+
         /// <summary>Qué partido de pretemporada es: «Amistoso» o «Copa Mar del Plata · semifinal».</summary>
         /// <param name="session">Partida.</param>
         /// <param name="f">Partido de pretemporada.</param>
