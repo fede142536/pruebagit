@@ -135,7 +135,10 @@ namespace Football.Game
         private float _cameraX;
         private float _cameraZ;
         private float _clock;
-        private Vector3 _lastBall;
+        private Vector3 _lastBall, _ballTumble;
+        private Transform _ballSurface;
+        private bool _ballWasFree, _ballWasAirborne;
+        private float _ballCompression;
 
         /// <summary>Errores ocurridos al construir la escena (vacío si todo fue bien).</summary>
         public string BuildErrors { get; private set; } = string.Empty;
@@ -2200,17 +2203,21 @@ namespace Football.Game
 
         private void BuildBall()
         {
-            _ball = Shape("Balon", MeshKit.Sphere, Color.white, Vector3.zero, new Vector3(BallVisualSize, BallVisualSize, BallVisualSize));
-            // Unos parches oscuros para que se vea girar.
-            for (int i = 0; i < 4; i++)
+            _ball = new GameObject("Balón").transform;
+            _ball.SetParent(_root.transform, false);
+            _ballSurface = Shape("Paños", BallMesh.Shared, Color.white, Vector3.zero, Vector3.one);
+            _ballSurface.SetParent(_ball, false);
+            _ballSurface.GetComponent<MeshRenderer>().sharedMaterials = new[]
             {
-                float a = i * Mathf.PI * 0.5f;
-                var patch = Shape("Parche", MeshKit.Sphere, new Color(0.1f, 0.1f, 0.12f), Vector3.zero, new Vector3(0.35f, 0.35f, 0.35f));
-                patch.SetParent(_ball, false);
-                patch.localPosition = new Vector3(Mathf.Cos(a) * 0.36f, (i % 2 == 0 ? 0.15f : -0.15f), Mathf.Sin(a) * 0.36f);
-            }
+                Materials.Get(new Color(0.97f, 0.98f, 0.96f)),
+                Materials.Get(new Color(0.06f, 0.11f, 0.19f)),
+                Materials.Get(new Color(0.5f, 0.55f, 0.58f))
+            };
 
-            _ballShadow = Shape("SombraBalon", MeshKit.Disc, new Color(0.03f, 0.14f, 0.05f), Vector3.zero, new Vector3(0.5f, 1f, 0.5f));
+            Material soft = Materials.GetBallShade();
+            _ballShadow = Shape("SombraBalon", soft != null ? FootShade.Quad() : MeshKit.Disc,
+                new Color(0.03f, 0.14f, 0.05f), Vector3.zero, Vector3.one);
+            if (soft != null) _ballShadow.GetComponent<MeshRenderer>().sharedMaterial = soft;
 
             // Estela blanca sutil cuando el balón va muy rápido (tiros y pases fuertes).
             _trail = _ball.gameObject.AddComponent<TrailRenderer>();
@@ -2660,11 +2667,6 @@ namespace Football.Game
             if (_ball != null)
             {
                 float size = BallSize;
-                if (_ball.localScale.x != size)
-                {
-                    _ball.localScale = new Vector3(size, size, size);
-                }
-
                 Vector3 ballPosition = ToUnity(bx, by, bz + size * 0.5f);
                 if (_inHands > 0f && _ballInHands >= 0)
                 {
@@ -2677,27 +2679,16 @@ namespace Football.Game
                 if (BallInRefereeHands)
                 {
                     ballPosition = _officials.BallHold;
-                    _lastBall = ballPosition;
-                    bz = ballPosition.y;
+                    bz = Mathf.Max(0f, ballPosition.y - size * 0.5f);
                     bx = ballPosition.x;
                     by = ballPosition.z;
                 }
-                else
-                {
-                    if (_inHands > 0f)
-                    {
-                        _lastBall = ballPosition;
-                    }
-                    else
-                    {
-                        RollBall(ballPosition, size, bz, Mathf.Lerp(previous.BallSpin, current.BallSpin, alpha) * deltaTime);
-                    }
-                }
 
-                _ball.localPosition = ballPosition;
-                float shadow = 0.5f * Mathf.Clamp(1f - bz * 0.08f, 0.3f, 1f);
+                bool free = !BallInRefereeHands && _inHands <= 0f;
+                AnimateBall(ballPosition, size, free, bz, Mathf.Lerp(previous.BallSpin, current.BallSpin, alpha), deltaTime);
+                float shadow = size * Mathf.Lerp(1.25f, 1.9f, Mathf.Clamp01(bz / 3f));
                 _ballShadow.localScale = new Vector3(shadow, 1f, shadow);
-                _ballShadow.localPosition = ToUnity(bx, by, 0.03f);
+                _ballShadow.localPosition = ToUnity(bx + bz * 0.11f, by + bz * 0.07f, 0.023f);
             }
 
             if (_controlArrow != null)
@@ -2812,33 +2803,49 @@ namespace Football.Game
             }
         }
 
-        private void RollBall(Vector3 position, float diameter, float height, float spin)
+        private void AnimateBall(Vector3 position, float diameter, bool free, float height, float spin, float dt)
         {
-            Vector3 moved = position - _lastBall;
+            const float bounceHeight = 0.035f;
+            Vector3 displacement = position - _lastBall;
             _lastBall = position;
-            moved.y = 0f;
-            float distance = moved.magnitude;
-            if (distance > 5f)
+            bool airborne = height > bounceHeight;
+            bool continuous = free && _ballWasFree && dt > 0f && displacement.sqrMagnitude < 25f;
+            if (continuous)
             {
-                return;
+                Vector3 horizontal = new Vector3(displacement.x, 0f, displacement.z);
+                Vector3 rolling = Vector3.Cross(Vector3.up, horizontal) / (dt * diameter * 0.5f);
+                if (!airborne)
+                {
+                    _ballTumble = rolling;
+                    if (_ballWasAirborne && displacement.y < 0f)
+                        _ballCompression = Mathf.Clamp(-displacement.y / dt * 0.018f, 0.015f, 0.1f);
+                }
+                else
+                {
+                    // En el aire conserva inercia angular, aun cerca del punto más alto del remate.
+                    Vector3 airRoll = Vector3.ClampMagnitude(rolling * 0.24f, 32f);
+                    if (!_ballWasAirborne) _ballTumble = Vector3.ClampMagnitude(_ballTumble, 36f);
+                    _ballTumble = Vector3.Lerp(_ballTumble, airRoll, 1f - Mathf.Exp(-5f * dt));
+                }
+
+                Vector3 turn = (_ballTumble - Vector3.up * spin) * dt;
+                float angle = turn.magnitude;
+                if (angle > 0.0001f)
+                    _ballSurface.localRotation = Quaternion.AngleAxis(angle * Mathf.Rad2Deg, turn / angle) * _ballSurface.localRotation;
+            }
+            else
+            {
+                _ballTumble = Vector3.zero;
+                _ballCompression = 0f;
             }
 
-            // El eje vertical del motor pasa a Y en Unity, con el giro invertido.
-            if (Mathf.Abs(spin) > 0.0001f && moved.sqrMagnitude > 0f)
-            {
-                _ball.localRotation = Quaternion.AngleAxis(-spin * Mathf.Rad2Deg, Vector3.up) * _ball.localRotation;
-            }
-
-            if (distance < 0.001f)
-            {
-                return;
-            }
-
-            Vector3 axis = Vector3.Cross(Vector3.up, moved / distance);
-            // En vuelo se pierde la relación de rodadura con el suelo.
-            float roll = Mathf.Lerp(1f, 0.22f, Mathf.Clamp01(height / diameter));
-            float degrees = roll * distance / (diameter * 0.5f) * Mathf.Rad2Deg;
-            _ball.localRotation = Quaternion.AngleAxis(degrees, axis) * _ball.localRotation;
+            _ballWasFree = free;
+            _ballWasAirborne = airborne;
+            _ballCompression *= Mathf.Exp(-24f * dt);
+            float wide = diameter * (1f + 0.4f * _ballCompression);
+            float tall = diameter * (1f - _ballCompression);
+            _ball.localPosition = position - Vector3.up * ((diameter - tall) * 0.5f);
+            _ball.localScale = new Vector3(wide, tall, wide);
         }
 
         /// <summary>Marca en el césped dónde cae el centro: se cierra a medida que la pelota baja, para saber cuándo cabecear.</summary>
@@ -3561,9 +3568,9 @@ namespace Football.Game
 
         /// <summary>La pelota dio en un palo o en el travesaño: la red de ese arco tiembla.</summary>
         /// <param name="endSign">Extremo de la portería (+1 o -1 en X del motor).</param>
-        public void TrembleNet(float endSign)
+        public void TrembleNet(float endSign, float height, float across)
         {
-            _nets[endSign < 0f ? 0 : 1]?.Tremble();
+            _nets[endSign < 0f ? 0 : 1]?.Tremble(height, across);
         }
 
         /// <summary>

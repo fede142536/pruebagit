@@ -94,9 +94,9 @@
     "LeadSeconds": 0.05
   },
   "Net": {
-    "Cell": 0.24,
-    "Thread": 0.035,
-    "Border": 0.06,
+    "Cell": 0.26,
+    "Thread": 0.023,
+    "Border": 0.044,
     "EdgeWidth": 0.3,
     "TipRadius": 0.16,
     "Spread": 0.75,
@@ -108,8 +108,7 @@
     "WaveLength": 3.2,
     "WaveDecay": 2.6,
     "TremblePush": 0.05,
-    "Still": 0.004,
-    "OutsideReach": 0.75
+    "Still": 0.004
   },
   "Hud": {
     "RealTimeFactor": 1.25,

@@ -126,6 +126,12 @@ namespace Football.Game
             return _shade;
         }
 
+        private static Material _ballShade;
+
+        /// <summary>Sombra de contacto compartida de la pelota.</summary>
+        internal static Material GetBallShade() =>
+            _ballShade != null ? _ballShade : (_ballShade = CreateStain(new Color(0.01f, 0.035f, 0.02f), 0.55f));
+
         /// <summary>Mancha suave sobre el césped (la tierra de una cancha gastada). Devuelve null si el dispositivo no la admite.</summary>
         /// <param name="color">Color.</param>
         /// <param name="alpha">Opacidad.</param>

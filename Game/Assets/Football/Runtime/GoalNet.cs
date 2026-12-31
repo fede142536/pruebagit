@@ -13,14 +13,14 @@ namespace Football.Game
     public sealed class GoalNet
     {
         private const int Back = 0, Left = 1, Right = 2, Roof = 3, Panels = 4;
-        private const int CellsPerBend = 2;
+        private const float SpringStep = 1f / 120f;
 
         private readonly Mesh _mesh;
         private readonly Vector3[] _rest, _moved;
         private readonly float[] _free;       // cuánto se puede mover cada vértice: nada en los caños de la boca, todo lejos de ellos
         private readonly Vector3[] _outward = new Vector3[Panels];
-        private readonly Vector3[] _contact = new Vector3[Panels];
-        private readonly float[] _give = new float[Panels], _speed = new float[Panels], _wave = new float[Panels], _age = new float[Panels];
+        private readonly Vector3[] _contact = new Vector3[Panels], _impact = new Vector3[Panels];
+        private readonly float[] _give = new float[Panels], _speed = new float[Panels], _wave = new float[Panels], _age = new float[Panels], _lastPush = new float[Panels];
         private readonly float _depth, _half, _height, _end;
         private readonly Vector3 _origin;
         private bool _moving, _inside;
@@ -89,10 +89,10 @@ namespace Football.Game
                     Thread(corner + v * (tall * i / rows), u, width, v, columns, i == 0 || i == rows ? t.Border : t.Thread);
                 }
 
-                // Hilo: una tira que se dobla cada par de cuadros, de los dos lados.
+                // Cada hilo se dobla en los cruces, así los nudos contiguos se mueven juntos.
                 void Thread(Vector3 start, Vector3 direction, float length, Vector3 wide, int cells, float thickness)
                 {
-                    int bends = Mathf.Max(1, Mathf.CeilToInt((float)cells / CellsPerBend));
+                    int bends = cells;
                     Vector3 thick = wide * (thickness * 0.5f);
                     for (int face = -1; face <= 1; face += 2)
                     {
@@ -129,12 +129,11 @@ namespace Football.Game
         }
 
         /// <summary>Tiembla entera (la pelota dio en el palo o en el travesaño).</summary>
-        public void Tremble()
+        public void Tremble(float y, float z)
         {
             for (int p = 0; p < Panels; p++)
             {
-                _contact[p] = p == Back ? new Vector3(_end * _depth, _height * 0.7f, 0f) : p == Roof ? new Vector3(_end * _depth * 0.5f, _height, 0f)
-                    : new Vector3(_end * _depth * 0.5f, _height * 0.6f, p == Left ? -_half : _half);
+                _impact[p] = new Vector3(0f, Mathf.Clamp(y, 0f, _height), Mathf.Clamp(z, -_half, _half));
                 _wave[p] = Mathf.Max(_wave[p], ViewTuning.Current.Net.TremblePush);
                 _age[p] = 0f;
             }
@@ -151,8 +150,9 @@ namespace Football.Game
         {
             Vector3 at = ball - _origin;
             float depth = _end * at.x;
-            _inside = inside || (_inside && depth > 0f); // el que la va a buscar la saca por la boca del arco
             bool near = depth > -radius && depth < _depth + 2f && Mathf.Abs(at.z) < _half + 1f && at.y < _height + 1f;
+            _inside = near && (inside && depth >= 0f || _inside && depth > 0f);
+            deltaTime = Mathf.Clamp(deltaTime, 0f, 0.1f);
             if (!near && !_moving)
             {
                 return;
@@ -164,27 +164,37 @@ namespace Football.Game
             {
                 float push = near ? Push(p, at, depth, radius) : 0f;
                 float before = _give[p];
-                if (push != 0f && Mathf.Abs(push) >= Mathf.Abs(before) - t.Slack)
+                float force = Mathf.Abs(push);
+                bool newContact = force > t.Still && Mathf.Abs(_lastPush[p]) <= t.Still;
+                bool harderImpact = force * t.WaveShare > _wave[p] * 1.25f && force > Mathf.Abs(_lastPush[p]) + t.Slack;
+                if (newContact || harderImpact)
                 {
-                    if (Mathf.Abs(push) > Mathf.Abs(before))
-                    {
-                        _wave[p] = Mathf.Max(_wave[p], Mathf.Abs(push) * t.WaveShare); // sigue entrando: la onda sale de acá
-                        _age[p] = 0f;
-                    }
+                    _impact[p] = at;
+                    _wave[p] = Mathf.Max(_wave[p], force * t.WaveShare);
+                    _age[p] = 0f;
+                }
 
+                int steps = Mathf.Max(1, Mathf.CeilToInt(deltaTime / SpringStep));
+                float dt = deltaTime / steps;
+                for (int i = 0; i < steps; i++)
+                {
+                    _speed[p] += (-t.Spring * _give[p] - t.Damping * _speed[p]) * dt;
+                    _give[p] += _speed[p] * dt;
+                }
+
+                if (force > 0f && (push > 0f ? _give[p] < push : _give[p] > push))
+                {
                     _give[p] = push;
-                    _speed[p] = 0f;
-                    _contact[p] = at;
-                }
-                else
-                {
-                    _speed[p] += (-t.Spring * before - t.Damping * _speed[p]) * deltaTime;
-                    _give[p] = before + _speed[p] * deltaTime;
+                    _speed[p] = deltaTime > 0f
+                        ? Mathf.Clamp((push - before) / deltaTime, -3f, 3f) * 0.35f
+                        : 0f;
                 }
 
+                if (force > 0f) _contact[p] = at;
+                _lastPush[p] = push;
                 _age[p] += deltaTime;
                 _wave[p] *= Mathf.Exp(-t.WaveDecay * deltaTime);
-                bool rests = Mathf.Abs(_give[p]) < t.Still && Mathf.Abs(_speed[p]) < t.Still * 4f && _wave[p] < t.Still;
+                bool rests = force <= t.Still && Mathf.Abs(_give[p]) < t.Still && Mathf.Abs(_speed[p]) < t.Still * 4f && _wave[p] < t.Still;
                 if (rests)
                 {
                     _give[p] = _speed[p] = _wave[p] = 0f;
@@ -213,11 +223,11 @@ namespace Football.Game
                 return Mathf.Max(0f, coordinate + radius - wall);
             }
 
-            bool beside = panel == Back || (depth > 0f && depth < _depth);
+            bool beside = depth > 0f && (panel == Back || depth <= _depth + radius);
             beside &= panel == Roof || at.y < _height;
             beside &= panel == Left || panel == Right || Mathf.Abs(at.z) < _half;
             float into = wall + radius - coordinate;
-            return beside && into > 0f && into < ViewTuning.Current.Net.OutsideReach ? -into : 0f;
+            return beside && into > 0f && into <= radius * 2.2f ? -into : 0f;
         }
 
         /// <summary>
@@ -235,7 +245,7 @@ namespace Football.Game
                     continue;
                 }
 
-                Vector3 outward = _outward[p], contact = _contact[p];
+                Vector3 outward = _outward[p], contact = _contact[p], impact = _impact[p];
                 float width = p == Back ? _depth : p == Roof ? _height : _half * 2f, middle = p == Left || p == Right ? 0.5f : 0f;
                 for (int i = 0; i < _rest.Length; i++)
                 {
@@ -249,7 +259,12 @@ namespace Football.Game
                     Vector3 away = rest - contact;
                     away -= outward * Vector3.Dot(away, outward);
                     float distance = away.magnitude, past = Mathf.Max(0f, distance - t.TipRadius) / t.Spread;
-                    float move = give / (1f + past * past) + wave * Mathf.Sin(phase - distance * t.WaveLength) / (1f + distance);
+                    Vector3 fromImpact = rest - impact;
+                    fromImpact -= outward * Vector3.Dot(fromImpact, outward);
+                    float travel = fromImpact.magnitude;
+                    float localPhase = phase - travel * t.WaveLength;
+                    float ripple = wave * Mathf.Sin(Mathf.Max(0f, localPhase)) * Mathf.Clamp01(localPhase) / (1f + travel);
+                    float move = give / (1f + past * past) + ripple;
                     _moved[i] += outward * (move * share);
                 }
             }

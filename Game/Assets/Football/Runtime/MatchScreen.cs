@@ -2014,7 +2014,7 @@ namespace Football.Game
                         }
 
                         _view.Shake(PostShake);
-                        _view.TrembleNet(e.X);
+                        _view.TrembleNet(e.X, _engine.Ball.Pos.Z, e.Y);
                         _audio.Post();
                         break;
                     case MatchEventType.Substitution:

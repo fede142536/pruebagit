@@ -88,7 +88,7 @@ namespace Football.Game
         }
 
         /// <summary>Un cuadrado de un metro acostado en el piso, el mismo para todos.</summary>
-        private static Mesh Quad()
+        internal static Mesh Quad()
         {
             if (_quad != null)
             {

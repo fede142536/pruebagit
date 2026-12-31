@@ -162,11 +162,11 @@ namespace Football.Game
     public sealed class NetTuning
     {
         /// <summary>Lado de cada cuadro (m).</summary>
-        public float Cell = 0.24f;
+        public float Cell = 0.26f;
         /// <summary>Grosor del hilo (m).</summary>
-        public float Thread = 0.035f;
+        public float Thread = 0.023f;
         /// <summary>Grosor de la soga que une los paños (m).</summary>
-        public float Border = 0.06f;
+        public float Border = 0.044f;
         /// <summary>A esta distancia de los palos y del travesaño la red ya se mueve libre (m).</summary>
         public float EdgeWidth = 0.3f;
         /// <summary>Radio de la punta que forma la pelota (m).</summary>
@@ -191,8 +191,6 @@ namespace Football.Game
         public float TremblePush = 0.05f;
         /// <summary>Por debajo de esto se considera quieta (m).</summary>
         public float Still = 0.004f;
-        /// <summary>Hasta dónde puede hundirla una pelota desde afuera (m).</summary>
-        public float OutsideReach = 0.75f;
     }
 
     /// <summary>Ajustes de los controles táctiles (se leen de <c>Resources/view_tuning.json</c>).</summary>
