@@ -3143,5 +3143,8 @@
   "cups.home": "Local",
   "cups.result": "Resultado",
   "cups.away": "Visitante",
-  "filter.nat.other": "Extranjeros"
+  "filter.nat.other": "Extranjeros",
+  "stadium.screen_welcome": "BIENVENIDOS",
+  "stadium.screen_score": "MARCADOR",
+  "stadium.screen_goal": "GOL"
 }

@@ -159,11 +159,15 @@ namespace Football.Game
         /// <param name="hostKits">Camisetas titular y suplente del dueño de casa (el público solo lleva esos colores); sin indicar, la que viste en el partido.</param>
         /// <param name="hostIsSecondTeam">El dueño de casa es el segundo equipo (el usuario juega de visitante en el modo carrera): la tribuna y los carteles llevan sus colores.</param>
         /// <param name="refereeRun">Recorrido del árbitro; sin indicar, el de siempre.</param>
+        /// <param name="guestName">Nombre corto del visitante para el marcador del estadio.</param>
+        /// <param name="europeanCrowd">Usa la ambientación de tribuna europea.</param>
         public MatchView(Pitch pitch, KitColors homeKit, KitColors awayKit, int playersPerTeam, int tickRate, StadiumLook? look = null, int[] shirtNumbers = null,
-            bool hostIsSecondTeam = false, KitColors[] hostKits = null, string[] shirtNames = null, string hostName = null, bool homeKeeper = true, bool awayKeeper = true, string hostClub = null, RefereeRunConfig refereeRun = null)
+            bool hostIsSecondTeam = false, KitColors[] hostKits = null, string[] shirtNames = null, string hostName = null, bool homeKeeper = true, bool awayKeeper = true, string hostClub = null, RefereeRunConfig refereeRun = null, string guestName = null, bool europeanCrowd = false)
         {
             _hostName = hostName ?? string.Empty;
             _hostClub = hostClub ?? _hostName;
+            _guestName = guestName ?? string.Empty;
+            _europeanCrowd = europeanCrowd;
             _homeKeeper = homeKeeper;
             _awayKeeper = awayKeeper;
             _hostKits = hostKits != null && hostKits.Length > 0 ? hostKits : null;
@@ -539,78 +543,6 @@ namespace Football.Game
                     BuildScaffolding(halfL, halfW);
                 }
             }
-        }
-
-        private const float ScreenWidth = 13f, ScreenHeight = 5.4f, ScreenThickness = 0.5f, ScreenFrame = 0.5f, ScreenLift = 0.8f, ScreenBehind = 0.5f;
-        private const int ScreenCrestWidth = 13, ScreenCrestHeight = 15;
-        private const float ScreenCrestShare = 0.6f, ScreenFaceGap = 0.05f, ScreenPlateCell = 0.14f, ScreenPlateDrop = 0.15f;
-        private const float ScreenPulseSpeed = 0.6f, ScreenFlashSpeed = 9f;
-        private static readonly Color ScreenDark = new Color(0.05f, 0.09f, 0.2f), ScreenBright = new Color(0.1f, 0.34f, 0.62f), ScreenFrameColor = new Color(0.07f, 0.07f, 0.09f);
-        private Material _screenMaterial;
-        private float _screenClock;
-
-        /// <summary>
-        /// Una pantalla gigante sobre cada cabecera, detrás del techo (o del muro si no hay techo): marco y patas fijos y la imagen en un material propio
-        /// cuyo color late despacio y destella en blanco cuando hay un gol (<see cref="BeginCelebration"/>).
-        /// </summary>
-        private void BuildBigScreens(float halfL)
-        {
-            var image = new MeshMerge();
-            KitColors kit = _hostKits != null ? _hostKits[0] : (_hostIsSecondTeam ? _awayKit : _homeKit);
-            string clubName = BannerArt.Normalize(_hostName);
-            var crestArt = new BannerArt(ScreenCrestWidth, ScreenCrestHeight, Color.black);
-            crestArt.Shield(0, 0, ScreenCrestWidth, ScreenCrestHeight, kit);
-            ShapeSink textSink = FixedSink("PantallaTexto");
-            BannerArt crest = crestArt, plate = StandDecor.NamePlate(kit, clubName);
-            for (int end = -1; end <= 1; end += 2)
-            {
-                CrowdEnd stand = end < 0 ? CrowdEnd.Left : CrowdEnd.Right;
-                int steps = RowsOf(stand);
-                float back = StandFront + steps * StepDepth + WallThickness + ScreenBehind;
-                float bottom = StepTop(steps - 1) + (Roofed(stand) ? RoofClearance : WallExtraHeight) + ScreenLift;
-                float x = end * (halfL + back);
-                float y = bottom + ScreenHeight * 0.5f;
-                image.Add(MeshKit.Box, new Vector3(x - end * ScreenThickness * 0.5f, y, 0f), Quaternion.identity, new Vector3(ScreenThickness * 0.5f, ScreenHeight, ScreenWidth), Color.white);
-                StaticShape("MarcoPantalla", MeshKit.Box, ScreenFrameColor, new Vector3(x + end * ScreenThickness * 0.25f, y, 0f), new Vector3(ScreenThickness, ScreenHeight + 2f * ScreenFrame, ScreenWidth + 2f * ScreenFrame));
-                for (int leg = -1; leg <= 1; leg += 2)
-                {
-                    StaticShape("PataPantalla", MeshKit.Box, ScreenFrameColor, new Vector3(x + end * ScreenThickness * 0.25f, bottom * 0.5f, leg * ScreenWidth * 0.4f), new Vector3(ScreenThickness, bottom, ScreenFrame));
-                }
-
-                // Escudo del club sobre la imagen y, debajo, un cartel con su nombre.
-                float face = x - end * (ScreenThickness * 0.5f + ScreenFaceGap);
-                StandDecor.OnWall(textSink, crest, ScreenHeight * ScreenCrestShare / crest.Height, new Vector3(face, y, 0f), false, -end);
-                StandDecor.OnWall(textSink, plate, ScreenPlateCell, new Vector3(face, bottom - ScreenFrame - ScreenPlateDrop - plate.Height * ScreenPlateCell * 0.5f, 0f), false, -end);
-            }
-
-            Mesh mesh = image.Build();
-            _meshes.Add(mesh);
-            var go = new GameObject("Pantallas");
-            go.transform.SetParent(_root.transform, false);
-            go.AddComponent<MeshFilter>().sharedMesh = mesh;
-            var renderer = go.AddComponent<MeshRenderer>();
-            _screenMaterial = new Material(Materials.Get(Color.white)); // material propio: su color se anima
-            _screenMaterial.color = ScreenDark;
-            renderer.sharedMaterial = _screenMaterial;
-            renderer.shadowCastingMode = ShadowCastingMode.Off;
-            renderer.receiveShadows = false;
-        }
-
-        private void UpdateBigScreens(float deltaTime)
-        {
-            if (_screenMaterial == null)
-            {
-                return;
-            }
-
-            _screenClock += deltaTime;
-            Color color = Color.Lerp(ScreenDark, ScreenBright, 0.5f + 0.5f * Mathf.Sin(_screenClock * ScreenPulseSpeed));
-            if (_cheerTimer > 0f)
-            {
-                color = Color.Lerp(color, Color.white, Mathf.Abs(Mathf.Sin(_cheerTimer * ScreenFlashSpeed)));
-            }
-
-            _screenMaterial.color = color;
         }
 
         private const int StepsPerTier = 5;
@@ -1336,7 +1268,7 @@ namespace Football.Game
                 BuildCornerCrowd(halfL, halfW, 1, _crowd, homeEnd, awayEnd, spacing);
             }
 
-            if (GraphicsQuality.Level >= 1)
+            if (!_europeanCrowd && GraphicsQuality.Level >= 1)
             {
                 BuildFlagsAndBanners(halfL, halfW, first, second);
             }
@@ -1835,6 +1767,12 @@ namespace Football.Game
             // Momento del partido: la hinchada del equipo que viene empujando se agita aunque la pelota no esté cerca de su arco (el local es la cabecera izquierda).
             nearLeft = Mathf.Max(nearLeft, Mathf.Clamp01(hostBalance) * CrowdMomentumShare);
             nearRight = Mathf.Max(nearRight, Mathf.Clamp01(-hostBalance) * CrowdMomentumShare);
+            if (_europeanCrowd)
+            {
+                nearLeft *= 0.48f;
+                nearRight *= 0.48f;
+            }
+
             float step = CrowdAgitationRate * deltaTime;
             if (_hushTimer > 0f)
             {
@@ -1860,7 +1798,7 @@ namespace Football.Game
                 float height = Mathf.Lerp(CrowdIdleHeight, CrowdAgitatedHeight, agitation);
                 float frequency = Mathf.Lerp(CrowdIdleFrequency, CrowdAgitatedFrequency, agitation);
                 float bounce = (0.5f + 0.5f * Mathf.Sin(_crowdClock * frequency - phase)) * height * cpuShare;
-                float jump = cheering && !_gpuBounce ? Mathf.Abs(Mathf.Sin(_cheerTimer * CheerFrequency - phase * CrowdCheerWave)) * CheerHeight : 0f;
+                float jump = cheering && !_gpuBounce ? Mathf.Abs(Mathf.Sin(_cheerTimer * CheerFrequency - phase * CrowdCheerWave)) * CheerHeight * (_europeanCrowd ? 0.4f : 1f) : 0f;
                 float sway = Mathf.Sin(_crowdClock * frequency * 0.5f - phase) * CrowdSway * agitation;
                 _crowdParts[i].localPosition = new Vector3(0f, bounce + jump, 0f) + _crowdAxes[i] * sway;
             }
@@ -2418,7 +2356,7 @@ namespace Football.Game
             WatchMatch(current);
             UpdateCrowd(deltaTime, Mathf.Lerp(previous.BallX, current.BallX, alpha), (_hostIsSecondTeam ? -1f : 1f) * Mathf.Lerp(previous.MomentumBalance, current.MomentumBalance, alpha));
             UpdateCelebration(deltaTime);
-            UpdateBigScreens(deltaTime);
+            UpdateBigScreens(current);
             float bx = Mathf.Lerp(previous.BallX, current.BallX, alpha);
             float by = Mathf.Lerp(previous.BallY, current.BallY, alpha);
             float bz = Mathf.Lerp(previous.BallZ, current.BallZ, alpha);
@@ -3802,6 +3740,8 @@ namespace Football.Game
             if (_screenMaterial != null)
             {
                 Object.Destroy(_screenMaterial);
+                Object.Destroy(_screenTexture);
+                _screenTexture = null;
                 _screenMaterial = null;
             }
             if (GameRoot.MenuCamera != null)

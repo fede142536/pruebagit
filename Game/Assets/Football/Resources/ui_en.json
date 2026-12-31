@@ -3143,5 +3143,8 @@
   "cups.home": "Home",
   "cups.result": "Score",
   "cups.away": "Away",
-  "filter.nat.other": "Foreign players"
+  "filter.nat.other": "Foreign players",
+  "stadium.screen_welcome": "WELCOME",
+  "stadium.screen_score": "SCOREBOARD",
+  "stadium.screen_goal": "GOAL"
 }

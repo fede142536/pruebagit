@@ -80,6 +80,14 @@ namespace Football.Game
             }
         }
 
+        /// <summary>Copia la imagen a una textura, cuyo origen está abajo.</summary>
+        internal void CopyPixels(Color32[] pixels)
+        {
+            for (int y = 0; y < Height; y++)
+                for (int x = 0; x < Width; x++)
+                    pixels[(Height - 1 - y) * Width + x] = _palette[_cells[y * Width + x]];
+        }
+
         /// <summary>Ancho (celdas) que ocupa un texto con una escala.</summary>
         /// <param name="text">Texto (ya normalizado con <see cref="Normalize"/>).</param>
         /// <param name="scale">Escala (1 = letras de 5×7 celdas).</param>

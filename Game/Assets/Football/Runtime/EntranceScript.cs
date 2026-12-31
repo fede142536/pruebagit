@@ -38,7 +38,9 @@ namespace Football.Game
         /// <summary>A ras del césped: los botines que pisan la cancha.</summary>
         Boots,
         /// <summary>La foto de cada equipo: unos parados y abrazados, los otros agachados.</summary>
-        Photo
+        Photo,
+        /// <summary>Toma panorámica del estadio antes de bajar a los vestuarios.</summary>
+        Stadium
     }
 
     /// <summary>
@@ -48,16 +50,16 @@ namespace Football.Game
     /// </summary>
     public sealed class EntranceScript
     {
-        private const int Kinds = (int)EntranceShot.Photo + 1, Never = -1;
+        private const int Kinds = (int)EntranceShot.Stadium + 1, Never = -1;
         private const float FaceField = 90f, FullTurn = 360f, FaceStand = 180f;
 
         // 0: la de siempre. 1: desde el aire, con el saludo entre los equipos. 2: el local sale a la carrera y festeja con su popular. 3: los capitanes, los botines y la foto.
         private static readonly EntranceShot[][] Orders =
         {
-            new[] { EntranceShot.Faces, EntranceShot.Backs, EntranceShot.Out, EntranceShot.Stand, EntranceShot.Sky, EntranceShot.Lines, EntranceShot.Toss, EntranceShot.Huddle, EntranceShot.Kickoff },
+            new[] { EntranceShot.Stadium, EntranceShot.Faces, EntranceShot.Backs, EntranceShot.Out, EntranceShot.Stand, EntranceShot.Sky, EntranceShot.Lines, EntranceShot.Toss, EntranceShot.Huddle, EntranceShot.Kickoff },
             new[] { EntranceShot.Drone, EntranceShot.Walk, EntranceShot.Stand, EntranceShot.Lines, EntranceShot.Greet, EntranceShot.Toss, EntranceShot.Kickoff },
             new[] { EntranceShot.Faces, EntranceShot.Burst, EntranceShot.Popular, EntranceShot.Lines, EntranceShot.Toss, EntranceShot.Huddle, EntranceShot.Kickoff },
-            new[] { EntranceShot.Captains, EntranceShot.Boots, EntranceShot.Stand, EntranceShot.Sky, EntranceShot.Lines, EntranceShot.Photo, EntranceShot.Toss, EntranceShot.Kickoff }
+            new[] { EntranceShot.Stadium, EntranceShot.Captains, EntranceShot.Boots, EntranceShot.Stand, EntranceShot.Sky, EntranceShot.Lines, EntranceShot.Photo, EntranceShot.Toss, EntranceShot.Kickoff }
         };
 
         private readonly EntranceTuning _t;
@@ -96,7 +98,7 @@ namespace Football.Game
             float[] seconds = // en el orden de EntranceShot
             {
                 tuning.FacesSeconds, tuning.BacksSeconds, tuning.OutSeconds, tuning.StandSeconds, tuning.SkySeconds, lines * LineSeconds, tuning.TossSeconds, tuning.HuddleSeconds, tuning.RunSeconds,
-                tuning.DroneSeconds, tuning.WalkSeconds, tuning.GreetSeconds, tuning.BurstSeconds, tuning.PopularSeconds, tuning.CaptainsSeconds, tuning.BootsSeconds, tuning.PhotoSeconds * 2f
+                tuning.DroneSeconds, tuning.WalkSeconds, tuning.GreetSeconds, tuning.BurstSeconds, tuning.PopularSeconds, tuning.CaptainsSeconds, tuning.BootsSeconds, tuning.PhotoSeconds * 2f, 2.8f
             };
             if (_pit != null)
             {
@@ -122,7 +124,7 @@ namespace Football.Game
             }
 
             int welcome = 0;
-            while (Inside(_order[welcome]))
+            while (_order[welcome] == EntranceShot.Stadium || Inside(_order[welcome]))
             {
                 welcome++;
             }
@@ -415,6 +417,13 @@ namespace Football.Game
 
             switch (shot)
             {
+                case EntranceShot.Stadium:
+                    // Plano de apertura alto y en diagonal: en cuadro quedan el campo y las dos cabeceras.
+                    float width = Mathf.Abs(_row) + _t.RowInset;
+                    position = new Vector3(-_halfLength * Mathf.Lerp(1.24f, 1.04f, ease),
+                        _halfLength * Mathf.Lerp(1.22f, 1.08f, ease), width * Mathf.Lerp(1.54f, 1.40f, ease));
+                    lookAt = new Vector3(0f, 1.5f, 0f);
+                    break;
                 case EntranceShot.Faces:
                     // Entre las dos filas, de espaldas a la salida: va descubriendo caras hasta los capitanes.
                     float depth = Mathf.Lerp(_t.FacesFrom, _t.FacesTo, u);

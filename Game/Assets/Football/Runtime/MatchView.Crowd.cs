@@ -94,6 +94,7 @@ namespace Football.Game
         /// <summary>Anota un hincha en su tramo de la tribuna: elige quién es, qué estatura tiene, si se sienta y cuánto le cuesta cantar.</summary>
         private void PlaceFan(CrowdBlock block, float along, Vector3 feet, FanMix mix, int seed)
         {
+            if (_europeanCrowd) mix = FanMix.Seats;
             CrowdTuning t = Fans;
             Vector3 shares = mix == FanMix.Popular ? t.Popular : mix == FanMix.End ? t.End : t.Side;
             float pick = Chance(seed, StyleSalt), body = Chance(seed, BodySalt), phase = Chance(seed, PhaseSalt), place = Chance(seed, PlaceSalt);

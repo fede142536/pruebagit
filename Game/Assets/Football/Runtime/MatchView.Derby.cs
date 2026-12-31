@@ -23,7 +23,7 @@ namespace Football.Game
         /// <summary>Prepara la fiesta, si es un clásico.</summary>
         private void BuildDerby()
         {
-            if (!_look.Derby || _pitch.Config.Walls)
+            if (_europeanCrowd || !_look.Derby || _pitch.Config.Walls)
             {
                 return;
             }

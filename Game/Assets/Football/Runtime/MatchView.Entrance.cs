@@ -48,7 +48,7 @@ namespace Football.Game
         public EntranceShot EntranceShotNow => _shot;
 
         /// <summary>Se ve el estadio que recibe a los equipos: ahí va el cartel del partido.</summary>
-        public bool IntroWalkOut => _teamIntro && (_shot == EntranceShot.Stand || _shot == EntranceShot.Sky || _shot == EntranceShot.Popular);
+        public bool IntroWalkOut => _teamIntro && (_shot == EntranceShot.Stadium || _shot == EntranceShot.Stand || _shot == EntranceShot.Sky || _shot == EntranceShot.Popular);
 
         /// <summary>Es la toma en la que pisan la cancha: ahí explota la gente.</summary>
         public bool EntranceWelcome => _teamIntro && _shot == _script.Welcome;
@@ -126,7 +126,7 @@ namespace Football.Game
             }
 
             KitColors club = HostKit;
-            _papers = new PaperRain(_root.transform, new[] { club.Shirt, club.Secondary, Color.white }, ByQuality(Entrance.Papers), Entrance.PaperSize, PaperClear, _meshes);
+            if (!_europeanCrowd) _papers = new PaperRain(_root.transform, new[] { club.Shirt, club.Secondary, Color.white }, ByQuality(Entrance.Papers), Entrance.PaperSize, PaperClear, _meshes);
             _coin = Shape("Moneda", MeshKit.Sphere, new Color(0.96f, 0.85f, 0.45f), Vector3.zero, new Vector3(CoinDiameter, CoinThickness, CoinDiameter));
             _coin.gameObject.SetActive(false);
         }
@@ -272,7 +272,7 @@ namespace Football.Game
             }
 
             float unfold = _script.StandFrom - TifoLead;
-            if (before < unfold && _teamIntroTime >= unfold)
+            if (!_europeanCrowd && before < unfold && _teamIntroTime >= unfold)
             {
                 _tifo = 0f; // la popular baja el telón justo cuando la enfocan
                 _tifoStay = 0f;
@@ -298,7 +298,7 @@ namespace Football.Game
             ShowCloseFans(_shot == EntranceShot.Stand, t.StandAlong);
             KitColors club = HostKit;
             float mouth = _script.Mouth, exit = _pit?.Exit ?? 0f;
-            if (_shot == _script.Welcome)
+            if (!_europeanCrowd && _shot == _script.Welcome)
             {
                 float seconds = _script.From(EntranceShot.Lines) - _script.From(_shot);
                 _effects?.BeginEntrance(club.Shirt, club.Secondary, seconds, t.SmokeStrength, new Vector3(exit - t.SmokeSide, 0f, mouth - t.SmokeBack), new Vector3(exit + t.SmokeSide, 0f, mouth - t.SmokeBack));
@@ -345,9 +345,9 @@ namespace Football.Game
         /// <summary>Sube y baja el grito de la hinchada con la entrada.</summary>
         private void CheerEntrance(float deltaTime)
         {
-            float cheer = EntranceCheer;
+            float cheer = EntranceCheer * (_europeanCrowd ? 0.42f : 1f);
             _cheerLevel = Mathf.MoveTowards(_cheerLevel, cheer, deltaTime / (cheer > _cheerLevel ? CheerRise : CheerSettleSeconds));
-            _surge = Mathf.MoveTowards(_surge, _shot == EntranceShot.Stand || _shot == EntranceShot.Popular ? Entrance.Surge : 0f, deltaTime / CheerSettleSeconds);
+            _surge = Mathf.MoveTowards(_surge, !_europeanCrowd && (_shot == EntranceShot.Stand || _shot == EntranceShot.Popular) ? Entrance.Surge : 0f, deltaTime / CheerSettleSeconds);
             if (cheer >= Entrance.Welcome)
             {
                 _cheerTimer = Mathf.Max(_cheerTimer, CheerHold);
@@ -407,6 +407,7 @@ namespace Football.Game
                     model.ActUpper = false;
                     wanted = 1f;
                     break;
+                case EntranceShot.Stadium:
                 case EntranceShot.Faces:
                 case EntranceShot.Backs:
                 case EntranceShot.Out:

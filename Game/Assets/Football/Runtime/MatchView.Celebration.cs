@@ -81,8 +81,8 @@ namespace Football.Game
             }
 
             _cheerTimer = celebration.Seconds;
-            Shake(t.Shake * celebration.Intensity);
-            if (_crowd == null)
+            Shake(t.Shake * celebration.Intensity * (_europeanCrowd ? 0.4f : 1f));
+            if (_crowd == null || _europeanCrowd)
             {
                 return; // en la cancha cerrada no hay tribunas
             }
@@ -132,7 +132,7 @@ namespace Football.Game
         /// <summary>Prepara humo, bengalas y destellos según la calidad gráfica (solo con tribunas).</summary>
         private void BuildCrowdEffects()
         {
-            if (_pitch.Config.Walls)
+            if (_pitch.Config.Walls || _europeanCrowd)
             {
                 return;
             }
@@ -167,9 +167,9 @@ namespace Football.Game
             if (_partyOn && _partyHost)
             {
                 float wanted = Mathf.Max(t.CheerFloor, _party.Intensity * (1f - t.CheerDecay * Mathf.Max(0f, _partyTime - t.SurgeSeconds)));
-                _cheerLevel = Mathf.MoveTowards(_cheerLevel, wanted, deltaTime * 4f);
+                _cheerLevel = Mathf.MoveTowards(_cheerLevel, wanted * (_europeanCrowd ? 0.5f : 1f), deltaTime * 4f);
                 float back = Mathf.Clamp01((_partyTime - t.SurgeHold) / Mathf.Max(0.1f, t.SurgeReturn));
-                _surge = _party.Intensity * Mathf.SmoothStep(0f, 1f, _partyTime / Mathf.Max(0.1f, t.SurgeSeconds)) * (1f - Mathf.SmoothStep(0f, 1f, back));
+                _surge = (_europeanCrowd ? 0f : _party.Intensity) * Mathf.SmoothStep(0f, 1f, _partyTime / Mathf.Max(0.1f, t.SurgeSeconds)) * (1f - Mathf.SmoothStep(0f, 1f, back));
             }
             else if (_teamIntro)
             {
