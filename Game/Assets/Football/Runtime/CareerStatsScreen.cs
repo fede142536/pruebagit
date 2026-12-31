@@ -95,6 +95,15 @@ namespace Football.Game
             }
 
             _grid = new TextGrid(_tableGroup, "Fila", new Vector2(PanelLeft, Top), RowHeight, centres, widths, Rows + 1, 26);
+            _grid.SortAll = (column, descending) =>
+            {
+                _manualColumn = column;
+                _manualDescending = descending;
+                if (column >= FirstStat - 1 && column - (FirstStat - 1) < Stats[(int)_view].Length)
+                    _sort[(int)_view] = Stats[(int)_view][column - (FirstStat - 1)];
+                _offset = 0;
+                Refresh();
+            };
             for (int i = 0; i < Rows; i++)
             {
                 _crests[i] = new ClubCrest(_tableGroup, new Vector2(CrestX, _grid.RowY(i + 1)), RowHeight - 14f);
@@ -230,6 +239,9 @@ namespace Football.Game
             }
         }
 
+        private int _manualColumn = -1;
+        private bool _manualDescending;
+
         private void FillTable()
         {
             PlayerStat sort = _sort[(int)_view];
@@ -237,9 +249,20 @@ namespace Football.Game
             float share = Session.StatRankingShare;
             bool league = _league && _shown == Data.Season;
             _rows = PlayerStatTable.Sort(_all.Where(Belongs), sort, share);
+            if (_manualColumn == 0 && _manualDescending) _rows.Reverse();
+            else if (_manualColumn == 1 || _manualColumn == 2)
+            {
+                string Label(PlayerStatsRow row) => _manualColumn == 1 ? FullName(row, int.MaxValue) : Locale.Get("pos." + row.Position);
+                _rows = (_manualDescending ? _rows.OrderByDescending(Label) : _rows.OrderBy(Label)).ToList();
+            }
+            else if (_manualColumn >= FirstStat - 1)
+            {
+                var withValue = _rows.OrderBy(row => !row.Value(sort).HasValue);
+                _rows = (_manualDescending ? withValue.ThenByDescending(row => row.Value(sort)) : withValue.ThenBy(row => row.Value(sort))).ToList();
+            }
             _offset = Mathf.Clamp(_offset, 0, Mathf.Max(0, (_rows.Count - 1) / Rows * Rows));
             _grid.Clear();
-            _grid.SetRow(0, new[] { "#", Locale.Get("agents.col.player"), string.Empty }.Concat(stats.Select(Header)).ToArray());
+            _grid.SetRow(0, new[] { "#", Locale.Get("agents.col.player"), Locale.Get("career.col.pos") }.Concat(stats.Select(Header)).ToArray());
             int sorted = FirstStat - 1 + Array.IndexOf(stats, sort);
             _grid.SetColor(0, sorted, UiTheme.Gold);
             for (int i = 0; i < Rows; i++)
@@ -375,6 +398,8 @@ namespace Football.Game
                 if (_tabs[i].Contains(p))
                 {
                     _view = (View)i;
+                    _manualColumn = -1;
+                    _grid.ResetSort();
                     _offset = 0;
                     Refresh();
                     return;

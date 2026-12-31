@@ -311,6 +311,7 @@ namespace Football.Core.MatchCore
                 x = limit;
             }
 
+            if (best == team.BreakRunner || best == team.BreakSupport) CancelBreak(team);
             best.RunOrderTarget = Pitch.Clamp(new Vec2(x, best.Pos.Y + stick.Y * m.CallAhead * 0.5f), Config.Tuning.TargetMargin);
             best.RunOrderTimer = m.CallSeconds;
             best.DecisionTimer = 0f;

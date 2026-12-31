@@ -31,7 +31,7 @@ namespace Football.Game
 
         private readonly GameObject _root;
         private readonly OpenPicker _pick;
-        private readonly UiButton _league, _club, _position, _name, _nameClear, _free, _see, _reset, _shortlist, _transfers;
+        private readonly UiButton _league, _club, _position, _name, _nameClear, _free, _see, _reset, _shortlist, _transfers, _nationality, _availability;
         private readonly RangeRow _age, _rating;
         private readonly Text _count, _countLabel, _window, _quota, _quotaNote;
         private CareerSession _session;
@@ -81,8 +81,10 @@ namespace Football.Game
             _reset = UiKit.Button(p, "Limpiar", new Vector2(1560f, 594f), new Vector2(560f, 72f), Locale.Get("market.reset"), 27, UiTheme.Button);
             _window = UiKit.Label(p, "Libro", new Vector2(1560f, 505f), new Vector2(560f, 76f), string.Empty, 27, UiTheme.Gold);
             _quota = UiKit.Label(p, "Cupo", new Vector2(1560f, 432f), new Vector2(560f, 44f), string.Empty, 28, UiTheme.Text);
-            _quotaNote = UiKit.Label(p, "CupoAviso", new Vector2(1560f, 362f), new Vector2(540f, 84f), string.Empty, 24, UiTheme.TextDim);
-            _shortlist = UiKit.Button(p, "ListaDeOjeo", new Vector2(1560f, 232f), new Vector2(560f, 80f), string.Empty, 28, UiTheme.Button);
+            _quotaNote = UiKit.Label(p, "CupoAviso", new Vector2(1560f, 392f), new Vector2(540f, 40f), string.Empty, 24, UiTheme.TextDim);
+            _nationality = UiKit.Button(p, "Nacionalidad", new Vector2(1560f, 348f), new Vector2(560f, 50f), "", 24, UiTheme.Button);
+            _availability = UiKit.Button(p, "Disponibilidad", new Vector2(1560f, 288f), new Vector2(560f, 50f), "", 24, UiTheme.Button);
+            _shortlist = UiKit.Button(p, "ListaDeOjeo", new Vector2(1560f, 232f), new Vector2(560f, 54f), string.Empty, 28, UiTheme.Button);
             _transfers = UiKit.Button(p, "Traspasos", new Vector2(1560f, 128f), new Vector2(560f, 80f), Locale.Get("transfers.open"), 28, UiTheme.Button);
             _root.SetActive(false);
         }
@@ -123,6 +125,10 @@ namespace Football.Game
             _rating.Refresh(Query.MinRating, Query.MaxRating);
             _free.Label.text = Locale.Get(free ? "market.free_on" : "market.free_off");
             Mark(_free, free);
+            _nationality.Label.text = Locale.Get("market.nation") + " · " + (string.IsNullOrEmpty(Query.Nationality) ? Locale.Get("market.nation_all") : Query.Nationality);
+            _availability.Label.text = Locale.Get("market.availability") + " · " + Locale.Get("market.available." + Availability);
+            Mark(_nationality, !string.IsNullOrEmpty(Query.Nationality));
+            Mark(_availability, Availability != 0);
             RefreshName();
             int found = _session.Search(Query).Count;
             _count.text = CareerText.Count(found);
@@ -130,8 +136,8 @@ namespace Football.Game
             _see.SetVisible(found > 0);
             _window.text = CareerText.TransferWindow(_session);
             int foreigners = _session.ForeignCount(_session.Data.UserClubId);
-            bool full = foreigners >= _session.MaxForeigners;
-            _quota.text = CareerText.Format("market.quota", foreigners, _session.MaxForeigners);
+            bool full = _session.HasForeignQuota && foreigners >= _session.MaxForeigners;
+            _quota.text = _session.HasForeignQuota ? CareerText.Format("market.quota", foreigners, _session.MaxForeigners) : string.Empty;
             _quota.color = full ? UiTheme.Amber : UiTheme.Text;
             int extra = foreigners - _session.MaxForeigners + 1; // cuántos se tienen que ir para que entre uno
             _quotaNote.text = !full ? string.Empty : extra == 1 ? Locale.Get("market.quota_full") : CareerText.Format("market.quota_over", extra);
@@ -181,6 +187,8 @@ namespace Football.Game
                 parts.Add("«" + Query.Name + "»");
             }
 
+            if (!string.IsNullOrEmpty(Query.Nationality)) parts.Add(Query.Nationality);
+            if (Availability != 0) parts.Add(Locale.Get("market.available." + Availability));
             return string.Join("  ·  ", parts);
         }
 
@@ -211,8 +219,20 @@ namespace Football.Game
             if (_league.Contains(p)) { PickLeague(); return; }
             if (_club.Contains(p)) { PickClub(); return; }
             if (_position.Contains(p)) { PickPosition(); return; }
+            if (_nationality.Contains(p)) { PickNationality(); return; }
+            if (_availability.Contains(p))
+            {
+                _pick(Locale.Get("market.availability"), Enumerable.Range(0, 3).Select(i => Locale.Get("market.available." + i)).ToArray(), Availability, i =>
+                {
+                    Query.TransferableOnly = i == 1;
+                    Query.LoanableOnly = i == 2;
+                    if (i > 0) Query.FreeAgentsOnly = false;
+                    Refresh();
+                });
+                return;
+            }
             if (_nameClear.Contains(p)) { Query.Name = null; }
-            else if (_free.Contains(p)) { Query.FreeAgentsOnly = !Query.FreeAgentsOnly; }
+            else if (_free.Contains(p)) { Query.FreeAgentsOnly = !Query.FreeAgentsOnly; if (Query.FreeAgentsOnly) Query.TransferableOnly = Query.LoanableOnly = false; }
             else if (_reset.Contains(p)) { Reset(); }
             else if (!_age.Tap(p, ref Query.MinAge, ref Query.MaxAge) && !_rating.Tap(p, ref Query.MinRating, ref Query.MaxRating))
             {
@@ -232,8 +252,8 @@ namespace Football.Game
             Query.MaxAge = HighestAge;
             Query.MinRating = LowestRating;
             Query.MaxRating = HighestRating;
-            Query.Name = null;
-            Query.FreeAgentsOnly = false;
+            Query.Name = Query.Nationality = null;
+            Query.FreeAgentsOnly = Query.TransferableOnly = Query.LoanableOnly = false;
         }
 
         /// <summary>Busca a todos los jugadores de un club, sin otros filtros.</summary>
@@ -242,6 +262,19 @@ namespace Football.Game
         {
             Reset();
             Query.ClubId = clubId;
+        }
+
+        private int Availability => Query.TransferableOnly ? 1 : Query.LoanableOnly ? 2 : 0;
+
+        private void PickNationality()
+        {
+            string[] nations = _session.MarketNationalities();
+            string[] options = new[] { Locale.Get("market.nation_all") }.Concat(nations).ToArray();
+            _pick(Locale.Get("market.nation"), options, Array.IndexOf(nations, Query.Nationality) + 1, i =>
+            {
+                Query.Nationality = i == 0 ? null : nations[i - 1];
+                Refresh();
+            });
         }
 
         private void PickLeague()

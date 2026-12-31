@@ -118,7 +118,7 @@ namespace Football.Game
         }
 
         // La propuesta que se está leyendo; null si es el contrato vigente.
-        private JobOffer Offer => _offerClub > 0 ? Session.OfferOf(_offerClub) : Session.Proposal;
+        private JobOffer Offer => _offerClub != 0 ? Session.OfferOf(_offerClub) : Session.Proposal;
 
         private bool FromAnother(JobOffer o) => o != null && o.Reason != JobOfferReason.Renewal && o.Reason != JobOfferReason.Opening;
 
@@ -137,11 +137,11 @@ namespace Football.Game
             ManagerContract mine = Session.MyContract;
             int clubId = o != null ? o.ClubId : Data.UserClubId;
             Club club = Data.Club(clubId);
-            ClubDemand demand = o != null ? o.Demand : Session.DemandNow, later = o == null ? mine.Demand : o.Reason == JobOfferReason.Renewal ? demand : Session.LaterDemand(clubId, demand);
+            ClubDemand demand = o != null ? o.Demand : Session.DemandNow, later = o == null ? mine.Demand : o.Reason == JobOfferReason.Renewal || clubId < 0 ? demand : Session.LaterDemand(clubId, demand);
             _crest.Set(TeamOf(club));
             _club.text = club.Name;
             int place = Session.LeaguePlace(clubId);
-            string division = Locale.Get(club.Division == 2 ? "jobs.second" : "jobs.first");
+            string division = clubId < 0 ? TeamCatalog.CountryLabel(club.Country) : Locale.Get(club.Division == 2 ? "jobs.second" : "jobs.first");
             _level.text = Locale.Get("career.tier." + (int)Session.TierOf(clubId)) + "  ·  " + (place > 0 ? CareerText.Format("jobs.place", place, division) : division);
             _why.text = o != null ? Locale.Get("jobs.reason." + o.Reason) + (o.Expires > Data.Today && o.Reason != JobOfferReason.Opening ? "  ·  " + CareerText.Format("contract.answer", CareerText.ShortDate(o.Expires)) : string.Empty)
                 : mine.Leaving ? Locale.Get("contract.leaving") : CareerText.Format("jobs.since", CareerText.Date(mine.Since));
@@ -161,7 +161,7 @@ namespace Football.Game
             Term(2, "contract.until", ContractText.Ends(end));
             Term(3, "contract.severance", Locale.Get("contract.severance_half"));
             Term(4, o != null ? "contract.standing" : "contract.performance", o != null
-                ? CareerText.Format("contract.standing_vs", Mathf.RoundToInt(Session.Prestige), Mathf.RoundToInt(Data.Finances[o.ClubId].Reputation)) : Locale.Get("jobs.performance." + Session.PerformanceLevel));
+                ? CareerText.Format("contract.standing_vs", Mathf.RoundToInt(Session.Prestige), Session.ReputationOf(o.ClubId)) : Locale.Get("jobs.performance." + Session.PerformanceLevel));
         }
 
         private void Term(int i, string key, string value)
@@ -174,7 +174,7 @@ namespace Football.Game
         {
             _demand.text = ContractText.Demand(demand);
             BoardSnapshot now = o == null ? Session.BoardSnapshot() : default;
-            List<BoardObjective> list = Session.ObjectivesWith(clubId, demand);
+            List<BoardObjective> list = clubId < 0 ? new List<BoardObjective>() : Session.ObjectivesWith(clubId, demand);
             bool met = o == null && BoardExpectations.Progress(list[0], now) >= 1f;
             _later.text = !later.Same(demand) ? CareerText.Format("contract.later", ContractText.Demand(later).ToLowerInvariant())
                 : o != null ? (o.Reason == JobOfferReason.Renewal ? Locale.Get("contract.from_next") : string.Empty) : BoardText.Current(list[0].Category, now) + (now.Position > 0 ? "  ·  " + Locale.Get(met ? "contract.met" : "contract.not_met") : string.Empty);
@@ -192,11 +192,12 @@ namespace Football.Game
         private void ShowButtons(JobOffer o)
         {
             bool opening = o != null && o.Reason == JobOfferReason.Opening, renewal = o != null && o.Reason == JobOfferReason.Renewal;
-            _askTitle.gameObject.SetActive(o != null);
+            bool negotiate = o != null && o.ClubId > 0;
+            _askTitle.gameObject.SetActive(negotiate);
             _askTitle.text = Locale.Get(o != null && o.Asked ? "contract.asked" : "contract.ask_title");
             for (int i = 0; i < Asks; i++)
             {
-                _asks[i].SetVisible(o != null);
+                _asks[i].SetVisible(negotiate);
                 _asks[i].Label.color = Session.CanAsk(o, (ContractAsk)i) ? UiTheme.Text : UiTheme.TextMuted;
             }
 
@@ -251,6 +252,12 @@ namespace Football.Game
                 _armed = 1; // dejar un club no se puede deshacer: pide un segundo toque
                 Refresh();
                 Host.SetStatus(CareerText.Format("contract.sign_warning", Data.Club(Data.UserClubId).Name));
+                return;
+            }
+
+            if (o.ClubId < 0 && Host is CareerScreen screen)
+            {
+                screen.AcceptInternationalJob(o.ClubId);
                 return;
             }
 

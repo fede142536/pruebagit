@@ -1,3 +1,4 @@
+using System.Linq;
 using System.Collections.Generic;
 using Football.Core.Career;
 using Football.Core.Domain;
@@ -29,7 +30,8 @@ namespace Football.Game
         private readonly Text[] _vacantName = new Text[Vacant], _vacantInfo = new Text[Vacant], _vacantState = new Text[Vacant];
         private readonly UiButton[] _apply = new UiButton[Vacant];
         private readonly Text _offersTitle, _noOffers, _noVacant, _page;
-        private readonly UiButton _previous, _next;
+        private readonly UiButton _previous, _next, _interest;
+        private readonly CareerMarketFilters.OpenPicker _pick;
         private readonly UiButton[] _bottom = new UiButton[Figures];
         private readonly GameObject _ask;
         private readonly Text _askTitle, _askText;
@@ -46,8 +48,9 @@ namespace Football.Game
         /// <summary>Crea la pantalla (oculta).</summary>
         /// <param name="root">Área de diseño del contenedor.</param>
         /// <param name="host">Contenedor.</param>
-        public CareerJobsScreen(Transform root, ICareerHost host) : base(root, "OfertasTrabajo", host)
+        public CareerJobsScreen(Transform root, ICareerHost host, CareerMarketFilters.OpenPicker pick) : base(root, "OfertasTrabajo", host)
         {
+            _pick = pick;
             Transform p = Panel;
             UiTheme.Frame(p, "Contrato", new Vector2(960f, 890f), new Vector2(1840f, 128f));
             for (int i = 0; i < Figures; i++)
@@ -73,6 +76,7 @@ namespace Football.Game
                 BuildVacancy(p, i);
             }
 
+            _interest = UiKit.Button(p, "Interes", new Vector2(OffersX, 164f), new Vector2(710f, 48f), Locale.Get("jobs.interest"), 24, UiTheme.Button);
             _previous = UiKit.Button(p, "Anteriores", new Vector2(VacantX - 130f, 186f), new Vector2(110f, 48f), "<", 28, UiTheme.Button);
             _next = UiKit.Button(p, "Siguientes", new Vector2(VacantX + 130f, 186f), new Vector2(110f, 48f), ">", 28, UiTheme.Button);
             _page = UiKit.Label(p, "Pagina", new Vector2(VacantX, 186f), new Vector2(140f, 44f), string.Empty, 24, UiTheme.TextDim);
@@ -190,6 +194,7 @@ namespace Football.Game
 
         private string Level(int clubId)
         {
+            if (clubId < 0) return TeamCatalog.CountryLabel(Data.Club(clubId).Country);
             int place = Session.LeaguePlace(clubId);
             string division = Locale.Get(Data.Club(clubId).Division == 2 ? "jobs.second" : "jobs.first");
             return place > 0 ? CareerText.Format("jobs.place", place, division) : division;
@@ -197,6 +202,9 @@ namespace Football.Game
 
         private void RefreshOffers()
         {
+            Club target = Data.Club(Session.JobInterest);
+            _interest.Label.text = target == null ? Locale.Get("jobs.interest") : CareerText.Format("jobs.interest_pending", target.Name);
+            _interest.SetVisible(!Data.Manager.Sacked);
             IReadOnlyList<JobOffer> offers = Session.JobOffers;
             _offersTitle.text = offers.Count == 0 ? Locale.Get("jobs.title") : CareerText.Format("jobs.title_count", offers.Count);
             _noOffers.gameObject.SetActive(offers.Count == 0);
@@ -215,7 +223,7 @@ namespace Football.Game
                 Club club = Data.Club(o.ClubId);
                 _offerCrest[i].Set(TeamOf(club));
                 _offerName[i].text = club.Name;
-                int reputation = Mathf.RoundToInt(Data.Finances[club.Id].Reputation);
+                int reputation = Session.ReputationOf(club.Id);
                 _offerClub[i].text = Level(club.Id) + "  ·  " + (own > 0
                     ? CareerText.Format("jobs.reputation_vs", Mathf.RoundToInt(Data.Finances[own].Reputation), reputation) : CareerText.Format("jobs.reputation", reputation));
                 _offerPay[i].text = CareerText.Format(Session.HasClub ? "jobs.pay_vs" : "jobs.pay", CareerText.Price(o.WeeklyWage), CareerText.Price(Session.MyContract.WeeklyWage), ContractText.Length(Session.MonthsUntil(o.End)));
@@ -251,7 +259,7 @@ namespace Football.Game
                 Club club = Data.Club(v.ClubId);
                 _vacantCrest[i].Set(TeamOf(club));
                 _vacantName[i].text = ClubLabel(club, 18);
-                _vacantInfo[i].text = CareerText.Format("jobs.vacant_info", Mathf.RoundToInt(Data.Finances[club.Id].Reputation), CareerText.Price(Session.WageAt(club.Id)));
+                _vacantInfo[i].text = CareerText.Format("jobs.vacant_info", Session.ReputationOf(club.Id), CareerText.Price(Session.WageAt(club.Id)));
                 bool can = Session.CanApply(club.Id), longShot = Session.OutlookOf(club.Id) == ApplyOutlook.LongShot;
                 _apply[i].SetVisible(can);
                 _apply[i].Label.text = Locale.Get(longShot ? "jobs.try" : "jobs.apply");
@@ -312,6 +320,23 @@ namespace Football.Game
             }
         }
 
+        private void PickInterest()
+        {
+            List<Club> clubs = Session.JobInterestClubs();
+            string[] countries = clubs.Select(c => c.Country).Distinct().OrderBy(TeamCatalog.CountryLabel).ToArray();
+            _pick(Locale.Get("jobs.country"), countries.Select(TeamCatalog.CountryLabel).ToArray(), -1, i =>
+            {
+                Club[] candidates = clubs.Where(c => c.Country == countries[i]).ToArray();
+                _pick(Locale.Get("jobs.interest"), candidates.Select(c => c.Name).ToArray(), -1, j =>
+                {
+                    if (!Session.ExpressJobInterest(candidates[j].Id)) return;
+                    Host.SetStatus(CareerText.Format("jobs.interest_pending", candidates[j].Name));
+                    Refresh();
+                    Host.Request(CareerAction.AutoSave);
+                });
+            });
+        }
+
         /// <inheritdoc />
         public override void Tap(Vector2 p)
         {
@@ -320,6 +345,8 @@ namespace Football.Game
                 TapQuestion(p);
                 return;
             }
+
+            if (_interest.Contains(p)) { PickInterest(); return; }
 
             for (int i = 0; i < Offers && i < Session.JobOffers.Count; i++)
             {

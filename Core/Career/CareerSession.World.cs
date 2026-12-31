@@ -203,7 +203,7 @@ namespace Football.Core.Career
             team.IsForeign && !team.LowerDivision && string.Equals(country.Trim(), team.League.Trim(), StringComparison.OrdinalIgnoreCase);
 
         /// <summary>En un Torneo con los clubes de otro país, los datos de esa liga; null en la argentina (la carrera siempre lo es).</summary>
-        private WorldLeagueRules AbroadRules => !Data.TournamentOnly || Data.Clubs.Count == 0 ? null
+        private WorldLeagueRules AbroadRules => Data.Clubs.Count == 0 ? null
             : Array.Find(_cfg.Career.World.Leagues, l => string.Equals(l.Country, Data.Clubs[0].Country, StringComparison.OrdinalIgnoreCase));
 
         private bool GivesCupSpots(TeamDefinition team) => WorldRulesOf(team)?.LibertadoresSpots > 0;

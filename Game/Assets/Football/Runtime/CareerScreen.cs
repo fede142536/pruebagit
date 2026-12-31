@@ -43,7 +43,9 @@ namespace Football.Game
         /// <summary>De la elección de club al DT (la resuelve la pantalla).</summary>
         BackToManager,
         /// <summary>La directiva despidió al DT: se abre el mercado de técnicos y la carrera sigue.</summary>
-        Sacked
+        Sacked,
+        /// <summary>Firmar en un club de otra liga.</summary>
+        InternationalJob
     }
 
     /// <summary>
@@ -151,6 +153,15 @@ namespace Football.Game
         /// <summary>País de la liga del torneo nuevo; null en la argentina (la carrera siempre lo es).</summary>
         public string Country { get; private set; }
 
+        /// <summary>Índice del club extranjero cuya propuesta se aceptó.</summary>
+        public int InternationalJobClub { get; private set; }
+
+        internal void AcceptInternationalJob(int clubId)
+        {
+            InternationalJobClub = clubId;
+            Action = CareerAction.InternationalJob;
+        }
+
         /// <summary>true = «Fútbol vintage» (Primera de 20 + Nacional de 29); false = el modo clásico de 30 clubes.</summary>
         public bool AllClubs { get; private set; }
 
@@ -224,7 +235,7 @@ namespace Football.Game
             _history = new CareerHistoryScreen(Root, this);
             _standings = new CareerStandingsScreen(Root, this);
             _training = new CareerTrainingScreen(Root, this);
-            _jobs = new CareerJobsScreen(Root, this);
+            _jobs = new CareerJobsScreen(Root, this, (title, options, picked, chosen) => _picker.Show(title, options, picked, chosen));
             _reports = new CareerReportScreen(Root, this);
             _medical = new CareerMedicalScreen(Root, this);
             _dressing = new CareerDressingScreen(Root, this);
@@ -364,7 +375,7 @@ namespace Football.Game
             SetTopBarVisible(true);
             _coachContract.Choose(0);
             Open(session.Proposal != null && session.Proposal.Reason == JobOfferReason.Opening ? CareerSection.CoachContract // carrera nueva: primero se firma con el club
-                : session.Sponsors.NeedsChoice ? CareerSection.Sponsor : CareerSection.Hub); // al empezar (y cada temporada) se elige el sponsor
+                : !session.HasClub ? CareerSection.JobOffers : session.Sponsors.NeedsChoice ? CareerSection.Sponsor : CareerSection.Hub); // al empezar (y cada temporada) se elige el sponsor
             Show();
             CheckPopups();
         }
@@ -525,7 +536,8 @@ namespace Football.Game
                     ShowStartPage(_slotsPage);
                     break;
                 case CareerAction.NewGame:
-                    ChosenTeam = _clubPage.Chosen;
+                    ChosenTeam = _clubPage.Unemployed ? -1 : _clubPage.Chosen;
+                    if (_clubPage.Unemployed && Manager != null) Manager.Reputation = _clubPage.StartingReputation;
                     PrimeraSize = _clubPage.PrimeraSize;
                     Country = _clubPage.Country;
                     AllClubs = _clubPage.AllClubs;
@@ -907,6 +919,9 @@ namespace Football.Game
                 return;
             }
 
+            TextGrid.RefreshVisible(Root);
+            if (_session != null && _section == CareerSection.Lineup && !_lineup.ModalOpen)
+                _lineup.UpdateSwipe(Pointers, p => Local(UiKit.ToArea(p)));
             int n = Taps(out Vector2[] taps);
             if (_card.Visible)
             {
@@ -1016,6 +1031,10 @@ namespace Football.Game
                 {
                     continue;
                 }
+
+                if (TextGrid.TapVisibleHeader(Root, p, (grid, point) =>
+                    TextGrid.Under(grid, _squadPanel) || TextGrid.Under(grid, _marketPanel) ? InSection(point) : point, _squad))
+                    continue;
 
                 switch (_section)
                 {
@@ -1336,7 +1355,7 @@ namespace Football.Game
             _filterPosition.Label.text = Locale.Get("career.col.pos") + ": " + Locale.Get("filter.pos." + PositionGroups[_positionFilter]);
             _filterNation.Label.text = Locale.Get("career.col.nation") + ": " + (_nationFilter == 0 ? Locale.Get("filter.nat.all")
                 : _nationFilter == 1 ? Locale.Get("filter.nat.domestic") : _nationFilter == 2
-                    ? Format("filter.nat.foreign", _session.ForeignCount(d.UserClubId), _session.MaxForeigners) : nations[_nationFilter - 3]);
+                    ? (_session.HasForeignQuota ? Format("filter.nat.foreign", _session.ForeignCount(d.UserClubId), _session.MaxForeigners) : Locale.Get("filter.nat.other")) : nations[_nationFilter - 3]);
 
             if (_squadSelected == 0 || !squad.Exists(x => x.Id == _squadSelected))
             {
@@ -1468,6 +1487,7 @@ namespace Football.Game
             UiTheme.Frame(p, "Resultados", new Vector2(700f, 471f), new Vector2(1280f, 866f));
             _results = new TextGrid(p, "Lista", new Vector2(80f, 868f), 62f, new[] { 260f, 575f, 747f, 825f, 912f, 1045f, 1215f },
                 new[] { 360f, 270f, 74f, 82f, 92f, 170f, 170f }, MarketRows + 1, 24);
+            _results.SortAll = SortMarketResults;
             _resultsPrev = UiKit.Button(p, "Anterior", new Vector2(500f, 90f), new Vector2(150f, 72f), "<", 32, UiTheme.Button);
             _resultsPage = UiKit.Label(p, "Pagina", new Vector2(700f, 90f), new Vector2(230f, 60f), string.Empty, 27, UiTheme.TextDim);
             _resultsNext = UiKit.Button(p, "Siguiente", new Vector2(900f, 90f), new Vector2(150f, 72f), ">", 32, UiTheme.Button);
@@ -1509,7 +1529,10 @@ namespace Football.Game
             for (int i = 0; i < MarketRows && _marketOffset + i < _found.Count; i++)
             {
                 Player pl = _found[_marketOffset + i] = _session.PlayerOf(_found[_marketOffset + i].Id) ?? _found[_marketOffset + i];
-                _results.SetRow(i + 1, FullName(pl) + (_session.IsForeign(pl) ? "  " + pl.Nationality : string.Empty), ClubOf(pl), PositionCode(pl.Position), Num(pl.AgeOn(d.Today)),
+                TransferListing listing = _session.MarketListingOf(pl);
+                string mark = listing == null ? "" : listing.ForSale && listing.ForLoan ? " · " + Locale.Get("market.tag.both")
+                    : " · " + Locale.Get(listing.ForSale ? "market.tag.sale" : "market.tag.loan");
+                _results.SetRow(i + 1, FullName(pl) + "  " + pl.Nationality + mark, ClubOf(pl), PositionCode(pl.Position), Num(pl.AgeOn(d.Today)),
                     Num(_session.VisibleRating(pl)), Money(_session.Market.Value(pl, d.Today)), Money(pl.Contract?.ReleaseClause ?? 0));
                 _results.Highlight(i + 1, _marketOffset + i == _selected);
                 if (_session.IsOnShortlist(pl.Id))
@@ -1556,6 +1579,27 @@ namespace Football.Game
                 _accept[i].SetVisible(show);
                 _reject[i].SetVisible(show);
             }
+        }
+
+        private void SortMarketResults(int column, bool descending)
+        {
+            int keep = _selected >= 0 && _selected < _found.Count ? _found[_selected].Id : 0;
+            IComparable Key(Player p) => column switch
+            {
+                0 => FullName(p),
+                1 => ClubOf(p),
+                2 => PositionCode(p.Position),
+                3 => p.AgeOn(_session.Data.Today),
+                4 => _session.VisibleRating(p),
+                5 => _session.Market.Value(p, _session.Data.Today),
+                _ => p.Contract?.ReleaseClause ?? 0L
+            };
+            Player[] ordered = (descending ? _found.OrderByDescending(Key) : _found.OrderBy(Key)).ToArray();
+            _found.Clear();
+            _found.AddRange(ordered);
+            _marketOffset = 0;
+            _selected = keep == 0 ? -1 : _found.FindIndex(p => p.Id == keep);
+            RefreshMarket();
         }
 
         private void TapMarket(Vector2 p)

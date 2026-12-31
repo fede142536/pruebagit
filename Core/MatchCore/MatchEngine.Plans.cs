@@ -102,7 +102,9 @@ namespace Football.Core.MatchCore
             if (state == PlayState.Defending && team.WingGuard != 0)
             {
                 // La derecha del rival, que ataca al revés que este equipo, está en +Y por su sentido (ver RightSide).
-                y = MathUtil.Clamp(y + team.WingGuard * dir * ai.WingGuardShift, -Pitch.HalfWidth + Config.Tuning.SideMargin, Pitch.HalfWidth - Config.Tuning.SideMargin);
+                bool protectsCentre = p.Role == Position.CenterBack || p.Role == Position.DefensiveMidfielder;
+                float extra = protectsCentre ? 0f : team.WingGuard * dir * ai.WingGuardShift;
+                y = MathUtil.Clamp(y + extra, -Pitch.HalfWidth + Config.Tuning.SideMargin, Pitch.HalfWidth - Config.Tuning.SideMargin);
             }
 
             else if (state == PlayState.Defending && FacesHuman(team) && PlayersPerTeam >= ai.WingGuardMinPlayers)
@@ -118,6 +120,14 @@ namespace Football.Core.MatchCore
                     float squeeze = MathF.Min(MathF.Abs(y), ai.WingGuardShift * MathF.Abs(y) / Pitch.HalfWidth);
                     y -= MathF.Sign(y) * squeeze * focus * central;
                 }
+            }
+
+            if (ProtectingLead(team) && !p.IsKeeper)
+            {
+                // Prioriza cerrar el pasillo central y dejar a la última línea detrás de la pelota.
+                if (defending) y *= 0.86f;
+                if (defending || IsLineDefender(p) || p.Role == Position.DefensiveMidfielder)
+                    x = MathF.Max(Config.Tuning.AnchorMinX, x - 0.025f);
             }
 
             var anchor = new Vec2(dir * MathUtil.Lerp(-Pitch.HalfLength, Pitch.HalfLength, x), y);
@@ -184,7 +194,8 @@ namespace Football.Core.MatchCore
                 for (int i = team.FirstOutfield; i < team.Players.Length; i++)
                 {
                     MatchPlayer p = team.Players[i];
-                    if (p == Owner || p.SentOff || IsInSupport(team, p))
+                    if (p == Owner || p.SentOff || p == team.Controlled || p == team.BreakRunner
+                        || p == team.BreakSupport || p.RunOrderTimer > 0f || IsInSupport(team, p))
                     {
                         continue;
                     }
@@ -278,6 +289,9 @@ namespace Football.Core.MatchCore
             float intensity = PressIntensity(team);
             float trigger = ai.PressTrigger * (0.5f + intensity) * team.Difficulty.PressScale;
             bool counterPress = team.CounterPressTimer > 0f;
+            if (ProtectingLead(team))
+                trigger *= 0.8f; // presión cercana; el resto conserva la estructura
+
             if (counterPress)
             {
                 trigger *= ai.CounterPressTriggerScale; // acaba de perder el balón: salta a recuperarlo antes de que el rival se acomode
@@ -288,7 +302,7 @@ namespace Football.Core.MatchCore
             for (int i = team.FirstOutfield; i < team.Players.Length; i++)
             {
                 MatchPlayer p = team.Players[i];
-                if (p.SentOff)
+                if (p.SentOff || p.ManMark != null || p == team.Controlled || p == team.SecondPresser)
                 {
                     continue;
                 }
@@ -421,7 +435,7 @@ namespace Football.Core.MatchCore
             for (int i = team.FirstOutfield; i < team.Players.Length; i++)
             {
                 MatchPlayer p = team.Players[i];
-                if (p.SentOff || p == team.Presser || p == team.Presser2 || _runner && Beaten(p))
+                if (p.SentOff || p == team.Controlled || p == team.SecondPresser || p == team.Presser || p == team.Presser2 || _runner && Beaten(p))
                 {
                     continue; // cubre uno que esté del lado del arco
                 }
@@ -702,7 +716,13 @@ namespace Football.Core.MatchCore
                     return;
                 }
 
-                if (IsInSupport(team, p))
+                if (p == team.BreakSupport && team.BreakRunner != null && IsBreaking(team.BreakRunner))
+                {
+                    target = team.BreakSupportTarget;
+                    speed = run;
+                    positional = false;
+                }
+                else if (IsInSupport(team, p))
                 {
                     target = SupportPosition(p, team);
                     speed = run;

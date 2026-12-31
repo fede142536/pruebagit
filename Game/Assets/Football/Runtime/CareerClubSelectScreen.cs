@@ -22,7 +22,7 @@ namespace Football.Game
         private const int TournamentRules = 4;
         private static readonly string[] FilterTiers = { null, "Big", "Mid", "Development" };
 
-        private readonly UiButton _back, _prev, _next, _go, _load, _filter, _size, _mode, _leaguePick;
+        private readonly UiButton _back, _prev, _next, _go, _load, _filter, _size, _mode, _leaguePick, _withoutClub;
         private readonly CareerMarketFilters.OpenPicker _pick;
         private string _tournamentLeague;
         private bool _vintage;
@@ -61,7 +61,13 @@ namespace Football.Game
         }
 
         /// <summary>País de la liga del torneo; null en la argentina.</summary>
-        public string Country => ForTournament ? TeamCatalog.CountryOf(League) : null;
+        public string Country => ForTournament || Unemployed ? TeamCatalog.CountryOf(League) : null;
+
+        /// <summary>Se inicia sin dirigir, entre las ofertas del país seleccionado.</summary>
+        public bool Unemployed { get; private set; }
+
+        /// <summary>Prestigio que corresponde a la trayectoria elegida al iniciar sin club.</summary>
+        public float StartingReputation { get; private set; }
 
         // Liga del torneo: una de TeamCatalog.TournamentLeagues (por defecto, la Primera argentina).
         private string League => _tournamentLeague ?? TeamCatalog.TournamentLeagues[0];
@@ -177,6 +183,7 @@ namespace Football.Game
             _away = new KitView(p, new Vector2(1720f, 355f), new Vector2(240f, 300f));
 
             _go = UiKit.Button(p, "Dirigir", new Vector2(960f, 90f), new Vector2(560f, 100f), Locale.Get("career.take_club"), 38, UiTheme.AccentDark);
+            _withoutClub = UiKit.Button(p, "SinClub", new Vector2(1590f, 90f), new Vector2(480f, 86f), Locale.Get("jobs.start_free"), 28, UiTheme.Button);
             _load = UiKit.Button(p, "Continuar", new Vector2(1590f, 90f), new Vector2(480f, 86f), Locale.Get("career.continue"), 32, UiTheme.Button);
         }
 
@@ -192,6 +199,7 @@ namespace Football.Game
             _go.Label.text = Locale.Get(tournament ? "career.start" : "career.take_club");
             _load.SetVisible(tournament && hasSave);
             _mode.SetVisible(!tournament);
+            _withoutClub.SetVisible(!tournament);
             _size.SetVisible(!tournament);
             _leaguePick.SetVisible(tournament);
             _division.gameObject.SetActive(!tournament);
@@ -348,7 +356,23 @@ namespace Football.Game
         {
             if (_back.Contains(p)) { Host.Request(ForTournament ? CareerAction.Exit : CareerAction.BackToManager); return; }
             if (_load.Contains(p)) { Host.Request(CareerAction.LoadGame); return; }
-            if (_go.Contains(p)) { Host.Request(CareerAction.NewGame); return; }
+            if (_withoutClub.Contains(p))
+            {
+                string[] countries = TeamCatalog.TournamentLeagues;
+                _pick(Locale.Get("jobs.country"), System.Array.ConvertAll(countries, TeamCatalog.LeagueLabel), 0, country =>
+                {
+                    _tournamentLeague = countries[country];
+                    _pick(Locale.Get("jobs.experience"), new[] { Locale.Get("jobs.experience_0"), Locale.Get("jobs.experience_1"), Locale.Get("jobs.experience_2") }, 0, experience =>
+                    {
+                        StartingReputation = new[] { 35f, 50f, 70f }[experience];
+                        Unemployed = true;
+                        Host.Request(CareerAction.NewGame);
+                    });
+                });
+                return;
+            }
+
+            if (_go.Contains(p)) { Unemployed = false; Host.Request(CareerAction.NewGame); return; }
             if (_prev.Contains(p)) { Step(-1); }
             else if (_next.Contains(p)) { Step(1); }
             else if (ForTournament && _leaguePick.Contains(p))

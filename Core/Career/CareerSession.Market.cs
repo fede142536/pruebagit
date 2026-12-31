@@ -75,6 +75,12 @@ namespace Football.Core.Career
         public string Name;
         /// <summary>Solo jugadores libres (sin club).</summary>
         public bool FreeAgentsOnly;
+        /// <summary>Nacionalidad en el plantel, o vacío para todas.</summary>
+        public string Nationality;
+        /// <summary>El club está dispuesto a vender al jugador.</summary>
+        public bool TransferableOnly;
+        /// <summary>El club está dispuesto a ceder al jugador.</summary>
+        public bool LoanableOnly;
     }
 
     // Búsqueda en el mercado: primero por liga y club, después por puesto, edad y media (D-259).
@@ -147,6 +153,8 @@ namespace Football.Core.Career
         {
             string needle = Normalize(q.Name);
             return MarketPlayers(q)
+                .Where(p => string.IsNullOrEmpty(q.Nationality) || string.Equals(p.Nationality, q.Nationality, StringComparison.OrdinalIgnoreCase))
+                .Where(p => MatchesMarketAvailability(p, q))
                 .Where(p => !q.Position.HasValue || p.Position == q.Position.Value)
                 .Where(p => needle.Length == 0 || Normalize(p.FirstName + " " + p.LastName).Contains(needle))
                 .Where(p => p.AgeOn(Data.Today) >= q.MinAge && p.AgeOn(Data.Today) <= q.MaxAge)
@@ -167,6 +175,35 @@ namespace Football.Core.Career
         /// <param name="name">Texto a buscar en el nombre o el apellido (sin importar mayúsculas ni tildes); vacío = todos.</param>
         public List<Player> Search(Position? position, int minAge, int maxAge, int minRating, int maxRating, long maxValue, string name = null) =>
             Search(new MarketQuery { Position = position, MinAge = minAge, MaxAge = maxAge, MinRating = minRating, MaxRating = maxRating, MaxValue = maxValue, Name = name });
+
+        private bool MatchesMarketAvailability(Player p, MarketQuery q)
+        {
+            if (!q.TransferableOnly && !q.LoanableOnly) return true;
+            var listing = MarketListingOf(p);
+            return listing != null && (!q.TransferableOnly || listing.ForSale) && (!q.LoanableOnly || listing.ForLoan);
+        }
+
+        /// <summary>Disponibilidad publicada por un club ajeno. Sus listados se renuevan por mes de carrera.</summary>
+        public TransferListing MarketListingOf(Player p)
+        {
+            if (!(p.ClubId > 0) || p.ClubId == Data.UserClubId || p.Contract == null ||
+                LoanOf(p.Id) != null || AgreedDealOf(p.Id) != null) return null;
+            if (ListingOf(p.Id) is TransferListing listed) return listed;
+
+            int age = p.AgeOn(Data.Today);
+            uint key = unchecked((uint)(p.Id * 397 ^ Data.Seed ^ (Data.Today.Year * 12 + Data.Today.Month) * 7103));
+            key ^= key >> 16;
+            key = unchecked(key * 0x7feb352du);
+            key ^= key >> 15;
+            bool sale = key % 100 < (age >= 28 ? 15u : 8u);
+            bool loan = (key >> 8) % 100 < (age <= 23 ? 25u : 4u);
+            return sale || loan ? new TransferListing { PlayerId = p.Id, ForSale = sale, ForLoan = loan, AskingPrice = sale ? SuggestedAsk(p) : 0 } : null;
+        }
+
+        /// <summary>Nacionalidades de los jugadores que aparecen en el mercado.</summary>
+        public string[] MarketNationalities() => MarketPlayers(new MarketQuery()).Select(p => p.Nationality)
+            .Where(n => !string.IsNullOrWhiteSpace(n)).Distinct(StringComparer.OrdinalIgnoreCase)
+            .OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToArray();
 
         private IEnumerable<Player> MarketPlayers(MarketQuery q)
         {

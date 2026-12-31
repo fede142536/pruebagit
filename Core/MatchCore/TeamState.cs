@@ -150,8 +150,12 @@ namespace Football.Core.MatchCore
         public FormationProfile DefendShape = new FormationProfile();
         /// <summary>Segundos que faltan para que otro compañero pueda picar a la espalda de la defensa.</summary>
         public float BreakTimer;
-        /// <summary>El último que picó a la espalda de la defensa (o null).</summary>
+        /// <summary>El jugador que está picando automáticamente a la espalda de la defensa.</summary>
         public MatchPlayer BreakRunner;
+        /// <summary>Compañero que ofrece el pase corto mientras dura la ruptura.</summary>
+        public MatchPlayer BreakSupport;
+        /// <summary>Punto de apoyo corto del compañero asignado a la ruptura.</summary>
+        public Vec2 BreakSupportTarget;
 
         /// <summary>Extremo (+1/-1) cuya portería defiende el equipo.</summary>
         public float DefendedEnd => -AttackDirection;

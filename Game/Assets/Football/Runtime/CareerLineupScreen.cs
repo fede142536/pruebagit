@@ -1,3 +1,4 @@
+using System;
 using Football.Core.Common;
 using System.Collections.Generic;
 using System.Globalization;
@@ -30,6 +31,9 @@ namespace Football.Game
 
         private readonly SquadSheet _sheet;
         private readonly LineupBoard _board;
+        private readonly UiButton _presetPrev, _presetNext, _presetSave, _presetLoad;
+        private int _presetSlot, _presetPointer = -1;
+        private Vector2 _presetStart;
         private FormationPicker _picker;
         private readonly UiButton[] _bench, _reserves;
         private readonly List<int> _starterIds = new List<int>(), _benchIds = new List<int>(), _reserveIds = new List<int>();
@@ -48,6 +52,10 @@ namespace Football.Game
             _board = _sheet.Board;
             _bench = _board.Bench;
             _reserves = _board.Reserves;
+            _presetPrev = UiKit.Button(Panel, "OnceAnterior", new Vector2(340, 70), new Vector2(70, 56), "<", 30, UiTheme.Button);
+            _presetLoad = UiKit.Button(Panel, "AplicarOnce", new Vector2(540, 70), new Vector2(312, 56), "", 24, UiTheme.Button);
+            _presetNext = UiKit.Button(Panel, "OnceSiguiente", new Vector2(742, 70), new Vector2(70, 56), ">", 30, UiTheme.Button);
+            _presetSave = UiKit.Button(Panel, "GuardarOnce", new Vector2(894, 70), new Vector2(212, 56), Locale.Get("lineup.preset_save"), 23, UiTheme.AccentDark);
         }
 
         /// <summary>Crea la pantalla de las cinco formaciones (va por encima de la barra de la carrera).</summary>
@@ -88,6 +96,7 @@ namespace Football.Game
                 _selectedIndex = -1;
                 _reserveOffset = 0;
                 _sheet.ShowTab(SquadSheet.Tab.Eleven);
+                _presetPointer = -1;
                 LoadFromSession();
             }
 
@@ -234,10 +243,61 @@ namespace Football.Game
             }
 
             _sheet.SetPages(_reserveOffset, ReserveRows, _reserveIds.Count);
+            UpdatePreset();
             _sheet.Mode.text = Locale.Get(_plan.HasCustomLineup ? "lineup.manual" : "lineup.automatic");
         }
 
         private static string Name(Player p) => string.IsNullOrEmpty(p.FirstName) ? p.LastName : p.FirstName[0] + ". " + p.LastName;
+
+        private void CyclePreset(int direction)
+        {
+            _presetSlot = (_presetSlot + direction + CareerSession.LineupSlots) % CareerSession.LineupSlots;
+            UpdatePreset();
+        }
+
+        private void UpdatePreset()
+        {
+            bool show = _sheet.Current == SquadSheet.Tab.Eleven;
+            _presetPrev.SetVisible(show);
+            _presetNext.SetVisible(show);
+            _presetLoad.SetVisible(show);
+            _presetSave.SetVisible(show);
+            _presetLoad.Label.text = CareerText.Format(Session.HasLineupSlot(_presetSlot) ? "lineup.preset_use" : "lineup.preset_empty", _presetSlot + 1);
+        }
+
+        /// <summary>Desliza el selector de alineaciones para recorrer las ranuras.</summary>
+        public void UpdateSwipe(PointerInput input, Func<Vector2, Vector2> local)
+        {
+            if (_sheet.Current != SquadSheet.Tab.Eleven) return;
+            for (int i = 0; i < input.Count; i++)
+            {
+                PointerState pointer = input.Pointers[i];
+                Vector2 p = local(pointer.Position);
+                if (pointer.Phase == PointerPhase.Began && _presetLoad.Contains(p))
+                {
+                    _presetStart = p;
+                    _presetPointer = pointer.Id;
+                }
+                else if (pointer.Id == _presetPointer && pointer.Phase == PointerPhase.Ended)
+                {
+                    _presetPointer = -1;
+                    Vector2 delta = p - _presetStart;
+                    if (Mathf.Abs(delta.x) > 85f && Mathf.Abs(delta.x) > Mathf.Abs(delta.y))
+                        CyclePreset(delta.x < 0f ? 1 : -1);
+                    else if (_presetLoad.Contains(p))
+                        ApplyPreset();
+                }
+            }
+        }
+
+        private void ApplyPreset()
+        {
+            if (!Session.ApplyLineupSlot(_presetSlot, _plan)) return;
+            _selectedIndex = -1;
+            LoadFromSession();
+            Host.SetStatus(CareerText.Format("lineup.preset_applied", _presetSlot + 1));
+            Refresh();
+        }
 
         /// <inheritdoc />
         public override void Tap(Vector2 p)
@@ -253,6 +313,17 @@ namespace Football.Game
                     Refresh();
                 }
 
+                return;
+            }
+
+            if (_presetPrev.Contains(p)) { CyclePreset(-1); return; }
+            if (_presetNext.Contains(p)) { CyclePreset(1); return; }
+            if (_presetLoad.Contains(p)) return; // el fin del gesto diferencia un toque de un deslizamiento
+            if (_presetSave.Contains(p))
+            {
+                Session.SaveLineupSlot(_presetSlot, _plan, _starterIds, _benchIds);
+                UpdatePreset();
+                Host.SetStatus(CareerText.Format("lineup.preset_saved", _presetSlot + 1));
                 return;
             }
 

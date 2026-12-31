@@ -22,6 +22,7 @@ namespace Football.Game
         private sealed class Page
         {
             internal string Name;
+            internal bool Fixtures;
             internal readonly List<string[]> Lines = new List<string[]>();
         }
 
@@ -37,7 +38,7 @@ namespace Football.Game
             _next = UiKit.Button(t, "Siguiente", new Vector2(1768, 806), new Vector2(176, 82), ">", 40, UiTheme.Button);
             _title = UiKit.Label(t, "Ronda", new Vector2(960, 808), new Vector2(1400, 72), "", 36, UiTheme.Gold);
             _number = UiKit.Label(t, "Pagina", new Vector2(960, 105), new Vector2(1750, 54), "", 26, UiTheme.AccentStrong);
-            _games = new TextGrid(t, "Cruces", new Vector2(86, 719), 49, new[] { 212f, 635f, 1065f, 1510f }, new[] { 226f, 590f, 224f, 620f }, Rows, 29);
+            _games = new TextGrid(t, "Cruces", new Vector2(86, 719), 49, new[] { 212f, 635f, 1065f, 1510f }, new[] { 226f, 590f, 224f, 620f }, Rows + 1, 29);
         }
 
         internal bool Visible => _root.activeSelf;
@@ -59,7 +60,7 @@ namespace Football.Game
                     _page = _pages.Count;
                     for (int i = 0; i < ties.Count; i++)
                     {
-                        if (i % Rows == 0) _pages.Add(new Page { Name = CareerText.CupStage(ties.Count, round) });
+                        if (i % Rows == 0) _pages.Add(new Page { Name = CareerText.CupStage(ties.Count, round), Fixtures = true });
                         var f = ties[i];
                         _pages.Last().Lines.Add(new[] { CareerText.ShortDate(f.Date), data.Club(f.HomeClubId).Name,
                             f.IsPlayed ? CareerText.Score(f) : "vs", data.Club(f.AwayClubId).Name });
@@ -107,10 +108,10 @@ namespace Football.Game
 
         private void AddGames(ContinentalCup cup, IEnumerable<ContinentalMatch> games, string title)
         {
-            var page = new Page { Name = title };
+            var page = new Page { Name = title, Fixtures = true };
             foreach (var m in games)
             {
-                if (page.Lines.Count == Rows) { _pages.Add(page); page = new Page { Name = title }; }
+                if (page.Lines.Count == Rows) { _pages.Add(page); page = new Page { Name = title, Fixtures = true }; }
                 string result = m.Played ? m.HomeGoals + " - " + m.AwayGoals : "vs";
                 if (m.Played && m.HomePenalties + m.AwayPenalties > 0) result += " (" + m.HomePenalties + "-" + m.AwayPenalties + ")";
                 page.Lines.Add(new[] { CareerText.ShortDate(m.Date), cup.Teams[m.Home].Name, result, cup.Teams[m.Away].Name });
@@ -126,11 +127,15 @@ namespace Football.Game
             _title.text = _pages.Count == 0 ? Locale.Get("cup.none") : _pages[_page].Name;
             _number.text = _pages.Count == 0 ? "" : CareerText.Format("career.page", _page + 1, _pages.Count);
             if (_pages.Count == 0) return;
-            var lines = _pages[_page].Lines;
+            Page page = _pages[_page];
+            int first = page.Fixtures ? 1 : 0;
+            if (page.Fixtures)
+                _games.SetRow(0, Locale.Get("cups.date"), Locale.Get("cups.home"), Locale.Get("cups.result"), Locale.Get("cups.away"));
+            var lines = page.Lines;
             for (int i = 0; i < lines.Count; i++)
             {
-                _games.SetRow(i, lines[i]);
-                _games.SetColor(i, 2, UiTheme.Gold);
+                _games.SetRow(i + first, lines[i]);
+                _games.SetColor(i + first, 2, UiTheme.Gold);
             }
         }
 

@@ -433,7 +433,7 @@ namespace Football.Core.Career
                 return false;
             }
 
-            bool quotaFull = squad.Count(IsForeign) >= cc.MaxForeignersPerClub;
+            bool quotaFull = HasForeignQuota && squad.Count(IsForeign) >= MaxForeigners;
             bool InLine(Player p) => PlayerRatings.LineOf(p.Position) == line;
             Player signing = free.Find(p => InLine(p) && !(quotaFull && IsForeign(p))), kid = kids.Find(InLine);
             if (signing == null && kid == null && !full)

@@ -179,7 +179,7 @@ namespace Football.Core.MatchCore
                 return c.StayBack - c.ChaseStayLess;
             }
 
-            return AiProtecting(team) || team.IsHuman && team.Mentality == Mentality.VeryDefensive ? c.StayBack + c.ProtectStayMore : c.StayBack;
+            return ProtectingLead(team) || team.IsHuman && team.Mentality == Mentality.VeryDefensive ? c.StayBack + c.ProtectStayMore : c.StayBack;
         }
 
         /// <summary>Puede tener una tarea: de campo, en la cancha, y ni patea ni está en la barrera.</summary>

@@ -128,7 +128,7 @@ namespace Football.Core.Career
         {
             _cups.Clear();
             ContinentalConfig cfg = _cfg.Career.Continental;
-            if (Data.Season < cfg.FirstSeason || Data.TournamentOnly)
+            if (Data.Season < cfg.FirstSeason || Data.TournamentOnly || AbroadRules != null)
             {
                 return;
             }

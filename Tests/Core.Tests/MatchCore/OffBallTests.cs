@@ -104,6 +104,51 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(early, human ? Is.Zero : Is.GreaterThanOrEqualTo(9), "de ahí salen los offsides de la IA; a la persona no se los regala un compañero");
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void LosingPossession_CancelsTheCoordinatedRun_AndStartsCounterPress(bool human)
+        {
+            MatchEngine e = Open(3, human, out MatchPlayer owner);
+            TeamState team = e.Teams[0];
+            MatchPlayer runner = team.Players[9], support = team.Players[10];
+            e.TestReceive(owner);
+            team.BreakRunner = runner;
+            team.BreakSupport = support;
+            runner.RunOrderTimer = 2f;
+
+            e.TestReceive(e.Teams[1].Players[6]);
+
+            Assert.That(team.BreakRunner, Is.Null);
+            Assert.That(team.BreakSupport, Is.Null);
+            Assert.That(runner.RunOrderTimer, Is.Zero);
+            Assert.That(team.CounterPressTimer, Is.EqualTo(e.Config.Ai.CounterPressSeconds));
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ProtectingALateLead_KeepsTheDefenceNarrower(bool human)
+        {
+            MatchEngine e = Open(3, human, out _);
+            TeamState team = e.Teams[0];
+            MatchPlayer back = team.Players[1];
+            e.TestSetClock(2, 85f);
+            MatchPlayer opponent = At(e, 1, 8, -15f, 25f);
+            e.TestGiveBall(opponent);
+            Vec2 level = e.TestAnchor(back, false);
+            team.Stats.Goals++;
+            Vec2 ahead = e.TestAnchor(back, false);
+            Assert.That(MathF.Abs(ahead.Y), Is.LessThan(MathF.Abs(level.Y)));
+            Assert.That(team.AttackDirection * ahead.X, Is.LessThan(team.AttackDirection * level.X));
+
+            if (human)
+            {
+                e.SetTactics(0, Mentality.Attacking, PressLevel.Normal);
+                Vec2 manual = e.TestAnchor(back, false);
+                team.Stats.Goals--;
+                Assert.That(e.TestAnchor(back, false), Is.EqualTo(manual), "la táctica manual sigue teniendo prioridad");
+            }
+        }
+
         /// <summary>Cuántas rupturas se largan en diez jugadas y cuántas de ellas salen antes de tiempo.</summary>
         private static int BreakRuns(bool human, float impatience, out int early)
         {
@@ -135,6 +180,11 @@ namespace Football.Core.Tests.MatchCore
                         started++;
                         early += dir * runner.RunOrderTarget.X > dir * e.Teams[0].OffsideLine + 0.01f ? 1 : 0;
                         Assert.That(runner, Is.Not.SameAs(owner));
+                        TeamState team = e.Teams[0];
+                        Assert.That(team.BreakSupport, Is.Not.Null.And.Not.SameAs(runner).And.Not.SameAs(owner));
+                        Assert.That(team.BreakSupport, Is.Not.SameAs(team.Controlled));
+                        Assert.That(dir * (team.BreakSupportTarget.X - owner.Pos.X), Is.LessThan(0f), "queda de apoyo por detrás");
+                        Assert.That(Vec2.Distance(team.BreakSupportTarget, owner.Pos), Is.LessThan(14f));
                         break;
                     }
                 }

@@ -34,6 +34,11 @@ namespace Football.Core.MatchCore
             }
 
             PlayerDuty duty = Tactics.Effective(p.Role, team.Duties[p.Spot], team.Style);
+            if (ProtectingLead(team) && (IsLineDefender(p) || p.Role == Position.DefensiveMidfielder))
+            {
+                return null; // quedan para cerrar la transición, incluso con la pelota
+            }
+
             return zone == null || zone.Ahead <= 0f || duty == PlayerDuty.Defensive || Pitch.Progress(team.AttackDirection, Ball.Pos.X) < zone.FromProgress ? null : zone;
         }
 
@@ -86,8 +91,14 @@ namespace Football.Core.MatchCore
             {
                 TeamState team = Teams[t];
                 team.BreakTimer -= dt;
+                MatchPlayer runner = team.BreakRunner;
+                if (runner != null && (runner.SentOff || runner.RunOrderTimer <= 0f || runner == Owner || runner == team.Controlled))
+                {
+                    CancelBreak(team);
+                }
+
                 if (team.BreakTimer <= 0f && FullSided && Phase == MatchPhase.Playing && Owner != null && Owner.Team == t && !Owner.IsKeeper
-                    && Pitch.Progress(team.AttackDirection, Ball.Pos.X) >= Config.OffBall.BreakFromProgress
+                    && !ProtectingLead(team) && Pitch.Progress(team.AttackDirection, Ball.Pos.X) >= Config.OffBall.BreakFromProgress
                     && NearestOpponentDistance(Owner.Pos, t) >= Config.OffBall.BreakPasserRoom)
                 {
                     TryBreakRun(team);
@@ -134,6 +145,12 @@ namespace Football.Core.MatchCore
                 return;
             }
 
+            MatchPlayer support = FindBreakSupport(team, runner, out Vec2 supportTarget);
+            if (support == null)
+            {
+                return;
+            }
+
             OrderRun(runner, bestSpot, o.BreakSeconds);
             if (!team.IsHuman && Config.Rules.Offside && _rng.NextFloat() < o.BreakEarlyChance * (1f - runner.Skill(AttributeId.Positioning)))
             {
@@ -141,7 +158,68 @@ namespace Football.Core.MatchCore
             }
 
             team.BreakRunner = runner;
+            team.BreakSupport = support;
+            team.BreakSupportTarget = supportTarget;
+            support.DecisionTimer = 0f;
             team.BreakTimer = o.BreakEvery * team.Difficulty.ReactionScale / MathF.Max(0.1f, team.AttackShape.Breaks);
+        }
+
+        /// <summary>Reserva una salida corta y diagonal para el mismo poseedor al que se le ofrece el pique.</summary>
+        private MatchPlayer FindBreakSupport(TeamState team, MatchPlayer runner, out Vec2 target)
+        {
+            Vec2 origin = Owner.Pos;
+            float distance = Config.Ai.SupportDistance;
+            MatchPlayer support = null;
+            float best = float.MinValue;
+            target = default;
+            for (int side = -1; side <= 1; side += 2)
+            {
+                // Detrás del poseedor y a un costado para formar un triángulo con la ruptura.
+                Vec2 point = Pitch.Clamp(origin + new Vec2(-team.AttackDirection * distance * 0.45f, side * distance * 0.8f),
+                    Config.Tuning.TargetMargin);
+                float length = Vec2.Distance(origin, point);
+                float lane = MathF.Min(Config.OffBall.MaxFree, LaneClearance(origin, point, team.Index));
+                float room = MathF.Min(Config.OffBall.MaxFree, NearestOpponentDistance(point, team.Index));
+                for (int i = team.FirstOutfield; i < team.Players.Length; i++)
+                {
+                    MatchPlayer candidate = team.Players[i];
+                    if (candidate == Owner || candidate == runner || candidate == team.Controlled || candidate.SentOff
+                        || candidate.RunOrderTimer > 0f || IsLineDefender(candidate))
+                    {
+                        continue;
+                    }
+
+                    float reach = Vec2.Distance(candidate.Pos, point);
+                    if (reach > Config.OffBall.BreakMaxPass || length < Config.OffBall.BreakMinPass * 0.5f)
+                    {
+                        continue;
+                    }
+
+                    float score = lane + room * 0.5f - reach * 0.55f - CrowdCost(candidate, team, point);
+                    if (score > best)
+                    {
+                        (best, support, target) = (score, candidate, point);
+                    }
+                }
+            }
+
+            return support;
+        }
+
+        private static void CancelBreak(TeamState team)
+        {
+            if (team.BreakRunner != null)
+            {
+                team.BreakRunner.RunOrderTimer = 0f;
+                team.BreakRunner.DecisionTimer = 0f;
+            }
+
+            if (team.BreakSupport != null)
+            {
+                team.BreakSupport.DecisionTimer = 0f;
+            }
+
+            team.BreakRunner = team.BreakSupport = null;
         }
 
         /// <summary>Hasta dónde llega una carrera a la espalda de la defensa sin quedar en fuera de juego (vale para los dos equipos).</summary>

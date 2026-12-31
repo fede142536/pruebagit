@@ -160,6 +160,9 @@ namespace Football.Game
                     _slot = _screen.ChosenSlot;
                     StartNew(_screen.ChosenTeam, _screen.Manager, _screen.PrimeraSize, _screen.AllClubs, _screen.Country);
                     break;
+                case CareerAction.InternationalJob:
+                    MoveToInternationalJob(_screen.InternationalJobClub);
+                    break;
                 case CareerAction.Sacked:
                     Sack();
                     break;
@@ -423,8 +426,8 @@ namespace Football.Game
             {
                 TeamDatabase db = allClubs && !_tournament ? TeamCatalog.VintageDatabase : TeamCatalog.Database;
                 int seed = (int)(DateTime.Now.Ticks & int.MaxValue);
-                Session = CareerSession.NewGame(db, TeamCatalog.AllTeams[teamIndex].Name, DateTime.Now.Year, seed, Configs(), _tournament,
-                    _tournament ? null : manager, _tournament ? 0 : primeraSize, _tournament ? country : null);
+                Session = CareerSession.NewGame(db, teamIndex < 0 ? null : TeamCatalog.AllTeams[teamIndex].Name, DateTime.Now.Year, seed, Configs(), _tournament,
+                    _tournament ? null : manager, _tournament || country != null ? 0 : primeraSize, country);
                 Session.SetMarketTeams(TeamCatalog.AllTeams); // con una sola división, también los del Nacional B
                 _screen.ShowSession(Session);
                 Save(false);
@@ -433,6 +436,29 @@ namespace Football.Game
             {
                 Debug.LogException(e);
                 _screen.SetStatus(e.Message);
+            }
+        }
+
+        private void MoveToInternationalJob(int clubId)
+        {
+            try
+            {
+                CareerSession next = Session.MoveToInternationalJob(TeamCatalog.VintageDatabase, clubId);
+                if (next == null)
+                {
+                    _screen.SetStatus(Locale.Get("jobs.move_failed"));
+                    return;
+                }
+
+                Session = next;
+                _screen.ShowSession(Session);
+                Save(false);
+                _screen.SetStatus(CareerText.Format("jobs.accepted", Session.Data.Club(Session.Data.UserClubId).Name));
+            }
+            catch (Exception e)
+            {
+                Debug.LogException(e);
+                _screen.SetStatus(Locale.Get("jobs.move_failed"));
             }
         }
 

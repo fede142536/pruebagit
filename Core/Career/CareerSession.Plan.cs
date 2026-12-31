@@ -85,6 +85,32 @@ namespace Football.Core.Career
             }
         }
 
+        /// <summary>Cantidad de alineaciones guardadas del club.</summary>
+        public const int LineupSlots = 4;
+
+        private string LineupSlotKey(int slot) => "oncedt:" + Data.UserClubId.ToString(Inv) + ":" + slot.ToString(Inv);
+
+        /// <summary>Dice si la ranura contiene una plantilla.</summary>
+        public bool HasLineupSlot(int slot) => slot >= 0 && slot < LineupSlots && Data.Ops.Blobs.ContainsKey(LineupSlotKey(slot));
+
+        /// <summary>Guarda dibujo, titulares y suplentes sin tocar las otras ranuras.</summary>
+        public void SaveLineupSlot(int slot, UserPlan plan, IReadOnlyList<int> starters, IReadOnlyList<int> bench)
+        {
+            if (slot < 0 || slot >= LineupSlots || !SetUserLineup(starters, bench, plan)) return;
+            Data.Ops.Blobs[LineupSlotKey(slot)] = plan.Tactics.Formation + "|" + plan.Tactics.Lineup;
+        }
+
+        /// <summary>Aplica la alineación guardada. El mismo selector del partido cubre las bajas o salidas del plantel.</summary>
+        public bool ApplyLineupSlot(int slot, UserPlan plan)
+        {
+            if (!HasLineupSlot(slot)) return false;
+            string[] entry = Data.Ops.Blobs[LineupSlotKey(slot)].Split('|');
+            if (entry.Length != 2 || string.IsNullOrEmpty(entry[0])) return false;
+            plan.Tactics.Formation = entry[0];
+            plan.Tactics.Lineup = entry[1];
+            return true;
+        }
+
         private static List<int>[] TakersOf(Func<TakerDuty, List<int>> order) =>
             Enumerable.Range(0, MatchEngine.TakerDuties).Select(i => order((TakerDuty)i)).ToArray();
 

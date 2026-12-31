@@ -1,4 +1,8 @@
 using Football.Core.Common;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Text.RegularExpressions;
 using System.Globalization;
 using UnityEngine;
 using UnityEngine.UI;
@@ -278,6 +282,15 @@ namespace Football.Game
         private readonly Image[] _marks, _lines;
         private readonly float _top, _rowHeight, _left, _right;
         private readonly float[] _centres, _widths;
+        private readonly int[] _visibleRows;
+        private readonly Dictionary<int, List<(RectTransform Rect, float Offset)>> _accessories = new Dictionary<int, List<(RectTransform, float)>>();
+        private readonly bool[] _populated;
+        private readonly Transform _parent;
+        private int _sortColumn = -1;
+        private bool _descending, _dirty;
+        /// <summary>Cuando la página conoce la colección completa, aplica el orden antes de paginar.</summary>
+        public Action<int, bool> SortAll;
+        private static readonly List<TextGrid> Tables = new List<TextGrid>();
 
         /// <summary>Crea la tabla vacía.</summary>
         /// <param name="parent">Padre.</param>
@@ -291,6 +304,10 @@ namespace Football.Game
         public TextGrid(Transform parent, string name, Vector2 topLeft, float rowHeight, float[] columnCentres, float[] widths, int rows, int fontSize)
         {
             fontSize = Mathf.Max(fontSize, Mathf.Min(LargestBody, Mathf.RoundToInt(rowHeight * ReadableShare)));
+            _parent = parent;
+            _visibleRows = Enumerable.Range(0, rows).ToArray();
+            _populated = new bool[rows];
+            Tables.Add(this);
             _centres = columnCentres;
             _widths = widths;
             _cells = new Text[rows, columnCentres.Length];
@@ -343,6 +360,8 @@ namespace Football.Game
         /// <summary>Borra todos los textos y marcas.</summary>
         public void Clear()
         {
+            _dirty = true;
+            Array.Clear(_populated, 0, _populated.Length);
             for (int r = 0; r < _cells.GetLength(0); r++)
             {
                 _marks[r].gameObject.SetActive(false);
@@ -359,11 +378,17 @@ namespace Football.Game
         /// <param name="row">Fila (0 = encabezado).</param>
         /// <param name="column">Columna.</param>
         /// <param name="text">Texto.</param>
-        public void SetCell(int row, int column, string text) => _cells[row, column].text = text;
+        public void SetCell(int row, int column, string text)
+        {
+            _dirty = true;
+            _populated[row] |= !string.IsNullOrWhiteSpace(text);
+            _cells[row, column].text = text;
+        }
 
         /// <summary>Escribe una fila.</summary>
         public void SetRow(int row, params string[] values)
         {
+            _dirty = _populated[row] = true;
             _lines[row].gameObject.SetActive(true);
             for (int c = 0; c < values.Length && c < _cells.GetLength(1); c++)
             {
@@ -377,6 +402,122 @@ namespace Football.Game
         /// <summary>Marca o desmarca una fila.</summary>
         public void Highlight(int row, bool on) => _marks[row].gameObject.SetActive(on);
 
+        /// <summary>Alinea decoraciones de la fila, por ejemplo escudos, al cambiar el orden.</summary>
+        public void Attach(int row, RectTransform rect)
+        {
+            if (!_accessories.TryGetValue(row, out var items))
+            {
+                items = new List<(RectTransform, float)>();
+                _accessories.Add(row, items);
+            }
+            items.Add((rect, rect.anchoredPosition.y - RowY(row)));
+        }
+
+        /// <summary>Vuelve al orden que define la página.</summary>
+        public void ResetSort()
+        {
+            _sortColumn = -1;
+            _dirty = true;
+        }
+
+        /// <summary>Aplica el orden después de refrescar el contenido y antes del siguiente toque.</summary>
+        public static void RefreshVisible(Transform owner)
+        {
+            Tables.RemoveAll(t => t._parent == null);
+            foreach (TextGrid grid in Tables)
+                if (grid._dirty && grid._parent.gameObject.activeInHierarchy && Under(grid._parent, owner)) grid.SortRows();
+        }
+
+        /// <summary>Invierte el orden al repetir un toque en el encabezado.</summary>
+        public static bool TapVisibleHeader(Transform owner, Vector2 point, Func<Transform, Vector2, Vector2> local, TextGrid except)
+        {
+            for (int i = Tables.Count - 1; i >= 0; i--)
+            {
+                TextGrid grid = Tables[i];
+                if (grid == except || grid._parent == null || !grid._parent.gameObject.activeInHierarchy || !Under(grid._parent, owner)) continue;
+                Vector2 p = local(grid._parent, point);
+                int col = grid.ColumnAt(p);
+                if (col < 0 || grid.RowAt(p) != 0 || grid._populated.Length < 2 || !grid._populated[1] || string.IsNullOrWhiteSpace(grid._cells[0, col].text)) continue;
+                grid._descending = grid._sortColumn != col || !grid._descending;
+                grid._sortColumn = col;
+                grid.SortAll?.Invoke(col, grid._descending);
+                grid.SortRows();
+                return true;
+            }
+
+            return false;
+        }
+
+        internal static bool Under(Transform node, Transform parent)
+        {
+            for (Transform t = node; t != null; t = t.parent)
+                if (t == parent) return true;
+            return false;
+        }
+
+        private void SortRows()
+        {
+            _dirty = false;
+            var rows = Enumerable.Range(1, _visibleRows.Length - 1);
+            if (_sortColumn >= 0 && SortAll == null)
+            {
+                var keys = rows.Select(row => (Row: row, Key: SortKey(_cells[row, _sortColumn].text))).ToArray();
+                rows = keys.OrderBy(x => !_populated[x.Row] || string.IsNullOrWhiteSpace(x.Key.Text))
+                    .ThenBy(x => x.Key, Comparer<(string Text, double? Number)>.Create((a, b) =>
+                    {
+                        int cmp = a.Number.HasValue && b.Number.HasValue ? a.Number.Value.CompareTo(b.Number.Value)
+                            : a.Number.HasValue != b.Number.HasValue ? (a.Number.HasValue ? -1 : 1)
+                            : StringComparer.CurrentCultureIgnoreCase.Compare(a.Text, b.Text);
+                        return _descending ? -cmp : cmp;
+                    })).Select(x => x.Row);
+            }
+
+            int position = 1;
+            foreach (int row in rows)
+            {
+                _visibleRows[position] = row;
+                float y = RowY(position++);
+                Move(_marks[row].rectTransform, y);
+                Move(_lines[row].rectTransform, y + _rowHeight * 0.5f);
+                for (int c = 0; c < _centres.Length; c++) Move(_cells[row, c].rectTransform, y);
+                if (_accessories.TryGetValue(row, out var items))
+                    foreach (var item in items) Move(item.Rect, y + item.Offset);
+            }
+
+            for (int c = 0; c < _centres.Length; c++)
+            {
+                Text header = _cells[0, c];
+                if (_sortColumn < 0) continue;
+                string title = header.text.TrimEnd(' ', '▲', '▼');
+                header.text = c == _sortColumn && title.Length > 0 ? title + (_descending ? " ▼" : " ▲") : title;
+            }
+        }
+
+        private static void Move(RectTransform rect, float y) =>
+            rect.anchoredPosition = new Vector2(rect.anchoredPosition.x, y);
+
+        private static readonly Regex Tags = new Regex("<[^>]+>");
+        private static readonly Regex Number = new Regex(@"^\s*(?:US\$|\$|€)?\s*([+−-]?\d[\d.,]*)\s*([KMB%]?)", RegexOptions.IgnoreCase);
+
+        private static (string Text, double? Number) SortKey(string value)
+        {
+            string text = Tags.Replace(value ?? "", "").Trim();
+            if (DateTime.TryParseExact(text, new[] { "dd/MM/yyyy", "dd/MM" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime date))
+                return (text, date.Ticks);
+            Match match = Number.Match(text);
+            if (match.Success && double.TryParse(match.Groups[1].Value.Replace('−', '-'), NumberStyles.Number, NumberText.Format, out double n))
+            {
+                switch (match.Groups[2].Value.ToUpperInvariant())
+                {
+                    case "K": n *= 1e3; break;
+                    case "M": n *= 1e6; break;
+                    case "B": n *= 1e9; break;
+                }
+                return (text, n);
+            }
+            return (text, null);
+        }
+
         /// <summary>Fila tocada, o -1.</summary>
         public int RowAt(Vector2 p)
         {
@@ -386,7 +527,7 @@ namespace Football.Game
             }
 
             int row = Mathf.RoundToInt((_top - p.y) / _rowHeight);
-            return row >= 0 && row < _cells.GetLength(0) && Mathf.Abs(RowY(row) - p.y) <= _rowHeight * 0.5f ? row : -1;
+            return row >= 0 && row < _cells.GetLength(0) && Mathf.Abs(RowY(row) - p.y) <= _rowHeight * 0.5f ? _visibleRows[row] : -1;
         }
     }
 }

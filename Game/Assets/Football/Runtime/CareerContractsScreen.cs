@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
@@ -40,6 +41,13 @@ namespace Football.Game
             UiTheme.Frame(p, "Fondo", new Vector2(960f, 565f), new Vector2(1840f, 810f));
             UiTheme.Heading(p, "Titulo", new Vector2(330f, 932f), new Vector2(520f, 50f), Locale.Get("contracts.title"), 36, UiTheme.Accent);
             _grid = new TextGrid(p, "Plantel", new Vector2(80f, 872f), 52f, Centres, Widths, Rows + 1, 22);
+            _grid.SortAll = (column, descending) =>
+            {
+                _contractSort = column;
+                _contractDescending = descending;
+                _offset = 0;
+                Refresh();
+            };
             _pagePrev = UiKit.Button(p, "PaginaAnterior", new Vector2(420f, 120f), new Vector2(110f, 56f), "<", 30, UiTheme.Button);
             _pageNext = UiKit.Button(p, "PaginaSiguiente", new Vector2(800f, 120f), new Vector2(110f, 56f), ">", 30, UiTheme.Button);
             _page = UiKit.Label(p, "Pagina", new Vector2(610f, 120f), new Vector2(240f, 56f), string.Empty, 25, UiTheme.TextDim);
@@ -85,10 +93,28 @@ namespace Football.Game
             base.SetVisible(visible);
         }
 
+        private int _contractSort = -1;
+        private bool _contractDescending;
+
         private void Load()
         {
-            _players = Session.Squad(Data.UserClubId)
-                .OrderBy(p => Session.ContractYearsLeft(p)).ThenByDescending(p => Session.VisibleRating(p)).ToList();
+            var players = Session.Squad(Data.UserClubId);
+            if (_contractSort < 0)
+            {
+                _players = players.OrderBy(p => Session.ContractYearsLeft(p)).ThenByDescending(p => Session.VisibleRating(p)).ToList();
+                return;
+            }
+
+            IComparable Key(Player p) => _contractSort switch
+            {
+                0 => Name(p),
+                1 => PlayerLabels.Code(p.Position),
+                2 => p.AgeOn(Data.Today),
+                3 => Session.VisibleRating(p),
+                4 => p.Contract?.WeeklyWage ?? 0L,
+                _ => p.Contract?.ExpiresOn ?? DateTime.MaxValue
+            };
+            _players = (_contractDescending ? players.OrderByDescending(Key) : players.OrderBy(Key)).ToList();
         }
 
         /// <inheritdoc />
@@ -110,7 +136,7 @@ namespace Football.Game
                 Player pl = _players[_offset + k];
                 int row = k + 1, left = Session.ContractYearsLeft(pl);
                 _grid.SetRow(row, Name(pl), PlayerLabels.Code(pl.Position), CareerText.Num(pl.AgeOn(Data.Today)), CareerText.Num(Session.VisibleRating(pl)),
-                    CareerText.Money(pl.Contract?.WeeklyWage ?? 0), CareerText.Num(left), pl.Contract != null ? CareerText.Num(pl.Contract.ExpiresOn.Year) : "-");
+                    CareerText.Money(pl.Contract?.WeeklyWage ?? 0), Remaining(pl), pl.Contract != null ? CareerText.Date(pl.Contract.ExpiresOn) : "-");
                 Color warn = left <= 1 ? StatusColors.Bad : left == 2 ? StatusColors.Fair : UiTheme.Text;
                 _grid.SetColor(row, 5, warn);
                 _grid.SetColor(row, 6, warn);
@@ -130,6 +156,18 @@ namespace Football.Game
         }
 
         private static string Name(Player p) => (p.FirstName + " " + p.LastName).Trim();
+
+        private string Remaining(Player player)
+        {
+            if (player.Contract == null) return "—";
+            DateTime end = player.Contract.ExpiresOn, today = Data.Today;
+            int months = Math.Max(0, (end.Year - today.Year) * 12 + end.Month - today.Month);
+            if (months > 0 && today.AddMonths(months) > end) months--;
+            if (months < 1) return CareerText.Format("contracts.days", Math.Max(0, (end - today).Days));
+            return months < 12 ? CareerText.Format("contracts.months", months)
+                : months % 12 == 0 ? CareerText.Format("contracts.years", months / 12)
+                : CareerText.Format("contracts.years_months", months / 12, months % 12);
+        }
 
         private void RefreshDetail()
         {
@@ -151,7 +189,7 @@ namespace Football.Game
             RenewalTalk talk = Session.TalkOf(pl.Id);
             _name.text = pl.FirstName + " " + pl.LastName;
             _info.text = CareerText.Format("contracts.info", pl.AgeOn(Data.Today), PlayerLabels.Code(pl.Position), Session.VisibleRating(pl),
-                CareerText.Num(pl.Contract.ExpiresOn.Year), CareerText.Money(pl.Contract.WeeklyWage), CareerText.Num((int)c.Morale));
+                CareerText.Date(pl.Contract.ExpiresOn) + " · " + Remaining(pl), CareerText.Money(pl.Contract.WeeklyWage), CareerText.Num((int)c.Morale));
             if (Session.RatingChange(pl) != 0)
             {
                 _info.text += "\n" + CareerText.Format("career.rating_change", CareerText.Delta(Session.RatingChange(pl)));

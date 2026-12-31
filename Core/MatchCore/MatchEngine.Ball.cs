@@ -299,6 +299,8 @@ namespace Football.Core.MatchCore
                 }
                 TeamState losers = Teams[_ballTeam];
                 losers.CounterPressTimer = Config.Ai.CounterPressSeconds;
+                CancelBreak(losers);
+                _planTimer = 0f; // reorganiza la presión y las coberturas en el siguiente paso
                 losers.LastPasser = losers.LastReceiver = null; // perder el balón anula la asistencia pendiente
             }
 

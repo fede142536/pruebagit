@@ -244,9 +244,11 @@ namespace Football.Core.Career
         public long WageAt(int clubId)
         {
             CoachMarketConfig mc = MarketCfg;
-            float factor = MathUtil.Clamp(1f + (Prestige - Data.Finances[clubId].Reputation) * mc.WagePerReputation, mc.WageFactorMin, mc.WageFactorMax);
+            float factor = MathUtil.Clamp(1f + (Prestige - ReputationOf(clubId)) * mc.WagePerReputation, mc.WageFactorMin, mc.WageFactorMax);
             float spread = 1f + (new SeededRandom(Mix(clubId * 7919L + 13)).NextFloat() * 2f - 1f) * mc.WageSpread;
-            return RoundWage(WeeklyWages(clubId) * (double)mc.WageShare * factor * spread);
+            long payroll = clubId > 0 ? WeeklyWages(clubId)
+                : _outside?.ClubOf(clubId) is OutsideClub foreign ? OutsideSquad(foreign).Sum(p => p.Contract?.WeeklyWage ?? 0L) : 0L;
+            return RoundWage(payroll * (double)mc.WageShare * factor * spread);
         }
 
         private long RoundWage(double wage) => Math.Max(1L, (long)Math.Round(wage / MarketCfg.WageRounding)) * MarketCfg.WageRounding;
@@ -457,6 +459,7 @@ namespace Football.Core.Career
                 }
             }
 
+            ReviewJobInterest(rng.Fork("interes"));
             if (!HasClub && !Data.Manager.Sacked)
             {
                 if (_jobOffers.Count > 0)
@@ -619,7 +622,7 @@ namespace Football.Core.Career
         public bool IsBetterClub(JobOffer offer)
         {
             int own = HasClub ? Data.UserClubId : _lastClub;
-            return own > 0 && Data.Finances[offer.ClubId].Reputation > Data.Finances[own].Reputation;
+            return own > 0 && ReputationOf(offer.ClubId) > ReputationOf(own);
         }
 
         /// <summary>La oferta paga más que el contrato vigente (sin contrato, siempre).</summary>
@@ -630,6 +633,7 @@ namespace Football.Core.Career
         /// <param name="clubId">Club.</param>
         public int LeaguePlace(int clubId)
         {
+            if (clubId < 0) return 0;
             List<Standing> table = AnnualTable(Data.Season, Data.PrimeraSize > 0 ? Data.Club(clubId).Division : 1);
             return table.Any(r => r.Played > 0) ? table.FindIndex(r => r.ClubId == clubId) + 1 : 0;
         }

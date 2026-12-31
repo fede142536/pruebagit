@@ -53,9 +53,15 @@ namespace Football.Core.MatchCore
             && LateGame(Config.Endgame.ChaseMinutes);
 
         /// <summary>La IA gana por poco y cuida el resultado.</summary>
-        private bool AiProtecting(TeamState team) =>
-            !team.IsHuman && team.AdaptiveTactics && GoalDifference(team) > 0 && GoalDifference(team) <= Config.Endgame.ProtectMaxLead
-            && LateGame(Config.Endgame.ProtectMinutes);
+        private bool AiProtecting(TeamState team) => !team.IsHuman && ProtectingLead(team);
+
+        /// <summary>El bloque gestiona una ventaja corta al final. La mentalidad ofensiva elegida por la persona tiene prioridad.</summary>
+        private bool ProtectingLead(TeamState team)
+        {
+            int difference = GoalDifference(team);
+            return team.AdaptiveTactics && (!team.IsHuman || team.Mentality < Mentality.Attacking)
+                && difference > 0 && difference <= Config.Endgame.ProtectMaxLead && LateGame(Config.Endgame.ProtectMinutes);
+        }
 
         /// <summary>
         /// Al cobrar un córner o un tiro libre cercano perdiendo por uno en los últimos minutos, el arquero sube a cabecear. La IA siempre lo manda; al

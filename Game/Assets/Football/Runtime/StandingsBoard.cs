@@ -69,6 +69,8 @@ namespace Football.Game
                     float y = _grids[b].RowY(r + 1);
                     _stripes[b * _rows + r] = UiKit.Panel(_group, "Zona" + b + "_" + r, new Vector2(x + StripeWidth * 0.5f, y), new Vector2(StripeWidth, height - 8f), Color.clear);
                     _crests[b * _rows + r] = new ClubCrest(_group, new Vector2(x + CrestX, y), Mathf.Min(MaxCrest, height * CrestShare));
+                    _grids[b].Attach(r + 1, _stripes[b * _rows + r].rectTransform);
+                    _grids[b].Attach(r + 1, _crests[b * _rows + r].Root);
                 }
             }
 

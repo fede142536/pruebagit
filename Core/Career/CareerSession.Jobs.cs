@@ -201,7 +201,7 @@ namespace Football.Core.Career
         public bool AcceptJob(int clubId)
         {
             JobOffer offer = _jobOffers.Find(o => o.ClubId == clubId);
-            if (offer == null)
+            if (offer == null || clubId <= 0)
             {
                 return false;
             }

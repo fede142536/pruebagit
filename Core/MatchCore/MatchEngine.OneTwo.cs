@@ -127,7 +127,9 @@ namespace Football.Core.MatchCore
         /// <summary>Manda a un jugador a correr a un punto durante unos segundos, sin quedar en fuera de juego.</summary>
         private void OrderRun(MatchPlayer p, Vec2 target, float seconds)
         {
-            p.RunOrderTarget = Pitch.Clamp(KeepOnside(Teams[p.Team], target), Config.Tuning.TargetMargin);
+            TeamState team = Teams[p.Team];
+            if (p == team.BreakRunner || p == team.BreakSupport) CancelBreak(team);
+            p.RunOrderTarget = Pitch.Clamp(KeepOnside(team, target), Config.Tuning.TargetMargin);
             p.RunOrderTimer = seconds;
             p.DecisionTimer = 0f;
         }

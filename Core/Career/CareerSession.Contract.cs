@@ -435,7 +435,7 @@ namespace Football.Core.Career
         /// <summary>Se puede pedir eso: no se pidió nada todavía y tiene sentido (no descender no se puede aflojar).</summary>
         /// <param name="offer">Oferta.</param>
         /// <param name="ask">Qué se pide.</param>
-        public bool CanAsk(JobOffer offer, ContractAsk ask) => offer != null && !offer.Asked && (ask != ContractAsk.Demand || offer.Demand.Category != ObjectiveCategory.Survival);
+        public bool CanAsk(JobOffer offer, ContractAsk ask) => offer != null && offer.ClubId > 0 && !offer.Asked && (ask != ContractAsk.Demand || offer.Demand.Category != ObjectiveCategory.Survival);
 
         /// <summary>Pide una mejora (una sola vez por oferta): más sueldo, más tiempo o menos exigencia. Si no acepta, la oferta sigue en pie como estaba.</summary>
         /// <param name="clubId">Club que ofreció.</param>
