@@ -354,7 +354,7 @@ namespace UnityEngine
             }
 
             if (_gone) return;
-            fixed (byte* p = Data) Js.TextureUpload(Id, (int)p, width, height, Single ? 1 : 4, filter, wrap);
+            fixed (byte* p = Data) Js.TextureUpload(Id, (int)p, width, height, Single ? 1 : 4, filter, wrap, anisoLevel);
             if (_release) { _pixels = null; _gone = true; } // el juego avisó que no la lee más
         }
     }

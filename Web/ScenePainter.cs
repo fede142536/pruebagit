@@ -13,7 +13,9 @@ namespace Football.Web
         internal int[] Commands = new int[32768];
         internal int Count;
         private readonly List<SkinnedMeshRenderer> _skins = new List<SkinnedMeshRenderer>();
+        private readonly List<MeshRenderer> _solids = new List<MeshRenderer>();
         private readonly List<MeshRenderer> _glows = new List<MeshRenderer>();
+        private readonly List<TrailRenderer> _trails = new List<TrailRenderer>();
         private readonly float[] _planes = new float[24];
         private static readonly int RimId = Shader.PropertyToID("_FootballRim"), DirtId = Shader.PropertyToID("_FootballDirt"), SweatId = Shader.PropertyToID("_FootballSweat"),
             ShadowId = Shader.PropertyToID("_FootballShadow"), LightId = Shader.PropertyToID("_FootballLightDir"), AmountId = Shader.PropertyToID("_FootballLightAmount"),
@@ -64,28 +66,31 @@ namespace Football.Web
             Plane(0, m.m30 + m.m00, m.m31 + m.m01, m.m32 + m.m02, m.m33 + m.m03); Plane(1, m.m30 - m.m00, m.m31 - m.m01, m.m32 - m.m02, m.m33 - m.m03);
             Plane(2, m.m30 + m.m10, m.m31 + m.m11, m.m32 + m.m12, m.m33 + m.m13); Plane(3, m.m30 - m.m10, m.m31 - m.m11, m.m32 - m.m12, m.m33 - m.m13);
             Plane(4, m.m30 + m.m20, m.m31 + m.m21, m.m32 + m.m22, m.m33 + m.m23); Plane(5, m.m30 - m.m20, m.m31 - m.m21, m.m32 - m.m22, m.m33 - m.m23);
-            _skins.Clear(); _glows.Clear();
-            // Lo que va detrás de todo (el cielo y la ciudad del estadio) se pinta primero: no guarda profundidad.
-            foreach (Renderer r in Renderer.All)
-            {
-                if (r is MeshRenderer back && back.enabled && back.Materials.Length > 0 && IsBackground(back.Materials[0]) && back.gameObject.activeInHierarchy) Solid(back, true);
-            }
-
+            _skins.Clear(); _solids.Clear(); _glows.Clear(); _trails.Clear();
             for (int i = 0; i < Renderer.All.Count; i++)
             {
                 Renderer r = Renderer.All[i];
                 if (!r.enabled || r.Materials.Length == 0 || !r.gameObject.activeInHierarchy) continue;
                 switch (r)
                 {
-                    case MeshRenderer solid: Solid(solid, false); break;
+                    case MeshRenderer solid:
+                        if (IsBackground(solid.Materials[0])) Solid(solid, true);
+                        else _solids.Add(solid);
+                        break;
                     case SkinnedMeshRenderer skin:
                         Transform root = skin.rootBone != null ? skin.rootBone : skin.transform;
-                        if (Visible(root.TransformPoint(skin.localBounds.center), Mathf.Max(SkinRadius, skin.localBounds.extents.magnitude))) { skin.Seen = true; _skins.Add(skin); }
+                        if (Visible(root.TransformPoint(skin.localBounds.center), Mathf.Max(SkinRadius, skin.localBounds.extents.magnitude)))
+                        {
+                            skin.Seen = true;
+                            _skins.Add(skin);
+                        }
                         break;
-                    case TrailRenderer trail: Trail(trail); break;
+                    case TrailRenderer trail: _trails.Add(trail); break;
                 }
             }
 
+            foreach (MeshRenderer solid in _solids) Solid(solid, false);
+            foreach (TrailRenderer trail in _trails) Trail(trail);
             foreach (SkinnedMeshRenderer s in _skins) Skin(s);
             if (_skins.Count > 0) I(ShadowOp); // con todas las figuras a la vista, la página dibuja las sombras y luego los cuerpos
             foreach (MeshRenderer g in _glows) Solid(g, true);
@@ -103,6 +108,21 @@ namespace Football.Web
             return true;
         }
 
+        private bool VisibleBox(Vector3 centre, Vector3 size, in Matrix4x4 w, float margin)
+        {
+            float x = MathF.Abs(w.m00) * size.x + MathF.Abs(w.m01) * size.y + MathF.Abs(w.m02) * size.z;
+            float y = MathF.Abs(w.m10) * size.x + MathF.Abs(w.m11) * size.y + MathF.Abs(w.m12) * size.z;
+            float z = MathF.Abs(w.m20) * size.x + MathF.Abs(w.m21) * size.y + MathF.Abs(w.m22) * size.z;
+            for (int i = 0; i < 24; i += 4)
+            {
+                float a = _planes[i], b = _planes[i + 1], c = _planes[i + 2];
+                float reach = MathF.Abs(a) * x + MathF.Abs(b) * y + MathF.Abs(c) * z + margin;
+                if (a * centre.x + b * centre.y + c * centre.z + _planes[i + 3] < -reach) return false;
+            }
+
+            return true;
+        }
+
         private static bool IsBackground(Material m) => m != null && m.renderQueue < BackgroundQueue && m.shader.Program == Shader.Kind.Sprite;
 
         private void Solid(MeshRenderer r, bool blended)
@@ -112,11 +132,19 @@ namespace Football.Web
             if (mesh == null) return;
             ref readonly Matrix4x4 w = ref r.transform.World;
             Bounds b = mesh.bounds;
-            float extent = b.extents.magnitude;
-            if (extent > 0f)
+            Vector3 extents = b.extents;
+            if (extents.sqrMagnitude > 0f)
             {
-                float scale = MathF.Max(MathF.Max(w.m00 * w.m00 + w.m10 * w.m10 + w.m20 * w.m20, w.m01 * w.m01 + w.m11 * w.m11 + w.m21 * w.m21), w.m02 * w.m02 + w.m12 * w.m12 + w.m22 * w.m22);
-                if (!Visible(w.MultiplyPoint3x4(b.center), extent * MathF.Sqrt(scale))) return;
+                Shader.Kind kind = r.Materials[0]?.shader.Program ?? Shader.Kind.Unlit;
+                // Las gradas son franjas largas y bajas. Su esfera alcanza a tapar media cancha
+                // aunque la franja esté fuera de cámara. Las telas pueden desplegarse varios metros.
+                float margin = kind == Shader.Kind.Fans ? 2.8f : kind == Shader.Kind.Crowd ? 1.25f : 0f;
+                Vector3 centre = w.MultiplyPoint3x4(b.center);
+                if (kind == Shader.Kind.Cloth)
+                {
+                    if (!Visible(centre, extents.magnitude + 20f)) return;
+                }
+                else if (!VisibleBox(centre, extents, w, margin)) return;
             }
 
             r.Seen = true;

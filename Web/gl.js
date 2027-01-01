@@ -1,7 +1,7 @@
 // Lo que el juego le pide al navegador: dibujo (WebGL2), letras, sonido, guardado y teclado. Lo llama Web/Js.cs.
 'use strict';
 const Gfx = (() => {
-  let gl, heap = null, W = 1, H = 1, aniso = null, dirty = true, scale = 1, samples = 1, frameClear = false;
+  let gl, heap = null, W = 1, H = 1, aniso = null, anisoLimit = 1, dirty = true, scale = 1, samples = 1, frameClear = false;
   const meshes = new Map(), textures = new Map(), targets = new Map();
   let screenTarget = null, white, atlas, ui, trail, quad;
   const P = {};
@@ -30,7 +30,7 @@ vC=aC.rgb*uC.rgb*mix(1.,clamp((d+.5)/1.5,0.,1.)*uGain.x+uGain.y,uAmt);}`,
     // Hinchada: cada persona es un rectángulo de frente a la cámara con su foto en la hoja de figuras (CrowdAtlas); la cuenta es la misma que en FootballCrowdSprite.shader.
     fans: [`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aC;layout(location=3)in vec2 aU;
 uniform mat4 uVP;uniform mat4x3 uW;uniform vec3 uEye,uPitch;uniform vec4 uCrowd,uCheer,uMood,uGap,uGrid,uCell;uniform float uTime;uniform vec2 uGain;
-out vec2 vA,vB;out mediump float vM;out mediump vec3 vC;
+out vec2 vA,vB;flat out mediump float vM;out mediump vec3 vC;
 const float FRAMES=12.,TAU=6.2832;
 vec2 cell(float look,float view,float frame,vec2 c){float i=(look*2.+view)*FRAMES+frame,r=floor((i+.5)/uGrid.x);return(vec2(i-r*uGrid.x,r)+c)*uGrid.zw;}
 vec3 blend(vec3 a,vec3 b,float k){return k<=0.?a:k>=1.?b:vec3(a.z<.5?a.x:a.y,b.z<.5?b.x:b.y,k);}
@@ -49,15 +49,16 @@ s=blend(s,vec3(9.,1.,step(.6,kind)),smoothstep(0.,.1,uMood.x-.7*r));
 float party=fract(uTime*(1.7+.6*r)+ph-sector);s=blend(s,vec3(7.,8.,smoothstep(.1,.9,.5-.5*cos(TAU*party))),smoothstep(0.,.1,uCheer.w-.55*r));
 float up=abs(sin(3.1416*(beat*2.+.12*ph)))*.13*smoothstep(.55,.95,a)*(1.-seat)+max(0.,sin(TAU*party))*.3*uCrowd.w;
 float v=.3*(d.x*(p.x<0.?uCheer.x:uCheer.y)+d.y*uCheer.z)/(d.x+d.y+.001);p.xz-=sign(p.xz)*d*v;p.y+=up-.5*v*(d.x+d.y);
-vec2 c=normalize(uEye.xz-p.xz+1e-4),right=vec2(-c.y,c.x);float sn=dot(n,right),view=step(.5+.24*(r-.5),abs(atan(sn,dot(n,c))));float mirror=view>.5?(sn<0.?-1.:1.):1.-2.*flip;
+vec2 c=normalize(uEye.xz-p.xz+1e-4),right=vec2(-c.y,c.x);float sn=dot(n,right),front=dot(n,c),angle=.5+.24*(r-.5),a2=angle*angle;
+float view=abs(sn)>front*angle*(1.+a2*(.333333+.133333*a2))?1.:0.;float mirror=view>.5?(sn<0.?-1.:1.):1.-2.*flip;
 float big=max(wide(s.x)*step(s.z,.999),wide(s.y)*step(.001,s.z)),tall=.72+.15*(aN.x+1.);vec2 crop=vec2(mix(.6,1.,big),mix(mix(.84,.66,seat),1.,big));
 float x=(cx-.5)*crop.x,y=cy*crop.y;vec2 at=vec2(.5+x*mirror,y);vA=cell(look,view,s.x,at);vB=cell(look,view,s.y,at);vM=s.z;
 vec3 look3=normalize(p+vec3(0.,1.,0.)-uEye),lift=normalize(mix(vec3(0.,1.,0.),normalize(vec3(0.,1.,0.)-look3*look3.y),.5));
 float high=(y*uCell.y-uCell.z)*tall,lean=.035*sin(uTime*(.8+.5*r)+ph*TAU)*(.4+a)*high;
 p+=vec3(right.x,0.,right.y)*(x*uCell.x*tall*(.95+.13*fract(ph*5.3))+lean)+lift*high;
 vC=aC.rgb*1.2*uGain.x*mix(.46,1.08,clamp(high*.5,0.,1.1));gl_Position=uVP*vec4(p,1.);}`,
-    `uniform sampler2D uT;in highp vec2 vA,vB;in float vM;in vec3 vC;out vec4 o;
-void main(){vec4 c=mix(texture(uT,vA),texture(uT,vB),vM);if(c.a<.35)discard;o=vec4(c.rgb/c.a*vC,clamp((c.a-.5)/max(fwidth(c.a),.0001)+.5,0.,1.));}`],
+    `uniform sampler2D uT;in highp vec2 vA,vB;flat in float vM;in vec3 vC;out vec4 o;
+void main(){vec4 c=vM<=0.?texture(uT,vA):vM>=1.?texture(uT,vB):mix(texture(uT,vA),texture(uT,vB),vM);if(c.a<.35)discard;o=vec4(c.rgb/c.a*vC,clamp((c.a-.5)/max(fwidth(c.a),.0001)+.5,0.,1.));}`],
     // Telas de la hinchada (ClothSheet): ondean, van y vienen en su mástil y el telón se despliega; la cuenta es la misma que en FootballCloth.shader.
     cloth: [`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aC;layout(location=3)in vec2 aU;
 uniform mat4 uVP;uniform mat4x3 uW;uniform vec3 uPitch;uniform vec4 uCrowd,uCheer,uMood;uniform vec2 uGain;out vec2 vU;out mediump float vS;
@@ -157,13 +158,13 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t); params(filter, clamp);
     return t;
   }
-  function params(filter, clamp) {
+  function params(filter, clamp, detail = 2) {
     const T = gl.TEXTURE_2D;
     gl.texParameteri(T, gl.TEXTURE_MIN_FILTER, filter === 0 ? gl.NEAREST : filter === 2 ? gl.LINEAR_MIPMAP_LINEAR : gl.LINEAR);
     gl.texParameteri(T, gl.TEXTURE_MAG_FILTER, filter === 0 ? gl.NEAREST : gl.LINEAR);
     gl.texParameteri(T, gl.TEXTURE_WRAP_S, clamp ? gl.CLAMP_TO_EDGE : gl.REPEAT);
     gl.texParameteri(T, gl.TEXTURE_WRAP_T, clamp ? gl.CLAMP_TO_EDGE : gl.REPEAT);
-    if (aniso && filter === 2) gl.texParameterf(T, aniso.TEXTURE_MAX_ANISOTROPY_EXT, 2); // con 4 el césped se ve igual y cuesta el doble de lecturas en dos tercios de la pantalla
+    if (aniso && filter === 2) gl.texParameterf(T, aniso.TEXTURE_MAX_ANISOTROPY_EXT, Math.min(anisoLimit, Math.max(2, detail)));
   }
   function target(w, h, n, mips) {
     n = Math.min(n, gl.getParameter(gl.MAX_SAMPLES));
@@ -222,7 +223,8 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
   // ---------------------------------------------------------------- Fotograma
   const cam = { vp: new Float32Array(16), eye: new Float32Array(3), stamp: 0 }, G = { rim: 0, dirt: 0, sweat: 0, shadow: 0, amt: 0, time: 0, light: null, crowd: null, pitch: null, mood: null, gap: null, atlas: 0, face: 0, names: 0, detail: 0, crests: 0 };
   const SOLID = ['unlit', 'lit', 'sprite', 'unlit', 'lit', 'fans', 'cloth'], EXTRA = [0, 0, 0, 14, 0, 8, 0]; // programa de cada clase de material y cuántos números propios manda
-  let current = null, boundTex = null, bodies = [];
+  let current = null, boundTex = null;
+  const bodies = [], uiTextures = new Int32Array(8), uiSamplers = new Int32Array([0, 1, 2, 3, 4, 5, 6, 7]);
   function use(name) {
     const p = P[name] ||= program(name);
     if (current !== p) { gl.useProgram(p.p); current = p; }
@@ -263,7 +265,7 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
       const op = I[k++];
       if (op === 2) {
         G.rim = F[k]; G.dirt = F[k + 1]; G.sweat = F[k + 2]; G.shadow = F[k + 3]; G.amt = F[k + 4]; G.time = F[k + 5];
-        G.light = F.slice(k + 6, k + 10); G.crowd = F.slice(k + 10, k + 14); G.pitch = F.slice(k + 14, k + 18); G.cheer = F.slice(k + 18, k + 22); G.mood = F.slice(k + 22, k + 26); G.gap = F.slice(k + 26, k + 30); G.atlas = I[k + 30]; G.face = I[k + 31]; G.names = I[k + 32]; G.detail = I[k + 33]; G.crests = I[k + 34]; k += 35;
+        G.light = F.subarray(k + 6, k + 10); G.crowd = F.subarray(k + 10, k + 14); G.pitch = F.subarray(k + 14, k + 18); G.cheer = F.subarray(k + 18, k + 22); G.mood = F.subarray(k + 22, k + 26); G.gap = F.subarray(k + 26, k + 30); G.atlas = I[k + 30]; G.face = I[k + 31]; G.names = I[k + 32]; G.detail = I[k + 33]; G.crests = I[k + 34]; k += 35;
       } else if (op === 1) {
         finish(open);
         const id = I[k], clear = I[k + 1];
@@ -277,7 +279,7 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
         gl.disable(gl.BLEND); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.stencilMask(255);
         gl.clearColor(F[k + 2], F[k + 3], F[k + 4], F[k + 5]);
         gl.clear((clear ? gl.COLOR_BUFFER_BIT : 0) | gl.DEPTH_BUFFER_BIT | gl.STENCIL_BUFFER_BIT);
-        cam.vp.set(F.subarray(k + 6, k + 22)); cam.eye.set(F.subarray(k + 22, k + 25)); cam.stamp++; bodies = []; k += 25;
+        cam.vp.set(F.subarray(k + 6, k + 22)); cam.eye.set(F.subarray(k + 22, k + 25)); cam.stamp++; bodies.length = 0; k += 25;
         bind(1, G.atlas); bind(2, G.face); bind(3, G.names); bind(4, G.detail); bind(5, G.crests); boundTex = null;
       } else if (op === 3) {
         const m = meshes.get(I[k]), kind = I[k + 3], u = use(SOLID[kind]), tex = I[k + 4];
@@ -304,7 +306,7 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
         }
         const u = use('player');
         for (const b of bodies) { const m = meshes.get(I[b]); gl.uniform4f(u.uC, F[b + 2], F[b + 3], F[b + 4], F[b + 5]); gl.uniform4fv(u.uB, F, b + 7, I[b + 6]); gl.uniform4fv(u.uS, F, b + 7 + I[b + 6], 20); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, I[b + 1], m.type, 0); }
-        bodies = [];
+        bodies.length = 0;
       } else if (op === 5) {
         // Estela: una cinta de frente a la cámara.
         const n = I[k], v = new Float32Array(n * 6), q = k + 5;
@@ -353,7 +355,8 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
     else { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     if (!batchCount) return;
     const p = P.ui ||= program('ui'), I = heap.i32();
-    gl.useProgram(p.p); gl.uniform2f(p.u.uR, 2 / W, 2 / H); gl.uniform1iv(p.u.uT, [0, 1, 2, 3, 4, 5, 6, 7]);
+    gl.useProgram(p.p); gl.uniform2f(p.u.uR, 2 / W, 2 / H); gl.uniform1iv(p.u.uT, uiSamplers);
+    uiTextures.fill(-2147483648);
     gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA);
     gl.bindVertexArray(ui.vao); gl.bindBuffer(gl.ARRAY_BUFFER, ui.vb); gl.bufferData(gl.ARRAY_BUFFER, heap.u8().subarray(vertices, vertices + bytes), gl.STREAM_DRAW);
     const quads = bytes / 96;
@@ -365,7 +368,10 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
     }
     for (let b = 0, k = batches >> 2; b < batchCount; b++, k += 14) {
       if (I[k + 4] >= 0) { gl.enable(gl.SCISSOR_TEST); gl.scissor(I[k + 2], I[k + 3], I[k + 4], I[k + 5]); } else gl.disable(gl.SCISSOR_TEST);
-      for (let i = 0; i < 8; i++) bind(i, I[k + 6 + i]);
+      for (let i = 0; i < 8; i++) {
+        const texture = I[k + 6 + i];
+        if (uiTextures[i] !== texture) { bind(i, texture); uiTextures[i] = texture; }
+      }
       gl.drawElements(gl.TRIANGLES, I[k + 1] / 4 * 6, gl.UNSIGNED_INT, I[k] / 4 * 24);
     }
     gl.disable(gl.SCISSOR_TEST); gl.bindVertexArray(null);
@@ -375,6 +381,7 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
     gl = canvas.getContext('webgl2', { alpha: false, antialias: false, depth: false, stencil: false, powerPreference: 'high-performance' });
     if (!gl) return false;
     aniso = gl.getExtension('EXT_texture_filter_anisotropic');
+    if (aniso) anisoLimit = gl.getParameter(aniso.MAX_TEXTURE_MAX_ANISOTROPY_EXT);
     white = texture(0, 0); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([255, 255, 255, 255]));
     atlas = texture(1, 1); gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, ATLAS, ATLAS);
     const strip = attributes => { const o = { vao: gl.createVertexArray(), vb: gl.createBuffer(), quads: 0 }; gl.bindVertexArray(o.vao); gl.bindBuffer(gl.ARRAY_BUFFER, o.vb); attributes(); return o; };
@@ -409,13 +416,13 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
       gl.bindVertexArray(null);
     },
     meshFree(id) { const m = meshes.get(id); if (m) { gl.deleteVertexArray(m.vao); gl.deleteBuffer(m.vb); gl.deleteBuffer(m.ib); meshes.delete(id); } },
-    textureUpload(id, p, w, h, ch, filter, clamp) {
+    textureUpload(id, p, w, h, ch, filter, clamp, detail) {
       let t = textures.get(id);
       if (!t) textures.set(id, t = { t: gl.createTexture() });
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t.t); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
       gl.texImage2D(gl.TEXTURE_2D, 0, ch === 1 ? gl.R8 : gl.RGBA8, w, h, 0, ch === 1 ? gl.RED : gl.RGBA, gl.UNSIGNED_BYTE, heap.u8().subarray(p, p + w * h * ch));
       if (filter === 2) gl.generateMipmap(gl.TEXTURE_2D);
-      params(filter, clamp); boundTex = null; dirty = true;
+      params(filter, clamp, detail); boundTex = null; dirty = true;
     },
     textureImage(id, bitmap, filter, clamp) {
       const t = { t: gl.createTexture() };

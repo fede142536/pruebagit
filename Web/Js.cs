@@ -11,7 +11,7 @@ namespace Football.Web
         [JSImport("log", "potrero")] internal static partial void Log(int level, string text);
         [JSImport("meshUpload", "potrero")] internal static partial void MeshUpload(int id, int skinned, int vertices, int vertexBytes, int indices, int indexBytes, int wide);
         [JSImport("meshFree", "potrero")] internal static partial void MeshFree(int id);
-        [JSImport("textureUpload", "potrero")] internal static partial void TextureUpload(int id, int pixels, int width, int height, int channels, int filter, int clamp);
+        [JSImport("textureUpload", "potrero")] internal static partial void TextureUpload(int id, int pixels, int width, int height, int channels, int filter, int clamp, int anisotropy);
         [JSImport("textureFile", "potrero")] internal static partial void TextureFile(int id, string path, int filter, int clamp);
         [JSImport("textureFree", "potrero")] internal static partial void TextureFree(int id);
         [JSImport("targetCreate", "potrero")] internal static partial void TargetCreate(int id, int width, int height, int samples, int mips);
@@ -47,7 +47,7 @@ namespace Football.Web
         internal static void Log(int level, string text) { if (level > 0) { Warnings++; System.Console.WriteLine((level == 1 ? "AVISO " : "ERROR ") + text); } }
         internal static void MeshUpload(int id, int skinned, int vertices, int vertexBytes, int indices, int indexBytes, int wide) => Meshes++;
         internal static void MeshFree(int id) => Meshes--;
-        internal static void TextureUpload(int id, int pixels, int width, int height, int channels, int filter, int clamp) => Textures++;
+        internal static void TextureUpload(int id, int pixels, int width, int height, int channels, int filter, int clamp, int anisotropy) => Textures++;
         internal static void TextureFile(int id, string path, int filter, int clamp) => Textures++;
         internal static void TextureFree(int id) { }
         internal static void TargetCreate(int id, int width, int height, int samples, int mips) { }

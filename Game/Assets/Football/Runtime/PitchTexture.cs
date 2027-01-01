@@ -38,9 +38,15 @@ namespace Football.Game
         /// <returns>La textura (sin copia en memoria del procesador).</returns>
         public static Texture2D Get(PitchTuning tuning, Layout layout)
         {
-            int w = Mathf.Max(64, GraphicsQuality.Level <= 0 ? Mathf.Min(tuning.TextureWidth, tuning.LowQualityWidth) : tuning.TextureWidth); // en BAJA, menos píxeles: se genera más rápido y ocupa menos
-            string key = w + "|" + tuning.Seed + "|" + layout.HalfLength + "|" + layout.HalfWidth + "|" + tuning.MowBands + "|" + tuning.PatchStrength + "|" + tuning.GrainStrength
-                         + "|" + tuning.EdgeShade + "|" + tuning.EdgeShadeMeters + "|" + tuning.LightPool + "|" + tuning.MottleStrength + "|" + tuning.StripeSoftness + "|" + tuning.WornStrength + "|" + tuning.Base + tuning.MowLight + tuning.MowDark + tuning.Worn;
+            int quality = GraphicsQuality.Level;
+            int requested = quality <= 0 ? Math.Min(tuning.TextureWidth, tuning.LowQualityWidth)
+                : quality >= 2 ? Math.Min(2048, tuning.TextureWidth * 4 / 3) : tuning.TextureWidth;
+            int w = Mathf.Max(64, requested);
+            int filtering = quality >= GraphicsQuality.PcLevel ? Mathf.Clamp(tuning.Aniso, 4, 8) : quality >= 2 ? 4 : 2;
+            string key = w + "|" + filtering + "|" + tuning.Seed + "|" + layout.HalfLength + "|" + layout.HalfWidth + "|" + layout.Margin
+                         + "|" + layout.GoalHalfWidth + "|" + layout.PenaltySpotDistance + "|" + tuning.MowBands + "|" + tuning.PatchStrength + "|" + tuning.GrainStrength
+                         + "|" + tuning.EdgeShade + "|" + tuning.EdgeShadeMeters + "|" + tuning.LightPool + "|" + tuning.MottleStrength + "|" + tuning.StripeSoftness
+                         + "|" + tuning.WornStrength + "|" + tuning.WornGoalDepth + "|" + tuning.WornSpotRadius + "|" + tuning.Base + tuning.MowLight + tuning.MowDark + tuning.Worn;
             if (_cached != null && key == _cachedKey)
             {
                 return _cached;
@@ -51,7 +57,7 @@ namespace Football.Game
             var texture = new Texture2D(w, h, TextureFormat.RGBA32, true);
             texture.wrapMode = TextureWrapMode.Clamp;
             texture.filterMode = FilterMode.Trilinear; // sin bandas al cambiar de nivel de mip sobre las franjas
-            texture.anisoLevel = tuning.Aniso;
+            texture.anisoLevel = filtering;
             texture.SetPixels32(pixels);
             texture.Apply(true, true);
             _cached = texture;
@@ -107,20 +113,20 @@ namespace Football.Game
                     float toBorder = Math.Min(l.HalfLength + l.Margin - Math.Abs(x), l.HalfWidth + l.Margin - Math.Abs(z));
                     light *= 1f - t.EdgeShade * (1f - Smooth(0f, Math.Max(0.01f, t.EdgeShadeMeters), toBorder));            // sombra de las tribunas en el borde
                     light *= 1f + t.LightPool * PoolLight(x / (l.HalfLength + l.Margin), z / (l.HalfWidth + l.Margin));     // zonas bajo los cuatro focos
-                    r *= light * (1f + YellowShift * t.PatchStrength * large);
-                    b *= light * (1f - YellowShift * t.PatchStrength * large);
+                    // El grano claro de las hojas calienta el verde sin aclarar toda la franja.
+                    float grassTone = YellowShift * t.PatchStrength * large + t.GrainStrength * 0.4f * streak;
+                    r *= light * (1f + grassTone);
+                    b *= light * (1f - grassTone);
                     g *= light;
 
                     float wear = 0f;
                     if (inside)
                     {
-                        for (int end = -1; end <= 1; end += 2)
-                        {
-                            float cx = end * (l.HalfLength - t.WornGoalDepth * GoalWornCenter);
-                            wear = Math.Max(wear, Falloff((x - cx) / goalRadiusX, z / goalHalf));
-                            float sx = end * (l.HalfLength - l.PenaltySpotDistance);
-                            wear = Math.Max(wear, Falloff((x - sx) / t.WornSpotRadius, z / t.WornSpotRadius));
-                        }
+                        float along = Math.Abs(x); // las zonas son simétricas: basta probar con el arco más próximo
+                        float goalFrom = l.HalfLength - t.WornGoalDepth * GoalWornCenter;
+                        wear = Falloff((along - goalFrom) / goalRadiusX, z / goalHalf);
+                        float spotFrom = l.HalfLength - l.PenaltySpotDistance;
+                        wear = Math.Max(wear, Falloff((along - spotFrom) / t.WornSpotRadius, z / t.WornSpotRadius));
 
                         wear = Math.Max(wear, Falloff(x / t.WornSpotRadius, z / t.WornSpotRadius));
                         wear *= WornFloor + (1f - WornFloor) * (0.5f + 0.5f * Noise(x / WornNoiseMeters, z / WornNoiseMeters, t.Seed + 47)); // borde roto, no un óvalo liso
@@ -140,17 +146,8 @@ namespace Football.Game
         /// <summary>Resplandor suave de los focos de las esquinas (0–1): más luz hacia cada esquina y menos en los lados.</summary>
         private static float PoolLight(float nx, float nz)
         {
-            float best = 0f;
-            for (int sx = -1; sx <= 1; sx += 2)
-            {
-                for (int sz = -1; sz <= 1; sz += 2)
-                {
-                    float dx = nx - sx * PoolCenter, dz = nz - sz * PoolCenter;
-                    best = Math.Max(best, 1f - Smooth(0f, PoolRadius, (float)Math.Sqrt(dx * dx + dz * dz)));
-                }
-            }
-
-            return best;
+            float dx = Math.Abs(nx) - PoolCenter, dz = Math.Abs(nz) - PoolCenter;
+            return 1f - Smooth(0f, PoolRadius, (float)Math.Sqrt(dx * dx + dz * dz));
         }
 
         /// <summary>1 en el centro de una elipse, que baja hasta 0 en su borde (con una franja de transición).</summary>
