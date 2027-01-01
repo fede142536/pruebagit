@@ -9,6 +9,19 @@ namespace Football.Game
         public KickPresentation Strike { get; set; }
         public float StrikeTime { get; set; }
         public float CardAppealTime { get; set; } = -1f;
+        internal float WallJump { get; set; }
+
+        private void PoseWallJump()
+        {
+            FigurePose pose = FanPoses.Standing(0f);
+            pose.Trunk = new Vector3(10f, 0f, 0f);
+            pose.Head = new Vector3(-7f, 0f, 0f);
+            pose.HandL = new Vector3(-0.09f, 0.99f, 0.17f);
+            pose.HandR = new Vector3(0.08f, 1.22f, 0.17f);
+            pose.FootL = new Vector3(0f, 0.06f, 0f);
+            pose.FootR = new Vector3(0f, 0.06f, -0.025f);
+            ApplyFigure(pose, Mathf.SmoothStep(0f, 1f, WallJump / 0.16f), false);
+        }
 
         private bool HasStrikePose(PlayerAction action) => Strike.Foot != 0
             && (action == PlayerAction.Shoot || Strike.Restart == RestartKind.FreeKick || Strike.Restart == RestartKind.Penalty || Strike.Surface != 0 || Strike.Effect != ShotEffect.Natural)

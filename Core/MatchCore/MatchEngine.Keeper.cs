@@ -42,7 +42,7 @@ namespace Football.Core.MatchCore
 
             float t = (end * Pitch.HalfLength - Ball.Pos.X) / Ball.Vel.X;
             if (t <= 0f || t >= Config.Tuning.KeeperDiveWindow) return false;
-            if (Ball.Spin != 0f && BallPhysics.CrossesPlane(Ball, Config.Ball, end * Pitch.HalfLength, _dt, out Vec3 curled))
+            if ((Ball.AngularVelocity.Length > 0.01f || Ball.Flutter > 0f) && BallPhysics.CrossesPlane(Ball, Config.Ball, end * Pitch.HalfLength, _dt, out Vec3 curled))
                 return MathF.Abs(curled.Y) < Pitch.GoalHalfWidth + Config.Tuning.KeeperLateralBand;
 
             return MathF.Abs(Ball.Pos.Y + Ball.Vel.Y * t) < Pitch.GoalHalfWidth + Config.Tuning.KeeperLateralBand;

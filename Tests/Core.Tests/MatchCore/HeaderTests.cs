@@ -134,6 +134,32 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void TheGreenWindowOpensBeforeTheHeaderAndLetsThePlayerShoot()
+        {
+            int windows = 0, headers = 0;
+            for (ulong seed = 1; seed <= 18; seed++)
+            {
+                MatchEngine e = Start(Play.OpenCross, seed);
+                MatchPlayer kicker = e.LastToucher;
+                bool ordered = false;
+                for (int frame = 0; frame < 240 && e.HeaderChance(0); frame++)
+                {
+                    bool go = !ordered && e.HeaderReady(0);
+                    if (go) windows++;
+                    e.SetInput(0, new MatchInput { Shoot = go });
+                    ordered |= go;
+                    e.Tick();
+                }
+
+                if (ordered && e.LastToucher != null && e.LastToucher != kicker &&
+                    e.LastToucher.Team == 0 && e.LastToucher.Action == PlayerAction.Header) headers++;
+            }
+
+            Assert.That(windows, Is.GreaterThanOrEqualTo(12));
+            Assert.That(headers, Is.GreaterThanOrEqualTo(5));
+        }
+
+        [Test]
         public void TheButtonStillPressed_AlsoHeads()
         {
             Outcome o = Run(Play.OpenCross, i => new MatchInput { ShootHeld = true });

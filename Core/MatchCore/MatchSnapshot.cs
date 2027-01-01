@@ -100,6 +100,10 @@ namespace Football.Core.MatchCore
         public float PlayDirection;
         /// <summary>Hay un centro en el aire y se sabe dónde va a caer (<see cref="HeaderX"/>, <see cref="HeaderY"/>).</summary>
         public bool HeaderComing;
+        /// <summary>Ventana de timing del cabezazo para el equipo de la persona.</summary>
+        public bool HeaderReady;
+        /// <summary>Altura del salto de cada jugador de la barrera (m).</summary>
+        public readonly float[] WallJump = new float[PlayerCount];
         /// <summary>Caída del centro a la altura de la cabeza, a lo largo del campo (m).</summary>
         public float HeaderX;
         /// <summary>Caída del centro a la altura de la cabeza, a lo ancho del campo (m).</summary>
@@ -127,6 +131,7 @@ namespace Football.Core.MatchCore
                 Shuffling[i] = p.Shuffling;
                 Kneeling[i] = engine.Kneeling(p);
                 KickMotion[i] = p.KickMotion;
+                WallJump[i] = engine.WallLift(p, -1f);
             }
 
             SaverIndex = engine.Saver != null ? engine.Saver.Index : -1;
@@ -158,6 +163,7 @@ namespace Football.Core.MatchCore
             int attacking = engine.Phase == MatchPhase.SetPiece ? engine.CurrentRestart.Team : engine.Owner != null ? engine.Owner.Team : engine.LastToucher != null ? engine.LastToucher.Team : 0;
             PlayDirection = engine.Teams[attacking].AttackDirection;
             HeaderComing = engine.TryGetHeaderSpot(out Vec2 drop);
+            HeaderReady = HeaderComing && engine.HeaderReady(0);
             HeaderX = drop.X;
             HeaderY = drop.Y;
         }

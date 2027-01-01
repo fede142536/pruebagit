@@ -13,6 +13,8 @@ namespace Football.Game
         public bool HasKeeper;
         /// <summary>Viene un centro tuyo por el aire: TIRO dice CABEZAZO.</summary>
         public bool Header;
+        /// <summary>Ya conviene pulsar CABEZAZO.</summary>
+        public bool HeaderReady;
         /// <summary>Córner en contra o pelota suelta en tu área: PASE y DESPEJAR en lugar de PRESIÓN y BARRER.</summary>
         public bool Clearing;
         /// <summary>Tu arquero tiene la pelota en las manos: AL PIE en lugar de FILTRADO.</summary>
@@ -32,7 +34,7 @@ namespace Football.Game
         /// <param name="other">Otra.</param>
         /// <returns>Verdadero si no hay que cambiar ningún botón.</returns>
         public bool Same(PadContext other) =>
-            HasBall == other.HasBall && OwnHalf == other.OwnHalf && KeeperLocked == other.KeeperLocked && HasKeeper == other.HasKeeper && Header == other.Header
+            HasBall == other.HasBall && OwnHalf == other.OwnHalf && KeeperLocked == other.KeeperLocked && HasKeeper == other.HasKeeper && Header == other.Header && HeaderReady == other.HeaderReady
             && Clearing == other.Clearing && InHands == other.InHands && CanRush == other.CanRush && Penalty == other.Penalty
             && DeadBall == other.DeadBall && CornerKick == other.CornerKick && LeftFooted == other.LeftFooted;
     }

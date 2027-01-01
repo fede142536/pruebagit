@@ -2201,7 +2201,7 @@ namespace Football.Game
                 _controls.SetContext(new PadContext
                 {
                     HasBall = hasBall, OwnHalf = ownHalf && !ownRestart, // en tus saques, TIRO y CENTRO desde cualquier lado
-                    KeeperLocked = _engine.Teams[0].KeeperLock, HasKeeper = _engine.Teams[0].HasKeeper, Header = _engine.HeaderChance(0),
+                    KeeperLocked = _engine.Teams[0].KeeperLock, HasKeeper = _engine.Teams[0].HasKeeper, Header = _engine.HeaderChance(0), HeaderReady = _engine.HeaderReady(0),
                     Clearing = _engine.ClearanceChance(0), InHands = _engine.KeeperSecondsLeft(0) >= 0f, CanRush = _engine.KeeperCanRush(0), Penalty = PenaltyTurn,
                     DeadBall = ownRestart && kind != RestartKind.ThrowIn && kind != RestartKind.KickOff,
                     CornerKick = ownRestart && kind == RestartKind.Corner, LeftFooted = FootOfKicker < 0

@@ -309,6 +309,7 @@ namespace Football.Core.MatchCore
 
             LineUpTheTaker();
             MovePlayers(dt);
+            if (_phaseTimer <= 0f && _takerArrived) ClearFreeKickDistance();
 
             bool skip = Teams[0].Input.SkipWait || Teams[1].Input.SkipWait;
             if (_lingerTimer > 0f)
@@ -468,6 +469,7 @@ namespace Football.Core.MatchCore
                     }
                 }
 
+                ClearFreeKickDistance();
                 _pendingExec = false;
                 if (_pendingHuman)
                 {

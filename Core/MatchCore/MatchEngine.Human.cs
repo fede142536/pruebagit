@@ -32,6 +32,8 @@ namespace Football.Core.MatchCore
         public void SetInput(int team, in MatchInput input)
         {
             MatchInput current = Teams[team].Input;
+            if (_crossLive && Owner == null && (HasKickInput(input) || input.ShootHeld && !current.ShootHeld || input.PassHeld && !current.PassHeld))
+                _headerOrderTick[team] = TickCount;
             if (Teams[team].HoldSpent)
             {
                 ReleaseSpentHold(Teams[team], input);

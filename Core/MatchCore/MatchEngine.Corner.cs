@@ -15,9 +15,10 @@ namespace Football.Core.MatchCore
         /// <summary>Cortes de escena del partido: cada vez que los jugadores cambian de lugar de golpe para un córner o un tiro libre al área.</summary>
         public int CutCount { get; private set; }
 
-        /// <summary>El reloj espera el saque: el del medio y, si la escena corta, el córner y el tiro libre al área (acomodarse y apuntar no cuestan minutos).</summary>
+        /// <summary>El reloj espera el saque del medio, los tiros libres, los penales y los córners con corte de escena.</summary>
         private bool ClockWaits => Phase == MatchPhase.SetPiece
-                                   && (_restart.Kind == RestartKind.KickOff || (_restart.Kind == RestartKind.Corner && Config.Rules.CornerCut) || _boxCutDone);
+                                   && (_restart.Kind == RestartKind.KickOff || _restart.Kind == RestartKind.FreeKick || _restart.Kind == RestartKind.Penalty
+                                       || (_restart.Kind == RestartKind.Corner && Config.Rules.CornerCut));
 
         /// <summary>Se está por sacar un córner o un tiro libre que se puede tirar al área, con todos ya acomodados (para encuadrarlos).</summary>
         public bool BoxRestart => Phase == MatchPhase.SetPiece && _boxCutDone;

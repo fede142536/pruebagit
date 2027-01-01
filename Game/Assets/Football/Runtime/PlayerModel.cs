@@ -935,6 +935,10 @@ namespace Football.Game
             {
                 PoseTheStrike();
             }
+            else if (WallJump > 0f)
+            {
+                PoseWallJump();
+            }
             else if (action == PlayerAction.Protest)
             {
                 PoseTheAppeal(lookYaw, lookPitch);
@@ -947,7 +951,7 @@ namespace Football.Game
 
             FollowHalfTurns();
             _sway?.Update(deltaTime);
-            _shade.Follow(!disc && _level == 0, Airborne);
+            _shade.Follow(!disc && _level == 0, Airborne + WallJump);
         }
 
         /// <summary>Cuánto levantó el salto a la raíz del piso (m), para que la sombra de contacto no salte con ella. Se pone antes de <see cref="Pose"/>.</summary>

@@ -552,7 +552,7 @@ namespace Football.Game
             SetSwipes(_sprint, _context.HasBall && !_context.InHands ? Locale.Get("touch.skill") : null, _context.InHands ? null : Locale.Get(_context.HasBall ? "touch.shield" : "touch.contain"));
             _sprint.Ui.Label.text = Locale.Get(_context.InHands ? "btn.sprint" : _context.HasBall ? "touch.sprint_skill" : "touch.sprint_contain");
             _switch.Ui.Label.text = Locale.Get(_context.KeeperLocked ? "btn.outfield" : _context.CanRush ? "touch.switch_rush" : "btn.switch");
-            SetCue(_shoot, strike ? Cue.Go : Cue.None, strike ? "touch.strike" : _context.Header ? "touch.header" : "btn.shoot");
+            SetCue(_shoot, strike || _context.HeaderReady ? Cue.Go : Cue.None, strike ? "touch.strike" : _context.Header ? "touch.header" : "btn.shoot");
             HideHints();
             _coach.Ui.SetVisible(_enabled);
             for (int i = 0; i < OrderRows; i++)

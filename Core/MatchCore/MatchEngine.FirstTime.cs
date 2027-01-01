@@ -12,6 +12,24 @@ namespace Football.Core.MatchCore
     {
         private MatchPlayer _striker;  // ya ganó la pelota en el aire: falta que llegue al punto de contacto
         private bool _strikerHeads;    // la juega de cabeza (si no, de volea)
+        private const float HeaderWindow = 0.50f;
+        private readonly long[] _headerOrderTick = { -10000, -10000 };
+
+        /// <summary>El centro cae pronto y al menos un compañero está en condiciones de disputarlo.</summary>
+        public bool HeaderReady(int team)
+        {
+            if (!HeaderChance(team) || !HeadingTime(out Vec2 point, out float seconds) || seconds > HeaderWindow
+                || !Pitch.InPenaltyArea(Teams[team].AttackDirection, point)) return false;
+
+            foreach (MatchPlayer p in Teams[team].Players)
+            {
+                if (!p.IsKeeper && p != _lastKicker && CanPlay(p) &&
+                    Vec2.Distance(p.Pos, point) <= HeaderReach(p) + p.TopSpeed * seconds * 0.6f) return true;
+            }
+
+            return false;
+        }
+
         private bool _firstTime;       // el golpeo que se calcula ahora sale de primera
 
         /// <summary>
@@ -152,7 +170,7 @@ namespace Football.Core.MatchCore
                 return false; // de tan lejos no se cabecea al arco: la deja bajar y le pega de volea
             }
 
-            float reach = head ? Config.Aerial.Reach : height >= footFrom ? Config.Finishing.VolleyReach : c.Reach;
+            float reach = head ? HeaderReach(p) : height >= footFrom ? Config.Finishing.VolleyReach : c.Reach;
             float distance = MathUtil.DistancePointSegment(p.Pos, _prevBallPos.Horizontal, Ball.Pos.Horizontal, out _);
             if (distance > reach || RivalCloser(p, distance))
             {
@@ -273,6 +291,7 @@ namespace Football.Core.MatchCore
             _striker = null;
             if (_strikerHeads)
             {
+                if (!p.IsKeeper && (height < low || height > Config.Aerial.MaxHeight || distance > HeaderReach(p))) return false;
                 PlayHeader(p);
             }
             else

@@ -43,6 +43,8 @@ namespace Football.Core.MatchCore
                     LastToucher != null ? LastToucher.Index : -1, Ball.Pos.Horizontal);
             }
 
+            if (TryWallBlock()) return;
+
             UpdateKeepers();
             if (Owner == null && Phase == MatchPhase.Playing)
             {
@@ -176,6 +178,7 @@ namespace Football.Core.MatchCore
                 }
 
                 float distance = MathUtil.DistancePointSegment(p.Pos, from, to, out float along);
+                if (WallLift(p) > 0f) continue; // se prueba antes con la altura real del cuerpo
                 float firstTouch = p.Skill(AttributeId.FirstTouch);
                 float radius = p.IsKeeper && !KeeperAway(p) ? c.ControlRadius + Config.Tuning.KeeperHandReach : c.ControlRadius * CutReach(p);
                 if (distance > radius && distance < blockerDistance && BlocksPass(p, distance, from))

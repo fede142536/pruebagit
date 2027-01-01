@@ -2195,7 +2195,8 @@ namespace Football.Game
             _runnerFreeRing = Shape("AroParedSolo", MeshKit.Disc, new Color(0.2f, 1f, 0.4f), Vector3.zero, new Vector3(2.2f, 1f, 2.2f));
             _runnerArrow = Shape("FlechaParedSolo", MeshKit.Arrow, new Color(0.2f, 1f, 0.4f), Vector3.zero, new Vector3(0.6f, 0.65f, 0.6f));
 
-            _dropRing = Shape("AroCentro", MeshKit.Ring, new Color(1f, 0.93f, 0.55f), Vector3.zero, Vector3.one);
+            _dropRing = Shape("AroCentro", MeshKit.Ring, DropRingWaiting, Vector3.zero, Vector3.one);
+            _dropRingRenderer = _dropRing.GetComponent<MeshRenderer>();
             _dropRing.gameObject.SetActive(false);
 
             // Flecha de apuntado en el césped para los saques (verde → amarillo → rojo según la carga).
@@ -2538,6 +2539,7 @@ namespace Football.Game
 
                 model.DiveIn = current.DiveIn[i];
                 model.Strike = Staged ? default : current.KickMotion[i];
+                model.WallJump = Staged ? 0f : Mathf.Lerp(previous.WallJump[i], current.WallJump[i], alpha);
                 model.StrikeTime = (float)((current.Tick - model.Strike.ContactTick) - (1f - alpha) * (current.Tick - previous.Tick)) / _tickRate;
                 model.Kneeling = !Staged && current.Kneeling[i];
                 // En el lateral, el que saca camina al balón con los brazos normales y solo cuando llega a la línea y se queda quieto levanta el balón.
@@ -2580,7 +2582,7 @@ namespace Football.Game
                 model.OnBall = current.OwnerIndex == i && !holdingBall;
                 model.Alert = ballDistance < (model.Alert ? living.KeeperRelaxDistance : living.KeeperAlertDistance);
                 model.Injured = !Closing && current.Injured[i]; // en el festejo no duele nada
-                model.Pose(ToUnity(x, y, ground), heading, speed, ReferenceTopSpeed, action, -relative, diveRight, deltaTime,
+                model.Pose(ToUnity(x, y, ground + model.WallJump), heading, speed, ReferenceTopSpeed, action, -relative, diveRight, deltaTime,
                     current.DiveHeight[i], holdingThrow, holdingBall, lookPitch);
                 if (BlocksTheShot(i, ToUnity(x, y, 0f)) || HidesTheCard(i, x, y) || HidesTheReferee(x, y))
                 {
@@ -2814,6 +2816,8 @@ namespace Football.Game
         }
 
         /// <summary>Marca en el césped dónde cae el centro: se cierra a medida que la pelota baja, para saber cuándo cabecear.</summary>
+        private static readonly Color DropRingWaiting = new Color(1f, 0.93f, 0.55f), DropRingGo = new Color(0.32f, 0.92f, 0.33f);
+        private MeshRenderer _dropRingRenderer;
         private bool _crossAimed;
         private float _crossSpotX, _crossSpotY;
 
@@ -2837,6 +2841,7 @@ namespace Football.Game
                     _dropRing.gameObject.SetActive(true);
                 }
 
+                _dropRingRenderer.sharedMaterial = Materials.Get(DropRingWaiting);
                 _dropRing.localScale = new Vector3(CrossRingSize, 1f, CrossRingSize);
                 _dropRing.localPosition = ToUnity(_crossSpotX, _crossSpotY, DropRingHeight);
                 return;
@@ -2850,6 +2855,7 @@ namespace Football.Game
 
             if (show)
             {
+                _dropRingRenderer.sharedMaterial = Materials.Get(current.HeaderReady ? DropRingGo : DropRingWaiting);
                 float size = DropRingSize + DropRingPerMeter * ballHeight;
                 _dropRing.localScale = new Vector3(size, 1f, size);
                 _dropRing.localPosition = ToUnity(current.HeaderX, current.HeaderY, DropRingHeight);

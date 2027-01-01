@@ -1202,6 +1202,7 @@ namespace Football.Core.MatchCore
         private void PickWall(Restart r)
         {
             _wallSize = 0;
+            _wallJumpPeak = -1;
             TeamState team = Teams[1 - r.Team];
             float dg = Vec2.Distance(r.Position, Pitch.GoalCenter(team.DefendedEnd));
             TuningConfig tune = Config.Tuning;
@@ -1211,7 +1212,11 @@ namespace Football.Core.MatchCore
                 return;
             }
 
-            int wanted = Math.Min(dg <= tune.WallNearDistance ? tune.WallSizeNear : tune.WallSizeFar, _wall.Length);
+            float span = MathF.Max(1f, Config.Rules.FreeKickDirectMaxDistance - tune.WallNearDistance);
+            float farther = MathUtil.Clamp01((dg - tune.WallNearDistance) / span);
+            int wanted = dg <= tune.WallNearDistance - 4f ? tune.WallSizeNear + 1
+                : dg <= tune.WallNearDistance ? tune.WallSizeNear : (int)MathF.Round(MathUtil.Lerp(tune.WallSizeFar, 1f, farther));
+            wanted = Math.Clamp(wanted, 1, 5);
             while (_wallSize < wanted)
             {
                 MatchPlayer best = null;

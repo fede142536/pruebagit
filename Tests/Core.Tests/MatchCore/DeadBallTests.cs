@@ -195,6 +195,32 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void TheWallStaysAtTheLegalDistanceAndJumpsAfterTheStrike()
+        {
+            MatchEngine e = Kick(19, RestartKind.FreeKick, new Vec2(21f, 1f));
+            Vec2 spot = e.CurrentRestart.Position;
+            Until(e, () => e.AwaitingHumanRestart, 15f);
+            float minute = e.Minute;
+            var snapshot = new MatchSnapshot();
+            snapshot.CopyFrom(e);
+            Assert.That(snapshot.WallJump, Is.All.Zero);
+            Assert.That(e.Minute, Is.EqualTo(0f).Within(0.001f));
+
+            Take(e, Aim(e, 0f, 1.8f, 0.62f), 0f);
+            Assert.That(e.Minute, Is.EqualTo(minute).Within(0.08f));
+            Assert.That(e.Teams[1].Players.Where(p => !p.IsKeeper).All(p =>
+                Vec2.Distance(p.Pos, spot) >= e.Config.Rules.SetPieceDistance - 0.1f), Is.True);
+            float lift = 0f;
+            Until(e, () => lift > 0.20f, 0.8f, () =>
+            {
+                snapshot.CopyFrom(e);
+                lift = snapshot.WallJump.Max();
+                return default;
+            });
+            Assert.That(lift, Is.GreaterThan(0.20f));
+        }
+
+        [Test]
         public void AnAimedFreeKick_GoesOverTheWall_AndIsAGoalSometimes()
         {
             int Goals(float off, int curve, int n, out int blocked)

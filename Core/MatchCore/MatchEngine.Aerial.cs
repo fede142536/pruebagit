@@ -115,7 +115,8 @@ namespace Football.Core.MatchCore
             }
 
             int attacking = _lastKicker.Team;
-            HeadingPoint(out Vec2 at); // saltan a donde va a estar la pelota, no a donde está
+            bool coming = HeadingPoint(out Vec2 at);
+            if (!coming) at = Ball.Pos.Horizontal; // un centro que ya bajó de la altura ideal todavía se puede peinar
             if (!Pitch.InPenaltyArea(Teams[attacking].AttackDirection, at))
             {
                 return false;
@@ -127,7 +128,7 @@ namespace Football.Core.MatchCore
             {
                 MatchPlayer p = Players[i];
                 float distance = Vec2.Distance(p.Pos, at);
-                if (p.SentOff || p.KickTimer > 0f || p.SlideTimer > 0f || p.RecoverTimer > 0f || MustLetGo(p) || distance > (p.IsKeeper && p.Team != attacking ? c.KeeperReach : c.Reach))
+                if (p.SentOff || p.KickTimer > 0f || p.SlideTimer > 0f || p.RecoverTimer > 0f || MustLetGo(p) || p == _lastKicker || distance > (p.IsKeeper && p.Team != attacking ? c.KeeperReach : HeaderReach(p)))
                 {
                     continue;
                 }
@@ -140,7 +141,9 @@ namespace Football.Core.MatchCore
                 float score = AerialStrength(p, attacking) - c.DistanceWeight * distance + _rng.NextGaussian(0f, c.Luck);
                 if (Teams[p.Team].IsHuman && WantsHeader(p, attacking))
                 {
-                    score += c.HumanTimingBonus; // la persona lo pidió a tiempo: salta primero
+                    float age = (TickCount - _headerOrderTick[p.Team]) * _dt;
+                    float timely = age <= HeaderWindow ? 1f : 0f;
+                    score += c.HumanTimingBonus * (1f + timely * 1.7f);
                 }
 
                 if (score > best)
@@ -161,6 +164,7 @@ namespace Football.Core.MatchCore
         /// <summary>El que ganó el centro lo juega: de cabeza o, si es de la persona y no lo pidió, lo baja y lo controla.</summary>
         private void PlayHeader(MatchPlayer p)
         {
+            p.DiveHeight = Ball.Pos.Z;
             int attacking = _lastKicker != null ? _lastKicker.Team : p.Team;
             _crossLive = false;
             if ((p.IsKeeper && p.Team != attacking) || !WantsHeader(p, attacking))
@@ -250,6 +254,8 @@ namespace Football.Core.MatchCore
             Ball.Spin = 0f;
             p.Heading = angle;
         }
+
+        private float HeaderReach(MatchPlayer p) => Config.Aerial.Reach * (0.89f + 0.30f * p.Skill(AttributeId.Jumping));
 
         private float AerialStrength(MatchPlayer p, int attacking)
         {
