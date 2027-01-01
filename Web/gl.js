@@ -156,7 +156,9 @@ vec3 a=texture(uT,vU-d).rgb,b=texture(uT,vU+d).rgb;
 vec3 lo=min(c,min(a,b)),hi=max(c,max(a,b));
 vec3 edge=hi-lo, change=clamp(.48*(c-.5*(a+b)),vec3(-.045),vec3(.045));
 float span=max(edge.r,max(edge.g,edge.b));
-o=vec4(clamp(c+change*(1.-smoothstep(.24,.65,span)),max(vec3(0.),lo-.018),min(vec3(1.),hi+.018)),1.);
+float strong=smoothstep(.24,.65,span);
+vec3 edgeBlend=clamp(.16*(.5*(a+b)-c),vec3(-.075),vec3(.075));
+o=vec4(clamp(c+change*(1.-strong)+edgeBlend*strong,max(vec3(0.),lo-.018),min(vec3(1.),hi+.018)),1.);
 }`],
     ui: [`layout(location=0)in vec2 aP;layout(location=1)in vec2 aU;layout(location=2)in vec4 aC;layout(location=3)in int aS;uniform vec2 uR;out vec2 vU;out vec4 vC;flat out int vS;
 void main(){gl_Position=vec4(aP*uR-1.,0.,1.);vU=aU;vC=aC;vS=aS;}`,
