@@ -219,6 +219,17 @@ namespace Football.Core.MatchCore
                 float gain = Pitch.Progress(dir, point.X) - currentProgress;
                 utility += Config.Tuning.DirectnessWeight * (EffectiveDirectness(team) - 0.5f) * gain;
                 utility -= BackPassPenalty(gain, currentProgress, passerRival);
+                if (FullSided && !team.IsHuman)
+                {
+                    float reading = MathUtil.Clamp01(1.3f - 0.58f * team.Difficulty.DecisionNoiseScale);
+                    float open = MathUtil.Clamp01(receiverRival / ai.FreeTeammateRange);
+                    bool building = team.BaseStyle.Directness < 0.35f && team.Mentality < Mentality.Attacking;
+                    if (building)
+                        utility += reading * (0.14f * open - 0.10f * MathUtil.Clamp01(distance / 30f));
+                    else if (team.CounterTimer > 0f || team.Mentality == Mentality.VeryAttacking)
+                        utility += reading * 0.32f * MathF.Max(0f, gain) * open;
+                    utility -= reading * 0.09f * MathUtil.Clamp01(1f + slack / 0.45f) * lost;
+                }
                 utility += ai.FocusWeight * team.Style.AttackFocus * RightSide(team, point) + ShapeZoneBonus(team, point);
                 utility += _rng.NextGaussian(0f, noiseSigma);
 
@@ -923,6 +934,7 @@ namespace Football.Core.MatchCore
             }
 
             Ballistics.Launch(Ball, Vec2.FromAngle(angle), speed, loft, spin);
+            TrackPracticeShot(p, power, delta, aimHeight, false);
             AfterKick(p, KickKind.Shot, null, style == ShotStyle.Finesse);
             if (penalty && _shootout != null)
             {
@@ -1049,6 +1061,7 @@ namespace Football.Core.MatchCore
             _lastKicker = p;
             _lastKickerOfTeam[p.Team] = p;
             ForgetSave();
+            TrackPracticeWall(p, target);
             NoteTheFoot(p, kind, finesse);
             _aimedLive = false;
             p.KickTimer = Config.Player.KickCooldown;
@@ -1086,7 +1099,7 @@ namespace Football.Core.MatchCore
             _passActive = kind == KickKind.Pass || kind == KickKind.Cross;
             _passTeam = p.Team;
             _passTarget = _passActive ? target : null;
-            _receiveBy = -1;
+            _receiveBy = _runOnDeadline = -1;
             ForgetJump();
 
             if (kind == KickKind.Shot)

@@ -288,13 +288,13 @@ namespace Football.Core.MatchCore
             AiConfig ai = Config.Ai;
             float intensity = PressIntensity(team);
             float trigger = ai.PressTrigger * (0.5f + intensity) * team.Difficulty.PressScale;
-            bool counterPress = team.CounterPressTimer > 0f;
+            bool counterPress = team.CounterPressTimer > 0f && (team.IsHuman || !FullSided || team.Pressing != PressLevel.Low);
             if (ProtectingLead(team))
                 trigger *= 0.8f; // presión cercana; el resto conserva la estructura
 
             if (counterPress)
             {
-                trigger *= ai.CounterPressTriggerScale; // acaba de perder el balón: salta a recuperarlo antes de que el rival se acomode
+                trigger *= ai.CounterPressTriggerScale; // el bloque bajo prefiere replegarse; la presión alta disputa la pérdida
             }
             MatchPlayer first = null, second = null;
             float firstDistance = float.MaxValue, secondDistance = float.MaxValue;

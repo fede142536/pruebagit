@@ -32,6 +32,10 @@ namespace Football.Game
         private readonly SquadSheet _sheet;
         private readonly LineupBoard _board;
         private readonly UiButton _presetPrev, _presetNext, _presetSave, _presetLoad;
+        private const float RestFitness = 0.79f;
+        private readonly UiButton _rotationOpen, _rotationClose, _rotationApply;
+        private readonly Transform _rotation;
+        private readonly Text _rotationSchedule, _rotationCurrent, _rotationSelected, _rotationSelectedTitle;
         private int _presetSlot, _presetPointer = -1;
         private Vector2 _presetStart;
         private FormationPicker _picker;
@@ -56,6 +60,27 @@ namespace Football.Game
             _presetLoad = UiKit.Button(Panel, "AplicarOnce", new Vector2(540, 70), new Vector2(312, 56), "", 24, UiTheme.Button);
             _presetNext = UiKit.Button(Panel, "OnceSiguiente", new Vector2(742, 70), new Vector2(70, 56), ">", 30, UiTheme.Button);
             _presetSave = UiKit.Button(Panel, "GuardarOnce", new Vector2(894, 70), new Vector2(212, 56), Locale.Get("lineup.preset_save"), 23, UiTheme.AccentDark);
+            _rotationOpen = UiKit.Button(Panel, "Rotation", new Vector2(1285, 70), new Vector2(340, 56), Locale.Get("lineup.rotation"), 24, UiTheme.AccentDark);
+            _rotation = CreateGroup(Panel, "RotationPreview");
+            UiKit.Panel(_rotation, "Sombra", new Vector2(960, 510), new Vector2(1920, 1020), new Color(0.02f, 0.045f, 0.07f, 0.89f));
+            UiTheme.Frame(_rotation, "Marco", new Vector2(960, 510), new Vector2(1480, 760));
+            UiTheme.Heading(_rotation, "Titulo", new Vector2(960, 826), new Vector2(1360, 54), Locale.Get("lineup.rotation"), 43, UiTheme.Text);
+            _rotationSchedule = RotationText("Calendario", new Vector2(960, 698), new Vector2(1310, 146));
+            UiKit.Panel(_rotation, "Divider", new Vector2(960, 600), new Vector2(1310, 3), UiTheme.Line);
+            UiTheme.Heading(_rotation, "OnceActualTitulo", new Vector2(625, 552), new Vector2(620, 50), Locale.Get("lineup.rotation_current"), 30, UiTheme.Accent);
+            _rotationSelectedTitle = UiTheme.Heading(_rotation, "OnceGuardadoTitulo", new Vector2(1295, 552), new Vector2(620, 50), string.Empty, 30, UiTheme.Accent);
+            _rotationCurrent = RotationText("OnceActual", new Vector2(625, 375), new Vector2(620, 274));
+            _rotationSelected = RotationText("OnceGuardado", new Vector2(1295, 375), new Vector2(620, 274));
+            _rotationClose = UiKit.Button(_rotation, "CerrarRotacion", new Vector2(500, 184), new Vector2(330, 65), Locale.Get("career.back"), 26, UiTheme.Button);
+            _rotationApply = UiKit.Button(_rotation, "AplicarRotacion", new Vector2(1410, 184), new Vector2(370, 65), string.Empty, 26, UiTheme.AccentDark);
+            _rotation.gameObject.SetActive(false);
+        }
+
+        private Text RotationText(string name, Vector2 where, Vector2 size)
+        {
+            Text text = UiKit.Label(_rotation, name, where, size, string.Empty, 28, UiTheme.Text, TextAnchor.UpperLeft);
+            text.horizontalOverflow = HorizontalWrapMode.Wrap;
+            return text;
         }
 
         /// <summary>Crea la pantalla de las cinco formaciones (va por encima de la barra de la carrera).</summary>
@@ -63,14 +88,15 @@ namespace Football.Game
         public void CreatePicker(Transform root) => _picker = new FormationPicker(root);
 
         /// <summary>Están abiertas las cinco formaciones: nada más recibe toques.</summary>
-        public bool ModalOpen => _picker.Visible;
+        public bool ModalOpen => _picker.Visible || _rotation.gameObject.activeSelf;
 
         /// <summary>Cierra las cinco formaciones si están abiertas.</summary>
         /// <returns>Verdadero si estaban abiertas.</returns>
         public bool CloseModal()
         {
-            bool open = _picker.Visible;
+            bool open = ModalOpen;
             _picker.Hide();
+            _rotation.gameObject.SetActive(false);
             return open;
         }
 
@@ -86,6 +112,7 @@ namespace Football.Game
         {
             if (!visible && Visible && Session != null)
             {
+                _rotation.gameObject.SetActive(false);
                 Session.TidyMatchPlan(); // si no cambió nada, hoy sale el once inicial
                 ForTheMatch = false;
             }
@@ -262,7 +289,51 @@ namespace Football.Game
             _presetNext.SetVisible(show);
             _presetLoad.SetVisible(show);
             _presetSave.SetVisible(show);
+            _rotationOpen.SetVisible(show);
             _presetLoad.Label.text = CareerText.Format(Session.HasLineupSlot(_presetSlot) ? "lineup.preset_use" : "lineup.preset_empty", _presetSlot + 1);
+        }
+
+        private void ShowRotation()
+        {
+            List<Fixture> schedule = Session.UserMatchSchedule(2);
+            var dates = schedule.Select(f =>
+            {
+                bool home = f.HomeClubId == Data.UserClubId;
+                Club rival = Data.Club(home ? f.AwayClubId : f.HomeClubId);
+                return CareerText.Format(home ? "lineup.rotation_home" : "lineup.rotation_away", CareerText.Date(f.Date), rival?.Name ?? "—");
+            }).ToList();
+
+            if (schedule.Count == 2)
+                dates.Add(CareerText.Format("lineup.rotation_gap", (int)(schedule[1].Date.Date - schedule[0].Date.Date).TotalDays));
+
+            _rotationSchedule.text = dates.Count == 0 ? Locale.Get("career.no_match") : string.Join("\n", dates);
+            _rotationCurrent.text = RestSummary(_starterIds);
+            var saved = Session.PreviewLineupSlot(_presetSlot);
+            _rotationSelectedTitle.text = CareerText.Format("lineup.rotation_slot", _presetSlot + 1);
+            _rotationSelected.text = saved == null ? Locale.Get("lineup.rotation_empty") : RestSummary(saved.Starters.Select(p => p.Id));
+            _rotationApply.SetVisible(saved != null);
+            _rotationApply.Label.text = CareerText.Format("lineup.preset_use", _presetSlot + 1);
+            _rotation.gameObject.SetActive(true);
+        }
+
+        private string RestSummary(IEnumerable<int> starters)
+        {
+            PlayerCondition[] conditions = starters.Where(Data.Conditions.ContainsKey).Select(id => Data.Conditions[id]).ToArray();
+            var rest = conditions.Where(c => c.Available && c.Fitness < RestFitness).OrderBy(c => c.Fitness).ToList();
+            var unavailable = conditions.Where(c => !c.Available).ToList();
+            string average = conditions.Length == 0 ? "—" : CareerText.Percent((float)conditions.Average(c => c.Fitness));
+            var lines = new List<string> { CareerText.Format("lineup.rotation_fitness", average) };
+            if (rest.Count == 0)
+                lines.Add(Locale.Get("lineup.rotation_ready"));
+            else
+            {
+                lines.Add(CareerText.Format("lineup.rotation_rest", rest.Count));
+                foreach (PlayerCondition condition in rest.Take(3))
+                    lines.Add(Name(PlayerOf(condition.PlayerId)) + "  ·  " + CareerText.Percent(condition.Fitness));
+            }
+            if (unavailable.Count > 0)
+                lines.Add(CareerText.Format("lineup.rotation_out", string.Join(", ", unavailable.Take(3).Select(c => Name(PlayerOf(c.PlayerId)))), unavailable.Count));
+            return string.Join("\n", lines);
         }
 
         /// <summary>Desliza el selector de alineaciones para recorrer las ranuras.</summary>
@@ -302,6 +373,18 @@ namespace Football.Game
         /// <inheritdoc />
         public override void Tap(Vector2 p)
         {
+            if (_rotation.gameObject.activeSelf)
+            {
+                if (_rotationApply.Contains(p))
+                {
+                    ApplyPreset();
+                    _rotation.gameObject.SetActive(false);
+                }
+                else if (_rotationClose.Contains(p))
+                    _rotation.gameObject.SetActive(false);
+                return;
+            }
+
             if (_picker.Visible)
             {
                 Formation chosen = _picker.Tap(p);
@@ -313,6 +396,12 @@ namespace Football.Game
                     Refresh();
                 }
 
+                return;
+            }
+
+            if (_rotationOpen.Contains(p))
+            {
+                ShowRotation();
                 return;
             }
 

@@ -206,7 +206,7 @@ namespace Football.Core.MatchCore
         }
 
         /// <summary>
-        /// Jugador al que pasaría el control con CAMBIAR (para dibujar su aro): el más cercano al balón (sin contar al que ya controlas). Null si el equipo no es humano.
+        /// Jugador al que pasaría el control con CAMBIAR (para dibujar su aro). Prioriza el corte y la cobertura al defender.
         /// </summary>
         /// <param name="team">Equipo de la persona.</param>
         public MatchPlayer PreviewSwitchTarget(int team)
@@ -217,7 +217,81 @@ namespace Football.Core.MatchCore
 
         private MatchPlayer SwitchCandidate(TeamState team)
         {
-            return NearestToBall(team, team.Controlled);
+            return FullSided && Phase == MatchPhase.Playing && (Owner != null && Owner.Team != team.Index
+                    || Owner == null && LastToucher != null && LastToucher.Team != team.Index && !_shotLive)
+                ? BestCover(team, team.Controlled)
+                : NearestToBall(team, team.Controlled);
+        }
+
+        private readonly long[] _coverAfterLoss = { -1, -1 };
+
+        private MatchPlayer BestCover(TeamState team, MatchPlayer exclude)
+        {
+            Vec2 ball = Ball.Pos.Horizontal, goal = Pitch.GoalCenter(team.DefendedEnd);
+            Vec2 run = Owner != null ? Owner.Velocity : Ball.Vel.Horizontal;
+            Vec2 intercept = Pitch.Clamp(ball + run * (Owner == null ? 0.42f : 0.28f), 0f);
+            Vec2 danger = goal;
+            if (Owner != null)
+            {
+                // Buscar al rival que ya gana metros hacia el arco y está más libre para un pase.
+                float threat = 0f;
+                foreach (MatchPlayer rival in Teams[1 - team.Index].Players)
+                {
+                    if (rival == Owner || rival.SentOff || rival.IsKeeper) continue;
+                    Vec2 lead = Pitch.Clamp(rival.Pos + rival.Velocity * 0.38f, 0f);
+                    float depth = (ball.X - lead.X) * team.AttackDirection;
+                    float distance = Vec2.Distance(ball, lead);
+                    if (depth < 2f || distance > 30f) continue;
+                    float score = MathF.Min(depth, 13f) * 0.21f - distance * 0.06f
+                        + MathF.Min(4f, NearestOpponentDistance(lead, rival.Team)) * 0.31f;
+                    if (score <= threat) continue;
+                    threat = score;
+                    danger = lead;
+                }
+            }
+            else if (_passActive && _passTarget != null && _passTarget.Team != team.Index)
+            {
+                danger = _passTarget.Pos;
+            }
+
+            Vec2 laneVector = danger - ball;
+            Vec2 coverTo = ball + laneVector.Normalized * MathF.Min(laneVector.Length, 19f);
+            MatchPlayer best = null;
+            float bestTime = float.MaxValue;
+            for (int i = team.FirstOutfield; i < team.Players.Length; i++)
+            {
+                MatchPlayer p = team.Players[i];
+                if (p == exclude || p.SentOff || p.RecoverTimer > 0f || p.SlideTimer > 0f) continue;
+                Vec2 at = p.Pos + p.Velocity * 0.14f;
+                float speed = MathF.Max(1f, p.TopSpeed);
+                float press = Vec2.Distance(at, intercept) / speed;
+                float lane = MathUtil.DistancePointSegment(at, ball, coverTo, out float along);
+                float cover = lane / speed + 0.30f + 0.4f * MathF.Abs(along - 0.52f) + 0.02f * Vec2.Distance(at, intercept);
+                float behind = MathF.Max(0f, (at.X - ball.X) * team.AttackDirection);
+                float score = MathF.Min(press + behind * 0.08f, cover + behind * 0.12f);
+                if (score >= bestTime) continue;
+                bestTime = score;
+                best = p;
+            }
+
+            return best;
+        }
+
+        private void AutoCover(TeamState team)
+        {
+            if (!FullSided || _practiceOn || TickCount > _coverAfterLoss[team.Index] || team.SwitchTimer > 0f || Owner == null
+                || Owner.Team == team.Index || KeeperHolding(Owner) || team.Input.Press || team.Input.Contain || team.Input.Tackle || team.Input.Slide
+                || team.Input.Move.Length > Config.Tuning.HumanMoveDeadZone)
+                return;
+
+            _coverAfterLoss[team.Index] = -1;
+            if (Vec2.Distance(team.Controlled.Pos, Owner.Pos) < 6f) return;
+            MatchPlayer next = BestCover(team, null);
+            if (next != null && next != team.Controlled)
+            {
+                team.Controlled = next;
+                team.SwitchTimer = Config.Ai.SwitchCooldown;
+            }
         }
 
         private MatchPlayer NearestToBall(TeamState team, MatchPlayer exclude)
@@ -299,7 +373,10 @@ namespace Football.Core.MatchCore
                         team.SwitchTimer = ai.SwitchCooldown;
                     }
                 }
-                // El cambio de jugador es siempre manual: solo se produce al pulsar CAMBIAR (arriba), nunca solo.
+                else
+                {
+                    AutoCover(team);
+                }
 
                 UpdateSecondPress(team);
             }

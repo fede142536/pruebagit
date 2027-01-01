@@ -90,7 +90,10 @@ namespace Football.Core.MatchCore
             if (stick && !ordered)
             {
                 speed = input.Sprint ? 1f : Config.Reception.StickSpeed;
-                return mine ? ReceptionPoint(p, input.Move, out point) : LooseBallNear(p, input.Move, out point);
+                if (!mine) return LooseBallNear(p, input.Move, out point);
+                if (!ReceptionPoint(p, input.Move, out point)) return false;
+                PlanRunOn(p, input, point);
+                return true;
             }
 
             if (ordered ? !IsPassComingTo(p.Team) : !mine)

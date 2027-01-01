@@ -226,9 +226,10 @@ namespace Football.Core.MatchCore
                 Mentality mentality = Tactics.Adaptive(difference, Minute, Config.Ai, out PressLevel pressing);
                 if (FacesHuman(team))
                 {
-                    ReactToTheMatch(team, ref mentality);
+                    ReadRivalDrive(team);
                 }
 
+                SetRivalApproach(team, difference, ref mentality, ref pressing);
                 SetTactics(t, mentality, pressing);
                 AdaptWing(t);
             }

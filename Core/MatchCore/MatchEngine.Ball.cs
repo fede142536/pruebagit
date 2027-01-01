@@ -85,7 +85,8 @@ namespace Football.Core.MatchCore
                 LetItDown(p); // salió del área con la pelota en las manos: la tiene que bajar
             }
 
-            Vec2 front = p.Pos + Vec2.FromAngle(p.Heading) * c.CarryDistance;
+            float touch = p == _firstTouchPlayer ? MathUtil.Clamp01((_firstTouchUntil - TickCount) * _dt / 0.24f) : 0f;
+            Vec2 front = p.Pos + Vec2.FromAngle(p.Heading) * (c.CarryDistance * (1f - touch)) + _firstTouchExit * touch;
             Vec2 velocity = p.Velocity;
             bool settling = _settleLeft > 0f && _settleOwner == p;
             if (Vec2.Distance(settling ? _settleTo : Ball.Pos.Horizontal, front) > c.CarryJump + p.Speed * dt)
@@ -185,7 +186,7 @@ namespace Football.Core.MatchCore
                     continue;
                 }
 
-                if (distance > radius && !StretchesForIt(p, distance))
+                if (distance > radius && !StretchesForIt(p, distance) || LetsItRun(p, to))
                 {
                     continue;
                 }
@@ -248,7 +249,11 @@ namespace Football.Core.MatchCore
             TeamState team = Teams[p.Team];
             float difficulty = team.IsHuman && team.Controlled == p ? team.Difficulty.PlayerErrorScale : team.Difficulty.PassErrorScale;
             float chance = c.MiscontrolChance * relative * relative * (1f - c.MiscontrolSkillWeight * firstTouch) * difficulty * FeedError(p);
-            if (NearestOpponentDistance(p.Pos, p.Team) < c.MiscontrolPressureRange)
+            bool pressed = NearestOpponentDistance(p.Pos, p.Team) < c.MiscontrolPressureRange;
+            if (CanDirectTouch(p))
+                chance *= DirectedTouchError(p, pressed);
+
+            if (pressed)
             {
                 chance *= 1f + c.MiscontrolPressureWeight;
             }
@@ -298,6 +303,7 @@ namespace Football.Core.MatchCore
                     Teams[team].CounterTimer = Config.Ai.CounterSeconds;
                 }
                 TeamState losers = Teams[_ballTeam];
+                _coverAfterLoss[losers.Index] = TickCount + (long)(0.45f / _dt);
                 losers.CounterPressTimer = Config.Ai.CounterPressSeconds;
                 CancelBreak(losers);
                 _planTimer = 0f; // reorganiza la presión y las coberturas en el siguiente paso
@@ -309,6 +315,8 @@ namespace Football.Core.MatchCore
 
         private void GainPossession(MatchPlayer p)
         {
+            bool directed = CanDirectTouch(p);
+            _firstTouchPlayer = null;
             bool backpass = p.IsKeeper && Config.Rules.BackpassRule && _shootout == null && _backpassTeam == p.Team;
             if (OnTouch(p, true))
             {
@@ -332,7 +340,7 @@ namespace Football.Core.MatchCore
             }
             else
             {
-                Settle(p, p.Pos + Vec2.FromAngle(p.Heading) * Config.Player.CarryDistance);
+                Settle(p, DirectFirstTouch(p, directed));
             }
 
             Ball.Vel = Vec3.Zero;
@@ -617,6 +625,11 @@ namespace Football.Core.MatchCore
                 }
 
                 bool handled = Handles(p);
+                bool byFoot = handled && FullSided && !p.IsKeeper && p.TackleWindow > 0f;
+                float contact = byFoot ? StandingContact(p, owner) : 1f;
+                if (byFoot && contact <= 0f && p.TackleWindow > _dt * 1.1f)
+                    continue; // espera a que llegue el botín, dentro de la ventana del toque
+
                 p.TackleTimer = handled ? rules.HumanTackleCooldown : human ? Config.HumanDefence.MateCooldown : rules.TackleCooldown;
                 p.WantsTackle = false;
                 p.TackleWindow = 0f;
@@ -632,6 +645,11 @@ namespace Football.Core.MatchCore
                 // De frente y mirando al balón es una entrada limpia casi siempre; por detrás, falta fácil.
                 float foulChance = Rules.FoulChance(rules, tackling, p.Skill(AttributeId.Aggression)) * RivalryFouls(p)
                                    * (behind ? rules.StandingBehindFoulMultiplier : front ? rules.FrontTackleFoulMultiplier : 1f) * HumanFouls(p) * CleanDuel();
+                if (byFoot)
+                {
+                    winChance *= MathUtil.Lerp(0f, 1.45f, contact);
+                    foulChance *= MathUtil.Lerp(1.25f, 0.42f, contact);
+                }
                 TackleOutcome outcome = Rules.ResolveTackle(_rng.NextFloat(), _rng.NextFloat(), Touches(p, owner) ? foulChance : 0f, winChance);
 
                 if (outcome == TackleOutcome.Foul)
@@ -662,6 +680,17 @@ namespace Football.Core.MatchCore
                     Pester(p);
                 }
             }
+        }
+
+        private float StandingContact(MatchPlayer tackler, MatchPlayer owner)
+        {
+            Vec2 toBall = Ball.Pos.Horizontal - tackler.Pos;
+            float reach = MathF.Max(0.7f, Config.Rules.HumanTackleRange + 0.36f);
+            float facing = Vec2.Dot(Vec2.FromAngle(tackler.Heading), toBall.Normalized);
+            float distance = toBall.Length;
+            if (facing < -0.05f || distance > reach || Ball.Pos.Z > 0.52f) return 0f;
+            float clean = MathUtil.Clamp01((reach - distance) / (reach * 0.68f)) * MathUtil.Lerp(0.46f, 1f, MathUtil.Clamp01(facing));
+            return IsBehind(tackler, owner) ? clean * 0.62f : clean;
         }
 
         /// <summary>La entrada de pie llega al cuerpo del rival: está cerca y lo mira. Una pierna al aire o alguien de espaldas no hacen falta.</summary>

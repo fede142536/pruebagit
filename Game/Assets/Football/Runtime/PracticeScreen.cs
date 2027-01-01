@@ -16,13 +16,13 @@ namespace Football.Game
         private static readonly PracticeDrill[] Drills =
         {
             PracticeDrill.Tutorial, PracticeDrill.Free, PracticeDrill.FreeKicks, PracticeDrill.Penalties, PracticeDrill.SavePenalties,
-            PracticeDrill.OneOnOne, PracticeDrill.Defend
+            PracticeDrill.OneOnOne, PracticeDrill.Defend, PracticeDrill.WallPass, PracticeDrill.CurveShot
         };
 
-        private static readonly string[] Keys = { "practice.tutorial", "practice.free", "practice.freekicks", "practice.penalties", "practice.saves", "practice.oneonone", "practice.defend" };
-        private static readonly TileIconKind[] Icons = { TileIconKind.Tap, TileIconKind.Ball, TileIconKind.Whistle, TileIconKind.Goal, TileIconKind.Glove, TileIconKind.Person, TileIconKind.Arrows };
-        private const int Columns = 4, Sides = 4, Ranges = 3;
-        private const float TileWidth = 425f, TileHeight = 280f, TileGap = 20f, GridTop = 885f;
+        private static readonly string[] Keys = { "practice.tutorial", "practice.free", "practice.freekicks", "practice.penalties", "practice.saves", "practice.oneonone", "practice.defend", "practice.wall", "practice.curve" };
+        private static readonly TileIconKind[] Icons = { TileIconKind.Tap, TileIconKind.Ball, TileIconKind.Whistle, TileIconKind.Goal, TileIconKind.Glove, TileIconKind.Person, TileIconKind.Arrows, TileIconKind.Arrows, TileIconKind.Goal };
+        private const int Columns = 5, Sides = 4, Ranges = 3;
+        private const float TileWidth = 346f, TileHeight = 280f, TileGap = 20f, GridTop = 885f;
         private const float OptionsY = 235f, OptionWidth = 560f, OptionStep = 580f;
 
         private readonly TileGrid _grid;

@@ -31,7 +31,7 @@ namespace Football.Core.MatchCore
             float distance = Vec2.Distance(p.Pos, Owner.Pos);
             bool behind = IsBehind(p, Owner);
             state.Active = true;
-            state.CanTackle = InTackleReach(p);
+            state.CanTackle = InTackleReach(p) && (!FullSided || p.IsKeeper || StandingContact(p, Owner) > 0f);
             state.Behind = behind && distance <= c.SlideShowRange;
             state.CanSlide = !behind && distance <= c.SlideShowRange && p.SlideTimer <= 0f && p.RecoverTimer <= 0f;
             MatchPlayer other = t.KeeperLock ? null : SwitchCandidate(t);

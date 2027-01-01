@@ -60,6 +60,28 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void CounterAndPressingTeamsKeepTheirShapeUntilTheScoreDemandsMore()
+        {
+            MatchEngine Play(int style, int goals)
+            {
+                MatchEngine e = MatchEngineTests.NewEngine(7, awayStyle: style);
+                e.SetHuman(0, true);
+                e.Config.Ai.AdaptStartMinute = 0f;
+                e.TestBeginOpenPlay();
+                e.Teams[0].Stats.Goals = goals;
+                e.Tick();
+                return e;
+            }
+
+            TeamState counter = Play(2, 0).Teams[1], press = Play(3, 0).Teams[1], chasing = Play(2, 1).Teams[1];
+            Assert.That(counter.Pressing, Is.EqualTo(PressLevel.Low));
+            Assert.That(press.Pressing, Is.EqualTo(PressLevel.High));
+            Assert.That(press.Style.LineHeight, Is.GreaterThan(counter.Style.LineHeight + 0.15f));
+            Assert.That(chasing.Pressing, Is.EqualTo(PressLevel.High));
+            Assert.That(chasing.Style.LineHeight, Is.GreaterThan(counter.Style.LineHeight));
+        }
+
+        [Test]
         public void WithoutAPerson_NothingChanges()
         {
             MatchEngine e = Match(false, 25f, 3f);

@@ -20,7 +20,44 @@ namespace Football.Core.MatchCore
         /// <summary>Tutorial: una lección por botón, en el orden de <see cref="PracticeLesson"/>.</summary>
         Tutorial,
         /// <summary>Atajar penales: patea el rival y tú eliges a dónde se tira tu arquero. Sale bien si no es gol.</summary>
-        SavePenalties
+        SavePenalties,
+        /// <summary>Pasá, picá y recibí la devolución, con un defensor en el carril.</summary>
+        WallPass,
+        /// <summary>Rematá en movimiento con el interior o el exterior del botín.</summary>
+        CurveShot
+    }
+
+    /// <summary>Qué influyó en el último intento de un ejercicio guiado.</summary>
+    public enum PracticeFeedback
+    {
+        /// <summary>No hay devolución para este intento.</summary>
+        None,
+        /// <summary>El toque de precisión fue temprano.</summary>
+        Early,
+        /// <summary>El toque de precisión fue tarde.</summary>
+        Late,
+        /// <summary>Faltó el toque de precisión.</summary>
+        Unstruck,
+        /// <summary>Se cargó demasiado alto.</summary>
+        Power,
+        /// <summary>El cuerpo estaba mal perfilado.</summary>
+        Profile,
+        /// <summary>El remate salió de empeine, sin comba buscada.</summary>
+        Straight,
+        /// <summary>Comba con el interior.</summary>
+        Inside,
+        /// <summary>Comba con el exterior.</summary>
+        Outside,
+        /// <summary>El toque se frenó en el centro de la barra.</summary>
+        Timed,
+        /// <summary>El que picó controló la devolución.</summary>
+        WallComplete,
+        /// <summary>El rival cortó la jugada.</summary>
+        WallCut,
+        /// <summary>El primer pase llegó, pero la devolución no llegó al que picó.</summary>
+        WallReturn,
+        /// <summary>No llegó a empezar la pared.</summary>
+        WallStart
     }
 
     /// <summary>Lecciones del tutorial, en orden: primero con la pelota y después sin ella.</summary>
@@ -115,6 +152,16 @@ namespace Football.Core.MatchCore
         private PracticeOptions _practiceOptions = new PracticeOptions();
         private float _lessonHold, _lessonCooldown;
         private int _lessonPasses, _lessonShots;
+        private PracticeFeedback _practiceContact;
+        private bool _practiceCurved;
+        private MatchPlayer _wallRunner, _wallPartner;
+        private bool _wallReachedPartner, _wallReturning;
+
+        /// <summary>Devolución técnica del intento más reciente.</summary>
+        public PracticeFeedback LastPracticeFeedback { get; private set; }
+
+        /// <summary>Ya encontró al compañero: ahora toca devolverle al que picó.</summary>
+        public bool PracticeWallReturn => Drill == PracticeDrill.WallPass && _wallReachedPartner;
 
         /// <summary>El motor está en modo Entrenamiento.</summary>
         public bool PracticeActive => _practiceOn;
@@ -169,6 +216,7 @@ namespace Football.Core.MatchCore
             _practiceOn = true;
             PracticeAttempts = PracticeGoals = 0;
             PracticeDone = false;
+            LastPracticeFeedback = PracticeFeedback.None;
             Lesson = 0;
             LessonProgress = 0;
             _lessonHold = _lessonCooldown = 0f;
@@ -190,6 +238,10 @@ namespace Football.Core.MatchCore
             TeamState user = Teams[PracticeUserTeam], rival = Teams[PracticeRivalTeam];
             PracticeConfig c = Config.Practice;
             _practiceTimer = 0f;
+            _practiceContact = PracticeFeedback.None;
+            _practiceCurved = false;
+            _wallRunner = _wallPartner = null;
+            _wallReachedPartner = _wallReturning = false;
             _celebrator = _dejected = null;
             ResetCelebration();
             for (int i = rival.FirstOutfield; i < rival.Players.Length; i++)
@@ -201,9 +253,16 @@ namespace Football.Core.MatchCore
             {
                 PlaceDefence(user, rival, c);
             }
-            else if (PracticeOpen)
+            else if (PracticeOpen || Drill == PracticeDrill.WallPass)
             {
                 PlaceFreePractice(user, c);
+                if (Drill == PracticeDrill.WallPass && rival.FirstOutfield < rival.Players.Length)
+                {
+                    MatchPlayer defender = rival.Players[rival.FirstOutfield];
+                    defender.SentOff = false;
+                    StandAt(defender, Owner.Pos + new Vec2(8f * user.AttackDirection, 0f), user.AttackDirection > 0f ? MathF.PI : 0f);
+                    defender.RecoverTimer = 0.65f; // una ventana para jugar el primer pase antes de que cierre la devolución
+                }
             }
             else if (Drill == PracticeDrill.SavePenalties)
             {
@@ -271,9 +330,10 @@ namespace Football.Core.MatchCore
             }
 
             user.Controlled = _practiceTaker;
-            if (Drill == PracticeDrill.OneOnOne)
+            if (Drill == PracticeDrill.OneOnOne || Drill == PracticeDrill.CurveShot)
             {
-                float side = (_rng.NextFloat() * 2f - 1f) * c.OneOnOneSide;
+                float side = Drill == PracticeDrill.CurveShot ? (PracticeAttempts % 2 == 0 ? 4.4f : -4.4f)
+                    : (_rng.NextFloat() * 2f - 1f) * c.OneOnOneSide;
                 Vec2 start = Pitch.GoalCenter(user.AttackDirection) + new Vec2(-user.AttackDirection * c.OneOnOneDistance, side);
                 StandAt(_practiceTaker, start, (Pitch.GoalCenter(user.AttackDirection) - start).Angle);
                 GivePracticeBall(_practiceTaker);
@@ -391,6 +451,10 @@ namespace Football.Core.MatchCore
 
         private void CountPracticeAttempt(bool success)
         {
+            LastPracticeFeedback = Drill == PracticeDrill.WallPass
+                ? success ? PracticeFeedback.WallComplete : _practiceContact == PracticeFeedback.WallCut ? PracticeFeedback.WallCut
+                    : _wallReachedPartner ? PracticeFeedback.WallReturn : PracticeFeedback.WallStart
+                : _practiceContact;
             if (success)
             {
                 PracticeGoals++;
@@ -407,7 +471,7 @@ namespace Football.Core.MatchCore
         /// <summary>Un gol de la práctica ya se festeja: se anota y la pausa es más corta que la de un partido.</summary>
         private void CountPracticeGoal()
         {
-            CountPracticeAttempt(true);
+            CountPracticeAttempt(Drill == PracticeDrill.CurveShot ? _practiceCurved : Drill != PracticeDrill.WallPass);
             _phaseTimer = Config.Practice.GoalPause;
         }
 
@@ -453,7 +517,23 @@ namespace Football.Core.MatchCore
             }
 
             _practiceTimer += dt;
-            bool duel = Drill == PracticeDrill.OneOnOne;
+            if (Drill == PracticeDrill.WallPass)
+            {
+                if (Owner == _wallPartner && Owner != null) _wallReachedPartner = true;
+                bool cut = LastToucher != null && LastToucher.Team != PracticeUserTeam;
+                if (cut)
+                {
+                    if (_wallRunner != null) _practiceContact = PracticeFeedback.WallCut;
+                    EndPracticeAttempt(false);
+                }
+                else if (_wallReturning && Owner == _wallRunner)
+                    EndPracticeAttempt(true);
+                else if (_practiceTimer >= 12f || _shotLive)
+                    EndPracticeAttempt(false);
+                return;
+            }
+
+            bool duel = Drill == PracticeDrill.OneOnOne || Drill == PracticeDrill.CurveShot;
             float limit = duel ? c.OneOnOneSeconds : c.AttemptSeconds;
             if (LastToucher != null && LastToucher.Team != PracticeKickingTeam)
             {
@@ -465,6 +545,40 @@ namespace Football.Core.MatchCore
             {
                 EndPracticeAttempt(Drill == PracticeDrill.SavePenalties); // sin gol: fallaste el tuyo o le atajaste el suyo
             }
+        }
+
+        private void TrackPracticeShot(MatchPlayer p, float power, Vec2 direction, float height, bool usesBar)
+        {
+            if (!_practiceOn || p.Team != PracticeUserTeam || Drill != PracticeDrill.Penalties
+                && Drill != PracticeDrill.FreeKicks && Drill != PracticeDrill.CurveShot)
+                return;
+
+            _practiceCurved = _kickCurve != 0;
+            if (usesBar && _bar.Visible)
+            {
+                if (!_bar.Struck) { _practiceContact = PracticeFeedback.Unstruck; return; }
+                if (_bar.Miss < 0f) { _practiceContact = PracticeFeedback.Early; return; }
+                if (_bar.Miss > 0f) { _practiceContact = PracticeFeedback.Late; return; }
+            }
+            if (Drill == PracticeDrill.CurveShot && !_practiceCurved)
+                _practiceContact = PracticeFeedback.Straight;
+            else if (power > 0.8f && height >= Config.Pitch.GoalHeight)
+                _practiceContact = PracticeFeedback.Power;
+            else if (!usesBar && MathF.Abs(MathUtil.AngleDiff(direction.Angle, p.Heading)) > 1.15f)
+                _practiceContact = PracticeFeedback.Profile;
+            else if (_practiceCurved)
+                _practiceContact = WithTheInside(p, _kickCurve) ? PracticeFeedback.Inside : PracticeFeedback.Outside;
+            else if (usesBar && _bar.Visible)
+                _practiceContact = PracticeFeedback.Timed;
+        }
+
+        private void TrackPracticeWall(MatchPlayer p, MatchPlayer target)
+        {
+            if (!_practiceOn || Drill != PracticeDrill.WallPass || p != _wallPartner)
+                return;
+
+            _wallReachedPartner = true;
+            _wallReturning = target == _wallRunner;
         }
 
         private float _defenceHold;

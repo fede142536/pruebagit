@@ -33,27 +33,61 @@ namespace Football.Core.MatchCore
 
         /// <summary>El rival mide cada tanto cómo viene el partido y ajusta cuánto arriesga.</summary>
         /// <param name="team">Equipo de la IA.</param>
-        /// <param name="mentality">Mentalidad que pide el resultado; se devuelve la que va a usar.</param>
-        private void ReactToTheMatch(TeamState team, ref Mentality mentality)
+        private void ReadRivalDrive(TeamState team)
         {
             RivalConfig c = Config.Rival;
             float theirs = _push[1 - team.Index], own = _push[team.Index];
             float dominated = (theirs - own) / (theirs + own + c.EvenSeconds);
             float drive = c.PushWeight * dominated - c.GoalWeight * GoalDifference(team);
             _rivalDrive = MathUtil.Clamp(drive, -1f, 1f) * team.Difficulty.Reaction;
-            if (mentality == Mentality.Defensive || mentality == Mentality.VeryDefensive)
+        }
+
+        // El plan de salida viene del estilo del club. El marcador altera cuánto arriesga y cuándo salta a presionar.
+        private void SetRivalApproach(TeamState team, int difference, ref Mentality mentality, ref PressLevel pressing)
+        {
+            if (!FullSided || _practiceOn)
+                return;
+
+            bool chasing = difference < 0 && (Minute >= Config.Ai.AdaptStartMinute || _rivalDrive > 0.48f);
+            bool protecting = difference > 0 && (mentality <= Mentality.Defensive || Minute >= Config.Ai.AdaptLateMinute);
+            if (protecting)
             {
-                return; // cuida la ventaja sobre la hora
+                mentality = Mentality.Defensive;
+                pressing = PressLevel.Low;
+                return;
             }
 
-            // Una vez que fue con todo sigue así hasta que el partido se empareje: cambiar de idea a cada rato no se entiende.
-            if (_rivalDrive >= (team.Mentality == Mentality.VeryAttacking ? c.AllOutUntil : c.AllOutDrive))
+            if (chasing)
             {
-                mentality = Mentality.VeryAttacking;
+                pressing = PressLevel.High;
+                mentality = Minute >= Config.Ai.AdaptLateMinute || _rivalDrive >= Config.Rival.AllOutDrive
+                    ? Mentality.VeryAttacking : Mentality.Attacking;
+                return;
             }
-            else if (_rivalDrive > -c.EaseDrive && mentality == Mentality.Balanced)
+
+            TeamStyle style = team.BaseStyle;
+            if (style.PressIntensity >= 0.72f)
             {
-                mentality = Mentality.Attacking; // sale a jugar: no espera atrás a ver qué hace la persona
+                mentality = difference <= 0 ? Mentality.Attacking : Mentality.Balanced;
+                pressing = PressLevel.High;
+            }
+            else if (style.CounterAttack || style.LineHeight < 0.35f)
+            {
+                mentality = difference > 0 ? Mentality.Defensive : Mentality.Balanced;
+                pressing = PressLevel.Low;
+            }
+            else if (style.Directness < 0.35f)
+            {
+                mentality = Mentality.Balanced;
+                pressing = PressLevel.Normal;
+            }
+            else if (FacesHuman(team))
+            {
+                RivalConfig c = Config.Rival;
+                if (_rivalDrive >= (team.Mentality == Mentality.VeryAttacking ? c.AllOutUntil : c.AllOutDrive))
+                    mentality = Mentality.VeryAttacking;
+                else if (_rivalDrive > -c.EaseDrive && mentality == Mentality.Balanced)
+                    mentality = Mentality.Attacking;
             }
         }
 

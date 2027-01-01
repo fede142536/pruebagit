@@ -33,6 +33,26 @@ namespace Football.Core.Tests.Career
         }
 
         [Test]
+        public void ALineupSlotCanBePreviewedBeforeChangingTheEleven()
+        {
+            CareerSession s = OnMatchday(out int[] eleven, out int[] bench);
+            UserPlan draft = s.OpenMatchPlan();
+            int[] other = eleven.ToArray();
+            (other[8], bench[2]) = (bench[2], other[8]);
+            s.SaveLineupSlot(1, draft, other, bench);
+            s.DropMatchPlan();
+
+            Assert.That(s.PreviewLineupSlot(1).Starters.Select(p => p.Id), Is.EqualTo(other));
+            Assert.That(s.PreviewLineupSlot(2), Is.Null);
+            Assert.That(s.MatchPlan, Is.Null);
+            Assert.That(s.UserLineup().Starters.Select(p => p.Id), Is.EqualTo(eleven));
+            var fixtures = s.UserMatchSchedule(2);
+            Assert.That(fixtures, Has.Count.EqualTo(2));
+            Assert.That(fixtures[0].Id, Is.EqualTo(s.PendingUserFixture.Id));
+            Assert.That(fixtures[1].Date, Is.GreaterThanOrEqualTo(fixtures[0].Date));
+        }
+
+        [Test]
         public void ASuspendedPlayer_DoesNotPlay_AndServesTheBan()
         {
             CareerSession s = CareerSession.NewGame(CareerSessionTests.Argentina(), "Rosario Central", 2027, 5, new CareerConfigs(), false, null, 30);

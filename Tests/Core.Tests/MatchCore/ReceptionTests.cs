@@ -127,6 +127,36 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void FirstTouch_UsesTheStickAndKeepsTheBallCloseWithoutIt()
+        {
+            (float y, float offset) Receive(Vec2 stick)
+            {
+                MatchEngine e = Alone(5, out MatchPlayer passer, out MatchPlayer receiver);
+                e.Config.Player.MiscontrolChance = 0f;
+                e.TestPlace(passer, new Vec2(-9f, 0f));
+                e.TestPlace(receiver, Vec2.Zero);
+                receiver.Heading = 0f;
+                e.Teams[0].Controlled = receiver;
+                e.TestPlaceBall(new Vec3(-3f, 0f, 0f), new Vec3(10f, 0f, 0f), passer);
+                e.TestMarkPass(passer, receiver);
+                for (int i = 0; i < 70 && e.Owner == null; i++)
+                {
+                    e.SetInput(0, new MatchInput { Move = stick });
+                    e.Tick();
+                }
+                Assert.That(e.Owner, Is.SameAs(receiver));
+                for (int i = 0; i < 10; i++) e.Tick();
+                Vec2 touch = e.Ball.Pos.Horizontal - receiver.Pos;
+                return (touch.Y, touch.Length);
+            }
+
+            var quiet = Receive(Vec2.Zero);
+            var turn = Receive(new Vec2(0f, 1f));
+            Assert.That(turn.y - quiet.y, Is.GreaterThan(0.13f));
+            Assert.That(quiet.offset, Is.LessThan(turn.offset));
+        }
+
+        [Test]
         public void HardPassFromATeammate_IsStillControlled()
         {
             int got = 0;

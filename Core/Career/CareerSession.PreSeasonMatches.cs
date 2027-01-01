@@ -70,6 +70,24 @@ namespace Football.Core.Career
             return pre != null ? FixtureOf(pre) : NextOfficialMatch(); // también las copas continentales: si no, la tarjeta de la central se salteaba el partido de entre semana
         }
 
+        /// <summary>Los próximos partidos confirmados del club, con pretemporada y copas continentales.</summary>
+        public List<Fixture> UserMatchSchedule(int count)
+        {
+            int clubId = Data.UserClubId;
+            IEnumerable<Fixture> domestic = Data.Fixtures.Where(f => !f.IsPlayed && f.Date >= Data.Today.Date && Involves(f, clubId));
+            IEnumerable<Fixture> friendly = _preMatches.Where(m => !m.Played && m.Date >= Data.Today.Date && m.Involves(clubId)).Select(FixtureOf);
+            IEnumerable<Fixture> cups = _cups.Where(c => !c.Finished).SelectMany(c =>
+            {
+                int mine = c.TeamOfClub(clubId);
+                return mine < 0 ? Enumerable.Empty<Fixture>() : c.MatchesOf(mine)
+                    .Where(m => !m.Played && m.Date >= Data.Today.Date)
+                    .Select(m => FixtureOf(c, m));
+            });
+            IEnumerable<Fixture> pending = PendingUserFixture == null ? Enumerable.Empty<Fixture>() : new[] { PendingUserFixture };
+            return pending.Concat(domestic).Concat(friendly).Concat(cups).GroupBy(f => f.Id).Select(g => g.First())
+                .OrderBy(f => f.Date).ThenBy(f => f.Id).Take(count).ToList();
+        }
+
         /// <summary>Partido de pretemporada del club en un día (null si no hay).</summary>
         /// <param name="day">Día.</param>
         public Fixture PreSeasonFixtureOn(DateTime day)

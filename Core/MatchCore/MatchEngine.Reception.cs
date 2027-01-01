@@ -10,6 +10,10 @@ namespace Football.Core.MatchCore
     /// </summary>
     public sealed partial class MatchEngine
     {
+        private long _receivePlanTick = -1;
+        private MatchPlayer _receiverRunningOn;
+        private Vec2 _receivePoint;
+        private long _runOnDeadline = -1;
         private long _receiveBy = -1; // paso hasta el que puede esperar este pase para recibirlo más adelante (−1 = todavía sin calcular)
 
         /// <summary>
@@ -71,6 +75,76 @@ namespace Football.Core.MatchCore
             point = Pitch.Clamp(point, Config.Tuning.TargetMargin);
             return true;
         }
+
+        private void PlanRunOn(MatchPlayer p, in MatchInput input, Vec2 point)
+        {
+            Vec2 ball = Ball.Pos.Horizontal, travel = Ball.Vel.Horizontal, way = point - ball;
+            if (input.Sprint && travel.Length >= Config.Reception.RunOnMinBallSpeed && Ball.Pos.Z < 0.35f
+                && Vec2.Dot(input.Move.Normalized, travel.Normalized) > 0.55f
+                && Vec2.Dot(way, travel.Normalized) > 0.85f)
+            {
+                _receiverRunningOn = p;
+                _receivePlanTick = TickCount;
+                _receivePoint = point;
+            }
+        }
+
+        private bool LetsItRun(MatchPlayer p, Vec2 ball)
+        {
+            if (_receivePlanTick != TickCount || _receiverRunningOn != p || !_passActive || _passTarget != p
+                || Vec2.Dot(_receivePoint - ball, Ball.Vel.Horizontal.Normalized) <= 0.62f || RivalArrives(p.Team, ball, 0.22f))
+                return false;
+
+            if (_runOnDeadline < 0) _runOnDeadline = TickCount + (long)(0.13f / _dt);
+            return TickCount < _runOnDeadline;
+        }
+
+        private bool CanDirectTouch(MatchPlayer p) => !p.IsKeeper && Handles(p) && _passActive && _passTeam == p.Team;
+
+        private float DirectedTouchError(MatchPlayer p, bool pressed)
+        {
+            MatchInput input = Teams[p.Team].Input;
+            if (input.Move.Length <= Config.Tuning.HumanMoveDeadZone)
+                return input.Sprint ? 1f : 0.78f; // sin dirección se amortigua cerca del pie
+
+            Vec2 direction = input.Move.Normalized, body = Vec2.FromAngle(p.Heading);
+            float open = MathUtil.Clamp01(0.5f + 0.5f * Vec2.Dot(body, direction));
+            float space = pressed ? MathUtil.Clamp01(NearestOpponentDistance(p.Pos + direction * 1.25f, p.Team) / 2f) : 1f;
+            float error = MathUtil.Lerp(1.28f, 0.53f, open * (0.38f + 0.62f * space));
+            return input.Sprint ? 1.14f * error : error;
+        }
+
+        private Vec2 DirectFirstTouch(MatchPlayer p, bool directed)
+        {
+            float lead = Config.Player.CarryDistance;
+            Vec2 exit = Vec2.FromAngle(p.Heading);
+            if (directed)
+            {
+                MatchInput input = Teams[p.Team].Input;
+                if (input.Move.Length > Config.Tuning.HumanMoveDeadZone)
+                {
+                    float turn = MathUtil.AngleDiff(input.Move.Angle, p.Heading);
+                    float limit = MathUtil.Lerp(0.65f, 1.35f, p.Skill(AttributeId.FirstTouch));
+                    p.Heading += MathUtil.Clamp(turn, -limit, limit);
+                    p.TurnVelocity = 0f;
+                    exit = (Vec2.FromAngle(p.Heading) * 0.52f + input.Move.Normalized * 0.48f).Normalized;
+                    float room = NearestOpponentDistance(p.Pos + exit * lead, p.Team);
+                    lead *= MathUtil.Lerp(0.67f, input.Sprint ? 1.62f : 1.19f, MathUtil.Clamp01(room / 2.5f));
+                }
+                else
+                {
+                    lead *= 0.68f;
+                }
+                _firstTouchExit = exit * lead;
+                _firstTouchUntil = TickCount + (long)(0.24f / _dt);
+                _firstTouchPlayer = p;
+            }
+            return p.Pos + exit * lead;
+        }
+
+        private MatchPlayer _firstTouchPlayer;
+        private long _firstTouchUntil;
+        private Vec2 _firstTouchExit;
 
         private bool RivalArrives(int team, Vec2 at, float seconds)
         {

@@ -70,6 +70,7 @@ namespace Football.Core.MatchCore
             float error = (penalty ? MathUtil.Lerp(c.ErrorSoftDeg, c.ErrorHardDeg, power * power) * (1f - c.ErrorSkill * skill)
                               : MathUtil.Lerp(f.ErrorSoftDeg, f.ErrorHardDeg, power * power) * (1f - f.ErrorSkill * skill) * CurveError(p, _kickCurve))
                           * MathUtil.Deg2Rad * team.Difficulty.PlayerErrorScale * FatigueError(p) * TalkError(p) * RivalryPressure(p) * CrowdError(p);
+            TrackPracticeShot(p, power, new Vec2(team.AttackDirection * Pitch.HalfLength, y) - Ball.Pos.Horizontal, z, true);
             float speed = HandSpeed(p, power, _kickCurve);
             error *= SpoilTheShot(distance, ref y, ref z, ref speed);
             float spin = CurveSpin(p, _kickCurve);

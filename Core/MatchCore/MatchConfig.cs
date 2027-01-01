@@ -946,7 +946,9 @@ namespace Football.Core.MatchCore
             new PracticeChallenge { Drill = PracticeDrill.Penalties, Attempts = 10, Bronze = 6, Silver = 8, Gold = 10 },
             new PracticeChallenge { Drill = PracticeDrill.OneOnOne, Attempts = 10, Bronze = 5, Silver = 7, Gold = 9 },
             new PracticeChallenge { Drill = PracticeDrill.Defend, Attempts = 10, Bronze = 5, Silver = 7, Gold = 9 },
-            new PracticeChallenge { Drill = PracticeDrill.SavePenalties, Attempts = 10, Bronze = 2, Silver = 3, Gold = 5 }
+            new PracticeChallenge { Drill = PracticeDrill.SavePenalties, Attempts = 10, Bronze = 2, Silver = 3, Gold = 5 },
+            new PracticeChallenge { Drill = PracticeDrill.WallPass, Attempts = 5, Bronze = 2, Silver = 3, Gold = 5 },
+            new PracticeChallenge { Drill = PracticeDrill.CurveShot, Attempts = 5, Bronze = 1, Silver = 2, Gold = 4 }
         };
     }
 
@@ -2132,8 +2134,8 @@ namespace Football.Core.MatchCore
             new DifficultyProfile { Name = "Beginner",     ReactionScale = 1.6f, PassErrorScale = 1.6f, ShotErrorScale = 1.6f, PressScale = 0.68f, DecisionNoiseScale = 2.0f, PlayerErrorScale = 0.5f, PassAssist = 0.9f, Reaction = 0.35f, Duel = 0.65f, KeeperSave = 0.05f, LoseBall = 1.15f },
             new DifficultyProfile { Name = "Amateur",      ReactionScale = 1.25f, PassErrorScale = 1.2f, ShotErrorScale = 1.2f, PressScale = 0.88f, DecisionNoiseScale = 1.35f, PlayerErrorScale = 0.7f, PassAssist = 0.75f, Reaction = 0.7f, Duel = 0.92f, KeeperSave = 0.14f, LoseBall = 1f },
             new DifficultyProfile { Name = "Professional", ReactionScale = 1.0f, PassErrorScale = 1.0f, ShotErrorScale = 1.0f, PressScale = 1.0f, DecisionNoiseScale = 1.0f, PlayerErrorScale = 0.85f, PassAssist = 0.6f },
-            new DifficultyProfile { Name = "World Class",  ReactionScale = 0.8f, PassErrorScale = 0.8f, ShotErrorScale = 0.8f, PressScale = 1.15f, DecisionNoiseScale = 0.6f, PlayerErrorScale = 1.15f, PassAssist = 0.4f, Reaction = 1.2f, Rise = 0.75f, Craft = 0.06f, Duel = 1.42f, KeeperSave = 0.4f, LoseBall = 0.7f },
-            new DifficultyProfile { Name = "Legend",       ReactionScale = 0.65f, PassErrorScale = 0.65f, ShotErrorScale = 0.65f, PressScale = 1.3f, DecisionNoiseScale = 0.3f, PlayerErrorScale = 1.35f, PassAssist = 0.2f, Reaction = 1.3f, Rise = 1.4f, Craft = 0.19f, Duel = 1.75f, KeeperSave = 0.55f, LoseBall = 0.45f }
+            new DifficultyProfile { Name = "World Class",  ReactionScale = 0.8f, PassErrorScale = 0.8f, ShotErrorScale = 0.8f, PressScale = 1.15f, DecisionNoiseScale = 0.6f, PlayerErrorScale = 1.15f, PassAssist = 0.4f, Reaction = 1.2f, Duel = 1.23f, KeeperSave = 0.31f, LoseBall = 0.78f },
+            new DifficultyProfile { Name = "Legend",       ReactionScale = 0.65f, PassErrorScale = 0.65f, ShotErrorScale = 0.65f, PressScale = 1.3f, DecisionNoiseScale = 0.3f, PlayerErrorScale = 1.35f, PassAssist = 0.2f, Reaction = 1.3f, Duel = 1.33f, KeeperSave = 0.36f, LoseBall = 0.72f }
         };
 
         /// <summary>Particularidades de cada formación (los valores se emparejaron con partidos de todas contra todas: BALANCE.md).</summary>

@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using Football.Core.Domain;
+using Football.Core.Management;
 using Football.Core.MatchCore;
 
 namespace Football.Core.Career
@@ -109,6 +110,13 @@ namespace Football.Core.Career
             plan.Tactics.Formation = entry[0];
             plan.Tactics.Lineup = entry[1];
             return true;
+        }
+
+        /// <summary>Devuelve el once guardado para comparar el estado físico antes de aplicarlo, o null si está vacío.</summary>
+        public MatchPreparation.Lineup PreviewLineupSlot(int slot)
+        {
+            var preview = new UserPlan(new UserTactics(), null, null, false);
+            return ApplyLineupSlot(slot, preview) ? LineupOf(preview) : null;
         }
 
         private static List<int>[] TakersOf(Func<TakerDuty, List<int>> order) =>

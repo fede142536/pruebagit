@@ -787,7 +787,7 @@ namespace Football.Game
             _awayName.text = ShortName(hostIsSecondTeam ? homeTeam : awayTeam);
             if (IsPractice)
             {
-                _homeName.text = Locale.Get(drill == PracticeDrill.SavePenalties ? "practice.saves.count" : "practice.goals"); // el marcador cuenta goles e intentos
+                _homeName.text = Locale.Get(drill == PracticeDrill.SavePenalties ? "practice.saves.count" : drill == PracticeDrill.WallPass ? "practice.wall.count" : "practice.goals"); // el marcador cuenta goles e intentos
                 _awayName.text = Locale.Get("practice.attempts");
                 _clock.text = string.Empty;
             }

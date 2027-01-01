@@ -25,6 +25,47 @@ namespace Football.Core.Tests.MatchCore
             return e;
         }
 
+        [TestCase(PracticeDrill.WallPass)]
+        [TestCase(PracticeDrill.CurveShot)]
+        public void ShortDrills_ResetAndGiveFeedback(PracticeDrill drill)
+        {
+            MatchEngine e = Practice(drill, 3, true, new PracticeOptions { Challenge = true });
+            Assert.That(e.Challenge.Attempts, Is.EqualTo(5));
+            Assert.That(e.Owner, Is.Not.Null);
+            if (drill == PracticeDrill.CurveShot)
+                e.SetInput(0, new MatchInput { Shoot = true, ShootPower = 0.62f });
+
+            for (int i = 0; i < 60 * 15 && e.PracticeAttempts == 0; i++) e.Tick();
+            Assert.That(e.PracticeAttempts, Is.EqualTo(1));
+            Assert.That(e.PracticeGoals, Is.Zero);
+            Assert.That(e.LastPracticeFeedback, Is.EqualTo(drill == PracticeDrill.WallPass
+                ? PracticeFeedback.WallStart : PracticeFeedback.Straight));
+        }
+
+        [Test]
+        public void WallPractice_CountsTheReturnOnlyAfterTheRunnerReceivesIt()
+        {
+            MatchEngine e = Practice(PracticeDrill.WallPass, 11, true);
+            e.Config.Player.MiscontrolChance = 0f;
+            e.Teams[0].Difficulty.PlayerErrorScale = 0f;
+            foreach (MatchPlayer rival in e.Teams[1].Players)
+                rival.RecoverTimer = 6f;
+            MatchPlayer runner = e.Owner;
+            MatchPlayer partner = e.Teams[0].Players.First(p => p != runner);
+            e.SetInput(0, new MatchInput { OneTwo = true, Move = (partner.Pos - runner.Pos).Normalized });
+            e.Tick();
+
+            for (int i = 0; i < 180 && !e.PracticeWallReturn; i++) e.Tick();
+            Assert.That(e.PracticeWallReturn, Is.True, "llega el primer pase");
+            Assert.That(e.PracticeAttempts, Is.Zero);
+            for (int i = 0; i < 20 && e.Owner.ActionTimer > 0f; i++) e.Tick();
+            e.SetInput(0, new MatchInput { Pass = true, Move = (runner.Pos - e.Owner.Pos).Normalized });
+            for (int i = 0; i < 240 && e.PracticeAttempts == 0; i++) e.Tick();
+            Assert.That(e.PracticeAttempts, Is.EqualTo(1));
+            Assert.That(e.PracticeGoals, Is.EqualTo(1));
+            Assert.That(e.LastPracticeFeedback, Is.EqualTo(PracticeFeedback.WallComplete));
+        }
+
         private static MatchEngine SaveDrill(ulong seed, bool human, bool challenge = false)
         {
             MatchConfig config = MatchConfig.CreateIndoor();

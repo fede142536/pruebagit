@@ -73,6 +73,21 @@ namespace Football.Core.Tests.MatchCore
         }
 
         [Test]
+        public void Switch_FavoursANearbyCoverOverTheClosestPlayerBehindThePlay()
+        {
+            MatchEngine e = Duel(9, new Vec2(-22f, 20f), out MatchPlayer mine, out MatchPlayer carrier);
+            e.Teams[0].Controlled = mine;
+            MatchPlayer cover = e.Teams[0].Players[4], behind = e.Teams[0].Players[5];
+            e.TestPlace(cover, new Vec2(-8f, 0.4f));
+            e.TestPlace(behind, new Vec2(4f, 0f));
+            carrier.Heading = MathF.PI;
+            Assert.That(e.PreviewSwitchTarget(0), Is.SameAs(cover));
+            e.SetInput(0, new MatchInput { Switch = true });
+            e.Tick();
+            Assert.That(e.Teams[0].Controlled, Is.SameAs(cover));
+        }
+
+        [Test]
         public void TheButtons_KnowWhenToTackle_WhenItIsAFoul_AndWhenToSwitch()
         {
             MatchEngine e = Duel(3, new Vec2(-1.1f, 0f), out MatchPlayer mine, out MatchPlayer carrier);

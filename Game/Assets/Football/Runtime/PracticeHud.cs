@@ -16,7 +16,7 @@ namespace Football.Game
         private readonly Text _line;
         private int _shownKey = -1, _attempts, _goals;
         private float _endTimer;
-        private bool _finished;
+        private bool _finished, _wallReturn;
 
         /// <summary>El ejercicio terminó y ya se mostró el resultado: se puede salir.</summary>
         public bool ExitRequested { get; private set; }
@@ -42,7 +42,7 @@ namespace Football.Game
             _shownKey = -1;
             _attempts = _goals = 0;
             _endTimer = 0f;
-            _finished = false;
+            _finished = _wallReturn = false;
             ExitRequested = false;
             Result = null;
             Notice = null;
@@ -55,6 +55,13 @@ namespace Football.Game
         {
             Notice = null;
             bool tutorial = engine.Drill == PracticeDrill.Tutorial;
+            bool wall = engine.Drill == PracticeDrill.WallPass;
+            bool newAttempt = engine.PracticeAttempts != _attempts;
+            bool newStep = _wallReturn != engine.PracticeWallReturn;
+            _wallReturn = engine.PracticeWallReturn;
+            if (newAttempt && engine.LastPracticeFeedback != PracticeFeedback.None)
+                Notice = Locale.Get("practice.feedback." + engine.LastPracticeFeedback.ToString().ToLowerInvariant());
+
             if (engine.PracticeDone)
             {
                 if (!_finished)
@@ -80,7 +87,7 @@ namespace Football.Game
             _attempts = engine.PracticeAttempts;
             _goals = engine.PracticeGoals;
             int key = tutorial ? (int)engine.Lesson * 100 + engine.LessonProgress : engine.Challenge != null ? _attempts * 100 + _goals : 0;
-            if (key == _shownKey)
+            if (key == _shownKey && !newStep)
             {
                 return;
             }
@@ -91,10 +98,20 @@ namespace Football.Game
                 _line.text = string.Format(Locale.Get("practice.lesson"), (int)engine.Lesson + 1, MatchEngine.LessonCount, Locale.Get("practice.lesson." + (int)engine.Lesson),
                     engine.LessonProgress, engine.Config.Practice.LessonRepeats);
             }
+            else if (wall)
+            {
+                _line.text = Locale.Get(_wallReturn ? "practice.wall.return" : "practice.wall.start");
+                if (engine.Challenge != null)
+                    _line.text += "  ·  " + Mathf.Min(_attempts + 1, engine.Challenge.Attempts) + "/" + engine.Challenge.Attempts;
+            }
             else if (engine.Challenge != null)
             {
                 PracticeChallenge c = engine.Challenge;
                 _line.text = string.Format(Locale.Get("practice.challenge_line"), Mathf.Min(_attempts + 1, c.Attempts), c.Attempts, c.Bronze, c.Silver, c.Gold);
+            }
+            else if (engine.Drill == PracticeDrill.CurveShot)
+            {
+                _line.text = Locale.Get("practice.curve.hint");
             }
         }
 

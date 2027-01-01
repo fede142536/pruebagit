@@ -45,6 +45,12 @@ namespace Football.Core.MatchCore
             }
 
             bool back = p == _oneTwoPartner && target == _oneTwoRunner;
+            if (_practiceOn && Drill == PracticeDrill.WallPass && (_wallRunner == null || !back && p != _wallPartner))
+            {
+                _wallRunner = p;
+                _wallPartner = target;
+                _wallReachedPartner = _wallReturning = false;
+            }
             KickPass(p, point, target, false, true, float.MaxValue);
             StartOneTwo(p, target);
             _oneTwoReturned = back; // la devuelve y pica él: otra pared encadenada
