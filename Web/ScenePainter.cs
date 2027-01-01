@@ -17,6 +17,8 @@ namespace Football.Web
         private readonly List<MeshRenderer> _glows = new List<MeshRenderer>();
         private readonly List<TrailRenderer> _trails = new List<TrailRenderer>();
         private readonly float[] _planes = new float[24];
+        private Vector4 _crowdPitch;
+        private float _crowdShift;
         private static readonly int RimId = Shader.PropertyToID("_FootballRim"), DirtId = Shader.PropertyToID("_FootballDirt"), SweatId = Shader.PropertyToID("_FootballSweat"),
             ShadowId = Shader.PropertyToID("_FootballShadow"), LightId = Shader.PropertyToID("_FootballLightDir"), AmountId = Shader.PropertyToID("_FootballLightAmount"),
             CrowdId = Shader.PropertyToID("_FootballCrowd"), CrowdPitchId = Shader.PropertyToID("_FootballCrowdPitch"), CheerId = Shader.PropertyToID("_FootballCheer"), MoodId = Shader.PropertyToID("_FootballCrowdMood"), GapId = Shader.PropertyToID("_FootballCrowdGap"), SwayId = Shader.PropertyToID("_FootballSway"),
@@ -42,7 +44,10 @@ namespace Football.Web
             Count = 0;
             I(GlobalsOp);
             F(Global(RimId)); F(Global(DirtId)); F(Global(SweatId)); F(Global(ShadowId)); F(Global(AmountId)); F(Time.time);
-            V(GlobalVector(LightId)); V(GlobalVector(CrowdId)); V(GlobalVector(CrowdPitchId)); V(GlobalVector(CheerId)); V(GlobalVector(MoodId)); V(GlobalVector(GapId));
+            _crowdPitch = GlobalVector(CrowdPitchId);
+            Vector4 cheer = GlobalVector(CheerId);
+            _crowdShift = 0.36f * MathF.Max(MathF.Abs(cheer.x), MathF.Max(MathF.Abs(cheer.y), MathF.Abs(cheer.z)));
+            V(GlobalVector(LightId)); V(GlobalVector(CrowdId)); V(_crowdPitch); V(cheer); V(GlobalVector(MoodId)); V(GlobalVector(GapId));
             I(GlobalTexture(AtlasId)); I(GlobalTexture(FaceId)); I(GlobalTexture(NamesId)); I(GlobalTexture(DetailId)); I(GlobalTexture(CrestsId));
             foreach (Renderer r in Renderer.All) { r.Seen = false; if (r is TrailRenderer trail) trail.Step(Time.time); }
             for (int pass = 0; pass < 2; pass++)
@@ -113,6 +118,13 @@ namespace Football.Web
             float x = MathF.Abs(w.m00) * size.x + MathF.Abs(w.m01) * size.y + MathF.Abs(w.m02) * size.z;
             float y = MathF.Abs(w.m10) * size.x + MathF.Abs(w.m11) * size.y + MathF.Abs(w.m12) * size.z;
             float z = MathF.Abs(w.m20) * size.x + MathF.Abs(w.m21) * size.y + MathF.Abs(w.m22) * size.z;
+            // El shader desplaza las filas hacia la cancha al festejar; las últimas recorren más.
+            if (margin > 0f && _crowdShift > 0f)
+            {
+                float depthX = MathF.Max(0f, MathF.Abs(centre.x) + x - _crowdPitch.x - _crowdPitch.z);
+                float depthZ = MathF.Max(0f, MathF.Abs(centre.z) + z - _crowdPitch.y - _crowdPitch.z);
+                margin += _crowdShift * (depthX + depthZ);
+            }
             for (int i = 0; i < 24; i += 4)
             {
                 float a = _planes[i], b = _planes[i + 1], c = _planes[i + 2];
