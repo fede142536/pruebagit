@@ -291,6 +291,28 @@ namespace Football.Core.Career
         private const float ReserveReferenceRating = 60f, ReserveNeutralMorale = 50f, ReserveMoraleScale = 100f, ReserveBaseRating = 6.3f;
         private const float ReserveRatingScale = 20f, ReserveMinRating = 4f, ReserveMaxRating = 9.5f;
 
+        private float CompetitivePerformance(int playerId, float overall, bool includeReserve = false)
+        {
+            if (!Data.Conditions.TryGetValue(playerId, out PlayerCondition condition)) return 0f;
+
+            float minutes = condition.SeasonMinutes;
+            float marks = condition.Form;
+            if (Data.SeasonStats.TryGetValue(playerId, out CardStats firstTeam) && firstTeam.Rated > 0)
+            {
+                marks = MathUtil.Lerp(marks, firstTeam.AverageRating, 0.45f);
+            }
+            else if (includeReserve && Data.ReserveStats.TryGetValue(playerId, out CardStats reserve) && reserve.Rated > 0)
+            {
+                marks = reserve.AverageRating;
+                minutes = reserve.Rated * 60f;
+            }
+
+            // Dos partidos completos son el mínimo. A partir de ocho, la muestra pesa del todo.
+            float confidence = MathUtil.Clamp01((minutes - 180f) / 540f);
+            CareerConfig cc = _cfg.Career;
+            return confidence * YouthDevelopment.PerformanceIndex(marks, overall, cc.ExpectedRatingBase, cc.ExpectedRatingPerOverall, cc.ExpectedRatingPivot, cc.PerformanceScale);
+        }
+
         private DevelopmentSettings DevSettings()
         {
             CareerConfig cc = _cfg.Career;
@@ -340,7 +362,7 @@ namespace Football.Core.Career
                     cond.DevMinutesMark = cond.SeasonMinutes;
                     int age = p.AgeOn(Data.Today);
                     float overall = PlayerRatings.Overall(p.Attributes, p.Position);
-                    float performance = YouthDevelopment.PerformanceIndex(cond.Form, overall, cc.ExpectedRatingBase, cc.ExpectedRatingPerOverall, cc.ExpectedRatingPivot, cc.PerformanceScale);
+                    float performance = CompetitivePerformance(p.Id, overall, cond.InReserve);
                     bool declining = age >= cc.DeclineMinAge && age >= YouthDevelopment.OnsetAge(decline, p.Id);
                     if (age >= cc.DeclineMinAge)
                     {

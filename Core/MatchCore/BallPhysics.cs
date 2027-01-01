@@ -60,15 +60,15 @@ namespace Football.Core.MatchCore
         public static bool DropTo(BallState ball, BallConfig c, float height, float step, out Vec2 point, out float seconds)
         {
             Vec3 pos = ball.Pos, v = ball.Vel;
-            float spin = ball.Spin, half = 0.5f * step * step;
+            Vec3 spin = ball.AngularVelocity;
+            float age = ball.FlightAge;
             seconds = 0f;
             point = pos.Horizontal;
             bool above = pos.Z > height;
-            while (above || v.Z > 0f)
+            while (seconds < MaxFlightSeconds && (above || v.Z > 0f))
             {
-                float drag = c.AirDrag * v.Length, magnus = c.MagnusCoefficient * spin;
-                float ax = -drag * v.X - magnus * v.Y, ay = -drag * v.Y + magnus * v.X, az = -c.Gravity - drag * v.Z;
-                var next = new Vec3(pos.X + v.X * step + ax * half, pos.Y + v.Y * step + ay * half, pos.Z + v.Z * step + az * half);
+                Vec3 next = pos;
+                AirStep(ref next, ref v, ref spin, ref age, ball.Flutter, ball.FlutterPhase, step, c);
                 if (above && next.Z <= height)
                 {
                     float part = (pos.Z - height) / (pos.Z - next.Z); // del último paso, solo lo que falta hasta esa altura
@@ -78,10 +78,6 @@ namespace Football.Core.MatchCore
                 }
 
                 pos = next;
-                v.X += ax * step;
-                v.Y += ay * step;
-                v.Z += az * step;
-                spin *= MathF.Max(0f, 1f - c.SpinDecay * step);
                 seconds += step;
                 above = pos.Z > height;
             }
@@ -96,28 +92,29 @@ namespace Football.Core.MatchCore
         /// <param name="step">Paso del cálculo (s).</param>
         /// <param name="at">Punto de paso.</param>
         /// <returns>Falso si no va hacia ahí o se queda sin fuerza antes.</returns>
-        public static bool CrossesPlane(BallState ball, BallConfig c, float x, float step, out Vec3 at)
+        public static bool CrossesPlane(BallState ball, BallConfig c, float x, float step, out Vec3 at) =>
+            CrossesPlane(ball, c, x, step, out at, out _);
+
+        /// <summary>Predice un cruce en vuelo e indica cuánto falta hasta el plano.</summary>
+        public static bool CrossesPlane(BallState ball, BallConfig c, float x, float step, out Vec3 at, out float time)
         {
-            Vec3 pos = ball.Pos, v = ball.Vel;
-            float spin = ball.Spin, half = 0.5f * step * step, side = MathF.Sign(x - pos.X);
+            Vec3 pos = ball.Pos, v = ball.Vel, spin = ball.AngularVelocity;
+            float age = ball.FlightAge, side = MathF.Sign(x - pos.X);
             at = pos;
+            time = 0f;
             for (float seconds = 0f; seconds < MaxFlightSeconds && v.X * side > MinForwardSpeed; seconds += step)
             {
-                float drag = c.AirDrag * v.Length, magnus = c.MagnusCoefficient * spin;
-                float ax = -drag * v.X - magnus * v.Y, ay = -drag * v.Y + magnus * v.X, az = -c.Gravity - drag * v.Z;
-                var next = new Vec3(pos.X + v.X * step + ax * half, pos.Y + v.Y * step + ay * half, pos.Z + v.Z * step + az * half);
+                Vec3 next = pos;
+                AirStep(ref next, ref v, ref spin, ref age, ball.Flutter, ball.FlutterPhase, step, c);
                 if ((next.X - x) * side >= 0f)
                 {
                     float part = (x - pos.X) / (next.X - pos.X);
                     at = new Vec3(x, MathUtil.Lerp(pos.Y, next.Y, part), MathUtil.Lerp(pos.Z, next.Z, part));
+                    time = seconds + step * part;
                     return true;
                 }
 
                 pos = next;
-                v.X += ax * step;
-                v.Y += ay * step;
-                v.Z += az * step;
-                spin *= MathF.Max(0f, 1f - c.SpinDecay * step);
             }
 
             return false;
@@ -140,33 +137,48 @@ namespace Football.Core.MatchCore
 
             ball.Pos.X += ball.Vel.X * dt;
             ball.Pos.Y += ball.Vel.Y * dt;
-            ball.Spin *= MathF.Max(0f, 1f - c.GroundSpinDecay * dt);
+            ball.AngularVelocity *= MathF.Max(0f, 1f - c.GroundSpinDecay * dt);
+            ball.Flutter = 0f;
+        }
+
+        // El vuelo real y todas las predicciones usan el mismo paso de arrastre, gravedad, Magnus y turbulencia.
+        private static void AirStep(ref Vec3 pos, ref Vec3 v, ref Vec3 spin, ref float age, float flutter, float phase, float dt, BallConfig c)
+        {
+            float speed = v.Length, drag = c.AirDrag * speed, k = c.MagnusCoefficient;
+            float ax = -drag * v.X + k * (spin.Y * v.Z - spin.Z * v.Y);
+            float ay = -drag * v.Y + k * (spin.Z * v.X - spin.X * v.Z);
+            float az = -c.Gravity - drag * v.Z + k * (spin.X * v.Y - spin.Y * v.X);
+            if (flutter > 0f)
+            {
+                // Dos oscilaciones suaves con frecuencias distintas para que no haya un zigzag periódico.
+                // La fase nace del golpe, así la guía y la grabación repiten exactamente la misma turbulencia.
+                float scale = flutter * speed * MathF.Min(1f, speed / 18f);
+                float sideways = scale * (0.65f * MathF.Sin(age * 14.8f + phase) + 0.35f * MathF.Sin(age * 26.1f - phase));
+                Vec2 direction = v.Horizontal.Normalized;
+                ax -= direction.Y * sideways;
+                ay += direction.X * sideways;
+                az += scale * 0.32f * MathF.Sin(age * 21.3f + phase * 1.7f);
+            }
+
+            float half = 0.5f * dt * dt;
+            pos.X += v.X * dt + ax * half;
+            pos.Y += v.Y * dt + ay * half;
+            pos.Z += v.Z * dt + az * half;
+            v.X += ax * dt;
+            v.Y += ay * dt;
+            v.Z += az * dt;
+            spin *= MathF.Max(0f, 1f - c.SpinDecay * dt);
+            age += dt;
         }
 
         private static void Fly(BallState ball, float dt, BallConfig c)
         {
-            Vec3 v = ball.Vel;
-            float speed = v.Length;
-            float drag = c.AirDrag * speed;
-            float magnus = c.MagnusCoefficient * ball.Spin;
-
-            // Aceleración en el instante inicial; integración exacta para aceleración constante.
-            float ax = -drag * v.X - magnus * v.Y;
-            float ay = -drag * v.Y + magnus * v.X;
-            float az = -c.Gravity - drag * v.Z;
-
-            float half = 0.5f * dt * dt;
-            ball.Pos.X += v.X * dt + ax * half;
-            ball.Pos.Y += v.Y * dt + ay * half;
-            ball.Pos.Z += v.Z * dt + az * half;
-            ball.Vel.X += ax * dt;
-            ball.Vel.Y += ay * dt;
-            ball.Vel.Z += az * dt;
-            ball.Spin *= MathF.Max(0f, 1f - c.SpinDecay * dt);
+            AirStep(ref ball.Pos, ref ball.Vel, ref ball.AngularVelocity, ref ball.FlightAge, ball.Flutter, ball.FlutterPhase, dt, c);
 
             if (ball.Pos.Z <= 0f)
             {
                 ball.Pos.Z = 0f;
+                ball.Flutter = 0f;
                 if (ball.Vel.Z < -c.MinBounceSpeed)
                 {
                     float down = -ball.Vel.Z;

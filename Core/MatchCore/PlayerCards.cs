@@ -71,6 +71,12 @@ namespace Football.Core.MatchCore
         public int HeightCm;
         /// <summary>Edad.</summary>
         public int Age;
+        /// <summary>Control del efecto en la escala 0..99.</summary>
+        public int Curve;
+        /// <summary>Especialidad del jugador en el campo.</summary>
+        public PlayingStyle Style;
+        /// <summary>Tasación actual de carrera, o cero si la ficha es de partido.</summary>
+        public long MarketValue;
         /// <summary>Seis índices.</summary>
         public FaceStats Face;
         /// <summary>Atributos individuales más destacados para su puesto.</summary>
@@ -231,6 +237,7 @@ namespace Football.Core.MatchCore
         {
             PlayerCardInfo card = Fill(p.Name, p.Number, p.Role, p.Attr, age >= 0 ? age : AgeOf(p.Name));
             card.Fitness = p.Stamina;
+            card.Style = p.Style;
             card.Stats = new CardStats { Matches = 1, Goals = p.Stats.Goals, Assists = p.Stats.Assists };
             return card;
         }
@@ -256,12 +263,16 @@ namespace Football.Core.MatchCore
             var card = new PlayerCardInfo
             {
                 Name = name, Number = number, Position = position, Overall = (int)Math.Round(RosterFactory.DisplayRating(attributes, position)),
-                Foot = FootOf(name), HeightCm = HeightCm(name, position), Age = age, Face = Face(attributes)
+                Foot = FootOf(name), HeightCm = HeightCm(name, position), Age = age, Face = Face(attributes), Curve = CurveRating(attributes), Style = PlayingStyles.Of(name, attributes, position)
             };
             TopAttributes(attributes, position, card.TopAttributes);
             card.Compatible.AddRange(CompatibleWith(position));
             return card;
         }
+
+        /// <summary>Índice de curva que combina los atributos técnicos existentes sin añadir campos a las partidas.</summary>
+        public static int CurveRating(AttributeSet attributes) =>
+            (int)Math.Round((Math.Max(attributes[AttributeId.Shooting], attributes[AttributeId.Crossing]) + attributes[AttributeId.FirstTouch]) * 0.5 - 1);
 
         private static int Avg(params int[] values)
         {

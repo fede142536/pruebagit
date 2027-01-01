@@ -588,7 +588,9 @@ namespace Football.Core.MatchCore
             float cut = rules.CutWindow > 0f ? owner.CutTimer / rules.CutWindow : 0f;
             fromBehind = Rules.IsFromBehind(rules, front);
             fromFront = front >= rules.FrontThreshold && facing >= rules.FrontThreshold;
-            return Rules.TackleWinChance(rules, TackleSkill(tackler), owner.Skill(AttributeId.Dribbling), facing, front, cut);
+            float tackle = TackleSkill(tackler);
+            if (FullSided && fromFront && tackler.Style == PlayingStyle.Stopper) tackle = MathUtil.Clamp01(tackle + 0.09f);
+            return Rules.TackleWinChance(rules, tackle, owner.Skill(AttributeId.Dribbling), facing, front, cut);
         }
 
         /// <summary>Con qué disputa: el arquero sale a los pies con las manos, no con el quite de un defensor.</summary>

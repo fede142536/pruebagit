@@ -12,7 +12,7 @@ namespace Football.Core.MatchCore
     /// </summary>
     public sealed class MatchTape
     {
-        private enum Op : byte { Input, SkipCelebration, Shootout, Shout, SecondHalf, Tactics, Talk, SetPieces, Swap, Substitution, ManMark, Formation, DefensiveFormation, PassAssist, Takers, NextTaker, Pace, Style, CancelChanges, CancelChange }
+        private enum Op : byte { Input, SkipCelebration, Shootout, Shout, SecondHalf, Tactics, Talk, SetPieces, Swap, Substitution, ManMark, Formation, DefensiveFormation, PassAssist, Takers, NextTaker, Pace, Style, CancelChanges, CancelChange, StyledInput }
 
         [Flags]
         private enum Keys : uint
@@ -78,7 +78,10 @@ namespace Football.Core.MatchCore
         public void SetInput(in MatchInput input)
         {
             Keys keys = Pack(input);
-            MatchInput rounded = Unpack(keys, Steps(input.Move.X), Steps(input.Move.Y), Level(input.ShootPower), Level(input.PassPower), Level(input.CrossPower), input.TacticStep, Steps(input.AimSide), Level(input.AimHeight));
+            byte curveStrength = Level(input.CurveStrength);
+            ShotEffect effect = input.Effect;
+            bool styled = curveStrength != 0 || effect != ShotEffect.Natural;
+            MatchInput rounded = Unpack(keys, Steps(input.Move.X), Steps(input.Move.Y), Level(input.ShootPower), Level(input.PassPower), Level(input.CrossPower), input.TacticStep, Steps(input.AimSide), Level(input.AimHeight), curveStrength, effect);
             _engine.SetInput(0, rounded);
             bool held = (keys & ~(Keys.Held | Keys.Power)) == Keys.None;
             if (_any && held && Same(rounded, _last))
@@ -88,7 +91,7 @@ namespace Football.Core.MatchCore
 
             _any = true;
             _last = rounded;
-            Begin(Op.Input);
+            Begin(styled ? Op.StyledInput : Op.Input);
             Number((uint)keys);
             Byte((byte)Steps(input.Move.X));
             Byte((byte)Steps(input.Move.Y));
@@ -108,6 +111,12 @@ namespace Football.Core.MatchCore
             {
                 Byte((byte)Steps(input.AimSide));
                 Byte(Level(input.AimHeight));
+            }
+
+            if (styled)
+            {
+                Byte(curveStrength);
+                Byte((byte)effect);
             }
         }
 
@@ -424,6 +433,7 @@ namespace Football.Core.MatchCore
             switch (op)
             {
                 case Op.Input:
+                case Op.StyledInput:
                     var keys = (Keys)r.Number();
                     var x = (sbyte)r.Byte();
                     var y = (sbyte)r.Byte();
@@ -433,9 +443,11 @@ namespace Football.Core.MatchCore
                     bool aim = (keys & Keys.Aim) != 0;
                     sbyte side = aim ? (sbyte)r.Byte() : (sbyte)0;
                     byte height = aim ? r.Byte() : (byte)0;
+                    byte strength = op == Op.StyledInput ? r.Byte() : (byte)0;
+                    ShotEffect effect = op == Op.StyledInput ? (ShotEffect)r.Byte() : ShotEffect.Natural;
                     if (!changesOnly)
                     {
-                        SetInput(Unpack(keys, x, y, shoot, pass, cross, preset, side, height));
+                        SetInput(Unpack(keys, x, y, shoot, pass, cross, preset, side, height, strength, effect));
                     }
 
                     break;
@@ -505,7 +517,7 @@ namespace Football.Core.MatchCore
         private static byte Level(float v) => (byte)MathF.Round(MathUtil.Clamp01(v) * PowerSteps);
 
         /// <summary>El mismo pedido después de pasar por la cinta: lo que un botón nuevo no agregue acá se pierde en el partido (las pruebas revisan todos los campos).</summary>
-        internal static MatchInput RoundTrip(in MatchInput i) => Unpack(Pack(i), 0, 0, Level(i.ShootPower), Level(i.PassPower), Level(i.CrossPower), i.TacticStep, 0, 0);
+        internal static MatchInput RoundTrip(in MatchInput i) => Unpack(Pack(i), 0, 0, Level(i.ShootPower), Level(i.PassPower), Level(i.CrossPower), i.TacticStep, 0, 0, Level(i.CurveStrength), i.Effect);
 
         private static Keys Pack(in MatchInput i)
         {
@@ -544,7 +556,7 @@ namespace Football.Core.MatchCore
             return k;
         }
 
-        private static MatchInput Unpack(Keys k, sbyte x, sbyte y, byte shoot, byte pass, byte cross, int preset, sbyte side, byte height) => new MatchInput
+        private static MatchInput Unpack(Keys k, sbyte x, sbyte y, byte shoot, byte pass, byte cross, int preset, sbyte side, byte height, byte strength, ShotEffect effect) => new MatchInput
         {
             Move = new Vec2(x / StickSteps, y / StickSteps), ShootPower = shoot / PowerSteps, PassPower = pass / PowerSteps, CrossPower = cross / PowerSteps, TacticStep = preset,
             Sprint = (k & Keys.Sprint) != 0, Press = (k & Keys.Press) != 0, SecondPress = (k & Keys.SecondPress) != 0, Contain = (k & Keys.Contain) != 0,
@@ -554,11 +566,13 @@ namespace Football.Core.MatchCore
             Call = (k & Keys.Call) != 0, OneTwo = (k & Keys.OneTwo) != 0, Drop = (k & Keys.Drop) != 0, Rush = (k & Keys.Rush) != 0,
             ShootHeld = (k & Keys.ShootHeld) != 0, PassHeld = (k & Keys.PassHeld) != 0,
             HasAim = (k & Keys.Aim) != 0, Dive = (k & Keys.Dive) != 0, Strike = (k & Keys.Strike) != 0, Curve = (k & Keys.CurveLeft) != 0 ? 1 : (k & Keys.CurveRight) != 0 ? -1 : 0,
+            CurveStrength = strength / PowerSteps, Effect = effect,
             AimSide = (k & Keys.Aim) != 0 ? side / StickSteps : 0f, AimHeight = (k & Keys.Aim) != 0 ? height / PowerSteps : 0f
         };
 
         // Solo lo que el motor mantiene de un cuadro a otro: con eso igual y sin impulsos, repetir la llamada no cambia nada.
         private static bool Same(in MatchInput a, in MatchInput b) => a.Move.X == b.Move.X && a.Move.Y == b.Move.Y && a.ShootPower == b.ShootPower && a.AimSide == b.AimSide && a.AimHeight == b.AimHeight
+            && a.CurveStrength == b.CurveStrength && a.Effect == b.Effect
             && (Pack(a) & Keys.Held) == (Pack(b) & Keys.Held);
 
         private void Begin(Op op)

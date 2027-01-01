@@ -59,7 +59,8 @@ namespace Football.Game
             new[] { EntranceShot.Stadium, EntranceShot.Faces, EntranceShot.Backs, EntranceShot.Out, EntranceShot.Stand, EntranceShot.Sky, EntranceShot.Lines, EntranceShot.Toss, EntranceShot.Huddle, EntranceShot.Kickoff },
             new[] { EntranceShot.Drone, EntranceShot.Walk, EntranceShot.Stand, EntranceShot.Lines, EntranceShot.Greet, EntranceShot.Toss, EntranceShot.Kickoff },
             new[] { EntranceShot.Faces, EntranceShot.Burst, EntranceShot.Popular, EntranceShot.Lines, EntranceShot.Toss, EntranceShot.Huddle, EntranceShot.Kickoff },
-            new[] { EntranceShot.Stadium, EntranceShot.Captains, EntranceShot.Boots, EntranceShot.Stand, EntranceShot.Sky, EntranceShot.Lines, EntranceShot.Photo, EntranceShot.Toss, EntranceShot.Kickoff }
+            new[] { EntranceShot.Stadium, EntranceShot.Captains, EntranceShot.Boots, EntranceShot.Stand, EntranceShot.Sky, EntranceShot.Lines, EntranceShot.Photo, EntranceShot.Toss, EntranceShot.Kickoff },
+            new[] { EntranceShot.Stadium, EntranceShot.Faces, EntranceShot.Burst, EntranceShot.Popular, EntranceShot.Lines, EntranceShot.Toss, EntranceShot.Huddle, EntranceShot.Kickoff }
         };
 
         private readonly EntranceTuning _t;
@@ -72,7 +73,9 @@ namespace Football.Game
         private readonly PlayerPit _pit; // el local sale por su propio túnel (null = los dos por la manga)
 
         /// <summary>Versiones de la entrada: la de siempre y tres más.</summary>
-        public static int Variants => Orders.Length;
+        public static int Variants => Orders.Length - 1;
+
+        internal const int BocaWelcome = 4;
 
         /// <summary>La toma es dentro de la manga: la cancha se oye apagada y no se ve la tribuna.</summary>
         /// <param name="shot">Toma.</param>

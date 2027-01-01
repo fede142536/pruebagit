@@ -119,7 +119,8 @@ namespace Football.Core.MatchCore
             ball.Pos = at;
             float keep = caught ? MathF.Exp(-c.Friction * dt) : 1f;
             ball.Vel = velocity * keep;
-            ball.Spin *= keep;
+            ball.AngularVelocity *= keep;
+            ball.Flutter = 0f;
         }
     }
 }

@@ -113,8 +113,15 @@ namespace Football.Game
             _potential.text = card.Potential > 0 ? Locale.Get("card.potential") + " " + card.Potential.ToString(CultureInfo.InvariantCulture) : string.Empty;
             _potential.color = card.Potential > card.Overall ? Grade(card.Potential) : UiTheme.TextDim; // en verde si todavía puede crecer
             _name.text = (card.Number > 0 ? card.Number + "  " : string.Empty) + PlayerLabels.Surname(card.Name).ToUpperInvariant();
-            _valuation.text = PlayerCards.Valuation(card.Name);
-            _body.text = Locale.Get("card.foot." + (int)card.Foot) + "  ·  " + card.HeightCm + " cm  ·  " + card.Age + " " + Locale.Get("card.years");
+            _valuation.text = card.MarketValue > 0 ? CareerText.Money(card.MarketValue) : PlayerCards.Valuation(card.Name);
+            if (card.Style != PlayingStyle.Ordinary)
+            {
+                string style = Locale.Get("card.style." + (int)card.Style);
+                _valuation.text = string.IsNullOrEmpty(_valuation.text) ? style : style + "\n" + _valuation.text;
+            }
+            _body.text = Locale.Get("card.foot." + (int)card.Foot) + "  ·  " + card.HeightCm + " cm  ·  " + card.Age + " " + Locale.Get("card.years")
+                + "  ·  " + string.Format(Locale.Get("card.curve"), card.Curve);
+            UiKit.FitToBox(_body);
             FaceStats f = card.Face;
             int[] values = { f.Pace, f.Shooting, f.Passing, f.Dribbling, f.Defending, f.Physical };
             for (int i = 0; i < 6; i++)

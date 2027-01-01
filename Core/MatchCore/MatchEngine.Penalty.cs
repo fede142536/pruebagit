@@ -195,7 +195,8 @@ namespace Football.Core.MatchCore
                 _taker.Action = PlayerAction.Kick;
                 _taker.ActionDisplayTimer = left + Config.Tuning.KickDisplay;
                 CueSetPieceContact(_taker, left, ManualPenalty || !_pendingHuman ? 0 : _pendingInput.Curve,
-                    !ManualPenalty && _pendingHuman && !_pendingInput.Shoot && (_pendingInput.Pass || _pendingInput.Through));
+                    !ManualPenalty && _pendingHuman && !_pendingInput.Shoot && (_pendingInput.Pass || _pendingInput.Through),
+                    _pendingInput.CurveStrength, ManualPenalty || !_pendingHuman ? ShotEffect.Natural : _pendingInput.Effect);
             }
 
             if (left > 0f)
@@ -222,7 +223,7 @@ namespace Football.Core.MatchCore
             BeginRestartKick(_taker);
             if (_pendingHuman)
             {
-                _kickCurve = penalty ? 0 : _pendingInput.Curve;
+                ChooseSpin(penalty ? default : _pendingInput);
                 ShootByHand(_taker, Teams[_taker.Team], _pendingInput);
             }
             else

@@ -200,6 +200,47 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(MathF.Abs(ball.Pos.Y), Is.GreaterThan(0.5f));
         }
 
+        [TestCase(1f)]
+        [TestCase(-1f)]
+        public void TopspinDropsAndBackspinLiftsInEitherDirection(float end)
+        {
+            BallState Shot(float dip)
+            {
+                var ball = new BallState { Pos = new Vec3(0f, 0f, 2f) };
+                Ballistics.Launch(ball, new Vec2(end, 0f), 25f, 0.18f, new BallFlight(0f, dip));
+                Run(ball, 0.55f);
+                return ball;
+            }
+
+            BallState top = Shot(38f), flat = Shot(0f), back = Shot(-38f);
+            Assert.That(top.Pos.Z, Is.LessThan(flat.Pos.Z - 0.20f));
+            Assert.That(back.Pos.Z, Is.GreaterThan(flat.Pos.Z + 0.20f));
+            Assert.That(top.Pos.Y, Is.Zero.Within(0.001f));
+            Assert.That(back.Pos.Y, Is.Zero.Within(0.001f));
+        }
+
+        [Test]
+        public void AShotWithoutRotationCanFlutterAndPredictItsOwnPath()
+        {
+            var ball = new BallState { Pos = new Vec3(0f, 0f, 3f) };
+            Ballistics.Launch(ball, new Vec2(1f, 0f), 29f, 0.11f, new BallFlight(0f, 0f, 0.32f));
+            var copy = new BallState();
+            copy.CopyFrom(ball);
+            Assert.That(BallPhysics.CrossesPlane(copy, _cfg.Ball, 14f, _dt, out Vec3 expected, out float time), Is.True);
+            Vec3 before = ball.Pos;
+            for (int i = 0; i < 240 && ball.Pos.X < 14f; i++)
+            {
+                before = ball.Pos;
+                BallPhysics.Step(ball, _dt, _cfg.Ball, _pitch);
+            }
+
+            Vec3 crossing = before + (ball.Pos - before) * ((14f - before.X) / (ball.Pos.X - before.X));
+            Assert.That(time, Is.Positive);
+            Assert.That(ball.AngularVelocity.Length, Is.Zero);
+            Assert.That(MathF.Abs(crossing.Y), Is.GreaterThan(0.02f));
+            Assert.That(Vec3.Distance(crossing, expected), Is.LessThan(0.0001f));
+        }
+
         [Test]
         public void WithoutSpin_TheBallDoesNotDrift()
         {

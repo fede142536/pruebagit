@@ -153,7 +153,7 @@ namespace Football.Core.Career
                 _scouting.Restore(clubId, playerId, knowledge);
             }
 
-            _market = new TransferMarket(_cfg.Management);
+            _market = new TransferMarket(_cfg.Management, (player, rating) => CompetitivePerformance(player.Id, rating));
             int nextPlayer = data.Players.Keys.Where(id => !OutsideMarket.Owns(id)).DefaultIfEmpty(0).Max() + 1; // los de afuera de la liga tienen su propia numeración
             if (data.Ops.Blobs.TryGetValue(YouthNextIdKey, out string savedNext) && int.TryParse(savedNext, NumberStyles.Integer, CultureInfo.InvariantCulture, out int saved))
             {
@@ -931,7 +931,9 @@ namespace Football.Core.Career
             Player p = Data.Players[playerId];
             Data.Conditions.TryGetValue(playerId, out PlayerCondition c);
             Data.SeasonStats.TryGetValue(playerId, out CardStats s);
-            return PlayerCards.FromPlayer(p, c, s, Data.Today);
+            PlayerCardInfo card = PlayerCards.FromPlayer(p, c, s, Data.Today);
+            card.MarketValue = MarketValueOf(p);
+            return card;
         }
 
         // Las partidas viejas guardaron el valor del club en dólares (como viene en el archivo) y no en pesos: se convierte una sola vez al abrirlas.

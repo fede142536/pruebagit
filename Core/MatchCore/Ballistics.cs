@@ -4,6 +4,28 @@ using Football.Core.Domain;
 
 namespace Football.Core.MatchCore
 {
+    /// <summary>Efecto al salir del botín: giro vertical, giro hacia delante y fuerza de la turbulencia.</summary>
+    public readonly struct BallFlight
+    {
+        /// <summary>Giro vertical (rad/s).</summary>
+        public readonly float Side;
+        /// <summary>Giro hacia delante (rad/s); negativo para el giro hacia atrás.</summary>
+        public readonly float Dip;
+        /// <summary>Intensidad del vaivén de un balón sin rotación.</summary>
+        public readonly float Flutter;
+
+        /// <summary>Combina los ejes de efecto de un golpe.</summary>
+        public BallFlight(float side, float dip = 0f, float flutter = 0f)
+        {
+            Side = side;
+            Dip = dip;
+            Flutter = flutter;
+        }
+
+        /// <summary>Convierte el efecto en el vector de giro, perpendicular al avance cuando hay caída rápida.</summary>
+        public Vec3 Axis(Vec2 direction) => new Vec3(-direction.Y * Dip, direction.X * Dip, Side);
+    }
+
     /// <summary>Cálculo de velocidades de salida para que el balón llegue a donde se quiere.</summary>
     public static class Ballistics
     {
@@ -87,10 +109,17 @@ namespace Football.Core.MatchCore
         /// <param name="spin">Giro (rad/s).</param>
         public static void Launch(BallState ball, Vec2 direction, float speed, float loftAngle, float spin)
         {
+            Launch(ball, direction, speed, loftAngle, new BallFlight(spin));
+        }
+
+        /// <summary>Da la velocidad de salida y fija los ejes de giro del golpe para todo el vuelo.</summary>
+        public static void Launch(BallState ball, Vec2 direction, float speed, float loftAngle, BallFlight flight)
+        {
             Vec2 d = direction.Normalized;
             float horizontal = speed * MathF.Cos(loftAngle);
             ball.Vel = new Vec3(d.X * horizontal, d.Y * horizontal, speed * MathF.Sin(loftAngle));
-            ball.Spin = spin;
+            float phase = d.Angle * 2.7f + ball.Pos.X * 0.37f + ball.Pos.Y * 0.73f;
+            ball.SetSpin(flight.Axis(d), flight.Flutter, phase);
         }
     }
 }

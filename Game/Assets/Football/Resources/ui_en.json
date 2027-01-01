@@ -3178,5 +3178,14 @@
   "lineup.rotation_ready": "No available starter needs rest.",
   "lineup.rotation_rest": "Suggested rest for {0}",
   "lineup.rotation_out": "Unavailable ({1}) · {0}",
-  "lineup.rotation_empty": "Save a lineup in this slot to compare it."
+  "lineup.rotation_empty": "Save a lineup in this slot to compare it.",
+  "touch.spin.0": "SPIN",
+  "touch.spin.1": "DIP",
+  "touch.spin.2": "FLOAT",
+  "touch.spin.3": "KNUCKLE",
+  "card.style.1": "Playmaker",
+  "card.style.2": "Dribbler",
+  "card.style.3": "Finisher",
+  "card.style.4": "Ball winner",
+  "card.curve": "Curve {0}"
 }

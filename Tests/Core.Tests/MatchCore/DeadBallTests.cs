@@ -360,6 +360,33 @@ namespace Football.Core.Tests.MatchCore
             }
         }
 
+        [TestCase(ShotEffect.Natural, 1)]
+        [TestCase(ShotEffect.Dip, -1)]
+        [TestCase(ShotEffect.Float, 1)]
+        [TestCase(ShotEffect.Knuckle, 0)]
+        public void DottedGuideUsesTheBallPhysicsFromTheActualKick(ShotEffect effect, int curve)
+        {
+            MatchEngine e = Kick(12, RestartKind.FreeKick, new Vec2(23f, 2f));
+            e.Teams[0].Difficulty.PlayerErrorScale = 0f;
+            e.Config.Ai.ShotLoftErrorDeg = 0f;
+            Until(e, () => e.AwaitingHumanRestart, 15f);
+            MatchInput input = Aim(e, 0.85f, 1.65f, 0.67f, curve);
+            input.CurveStrength = 0.84f;
+            input.Effect = effect;
+            var dots = new Vec3[12];
+            Assert.That(e.PreviewFreeKick(input, dots), Is.EqualTo(dots.Length));
+
+            Take(e, input, 0f);
+            Vec3 start = e.Ball.Pos;
+            float dt = e.Config.FixedDeltaTime();
+            for (int i = 0; i < dots.Length; i++)
+            {
+                Assert.That(BallPhysics.CrossesPlane(e.Ball, e.Config.Ball, dots[i].X, dt, out Vec3 cross), Is.True);
+                Assert.That(Vec3.Distance(cross, dots[i]), Is.LessThan(0.005f), "la guía respeta el giro y el arrastre");
+                Assert.That(dots[i].X, Is.Not.EqualTo(start.X));
+            }
+        }
+
         [Test]
         public void TheOutsideOfTheFoot_BendsLess()
         {

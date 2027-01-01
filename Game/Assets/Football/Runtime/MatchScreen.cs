@@ -1131,7 +1131,7 @@ namespace Football.Game
                     {
                         // La entrada de los equipos: la manga, el recibimiento, las formaciones, el sorteo y la arenga (un toque la salta).
                         _view.BeginTeamIntro(_current, _hostIsSecondTeam, _engine.Teams[0].Formation.Name, _engine.Teams[1].Formation.Name, CaptainOf(_homeSetup), CaptainOf(_awaySetup),
-                            SceneRotation.Next(SceneRotation.Entrance, EntranceScript.Variants));
+                            SceneRotation.Next(SceneRotation.Entrance, EntranceScript.Variants), HasBocaWelcome());
                         ApplyControlsVisibility();
                         _hint.text = Locale.Get("intro.skip");
                         _hintTimer = ViewTuning.Current.Entrance.HintSeconds;
@@ -2203,7 +2203,8 @@ namespace Football.Game
                     HasBall = hasBall, OwnHalf = ownHalf && !ownRestart, // en tus saques, TIRO y CENTRO desde cualquier lado
                     KeeperLocked = _engine.Teams[0].KeeperLock, HasKeeper = _engine.Teams[0].HasKeeper, Header = _engine.HeaderChance(0),
                     Clearing = _engine.ClearanceChance(0), InHands = _engine.KeeperSecondsLeft(0) >= 0f, CanRush = _engine.KeeperCanRush(0), Penalty = PenaltyTurn,
-                    DeadBall = ownRestart && kind != RestartKind.ThrowIn && kind != RestartKind.KickOff, LeftFooted = FootOfKicker < 0
+                    DeadBall = ownRestart && kind != RestartKind.ThrowIn && kind != RestartKind.KickOff,
+                    CornerKick = ownRestart && kind == RestartKind.Corner, LeftFooted = FootOfKicker < 0
                 });
                 ShowRestartHelp(kind);
             }
@@ -2309,12 +2310,9 @@ namespace Football.Game
                     _kickPath = new Vec3[_view.KickDots];
                 }
 
-                float charge = _controls.ShootCharge;
-                count = _engine.PreviewFreeKick(new MatchInput
-                {
-                    HasAim = true, AimSide = -_engine.Teams[0].AttackDirection * _controls.AimSide, AimHeight = _controls.AimHeight, Shoot = charge > 0f,
-                    ShootPower = charge > 0f ? TouchControls.ShotPower(charge) : 0f, Curve = _controls.Curve
-                }, _kickPath);
+                MatchInput preview = _controls.KickPreview();
+                preview.AimSide *= -_engine.Teams[0].AttackDirection;
+                count = _engine.PreviewFreeKick(preview, _kickPath);
             }
 
             _view.SetKickPath(_kickPath, count);
@@ -2345,6 +2343,12 @@ namespace Football.Game
         private void AimCross()
         {
             Restart restart = _engine.CurrentRestart;
+            if (restart.Kind == RestartKind.Corner)
+            {
+                float attack = _engine.Teams[0].AttackDirection;
+                _controls.CornerLine = new Vector2(attack * (_engine.Pitch.HalfLength - 9f) - restart.Position.X, -restart.Position.Y).normalized;
+            }
+
             bool any = restart.Kind == RestartKind.Corner || restart.Indirect; // todos los botones son un centro; en el tiro libre directo, solo CENTRO (TIRO va al arco)
             float charge = any ? Mathf.Max(_controls.CrossCharge, Mathf.Max(_controls.PassCharge, _controls.ShootCharge)) : _controls.CrossCharge;
             bool aimed = any && _controls.Stick.sqrMagnitude > 0.01f;
@@ -2738,6 +2742,17 @@ namespace Football.Game
             {
                 SetPaused(true);
             }
+        }
+
+        private bool HasBocaWelcome()
+        {
+            TeamDefinition host = _hostIsSecondTeam ? _awayTeam : _homeTeam;
+            TeamDefinition guest = _hostIsSecondTeam ? _homeTeam : _awayTeam;
+            if (host?.Name != "Boca Juniors") return false;
+            if (guest?.Name == "River Plate") return true;
+            if (_bookmark != null && Football.Core.Career.CareerSession.IsPreSeason(_bookmark.FixtureId)) return false;
+            return _knockout || TeamCatalog.Database.RivalryBetween(host.Name, guest?.Name) >= RivalryLevel.Derby
+                || TitleWith?.Invoke(3, 0, 0, 0) != null || TitleWith?.Invoke(0, 3, 0, 0) != null;
         }
 
         private EntranceShot? _entranceShot;

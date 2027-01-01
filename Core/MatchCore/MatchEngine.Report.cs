@@ -132,9 +132,7 @@ namespace Football.Core.MatchCore
         /// <summary>Simula el vuelo del balón sin jugadores: ¿cruza la línea de gol entre los palos y bajo el larguero?</summary>
         private bool TrajectoryOnTarget(float attackDirection)
         {
-            _shotProbe.Pos = Ball.Pos;
-            _shotProbe.Vel = Ball.Vel;
-            _shotProbe.Spin = Ball.Spin;
+            _shotProbe.CopyFrom(Ball);
             float dt = _dt;
             int steps = (int)(Config.Tuning.OnTargetProbeSeconds / dt);
             for (int i = 0; i < steps; i++)

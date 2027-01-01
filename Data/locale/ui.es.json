@@ -3178,5 +3178,14 @@
   "lineup.rotation_ready": "Ningún titular disponible necesita descanso.",
   "lineup.rotation_rest": "Descanso sugerido para {0}",
   "lineup.rotation_out": "Bajas ({1}) · {0}",
-  "lineup.rotation_empty": "Guardá una alineación en esta ranura para compararla."
+  "lineup.rotation_empty": "Guardá una alineación en esta ranura para compararla.",
+  "touch.spin.0": "EFECTO",
+  "touch.spin.1": "CAÍDA",
+  "touch.spin.2": "FLOTADO",
+  "touch.spin.3": "SECO",
+  "card.style.1": "Organizador",
+  "card.style.2": "Regateador",
+  "card.style.3": "Definidor",
+  "card.style.4": "Especialista en el quite",
+  "card.curve": "Curva {0}"
 }

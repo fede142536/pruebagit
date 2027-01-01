@@ -23,6 +23,8 @@ namespace Football.Game
         public PenaltyRole Penalty;
         /// <summary>Saque tuyo con la pelota quieta (córner, tiro libre, saque de arco): también se puede tirar con comba.</summary>
         public bool DeadBall;
+        /// <summary>El saque es un córner propio.</summary>
+        public bool CornerKick;
         /// <summary>El que le va a pegar es zurdo: el interior y el exterior del pie quedan al revés.</summary>
         public bool LeftFooted;
 
@@ -32,6 +34,6 @@ namespace Football.Game
         public bool Same(PadContext other) =>
             HasBall == other.HasBall && OwnHalf == other.OwnHalf && KeeperLocked == other.KeeperLocked && HasKeeper == other.HasKeeper && Header == other.Header
             && Clearing == other.Clearing && InHands == other.InHands && CanRush == other.CanRush && Penalty == other.Penalty
-            && DeadBall == other.DeadBall && LeftFooted == other.LeftFooted;
+            && DeadBall == other.DeadBall && CornerKick == other.CornerKick && LeftFooted == other.LeftFooted;
     }
 }

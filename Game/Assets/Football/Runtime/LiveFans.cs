@@ -43,7 +43,7 @@ namespace Football.Game
 
         private const int DistinctBodies = 12;
         private const uint ShirtShare = 55u; // de cada cien, los que seguro llevan una camiseta del club
-        private const float PairGap = 0.25f, ScarfLength = 0.86f, ScarfWidth = 0.15f, ScarfDroop = 0.22f, ScarfLag = 0.9f, ScaleFrom = 0.93f, ScaleSpan = 0.09f, FaceSpread = 16f, SurgeForward = 0.3f;
+        private const float PairGap = 0.25f, ScarfLength = 0.86f, ScarfWidth = 0.15f, ScarfDroop = 0.22f, ScarfLag = 0.9f, ScaleFrom = 0.93f, ScaleSpan = 0.09f, FaceSpread = 16f, SurgeForward = 0.10f;
         private static readonly int GapId = Shader.PropertyToID("_FootballCrowdGap");
 
         private readonly GameObject _group;
@@ -107,7 +107,7 @@ namespace Football.Game
                     yaw = fan.Side * 9f;
                 }
 
-                fan.Seat = new Vector3(along, 0f, (file - (files - 1) * 0.5f) * -fileGap);
+                fan.Seat = new Vector3(along, 0f, (file - (files - 1) * 0.5f) * -Mathf.Min(fileGap, 0.23f));
                 int body = (int)((h >> 5) % (uint)(shirts > 0 && (h >> 25) % 100u < ShirtShare ? shirts : bodies));
                 fan.Figure = new LiveFigure(_group.transform, "Hincha", mesh[body], materials);
                 fan.Figure.Root.localScale = Vector3.one * (ScaleFrom + ((h >> 14) & 255) / 255f * ScaleSpan);

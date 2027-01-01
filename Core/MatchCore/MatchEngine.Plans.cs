@@ -563,7 +563,8 @@ namespace Football.Core.MatchCore
             {
                 if (Airborne && t <= LandTime)
                 {
-                    return Start + Velocity * t;
+                    float share = t / LandTime;
+                    return Start + Velocity * t + (Landing - Start - Velocity * LandTime) * (share * share);
                 }
 
                 float tt = MathF.Min(t - (Airborne ? LandTime : 0f), StopTime);
@@ -582,7 +583,7 @@ namespace Football.Core.MatchCore
                 Start = Ball.Pos.Horizontal, Velocity = velocity, Direction = velocity.Normalized, Landing = Ball.Pos.Horizontal, GroundSpeed = speed,
                 Decel = Config.Ball.RollDeceleration
             };
-            path.Airborne = PredictLanding(out _, out path.LandTime);
+            path.Airborne = PredictLanding(out path.Landing, out path.LandTime);
             if (path.Airborne)
             {
                 float g = Config.Ball.Gravity;
@@ -594,7 +595,6 @@ namespace Football.Core.MatchCore
                     path.PlayableFrom = MathF.Min(path.PlayableFrom, path.LandTime);
                 }
 
-                path.Landing = path.Start + velocity * path.LandTime;
                 float down = MathF.Max(0f, g * path.LandTime - Ball.Vel.Z);
                 path.GroundSpeed = speed * Config.Ball.HorizontalRetention(down);
             }

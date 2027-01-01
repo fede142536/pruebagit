@@ -27,6 +27,7 @@ namespace Football.Core.Tests.Career
 
             PlayerCondition c = s.Data.Conditions[p.Id];
             c.Form = form;
+            c.SeasonMinutes = 900f;
             c.Morale = 60f;
             c.InReserve = false;
             return p;
@@ -96,6 +97,27 @@ namespace Football.Core.Tests.Career
             float well = Year(good, Make(good, 0, 35, 8f)), poorly = Year(bad, Make(bad, 0, 35, 4f));
             Assert.That(well, Is.GreaterThan(poorly));
             Assert.That(poorly, Is.LessThan(0f));
+        }
+
+        [Test]
+        public void TheMarketRespondsToSustainedFormAndUsesTheSameValueOnTheCard()
+        {
+            CareerSession s = New();
+            Player p = Make(s, 0, 24, 6.15f);
+            PlayerCondition condition = s.Data.Conditions[p.Id];
+            long neutral = s.MarketValueOf(p);
+            condition.Form = 9f;
+            condition.SeasonMinutes = 90f;
+            Assert.That(s.MarketValueOf(p), Is.EqualTo(neutral));
+
+            condition.SeasonMinutes = 720f;
+            long rising = s.MarketValueOf(p);
+            Assert.That(rising, Is.GreaterThan(neutral));
+            Assert.That(rising, Is.LessThanOrEqualTo(neutral * 1.25));
+            Assert.That(s.Card(p.Id).MarketValue, Is.EqualTo(rising));
+
+            condition.Form = 4f;
+            Assert.That(s.MarketValueOf(p), Is.LessThan(neutral));
         }
 
         [Test]

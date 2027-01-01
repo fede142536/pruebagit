@@ -41,8 +41,11 @@ namespace Football.Core.MatchCore
             }
 
             float t = (end * Pitch.HalfLength - Ball.Pos.X) / Ball.Vel.X;
-            return t > 0f && t < Config.Tuning.KeeperDiveWindow
-                   && MathF.Abs(Ball.Pos.Y + Ball.Vel.Y * t) < Pitch.GoalHalfWidth + Config.Tuning.KeeperLateralBand;
+            if (t <= 0f || t >= Config.Tuning.KeeperDiveWindow) return false;
+            if (Ball.Spin != 0f && BallPhysics.CrossesPlane(Ball, Config.Ball, end * Pitch.HalfLength, _dt, out Vec3 curled))
+                return MathF.Abs(curled.Y) < Pitch.GoalHalfWidth + Config.Tuning.KeeperLateralBand;
+
+            return MathF.Abs(Ball.Pos.Y + Ball.Vel.Y * t) < Pitch.GoalHalfWidth + Config.Tuning.KeeperLateralBand;
         }
 
         /// <summary>Dónde y cuándo pasa el balón por el plano de las manos del arquero, contando el freno del aire, la gravedad y la comba.</summary>
@@ -62,6 +65,10 @@ namespace Football.Core.MatchCore
             }
 
             BallConfig b = Config.Ball;
+            if ((Ball.AngularVelocity.Length > 0.01f || Ball.Flutter > 0f)
+                && BallPhysics.CrossesPlane(Ball, b, plane, _dt, out at, out time) && at.Z >= 0f)
+                return true;
+
             float drag = b.AirDrag * Ball.Vel.Length;
             time = drag > MathUtil.Epsilon ? (MathF.Exp(drag * straight) - 1f) / drag : straight;
             float z = Ball.Pos.Z + Ball.Vel.Z * time - 0.5f * b.Gravity * time * time;

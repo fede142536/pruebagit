@@ -54,7 +54,8 @@ namespace Football.Core.Management
                 cond.Fitness = Math.Max(0f, Math.Min(cond.Fitness, p.StaminaLeft) - c.MatchWearPer90 * MathUtil.Clamp01(p.Minutes / 90f));
                 if (p.Rating > 0f)
                 {
-                    cond.Form += weight * c.FormSmoothing * (p.Rating - cond.Form);
+                    float sample = MathUtil.Clamp01(p.Minutes / 60f);
+                    cond.Form += weight * sample * c.FormSmoothing * (p.Rating - cond.Form);
                     cond.Morale += weight * c.RatingMorale * (p.Rating - 6f);
                 }
 

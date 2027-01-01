@@ -103,6 +103,7 @@ namespace Football.Core.MatchCore
             }
 
             float eagerness = m.AiSkillBaseRate + m.AiSkillDribblingRate * p.Skill(AttributeId.Dribbling);
+            if (FullSided && p.Style == PlayingStyle.Dribbler) eagerness *= 1.32f;
             if (_rng.NextFloat() >= eagerness * Teams[p.Team].Difficulty.PlayerErrorScale)
             {
                 return false;
@@ -131,6 +132,7 @@ namespace Football.Core.MatchCore
             float pressure = 1f - MathUtil.Clamp01(NearestOpponentDistance(p.Pos, p.Team) / Config.Tuning.PressureRange);
             float chance = m.SkillBaseSuccess + m.SkillDribblingWeight * p.Skill(AttributeId.Dribbling) + m.SkillAgilityWeight * p.Skill(AttributeId.Agility)
                            - m.SkillPressurePenalty * pressure;
+            if (FullSided && p.Style == PlayingStyle.Dribbler) chance += 0.08f;
             if (ContainerNear(p))
             {
                 chance *= m.ContainSkillScale;
@@ -326,6 +328,10 @@ namespace Football.Core.MatchCore
             {
                 return false;
             }
+
+            if ((Ball.AngularVelocity.Length > 0.01f || Ball.Flutter > 0f)
+                && BallPhysics.DropTo(Ball, Config.Ball, 0f, _dt, out point, out seconds))
+                return true;
 
             float g = Config.Ball.Gravity;
             float discriminant = Ball.Vel.Z * Ball.Vel.Z + 2f * g * Ball.Pos.Z;

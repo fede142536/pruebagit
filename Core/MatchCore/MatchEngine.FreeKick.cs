@@ -73,11 +73,11 @@ namespace Football.Core.MatchCore
             TrackPracticeShot(p, power, new Vec2(team.AttackDirection * Pitch.HalfLength, y) - Ball.Pos.Horizontal, z, true);
             float speed = HandSpeed(p, power, _kickCurve);
             error *= SpoilTheShot(distance, ref y, ref z, ref speed);
-            float spin = CurveSpin(p, _kickCurve);
+            BallFlight flight = FlightOf(p, CurveSpin(p, _kickCurve, _kickCurveStrength), _kickEffect, power);
             _penaltyY = y;
             _penaltyZ = z;
-            AimThrough(new Vec3(team.AttackDirection * Pitch.HalfLength, y, z), speed, spin, out float angle, out float loft);
-            Ballistics.Launch(Ball, Vec2.FromAngle(angle + _rng.NextGaussian(0f, error)), speed, MathF.Max(0f, loft + _rng.NextGaussian(0f, error)), spin);
+            AimThrough(new Vec3(team.AttackDirection * Pitch.HalfLength, y, z), speed, flight, out float angle, out float loft);
+            Ballistics.Launch(Ball, Vec2.FromAngle(angle + _rng.NextGaussian(0f, error)), speed, MathF.Max(0f, loft + _rng.NextGaussian(0f, error)), flight);
             AfterKick(p, KickKind.Shot, null);
             _aimedLive = !penalty;
             if (penalty && _shootout != null)
@@ -113,20 +113,32 @@ namespace Football.Core.MatchCore
 
             float goal = Teams[_restart.Team].AttackDirection * Pitch.HalfLength;
             TakeAim(input.AimSide, input.AimHeight, out float y, out float z);
-            float speed = HandSpeed(_taker, HandPower(input), input.Curve), spin = CurveSpin(_taker, input.Curve);
-            AimThrough(new Vec3(goal, y, z), speed, spin, out float angle, out float loft);
+            float power = HandPower(input), speed = HandSpeed(_taker, power, input.Curve);
+            BallFlight flight = HandFlight(_taker, input, power);
+            AimThrough(new Vec3(goal, y, z), speed, flight, out float angle, out float loft);
             _shotProbe.Pos = Ball.Pos;
-            Ballistics.Launch(_shotProbe, Vec2.FromAngle(angle), speed, loft, spin);
-            for (int i = 0; i < path.Length; i++)
+            Ballistics.Launch(_shotProbe, Vec2.FromAngle(angle), speed, loft, flight);
+
+            int written = 0;
+            float start = Ball.Pos.X, side = MathF.Sign(goal - start);
+            for (int i = 0; i < (int)(6f / _dt) && written < path.Length; i++)
             {
-                float x = MathUtil.Lerp(Ball.Pos.X, goal, (i + 1f) / path.Length);
-                if (!BallPhysics.CrossesPlane(_shotProbe, Config.Ball, x, Config.Curve.FlightStep, out path[i]))
+                Vec3 before = _shotProbe.Pos;
+                if (BallPhysics.Step(_shotProbe, _dt, Config.Ball, Pitch) != BallHit.None)
+                    break;
+
+                Vec3 after = _shotProbe.Pos;
+                if (after.X * side <= before.X * side) break;
+                while (written < path.Length)
                 {
-                    return i;
+                    float x = MathUtil.Lerp(start, goal, (written + 1f) / path.Length);
+                    if ((after.X - x) * side < 0f) break;
+                    float part = (x - before.X) / (after.X - before.X);
+                    path[written++] = before + (after - before) * part;
                 }
             }
 
-            return path.Length;
+            return written;
         }
     }
 }

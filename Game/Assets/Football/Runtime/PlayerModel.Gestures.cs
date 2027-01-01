@@ -11,7 +11,7 @@ namespace Football.Game
         public float CardAppealTime { get; set; } = -1f;
 
         private bool HasStrikePose(PlayerAction action) => Strike.Foot != 0
-            && (Strike.Restart == RestartKind.FreeKick || Strike.Restart == RestartKind.Penalty || Strike.Surface != 0)
+            && (Strike.Restart == RestartKind.FreeKick || Strike.Restart == RestartKind.Penalty || Strike.Surface != 0 || Strike.Effect != ShotEffect.Natural)
             && (action == PlayerAction.Kick || action == PlayerAction.Shoot || action == PlayerAction.Pass)
             && StrikeTime >= -StrikeWind && StrikeTime < StrikeRecovery;
 
@@ -26,8 +26,9 @@ namespace Football.Game
             bool inside = Strike.Surface > 0, outside = Strike.Surface < 0;
             bool penalty = Strike.Restart == RestartKind.Penalty;
             bool free = Strike.Restart == RestartKind.FreeKick;
-            float rotation = inside ? 53f : outside ? -29f : 0f;
-            float across = inside ? -0.27f : outside ? -0.05f : -0.12f;
+            float curveMix = Mathf.Clamp01(Strike.CurveStrength);
+            float rotation = (inside ? 53f : outside ? -29f : 0f) * curveMix;
+            float across = Mathf.Lerp(-0.12f, inside ? -0.27f : outside ? -0.05f : -0.12f, curveMix);
             Vector3 ball = Root.InverseTransformPoint(new Vector3(Strike.Ball.X, Strike.Ball.Z, Strike.Ball.Y));
 
             // La posición del botín en el contacto depende del costado que toca la pelota.
@@ -41,7 +42,9 @@ namespace Football.Game
             float bootY = Mathf.Clamp(ball.y, boot.y * 0.82f, boot.y + 0.32f);
             Vector3 at = new Vector3(bootX, bootY, bootZ);
             Vector3 back = new Vector3(side * (inside ? 0.22f : 0.13f), boot.y + 0.29f, penalty ? -0.35f : -0.45f);
-            Vector3 finish = new Vector3(bootX + side * across, bootY + (outside ? 0.14f : 0.29f), bootZ + (inside ? 0.23f : 0.31f));
+            float through = Strike.Effect == ShotEffect.Knuckle ? 0.48f : 1f;
+            float rise = Strike.Effect == ShotEffect.Dip ? 0.34f : Strike.Effect == ShotEffect.Float ? 0.21f : outside ? 0.14f : 0.29f;
+            Vector3 finish = new Vector3(bootX + side * across * through, bootY + rise * through, bootZ + (inside ? 0.23f : 0.31f) * through);
             Vector3 foot = time < 0f ? Vector3.Lerp(at, back, wind) : Vector3.Lerp(at, finish, Mathf.SmoothStep(0f, 1f, time / 0.15f));
             Vector3 grounded = new Vector3(Mathf.Clamp(ball.x - side * (free ? 0.30f : 0.25f), -0.40f, 0.40f), support.y,
                 Mathf.Clamp(ball.z - 0.22f, -0.18f, 0.32f));

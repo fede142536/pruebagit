@@ -1214,7 +1214,7 @@ namespace Football.Game
             _crowd.SetParent(_root.transform, false);
             _gpuBounce = Materials.CrowdShaderAvailable;
             _crowdDetail = CrowdDetailLevel;
-            Shader.SetGlobalVector(CrowdPitchId, new Vector4(_pitch.HalfLength, _pitch.HalfWidth, BoardDistance + StepOffset(0) - StepDepth, 0f));
+            Shader.SetGlobalVector(CrowdPitchId, new Vector4(_pitch.HalfLength, _pitch.HalfWidth, BoardDistance + StandFront, 0f));
             Shader.SetGlobalVector(CrowdId, Vector4.zero);
             bool night = _look.Weather == MatchWeather.Night;
             Materials.SetCrowdLight(night ? NightCrowdLight : Materials.DefaultCrowdGain, night ? NightCrowdAmbient : Materials.DefaultCrowdAmbient);
@@ -1464,17 +1464,28 @@ namespace Football.Game
                 _static = outer;
             }
 
-            if (!Materials.PlayerShaderAvailable)
+            _photographers = new GameObject("Fotografos").transform;
+            _photographers.SetParent(_root.transform, false);
+            if (Materials.PlayerShaderAvailable)
             {
-                BuildPhotographers(halfL, halfW);
+                Bystanders.Photographers(-1, halfL + PhotographerGap, halfW, _photographers, _meshes);
+                Bystanders.Photographers(1, halfL + PhotographerGap, halfW, _photographers, _meshes);
                 return;
             }
 
-            Bystanders.Photographers(-1, halfL + PhotographerGap, halfW, _root.transform, _meshes);
-            Bystanders.Photographers(1, halfL + PhotographerGap, halfW, _root.transform, _meshes);
+            _static = new Dictionary<Color, MeshMerge>();
+            try
+            {
+                BuildPhotographers(halfL, halfW);
+                FlushStatic(_photographers);
+            }
+            finally
+            {
+                _static = outer;
+            }
         }
 
-        private Transform _benches;
+        private Transform _benches, _photographers;
         private Bystanders _bystanders;
 
         private void BuildBenches(float halfW)
@@ -2638,7 +2649,8 @@ namespace Football.Game
                 }
 
                 bool free = !BallInRefereeHands && _inHands <= 0f;
-                AnimateBall(ballPosition, size, free, bz, Mathf.Lerp(previous.BallSpin, current.BallSpin, alpha), deltaTime);
+                var angular = previous.BallAngularVelocity + (current.BallAngularVelocity - previous.BallAngularVelocity) * alpha;
+                AnimateBall(ballPosition, size, free, bz, new Vector3(-angular.X, -angular.Z, -angular.Y), current.BallHasFlightSpin, deltaTime);
                 float shadow = size * Mathf.Lerp(1.25f, 1.9f, Mathf.Clamp01(bz / 3f));
                 _ballShadow.localScale = new Vector3(shadow, 1f, shadow);
                 _ballShadow.localPosition = ToUnity(bx + bz * 0.11f, by + bz * 0.07f, 0.023f);
@@ -2756,7 +2768,7 @@ namespace Football.Game
             }
         }
 
-        private void AnimateBall(Vector3 position, float diameter, bool free, float height, float spin, float dt)
+        private void AnimateBall(Vector3 position, float diameter, bool free, float height, Vector3 angular, bool flightSpin, float dt)
         {
             const float bounceHeight = 0.035f;
             Vector3 displacement = position - _lastBall;
@@ -2781,7 +2793,7 @@ namespace Football.Game
                     _ballTumble = Vector3.Lerp(_ballTumble, airRoll, 1f - Mathf.Exp(-5f * dt));
                 }
 
-                Vector3 turn = (_ballTumble - Vector3.up * spin) * dt;
+                Vector3 turn = (airborne && flightSpin ? angular : _ballTumble + new Vector3(0f, angular.y, 0f)) * dt;
                 float angle = turn.magnitude;
                 if (angle > 0.0001f)
                     _ballSurface.localRotation = Quaternion.AngleAxis(angle * Mathf.Rad2Deg, turn / angle) * _ballSurface.localRotation;

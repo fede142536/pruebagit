@@ -451,7 +451,8 @@ namespace Football.Core.MatchCore
                         if (_restart.Kind == RestartKind.FreeKick)
                         {
                             CueSetPieceContact(_taker, _windTimer - dt, _pendingHuman ? _pendingInput.Curve : 0,
-                                _pendingHuman && !_pendingInput.Shoot && (_pendingInput.Pass || _pendingInput.Through));
+                                _pendingHuman && !_pendingInput.Shoot && (_pendingInput.Pass || _pendingInput.Through),
+                                _pendingInput.CurveStrength, _pendingHuman ? _pendingInput.Effect : ShotEffect.Natural);
                         }
                     }
 
@@ -778,7 +779,7 @@ namespace Football.Core.MatchCore
             }
 
             BeginRestart(t);
-            _kickCurve = _lining ? 0 : input.Curve;
+            ChooseSpin(_lining ? default : input);
             Vec2 at = _restart.Position;
             RestartKind kind = _restart.Kind;
             float passScale = input.PassPower > 0f

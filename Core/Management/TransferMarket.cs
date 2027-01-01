@@ -12,11 +12,13 @@ namespace Football.Core.Management
     public sealed class TransferMarket
     {
         private readonly ManagementConfig _config;
+        private readonly Func<Player, float, float> _performance;
 
         /// <summary>Crea el mercado.</summary>
-        public TransferMarket(ManagementConfig config)
+        public TransferMarket(ManagementConfig config, Func<Player, float, float> performance = null)
         {
             _config = config ?? throw new ArgumentNullException(nameof(config));
+            _performance = performance;
         }
 
         /// <summary>Valor de mercado de un jugador.</summary>
@@ -35,6 +37,8 @@ namespace Football.Core.Management
                 value *= 1.0 + 0.03 * (player.Potential - rating); // los jóvenes con proyección valen más
             }
 
+            float performance = _performance?.Invoke(player, rating) ?? 0f;
+            value *= 1.0 + performance * (performance >= 0f ? 0.24 : 0.14);
             return (long)value;
         }
 

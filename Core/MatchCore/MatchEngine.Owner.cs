@@ -748,6 +748,10 @@ namespace Football.Core.MatchCore
             float sigma = ai.PassAngleErrorDeg * MathUtil.Deg2Rad * (1f - 0.8f * skill) * (1f + distance / 40f) * pressure * errorScale * RivalPassError(Teams[p.Team]) * Hurried(p)
                           * FatigueError(p) * TalkError(p) * RivalryPressure(p) * CrowdError(p);
             sigma *= TurnedAwayFactor(p, delta.Angle) * WeakFootFactor(p, delta.Angle) * ErrorBySkill(skill, Config.Skills.PassError);
+            if (FullSided && p.Style == PlayingStyle.Playmaker)
+            {
+                sigma *= 1f - 0.16f * MathUtil.Clamp01((distance - 8f) / 18f);
+            }
             if (driven)
             {
                 sigma *= moves.DrivenPassError;
@@ -793,8 +797,8 @@ namespace Football.Core.MatchCore
             _kickCurve = loft > 0f && !throwIn ? _kickCurve : 0; // por el piso y con la mano no hay comba
             if (_kickCurve != 0)
             {
-                spin = CurveSpin(p, _kickCurve) * Config.Curve.LongBall;
-                angle += MathUtil.AngleDiff((CrossAimPoint(point, Config.Aerial.ContactHeight, loft, spin) - origin).Angle, delta.Angle);
+                spin = CurveSpin(p, _kickCurve, _kickCurveStrength) * Config.Curve.LongBall;
+                angle += MathUtil.AngleDiff((CrossAimPoint(point, Config.Aerial.ContactHeight, loft, new BallFlight(spin)) - origin).Angle, delta.Angle);
             }
 
             Ballistics.Launch(Ball, Vec2.FromAngle(angle), speed, loft, spin);
@@ -862,6 +866,10 @@ namespace Football.Core.MatchCore
             float sigma = ai.ShotAngleErrorDeg * MathUtil.Deg2Rad * (1f - 0.7f * finishing) * pressure * errorScale * (1f + distance / 40f)
                           * FatigueError(p) * TalkError(p) * RivalryPressure(p) * CrowdError(p);
             sigma *= TurnedAwayFactor(p, delta.Angle) * WeakFootFactor(p, delta.Angle) * CurveError(p, _kickCurve) * (penalty ? 1f : ErrorBySkill(finishing, Config.Skills.ShotError));
+            if (FullSided && !penalty && !_restartKick && p.Style == PlayingStyle.Finisher && distance <= Config.Pitch.PenaltyAreaDepth)
+            {
+                sigma *= 0.85f;
+            }
             if (style == ShotStyle.Finesse)
             {
                 sigma *= moves.FinesseShotError;
@@ -917,23 +925,23 @@ namespace Football.Core.MatchCore
                 loft = Ballistics.ShotLoft(delta.Length, aimHeight - Ball.Pos.Z, speed, Config.Ball);
             }
 
-            float spin = style == ShotStyle.Finesse ? curl : CurveSpin(p, _kickCurve);
-            if (_kickCurve != 0)
+            ShotEffect effect = human && !penalty && style == ShotStyle.Normal ? _kickEffect : ShotEffect.Natural;
+            float spin = style == ShotStyle.Finesse ? curl : CurveSpin(p, _kickCurve, _kickCurveStrength);
+            BallFlight shotFlight = FlightOf(p, spin, effect, power);
+            if (_kickCurve != 0 || effect != ShotEffect.Natural || style == ShotStyle.Finesse)
             {
                 speed *= CurveSpeed(p, _kickCurve);
-                AimThrough(new Vec3(goal.X, aimY, aimHeight), speed, spin, out angle, out loft); // sale abierta y la comba la trae al lugar apuntado
+                AimThrough(new Vec3(goal.X, aimY, aimHeight), speed, shotFlight, out angle, out loft); // sale abierta y la comba la trae al lugar apuntado
                 angle += off;
             }
 
             loft += _rng.NextGaussian(0f, ai.ShotLoftErrorDeg * MathUtil.Deg2Rad * (1f - 0.5f * finishing) * errorScale * (charged ? Config.Tuning.HumanShotLoftError : 1f));
             loft = MathUtil.Clamp(loft, 0f, 60f * MathUtil.Deg2Rad);
 
-            if (style != ShotStyle.Finesse && _kickCurve == 0)
-            {
-                spin = _rng.NextGaussian(0f, ai.ShotMaxSpin * Config.Tuning.ShotCurl);
-            }
+            if (style != ShotStyle.Finesse && _kickCurve == 0 && effect == ShotEffect.Natural)
+                shotFlight = new BallFlight(_rng.NextGaussian(0f, ai.ShotMaxSpin * Config.Tuning.ShotCurl));
 
-            Ballistics.Launch(Ball, Vec2.FromAngle(angle), speed, loft, spin);
+            Ballistics.Launch(Ball, Vec2.FromAngle(angle), speed, loft, shotFlight);
             TrackPracticeShot(p, power, delta, aimHeight, false);
             AfterKick(p, KickKind.Shot, null, style == ShotStyle.Finesse);
             if (penalty && _shootout != null)
@@ -959,14 +967,14 @@ namespace Football.Core.MatchCore
         }
 
         /// <summary>A dónde hay que apuntar para que un centro pase por un punto a cierta altura (la de la cabeza, o el piso): se prueba el vuelo y se corrige lo que se corrió.</summary>
-        private Vec2 CrossAimPoint(Vec2 target, float height, float loft, float spin)
+        private Vec2 CrossAimPoint(Vec2 target, float height, float loft, BallFlight flight)
         {
             Vec2 origin = Ball.Pos.Horizontal, aim = target;
             for (int i = 0; i < Config.Aerial.CrossAimSteps; i++)
             {
                 Vec2 delta = aim - origin;
                 _shotProbe.Pos = Ball.Pos;
-                Ballistics.Launch(_shotProbe, delta, Ballistics.LobSpeed(delta.Length, loft, Config.Ball), loft, spin);
+                Ballistics.Launch(_shotProbe, delta, Ballistics.LobSpeed(delta.Length, loft, Config.Ball), loft, flight);
                 if (!BallPhysics.DropTo(_shotProbe, Config.Ball, height, Config.Aerial.FlightStep, out Vec2 drop, out _))
                 {
                     return target; // tan cerca que no llega a subir a esa altura
@@ -998,11 +1006,15 @@ namespace Football.Core.MatchCore
             float loft = ai.CrossLoftDeg * MathUtil.Deg2Rad;
             if (_kickCurve != 0)
             {
-                spin = CurveSpin(p, _kickCurve) * Config.Curve.LongBall;
+                spin = CurveSpin(p, _kickCurve, _kickCurveStrength) * Config.Curve.LongBall;
             }
 
+            ShotEffect effect = human ? _kickEffect : ShotEffect.Natural;
+            BallFlight flight = _kickCurve != 0 || effect != ShotEffect.Natural
+                ? FlightOf(p, effect == ShotEffect.Knuckle ? 0f : spin, effect, 0.7f) : new BallFlight(spin);
             // Con comba hay que contarla, o cae a varios metros de donde se quería; pero no por eso va justo a la cabeza: para eso está el aro (atHead).
-            Vec2 aim = atHead ? CrossAimPoint(target, Config.Aerial.ContactHeight, loft, spin) : _kickCurve != 0 ? CrossAimPoint(target, Config.Ball.Radius, loft, spin) : target;
+            Vec2 aim = atHead ? CrossAimPoint(target, Config.Aerial.ContactHeight, loft, flight) :
+                _kickCurve != 0 || effect != ShotEffect.Natural ? CrossAimPoint(target, Config.Ball.Radius, loft, flight) : target;
             Vec2 delta = aim - origin;
             float distance = delta.Length;
             float skill = p.Skill(AttributeId.Crossing);
@@ -1025,7 +1037,7 @@ namespace Football.Core.MatchCore
 
             float speed = Ballistics.LobSpeed(distance, loft, Config.Ball);
             speed *= 1f + _rng.NextGaussian(0f, Config.Tuning.CrossSpeedError * (1f - Config.Tuning.CrossErrorSkill * skill) * errorScale);
-            Ballistics.Launch(Ball, Vec2.FromAngle(angle), speed, loft, spin);
+            Ballistics.Launch(Ball, Vec2.FromAngle(angle), speed, loft, flight);
 
             MatchPlayer receiver = null;
             if (kind == KickKind.Cross)

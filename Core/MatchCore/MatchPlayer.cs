@@ -18,6 +18,8 @@ namespace Football.Core.MatchCore
         public int Spot;
         /// <summary>Atributos efectivos.</summary>
         public readonly AttributeSet Attr;
+        /// <summary>Especialidad estable de este jugador durante el partido.</summary>
+        public readonly PlayingStyle Style;
         /// <summary>Nombre para mostrar.</summary>
         public readonly string Name;
         /// <summary>Dorsal.</summary>
@@ -206,6 +208,7 @@ namespace Football.Core.MatchCore
             Role = view.Role;
             Attr = view.Attributes;
             Name = view.Name;
+            Style = PlayingStyles.Of(Name, Attr, Role);
             Number = view.Number;
             PlayerId = view.Id;
 

@@ -51,6 +51,19 @@ namespace Football.Core.Tests.MatchCore
             }
         }
 
+        [Test]
+        public void KickEffectAndGestureStrength_RoundTrip()
+        {
+            MatchInput order = MatchTape.RoundTrip(new MatchInput
+            {
+                Shoot = true, Curve = -1, CurveStrength = 0.63f, Effect = ShotEffect.Float, ShootPower = 0.67f
+            });
+            Assert.That(order.Shoot, Is.True);
+            Assert.That(order.Curve, Is.EqualTo(-1));
+            Assert.That(order.CurveStrength, Is.EqualTo(0.63f).Within(1f / 255f));
+            Assert.That(order.Effect, Is.EqualTo(ShotEffect.Float));
+        }
+
         // Tiempos cortitos: casi nunca hay goles y el partido llega a los penales, sin depender de encontrar una semilla que empate.
         private const float ShortHalf = 12f;
 

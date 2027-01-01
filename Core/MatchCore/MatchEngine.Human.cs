@@ -92,6 +92,8 @@ namespace Football.Core.MatchCore
                 current.AimSide = input.AimSide;
                 current.AimHeight = input.AimHeight;
                 current.Curve = input.Curve;
+                current.CurveStrength = input.CurveStrength;
+                current.Effect = input.Effect;
             }
 
             if (input.Dive)
@@ -570,7 +572,7 @@ namespace Football.Core.MatchCore
 
         private void HumanKick(MatchPlayer p, TeamState team, MatchInput input)
         {
-            _kickCurve = input.Curve;
+            ChooseSpin(input);
             if (input.Shoot)
             {
                 float power = input.ShootPower > 0f ? input.ShootPower : Config.Tuning.HumanDefaultPower;

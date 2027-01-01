@@ -291,6 +291,23 @@ namespace Football.Core.MatchCore
         public bool Strike;
         /// <summary>Comba del golpe: 1 dobla hacia la izquierda del que patea, −1 hacia su derecha, 0 sale derecho (ver <see cref="CurveConfig"/>).</summary>
         public int Curve;
+        /// <summary>Intensidad de la comba (0 = la intensidad habitual de las órdenes anteriores).</summary>
+        public float CurveStrength;
+        /// <summary>Eje vertical del golpe o tiro seco elegido.</summary>
+        public ShotEffect Effect;
+    }
+
+    /// <summary>Tipo de efecto adicional que se pide al golpear.</summary>
+    public enum ShotEffect : byte
+    {
+        /// <summary>Efecto habitual; una comba combina los dos ejes.</summary>
+        Natural,
+        /// <summary>Giro hacia delante para que la pelota baje con más rapidez.</summary>
+        Dip,
+        /// <summary>Giro hacia atrás para que la pelota se mantenga más tiempo en el aire.</summary>
+        Float,
+        /// <summary>Tiro seco casi sin giro, con desplazamientos por turbulencia.</summary>
+        Knuckle
     }
 
     /// <summary>Lo que puede hacer la persona para recuperar la pelota en este momento (<see cref="MatchEngine.DefenceOf"/>).</summary>
@@ -402,15 +419,22 @@ namespace Football.Core.MatchCore
         public readonly int Surface;
         /// <summary>Tipo de saque; KickOff representa un golpeo sin preparación de tiro libre o penal.</summary>
         public readonly RestartKind Restart;
+        /// <summary>Cuánto abre o cierra el botín al pegar (0..1).</summary>
+        public readonly float CurveStrength;
+        /// <summary>Tipo de golpeo para el gesto y el acompañamiento.</summary>
+        public readonly ShotEffect Effect;
 
         /// <summary>Crea la señal de contacto para el renderizado.</summary>
-        public KickPresentation(double contactTick, Vec3 ball, int foot, int surface, RestartKind restart)
+        public KickPresentation(double contactTick, Vec3 ball, int foot, int surface, RestartKind restart,
+            float curveStrength = 1f, ShotEffect effect = ShotEffect.Natural)
         {
             ContactTick = contactTick;
             Ball = ball;
             Foot = foot;
             Surface = surface;
             Restart = restart;
+            CurveStrength = curveStrength;
+            Effect = effect;
         }
     }
 

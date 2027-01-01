@@ -192,9 +192,10 @@ namespace Football.Game
         /// <param name="homeCaptain">Capitán del primer equipo (posición dentro del equipo).</param>
         /// <param name="awayCaptain">Capitán del segundo equipo.</param>
         /// <param name="variant">Versión de la entrada (0 a <see cref="EntranceScript.Variants"/> − 1).</param>
-        public void BeginTeamIntro(MatchSnapshot kickoff, bool hostIsSecondTeam, string homeFormation, string awayFormation, int homeCaptain, int awayCaptain, int variant)
+        public void BeginTeamIntro(MatchSnapshot kickoff, bool hostIsSecondTeam, string homeFormation, string awayFormation, int homeCaptain, int awayCaptain, int variant, bool specialWelcome = false)
         {
             ShowMarks(false);
+            _photographers?.gameObject.SetActive(false);
             _tiLines = new[] { IntroLinesFor(homeFormation, _perTeam), IntroLinesFor(awayFormation, _perTeam) };
             _tiCaptain[0] = Mathf.Clamp(homeCaptain, 0, _perTeam - 1);
             _tiCaptain[1] = Mathf.Clamp(awayCaptain, 0, _perTeam - 1);
@@ -212,7 +213,9 @@ namespace Football.Game
 
             _tiHalf[0] = _tiHalf[0] <= 0f ? -1f : 1f;
             _tiHalf[1] = -_tiHalf[0];
-            _script = new EntranceScript(Entrance, variant, _perTeam, _tiLines[0].Length + _tiLines[1].Length, _pitch.HalfLength, _pitch.HalfWidth, _pit);
+            _bocaWelcome = specialWelcome && _crowd != null && _hostClub == "Boca Juniors";
+            if (_bocaWelcome && _umbrellas == null) BuildBocaWelcome();
+            _script = new EntranceScript(Entrance, _bocaWelcome ? EntranceScript.BocaWelcome : variant, _perTeam, _tiLines[0].Length + _tiLines[1].Length, _pitch.HalfLength, _pitch.HalfWidth, _pit);
             _partyEnd = -1f; // la popular del local es la cabecera izquierda
             _teamIntro = true;
             TeamIntroDone = false;
@@ -227,7 +230,9 @@ namespace Football.Game
         public void EndTeamIntro()
         {
             ShowMarks(true);
+            _photographers?.gameObject.SetActive(true);
             ShowCloseFans(false, 0f);
+            ShowBocaWelcome(false);
             _teamIntro = false;
             TeamIntroDone = false;
             _papers?.Stop();
@@ -296,6 +301,7 @@ namespace Football.Game
         {
             EntranceTuning t = Entrance;
             ShowCloseFans(_shot == EntranceShot.Stand, t.StandAlong);
+            ShowBocaWelcome(_bocaWelcome && (_shot == EntranceShot.Stadium || _shot == EntranceShot.Burst || _shot == EntranceShot.Popular));
             KitColors club = HostKit;
             float mouth = _script.Mouth, exit = _pit?.Exit ?? 0f;
             if (!_europeanCrowd && _shot == _script.Welcome)
@@ -345,6 +351,7 @@ namespace Football.Game
         /// <summary>Sube y baja el grito de la hinchada con la entrada.</summary>
         private void CheerEntrance(float deltaTime)
         {
+            UpdateBocaWelcome();
             float cheer = EntranceCheer * (_europeanCrowd ? 0.42f : 1f);
             _cheerLevel = Mathf.MoveTowards(_cheerLevel, cheer, deltaTime / (cheer > _cheerLevel ? CheerRise : CheerSettleSeconds));
             _surge = Mathf.MoveTowards(_surge, !_europeanCrowd && (_shot == EntranceShot.Stand || _shot == EntranceShot.Popular) ? Entrance.Surge : 0f, deltaTime / CheerSettleSeconds);
