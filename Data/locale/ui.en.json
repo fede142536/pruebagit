@@ -2433,7 +2433,7 @@
   "touch.strike": "NOW!",
   "touch.inside": "INSIDE",
   "touch.outside": "OUTSIDE",
-  "mx.help.freekick_aim": "Move the target · SHOOT: power; slide it sideways: curl · tap on the green · PASS (up: CROSS) if you are not shooting",
+  "mx.help.freekick_aim": "Swipe up in the center and curve the gesture for spin · SHOOT: charge power · Tap on the green",
   "practice.goals": "GLS",
   "practice.attempts": "ATT",
   "mx.sub_detail": "{0}'   IN {1}  ·  OUT {2}",

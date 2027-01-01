@@ -103,6 +103,7 @@ namespace Football.Game
         private readonly Control _slide, _press, _switch, _dive, _drop;
         private readonly Control _sprint, _pause, _coach, _effect;
         private readonly ShotGesture _goalTrace = new ShotGesture();
+        private static float GoalSwipeHeight => UiKit.CanvasHeight * 0.12f;
         private ShotEffect _shotEffect;
         private float _sweepPower;
         private int _sweepCurve;
@@ -324,7 +325,7 @@ namespace Football.Game
             int curve = _shoot.Down ? CurveOf(_shoot, out _) : _keyboardCurve;
             float strength = 0f;
             if (_shoot.Down) CurveOf(_shoot, out strength);
-            if (_aimPointer != NoPointer && _context.Penalty == PenaltyRole.FreeKick && _goalTrace.Direction.y > 138f)
+            if (_aimPointer != NoPointer && _context.Penalty == PenaltyRole.FreeKick && _goalTrace.Direction.y > GoalSwipeHeight)
             {
                 charge = Mathf.Clamp01(_goalTrace.Direction.magnitude / 460f);
                 curve = _goalTrace.TryCurve(out int traced, out strength) ? traced : 0;
@@ -903,15 +904,22 @@ namespace Football.Game
             }
 
             bool drawing = _context.Penalty == PenaltyRole.FreeKick && Mathf.Abs(canvasPoint.x - _width * 0.5f) < _width * 0.20f && canvasPoint.y >= UiKit.CanvasHeight * 0.28f;
-            if (Aiming && _enabled && _aimPointer == NoPointer && PickGoal != null
-                && PickGoal(canvasPoint, drawing, out float side, out float height))
+            if (Aiming && _enabled && _aimPointer == NoPointer && PickGoal != null)
             {
-                _aimPointer = id;
-                _goalTrace.Start(canvasPoint); // tocar el arco pone la mira ahí; atajando, es también a dónde se tira
-                _aimSide = side;
-                _aimHeight = height;
-                _goalTouched = true;
-                return;
+                bool projected = PickGoal(canvasPoint, drawing, out float side, out float height);
+                if (drawing || projected)
+                {
+                    _aimPointer = id;
+                    _goalTrace.Start(canvasPoint);
+                    if (projected)
+                    {
+                        _aimSide = side;
+                        _aimHeight = height;
+                        _goalTouched = true;
+                    }
+
+                    return;
+                }
             }
 
             if (_joystickPointer == NoPointer && _fixedJoystick && _enabled)
@@ -1004,10 +1012,20 @@ namespace Football.Game
             if (id == _aimPointer)
             {
                 OnHeld(id, point);
-                if (_context.Penalty == PenaltyRole.FreeKick && _goalTrace.Direction.y > 138f
-                    && PickGoal != null && PickGoal(point, true, out _aimSide, out _aimHeight))
+                Vector2 direction = _goalTrace.Direction;
+                if (_context.Penalty == PenaltyRole.FreeKick && direction.y > GoalSwipeHeight)
                 {
-                    _sweepPower = ShotPower(Mathf.Clamp01(_goalTrace.Direction.magnitude / 460f));
+                    if (PickGoal != null && PickGoal(point, true, out float side, out float height))
+                    {
+                        _aimSide = side;
+                        _aimHeight = height;
+                    }
+                    else
+                    {
+                        _aimSide = Mathf.Clamp(_aimSide + direction.x / 180f, -1f, 1f);
+                    }
+
+                    _sweepPower = ShotPower(Mathf.Clamp01(direction.magnitude / 460f));
                     _goalTrace.TryCurve(out _sweepCurve, out _sweepStrength);
                 }
 
