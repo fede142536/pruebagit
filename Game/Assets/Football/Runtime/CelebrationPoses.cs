@@ -76,7 +76,7 @@ namespace Football.Game
                     break;
                 case PlayerAction.KneeSlide:
                 {
-                    // De rodillas, el pecho hacia atrás y los brazos que se abren hasta quedar en cruz, algo más altos que los hombros.
+                    // Abre cada brazo a su ritmo y flexiona los codos mientras pierde velocidad.
                     float open = Mathf.SmoothStep(0f, 1f, Mathf.Clamp01(elapsed / SlideArmsSeconds));
                     p.Legs = true;
                     p.Grounded = false;
@@ -88,9 +88,12 @@ namespace Football.Game
                     float settle = Mathf.SmoothStep(0f, 1f, (elapsed - 0.45f) / 0.65f);
                     p.Lean = Mathf.Lerp(4f, -19f, open) + 14f * settle;
                     p.Roll = 5f * Mathf.Sin(elapsed * 4f) * (1f - settle);
-                    p.ArmL = p.ArmR = Mathf.Lerp(-20f, -12f, open);
-                    p.OutL = p.OutR = Mathf.Lerp(30f, 98f + 5f * Mathf.Sin(elapsed * 3f), open);
-                    p.ElbowL = p.ElbowR = 12f;
+                    p.ArmL = Mathf.Lerp(-25f, -43f + 22f * settle, open);
+                    p.ArmR = Mathf.Lerp(-18f, -58f + 23f * settle, open);
+                    p.OutL = Mathf.Lerp(24f, 67f - 22f * settle, open);
+                    p.OutR = Mathf.Lerp(16f, 56f - 16f * settle, open);
+                    p.ElbowL = 31f + 15f * settle;
+                    p.ElbowR = 44f + 14f * settle;
                     p.Look = 18f * open - 9f * settle;
                     break;
                 }
@@ -98,9 +101,12 @@ namespace Football.Game
                 case PlayerAction.HandToEar:
                     // Plantado, las manos detrás de las orejas y un leve vaivén: «no se escucha».
                     Stand(ref p, 9f);
-                    p.ArmL = p.ArmR = -92f;
-                    p.OutL = p.OutR = 74f;
-                    p.ElbowL = p.ElbowR = 138f;
+                    p.ArmL = -100f;
+                    p.ArmR = -25f;
+                    p.OutL = 48f;
+                    p.OutR = 18f;
+                    p.ElbowL = 121f;
+                    p.ElbowR = 45f;
                     p.Lean = 6f;
                     p.Roll = Mathf.Sin(elapsed * 3.2f) * 5f;
                     break;
@@ -116,8 +122,8 @@ namespace Football.Game
                     p.ArmL = Mathf.Lerp(-10f, -168f, raise);
                     p.OutR = Mathf.Lerp(-16f, 14f, release);
                     p.OutL = Mathf.Lerp(28f, 14f, raise) + 15f * Mathf.Sin(raise * Mathf.PI);
-                    p.ElbowR = Mathf.Lerp(118f, 48f, release) - 42f * follow;
-                    p.ElbowL = Mathf.Lerp(24f, 6f, raise);
+                    p.ElbowR = Mathf.Lerp(105f, 54f, release) - 22f * follow;
+                    p.ElbowL = Mathf.Lerp(28f, 40f, raise);
                     p.Lean = Mathf.Lerp(8f, -8f, raise);
                     p.Look = Mathf.Lerp(-24f, 30f, Mathf.SmoothStep(0f, 1f, (elapsed - KissSeconds + 0.17f) / 0.42f));
                     break;
@@ -143,10 +149,12 @@ namespace Football.Game
                     float phase = beat * JumpBeat + own * 0.9f; // cada uno a su compás
                     Jump(ref p, phase, JumpHeight);
                     float pump = Mathf.Sin(phase * 2f) * 9f;
-                    p.ArmL = -160f - pump;
-                    p.ArmR = -160f + pump;
-                    p.OutL = p.OutR = 22f;
-                    p.ElbowL = p.ElbowR = 16f;
+                    p.ArmL = -124f - pump;
+                    p.ArmR = -145f + pump;
+                    p.OutL = 29f;
+                    p.OutR = 22f;
+                    p.ElbowL = 47f + pump;
+                    p.ElbowR = 39f - pump;
                     p.Lean = -3f;
                     p.Look = 12f;
                     break;
@@ -162,16 +170,20 @@ namespace Football.Game
         {
             switch (variant)
             {
-                case 0: // avión: los brazos en cruz y el cuerpo que se inclina de un lado al otro
-                    p.ArmL = p.ArmR = -6f;
-                    p.OutL = p.OutR = 84f;
-                    p.ElbowL = p.ElbowR = 6f;
-                    p.Roll = Mathf.Sin(elapsed * 3.4f) * 9f;
+                case 0:
+                    float bank = Mathf.Sin(elapsed * 3.4f);
+                    p.ArmL = -26f + 13f * bank;
+                    p.ArmR = -38f - 14f * bank;
+                    p.OutL = 56f + 9f * bank;
+                    p.OutR = 58f - 8f * bank;
+                    p.ElbowL = 32f - 8f * bank;
+                    p.ElbowR = 39f + 10f * bank;
+                    p.Roll = bank * 7f;
                     break;
                 case 1: // el puño derecho en alto
                     p.ArmR = -160f + 12f * Mathf.Sin(elapsed * 9f);
                     p.OutR = 14f;
-                    p.ElbowR = 18f;
+                    p.ElbowR = 41f;
                     p.ArmL = -18f + 26f * Mathf.Sin(elapsed * 9f);
                     p.OutL = 16f;
                     p.ElbowL = 70f;
@@ -181,8 +193,8 @@ namespace Football.Game
                     p.ArmL = -152f + 12f * drive;
                     p.ArmR = -152f - 12f * drive;
                     p.OutL = p.OutR = 34f;
-                    p.ElbowL = 19f + 13f * drive;
-                    p.ElbowR = 19f - 13f * drive;
+                    p.ElbowL = 45f + 11f * drive;
+                    p.ElbowR = 37f - 10f * drive;
                     p.Roll = 4f * drive;
                     break;
                 default: // los brazos abiertos a los costados, con las palmas al público

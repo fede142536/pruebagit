@@ -70,12 +70,11 @@ namespace Football.Game
     /// también se ancla al patear) y la puntera se dobla al despegar; la mirada al balón se reparte entre cuello y cabeza con
     /// límites anatómicos. Si el shader de jugadores no está, la misma malla se dibuja con un material plano por color (submallas).
     /// </summary>
-    public sealed class PlayerModel
+    public sealed partial class PlayerModel
     {
         // El compás de los gestos va en radianes por segundo desde que empiezan: atado a la zancada, la bicicleta sacudía las piernas 25 veces por segundo.
         private const float WaveBeat = 9f;
         private const float MoveBeat = 11f, FeintRoll = 14f, MoveLean = 12f, MoveLeg = 45f, MoveKnee = 35f, MoveArms = 25f;
-        private const float ProtestLean = 6f, ProtestRoll = 7f, ProtestBeat = 5f, ProtestArm = 40f, ProtestSpread = 55f, ProtestShake = 12f;
         private const float HurtLean = 26f, HurtRoll = 5f, HurtThigh = 46f, HurtKnee = 78f, HurtArm = 52f, HurtSpread = 9f, HurtBeat = 3.2f, HurtBreath = 3f, ShowCardArm = 172f, ShowCardSpread = 12f;
         private const float ChargeLean = 18f, ChargeRoll = -10f, ChargeArm = 55f, ShieldArms = 40f;
         private const float StumbleLean = 28f;
@@ -727,15 +726,6 @@ namespace Football.Game
                     armSpreadL = -MoveArms * 1.5f;
                     armSpreadR = MoveArms * 1.5f;
                     break;
-                case PlayerAction.Protest:
-                    // Protesta: brazos abiertos con las palmas arriba y el cuerpo que se balancea reclamando.
-                    lean = -ProtestLean;
-                    roll = Mathf.Sin(_actionTime * ProtestBeat) * ProtestRoll;
-                    armL = -ProtestArm;
-                    armR = -ProtestArm;
-                    armSpreadL = -ProtestSpread + Mathf.Sin(_actionTime * ProtestBeat * 2f) * ProtestShake;
-                    armSpreadR = ProtestSpread - Mathf.Sin(_actionTime * ProtestBeat * 2f) * ProtestShake;
-                    break;
                 case PlayerAction.Hurt:
                     // Sufre la falta: agachado sobre las dos piernas, con las manos en las rodillas y el cuerpo que se mueve al respirar hondo.
                     lean = HurtLean + Mathf.Sin(_actionTime * HurtBeat) * HurtBreath;
@@ -928,19 +918,28 @@ namespace Football.Game
 
             Look(lookYaw, lookPitch);
             // Animaciones de fútbol (Mixamo): si hay clip para lo que hace el jugador pisan la pose procedural, con fundido en los cambios.
+            bool contactPose = HasStrikePose(action);
             _clips.Suppress = Attention && speed < IdleSpeed;
             float moveYaw = MoveHeading.HasValue ? -Mathf.DeltaAngle(_shownHeading.Value, course) : 0f, spin = deltaTime > 0f ? Mathf.DeltaAngle(before, _shownHeading.Value) / deltaTime : 0f;
             _clips.Injured = Injured;
             // La mezcla de caminar, trotar y correr también sigue la transición de velocidad.
             // Al quedar quieto, se usa el reposo del clip para no seguir dando pasos en el lugar.
             float clipSpeed = speed < IdleSpeed ? speed : Mathf.Clamp(_gaitSpeed, speed * 0.85f, speed * 1.15f);
-            _clips.Update(deltaTime, action, clipSpeed, moveYaw, spin, diveRight, diveHeight, holdingThrow, holdingBall);
-            ShapeKick(u);
+            _clips.Update(deltaTime, contactPose ? PlayerAction.Idle : action, clipSpeed, moveYaw, spin, diveRight, diveHeight, holdingThrow, holdingBall);
             _living.Apply(new LivingState
             {
                 DeltaTime = deltaTime, Velocity = new Vector3(Mathf.Cos(course * Mathf.Deg2Rad), 0f, Mathf.Sin(course * Mathf.Deg2Rad)) * speed, LookYaw = lookYaw, LookPitch = lookPitch,
                 OnBall = OnBall, Guard = Guarding, Tired = Tired, Posture = Posture, Free = _clips.Moving && !holdingThrow && !holdingBall, Attention = _clips.Suppress
             });
+            if (contactPose)
+            {
+                PoseTheStrike();
+            }
+            else if (action == PlayerAction.Protest)
+            {
+                PoseTheAppeal(lookYaw, lookPitch);
+            }
+
             if (ActWeight > 0f)
             {
                 Act();
@@ -949,26 +948,6 @@ namespace Football.Game
             FollowHalfTurns();
             _sway?.Update(deltaTime);
             _shade.Follow(!disc && _level == 0, Airborne);
-        }
-
-        private const float InsideOpen = 38f, OutsideClose = 30f, CurveSpineLean = 9f; // grados
-
-        /// <summary>Con qué parte del pie le pega: 1 interior, −1 exterior, 0 empeine (D-311). Se pone antes de <see cref="Pose"/>.</summary>
-        public int KickFoot { get; set; }
-
-        /// <summary>Tiro con comba: con el interior la pierna se abre y el cuerpo se vuelca para afuera; con el exterior, la punta del pie va para adentro.</summary>
-        /// <param name="u">Avance del golpeo (0 a 1).</param>
-        private void ShapeKick(float u)
-        {
-            if (KickFoot == 0 || _kickTimer <= 0f)
-            {
-                return;
-            }
-
-            float weight = Mathf.Sin(u * Mathf.PI);
-            Transform hip = _bones[(int)BodyBone.HipR], spine = _bones[(int)BodyBone.Spine];
-            hip.localRotation *= Quaternion.Euler(0f, (KickFoot > 0 ? InsideOpen : -OutsideClose) * weight, 0f);
-            spine.localRotation *= Quaternion.Euler(0f, 0f, KickFoot * CurveSpineLean * weight);
         }
 
         /// <summary>Cuánto levantó el salto a la raíz del piso (m), para que la sombra de contacto no salte con ella. Se pone antes de <see cref="Pose"/>.</summary>
@@ -998,10 +977,14 @@ namespace Football.Game
 
         private void Act()
         {
-            float amount = Mathf.SmoothStep(0f, 1f, ActWeight); // arranca y termina suave
-            FigureSolver.Solve(ActPose, ActLocal, ActWorld, ActPoints);
-            int first = ActUpper ? (int)BodyBone.Spine : 0, last = ActUpper ? (int)BodyBone.WristR : _bones.Length - 1;
-            if (ActUpper && ActSteady)
+            ApplyFigure(ActPose, Mathf.SmoothStep(0f, 1f, ActWeight), ActUpper, ActSteady);
+        }
+
+        private void ApplyFigure(in FigurePose pose, float amount, bool upper, bool steady = false)
+        {
+            FigureSolver.Solve(pose, ActLocal, ActWorld, ActPoints);
+            int first = upper ? (int)BodyBone.Spine : 0, last = upper ? (int)BodyBone.WristR : _bones.Length - 1;
+            if (upper && steady)
             {
                 // El torso del gesto se apoya en el piso y no en la cadera, que corriendo va inclinada: si no, los brazos en alto terminan apuntando hacia adelante.
                 Quaternion hips = _bones[(int)BodyBone.Root].localRotation * _bones[(int)BodyBone.Pelvis].localRotation;
@@ -1013,7 +996,7 @@ namespace Football.Game
                 _bones[b].localRotation = Quaternion.Slerp(_bones[b].localRotation, ActLocal[b], amount);
             }
 
-            if (ActUpper)
+            if (upper)
             {
                 return;
             }

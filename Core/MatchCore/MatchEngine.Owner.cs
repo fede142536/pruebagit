@@ -923,7 +923,7 @@ namespace Football.Core.MatchCore
             }
 
             Ballistics.Launch(Ball, Vec2.FromAngle(angle), speed, loft, spin);
-            AfterKick(p, KickKind.Shot, null);
+            AfterKick(p, KickKind.Shot, null, style == ShotStyle.Finesse);
             if (penalty && _shootout != null)
             {
                 _shootoutKickLive = true;
@@ -1040,7 +1040,7 @@ namespace Football.Core.MatchCore
             AfterKick(p, kind, receiver);
         }
 
-        private void AfterKick(MatchPlayer p, KickKind kind, MatchPlayer target)
+        private void AfterKick(MatchPlayer p, KickKind kind, MatchPlayer target, bool finesse = false)
         {
             TeamState team = Teams[p.Team];
             NoteKeeperRelease(p);
@@ -1049,7 +1049,7 @@ namespace Football.Core.MatchCore
             _lastKicker = p;
             _lastKickerOfTeam[p.Team] = p;
             ForgetSave();
-            NoteTheFoot(p);
+            NoteTheFoot(p, kind, finesse);
             _aimedLive = false;
             p.KickTimer = Config.Player.KickCooldown;
             p.Action = kind == KickKind.Pass ? PlayerAction.Pass : kind == KickKind.Shot ? PlayerAction.Shoot : PlayerAction.Kick;

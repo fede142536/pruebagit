@@ -30,7 +30,7 @@ namespace Football.Core.Tests.MatchCore
 
         private static readonly CelebrationStyle[] Rotating =
         {
-            CelebrationStyle.Corner, CelebrationStyle.KneeSlide, CelebrationStyle.HandToEar, CelebrationStyle.Badge, CelebrationStyle.Leap, CelebrationStyle.Cradle, CelebrationStyle.Dive
+            CelebrationStyle.Corner, CelebrationStyle.KneeSlide, CelebrationStyle.HandToEar, CelebrationStyle.Badge, CelebrationStyle.Leap, CelebrationStyle.Cradle, CelebrationStyle.Dive, CelebrationStyle.Applaud, CelebrationStyle.FistJump
         };
 
         [Test]
@@ -39,16 +39,17 @@ namespace Football.Core.Tests.MatchCore
             for (ulong seed = 0; seed < 200; seed++)
             {
                 uint order = GoalCelebration.OrderOf(seed);
-                CelebrationStyle[] goals = Enumerable.Range(1, 14).Select(g => Choose(1, 0.3f, order, g).Style).ToArray();
-                Assert.That(goals.Take(7), Is.EquivalentTo(Rotating), "los siete, los de siempre y los nuevos: semilla " + seed);
-                Assert.That(goals.Skip(7), Is.EqualTo(goals.Take(7)), "y vuelve a empezar");
+                int cycle = Rotating.Length;
+                CelebrationStyle[] goals = Enumerable.Range(1, 2 * cycle).Select(g => Choose(1, 0.3f, order, g).Style).ToArray();
+                Assert.That(goals.Take(cycle), Is.EquivalentTo(Rotating), "todos los festejos: semilla " + seed);
+                Assert.That(goals.Skip(cycle), Is.EqualTo(goals.Take(cycle)), "y vuelve a empezar");
             }
         }
 
         [Test]
         public void EachMatchStartsWithADifferentCelebration()
         {
-            var first = Enumerable.Range(0, 700).GroupBy(s => Choose(1, 0.3f, GoalCelebration.OrderOf((ulong)s)).Style).ToDictionary(g => g.Key, g => g.Count());
+            var first = Enumerable.Range(0, 100 * Rotating.Length).GroupBy(s => Choose(1, 0.3f, GoalCelebration.OrderOf((ulong)s)).Style).ToDictionary(g => g.Key, g => g.Count());
             Assert.That(first.Keys, Is.EquivalentTo(Rotating));
             Assert.That(first.Values.Min(), Is.GreaterThan(60), "ninguno es una rareza: " + string.Join(" ", first));
             Assert.That(MatchEngineTests.NewEngine(5).CelebrationOrder, Is.EqualTo(MatchEngineTests.NewEngine(5).CelebrationOrder).And.Not.EqualTo(MatchEngineTests.NewEngine(6).CelebrationOrder), "sale de la semilla del partido");
@@ -254,6 +255,8 @@ namespace Football.Core.Tests.MatchCore
         [TestCase(CelebrationStyle.Leap, PlayerAction.Leap)]
         [TestCase(CelebrationStyle.Cradle, PlayerAction.Cradle)]
         [TestCase(CelebrationStyle.Dive, PlayerAction.BellySlide)]
+        [TestCase(CelebrationStyle.Applaud, PlayerAction.ApplaudStand)]
+        [TestCase(CelebrationStyle.FistJump, PlayerAction.FistJump)]
         public void TheScorerRunsPosesAndEndsInAHug(CelebrationStyle style, PlayerAction pose)
         {
             MatchEngine e = Goal(style);
@@ -281,6 +284,8 @@ namespace Football.Core.Tests.MatchCore
         [TestCase(CelebrationStyle.Leap, PlayerAction.Leap)]
         [TestCase(CelebrationStyle.Cradle, PlayerAction.Cradle)]
         [TestCase(CelebrationStyle.Dive, PlayerAction.BellySlide)]
+        [TestCase(CelebrationStyle.Applaud, PlayerAction.ApplaudStand)]
+        [TestCase(CelebrationStyle.FistJump, PlayerAction.FistJump)]
         public void TheGesture_ComesSoon_AndIsHeldLongEnoughToBeSeen(CelebrationStyle style, PlayerAction pose)
         {
             MatchEngine e = Goal(style);

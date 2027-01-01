@@ -521,6 +521,8 @@ namespace Football.Core.MatchCore
                 case CelebrationStyle.Leap: return PlayerAction.Leap;
                 case CelebrationStyle.Cradle: return PlayerAction.Cradle;
                 case CelebrationStyle.Dive: return PlayerAction.BellySlide;
+                case CelebrationStyle.Applaud: return PlayerAction.ApplaudStand;
+                case CelebrationStyle.FistJump: return PlayerAction.FistJump;
                 default: return PlayerAction.Celebrate;
             }
         }

@@ -25,7 +25,11 @@ namespace Football.Core.MatchCore
         /// <summary>Acuna a un bebé en los brazos, con los compañeros en fila a sus costados haciendo lo mismo.</summary>
         Cradle,
         /// <summary>La palomita: se tira de panza y resbala por el césped.</summary>
-        Dive
+        Dive,
+        /// <summary>Aplausos y saludo a la tribuna.</summary>
+        Applaud,
+        /// <summary>Un salto con un puñetazo al aire y caída escalonada.</summary>
+        FistJump
     }
 
     /// <summary>Un festejo: qué hace el goleador, con cuánta intensidad se vive, cuántos compañeros lo acompañan y cuánto dura.</summary>
@@ -80,7 +84,8 @@ namespace Football.Core.MatchCore
 
             bool levels = margin == 0 || margin == 1; // empata o pasa al frente
             float intensity = levels ? (progress >= c.LateFrom ? 1f : c.HighIntensity) : margin < 0 ? c.LowIntensity : c.NormalIntensity;
-            uint count = (uint)Turns.Length, start = order % count, stride = 1 + order / count % (count - 1); // como son siete, cualquier paso los recorre todos
+            uint count = (uint)Turns.Length, start = order % count;
+            uint stride = Strides[order / count % (uint)Strides.Length];
             CelebrationStyle style = Turns[(start + (uint)Math.Max(0, goalNumber - 1) * stride) % count];
             float mates = MathUtil.Lerp(c.MinMates, c.MaxMates, MathUtil.Clamp01((intensity - c.LowIntensity) / (1f - c.LowIntensity)));
             return new GoalCelebration(style, intensity, (int)MathF.Round(mates), MathUtil.Lerp(c.NormalSeconds, c.LongSeconds, intensity * intensity));
@@ -89,8 +94,14 @@ namespace Football.Core.MatchCore
         /// <summary>Los festejos que se turnan, los de siempre y los nuevos intercalados.</summary>
         private static readonly CelebrationStyle[] Turns =
         {
-            CelebrationStyle.Corner, CelebrationStyle.Leap, CelebrationStyle.KneeSlide, CelebrationStyle.Cradle, CelebrationStyle.HandToEar, CelebrationStyle.Dive, CelebrationStyle.Badge
+            CelebrationStyle.Corner, CelebrationStyle.Leap, CelebrationStyle.Applaud, CelebrationStyle.KneeSlide, CelebrationStyle.Cradle,
+            CelebrationStyle.HandToEar, CelebrationStyle.FistJump, CelebrationStyle.Dive, CelebrationStyle.Badge
         };
+
+        // Pasos coprimos con los nueve festejos: se recorren todos antes de volver al primero.
+        private static readonly uint[] Strides = { 1, 2, 4, 5, 7, 8 };
+        /// <summary>Cantidad de festejos que se turnan durante el partido.</summary>
+        public static int RotatingCount => Turns.Length;
 
         /// <summary>Orden de los festejos de un partido a partir de su semilla: siempre el mismo para el mismo partido, y sin gastar azar.</summary>
         /// <param name="seed">Semilla del partido.</param>

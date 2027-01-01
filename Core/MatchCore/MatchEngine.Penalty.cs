@@ -137,7 +137,8 @@ namespace Football.Core.MatchCore
             _runUp = true;
             _runUpClock = 0f;
             _runFrom = _taker.Pos;
-            _runTo = _restart.Position + (_taker.Pos - _restart.Position).Normalized * c.ContactDistance;
+            Vec2 approach = (_taker.Pos - _restart.Position).Normalized;
+            _runTo = _restart.Position + approach * c.ContactDistance;
             _penaltyHint = 0f;
             _runUpSeconds = c.RunUpSeconds;
             if (_pendingHuman)
@@ -193,6 +194,8 @@ namespace Football.Core.MatchCore
                 _windStarted = true;
                 _taker.Action = PlayerAction.Kick;
                 _taker.ActionDisplayTimer = left + Config.Tuning.KickDisplay;
+                CueSetPieceContact(_taker, left, ManualPenalty || !_pendingHuman ? 0 : _pendingInput.Curve,
+                    !ManualPenalty && _pendingHuman && !_pendingInput.Shoot && (_pendingInput.Pass || _pendingInput.Through));
             }
 
             if (left > 0f)
@@ -233,11 +236,11 @@ namespace Football.Core.MatchCore
             }
         }
 
-        // Fracción del camino recorrida: acelera al principio y llega a velocidad pareja.
+        // Acelera en los primeros pasos y regula el último para descargar el peso sobre el pie de apoyo.
         private float RunUpShare(float clock)
         {
             float t = MathUtil.Clamp01(clock / _runUpSeconds);
-            return t * t * (2f - t);
+            return t * t * (2.5f - 1.5f * t);
         }
 
         private void RememberSide(float y)

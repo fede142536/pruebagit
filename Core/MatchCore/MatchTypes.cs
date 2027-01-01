@@ -382,7 +382,36 @@ namespace Football.Core.MatchCore
         /// <summary>Festejo: acuna a un bebé en los brazos.</summary>
         Cradle,
         /// <summary>Festejo: se tira de panza, resbala por el césped y se incorpora de rodillas con los puños apretados.</summary>
-        BellySlide
+        BellySlide,
+        /// <summary>Aplaude a la tribuna y le devuelve el saludo.</summary>
+        ApplaudStand,
+        /// <summary>Aterriza sobre un pie y descarga un puñetazo al aire.</summary>
+        FistJump
+    }
+
+    /// <summary>Tiempo y posición de contacto para presentar un golpeo con el pie hábil.</summary>
+    public readonly struct KickPresentation
+    {
+        /// <summary>Tick en que se toca la pelota.</summary>
+        public readonly double ContactTick;
+        /// <summary>Posición de la pelota en ese instante.</summary>
+        public readonly Vec3 Ball;
+        /// <summary>Pie derecho (+1), izquierdo (−1) o sin gesto (0).</summary>
+        public readonly int Foot;
+        /// <summary>Interior (+1), exterior (−1) o empeine (0).</summary>
+        public readonly int Surface;
+        /// <summary>Tipo de saque; KickOff representa un golpeo sin preparación de tiro libre o penal.</summary>
+        public readonly RestartKind Restart;
+
+        /// <summary>Crea la señal de contacto para el renderizado.</summary>
+        public KickPresentation(double contactTick, Vec3 ball, int foot, int surface, RestartKind restart)
+        {
+            ContactTick = contactTick;
+            Ball = ball;
+            Foot = foot;
+            Surface = surface;
+            Restart = restart;
+        }
     }
 
 }

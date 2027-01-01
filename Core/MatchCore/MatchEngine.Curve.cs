@@ -38,11 +38,26 @@ namespace Football.Core.MatchCore
 
         private float CurveSpeed(MatchPlayer p, int curve) => curve == 0 ? 1f : WithTheInside(p, curve) ? Config.Curve.InsideSpeed : Config.Curve.OutsideSpeed;
 
-        /// <summary>Anota el gesto del pie para la animación y se olvida de la comba pedida.</summary>
-        private void NoteTheFoot(MatchPlayer p)
+        private int StrikeSurface(MatchPlayer p, int curve) => curve == 0 ? 0 : WithTheInside(p, curve) ? 1 : -1;
+
+        private void CueSetPieceContact(MatchPlayer p, float seconds, int curve, bool inside = false)
+        {
+            p.KickMotion = new KickPresentation(TickCount + 1 + Math.Ceiling(seconds * Config.TickRate - 0.001f),
+                Ball.Pos, FootOf(p), inside ? 1 : StrikeSurface(p, curve), _restart.Kind);
+        }
+
+        /// <summary>Anota el contacto para la animación y se olvida de la comba pedida.</summary>
+        private void NoteTheFoot(MatchPlayer p, KickKind kind, bool finesse)
         {
             _shotCurved = _kickCurve != 0;
-            p.KickFoot = _kickCurve == 0 ? 0 : WithTheInside(p, _kickCurve) ? 1 : -1;
+            RestartKind restart = _restartKick ? _restart.Kind : RestartKind.KickOff;
+            bool setPiece = restart == RestartKind.FreeKick || restart == RestartKind.Penalty;
+            int surface = finesse || kind == KickKind.Pass && _kickCurve == 0 ? 1 : StrikeSurface(p, _kickCurve);
+            // En un saque el balón sale en el límite de este paso. En juego, la física ya lo mueve durante el paso.
+            long contact = _restartKick ? TickCount + 1 : TickCount;
+            p.KickMotion = setPiece || !p.IsKeeper && (kind == KickKind.Shot || _shotCurved)
+                ? new KickPresentation(contact, Ball.Pos, FootOf(p), surface, restart)
+                : default;
             _kickCurve = 0;
         }
 

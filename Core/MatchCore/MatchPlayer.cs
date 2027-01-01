@@ -87,8 +87,8 @@ namespace Football.Core.MatchCore
         public float DiveVelocity;
         /// <summary>La pelota le va al cuerpo: la espera parado, sin tirarse.</summary>
         public bool DiveStanding;
-        /// <summary>Con qué parte del pie le pegó la última vez: 1 el interior, −1 el exterior, 0 el empeine. Para la animación.</summary>
-        public int KickFoot;
+        /// <summary>Contacto previsto o consumado, para sincronizar el botín y el balón en la vista.</summary>
+        public KickPresentation KickMotion;
         /// <summary>El arquero se acomoda de costado, mirando la pelota, mientras viaja un remate.</summary>
         public bool Shuffling;
         /// <summary>Hacia dónde va (rad): corriendo, hacia donde mira; con pasos de costado o hacia atrás, no.</summary>

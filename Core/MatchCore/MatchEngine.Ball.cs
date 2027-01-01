@@ -857,7 +857,11 @@ namespace Football.Core.MatchCore
                 card = fouler.Yellows > 0 ? CardResult.None : CardResult.Yellow; // al arquero no se lo expulsa: nadie más sabe atajar
             }
 
-            React(fouler, PlayerAction.Protest, Config.Moves.FoulReactionSeconds, hold); // el que la comete reclama
+            if (!advantage)
+            {
+                React(fouler, PlayerAction.Protest, Config.Moves.FoulReactionSeconds, hold);
+            }
+
             if (!advantage && ReviewFoul(fouler, victim, kind, restart, card))
             {
                 React(victim, PlayerAction.Hurt, Config.Moves.FoulReactionSeconds, false);
@@ -878,6 +882,7 @@ namespace Football.Core.MatchCore
                 _advantageTeam = victim.Team;
                 _advantageTimer = Config.Moves.AdvantageSeconds;
                 _advantageVictim = victim;
+                _advantageFouler = fouler;
                 AddEvent(MatchEventType.Advantage, victim.Team, victim.Index, at);
                 return;
             }
@@ -904,7 +909,7 @@ namespace Football.Core.MatchCore
         private Restart _advantageRestart;
         private int _advantageTeam = -1;
         private float _advantageTimer;
-        private MatchPlayer _advantageVictim;
+        private MatchPlayer _advantageVictim, _advantageFouler;
 
         private bool ShouldPlayAdvantage(MatchPlayer victim, MatchPlayer fouler, Vec2 at)
         {
@@ -954,6 +959,7 @@ namespace Football.Core.MatchCore
             {
                 Restart restart = _advantageRestart;
                 _advantageTeam = -1;
+                React(_advantageFouler, PlayerAction.Protest, Config.Moves.FoulReactionSeconds, true);
                 StartSetPiece(restart);
             }
             else if (_advantageTimer <= 0f)

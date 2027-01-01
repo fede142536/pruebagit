@@ -448,6 +448,11 @@ namespace Football.Core.MatchCore
                         if (_restart.Kind != RestartKind.GoalKick)
                             _taker.Action = throwIn ? PlayerAction.ThrowIn : PlayerAction.Kick;
                         _taker.ActionDisplayTimer = _windTimer + Config.Tuning.KickDisplay;
+                        if (_restart.Kind == RestartKind.FreeKick)
+                        {
+                            CueSetPieceContact(_taker, _windTimer - dt, _pendingHuman ? _pendingInput.Curve : 0,
+                                _pendingHuman && !_pendingInput.Shoot && (_pendingInput.Pass || _pendingInput.Through));
+                        }
                     }
 
                     if (throwIn)

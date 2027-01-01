@@ -1897,6 +1897,12 @@ namespace Football.Game
                 return;
             }
 
+            if (late)
+            {
+                _audio.Whistle();
+                _audio.React(ReactMedium, true);
+            }
+
             string to = string.Format(Locale.Get(key), (e.Team == 0 ? _homeTeam : _awayTeam).Name.ToUpperInvariant());
             ShowCoach(late ? string.Format(Locale.Get("mx.advantage_over"), PlayerLabels.Surname(_engine.Players[_advantageFoul.PlayerIndex].Name).ToUpperInvariant(), to) : to);
             _foulText = null;
@@ -1972,7 +1978,11 @@ namespace Football.Game
                         break;
                     case MatchEventType.YellowCard: ShowPlate(Locale.Get("mx.yellow"), CardBadges.Yellow, e); _nameTags.MarkCards(_engine); _audio.React(ReactMedium, true); _view.ShowCard(e.PlayerIndex, false); break;
                     case MatchEventType.RedCard: ShowPlate(Locale.Get("mx.red"), CardBadges.Red, e); _audio.React(ReactStrong, true); _view.ShowCard(e.PlayerIndex, true); break;
-                    case MatchEventType.Penalty: text = _engine.ShootoutActive ? null : Locale.Get("mx.penalty"); _audio.Whistle(); AnnounceFoul(e, "mx.penalty_for"); break;
+                    case MatchEventType.Penalty:
+                        text = _engine.ShootoutActive ? null : Locale.Get("mx.penalty");
+                        if (_foulText == null) _audio.Whistle(); // si hubo falta en el área, ya sonó al cobrarla
+                        AnnounceFoul(e, "mx.penalty_for");
+                        break;
                     case MatchEventType.Corner: text = Locale.Get("mx.corner"); break;
                     case MatchEventType.ThrowIn: text = Locale.Get("mx.throw_in"); break;
                     case MatchEventType.GoalKick: text = Locale.Get("mx.goal_kick"); break;

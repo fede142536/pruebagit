@@ -201,7 +201,7 @@ namespace Football.Web
             else if (wanted == Football.Core.MatchCore.CelebrationStyle.Quiet) mine.Stats.Goals = other.Stats.Goals + engine.Config.Celebration.QuietMargin;
             else mine.Stats.Goals = other.Stats.Goals;
             bool byTaste = wanted != Football.Core.MatchCore.CelebrationStyle.Hurry && wanted != Football.Core.MatchCore.CelebrationStyle.Quiet;
-            for (uint order = 0; order < (byTaste ? 7 : 1); order++) // el festejo sale del orden del partido: se prueba con otro
+            for (uint order = 0; order < (byTaste ? (uint)Football.Core.MatchCore.GoalCelebration.RotatingCount : 1u); order++) // el festejo sale del orden del partido: se prueba con otro
             {
                 if (byTaste) engine.CelebrationOrder = order;
                 for (int i = mine.FirstOutfield; i < mine.Players.Length; i++)

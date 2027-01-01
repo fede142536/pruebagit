@@ -16,7 +16,8 @@ namespace Football.Game
 
         /// <summary>Verdadero si la acción es uno de estos festejos.</summary>
         /// <param name="action">Acción.</param>
-        public static bool Handles(PlayerAction action) => action == PlayerAction.Leap || action == PlayerAction.Cradle || action == PlayerAction.BellySlide;
+        public static bool Handles(PlayerAction action) => action == PlayerAction.Leap || action == PlayerAction.Cradle || action == PlayerAction.BellySlide
+            || action == PlayerAction.ApplaudStand || action == PlayerAction.FistJump;
 
         /// <summary>Pose de un festejo en un instante.</summary>
         /// <param name="action">Acción (ver <see cref="Handles"/>).</param>
@@ -25,7 +26,61 @@ namespace Football.Game
         /// <param name="times">Tiempos de los festejos.</param>
         public static FigurePose Get(PlayerAction action, float into, float clock, CelebrationConfig times)
         {
-            return action == PlayerAction.Leap ? Leap(into - times.LeapAt) : action == PlayerAction.Cradle ? Cradle(clock) : BellySlide(into, into - times.DiveRiseAt);
+            return action switch
+            {
+                PlayerAction.Leap => Leap(into - times.LeapAt),
+                PlayerAction.Cradle => Cradle(clock),
+                PlayerAction.ApplaudStand => Applaud(into),
+                PlayerAction.FistJump => FistJump(into),
+                _ => BellySlide(into, into - times.DiveRiseAt)
+            };
+        }
+
+        private static FigurePose Applaud(float time)
+        {
+            float entry = Mathf.SmoothStep(0f, 1f, time / 0.24f);
+            float clap = Mathf.Pow(Mathf.Max(0f, Mathf.Cos((time - 0.33f) * 22f)), 3f);
+            float wave = Mathf.SmoothStep(0f, 1f, (time - 0.99f) / 0.30f);
+            float gap = Mathf.Lerp(0.20f, 0.046f, clap);
+            FigurePose pose = FanPoses.Standing(0f);
+            pose.Hips = new Vector3(0.033f * wave, -0.045f + 0.02f * wave, 0f);
+            pose.Trunk = new Vector3(4f - 7f * wave, 12f * wave, -5f * wave);
+            pose.Head = new Vector3(-5f - 7f * wave, 7f * Mathf.Sin(time * 4f), 0f);
+            pose.HandL = Vector3.Lerp(new Vector3(-gap, 1.37f, 0.37f), new Vector3(-0.26f, 1.10f, 0.19f), wave);
+            pose.HandR = Vector3.Lerp(new Vector3(gap, 1.38f, 0.37f), new Vector3(0.37f + 0.05f * Mathf.Sin(time * 15f), 1.75f, 0.13f), wave);
+            pose.ElbowL = new Vector3(-0.75f, -1f, -0.15f);
+            pose.ElbowR = new Vector3(0.75f, -1f, -0.15f);
+            pose.WristR = new Vector3(-3f, 0f, 16f * wave * Mathf.Sin(time * 15f));
+            pose.FootL = new Vector3(-0.04f, 0f, 0.07f);
+            pose.FootR = new Vector3(0.05f, 0f, -0.06f);
+            return FigurePose.Lerp(FanPoses.Standing(0f), pose, entry);
+        }
+
+        private static FigurePose FistJump(float time)
+        {
+            const float takeoff = 0.28f, flight = 0.49f;
+            float ready = Mathf.SmoothStep(0f, 1f, time / takeoff);
+            float air = Mathf.Clamp01((time - takeoff) / flight);
+            float lift = 4f * air * (1f - air);
+            float unwind = Mathf.SmoothStep(0f, 1f, air / 0.48f);
+            float land = Mathf.SmoothStep(0f, 1f, (time - takeoff - flight) / 0.13f);
+            float settle = Mathf.SmoothStep(0f, 1f, (time - 0.9f) / 0.37f);
+            float dip = (time < takeoff ? 0.16f * ready : 0.16f * (1f - unwind) + 0.19f * land * (1f - settle));
+            float height = 0.30f * lift - dip;
+            FigurePose pose = FanPoses.Standing(0f);
+            pose.Hips = new Vector3(0.05f * ready, height, -0.06f * ready * (1f - unwind));
+            pose.Trunk = new Vector3(18f * ready * (1f - unwind) - 11f * unwind + 14f * land, 21f * ready * (1f - unwind) - 17f * unwind, -8f * lift);
+            pose.Head = new Vector3(4f - 18f * lift, -10f * ready * (1f - unwind), 2f);
+            pose.HandR = Vector3.Lerp(new Vector3(0.31f, 0.99f, -0.17f), new Vector3(0.34f, 1.86f + height, 0.30f), unwind);
+            pose.HandR = Vector3.Lerp(pose.HandR, new Vector3(0.29f, 1.24f + height, 0.24f), land);
+            pose.HandL = new Vector3(-0.35f - 0.1f * lift, 1.16f + height + 0.16f * lift, 0.22f - 0.24f * unwind);
+            pose.ElbowL = new Vector3(-0.7f, -0.73f, -0.1f);
+            pose.ElbowR = new Vector3(0.72f, -0.66f, -0.56f);
+            pose.FootR = new Vector3(0.10f, 0.51f * lift, 0.18f * lift - 0.10f * land);
+            pose.FootL = new Vector3(-0.08f, 0.25f * lift, -0.13f * lift + 0.13f * land);
+            pose.HeelL = 22f * lift;
+            pose.HeelR = 36f * lift + 15f * land * (1f - settle);
+            return FigurePose.Lerp(FanPoses.Standing(0f), pose, Mathf.SmoothStep(0f, 1f, time / 0.15f));
         }
 
         /// <summary>El salto con giro: toma envión con los brazos atrás, sube con los puños arriba y cae plantado, con los brazos hacia abajo y el pecho afuera.</summary>
@@ -69,7 +124,7 @@ namespace Football.Game
 
         private static FigurePose Airborne()
         {
-            FigurePose p = FanPoses.ArmsUp(0.22f, 1.84f, 0.2f);
+            FigurePose p = FanPoses.ArmsUp(0.29f, 1.72f, 0.27f);
             p.Trunk = new Vector3(-5f, 0f, 0f);
             p.FootL = new Vector3(-0.05f, 0.14f, -0.12f);
             p.FootR = new Vector3(0.05f, 0.06f, 0.02f);
@@ -106,8 +161,8 @@ namespace Football.Game
             p.HipsTurn = new Vector3(0f, 0f, -3f * sway);
             p.Trunk = new Vector3(4f, 13f * sway, -7f * sway);
             p.Head = new Vector3(20f, -5f * sway, 5f * sway);
-            p.HandL = new Vector3(0.12f + RockWide * sway, 1.02f + lift, 0.36f); // los antebrazos adelante, a la altura de la panza: si suben parecen brazos cruzados
-            p.HandR = new Vector3(-0.12f + RockWide * sway, 0.95f + lift, 0.4f);
+            p.HandL = new Vector3(-0.11f + RockWide * sway, 1.08f + lift, 0.35f);
+            p.HandR = new Vector3(0.14f + RockWide * sway, 1.01f + lift, 0.38f);
             p.ElbowL = new Vector3(-0.8f, -1f, 0.1f);
             p.ElbowR = new Vector3(0.8f, -1f, 0.1f);
             p.WristL = new Vector3(0f, 0f, -28f);
@@ -153,7 +208,7 @@ namespace Football.Game
             p.HipsTurn = new Vector3(84f, 0f, 0f);
             p.Trunk = new Vector3(-24f, 0f, 0f);
             p.Head = new Vector3(-42f, 0f, 0f);
-            p.HandL = Vector3.Lerp(new Vector3(-0.3f, 0.12f, 0.95f), new Vector3(-0.74f, 0.2f, 0.52f), open);
+            p.HandL = Vector3.Lerp(new Vector3(-0.3f, 0.12f, 0.95f), new Vector3(-0.52f, 0.22f, 0.57f), open);
             p.HandR = new Vector3(-p.HandL.x, p.HandL.y, p.HandL.z);
             p.ElbowL = new Vector3(-0.3f, 1f, -0.4f);
             p.ElbowR = new Vector3(0.3f, 1f, -0.4f);

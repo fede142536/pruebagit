@@ -88,8 +88,8 @@ namespace Football.Core.MatchCore
         public bool PenaltyScene;
         /// <summary>Tiro libre de la persona cerca del área (<see cref="MatchEngine.FreeKickScene"/>): misma cámara que el penal, sobre la línea al arco.</summary>
         public bool FreeKickScene;
-        /// <summary>Con qué parte del pie le pega cada uno: 1 interior, −1 exterior, 0 empeine (<see cref="MatchPlayer.KickFoot"/>).</summary>
-        public readonly int[] KickFoot = new int[PlayerCount];
+        /// <summary>Último golpeo, incluido el tiempo hasta que sale la pelota si el jugador está armando el tiro.</summary>
+        public readonly KickPresentation[] KickMotion = new KickPresentation[PlayerCount];
         /// <summary>Tanda de penales todavía sin ganador.</summary>
         public bool InShootout;
         /// <summary>Hacia dónde ataca (signo de X) el equipo que tiene la pelota, el último que la tocó o el que va a sacar.</summary>
@@ -122,7 +122,7 @@ namespace Football.Core.MatchCore
                 DiveIn[i] = p.DiveIn;
                 Shuffling[i] = p.Shuffling;
                 Kneeling[i] = engine.Kneeling(p);
-                KickFoot[i] = p.KickFoot;
+                KickMotion[i] = p.KickMotion;
             }
 
             SaverIndex = engine.Saver != null ? engine.Saver.Index : -1;

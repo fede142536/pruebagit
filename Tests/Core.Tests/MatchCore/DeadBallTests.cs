@@ -305,6 +305,33 @@ namespace Football.Core.Tests.MatchCore
             Assert.That(worst, Is.LessThan(0.5f));
         }
 
+        [TestCase(RestartKind.Penalty)]
+        [TestCase(RestartKind.FreeKick)]
+        public void RunUp_CuesTheKickingFoot_AndMarksTheTickTheBallLeaves(RestartKind kind)
+        {
+            MatchEngine e = Kick(12, kind, new Vec2(26f, 4f));
+            Until(e, () => e.AwaitingHumanRestart, 15f);
+            MatchPlayer taker = e.Taker;
+            int foot = e.FootOf(taker);
+            int surface = kind == RestartKind.FreeKick ? -1 : 0;
+            e.SetInput(0, Aim(e, 1.2f, 1.2f, 0.58f, surface * foot));
+
+            Until(e, () => taker.KickMotion.Foot != 0, 5f);
+            KickPresentation wind = taker.KickMotion;
+            Assert.That(e.Phase, Is.EqualTo(MatchPhase.SetPiece));
+            Assert.That(wind.ContactTick, Is.GreaterThan(e.TickCount));
+            Assert.That(wind.Foot, Is.EqualTo(foot));
+            Assert.That(wind.Surface, Is.EqualTo(surface));
+            Assert.That(wind.Restart, Is.EqualTo(kind));
+            Assert.That(e.Ball.Vel.Horizontal.LengthSquared, Is.EqualTo(0f));
+
+            Until(e, () => e.Phase == MatchPhase.Playing, 1f);
+            Assert.That(taker.KickMotion.ContactTick, Is.EqualTo(e.TickCount));
+            Assert.That(taker.KickMotion.ContactTick, Is.EqualTo(wind.ContactTick).Within(1));
+            Assert.That(taker.KickMotion.Ball, Is.EqualTo(wind.Ball));
+            Assert.That(e.Ball.Vel.Horizontal.LengthSquared, Is.GreaterThan(1f));
+        }
+
         // ------------------------------------------------------------------ comba
 
         [Test]
@@ -377,7 +404,7 @@ namespace Football.Core.Tests.MatchCore
                 Until(e, () => e.Owner == null, 1f);
                 Assert.That(e.Owner, Is.Null);
                 Assert.That(MathF.Sign(e.Ball.Spin), Is.EqualTo(curve));
-                Assert.That(p.KickFoot, Is.EqualTo(curve * e.FootOf(p)));
+                Assert.That(p.KickMotion.Surface, Is.EqualTo(curve * e.FootOf(p)));
                 Vec3 at = Arrival(e);
                 Assert.That(MathF.Abs(at.Y), Is.LessThan(e.Pitch.GoalHalfWidth + 0.5f));
             }
@@ -419,13 +446,13 @@ namespace Football.Core.Tests.MatchCore
                     if (e.Teams[0].Stats.Shots + e.Teams[1].Stats.Shots > before && kicker != null)
                     {
                         shots++;
-                        curvedShots += kicker.KickFoot != 0 ? 1 : 0;
+                        curvedShots += kicker.KickMotion.Surface != 0 ? 1 : 0;
                     }
 
                     if (kicker != null && kicker != last)
                     {
-                        inside += kicker.KickFoot > 0 ? 1 : 0;
-                        outside += kicker.KickFoot < 0 ? 1 : 0;
+                        inside += kicker.KickMotion.Surface > 0 ? 1 : 0;
+                        outside += kicker.KickMotion.Surface < 0 ? 1 : 0;
                     }
 
                     last = kicker;

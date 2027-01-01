@@ -2526,7 +2526,8 @@ namespace Football.Game
                 }
 
                 model.DiveIn = current.DiveIn[i];
-                model.KickFoot = current.KickFoot[i];
+                model.Strike = Staged ? default : current.KickMotion[i];
+                model.StrikeTime = (float)((current.Tick - model.Strike.ContactTick) - (1f - alpha) * (current.Tick - previous.Tick)) / _tickRate;
                 model.Kneeling = !Staged && current.Kneeling[i];
                 // En el lateral, el que saca camina al balón con los brazos normales y solo cuando llega a la línea y se queda quieto levanta el balón.
                 bool holdingThrow = current.Phase == MatchPhase.SetPiece && current.TakerIndex == i && current.Restart == RestartKind.ThrowIn && speed < HoldThrowMaxSpeed;
@@ -2539,7 +2540,21 @@ namespace Football.Game
                     _partyPosing = action != PlayerAction.CelebrateRun;
                 }
 
-                if (_teamIntro || Closing || addressed)
+                bool cardAppeal = _cardOn && i == _cardPlayer;
+                model.CardAppealTime = cardAppeal ? Mathf.Max(0f, _cardTime - ViewTuning.Current.Cards.Wait) : -1f;
+                if (action == PlayerAction.Protest && _officials != null)
+                {
+                    Vector2 referee = cardAppeal ? _cardSpot : _officials.RefereeAt;
+                    Vector2 from = referee - new Vector2(x, y);
+                    if (from.sqrMagnitude > 0.05f)
+                    {
+                        float facing = Mathf.Atan2(from.y, from.x) * Mathf.Rad2Deg;
+                        if (speed < 0.7f) heading = Mathf.MoveTowardsAngle(heading, facing, 65f);
+                        relative = Mathf.DeltaAngle(heading, facing);
+                        lookPitch = 2f;
+                    }
+                }
+                else if (_teamIntro || Closing || addressed)
                 {
                     relative = 0f; // en la entrada mira al frente (la pelota la lleva el árbitro) y en la fiesta ya no hay pelota
                     lookPitch = 0f;

@@ -38,6 +38,7 @@ Require(PartyPoses.Leap(contact + 0.1f).Hips.y < PartyPoses.Leap(contact).Hips.y
 Require(EntrancePoses.Greeting(EntrancePoses.BadgeSalute, 0f).HandR.y < 1.45f &&
     EntrancePoses.Greeting(EntrancePoses.BadgeSalute, 1f).HandR.y > 1.85f, "El saludo no va del escudo al puño alto");
 
+var party = new CelebrationConfig();
 foreach (int fps in new[] { 24, 30, 60, 120 })
 {
     CelebrationPose last = CelebrationPoses.Get(PlayerAction.BadgeKiss, 0f, 0f, 0, false);
@@ -50,6 +51,12 @@ foreach (int fps in new[] { 24, 30, 60, 120 })
         }
 
         CheckPose(PartyPoses.Leap(t - 0.4f));
+        foreach (PlayerAction action in new[] { PlayerAction.ApplaudStand, PlayerAction.FistJump })
+        {
+            CheckPose(PartyPoses.Get(action, t, t, party));
+            Require(position[(int)BodyBone.WristL].x < position[(int)BodyBone.WristR].x,
+                $"Se cruzan las manos en {action} a {t:0.00}s");
+        }
         CelebrationPose cheer = CelebrationPoses.Get(PlayerAction.ArmsUp, t, t, 0, false);
         Require(cheer.Lift >= -0.08f && cheer.Lift <= 0.261f, $"Salto fuera de rango a {fps} fps");
         CelebrationPose kiss = CelebrationPoses.Get(PlayerAction.BadgeKiss, t, t, 0, false);
