@@ -11,7 +11,7 @@ namespace Football.Game
         public float CardAppealTime { get; set; } = -1f;
 
         private bool HasStrikePose(PlayerAction action) => Strike.Foot != 0
-            && (Strike.Restart == RestartKind.FreeKick || Strike.Restart == RestartKind.Penalty || Strike.Surface != 0 || Strike.Effect != ShotEffect.Natural)
+            && (action == PlayerAction.Shoot || Strike.Restart == RestartKind.FreeKick || Strike.Restart == RestartKind.Penalty || Strike.Surface != 0 || Strike.Effect != ShotEffect.Natural)
             && (action == PlayerAction.Kick || action == PlayerAction.Shoot || action == PlayerAction.Pass)
             && StrikeTime >= -StrikeWind && StrikeTime < StrikeRecovery;
 
@@ -19,7 +19,7 @@ namespace Football.Game
         {
             float time = StrikeTime;
             float wind = Mathf.SmoothStep(0f, 1f, (time + StrikeWind) / 0.14f) * Mathf.SmoothStep(1f, 0f, (time + 0.16f) / 0.16f);
-            float plant = Mathf.SmoothStep(0f, 1f, (time + 0.22f) / 0.15f) * Mathf.SmoothStep(1f, 0f, (time - 0.10f) / 0.26f);
+            float plant = Mathf.SmoothStep(0f, 1f, (time + 0.20f) / 0.18f) * Mathf.SmoothStep(1f, 0f, (time - 0.055f) / 0.24f);
             float swing = Mathf.SmoothStep(0f, 1f, (time + 0.17f) / 0.3f) * Mathf.SmoothStep(1f, 0f, (time - 0.14f) / 0.28f);
             float mix = Mathf.SmoothStep(0f, 1f, (time + StrikeWind) / 0.12f) * Mathf.SmoothStep(1f, 0f, (time - 0.19f) / 0.20f);
             float side = Strike.Foot;
@@ -27,7 +27,8 @@ namespace Football.Game
             bool penalty = Strike.Restart == RestartKind.Penalty;
             bool free = Strike.Restart == RestartKind.FreeKick;
             float curveMix = Mathf.Clamp01(Strike.CurveStrength);
-            float rotation = (inside ? 53f : outside ? -29f : 0f) * curveMix;
+            float angle = inside ? Mathf.Lerp(28f, 53f, curveMix) : outside ? Mathf.Lerp(-16f, -29f, curveMix) : 12f;
+            float rotation = angle * (0.7f + 0.3f * plant);
             float across = Mathf.Lerp(-0.12f, inside ? -0.27f : outside ? -0.05f : -0.12f, curveMix);
             Vector3 ball = Root.InverseTransformPoint(new Vector3(Strike.Ball.X, Strike.Ball.Z, Strike.Ball.Y));
 
@@ -46,15 +47,23 @@ namespace Football.Game
             float rise = Strike.Effect == ShotEffect.Dip ? 0.34f : Strike.Effect == ShotEffect.Float ? 0.21f : outside ? 0.14f : 0.29f;
             Vector3 finish = new Vector3(bootX + side * across * through, bootY + rise * through, bootZ + (inside ? 0.23f : 0.31f) * through);
             Vector3 foot = time < 0f ? Vector3.Lerp(at, back, wind) : Vector3.Lerp(at, finish, Mathf.SmoothStep(0f, 1f, time / 0.15f));
-            Vector3 grounded = new Vector3(Mathf.Clamp(ball.x - side * (free ? 0.30f : 0.25f), -0.40f, 0.40f), support.y,
+            float plantWidth = Mathf.Clamp((free ? 0.30f : 0.25f) - side * ball.x, 0.10f, 0.38f);
+            Vector3 grounded = new Vector3(-side * plantWidth, support.y,
                 Mathf.Clamp(ball.z - 0.22f, -0.18f, 0.32f));
 
             FigurePose pose = FanPoses.Standing(0f);
-            pose.Hips = new Vector3(-side * 0.075f * plant, -0.115f * plant, -0.05f * wind + 0.05f * swing);
-            pose.HipsTurn = new Vector3(-4f * wind, side * (18f * wind - (inside ? 29f : 15f) * swing), side * 6f * plant);
-            pose.Trunk = new Vector3((penalty ? 13f : 8f) * plant - 9f * wind + 14f * swing,
-                side * (14f * wind - 18f * swing), side * ((outside ? -12f : 10f) * plant - 5f * wind));
-            pose.Head = new Vector3(15f + 12f * plant - 23f * swing, -side * 7f * wind, 0f);
+            // El apoyo lleva el peso también en la trivela: primero se abre la cadera,
+            // después el pecho gira con el remate mientras la cabeza sigue la pelota.
+            float transfer = Mathf.Min(0.125f, plantWidth * 0.52f) * plant;
+            float release = Mathf.SmoothStep(0f, 1f, time / 0.17f)
+                * Mathf.SmoothStep(1f, 0f, (time - 0.21f) / 0.21f);
+            pose.Hips = new Vector3(-side * transfer, -0.09f * plant, -0.045f * wind + 0.045f * release);
+            pose.HipsTurn = new Vector3(-3f * wind, side * ((inside ? 18f : 11f) * plant + 10f * wind - 24f * release),
+                side * 4f * plant);
+            pose.Trunk = new Vector3((penalty ? 9f : 7f) * plant - 6f * wind + 8f * release,
+                side * (8f * plant + 8f * wind - 11f * release), side * ((outside ? 12f : 9f) * plant + 3f * release));
+            pose.Head = new Vector3(12f + 9f * plant - 17f * release, -side * (13f * plant + 6f * wind - 12f * release),
+                -side * 5f * plant);
 
             Vector3 swingHand = new Vector3(side * (0.28f + 0.09f * wind), 1.16f + 0.12f * wind, -0.25f * wind + 0.20f * swing);
             Vector3 balanceHand = new Vector3(-side * (0.35f + (free ? 0.23f : 0.17f) * plant), 1.21f + 0.18f * plant, 0.22f * wind - 0.12f * swing);
@@ -63,13 +72,13 @@ namespace Football.Game
             pose.ElbowL = new Vector3(-0.66f, -0.65f, -0.42f);
             pose.ElbowR = new Vector3(0.66f, -0.65f, -0.42f);
 
-            Vector3 kickKnee = new Vector3(side * Mathf.Tan(rotation * Mathf.Deg2Rad) * (0.72f + 0.28f * plant), 0f, 1f);
+            Vector3 kickKnee = new Vector3(side * Mathf.Tan(rotation * Mathf.Deg2Rad), 0f, 1f);
             Vector3 standKnee = new Vector3(-side * 0.12f, 0f, 1f);
             pose.FootL = side > 0 ? grounded - support : foot - boot;
             pose.FootR = side > 0 ? foot - boot : grounded - support;
             pose.KneeL = side > 0 ? standKnee : kickKnee;
             pose.KneeR = side > 0 ? kickKnee : standKnee;
-            float toe = 30f * wind + (inside ? 5f : outside ? 23f : 15f) * plant + 11f * swing;
+            float toe = 30f * wind + (inside ? 5f : outside ? 18f : 11f) * plant + 11f * swing;
             pose.HeelL = side < 0 ? toe : 0f;
             pose.HeelR = side > 0 ? toe : 0f;
             ApplyFigure(pose, mix, false);
