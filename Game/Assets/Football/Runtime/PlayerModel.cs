@@ -910,7 +910,7 @@ namespace Football.Game
             bool kicking = _kickTimer > 0f && _strike != PlayerAction.ThrowIn;
             PlantFeet(legL, kneeL, legR, kneeR, legOut, lean, grounded, still, kicking, deltaTime);
             _shadow.localScale = ShadowScale * (1f - Mathf.Clamp(lift, 0f, HighDiveLift) * ShadowLiftShrink);
-            bool disc = !Materials.PlanarShadowsEnabled; // con la sombra proyectada, el disco de contacto sobra
+            bool disc = !Materials.PlanarShadowsEnabled && !Materials.SoftShadowsEnabled;
             if (_shadow.gameObject.activeSelf != disc)
             {
                 _shadow.gameObject.SetActive(disc);

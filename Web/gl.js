@@ -15,6 +15,7 @@ float s=.3*(d.x*(p.x<0.?uCheer.x:uCheer.y)+d.y*uCheer.z)/(d.x+d.y+.001);p.xz-=si
 vec3 bounce(vec3 p){bool e=abs(p.x)>uPitch.x+1.&&abs(p.z)<uPitch.y+8.;float a=e?(p.x<0.?uCrowd.x:uCrowd.y):uCrowd.z,s=mix(2.6,6.2,a);
 float w=sin(uTime*s+1.9*p.x+2.7*p.z),v=sin(uTime*s*1.37+3.1*p.x-2.3*p.z);
 p.y+=(.5+.25*w+.25*v)*mix(.02,.14,a)+abs(sin(uTime*9.+.6*p.x+.9*p.z))*.3*uCrowd.w;return p;}`;
+  const QUAD = `out vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=p*.5+.5;gl_Position=vec4(p,0.,1.);}`;
   const SOURCES = {
     unlit: [`layout(location=0)in vec3 aP;layout(location=3)in vec2 aU;uniform mat4 uVP;uniform mat4x3 uW;uniform vec4 uST;out vec2 vU;
 void main(){gl_Position=uVP*vec4(uW*vec4(aP,1.),1.);vU=aU*uST.xy+uST.zw;}`,
@@ -29,7 +30,7 @@ vC=aC.rgb*uC.rgb*mix(1.,clamp((d+.5)/1.5,0.,1.)*uGain.x+uGain.y,uAmt);}`,
     `in vec3 vC;out vec4 o;void main(){o=vec4(vC,1.);}`],
     // Hinchada: cada persona es un rectángulo de frente a la cámara con su foto en la hoja de figuras (CrowdAtlas); la cuenta es la misma que en FootballCrowdSprite.shader.
     fans: [`layout(location=0)in vec3 aP;layout(location=1)in vec3 aN;layout(location=2)in vec4 aC;layout(location=3)in vec2 aU;
-uniform mat4 uVP;uniform mat4x3 uW;uniform vec3 uEye,uPitch;uniform vec4 uCrowd,uCheer,uMood,uGap,uGrid,uCell;uniform float uTime;uniform vec2 uGain;
+uniform mat4 uVP;uniform mat4x3 uW;uniform vec3 uEye,uPitch;uniform vec4 uCrowd,uCheer,uMood,uGap,uGrid,uCell;uniform float uTime,uEconomy;uniform vec2 uGain;
 out vec2 vA,vB;flat out mediump float vM;out mediump vec3 vC;
 const float FRAMES=12.,TAU=6.2832;
 vec2 cell(float look,float view,float frame,vec2 c){float i=(look*2.+view)*FRAMES+frame,r=floor((i+.5)/uGrid.x);return(vec2(i-r*uGrid.x,r)+c)*uGrid.zw;}
@@ -42,17 +43,25 @@ bool e=abs(p.x)>uPitch.x+1.&&abs(p.z)<uPitch.y+8.;float a=e?(p.x<0.?uCrowd.x:uCr
 float sector=(e?p.z:p.x)*.024+(d.x+d.y)*.035;beat-=sector;
 float turn=fract(uTime*(.09+.07*r)+ph*7.),slow=smoothstep(0.,.06,turn)-smoothstep(.5,.56,turn);
 vec3 s=seat>.5?vec3(10.,11.,slow):vec3(0.,1.,slow);
-float kind=fract(ph*13.7),swing=.5-.5*cos(TAU*(beat+.14*ph));
+float kind=fract(ph*13.7),chantWeight=smoothstep(0.,.1,a-mix(.1,.3,seat)-.7*r);
+if(chantWeight>0.){
+float swing=.5-.5*cos(TAU*(beat+.14*ph));
 vec3 chant=kind<.62?vec3(swing<.5?2.:3.,swing<.5?3.:4.,smoothstep(.15,.85,fract(swing*1.999))):kind<.8?vec3(5.,6.,smoothstep(.2,.8,.5-.5*cos(TAU*(2.*beat+.1*ph)))):vec3(7.,8.,smoothstep(.1,.9,swing));
-s=blend(s,chant,smoothstep(0.,.1,a-mix(.1,.3,seat)-.7*r));
+s=blend(s,chant,chantWeight);}
 s=blend(s,vec3(9.,1.,step(.6,kind)),smoothstep(0.,.1,uMood.x-.7*r));
-float party=fract(uTime*(1.7+.6*r)+ph-sector);s=blend(s,vec3(7.,8.,smoothstep(.1,.9,.5-.5*cos(TAU*party))),smoothstep(0.,.1,uCheer.w-.55*r));
-float up=abs(sin(3.1416*(beat*2.+.12*ph)))*.13*smoothstep(.55,.95,a)*(1.-seat)+max(0.,sin(TAU*party))*.3*uCrowd.w;
+float partyWeight=smoothstep(0.,.1,uCheer.w-.55*r), up=0.;
+if(partyWeight>0.||uCrowd.w>0.){
+float party=fract(uTime*(1.7+.6*r)+ph-sector), bounce=.5-.5*cos(TAU*party);
+s=blend(s,vec3(7.,8.,smoothstep(.1,.9,bounce)),partyWeight);up=max(0.,sin(TAU*party))*.3*uCrowd.w;}
+if(a>.55&&seat<.5)up+=abs(sin(3.1416*(beat*2.+.12*ph)))*.13*smoothstep(.55,.95,a);
 float v=.3*(d.x*(p.x<0.?uCheer.x:uCheer.y)+d.y*uCheer.z)/(d.x+d.y+.001);p.xz-=sign(p.xz)*d*v;p.y+=up-.5*v*(d.x+d.y);
 vec2 c=normalize(uEye.xz-p.xz+1e-4),right=vec2(-c.y,c.x);float sn=dot(n,right),front=dot(n,c),angle=.5+.24*(r-.5),a2=angle*angle;
 float view=abs(sn)>front*angle*(1.+a2*(.333333+.133333*a2))?1.:0.;float mirror=view>.5?(sn<0.?-1.:1.):1.-2.*flip;
 float big=max(wide(s.x)*step(s.z,.999),wide(s.y)*step(.001,s.z)),tall=.72+.15*(aN.x+1.);vec2 crop=vec2(mix(.6,1.,big),mix(mix(.84,.66,seat),1.,big));
-float x=(cx-.5)*crop.x,y=cy*crop.y;vec2 at=vec2(.5+x*mirror,y);vA=cell(look,view,s.x,at);vB=cell(look,view,s.y,at);vM=s.z;
+float x=(cx-.5)*crop.x,y=cy*crop.y;vec2 at=vec2(.5+x*mirror,y);vA=cell(look,view,s.x,at);
+if(uEconomy>.5&&dot(uEye-p,uEye-p)>42.*42.&&uCheer.w<.12){
+if(s.z>=.5)vA=cell(look,view,s.y,at);vB=vA;vM=0.;
+}else{vB=cell(look,view,s.y,at);vM=s.z;}
 vec3 look3=normalize(p+vec3(0.,1.,0.)-uEye),lift=normalize(mix(vec3(0.,1.,0.),normalize(vec3(0.,1.,0.)-look3*look3.y),.5));
 float high=(y*uCell.y-uCell.z)*tall,lean=.035*sin(uTime*(.8+.5*r)+ph*TAU)*(.4+a)*high;
 p+=vec3(right.x,0.,right.y)*(x*uCell.x*tall*(.95+.13*fract(ph*5.3))+lean)+lift*high;
@@ -138,7 +147,17 @@ al=mix(al,ring(vK),smoothstep(.3,.55,r)*.94);al=mix(al,vK,smoothstep(.42,.58,c)*
 vec3 c=mix(al,vec3(.22,.17,.1),vDirt)*diffuse*fold+vC.rgb*vec3(.85,.25,.15)*term+vec3(spec)+vec3(1.,.97,.9)*edge*.22*(1.-skin)+vec3(1.,.58,.38)*edge*.3*skin;
 o=vec4(mix(c,.78+.22*(1.-exp((.78-c)/.22)),step(.78,c)),1.);}`],
     trail: [`layout(location=0)in vec3 aP;uniform mat4 uVP;void main(){gl_Position=uVP*vec4(aP,1.);}`, `uniform vec4 uC;out vec4 o;void main(){o=vec4(uC.rgb,1.);}`],
-    blit: [`out vec2 vU;void main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,gl_VertexID==2?3.:-1.);vU=p*.5+.5;gl_Position=vec4(p,0.,1.);}`, `uniform sampler2D uT;in vec2 vU;out vec4 o;void main(){o=vec4(texture(uT,vU).rgb,1.);}`],
+    blit: [QUAD, `uniform sampler2D uT;in vec2 vU;out vec4 o;void main(){o=vec4(texture(uT,vU).rgb,1.);}`],
+    // Tres lecturas y un realce acotado: recupera contraste al ampliar el campo y no toca la interfaz.
+    detailBlit: [QUAD, `uniform sampler2D uT;uniform highp vec2 uTexel;in highp vec2 vU;out vec4 o;
+void main(){
+vec3 c=texture(uT,vU).rgb;highp vec2 d=uTexel*vec2(.86,.67);
+vec3 a=texture(uT,vU-d).rgb,b=texture(uT,vU+d).rgb;
+vec3 lo=min(c,min(a,b)),hi=max(c,max(a,b));
+vec3 edge=hi-lo, change=clamp(.48*(c-.5*(a+b)),vec3(-.045),vec3(.045));
+float span=max(edge.r,max(edge.g,edge.b));
+o=vec4(clamp(c+change*(1.-smoothstep(.24,.65,span)),max(vec3(0.),lo-.018),min(vec3(1.),hi+.018)),1.);
+}`],
     ui: [`layout(location=0)in vec2 aP;layout(location=1)in vec2 aU;layout(location=2)in vec4 aC;layout(location=3)in int aS;uniform vec2 uR;out vec2 vU;out vec4 vC;flat out int vS;
 void main(){gl_Position=vec4(aP*uR-1.,0.,1.);vU=aU;vC=aC;vS=aS;}`,
     `uniform sampler2D uT[8];in highp vec2 vU;in vec4 vC;flat in int vS;out vec4 o;
@@ -247,8 +266,9 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
       if (u.uEye) gl.uniform3fv(u.uEye, cam.eye);
       if (u.uCrowd) { gl.uniform4fv(u.uCrowd, G.crowd); gl.uniform3f(u.uPitch, G.pitch[0], G.pitch[1], G.pitch[2]); gl.uniform4fv(u.uCheer, G.cheer); gl.uniform1f(u.uTime, G.time); if (u.uMood) gl.uniform4fv(u.uMood, G.mood); if (u.uGap) gl.uniform4fv(u.uGap, G.gap); }
       if (u.uRim) { gl.uniform1f(u.uRim, G.rim); gl.uniform1f(u.uSweat, G.sweat); gl.uniform1i(u.uAtlas, 1); gl.uniform1i(u.uFace, 2); gl.uniform1i(u.uNames, 3); gl.uniform1i(u.uDetail, 4); gl.uniform1i(u.uCrests, 5); }
+      if (u.uEconomy) gl.uniform1f(u.uEconomy, samples === 1 && scale <= .84 ? 1 : 0);
       if (u.uDirt) gl.uniform1f(u.uDirt, G.dirt);
-      if (u.uDark) gl.uniform1f(u.uDark, G.shadow);
+      if (u.uDark) gl.uniform1f(u.uDark, Math.abs(G.shadow));
       if (u.uT) gl.uniform1i(u.uT, 0);
     }
     return p.u;
@@ -307,7 +327,7 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
         k += 27 + EXTRA[kind];
       } else if (op === 4) { bodies.push(k); k += 27 + I[k + 6]; }
       else if (op === 6) {
-        if (G.shadow > .01) {
+        if (Math.abs(G.shadow) > .01) {
           gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1);
           gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.NOTEQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
           let feet = 0;
@@ -315,7 +335,7 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
             const x = F[b + 10], y = F[b + 14], z = F[b + 18];
             const dx = cam.eye[0] - x, dy = cam.eye[1] - y, dz = cam.eye[2] - z;
             const distance = dx * dx + dy * dy + dz * dz;
-            const soft = Math.max(0, Math.min(1, (distance - 19 * 19) / (25 * 25 - 19 * 19)));
+            const soft = G.shadow < 0 ? 1 : Math.max(0, Math.min(1, (distance - 19 * 19) / (25 * 25 - 19 * 19)));
             if (soft < 1) {
               const m = meshes.get(I[b]), u = use('shadow');
               gl.uniform1f(u.uDark, G.shadow * (1 - soft));
@@ -381,7 +401,13 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
     gl.bindVertexArray(null);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H);
     gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND);
-    if (drew) { const p = P.blit ||= program('blit'); gl.useProgram(p.p); gl.uniform1i(p.u.uT, 0); gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, screenTarget.tex); gl.drawArrays(gl.TRIANGLES, 0, 3); }
+    if (drew) {
+      const detail = screenTarget.w < W * .93 && screenTarget.w >= W * .55;
+      const p = detail ? (P.detailBlit ||= program('detailBlit')) : (P.blit ||= program('blit'));
+      gl.useProgram(p.p); gl.uniform1i(p.u.uT, 0);
+      if (detail) gl.uniform2f(p.u.uTexel, 1 / screenTarget.w, 1 / screenTarget.h);
+      gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, screenTarget.tex); gl.drawArrays(gl.TRIANGLES, 0, 3);
+    }
     else { gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT); }
     if (!batchCount) return;
     const p = P.ui ||= program('ui'), I = heap.i32();

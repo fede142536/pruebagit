@@ -3382,7 +3382,7 @@ namespace Football.Game
             b.Append("Calidad ").Append(GraphicsQuality.Level).Append(_settings.AutoQuality ? "  auto, paso " : "  fija, paso ").Append(GraphicsQuality.LoadStep)
                 .Append("  medido ").Append(_governor.AverageMs.ToString("F1")).Append(" ms\n");
             b.Append("Render ").Append(Mathf.RoundToInt(GraphicsQuality.RenderScaleNow * 100f)).Append(" %  MSAA ").Append(GraphicsQuality.SamplesNow)
-                .Append("x  sombras ").Append(Materials.PlanarShadowsEnabled ? "sí" : "no").Append('\n');
+                .Append("x  sombras ").Append(Materials.PlanarShadowsEnabled ? "sí" : Materials.SoftShadowsEnabled ? Locale.Get("perf.soft_shadows") : "no").Append('\n');
             if (_view != null)
             {
                 b.Append("Público ").Append(_view.CrowdFans).Append(" figuras (").Append(_view.CrowdVisiblePercent).Append(" %), ").Append(_view.CrowdTriangles / 1000)

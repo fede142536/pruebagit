@@ -360,7 +360,8 @@ namespace Football.Game
         public static void SetPlanarShadows(bool enabled)
         {
             _planarShadows = enabled;
-            Shader.SetGlobalFloat(ShadowId, enabled ? _shadowDepth : 0f);
+            // En WebGL el signo negativo pide solo el lote de sombras suaves, incluso de cerca.
+            Shader.SetGlobalFloat(ShadowId, enabled ? _shadowDepth : SoftShadowsEnabled ? -_shadowDepth : 0f);
             foreach (Material m in PlayerCache.Values)
             {
                 m.SetShaderPassEnabled(ShadowPassName, enabled);
@@ -379,6 +380,14 @@ namespace Football.Game
 
         /// <summary>La sombra proyectada está encendida (los jugadores ocultan entonces su disco de contacto).</summary>
         public static bool PlanarShadowsEnabled => _planarShadows && PlayerShaderAvailable;
+
+        /// <summary>Sombras suaves del navegador cuando el regulador baja la carga.</summary>
+        public static bool SoftShadowsEnabled =>
+#if BROWSER
+            !_planarShadows && GraphicsQuality.Level > 0 && PlayerShaderAvailable;
+#else
+            false;
+#endif
 
         /// <summary>Enciende o apaga la luz de borde de los jugadores (se apaga en calidad BAJA).</summary>
         /// <param name="enabled">Verdadero para encenderla.</param>
