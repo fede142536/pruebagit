@@ -152,11 +152,12 @@ namespace Football.Web
                 // aunque la franja esté fuera de cámara. Las telas pueden desplegarse varios metros.
                 float margin = kind == Shader.Kind.Fans ? 2.8f : kind == Shader.Kind.Crowd ? 1.25f : 0f;
                 Vector3 centre = w.MultiplyPoint3x4(b.center);
-                if (kind == Shader.Kind.Cloth)
-                {
-                    if (!Visible(centre, extents.magnitude + 20f)) return;
-                }
-                else if (!VisibleBox(centre, extents, w, margin)) return;
+                float sx = w.m00 * w.m00 + w.m10 * w.m10 + w.m20 * w.m20;
+                float sy = w.m01 * w.m01 + w.m11 * w.m11 + w.m21 * w.m21;
+                float sz = w.m02 * w.m02 + w.m12 * w.m12 + w.m22 * w.m22;
+                float radius = MathF.Sqrt(extents.sqrMagnitude * MathF.Max(sx, MathF.Max(sy, sz)));
+                if (!Visible(centre, radius)) return;
+                if (kind != Shader.Kind.Cloth && !VisibleBox(centre, extents, w, margin)) return;
             }
 
             r.Seen = true;
