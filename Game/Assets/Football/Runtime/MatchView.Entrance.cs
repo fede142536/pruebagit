@@ -533,7 +533,10 @@ namespace Football.Game
             else
             {
                 float since = (outside - GreetFrom - rank % 3 * GreetEvery) / Mathf.Max(0.1f, speed);
+                float duration = 2.4f + 0.25f * (rank % 4);
                 model.ActPose = EntrancePoses.Greeting(gesture, gesture == EntrancePoses.BadgeSalute ? since : clock);
+                model.ActUpper = true;
+                return Mathf.SmoothStep(0f, 1f, since / 0.35f) * Mathf.SmoothStep(0f, 1f, (duration - since) / 0.65f);
             }
 
             model.ActUpper = true;

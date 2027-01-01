@@ -2229,6 +2229,68 @@ namespace Football.Game
         private const float GreetHalfGap = 2f;            // mitad de la distancia entre las dos filas
         private const float GreetEndSeconds = 9f;         // el saludo termina a los 9 s y empiezan a irse
         private const float TunnelHalfWidth = 2.2f, PitGate = 0.7f;
+        public bool IntervalRunning { get; private set; }
+        public float IntervalTime { get; private set; }
+
+        public void BeginInterval(MatchSnapshot at)
+        {
+            IntervalRunning = true;
+            IntervalTime = 0f;
+            ShowMarks(false);
+            int closest = -1;
+            float best = float.MaxValue;
+            for (int i = 0; i < _players.Length; i++)
+            {
+                float dx = at.PlayerX[i] - at.BallX, dy = at.PlayerY[i] - at.BallY;
+                float distance = dx * dx + dy * dy;
+                if (!at.SentOff[i] && distance < best)
+                {
+                    closest = i;
+                    best = distance;
+                }
+            }
+            Focus(closest);
+        }
+
+        public void EndInterval()
+        {
+            if (!IntervalRunning) return;
+            IntervalRunning = false;
+            foreach (PlayerModel player in _players)
+            {
+                if (player == null) continue;
+                player.ActWeight = 0f;
+                player.ActUpper = false;
+                player.Cut();
+            }
+            ShowMarks(true);
+            Focus(-1);
+            SnapCamera();
+        }
+
+        private void IntervalPose(int i, PlayerModel model, ref float x, ref float y, ref float heading, out float speed)
+        {
+            float start = 0.7f + (i * 7 % 11) * 0.09f;
+            float t = Mathf.Max(0f, IntervalTime - start);
+            float ramp = Mathf.Min(t, 0.65f);
+            float pace = 1.3f + (i % 4) * 0.12f;
+            float distance = pace * (ramp * ramp / 1.3f + t - ramp);
+            float dx = (_pit != null && IsHost(i) ? _pit.Exit : TunnelMouth.x) - x;
+            float dy = -_pitch.HalfWidth - 0.5f - y;
+            float length = Mathf.Sqrt(dx * dx + dy * dy);
+            float fraction = Mathf.Min(1f, distance / Mathf.Max(0.01f, length));
+            x += dx * fraction;
+            y += dy * fraction;
+            heading = Mathf.LerpAngle(heading, Mathf.Atan2(dy, dx) * Mathf.Rad2Deg, Mathf.SmoothStep(0f, 1f, (IntervalTime - start + 0.4f) / 0.7f));
+            speed = fraction < 1f ? pace * ramp / 0.65f : 0f;
+            model.ActUpper = true;
+            model.MoveHeading = heading;
+            model.Guarding = false;
+            model.Posture = Posture.None;
+            model.ActPose = EndingPoses.HandsOnHips(i % 2 == 0 ? 1f : -1f, 0.5f + 0.2f * Mathf.Sin(IntervalTime * 2f + i));
+            model.ActWeight = Mathf.SmoothStep(0f, 0.85f, IntervalTime / 0.4f) * Mathf.SmoothStep(1f, 0f, t / 0.9f);
+        }
+
         private bool _walkOff;
         private float _walkOffTime;
         private float[] _woStartX, _woStartY, _woGreetX, _woGreetY, _woArrive, _woLeave, _woSpeed, _woFace;
@@ -2334,6 +2396,7 @@ namespace Football.Game
             int switchTarget = -1)
         {
             _clock += deltaTime;
+            if (IntervalRunning) IntervalTime += deltaTime;
             if (current.CutCount != _cutsSeen)
             {
                 _cutsSeen = current.CutCount; // corte de escena (córner): cámara y árbitros aparecen en su lugar
@@ -2467,6 +2530,12 @@ namespace Football.Game
                         continue;
                     }
 
+                    walkAction = PlayerAction.Idle;
+                }
+
+                if (IntervalRunning)
+                {
+                    IntervalPose(i, model, ref x, ref y, ref heading, out speed);
                     walkAction = PlayerAction.Idle;
                 }
 

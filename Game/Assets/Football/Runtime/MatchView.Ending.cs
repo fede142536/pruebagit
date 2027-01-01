@@ -39,7 +39,7 @@ namespace Football.Game
         public bool HoldsEnding => Materials.PlayerShaderAvailable;
 
         /// <summary>Hay una escena aparte del juego, con los jugadores en primer plano: la fiesta de campeón, el final o un cambio.</summary>
-        public bool Closing => _champions || _ending || _changing;
+        public bool Closing => _champions || _ending || _changing || IntervalRunning;
 
         /// <summary>La gente aplaude en esta toma: el equipo va a saludarla, o los rivales se dan la mano.</summary>
         public bool CrowdApplauds => _ending && (_endShot == EndingShot.Thanks || _endShot == EndingShot.Chant && !HostHappy ||
@@ -233,7 +233,9 @@ namespace Football.Game
                     act = EndingPoses.Together(t.RingGap, rank > 0, rank < _endFacts.First - 1, _clock, late);
                     return 1f;
                 case EndingShot.Whistle:
-                    act = Reaction(_endInto < t.ReactAt ? EndingMood.Draw : MoodOf(star), rank, clock, late);
+                    float react = Mathf.SmoothStep(0f, 1f, (_endInto - t.ReactAt - late) / 0.58f);
+                    act = FigurePose.Lerp(EndingPoses.HandsOnHips(star ? 1f : -1f, 0.3f),
+                        Reaction(MoodOf(star), rank, clock, late), react);
                     return 1f;
                 case EndingShot.Above when _endFacts.Mood != EndingMood.Draw:
                     bool party = star == OwnHappy;

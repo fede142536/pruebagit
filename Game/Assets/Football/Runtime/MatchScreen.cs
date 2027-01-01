@@ -775,6 +775,7 @@ namespace Football.Game
             _coachText.gameObject.SetActive(false);
             _endTimer = 0f;
             _walkOffStarted = false;
+            _view.EndInterval();
             _view.EndWalkOff();
             ShowTie(default);
             _report?.Hide();
@@ -1052,6 +1053,11 @@ namespace Football.Game
             }
 
             MatchInput input = _controls.Read(_pointers, Time.realtimeSinceStartup);
+            if (!_paused && _view.IntervalRunning)
+            {
+                PlayInterval(deltaTime, input);
+                return;
+            }
             UpdateTakerChip(input.Switch);
             int order = _pointers.Keyboard.ShoutSlot > 0 ? _pointers.Keyboard.ShoutSlot : _controls.OrderSlot;
             if (order > 0 && !IsPractice && !_paused && !_engine.IsFinished)
@@ -1288,6 +1294,11 @@ namespace Football.Game
             KeepProgress(deltaTime);
             AllocProbe.Mark(AllocProbe.Part.Engine);
             HandleEvents();
+            if (_view.IntervalRunning)
+            {
+                PlayInterval(deltaTime, input);
+                return;
+            }
             UpdateVar(deltaTime);
             UpdateCutFade(deltaTime);
             UpdateHud();
@@ -1510,6 +1521,36 @@ namespace Football.Game
         }
 
         private bool _angryFans;
+        private MatchSnapshot _intervalSnapshot;
+        private bool _intervalMenu;
+
+        private void BeginInterval(bool menu, MatchSnapshot snapshot)
+        {
+            if (_benchmark) return;
+            _intervalMenu = menu;
+            _intervalSnapshot = snapshot;
+            _view.SetAim(false, 0f, 0f, 0f, 0f, 0f);
+            _view.BeginInterval(snapshot);
+            ClearForClosing("ending.skip", 4f);
+        }
+
+        private void PlayInterval(float dt, MatchInput input)
+        {
+            bool skip = _view.IntervalTime > 0.55f && (TappedThisFrame() || input.Pass || input.Shoot || _pointers.Keyboard.PauseDown);
+            if (skip || _view.IntervalTime >= 4f)
+            {
+                _view.EndInterval();
+                _hint.text = string.Empty;
+                _banner.text = string.Empty;
+                _playerHud.SetVisible(!Automatic);
+                ApplyControlsVisibility();
+                if (_intervalMenu) SetPaused(true);
+                else _controls.IgnoreHeldButtons();
+                return;
+            }
+            _audio.UpdateCrowd(IntroCrowdCloseness, dt);
+            _view.Render(_intervalSnapshot, _intervalSnapshot, 1f, -1, -1, dt);
+        }
 
         /// <summary>El resultado con el dueño de casa primero, y los penales entre paréntesis si los hubo.</summary>
         private string EndingScore()
@@ -1993,23 +2034,21 @@ namespace Football.Game
                     case MatchEventType.HalfTime:
                         text = Locale.Get("mx.half_time");
                         _audio.LongWhistle();
-                        if (!_benchmark)
-                        {
-                            SetPaused(true); // entretiempo: se abre la pausa para la charla y los cambios
-                        }
+                        BeginInterval(true, _current);
 
                         break;
                     case MatchEventType.FullTime: text = Locale.Get("mx.full_time"); _audio.FinalWhistle(); break;
                     case MatchEventType.ExtraTimeStart:
                         text = Locale.Get("mx.extra_time");
                         _audio.LongWhistle();
-                        if (!_benchmark)
-                        {
-                            SetPaused(true); // antes de la prórroga se puede cambiar la táctica y hacer cambios
-                        }
+                        BeginInterval(true, _previous);
 
                         break;
-                    case MatchEventType.ExtraTimeHalf: text = Locale.Get("mx.extra_time_half"); _audio.LongWhistle(); break;
+                    case MatchEventType.ExtraTimeHalf:
+                        text = Locale.Get("mx.extra_time_half");
+                        _audio.LongWhistle();
+                        BeginInterval(false, _previous);
+                        break;
                     case MatchEventType.ShootoutStart: text = Locale.Get("mx.shootout"); _audio.LongWhistle(); break;
                     case MatchEventType.ShootoutGoal: text = Locale.Get("mx.shootout_goal"); ShootoutKickTaken(ReactStrong); break;
                     case MatchEventType.ShootoutMiss: text = Locale.Get("mx.shootout_miss"); ShootoutKickTaken(ReactMedium); break;

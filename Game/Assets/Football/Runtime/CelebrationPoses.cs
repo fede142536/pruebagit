@@ -101,14 +101,16 @@ namespace Football.Game
                 case PlayerAction.HandToEar:
                     // Plantado, las manos detrás de las orejas y un leve vaivén: «no se escucha».
                     Stand(ref p, 9f);
-                    p.ArmL = -100f;
-                    p.ArmR = -25f;
-                    p.OutL = 48f;
-                    p.OutR = 18f;
-                    p.ElbowL = 121f;
+                    float listen = Mathf.SmoothStep(0f, 1f, elapsed / 0.42f);
+                    float tilt = Mathf.SmoothStep(0f, 1f, (elapsed - 0.16f) / 0.40f);
+                    p.ArmL = -18f - 82f * listen;
+                    p.ArmR = -25f + 9f * tilt;
+                    p.OutL = 18f + 30f * listen;
+                    p.OutR = 18f + 6f * tilt;
+                    p.ElbowL = 42f + 79f * listen;
                     p.ElbowR = 45f;
-                    p.Lean = 6f;
-                    p.Roll = Mathf.Sin(elapsed * 3.2f) * 5f;
+                    p.Lean = 3f + 5f * tilt;
+                    p.Roll = (-5f + Mathf.Sin(elapsed * 3.2f) * 2f) * tilt;
                     break;
                 case PlayerAction.BadgeKiss:
                 {
@@ -204,7 +206,17 @@ namespace Football.Game
                     break;
             }
 
-            p.Look = 6f;
+            // El festejo nace de la zancada: el segundo hombro acompaña un instante después.
+            float left = Mathf.SmoothStep(0f, 1f, (elapsed - 0.06f) / 0.42f);
+            float right = Mathf.SmoothStep(0f, 1f, elapsed / 0.38f);
+            p.ArmL = Mathf.Lerp(-20f, p.ArmL, left);
+            p.OutL = Mathf.Lerp(14f, p.OutL, left);
+            p.ElbowL = Mathf.Lerp(68f, p.ElbowL, left);
+            p.ArmR = Mathf.Lerp(-30f, p.ArmR, right);
+            p.OutR = Mathf.Lerp(12f, p.OutR, right);
+            p.ElbowR = Mathf.Lerp(64f, p.ElbowR, right);
+            p.Lean = 8f * (1f - right);
+            p.Look = 6f * right;
         }
 
         private static void Stand(ref CelebrationPose p, float legs)
