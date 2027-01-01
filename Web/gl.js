@@ -78,6 +78,16 @@ void main(){int a=int(aB.x)*3,b=int(aB.y)*3;vec4 q=vec4(aP,1.);float w=aW,k=1.-a
 vec3 p=vec3(dot(uB[a]*w+uB[b]*k,q),dot(uB[a+1]*w+uB[b+1]*k,q),dot(uB[a+2]*w+uB[b+2]*k,q));
 vHeight=max(p.y-.015,0.);p-=uL*(vHeight/max(uL.y,.25));p.y=.015;gl_Position=uVP*vec4(p,1.);}`,
     `uniform float uDark;in float vHeight;out vec4 o;void main(){o=vec4(.025,.06,.045,mix(.47,.26,smoothstep(0.,1.8,vHeight))*uDark);}`],
+    softShadow: [`uniform mat4 uVP;uniform vec3 uL;uniform vec4 uFeet[64];out vec2 vP;out float vFade;
+void main(){
+vec4 foot=uFeet[gl_InstanceID];vec2 q=vec2((gl_VertexID&1)==0?-1.:1.,gl_VertexID<2?-1.:1.);
+vec2 along=normalize(uL.xz+vec2(.001,0.)),across=vec2(-along.y,along.x);
+float height=max(foot.y,0.), stretch=clamp(length(uL.xz)/max(uL.y,.32),.25,2.0);
+vec2 ground=foot.xz+across*(q.x*(.31+.08*height))+along*(q.y*(.43+.22*stretch+.12*height)-(.17+height)*stretch);
+vP=q;vFade=foot.w/(1.+height*.65);gl_Position=uVP*vec4(ground.x,.018,ground.y,1.);
+}`,
+    `uniform float uDark;in vec2 vP;in float vFade;out vec4 o;
+void main(){float a=1.-smoothstep(.16,1.,dot(vP,vP));o=vec4(.025,.06,.045,.43*uDark*vFade*a);}`],
     // Jugadores: misma luz, tela, piel y decales que FootballPlayer.shader.
     player: [`layout(location=0)in vec3 aP;layout(location=1)in vec4 aN;layout(location=2)in vec4 aC;layout(location=3)in vec2 aM;layout(location=4)in vec3 aD;layout(location=5)in vec4 aI;layout(location=6)in vec4 aK;
 layout(location=7)in vec2 aB;layout(location=8)in float aW;layout(location=9)in vec2 aT;uniform mat4 uVP;uniform vec4 uB[72],uS[5];uniform vec4 uC;uniform vec3 uEye;uniform float uDirt;
@@ -224,7 +234,7 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
   const cam = { vp: new Float32Array(16), eye: new Float32Array(3), stamp: 0 }, G = { rim: 0, dirt: 0, sweat: 0, shadow: 0, amt: 0, time: 0, light: null, crowd: null, pitch: null, mood: null, gap: null, atlas: 0, face: 0, names: 0, detail: 0, crests: 0 };
   const SOLID = ['unlit', 'lit', 'sprite', 'unlit', 'lit', 'fans', 'cloth'], EXTRA = [0, 0, 0, 14, 0, 8, 0]; // programa de cada clase de material y cuántos números propios manda
   let current = null, boundTex = null;
-  const bodies = [], uiTextures = new Int32Array(8), uiSamplers = new Int32Array([0, 1, 2, 3, 4, 5, 6, 7]);
+  const bodies = [], shadowFeet = new Float32Array(64 * 4), uiTextures = new Int32Array(8), uiSamplers = new Int32Array([0, 1, 2, 3, 4, 5, 6, 7]);
   function use(name) {
     const p = P[name] ||= program(name);
     if (current !== p) { gl.useProgram(p.p); current = p; }
@@ -298,10 +308,30 @@ o=vS>15?vec4(vC.rgb,vC.a*t.r):vC*t;}`]
       } else if (op === 4) { bodies.push(k); k += 27 + I[k + 6]; }
       else if (op === 6) {
         if (G.shadow > .01) {
-          const u = use('shadow');
           gl.enable(gl.BLEND); gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -1);
           gl.enable(gl.STENCIL_TEST); gl.stencilFunc(gl.NOTEQUAL, 1, 255); gl.stencilOp(gl.KEEP, gl.KEEP, gl.REPLACE);
-          for (const b of bodies) { const m = meshes.get(I[b]); gl.uniform4fv(u.uB, F, b + 7, I[b + 6]); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, I[b + 1], m.type, 0); }
+          let feet = 0;
+          for (const b of bodies) {
+            const x = F[b + 10], y = F[b + 14], z = F[b + 18];
+            const dx = cam.eye[0] - x, dy = cam.eye[1] - y, dz = cam.eye[2] - z;
+            const distance = dx * dx + dy * dy + dz * dz;
+            const soft = Math.max(0, Math.min(1, (distance - 19 * 19) / (25 * 25 - 19 * 19)));
+            if (soft < 1) {
+              const m = meshes.get(I[b]), u = use('shadow');
+              gl.uniform1f(u.uDark, G.shadow * (1 - soft));
+              gl.uniform4fv(u.uB, F, b + 7, I[b + 6]); gl.bindVertexArray(m.vao); gl.drawElements(gl.TRIANGLES, I[b + 1], m.type, 0);
+            }
+            if (soft > 0 && feet < shadowFeet.length / 4) {
+              const i = feet++ * 4;
+              shadowFeet[i] = x; shadowFeet[i + 1] = y; shadowFeet[i + 2] = z; shadowFeet[i + 3] = soft;
+            }
+          }
+          if (feet) {
+            const u = use('softShadow');
+            // Las elipses ya incluyen un borde difuso; permiten un solapado suave entre compañeros.
+            gl.disable(gl.STENCIL_TEST); gl.uniform4fv(u.uFeet, shadowFeet, 0, feet * 4); gl.bindVertexArray(null);
+            gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, feet);
+          }
           gl.disable(gl.STENCIL_TEST); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); gl.depthMask(true);
         }
         const u = use('player');
