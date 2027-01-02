@@ -815,6 +815,7 @@ namespace Football.Game
         public override void Hide()
         {
             base.Hide();
+            _hub?.HideKitModels();
             _toast?.Hide();
             _card?.Hide();
             _slotsPage.SetVisible(false);

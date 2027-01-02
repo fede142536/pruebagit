@@ -138,8 +138,56 @@ namespace Football.Core.Domain
             new FormationSlot(Position.Striker, 0.66f, -0.18f)
         });
 
+        /// <summary>3-4-3.</summary>
+        public static readonly Formation F343 = new Formation("3-4-3", new[]
+        {
+            new FormationSlot(Position.Goalkeeper, 0.03f, 0.00f),
+            new FormationSlot(Position.CenterBack, 0.17f, 0.46f),
+            new FormationSlot(Position.CenterBack, 0.15f, 0.00f),
+            new FormationSlot(Position.CenterBack, 0.17f, -0.46f),
+            new FormationSlot(Position.LeftMidfielder, 0.42f, 0.85f),
+            new FormationSlot(Position.CentralMidfielder, 0.39f, 0.25f),
+            new FormationSlot(Position.CentralMidfielder, 0.39f, -0.25f),
+            new FormationSlot(Position.RightMidfielder, 0.42f, -0.85f),
+            new FormationSlot(Position.LeftWinger, 0.64f, 0.64f),
+            new FormationSlot(Position.Striker, 0.70f, 0.00f),
+            new FormationSlot(Position.RightWinger, 0.64f, -0.64f)
+        });
+
+        /// <summary>4-1-4-1.</summary>
+        public static readonly Formation F4141 = new Formation("4-1-4-1", new[]
+        {
+            new FormationSlot(Position.Goalkeeper, 0.03f, 0.00f),
+            new FormationSlot(Position.LeftBack, 0.20f, 0.80f),
+            new FormationSlot(Position.CenterBack, 0.17f, 0.28f),
+            new FormationSlot(Position.CenterBack, 0.17f, -0.28f),
+            new FormationSlot(Position.RightBack, 0.20f, -0.80f),
+            new FormationSlot(Position.DefensiveMidfielder, 0.31f, 0.00f),
+            new FormationSlot(Position.LeftMidfielder, 0.48f, 0.80f),
+            new FormationSlot(Position.CentralMidfielder, 0.45f, 0.27f),
+            new FormationSlot(Position.CentralMidfielder, 0.45f, -0.27f),
+            new FormationSlot(Position.RightMidfielder, 0.48f, -0.80f),
+            new FormationSlot(Position.Striker, 0.67f, 0.00f)
+        });
+
+        /// <summary>5-3-2.</summary>
+        public static readonly Formation F532 = new Formation("5-3-2", new[]
+        {
+            new FormationSlot(Position.Goalkeeper, 0.03f, 0.00f),
+            new FormationSlot(Position.LeftBack, 0.24f, 0.84f),
+            new FormationSlot(Position.CenterBack, 0.17f, 0.43f),
+            new FormationSlot(Position.CenterBack, 0.14f, 0.00f),
+            new FormationSlot(Position.CenterBack, 0.17f, -0.43f),
+            new FormationSlot(Position.RightBack, 0.24f, -0.84f),
+            new FormationSlot(Position.CentralMidfielder, 0.43f, 0.38f),
+            new FormationSlot(Position.DefensiveMidfielder, 0.34f, 0.00f),
+            new FormationSlot(Position.CentralMidfielder, 0.43f, -0.38f),
+            new FormationSlot(Position.Striker, 0.64f, 0.21f),
+            new FormationSlot(Position.Striker, 0.64f, -0.21f)
+        });
+
         /// <summary>Todas las formaciones.</summary>
-        public static readonly Formation[] All = { F442, F433, F4231, F352, F4312 };
+        public static readonly Formation[] All = { F442, F433, F4231, F352, F4312, F343, F4141, F532 };
 
         /// <summary>Formación con ese nombre (también las de la cancha cerrada), o null.</summary>
         /// <param name="name">Nombre, p. ej. "4-4-2".</param>

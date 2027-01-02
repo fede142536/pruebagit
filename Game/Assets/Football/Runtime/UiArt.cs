@@ -54,6 +54,20 @@ namespace Football.Game
         public static Image Ribbon(Transform parent, string name, Vector2 center, Vector2 size, Color color) =>
             Shape(UiKit.Panel(parent, name, center, size, color), Slash);
 
+        private static Sprite _ground;
+
+        /// <summary>La misma toma de cancha en las pantallas de selección.</summary>
+        public static void StadiumPanel(Transform parent, Vector2 centre, Vector2 size, Color tint)
+        {
+            if (_ground == null)
+            {
+                Texture2D ground = Resources.Load<Texture2D>("MiniStadium/friendly_ground");
+                if (ground != null)
+                    _ground = Sprite.Create(ground, new Rect(0f, 0f, ground.width, ground.height), new Vector2(0.5f, 0.5f));
+            }
+            UiKit.Panel(parent, "CanchaDeFondo", centre, size, tint).sprite = _ground;
+        }
+
         // Si el archivo de la tipografía no está, se usa la integrada: el juego se ve distinto, pero nunca sin textos.
         private static Font Load(string file)
         {

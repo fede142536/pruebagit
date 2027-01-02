@@ -85,7 +85,7 @@ namespace Football.Game
 
         /// <summary>Crea la pantalla de las cinco formaciones (va por encima de la barra de la carrera).</summary>
         /// <param name="root">Área de diseño de la carrera.</param>
-        public void CreatePicker(Transform root) => _picker = new FormationPicker(root);
+        public void CreatePicker(Transform root) => _picker = new FormationPicker(root, career: true);
 
         /// <summary>Están abiertas las cinco formaciones: nada más recibe toques.</summary>
         public bool ModalOpen => _picker.Visible || _rotation.gameObject.activeSelf;
@@ -104,7 +104,7 @@ namespace Football.Game
         {
             int next = Session.NextOpponentId();
             string rival = next == 0 ? string.Empty : CareerText.Format("formation.rival", Data.Club(next).Name, Session.IdentityOf(next).Formation);
-            _picker.Show(_plan.Tactics.Formation, f => Session.FormationRating(f.Name), rival);
+            _picker.Show(_plan.Tactics.Formation, f => Session.FormationRating(f.Name), rival, TeamOf(Data.Club(Data.UserClubId)), ForTheMatch ? Host.KitChoice : 0);
         }
 
         /// <inheritdoc />

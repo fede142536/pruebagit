@@ -19,6 +19,18 @@ namespace Football.Game
         private readonly Comparison _comparison;
         private readonly Change[] _rows = new Change[Rows];
         private readonly ShotMapView _map;
+        private readonly UiButton _details, _closeDetails, _prev, _next;
+        private readonly GameObject _detailPanel;
+        private readonly UiButton[] _clubs = new UiButton[2];
+        private static readonly string[] Columns = { "dt.player", "dt.shots", "dt.target", "dt.goals", "dt.assists", "dt.own" };
+        private static readonly int[] ColumnX = { 412, 865, 1075, 1285, 1495, 1705 };
+        private readonly UiButton[] _headers = new UiButton[Columns.Length];
+        private const int PlayersPerPage = 8;
+        private readonly Text[,] _cells = new Text[PlayersPerPage, Columns.Length];
+        private readonly Text _pageNumber;
+        private MatchReport _report;
+        private int _side, _page, _sort;
+        private bool _descending;
         private List<CoachChoices.Option> _choices;
 
         internal bool Visible => _root.activeSelf;
@@ -29,7 +41,8 @@ namespace Football.Game
             _root = UiKit.Panel(parent, "InformeDT", UiKit.Reference * 0.5f, UiKit.Reference, UiTheme.Card).gameObject;
             Transform t = _root.transform;
             UiTheme.Heading(t, "Titulo", new Vector2(294f, 1001f), new Vector2(520f, 76f), Locale.Get("dt.title"), 50, UiTheme.Text);
-            _score = Label(t, 1030, 999, 940, 66, 36, UiTheme.Text);
+            _details = UiKit.Button(t, "Individual", new Vector2(652, 995), new Vector2(274, 76), Locale.Get("dt.individual"), 27, UiTheme.Selected);
+            _score = Label(t, 1170, 999, 744, 66, 36, UiTheme.Text);
             _back = UiKit.Button(t, "Volver", new Vector2(1735f, 995f), new Vector2(292f, 90f), Locale.Get("mx.back"), 32, UiTheme.Accent);
             _back.Label.color = UiTheme.OnAccent;
 
@@ -50,6 +63,29 @@ namespace Football.Game
             _ordersTitle = Label(t, 960, 163, 1780, 54, 27, UiTheme.AccentStrong);
             for (int i = 0; i < _orders.Length; i++)
                 _orders[i] = UiKit.Button(t, "Orden" + i, new Vector2(220 + i * 370, 75), new Vector2(356, 94), orders[i + 1], 27, UiTheme.Button);
+
+            _detailPanel = UiKit.Panel(t, "InformeIndividual", UiKit.Reference * 0.5f, UiKit.Reference, UiTheme.Card).gameObject;
+            Transform panel = _detailPanel.transform;
+            UiTheme.Heading(panel, "Titulo", new Vector2(480, 995), new Vector2(800, 76), Locale.Get("dt.individual"), 46, UiTheme.Text);
+            _closeDetails = UiKit.Button(panel, "Volver", new Vector2(1735, 995), new Vector2(292, 90), Locale.Get("mx.back"), 32, UiTheme.AccentDark);
+            for (int i = 0; i < 2; i++)
+                _clubs[i] = UiKit.Button(panel, "Equipo" + i, new Vector2(538 + i * 844, 875), new Vector2(830, 76), "", 32, UiTheme.Button);
+            for (int col = 0; col < Columns.Length; col++)
+            {
+                int width = col == 0 ? 655 : 200;
+                _headers[col] = UiKit.Button(panel, "Columna" + col, new Vector2(ColumnX[col], 769), new Vector2(width, 67), "", 27, UiTheme.Selected);
+            }
+            for (int row = 0; row < PlayersPerPage; row++)
+            {
+                int y = 680 - row * 75;
+                UiKit.Panel(panel, "Fila" + row, new Vector2(951, y), new Vector2(1738, 71), row % 2 == 0 ? UiTheme.Button : UiTheme.Panel);
+                for (int col = 0; col < Columns.Length; col++)
+                    _cells[row, col] = UiKit.Label(panel, "Dato" + col, new Vector2(ColumnX[col], y), new Vector2(col == 0 ? 624 : 190, 66), "", 29, col == 3 ? UiTheme.Gold : UiTheme.Text, col == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
+            }
+            _prev = UiKit.Button(panel, "Anterior", new Vector2(740, 62), new Vector2(140, 68), "<", 28, UiTheme.Button);
+            _next = UiKit.Button(panel, "Siguiente", new Vector2(1180, 62), new Vector2(140, 68), ">", 28, UiTheme.Button);
+            _pageNumber = Label(panel, 960, 62, 250, 54, 28, UiTheme.Text);
+            _detailPanel.SetActive(false);
         }
 
         private static Text Label(Transform t, int x, int y, int w, int h, int size, Color color) =>
@@ -59,6 +95,8 @@ namespace Football.Game
         {
             _root.SetActive(false);
             _choices = null;
+            _report = null;
+            _detailPanel.SetActive(false);
         }
 
         internal void Show(MatchEngine engine, string aggregate)
@@ -69,7 +107,9 @@ namespace Football.Game
             _score.text = string.Format(Locale.Get("tac.score"), own.Name, a.Goals, b.Goals, other.Name, (int)engine.Minute);
             if (aggregate != null) _score.text += "   ·   " + aggregate;
             _comparison.Show(own, other);
-            _map.Show(engine.BuildReport(), engine.Config.Pitch);
+            _report = engine.BuildReport();
+            _map.Show(_report, engine.Config.Pitch);
+            _detailPanel.SetActive(false);
             _advice.text = CoachChoices.Advice(engine);
             UpdateBench(engine);
             UpdateOrders(own);
@@ -101,8 +141,76 @@ namespace Football.Game
                 : Locale.Get(suggested ? "dt.suggest" : "dt.watch");
         }
 
+        private static int Count(PlayerMatchStats s, int column)
+        {
+            switch (column)
+            {
+                case 1: return s.Shots;
+                case 2: return s.ShotsOnTarget;
+                case 3: return s.Goals;
+                case 4: return s.Assists;
+                default: return s.OwnGoals;
+            }
+        }
+
+        private void ShowPlayers()
+        {
+            var players = new List<PlayerReport>(_report.Teams[_side].Players);
+            players.Sort((a, b) =>
+            {
+                int names = string.Compare(a.Name, b.Name, System.StringComparison.CurrentCultureIgnoreCase);
+                int order = _sort == 0 ? names : Count(a.Stats, _sort).CompareTo(Count(b.Stats, _sort));
+                return order == 0 ? names : _descending ? -order : order;
+            });
+            int pages = Mathf.Max(1, (players.Count + PlayersPerPage - 1) / PlayersPerPage);
+            _page = Mathf.Clamp(_page, 0, pages - 1);
+            _pageNumber.text = (_page + 1) + " / " + pages;
+            _prev.SetVisible(_page > 0);
+            _next.SetVisible(_page + 1 < pages);
+            for (int i = 0; i < 2; i++)
+            {
+                _clubs[i].Label.text = _report.Teams[i].Name;
+                _clubs[i].Background.color = i == _side ? UiTheme.AccentDark : UiTheme.Button;
+            }
+            for (int col = 0; col < Columns.Length; col++)
+                _headers[col].Label.text = Locale.Get(Columns[col]) + (col != _sort ? "" : _descending ? " ▼" : " ▲");
+            for (int row = 0; row < PlayersPerPage; row++)
+            {
+                int index = _page * PlayersPerPage + row;
+                PlayerReport player = index < players.Count ? players[index] : null;
+                for (int col = 0; col < Columns.Length; col++)
+                    _cells[row, col].text = player == null ? "" : col == 0 ? player.Number + "   " + player.Name : Count(player.Stats, col).ToString();
+            }
+            _detailPanel.SetActive(true);
+        }
+
         internal Action Tap(Vector2 point, MatchEngine engine, MatchTape tape)
         {
+            if (_detailPanel.activeSelf)
+            {
+                if (_closeDetails.Contains(point)) { _detailPanel.SetActive(false); return Action.Stay; }
+                for (int i = 0; i < _clubs.Length; i++)
+                    if (_clubs[i].Contains(point)) { _side = i; _page = 0; }
+                for (int i = 0; i < _headers.Length; i++)
+                {
+                    if (!_headers[i].Contains(point)) continue;
+                    _descending = _sort == i ? !_descending : i != 0;
+                    _sort = i;
+                    _page = 0;
+                }
+                if (_prev.Root.activeSelf && _prev.Contains(point)) _page--;
+                if (_next.Root.activeSelf && _next.Contains(point)) _page++;
+                ShowPlayers();
+                return Action.Stay;
+            }
+            if (_details.Contains(point))
+            {
+                _page = _side = 0;
+                _sort = 3;
+                _descending = true;
+                ShowPlayers();
+                return Action.Stay;
+            }
             if (_back.Contains(point)) return Action.Back;
             if (_squad.Contains(point)) return Action.Squad;
             for (int i = 0; i < _orders.Length; i++)

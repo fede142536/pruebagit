@@ -2150,7 +2150,10 @@ namespace Football.Core.MatchCore
             // Superioridad en el medio y carrileros de ida y vuelta: sin la pelota son cinco atrás.
             new FormationProfile { Name = "3-5-2", Directness = 0.05f, LineHeight = 0.02f, Compactness = 0.02f, WingPlay = 0.6f, WideWidth = 1.05f, WideDrop = 0.06f, WideRun = 1.2f, Cross = 0.02f },
             // Angosta: toques y paredes por adentro, con el enganche y dos puntas; los laterales dan la amplitud.
-            new FormationProfile { Name = "4-3-1-2", Width = -0.30f, Directness = -0.10f, Risk = 0.10f, Compactness = -0.18f, WingPlay = -2f, MiddleWidth = 0.65f, MiddleRun = 1.2f, FullbackRun = 1.8f, OneTwo = 1.35f, Breaks = 1.2f, Cross = -0.03f }
+            new FormationProfile { Name = "4-3-1-2", Width = -0.30f, Directness = -0.10f, Risk = 0.10f, Compactness = -0.18f, WingPlay = -2f, MiddleWidth = 0.65f, MiddleRun = 1.2f, FullbackRun = 1.8f, OneTwo = 1.35f, Breaks = 1.2f, Cross = -0.03f },
+            new FormationProfile { Name = "3-4-3", Width = 0.15f, PressIntensity = 0.16f, WingPlay = 1.15f, WideRun = 1.1f, MiddleWidth = 0.82f, Risk = 0.08f },
+            new FormationProfile { Name = "4-1-4-1", Compactness = 0.15f, Directness = -0.06f, MiddleRun = 1.12f, WideDrop = 0.05f, Breaks = 0.9f },
+            new FormationProfile { Name = "5-3-2", LineHeight = -0.14f, Compactness = 0.15f, Directness = 0.16f, FullbackRun = 1.12f, Risk = -0.12f, Breaks = 1.18f }
         };
 
         /// <summary>Estilos de juego disponibles.</summary>

@@ -1924,6 +1924,32 @@
       "OneTwo": 1.35,
       "Breaks": 1.2,
       "Cross": -0.03
+    },
+    {
+      "Name": "3-4-3",
+      "Width": 0.15,
+      "PressIntensity": 0.16,
+      "WingPlay": 1.15,
+      "WideRun": 1.1,
+      "MiddleWidth": 0.82,
+      "Risk": 0.08
+    },
+    {
+      "Name": "4-1-4-1",
+      "Compactness": 0.15,
+      "Directness": -0.06,
+      "MiddleRun": 1.12,
+      "WideDrop": 0.05,
+      "Breaks": 0.9
+    },
+    {
+      "Name": "5-3-2",
+      "LineHeight": -0.14,
+      "Compactness": 0.15,
+      "Directness": 0.16,
+      "FullbackRun": 1.12,
+      "Risk": -0.12,
+      "Breaks": 1.18
     }
   ],
   "Styles": [

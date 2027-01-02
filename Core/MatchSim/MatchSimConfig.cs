@@ -136,13 +136,13 @@ namespace Football.Core.MatchSim
         }
 
         /// <summary>Formaciones con efecto medido en el motor en tiempo real, todas contra todas (mismo orden que los factores, D-295).</summary>
-        public string[] FormationNames = { "4-4-2", "4-3-3", "4-2-3-1", "3-5-2", "4-3-1-2" };
+        public string[] FormationNames = { "4-4-2", "4-3-3", "4-2-3-1", "3-5-2", "4-3-1-2", "3-4-3", "4-1-4-1", "5-3-2" };
         /// <summary>Goles a favor de cada formación respecto del promedio, sin contar las ventajas de cada cruce.</summary>
-        public float[] FormationAttack = { 1f, 1.04f, 0.97f, 1f, 1f };
+        public float[] FormationAttack = { 1f, 1.04f, 0.97f, 1f, 1f, 1f, 1f, 1f };
         /// <summary>Goles en contra de cada formación respecto del promedio, sin contar las ventajas de cada cruce.</summary>
-        public float[] FormationDefense = { 1f, 1.04f, 0.97f, 1f, 1f };
+        public float[] FormationDefense = { 1f, 1.04f, 0.97f, 1f, 1f, 1f, 1f, 1f };
         /// <summary>Formaciones a las que cada una les juega cómoda, separadas por comas (en el orden de los nombres).</summary>
-        public string[] FormationGoodAgainst = { "", "3-5-2", "4-4-2", "4-4-2,4-2-3-1", "4-4-2,4-2-3-1" };
+        public string[] FormationGoodAgainst = { "", "3-5-2", "4-4-2", "4-4-2,4-2-3-1", "4-4-2,4-2-3-1", "", "", "" };
         /// <summary>Ventaja de goles de la que juega cómoda (y desventaja de la otra).</summary>
         public float FormationEdge = 0.06f;
 

@@ -724,7 +724,7 @@ namespace Football.Core.Career
         /// <summary>Probabilidad de que un equipo extranjero de relleno sea especialista en pelota parada.</summary>
         public float ForeignSetPieceChance = 0.2f;
         /// <summary>Gusto de cada estilo por ciertos dibujos («estilo=dibujo,dibujo»).</summary>
-        public string[] StyleFormations = { "Possession=4-3-3,4-2-3-1", "Counter Attack=4-4-2,4-3-1-2", "High Press=4-3-3,4-3-1-2", "Defensive=3-5-2,4-4-2", "Balanced=4-2-3-1,4-4-2" };
+        public string[] StyleFormations = { "Possession=4-3-3,4-2-3-1,3-4-3", "Counter Attack=4-4-2,4-3-1-2", "High Press=4-3-3,4-3-1-2,3-4-3", "Defensive=3-5-2,4-4-2,5-3-2,4-1-4-1", "Balanced=4-2-3-1,4-4-2,4-1-4-1,3-4-3" };
         /// <summary>Puntos de media que vale ese gusto al elegir el dibujo de un club.</summary>
         public float StyleFormationBonus = 0.8f;
         /// <summary>Puntos de media que puede pesar la costumbre de cada club (fija): da variedad entre planteles parecidos.</summary>

@@ -102,10 +102,7 @@ namespace Football.Game
             Title(Locale.Get("team.title"));
             _random = UiKit.Button(Root, "Aleatorio", new Vector2(1465f, 1003f), new Vector2(270f, 70f), Locale.Get("team.random"), 30, UiTheme.AccentDark);
             _back = UiKit.Button(Root, "Atras", new Vector2(1745f, 1003f), new Vector2(240f, 70f), Locale.Get("common.back"), 30, UiTheme.Button);
-            var backdrop = UiKit.Panel(Root, "Cancha", new Vector2(960f, 762f), new Vector2(1810f, 384f), new Color(0.72f, 0.78f, 0.84f));
-            Texture2D ground = Resources.Load<Texture2D>("MiniStadium/friendly_ground");
-            if (ground != null)
-                backdrop.sprite = Sprite.Create(ground, new Rect(0f, 0f, ground.width, ground.height), new Vector2(0.5f, 0.5f));
+            UiArt.StadiumPanel(Root, new Vector2(960f, 762f), new Vector2(1810f, 384f), new Color(0.72f, 0.78f, 0.84f));
             for (int side = 0; side < 2; side++)
             {
                 bool home = side == 0;
