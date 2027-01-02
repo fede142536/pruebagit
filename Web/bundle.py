@@ -26,7 +26,7 @@ def module(src: str, name: str) -> str:
 # Lo que va en la página. Quedan afuera a propósito los escudos y las fotos de camisetas.
 # Los temas de las hinchadas y los sonidos de cada continente (carpeta «cantos», D-226 y D-318) y las canciones de los menús («musica», D-231) van al lado: la página es privada, para uso personal de quien los aportó.
 TEXTS = "career continental crowd_words events finance leagues management match match_indoor matchsim news_en news_es sponsors stadiums teams player_refs ui_en ui_es view_tuning".split()
-BINARIES = ["Anim/clips.bytes", "Athlete/athlete.bytes", "Athlete/detail.jpg",
+BINARIES = ["MiniStadium/friendly_ground.jpg", "Anim/clips.bytes", "Athlete/athlete.bytes", "Athlete/detail.jpg",
             "Fonts/Barlow-Medium.ttf", "Fonts/BarlowCondensed-Bold.ttf", "Fonts/BarlowCondensed-ExtraBoldItalic.ttf",
             "Audio/canto_1.ogg", "Audio/canto_2.ogg", "Audio/canto_3.ogg"]
 # Al lado, en «recursos», y se bajan mientras abre la página (D-233): la página sola no puede pasar de 16 MB. Acá va solo lo que el juego sabe reemplazar si no llega

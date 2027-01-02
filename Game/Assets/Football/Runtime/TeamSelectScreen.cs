@@ -25,27 +25,15 @@ namespace Football.Game
     }
 
     /// <summary>
-    /// Elección de clubes para el amistoso. Arriba, las pestañas TU EQUIPO / EQUIPO RIVAL y el botón ALEATORIO. A la izquierda,
-    /// una grilla de tarjetas cuadradas con el escudo procedural, el nombre y la media (OVR) de cada club; la elegida se
-    /// resalta. Se elige la liga (las argentinas y las de otros países) y, dentro de ella, la jerarquía (TODOS, GRANDES, MEDIA TABLA, EN DESARROLLO); la grilla
-    /// se pagina de a 16, con flechas y contador, y reutiliza siempre las mismas tarjetas. A la derecha, el escudo grande, el nombre, las estrellas, las camisetas CASA y VISITANTE lado a lado (se
-    /// alternan con un toque) y el jugador 3D con la camiseta elegida. Sin lógica de juego: solo cambia la elección.
+    /// Elección de clubes con las dos equipaciones en cancha y una grilla paginada para el lado activo.
     /// </summary>
     public sealed class TeamSelectScreen : MenuScreenBase
     {
-        private const int Columns = 4;
-        private const float CardSize = 168f;
-        private const float CardGap = 14f;
-        private const float GridLeft = 70f;
-        private const float GridTop = 880f;
-        private const int Rows = 4;
-        private const int PageSize = Columns * Rows;
-        private const float PagerY = 133f;
+        private const int Columns = 6, PageSize = Columns * 3;
+        private static readonly Vector2 CardSize = new Vector2(287f, 92f);
         private const int MaxRandomTries = 100;
         private static readonly string[] FilterTiers = { null, "Big", "Mid", "Development" };
         private readonly string[] _filterLabels = Locale.Many("team.filter", 4);
-        private const float KitScale = 0.62f;
-        private static readonly Vector2 KitBoxSize = new Vector2(300f, 330f);
         private static readonly Color CardColor = UiTheme.Button;
 
         private sealed class ClubCard
@@ -87,12 +75,11 @@ namespace Football.Game
         private readonly UiButton[] _sideTabs = new UiButton[2];
         private readonly UiButton _random, _back, _continue, _lineup;
         private readonly UiButton[] _kitButtons = new UiButton[2];
-        private readonly Image[] _kitFrames = new Image[2];
-        private readonly KitPreview[] _kits = new KitPreview[2];
-        private readonly ClubCrest _bigCrest;
-        private readonly Text _name, _info, _versus, _clash;
-        private readonly StarRating _stars;
-        private readonly KitShowroom _showroom;
+        private readonly ClubCrest[] _crests = new ClubCrest[2];
+        private readonly Text[] _names = new Text[2], _info = new Text[2], _players = new Text[2];
+        private readonly StarRating[] _stars = new StarRating[2];
+        private readonly KitShowroom[] _showrooms = new KitShowroom[2];
+        private readonly Text _clash;
         private readonly UiButton _editKit;
         private readonly IRandom _randomSource = new SeededRandom((ulong)DateTime.Now.Ticks);
         private readonly UiButton _prevPage, _nextPage, _filter, _league;
@@ -113,80 +100,62 @@ namespace Football.Game
         {
             _setup = setup;
             Title(Locale.Get("team.title"));
-            _sideTabs[0] = UiKit.Button(Root, "TuEquipo", new Vector2(1050f, 1005f), new Vector2(300f, 70f), Locale.Get("team.yours"), 30, UiTheme.Button);
-            _sideTabs[1] = UiKit.Button(Root, "Rival", new Vector2(1370f, 1005f), new Vector2(300f, 70f), Locale.Get("team.rival"), 30, UiTheme.Button);
-            _random = UiKit.Button(Root, "Aleatorio", new Vector2(1720f, 1005f), new Vector2(280f, 70f), Locale.Get("team.random"), 30, UiTheme.AccentDark);
-            _league = UiKit.Button(Root, "LigaElegida", new Vector2(290f, 919f), new Vector2(440f, 56f), string.Empty, 25, UiTheme.AccentDark);
-            _filter = UiKit.Button(Root, "Filtro", new Vector2(652f, 919f), new Vector2(264f, 56f), _filterLabels[0], 23, UiTheme.Button);
-            _prevPage = UiKit.Button(Root, "PaginaAnterior", new Vector2(250f, PagerY), new Vector2(110f, 50f), "<", 30, UiTheme.Button);
-            _nextPage = UiKit.Button(Root, "PaginaSiguiente", new Vector2(610f, PagerY), new Vector2(110f, 50f), ">", 30, UiTheme.Button);
-            _pageLabel = UiKit.Label(Root, "Pagina", new Vector2(430f, PagerY), new Vector2(200f, 40f), string.Empty, 24, UiTheme.TextDim);
-
-            for (int i = 0; i < PageSize; i++)
+            _random = UiKit.Button(Root, "Aleatorio", new Vector2(1465f, 1003f), new Vector2(270f, 70f), Locale.Get("team.random"), 30, UiTheme.AccentDark);
+            _back = UiKit.Button(Root, "Atras", new Vector2(1745f, 1003f), new Vector2(240f, 70f), Locale.Get("common.back"), 30, UiTheme.Button);
+            var backdrop = UiKit.Panel(Root, "Cancha", new Vector2(960f, 762f), new Vector2(1810f, 384f), new Color(0.72f, 0.78f, 0.84f));
+            Texture2D ground = Resources.Load<Texture2D>("MiniStadium/friendly_ground");
+            if (ground != null)
+                backdrop.sprite = Sprite.Create(ground, new Rect(0f, 0f, ground.width, ground.height), new Vector2(0.5f, 0.5f));
+            for (int side = 0; side < 2; side++)
             {
-                _cards[i] = BuildClubCard(i);
+                bool home = side == 0;
+                float x = home ? 349f : 1571f;
+                UiKit.Panel(Root, "Ficha" + side, new Vector2(x, 762f), new Vector2(586f, 384f), new Color(0.035f, 0.06f, 0.10f, 0.88f));
+                _sideTabs[side] = UiKit.Button(Root, "Lado" + side, new Vector2(x, 908f), new Vector2(490f, 64f),
+                    Locale.Get(home ? "team.yours" : "team.rival"), 27, UiTheme.Button);
+                _crests[side] = new ClubCrest(Root, new Vector2(x - 199f, 775f), 110f);
+                _names[side] = UiKit.Label(Root, "Nombre" + side, new Vector2(x + 60f, 800f), new Vector2(388f, 76f), string.Empty, 48, UiTheme.Text, TextAnchor.MiddleLeft);
+                _stars[side] = new StarRating(Root, new Vector2(x - 65f, 737f));
+                _info[side] = UiKit.Label(Root, "Datos" + side, new Vector2(x, 676f), new Vector2(510f, 47f), string.Empty, 25, UiTheme.Text);
+                _players[side] = UiKit.Label(Root, "Titulares" + side, new Vector2(x, 612f), new Vector2(520f, 60f), string.Empty, 25, UiTheme.TextDim);
+                _showrooms[side] = new KitShowroom(Root, new Vector2(home ? 770f : 1150f, 762f), new Vector2(252f, 384f), side, -90f);
+                _showrooms[side].SetFixedHeading(true, home ? -72f : -108f);
+                _sideTabs[side].Center = new Vector2(x, 762f);
+                _sideTabs[side].Size = new Vector2(586f, 384f);
             }
+            UiKit.Label(Root, "Cruce", new Vector2(960f, 762f), new Vector2(105f, 65f), "VS", 44, UiTheme.Text);
+            _league = UiKit.Button(Root, "Liga", new Vector2(340f, 514f), new Vector2(564f, 72f), string.Empty, 31, UiTheme.AccentDark);
+            _filter = UiKit.Button(Root, "Filtro", new Vector2(795f, 514f), new Vector2(314f, 72f), _filterLabels[0], 26, UiTheme.Button);
+            _prevPage = UiKit.Button(Root, "Anterior", new Vector2(1500f, 514f), new Vector2(90f, 72f), "<", 35, UiTheme.Button);
+            _pageLabel = UiKit.Label(Root, "Pagina", new Vector2(1650f, 514f), new Vector2(204f, 46f), string.Empty, 25, UiTheme.TextDim);
+            _nextPage = UiKit.Button(Root, "Siguiente", new Vector2(1820f, 514f), new Vector2(90f, 72f), ">", 35, UiTheme.Button);
+            for (int i = 0; i < PageSize; i++) _cards[i] = BuildClubCard(i);
 
-            // Panel derecho: escudo grande, nombre, estrellas, camisetas CASA / VISITANTE y jugador 3D.
-            UiTheme.Frame(Root, "Panel", new Vector2(1390f, 530f), new Vector2(940f, 800f));
-            _bigCrest = new ClubCrest(Root, new Vector2(1060f, 800f), 210f);
-            _name = UiKit.Label(Root, "Nombre", new Vector2(1475f, 850f), new Vector2(560f, 70f), string.Empty, 42, UiTheme.Text, TextAnchor.MiddleLeft);
-            _stars = new StarRating(Root, new Vector2(1260f, 785f));
-            _info = UiKit.Label(Root, "Info", new Vector2(1475f, 735f), new Vector2(560f, 40f), string.Empty, 24, UiTheme.TextDim, TextAnchor.MiddleLeft);
             string[] kitNames = { Locale.Get("team.kit_home"), Locale.Get("team.kit_away") };
             for (int k = 0; k < 2; k++)
-            {
-                var center = new Vector2(1060f + k * 260f, 420f);
-                _kitFrames[k] = UiKit.Panel(Root, "MarcoCamiseta" + k, center, new Vector2(230f, 320f), UiTheme.Button);
-                _kits[k] = KitBox(Root, center + new Vector2(0f, 20f));
-                _kitButtons[k] = UiKit.Button(Root, "Camiseta" + k, center + new Vector2(0f, -130f), new Vector2(210f, 50f), kitNames[k], 24, UiTheme.Button);
-                _kitButtons[k].Size = new Vector2(230f, 320f); // todo el recuadro es tocable
-                _kitButtons[k].Center = center;
-            }
-
-            _showroom = new KitShowroom(Root, new Vector2(1680f, 470f), new Vector2(300f, 520f), 0, 200f);
-            _lineup = UiKit.Button(Root, "Alineacion", new Vector2(1205f, 182f), new Vector2(520f, 72f), Locale.Get("team.edit_lineup"), 28, UiTheme.Button);
-            _editKit = UiKit.Button(Root, "EditarCamiseta", new Vector2(1660f, 182f), new Vector2(360f, 72f), Locale.Get("kit.edit"), 26, UiTheme.Button);
-            _versus = UiKit.Label(Root, "Versus", new Vector2(915f, 58f), new Vector2(1040f, 40f), string.Empty, 26, UiTheme.Text);
-            _clash = UiKit.Label(Root, "Choque", new Vector2(960f, 44f), new Vector2(1400f, 30f), string.Empty, 22, UiTheme.Warning);
-            _back = UiKit.Button(Root, "Atras", new Vector2(220f, 54f), new Vector2(300f, 76f), Locale.Get("common.back"), 36, UiTheme.Button);
-            _continue = UiKit.Button(Root, "Continuar", new Vector2(1660f, 58f), new Vector2(400f, 84f), Locale.Get("team.continue"), 38, UiTheme.AccentDark);
+                _kitButtons[k] = UiKit.Button(Root, "Camiseta" + k, new Vector2(184f + k * 265f, 88f), new Vector2(252f, 82f), kitNames[k], 26, UiTheme.Button);
+            _editKit = UiKit.Button(Root, "EditarCamiseta", new Vector2(756f, 88f), new Vector2(325f, 82f), Locale.Get("kit.edit"), 27, UiTheme.Button);
+            _lineup = UiKit.Button(Root, "Alineacion", new Vector2(1138f, 88f), new Vector2(405f, 82f), Locale.Get("team.edit_lineup"), 27, UiTheme.Button);
+            _continue = UiKit.Button(Root, "Continuar", new Vector2(1658f, 88f), new Vector2(410f, 82f), Locale.Get("team.continue"), 35, UiTheme.AccentDark);
+            _clash = UiKit.Label(Root, "Choque", new Vector2(960f, 23f), new Vector2(1740f, 36f), string.Empty, 23, UiTheme.Warning);
             _picker = new PickerDialog(Root);
         }
 
         private static Vector2 SlotCenter(int slot) =>
-            new Vector2(GridLeft + CardSize * 0.5f + (slot % Columns) * (CardSize + CardGap), GridTop - CardSize * 0.5f - (slot / Columns) * (CardSize + CardGap));
+            new Vector2(207.5f + (slot % Columns) * 301f, 414f - (slot / Columns) * 102f);
 
         private ClubCard BuildClubCard(int index)
         {
             Vector2 center = SlotCenter(index);
-            var card = new ClubCard
-            {
-                Frame = UiKit.Panel(Root, "Marco" + index, center, new Vector2(CardSize + 8f, CardSize + 8f), UiTheme.Accent)
-            };
-            card.Button = UiKit.Button(Root, "Club" + index, center, new Vector2(CardSize, CardSize), string.Empty, 10, CardColor);
-            card.Crest = new ClubCrest(Root, center + new Vector2(0f, 18f), CardSize * 0.5f);
-            card.Name = UiKit.Label(Root, "NombreClub" + index, center + new Vector2(0f, -52f), new Vector2(CardSize - 8f, 30f),
-                string.Empty, 25, UiTheme.Text);
-            card.Name.font = UiArt.Button; // la angosta: los nombres largos entran en la tarjeta sin achicarse
-            card.Rating = UiKit.Label(Root, "Media" + index, center + new Vector2(CardSize * 0.32f, CardSize * 0.36f), new Vector2(50f, 30f),
-                string.Empty, 22, UiTheme.Gold);
+            var card = new ClubCard();
+            card.Frame = UiKit.Panel(Root, "Marco" + index, center, CardSize + new Vector2(6f, 6f), UiTheme.Accent);
+            card.Button = UiKit.Button(Root, "Club" + index, center, CardSize, string.Empty, 10, CardColor);
+            card.Crest = new ClubCrest(Root, center + new Vector2(-104f, 0f), 66f);
+            card.Name = UiKit.Label(Root, "NombreClub" + index, center + new Vector2(24f, 0f), new Vector2(178f, 76f),
+                string.Empty, 27, UiTheme.Text, TextAnchor.MiddleLeft);
+            card.Name.font = UiArt.Button;
+            card.Rating = UiKit.Label(Root, "Media" + index, center + new Vector2(124f, 0f), new Vector2(36f, 36f), string.Empty, 19, UiTheme.Gold);
             return card;
-        }
-
-        /// <summary>Camiseta dentro de un recuadro escalado.</summary>
-        private static KitPreview KitBox(Transform parent, Vector2 center)
-        {
-            var go = new GameObject("Camiseta", typeof(RectTransform));
-            go.transform.SetParent(parent, false);
-            var rect = (RectTransform)go.transform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.zero;
-            rect.pivot = new Vector2(0.5f, 0.5f);
-            rect.anchoredPosition = center;
-            rect.sizeDelta = KitBoxSize;
-            rect.localScale = new Vector3(KitScale, KitScale, 1f);
-            return new KitPreview(go.transform, KitBoxSize * 0.5f);
         }
 
         /// <inheritdoc />
@@ -197,14 +166,14 @@ namespace Football.Game
             _leagueKey = TeamCatalog.LeagueOf(TeamCatalog.FriendlyTeams[_setup.Team(_side)]); // se abre en la liga del club elegido
             FollowChosen();
             Refresh();
-            _showroom.SetVisible(true);
+            foreach (var figure in _showrooms) figure.SetVisible(true);
         }
 
         /// <inheritdoc />
         public override void Hide()
         {
             base.Hide();
-            _showroom?.SetVisible(false); // sin pantalla a la vista, la cámara de la vitrina no dibuja
+            foreach (var figure in _showrooms) figure?.SetVisible(false); // sin pantalla a la vista, la cámara de la vitrina no dibuja
         }
 
         /// <summary>Muestra la liga y la página donde está el club elegido.</summary>
@@ -266,25 +235,21 @@ namespace Football.Game
             for (int s = 0; s < 2; s++)
             {
                 _sideTabs[s].Background.color = s == _side ? UiTheme.Selected : UiTheme.Button;
-            }
 
-            TeamDefinition team = _setup.Definition(_side);
-            float rating = TeamCatalog.FriendlyRating(chosen);
-            _bigCrest.Set(team);
-            _name.text = team.Name;
-            _stars.Set(rating);
-            _info.text = Locale.Get("team.avg") + " " + rating.ToString("F0") + "  ·  " + TeamCatalog.StyleLabel(team.Style) + "  ·  " + _setup.Squad(_side).Formation.Name;
-            int kit = _setup.Kit(_side);
-            _kits[0].Set(KitColors.From(team.Home), team);
-            _kits[1].Set(KitColors.From(team.Away), team);
+                TeamDefinition team = _setup.Definition(s);
+                SquadSelection squad = _setup.Squad(s);
+                float rating = TeamCatalog.FriendlyRating(_setup.Team(s));
+                _crests[s].Set(team);
+                _names[s].text = team.Name;
+                _stars[s].Set(rating);
+                _info[s].text = Locale.Get("team.avg") + " " + rating.ToString("F0") + "  ·  " + squad.Formation.Name + "  ·  " + TeamCatalog.StyleLabel(team.Style);
+                var leaders = new System.Collections.Generic.List<int>(squad.Starters);
+                leaders.Sort((a, b) => team.Players[b].Rating.CompareTo(team.Players[a].Rating));
+                _players[s].text = string.Join("  ·  ", leaders.GetRange(0, Mathf.Min(3, leaders.Count)).ConvertAll(i => team.Players[i].Name));
+                _showrooms[s].SetKit(ChestCrests.Wear(_setup.KitOf(s), team));
+            }
             for (int k = 0; k < 2; k++)
-            {
-                _kitFrames[k].color = k == kit ? UiTheme.Selected : UiTheme.Button;
-                _kitButtons[k].Background.color = k == kit ? UiTheme.AccentDark : UiTheme.Button;
-            }
-
-            _showroom.SetKit(ChestCrests.Wear(_setup.KitOf(_side), team));
-            _versus.text = _setup.Definition(0).Name.ToUpperInvariant() + "   VS   " + _setup.Definition(1).Name.ToUpperInvariant();
+                _kitButtons[k].Background.color = k == _setup.Kit(_side) ? UiTheme.AccentDark : UiTheme.Button;
             KitPairing worn = _setup.MatchKits;
             bool mine = worn.First != _setup.Kit(0), theirs = worn.Second != _setup.Kit(1);
             _clash.text = mine && theirs ? Locale.Get("team.kitclash.both") : mine ? Locale.Get("team.kitclash.own") : theirs ? Locale.Get("team.kitclash") : string.Empty;
@@ -305,7 +270,7 @@ namespace Football.Game
         public void Update()
         {
             Action = TeamSelectAction.None;
-            _showroom.Update(Time.unscaledDeltaTime);
+            foreach (var figure in _showrooms) figure.Update(Time.unscaledDeltaTime);
             if (BackKey)
             {
                 if (_picker.Visible)
