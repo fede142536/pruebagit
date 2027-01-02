@@ -36,6 +36,25 @@ namespace Football.Core.Career
         };
 
 
+        // AFA, Boletín Especial 6812. Nómina de la edición siguiente para categorías que el juego no simula.
+        private static readonly string[] NationalCupClubs2027 =
+        {
+            "Godoy Cruz Antonio Tomba", "Deportivo Madryn", "Almirante Brown", "Atlanta", "Ciudad de Bolívar", "Colegiales",
+            "Colón", "Deportivo Maipú", "Deportivo Morón", "Ferrocarril Midland", "Ferro Carril Oeste",
+            "Gimnasia y Esgrima (Jujuy)", "Gimnasia y Tiro (Salta)", "Temperley", "Tristán Suárez"
+        };
+
+        private static readonly string[] AscensoCupClubs2027 =
+        {
+            // Primera B (5)
+            "Arsenal", "Deportivo Camioneros", "Excursionistas", "Sportivo Italiano", "Talleres (Remedios de Escalada)",
+            // Primera C (4)
+            "Berazategui", "Cañuelas", "Luján", "Sacachispas",
+            // Federal A (10)
+            "Alvarado", "Atenas (Río Cuarto)", "Cipolletti", "Defensores de Belgrano (Villa Ramallo)", "Douglas Haig",
+            "Gimnasia y Esgrima (Concepción del Uruguay)", "Kimberley", "Olimpo", "San Martín (Formosa)", "Sol de América (Formosa)"
+        };
+
         /// <summary>Los partidos de Copa Argentina se definen por penales si empatan a los 90 minutos.</summary>
         public bool CopaArgentinaMatch(Fixture f) => f != null && !IsContinental(f) && !IsPreSeason(f)
             && KindOf(f) == TournamentKind.Cup && CareerCountry == TeamDefinition.ArgentineLeague;
@@ -80,6 +99,23 @@ namespace Football.Core.Career
             if (first.Count != ArgentineCupFirstDivision) return false;
 
             int lastRegistered = Data.Clubs.Max(c => c.Id);
+            bool recent = Data.Season >= 2027;
+            string[] nationalPool = recent ? NationalCupClubs2027 : NationalCupClubs;
+            string[] ascensoPool = recent ? AscensoCupClubs2027 : AscensoCupClubs;
+            if (Data.Season == 2027 && !HasDivisions)
+            {
+                // El archivo de la liga conserva los clubes de Primera de 2025. El cuadro oficial
+                // de 2027 toma la Primera de 2026, con Gimnasia de Mendoza y Estudiantes de Río Cuarto.
+                int godoy = first.FindIndex(id => Data.Club(id).Name == "Godoy Cruz Antonio Tomba");
+                int sanMartin = first.FindIndex(id => Data.Club(id).Name == "San Martín (San Juan)");
+                if (godoy >= 0 && sanMartin >= 0
+                    && !first.Any(id => Data.Club(id).Name == "Gimnasia y Esgrima (Mendoza)" || Data.Club(id).Name == "Estudiantes (Río Cuarto)"))
+                {
+                    first[godoy] = CupClub("Gimnasia y Esgrima (Mendoza)", 64);
+                    first[sanMartin] = CupClub("Estudiantes (Río Cuarto)", 64);
+                }
+            }
+
             var taken = new HashSet<int>(first);
             var national = new List<int>();
             int previous = Data.Season - 1;
@@ -91,13 +127,13 @@ namespace Football.Core.Career
                     national.AddRange(zone.Take(7).Where(taken.Add));
                 }
 
-                national.AddRange(nationalTable.Select(s => s.ClubId).Where(x => !taken.Contains(x)).Take(NationalCupClubs.Length - national.Count));
+                national.AddRange(nationalTable.Select(s => s.ClubId).Where(x => !taken.Contains(x)).Take(nationalPool.Length - national.Count));
                 taken.UnionWith(national);
             }
 
-            foreach (string name in NationalCupClubs)
+            foreach (string name in nationalPool)
             {
-                if (national.Count == NationalCupClubs.Length) break;
+                if (national.Count == nationalPool.Length) break;
                 if (Data.Clubs.Any(c => c.Name == name && taken.Contains(c.Id))) continue;
                 int club = CupClub(name, 59);
                 national.Add(club);
@@ -105,9 +141,9 @@ namespace Football.Core.Career
             }
 
             // Cuando un clasificado del Nacional ya está en Primera, se completa su plaza con otro del Nacional.
-            foreach (string name in new[] { "San Telmo", "Colón", "Quilmes", "Chacarita Juniors" })
+            foreach (string name in NationalCupClubs2027.Concat(NationalCupClubs).Concat(new[] { "San Telmo", "Quilmes", "Chacarita Juniors" }))
             {
-                if (national.Count == NationalCupClubs.Length) break;
+                if (national.Count == nationalPool.Length) break;
                 if (Data.Clubs.Any(c => c.Name == name && taken.Contains(c.Id))) continue;
                 int club = CupClub(name, 58);
                 national.Add(club);
@@ -115,7 +151,7 @@ namespace Football.Core.Career
             }
 
             var qualifiers = national.Skip(2).ToList();
-            qualifiers.AddRange(AscensoCupClubs.Select(name => CupClub(name, 51)).Where(taken.Add));
+            qualifiers.AddRange(ascensoPool.Select(name => CupClub(name, 51)).Where(taken.Add));
             foreach (string name in new[] { "Flandria", "Excursionistas", "Villa San Carlos", "General Lamadrid", "Sol de Mayo" })
             {
                 if (qualifiers.Count == ArgentineCupFirstRound) break;
