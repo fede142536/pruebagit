@@ -63,8 +63,11 @@ namespace Football.Core.Career
         {
             int id = CompetitionInfo.IdOf(Data.Season, TournamentKind.Cup);
             Data.Competitions.Add(new CompetitionInfo { Id = id, Name = CupName + Data.Season, Season = Data.Season, Kind = TournamentKind.Cup });
+            List<int> first = Data.Clubs.Where(c => c.Division == 1).Select(c => c.Id).ToList();
+            if (StartArgentineCupBracket(first, CupDay(1, firstLeagueDate), ref nextId)) return;
+
             // Cabezas de serie por reputación: con un número impar de clubes, el mejor pasa directo a la segunda ronda.
-            List<int> seeded = Data.Clubs.Select(c => c.Id).OrderByDescending(c => Data.Finances[c].Reputation).ThenBy(c => c).ToList();
+            List<int> seeded = Data.Clubs.Where(c => c.Division != CupGuestDivision).Select(c => c.Id).OrderByDescending(c => Data.Finances[c].Reputation).ThenBy(c => c).ToList();
             AddCupRound(seeded, 1, CupDay(1, firstLeagueDate), ref nextId);
         }
 
@@ -76,13 +79,13 @@ namespace Football.Core.Career
             return round == 1 || day > previous ? day : previous.AddDays(_cfg.Career.CupRoundSpacingDays);
         }
 
-        private void AddCupRound(List<int> clubs, int round, DateTime date, ref int nextId)
+        private void AddCupRound(List<int> clubs, int round, DateTime date, ref int nextId, bool fixedBracket = false)
         {
             int id = CompetitionInfo.IdOf(Data.Season, TournamentKind.Cup);
             int byes = clubs.Count % 2;
             for (int i = 0; i < (clubs.Count - byes) / 2; i++)
             {
-                int high = clubs[byes + i], low = clubs[clubs.Count - 1 - i];
+                int high = clubs[fixedBracket ? 2 * i + 1 : byes + i], low = clubs[fixedBracket ? 2 * i : clubs.Count - 1 - i];
                 Data.Fixtures.Add(new Fixture { Id = nextId++, CompetitionId = id, Round = round, HomeClubId = low, AwayClubId = high, Date = date });
             }
         }
@@ -93,7 +96,8 @@ namespace Football.Core.Career
         /// </summary>
         private List<int> CupByes(List<Fixture> cup, int round)
         {
-            List<int> alive = Data.Clubs.Select(c => c.Id).ToList();
+            if (FixedCupBracket(cup)) return new List<int>();
+            List<int> alive = Data.Clubs.Where(c => c.Division != CupGuestDivision).Select(c => c.Id).ToList();
             var byes = new List<int>();
             for (int r = 1; r <= round; r++)
             {
@@ -110,7 +114,10 @@ namespace Football.Core.Career
             return byes;
         }
 
-        /// <summary>Cuando termina una ronda de copa, arma la siguiente con los ganadores (y el que pasó directo).</summary>
+        private bool FixedCupBracket(List<Fixture> cup) =>
+            cup.Count(f => f.Round == 1) == ArgentineCupFirstRound && cup.Any(f => f.Round == 1 && CopaArgentinaMatch(f));
+
+        /// <summary>Cuando termina una ronda de copa, arma la siguiente con los ganadores.</summary>
         private void AdvanceCup()
         {
             int id = CompetitionInfo.IdOf(Data.Season, TournamentKind.Cup);
@@ -121,7 +128,7 @@ namespace Football.Core.Career
             }
 
             int round = cup.Max(f => f.Round);
-            List<Fixture> last = cup.Where(f => f.Round == round).ToList();
+            List<Fixture> last = cup.Where(f => f.Round == round).OrderBy(f => f.Id).ToList();
             if (!last.All(f => f.IsPlayed))
             {
                 return;
@@ -146,10 +153,11 @@ namespace Football.Core.Career
                 return;
             }
 
-            List<int> ordered = winners.OrderByDescending(c => Data.Finances[c].Reputation).ThenBy(c => c).ToList();
+            bool fixedBracket = FixedCupBracket(cup);
+            List<int> ordered = fixedBracket ? winners : winners.OrderByDescending(c => Data.Finances[c].Reputation).ThenBy(c => c).ToList();
             int nextId = Data.Fixtures.Max(f => f.Id) + 1;
             DateTime date = CupDay(round + 1, last.Max(f => f.Date));
-            AddCupRound(ordered, round + 1, date, ref nextId);
+            AddCupRound(ordered, round + 1, date, ref nextId, fixedBracket);
         }
 
         /// <summary>Final de copa: la última ronda (dos clubes).</summary>
@@ -160,7 +168,8 @@ namespace Football.Core.Career
                 return false;
             }
 
-            return Data.Fixtures.Count(x => x.CompetitionId == f.CompetitionId && x.Round == f.Round) == 1 && f.Round > 1;
+            return IsChampionsCup(KindOf(f)) || IsFirstPromotionFinal(f)
+                || (f.Round > 1 && Data.Fixtures.Count(x => x.CompetitionId == f.CompetitionId && x.Round == f.Round) == 1);
         }
 
         // ------------------------------------------------------------------ entradas y público
@@ -208,7 +217,7 @@ namespace Football.Core.Career
         /// <summary>Precio que cobra el local: el del usuario (nivel o precio fijado a mano) o el normal de la IA.</summary>
         public long TicketPriceFor(Fixture f)
         {
-            if (f.HomeClubId != Data.UserClubId)
+            if (f.HomeClubId != Data.UserClubId || DomesticNeutralVenue(f))
             {
                 return MatchAttendanceCalculator.PriceOf(TicketLevel.Normal, _cfg.Career.Attendance);
             }
@@ -264,8 +273,9 @@ namespace Football.Core.Career
 
         private AttendanceInput AttendanceInputFor(Fixture f, MatchImportance importance, long price)
         {
-            StadiumState s = Data.Stadiums[f.HomeClubId];
-            bool user = f.HomeClubId == Data.UserClubId;
+            StadiumState neutral = DomesticCupStadium(f);
+            StadiumState s = neutral ?? Data.Stadiums[f.HomeClubId];
+            bool user = neutral == null && f.HomeClubId == Data.UserClubId;
             return new AttendanceInput
             {
                 Capacity = StadiumRemodelingSystem.UsableCapacity(s, _cfg.Career.Stadium), ParkingSpaces = s.ParkingSpaces, Price = price,
@@ -284,7 +294,7 @@ namespace Football.Core.Career
 
         /// <summary>Próximo partido de local del usuario sin jugar, o null.</summary>
         public Fixture NextUserHomeFixture() =>
-            Data.Fixtures.Where(f => !f.IsPlayed && f.HomeClubId == Data.UserClubId).OrderBy(f => f.Date).FirstOrDefault();
+            Data.Fixtures.Where(f => !f.IsPlayed && f.HomeClubId == Data.UserClubId && !DomesticNeutralVenue(f)).OrderBy(f => f.Date).FirstOrDefault();
 
         /// <summary>Vista previa del próximo partido de local con un precio (o el actual si es 0).</summary>
         public TicketPreview PreviewNextHome(long price = 0)
@@ -371,7 +381,7 @@ namespace Football.Core.Career
 
             bool home = f.HomeClubId == Data.UserClubId;
             int side = home ? 0 : 1;
-            if (home)
+            if (home && !DomesticNeutralVenue(f))
             {
                 AttendanceInput input = AttendanceInputFor(f, importance, price);
                 (long min, long max) = TicketPricingAdvisor.IdealRange(input, _cfg.Career.Attendance);

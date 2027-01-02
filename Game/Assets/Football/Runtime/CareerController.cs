@@ -122,6 +122,15 @@ namespace Football.Game
                 return look;
             }
 
+            StadiumState neutral = Session?.DomesticCupStadium(f);
+            if (neutral != null)
+            {
+                StadiumLook look = StadiumLook.From(neutral, Session.ExpectedAttendance(f), Session.ForecastOf(f).Weather);
+                look.Club = neutral.Name;
+                look.Conditions = Session.ConditionsOf(f);
+                return look;
+            }
+
             if (f == null || !Session.Data.Stadiums.TryGetValue(f.HomeClubId, out StadiumState stadium))
             {
                 StadiumLook other = StadiumLook.Full;
@@ -140,6 +149,8 @@ namespace Football.Game
         public static string VenueOf(CareerSession session, Fixture f)
         {
             PreSeasonCup cup = session.PreSeasonCupOf(session.PreSeasonMatchOf(f));
+            StadiumState neutral = session.DomesticCupStadium(f);
+            if (neutral != null) return neutral.Name + " · " + Locale.Get("career.neutral_venue");
             return cup != null ? Locale.Get("pre.place." + cup.Key)
                 : session.Data.Stadiums.TryGetValue(f.HomeClubId, out StadiumState stadium) ? stadium.Name : session.Data.Club(f.HomeClubId).Name;
         }
@@ -278,7 +289,8 @@ namespace Football.Game
         public MatchBookmark Bookmark() => new MatchBookmark
         {
             Mode = _tournament ? BookmarkMode.Tournament : BookmarkMode.Career, Slot = _tournament ? 0 : _slot,
-            FixtureId = Session.PendingUserFixture.Id, Date = Session.PendingUserFixture.Date.Ticks
+            FixtureId = Session.PendingUserFixture.Id, Date = Session.PendingUserFixture.Date.Ticks,
+            DirectPenalties = Session.CopaArgentinaMatch(Session.PendingUserFixture)
         };
 
         /// <summary>El partido a medias es el que toca jugar hoy en esta partida.</summary>

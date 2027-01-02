@@ -165,7 +165,7 @@ namespace Football.Core.Tests.Career
             CareerSession s = CareerSessionTests.NewCareer(703);
             s.SignProposal();
             s.MyContract.End = new DateTime(s.Data.Season + 2, 12, 31);
-            s.MyContract.Demand = Top(s.Data.Clubs.Count);
+            s.MyContract.Demand = Top(s.Data.Clubs.Count(c => c.Division == s.UserDivision));
             int season = s.Data.Season;
             Until(s, x => x.Data.Season > season);
             Assert.That(s.Data.Manager.Sacked, Is.False);
@@ -179,7 +179,7 @@ namespace Football.Core.Tests.Career
                 CareerSession s = CareerSessionTests.NewCareer(704);
                 s.SignProposal();
                 s.MyContract.End = new DateTime(s.Data.Season, 6, 30);
-                s.MyContract.Demand = Top(met ? s.Data.Clubs.Count : 1);
+                s.MyContract.Demand = Top(met ? s.Data.Clubs.Count(c => c.Division == s.UserDivision) : 1);
                 Until(s, x => x.Data.Today >= new DateTime(x.Data.Season, 6, 30).AddDays(1) || x.Data.Manager.Sacked);
                 Assert.That(s.Data.Manager.Sacked, Is.EqualTo(!met));
                 Assert.That(Count(s, "news.dt_not_renewed_0"), Is.EqualTo(met ? 0 : 1));
@@ -194,7 +194,7 @@ namespace Football.Core.Tests.Career
             s.SignProposal();
             DateTime end = new DateTime(s.Data.Season, 12, 31);
             s.MyContract.End = end;
-            s.MyContract.Demand = Top(s.Data.Clubs.Count);
+            s.MyContract.Demand = Top(s.Data.Clubs.Count(c => c.Division == s.UserDivision));
             Until(s, x => x.Proposal != null);
             Assert.That(s.Proposal.Reason, Is.EqualTo(JobOfferReason.Renewal));
             Assert.That((end - s.Data.Today).TotalDays, Is.InRange(0, 61), "avisa con dos meses");

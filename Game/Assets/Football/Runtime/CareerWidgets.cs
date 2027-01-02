@@ -99,6 +99,7 @@ namespace Football.Game
                 case 4: return Locale.Get("cup.stage.quarters");
                 case 8: return Locale.Get("cup.stage.r16");
                 case 16: return Locale.Get("cup.stage.r32");
+                case 32: return Locale.Get("cup.stage.r64");
                 default: return Format("cup.stage.round", round);
             }
         }

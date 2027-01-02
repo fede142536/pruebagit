@@ -1,4 +1,5 @@
 {
+  "career.neutral_venue": "Neutral venue",
   "perf.soft_shadows": "soft",
   "app.title": "FÚTBOL DE PRIMERA",
   "app.tagline": "Argentine league · Career and matches",
@@ -359,6 +360,9 @@
   "cup.stage.semis": "SEMI-FINALS",
   "cup.stage.quarters": "QUARTER-FINALS",
   "cup.stage.r16": "ROUND OF 16",
+  "cup.team_1": "Team 1",
+  "cup.team_2": "Team 2",
+  "cup.stage.r64": "ROUND OF 64",
   "cup.stage.r32": "ROUND OF 32",
   "cup.stage.round": "ROUND {0}",
   "cup.bye": "Goes through: {0}",

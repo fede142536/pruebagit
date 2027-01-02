@@ -26,7 +26,7 @@ namespace Football.Core.MatchCore
     public sealed class MatchBookmark
     {
         private const int Magic = 0x4D504650;      // «PFPM»
-        private const int Version = 7, FirstVersion = 1, PictureSince = 2, TakersSince = 3, EliteSince = 4, ConditionsSince = 5, StandsSince = 6, CareSince = 7; // la 1 no tenía foto ni hora; la 2, pateadores elegidos; la 3, puntos de élite; la 4, árbitro, césped ni altura; la 5, las tribunas una por una; la 6, los segundos de cada tiempo ni la pintura del estadio: se siguen leyendo
+        private const int Version = 8, DirectPenaltiesSince = 8, FirstVersion = 1, PictureSince = 2, TakersSince = 3, EliteSince = 4, ConditionsSince = 5, StandsSince = 6, CareSince = 7; // la 1 no tenía foto ni hora; la 2, pateadores elegidos; la 3, puntos de élite; la 4, árbitro, césped ni altura; la 5, las tribunas una por una; la 6, los segundos de cada tiempo ni la pintura del estadio: se siguen leyendo
         private const ulong NextSeed = 6364136223846793005UL;
         private const int MaxPlayers = 64, MaxTape = 1 << 24;   // más que esto es un archivo dañado
 
@@ -42,6 +42,8 @@ namespace Football.Core.MatchCore
         public bool Spectate;
         /// <summary>Eliminatoria: hay prórroga y penales.</summary>
         public bool Knockout;
+        /// <summary>El empate se define por penales al terminar el tiempo reglamentario.</summary>
+        public bool DirectPenalties;
         /// <summary>El equipo de la persona es el dueño de casa.</summary>
         public bool UserIsHome = true;
         /// <summary>Ventaja que trae de la ida.</summary>
@@ -260,6 +262,7 @@ namespace Football.Core.MatchCore
                 w.Write(Paint.Accent ?? string.Empty);
                 w.Write(Paint.Upkeep);
                 w.Write(Paint.Standing);
+                w.Write(DirectPenalties);
 
                 w.Flush();
                 return stream.ToArray();
@@ -364,6 +367,8 @@ namespace Football.Core.MatchCore
                         b.HalfSeconds = r.ReadSingle();
                         b.Paint = new StandPaint { Wall = r.ReadString(), Seats = r.ReadString(), Accent = r.ReadString(), Upkeep = r.ReadSingle(), Standing = r.ReadInt32() };
                     }
+
+                    if (version >= DirectPenaltiesSince) b.DirectPenalties = r.ReadBoolean();
 
                     return b.Tape.Length == length ? b : null;
                 }

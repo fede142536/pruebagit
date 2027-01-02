@@ -101,9 +101,9 @@ namespace Football.Core.Career
         /// <param name="name">Árbitro.</param>
         public RefereeRecord RefereeHistory(string name) => _referees.TryGetValue(name ?? string.Empty, out RefereeRecord r) ? r : null;
 
-        // La final de una copa continental y los torneos de verano no tienen local.
+        // Las sedes designadas no tienen localía.
         private bool Neutral(Fixture f) => IsPreSeason(f) ? PreSeasonMatchOf(f)?.CupId != 0
-            : IsContinental(f) && _cups.Any(c => c.MatchesOn(f.Date).Any(m => m.Stage == ContinentalStage.Final && ClubIdOf(c, m.Home) == f.HomeClubId && ClubIdOf(c, m.Away) == f.AwayClubId));
+            : DomesticNeutralVenue(f) || IsContinental(f) && _cups.Any(c => c.MatchesOn(f.Date).Any(m => m.Stage == ContinentalStage.Final && ClubIdOf(c, m.Home) == f.HomeClubId && ClubIdOf(c, m.Away) == f.AwayClubId));
 
         private string CountryOf(int clubId) => clubId < 0 && Data.ForeignClubs.TryGetValue(clubId, out Club club) ? club.Country : null;
 

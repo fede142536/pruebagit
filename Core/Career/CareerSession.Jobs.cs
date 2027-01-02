@@ -141,7 +141,7 @@ namespace Football.Core.Career
         {
             CoachMarketConfig mc = MarketCfg;
             int room = _cfg.Career.Jobs.MaxOffers - _jobOffers.Count;
-            foreach (Club c in Data.Clubs.Where(c => c.Id != Data.UserClubId && _jobOffers.All(o => o.ClubId != c.Id) && eligible(c))
+            foreach (Club c in Data.Clubs.Where(c => c.Division != CupGuestDivision && c.Id != Data.UserClubId && _jobOffers.All(o => o.ClubId != c.Id) && eligible(c))
                 .OrderByDescending(c => Data.Finances[c.Id].Reputation).ThenBy(c => c.Id).Take(Math.Max(0, room)).ToList())
             {
                 long wage = WageAt(c.Id);

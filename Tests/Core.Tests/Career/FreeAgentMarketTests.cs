@@ -48,7 +48,7 @@ namespace Football.Core.Tests.Career
         public void VintageHasThemToo_AndTheRestOfThePlayersAreUntouched()
         {
             Assert.That(New(true).Data.Players.Values.Count(p => !p.ClubId.HasValue), Is.EqualTo(CareerSessionTests.Vintage().FreeAgents.Length));
-            Assert.That(New().Data.Clubs.Count, Is.EqualTo(30));
+            Assert.That(New().Data.Clubs.Count(c => c.Division == 1), Is.EqualTo(30));
         }
     }
 }

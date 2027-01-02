@@ -21,7 +21,7 @@ namespace Football.Core.Career
         public List<Club> JobInterestClubs()
         {
             return Data.Clubs.Concat(Data.ForeignClubs.Values.Where(c => OutsideMarket.IsOutsideClub(c.Id)))
-                .Where(c => c.Id != Data.UserClubId)
+                .Where(c => c.Division != CupGuestDivision && c.Id != Data.UserClubId)
                 .GroupBy(c => c.Name, StringComparer.OrdinalIgnoreCase).Select(g => g.First())
                 .OrderBy(c => c.Country).ThenBy(c => c.Name).ToList();
         }

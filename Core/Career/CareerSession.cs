@@ -247,80 +247,11 @@ namespace Football.Core.Career
             for (int t = 0; t < db.Teams.Length; t++)
             {
                 TeamDefinition def = db.Teams[t];
-                var club = new Club
-                {
-                    Id = t + 1, Name = def.Name, ShortName = def.ShortName ?? def.Name, Country = country ?? TeamDefinition.ArgentineLeague,
-                    PrimaryColor = def.Home.Shirt, SecondaryColor = def.Home.Secondary
-                };
-                data.Clubs.Add(club);
+                Club club = CreateCareerClub(data, configs, def, t + 1, 1, country, start, rng, market, ref nextPlayer, ref nextStaff);
+                strength[club.Id] = ClubStrength(def);
                 if (def.Name == userTeam)
                 {
                     data.UserClubId = club.Id;
-                }
-
-                IRandom teamRng = rng.Fork("club" + club.Id);
-                foreach (PlayerDefinition pd in def.Players)
-                {
-                    Player p = CreatePlayer(pd, nextPlayer++, club.Id, start, teamRng, cc);
-                    long wage = market.WageDemand(p, PlayingTimePromise.Regular);
-                    p.Contract = new Contract
-                    {
-                        WeeklyWage = wage, ExpiresOn = new DateTime(season + teamRng.NextInt(cc.ContractYears[0], cc.ContractYears[1] + 1) - 1, 12, 31),
-                        ReleaseClause = (long)(market.Value(p, start) * (double)cc.ReleaseClauseFactor)
-                    };
-                    data.Players[p.Id] = p;
-                    data.Conditions[p.Id] = new PlayerCondition { PlayerId = p.Id };
-                }
-
-                float rating = (float)def.Players.OrderByDescending(x => x.Rating).Take(TeamBuilder.MinPlayers).Average(x => x.Rating);
-                strength[club.Id] = ClubStrength(def);
-                int reputation = (int)MathUtil.Clamp(50f + (rating - cc.ReputationPivotRating) * cc.ReputationPerRating, MinReputation, MaxReputation);
-                long wages = data.Players.Values.Where(p => p.ClubId == club.Id).Sum(p => p.Contract.WeeklyWage);
-                // El mercado pide el mismo sueldo en todos lados; un club chico no lo puede pagar. Se ajusta la masa salarial a lo que el club factura.
-                double expectedRevenue = (double)cc.RevenuePerReputation * Math.Max(1, reputation - cc.RevenueFloorReputation);
-                double wageScale = Math.Min(cc.MaxWageScale, Math.Max(cc.MinWageScale, expectedRevenue * cc.WageToRevenue / WeeksPerYear / Math.Max(1L, wages)));
-                foreach (Player p in data.Players.Values.Where(p => p.ClubId == club.Id))
-                {
-                    p.Contract.WeeklyWage = (long)(p.Contract.WeeklyWage * wageScale);
-                }
-
-                wages = data.Players.Values.Where(p => p.ClubId == club.Id).Sum(p => p.Contract.WeeklyWage);
-                // Presupuestos del archivo (estimaciones propias por club) o, si faltan, fórmulas por reputación.
-                ClubInfo info = def.Club ?? new ClubInfo();
-                long transfer = info.TransferBudget > 0 ? info.TransferBudget * cc.PesosPerDollar : (long)(reputation * cc.CashPerReputation * (double)cc.TransferBudgetShare);
-                long cash = Math.Max(reputation * cc.CashPerReputation, transfer); // la caja nunca es menos que lo que se puede gastar en fichajes
-                long weeklyWages = Math.Max(info.AnnualWageBudget / WeeksPerYear, (long)(wages * (double)cc.WageBudgetMargin));
-                data.Finances[club.Id] = new ClubFinances
-                {
-                    ClubId = club.Id, Cash = cash, TransferBudget = transfer, WeeklyWageBudget = weeklyWages,
-                    Members = reputation * cc.MembersPerReputation,
-                    TicketPrice = MatchAttendanceCalculator.PriceOf(TicketLevel.Normal, cc.Attendance), Reputation = reputation
-                };
-                ClubTier tier = BoardExpectations.ParseTier(info.Tier);
-                data.ClubInfos[club.Id] = new ClubInfo
-                {
-                    Founded = info.Founded, Stadium = info.Stadium, Capacity = info.Capacity, TransferBudget = transfer,
-                    AnnualWageBudget = weeklyWages * WeeksPerYear, ClubValue = info.ClubValue > 0 ? info.ClubValue * cc.PesosPerDollar : cash * ClubValueFromCash,
-                    Tier = tier.ToString(), History = info.History
-                };
-                data.Stadiums[club.Id] = new StadiumState
-                {
-                    Name = string.IsNullOrEmpty(info.Stadium) ? def.Name : info.Stadium,
-                    Capacity = info.Capacity > 0 ? info.Capacity : configs.Finance.StadiumCapacity[0],
-                    ParkingSpaces = info.ParkingSpaces > 0 ? info.ParkingSpaces : cc.InitialParking[(int)tier],
-                    Pitch = Enum.TryParse(info.Pitch, true, out PitchCondition pitch) ? pitch : (PitchCondition)cc.InitialPitch[(int)tier]
-                };
-                club.TransferBudget = data.Finances[club.Id].TransferBudget;
-                club.WageBudget = data.Finances[club.Id].WeeklyWageBudget;
-                data.Facilities[club.Id] = new ClubFacilities { ClubId = club.Id };
-                foreach (StaffRole role in new[] { StaffRole.Manager, StaffRole.Scout, StaffRole.Physio, StaffRole.YouthCoach })
-                {
-                    int ability = (int)MathUtil.Clamp(cc.StaffAbilityPivot + (reputation - 50) / 10 + teamRng.NextInt(-2, 3), 1, 20);
-                    data.Staff.Add(new StaffMember
-                    {
-                        Id = nextStaff++, ClubId = club.Id, Role = role, Ability = ability, WeeklyWage = ability * cc.StaffWagePerAbility,
-                        Name = StaffNames[(club.Id * 7 + (int)role) % StaffNames.Length]
-                    });
                 }
             }
 
@@ -384,7 +315,7 @@ namespace Football.Core.Career
                 session.AddJobOffers(c => session.ReputationOf(c.Id) <= session.Prestige + session.CallReach, JobOfferReason.Vacancy);
                 if (session.JobOffers.Count == 0)
                 {
-                    int entry = data.Clubs.OrderBy(c => session.ReputationOf(c.Id)).First().Id;
+                    int entry = data.Clubs.Where(c => c.Division != CupGuestDivision).OrderBy(c => session.ReputationOf(c.Id)).First().Id;
                     session.AddJobOffers(c => c.Id == entry, JobOfferReason.Vacancy);
                 }
                 session.SyncJobs();
@@ -487,6 +418,83 @@ namespace Football.Core.Career
             return p;
         }
 
+        private static Club CreateCareerClub(CareerData data, CareerConfigs configs, TeamDefinition def, int clubId,
+            int division, string country, DateTime start, IRandom rng, TransferMarket market, ref int nextPlayer, ref int nextStaff)
+        {
+            CareerConfig cc = configs.Career;
+            int season = data.Season;
+            var club = new Club
+            {
+                Id = clubId, Division = division, Name = def.Name, ShortName = def.ShortName ?? def.Name, Country = country ?? TeamDefinition.ArgentineLeague,
+                PrimaryColor = def.Home.Shirt, SecondaryColor = def.Home.Secondary
+            };
+            data.Clubs.Add(club);
+            IRandom teamRng = rng.Fork("club" + club.Id);
+            foreach (PlayerDefinition pd in def.Players)
+            {
+                Player p = CreatePlayer(pd, nextPlayer++, club.Id, start, teamRng, cc);
+                long wage = market.WageDemand(p, PlayingTimePromise.Regular);
+                p.Contract = new Contract
+                {
+                    WeeklyWage = wage, ExpiresOn = new DateTime(season + teamRng.NextInt(cc.ContractYears[0], cc.ContractYears[1] + 1) - 1, 12, 31),
+                    ReleaseClause = (long)(market.Value(p, start) * (double)cc.ReleaseClauseFactor)
+                };
+                data.Players[p.Id] = p;
+                data.Conditions[p.Id] = new PlayerCondition { PlayerId = p.Id };
+            }
+
+            float rating = (float)def.Players.OrderByDescending(x => x.Rating).Take(TeamBuilder.MinPlayers).Average(x => x.Rating);
+            int reputation = (int)MathUtil.Clamp(50f + (rating - cc.ReputationPivotRating) * cc.ReputationPerRating, MinReputation, MaxReputation);
+            long wages = data.Players.Values.Where(p => p.ClubId == club.Id).Sum(p => p.Contract.WeeklyWage);
+            // El mercado pide el mismo sueldo en todos lados; un club chico no lo puede pagar. Se ajusta la masa salarial a lo que el club factura.
+            double expectedRevenue = (double)cc.RevenuePerReputation * Math.Max(1, reputation - cc.RevenueFloorReputation);
+            double wageScale = Math.Min(cc.MaxWageScale, Math.Max(cc.MinWageScale, expectedRevenue * cc.WageToRevenue / WeeksPerYear / Math.Max(1L, wages)));
+            foreach (Player p in data.Players.Values.Where(p => p.ClubId == club.Id))
+            {
+                p.Contract.WeeklyWage = (long)(p.Contract.WeeklyWage * wageScale);
+            }
+
+            wages = data.Players.Values.Where(p => p.ClubId == club.Id).Sum(p => p.Contract.WeeklyWage);
+            // Presupuestos del archivo (estimaciones propias por club) o, si faltan, fórmulas por reputación.
+            ClubInfo info = def.Club ?? new ClubInfo();
+            long transfer = info.TransferBudget > 0 ? info.TransferBudget * cc.PesosPerDollar : (long)(reputation * cc.CashPerReputation * (double)cc.TransferBudgetShare);
+            long cash = Math.Max(reputation * cc.CashPerReputation, transfer); // la caja nunca es menos que lo que se puede gastar en fichajes
+            long weeklyWages = Math.Max(info.AnnualWageBudget / WeeksPerYear, (long)(wages * (double)cc.WageBudgetMargin));
+            data.Finances[club.Id] = new ClubFinances
+            {
+                ClubId = club.Id, Cash = cash, TransferBudget = transfer, WeeklyWageBudget = weeklyWages,
+                Members = reputation * cc.MembersPerReputation,
+                TicketPrice = MatchAttendanceCalculator.PriceOf(TicketLevel.Normal, cc.Attendance), Reputation = reputation
+            };
+            ClubTier tier = BoardExpectations.ParseTier(info.Tier);
+            data.ClubInfos[club.Id] = new ClubInfo
+            {
+                Founded = info.Founded, Stadium = info.Stadium, Capacity = info.Capacity, TransferBudget = transfer,
+                AnnualWageBudget = weeklyWages * WeeksPerYear, ClubValue = info.ClubValue > 0 ? info.ClubValue * cc.PesosPerDollar : cash * ClubValueFromCash,
+                Tier = tier.ToString(), History = info.History
+            };
+            data.Stadiums[club.Id] = new StadiumState
+            {
+                Name = string.IsNullOrEmpty(info.Stadium) ? def.Name : info.Stadium,
+                Capacity = info.Capacity > 0 ? info.Capacity : configs.Finance.StadiumCapacity[0],
+                ParkingSpaces = info.ParkingSpaces > 0 ? info.ParkingSpaces : cc.InitialParking[(int)tier],
+                Pitch = Enum.TryParse(info.Pitch, true, out PitchCondition pitch) ? pitch : (PitchCondition)cc.InitialPitch[(int)tier]
+            };
+            club.TransferBudget = data.Finances[club.Id].TransferBudget;
+            club.WageBudget = data.Finances[club.Id].WeeklyWageBudget;
+            data.Facilities[club.Id] = new ClubFacilities { ClubId = club.Id };
+            foreach (StaffRole role in new[] { StaffRole.Manager, StaffRole.Scout, StaffRole.Physio, StaffRole.YouthCoach })
+            {
+                int ability = (int)MathUtil.Clamp(cc.StaffAbilityPivot + (reputation - 50) / 10 + teamRng.NextInt(-2, 3), 1, 20);
+                data.Staff.Add(new StaffMember
+                {
+                    Id = nextStaff++, ClubId = club.Id, Role = role, Ability = ability, WeeklyWage = ability * cc.StaffWagePerAbility,
+                    Name = StaffNames[(club.Id * 7 + (int)role) % StaffNames.Length]
+                });
+            }
+            return club;
+        }
+
         // ------------------------------------------------------------------ calendario
 
         /// <summary>
@@ -500,7 +508,7 @@ namespace Football.Core.Career
             ResetOperationsForSeason();
             int season = Data.Season;
             bool divisions = Data.PrimeraSize > 0 && !Data.TournamentOnly;
-            List<int> ids = Data.Clubs.Where(c => !divisions || c.Division == 1).Select(c => c.Id).ToList(); // los de Primera (todos, sin divisiones)
+            List<int> ids = Data.Clubs.Where(c => c.Division == 1).Select(c => c.Id).ToList(); // los de Primera (todos, sin divisiones)
             var first = new DateTime(season, cc.SeasonStartMonth, cc.SeasonStartDay);
             int aperturaId = CompetitionInfo.IdOf(season, TournamentKind.Apertura);
             int clausuraId = CompetitionInfo.IdOf(season, TournamentKind.Clausura);
@@ -766,7 +774,7 @@ namespace Football.Core.Career
                 return;
             }
 
-            home = Setup(f.HomeClubId, true);
+            home = Setup(f.HomeClubId, !Neutral(f));
             away = Setup(f.AwayClubId, false);
             home.HomeSupport = HomeSupport(f);
             ApplyTrip(f, home, away);
@@ -825,13 +833,13 @@ namespace Football.Core.Career
         {
             if (report == null)
             {
-                MatchTeamSetup home = Setup(f.HomeClubId, true), away = Setup(f.AwayClubId, false);
+                MatchTeamSetup home = Setup(f.HomeClubId, !Neutral(f)), away = Setup(f.AwayClubId, false);
                 home.HomeSupport = HomeSupport(f);
                 ApplyTrip(f, home, away);
                 report = QuickMatchSimulator.Play(home, away, _dayRng.Fork("f" + f.Id), _cfg.Sim, _cfg.Report, ForecastOf(f).Weather, ConditionsOf(f));
             }
 
-            if (IsCup(f) && report.HomeGoals == report.AwayGoals && !report.ExtraTime)
+            if (IsCup(f) && !CopaArgentinaMatch(f) && report.HomeGoals == report.AwayGoals && !report.ExtraTime && report.Shootout == null)
             {
                 SimulateExtraTime(f, report); // eliminación directa empatada: prórroga de dos tiempos de 15 minutos
             }
@@ -846,7 +854,7 @@ namespace Football.Core.Career
             AttendanceResult crowd = MatchAttendanceCalculator.Compute(AttendanceInputFor(f, importance, price), _cfg.Career.Attendance);
             f.HomeGoals = report.HomeGoals;
             f.AwayGoals = report.AwayGoals;
-            float injuryFactor = _cfg.Career.Stadium.InjuryFactor[(int)Data.Stadiums[f.HomeClubId].Pitch] * MathUtil.Lerp(1f, _cfg.Career.PitchCare.InjuryScale, PitchWearOf(f.HomeClubId));
+            float injuryFactor = Neutral(f) ? 1f : _cfg.Career.Stadium.InjuryFactor[(int)Data.Stadiums[f.HomeClubId].Pitch] * MathUtil.Lerp(1f, _cfg.Career.PitchCare.InjuryScale, PitchWearOf(f.HomeClubId));
             for (int side = 0; side < 2; side++)
             {
                 int clubId = side == 0 ? f.HomeClubId : f.AwayClubId;
@@ -867,20 +875,24 @@ namespace Football.Core.Career
 
             _history.RecordMatch(report, f.HomeClubId, f.AwayClubId, Data.Season);
             AddSeasonStats(report);
-            _bus.Publish(new HomeMatchPlayed
+            if (!Neutral(f))
             {
-                Date = Data.Today, ClubId = f.HomeClubId, OpponentReputation = Data.Finances[f.AwayClubId].Reputation,
-                Rivalry = RivalryBetween(f.HomeClubId, f.AwayClubId), Spectators = Math.Max(1, crowd.Spectators), TicketPrice = (long)(price * (double)TicketScaleOf(f.HomeClubId))
-            });
-            long extras = StadiumRemodelingSystem.MatchdayExtras(Data.Stadiums[f.HomeClubId], crowd.Spectators, _cfg.Career.Stadium);
-            if (extras > 0)
-            {
-                Data.Finances[f.HomeClubId].Record(Data.Today, FinanceCategory.Matchday, extras);
-            }
+                _bus.Publish(new HomeMatchPlayed
+                {
+                    Date = Data.Today, ClubId = f.HomeClubId, OpponentReputation = Data.Finances[f.AwayClubId].Reputation,
+                    Rivalry = RivalryBetween(f.HomeClubId, f.AwayClubId), Spectators = Math.Max(1, crowd.Spectators), TicketPrice = (long)(price * (double)TicketScaleOf(f.HomeClubId))
+                });
+                long extras = StadiumRemodelingSystem.MatchdayExtras(Data.Stadiums[f.HomeClubId], crowd.Spectators, _cfg.Career.Stadium);
+                if (extras > 0)
+                {
+                    Data.Finances[f.HomeClubId].Record(Data.Today, FinanceCategory.Matchday, extras);
+                }
 
-            if (f.HomeClubId == Data.UserClubId)
-            {
-                WearPaint(_cfg.Career.Stadium.UpkeepPerMatch * crowd.Ratio);
+                if (f.HomeClubId == Data.UserClubId)
+                {
+                    WearPaint(_cfg.Career.Stadium.UpkeepPerMatch * crowd.Ratio);
+                }
+
             }
 
             AfterMatch(f, report, importance, price, crowd);
@@ -1071,6 +1083,7 @@ namespace Football.Core.Career
         /// <param name="f">Partido entre clubes de la carrera.</param>
         public float HomeSupport(Fixture f)
         {
+            if (Neutral(f)) return 0f;
             return MathUtil.Clamp01(ChantScaleOf(f.HomeClubId) * SupportOf(MatchAttendanceCalculator.Compute(AttendanceInputFor(f, ImportanceOf(f), TicketPriceFor(f)), _cfg.Career.Attendance)));
         }
 
@@ -1118,7 +1131,7 @@ namespace Football.Core.Career
         private static bool IsLeague(Fixture f) => IsFirstDivisionLeague(f) || KindOf(f) == TournamentKind.NacionalB;
 
         /// <summary>Clubes de Primera esta temporada (todos si no hay divisiones).</summary>
-        private List<int> PrimeraIds() => Data.Clubs.Where(c => Data.PrimeraSize == 0 || c.Division == 1).Select(c => c.Id).ToList();
+        private List<int> PrimeraIds() => Data.Clubs.Where(c => c.Division == 1).Select(c => c.Id).ToList();
 
         /// <summary>Tabla de promedios: puntos por partido de las últimas temporadas (la en curso incluida). Los últimos de esta tabla son los que descienden.</summary>
         public List<AverageRow> AveragesTable()
@@ -1147,7 +1160,7 @@ namespace Football.Core.Career
         {
             // Los clubes de la tabla son los que juegan esas fechas (en dos divisiones, cada una tiene la suya).
             IEnumerable<int> members = all.SelectMany(f => new[] { f.HomeClubId, f.AwayClubId }).Distinct();
-            var table = new LeagueTable(all.Count == 0 ? Data.Clubs.Select(c => c.Id) : members, LeagueTable.ArgentineOrder);
+            var table = new LeagueTable(all.Count == 0 ? Data.Clubs.Where(c => c.Division != CupGuestDivision).Select(c => c.Id) : members, LeagueTable.ArgentineOrder);
             foreach (Fixture f in all.Where(f => f.IsPlayed))
             {
                 table.Add(f);

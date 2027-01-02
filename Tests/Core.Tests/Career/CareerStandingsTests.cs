@@ -61,7 +61,7 @@ namespace Football.Core.Tests.Career
         public void Tables_HaveEveryClubOfTheDivision_AndTheirNumbersAddUp()
         {
             CareerSession s = PlayedSeasonPart(6, 6);
-            int clubs = s.Data.Clubs.Count(c => s.Data.PrimeraSize == 0 || c.Division == s.UserDivision);
+            int clubs = s.Data.Clubs.Count(c => c.Division == s.UserDivision);
             foreach (var table in new[] { s.TournamentTable(), s.AnnualTable() })
             {
                 Assert.That(table.Select(r => r.ClubId).Distinct().Count(), Is.EqualTo(clubs));

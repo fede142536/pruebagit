@@ -48,7 +48,7 @@ namespace Football.Core.Tests.Career
         {
             TeamDatabase db = With(CareerSessionTests.Argentina(), Enumerable.Range(0, extra).Select(i => Extra("Club Extra " + i, 70)).ToArray());
             CareerSession s = CareerSession.NewGame(db, "Rosario Central", 2027, 31, CareerSessionTests.Patient());
-            Assert.That(s.Data.Clubs.Count, Is.EqualTo(30 + extra));
+            Assert.That(s.Data.Clubs.Count(c => c.Division <= 2), Is.EqualTo(30 + extra));
             PlaySeason(s);
         }
 
@@ -58,7 +58,7 @@ namespace Football.Core.Tests.Career
         {
             TeamDatabase db = With(CareerSessionTests.Vintage(), Enumerable.Range(0, extra).Select(i => Extra("Club Extra " + i, 66)).ToArray());
             CareerSession s = CareerSession.NewGame(db, "Rosario Central", 2027, 32, CareerSessionTests.Patient(), false, null, 30);
-            Assert.That(s.Data.Clubs.Count, Is.EqualTo(49 + extra));
+            Assert.That(s.Data.Clubs.Count(c => c.Division <= 2), Is.EqualTo(49 + extra));
             PlaySeason(s);
         }
 
@@ -70,7 +70,7 @@ namespace Football.Core.Tests.Career
             flamengo.Cup = "Libertadores";
             TeamDatabase db = With(CareerSessionTests.Argentina(), flamengo);
             CareerSession s = CareerSession.NewGame(db, "Rosario Central", 2027, 33, CareerSessionTests.Patient());
-            Assert.That(s.Data.Clubs.Count, Is.EqualTo(30), "la liga argentina no incluye clubes de otras ligas");
+            Assert.That(s.Data.Clubs.Count(c => c.Division <= 2), Is.EqualTo(30), "la liga argentina no incluye clubes de otras ligas");
             Assert.That(s.Data.Clubs.Any(c => c.Name == "Flamengo"), Is.False);
             Assert.That(CareerSession.PoolFor(db, true).Teams.Any(t => t.Name == "Flamengo"), Is.False);
             Assert.That(CareerSession.PoolFor(db, false).Teams.Any(t => t.Name == "Flamengo"), Is.False);

@@ -49,7 +49,7 @@ namespace Football.Core.Tests.Career
         {
             CareerSession s = NewCareer();
             CareerData d = s.Data;
-            Assert.That(d.Clubs, Has.Count.EqualTo(30), "toda la Primera");
+            Assert.That(d.Clubs.Count(c => c.Division == 1), Is.EqualTo(30), "toda la Primera");
             Assert.That(d.Club(d.UserClubId).Name, Is.EqualTo(UserTeam));
             Assert.That(d.Clubs.All(c => s.Squad(c.Id).Count >= 20), Is.True);
             Assert.That(d.Players.Values.Where(p => p.ClubId.HasValue).All(p => p.Contract != null && p.Contract.WeeklyWage > 0), Is.True);

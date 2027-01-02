@@ -639,7 +639,9 @@ namespace Football.Game
             _tablePrev.SetVisible(round > 1 || _cupPage > 0);
             _tableNext.SetVisible(round < rounds || _cupPage < pages - 1);
             _tableRange.text = round + " / " + rounds + (pages > 1 ? "  (" + (_cupPage + 1) + "/" + pages + ")" : string.Empty);
-            _cup.SetRow(0, Locale.Get("calendar.col.home"), string.Empty, Locale.Get("calendar.col.away"));
+            bool neutral = ties.Count > 0 && Session.DomesticNeutralVenue(ties[0]);
+            _cup.SetRow(0, Locale.Get(neutral ? "cup.team_1" : "calendar.col.home"), string.Empty,
+                Locale.Get(neutral ? "cup.team_2" : "calendar.col.away"));
             for (int k = 0; k < CupRows && k + _cupPage * CupRows < ties.Count; k++)
             {
                 Fixture f = ties[k + _cupPage * CupRows];
@@ -1115,13 +1117,14 @@ namespace Football.Game
             Club me = d.Club(d.UserClubId);
             bool home = f.HomeClubId == d.UserClubId;
             Club rival = d.Club(home ? f.AwayClubId : f.HomeClubId);
-            _matchLine.text = d.Club(f.HomeClubId).Name + "  vs  " + d.Club(f.AwayClubId).Name + "  ·  " + Locale.Get(home ? "career.prematch.home" : "career.prematch.away") + "  ·  " + CareerMatchdayScreen.RefereeLine(Session, f);
+            bool neutral = Session.DomesticNeutralVenue(f);
+            _matchLine.text = d.Club(f.HomeClubId).Name + "  vs  " + d.Club(f.AwayClubId).Name + "  ·  " + (neutral ? CareerController.VenueOf(Session, f) : Locale.Get(home ? "career.prematch.home" : "career.prematch.away")) + "  ·  " + CareerMatchdayScreen.RefereeLine(Session, f);
             UiKit.FitToBox(_matchLine);
             TeamDefinition mine = TeamOf(me), theirs = TeamOf(rival);
             TeamDefinition left = home ? mine : theirs, right = home ? theirs : mine; // el local a la izquierda
             int leftChoice = home ? Host.KitChoice : Host.RivalKitChoice, rightChoice = home ? Host.RivalKitChoice : Host.KitChoice;
-            _leftTitle.text = Locale.Get("career.prematch.side_home") + " · " + d.Club(f.HomeClubId).Name;
-            _rightTitle.text = Locale.Get("career.prematch.side_away") + " · " + d.Club(f.AwayClubId).Name;
+            _leftTitle.text = (neutral ? string.Empty : Locale.Get("career.prematch.side_home") + " · ") + d.Club(f.HomeClubId).Name;
+            _rightTitle.text = (neutral ? string.Empty : Locale.Get("career.prematch.side_away") + " · ") + d.Club(f.AwayClubId).Name;
             for (int k = 0; k < 2; k++)
             {
                 _kits[0, k].Set(left, k == 1);

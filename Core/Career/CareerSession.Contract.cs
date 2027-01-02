@@ -79,7 +79,7 @@ namespace Football.Core.Career
 
         private static DateTime YearEnd(int year) => new DateTime(year, December, 31);
 
-        private int DivisionOf(int clubId) => HasDivisions ? Data.Club(clubId).Division : 1;
+        private int DivisionOf(int clubId) => Data.Club(clubId)?.Division ?? 1;
 
         private List<BoardObjective> ObjectivesOf(int clubId)
         {

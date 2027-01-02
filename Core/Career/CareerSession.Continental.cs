@@ -51,8 +51,10 @@ namespace Football.Core.Career
             }
 
             List<int> annual = AnnualTable(Data.Season, 1).Select(s => s.ClubId).ToList();
+            int cupChampion = ChampionOf(Data.Season, TournamentKind.Cup);
             StoreContinental(ContinentalQualification.Compute(next, cfg, annual,
-                new[] { ChampionOf(Data.Season, TournamentKind.Apertura), ChampionOf(Data.Season, TournamentKind.Clausura), ChampionOf(Data.Season, TournamentKind.Cup) }), true);
+                new[] { ChampionOf(Data.Season, TournamentKind.Apertura), ChampionOf(Data.Season, TournamentKind.Clausura), cupChampion },
+                extraEligibleChampion: CareerCountry == TeamDefinition.ArgentineLeague ? cupChampion : 0), true);
         }
 
         private void StoreContinental(ContinentalSlots slots, bool announce)

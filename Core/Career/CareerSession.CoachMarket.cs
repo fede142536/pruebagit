@@ -605,7 +605,7 @@ namespace Football.Core.Career
             }
 
             IRandom rng = _dayRng.Fork("tecnicos-temporada");
-            foreach (Club club in Data.Clubs.Where(c => c.Id != Data.UserClubId).OrderBy(c => c.Id).ToList())
+            foreach (Club club in Data.Clubs.Where(c => c.Division != CupGuestDivision && c.Id != Data.UserClubId).OrderBy(c => c.Id).ToList())
             {
                 StaffMember manager = Data.Staff.Find(s => s.ClubId == club.Id && s.Role == StaffRole.Manager);
                 if (rng.NextFloat() < MarketCfg.SeasonChangeChance && manager != null && _jobOffers.All(o => o.ClubId != club.Id))

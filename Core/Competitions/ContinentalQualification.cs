@@ -96,18 +96,19 @@ namespace Football.Core.Competitions
     public static class ContinentalQualification
     {
         /// <summary>
-        /// Reparte los cupos: los campeones (en orden: Apertura, Clausura, Copa Argentina) entran a la Libertadores si juegan en Primera y no
+        /// Reparte los cupos: los campeones (en orden: Apertura, Clausura, Copa Argentina) entran a la Libertadores si tienen cupo reglamentario y no
         /// están ya clasificados; el resto de la Libertadores y toda la Sudamericana salen de la tabla anual, de mejor a peor, sin repetir clubes.
         /// </summary>
         /// <param name="season">Temporada en que se juegan las copas (la siguiente a la que termina).</param>
         /// <param name="cfg">Reglas.</param>
         /// <param name="annualOrder">Clubes de Primera por la tabla anual, de mejor a peor.</param>
         /// <param name="champions">Campeones en orden (0 = sin campeón o sin dato).</param>
-        public static ContinentalSlots Compute(int season, ContinentalConfig cfg, IReadOnlyList<int> annualOrder, IReadOnlyList<int> champions)
+        /// <param name="extraEligibleChampion">Campeón de Copa Argentina aunque no juegue en Primera, o cero.</param>
+        public static ContinentalSlots Compute(int season, ContinentalConfig cfg, IReadOnlyList<int> annualOrder, IReadOnlyList<int> champions, int extraEligibleChampion = 0)
         {
             var slots = new ContinentalSlots { Season = season };
             var taken = new HashSet<int>();
-            foreach (int champion in champions.Where(c => c != 0 && annualOrder.Contains(c)))
+            foreach (int champion in champions.Where(c => c != 0 && (annualOrder.Contains(c) || c == extraEligibleChampion)))
             {
                 if (slots.Libertadores.Count < cfg.LibertadoresTitleSlots && slots.Libertadores.Count < cfg.LibertadoresSlots && taken.Add(champion))
                 {
